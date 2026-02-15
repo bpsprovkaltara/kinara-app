@@ -1,0 +1,167 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
+
+// --- Types ---
+
+export interface TimAnggotaPreview {
+  id: string;
+  isKetua: boolean;
+  pegawai: {
+    id: string;
+    namaLengkap: string;
+  };
+}
+
+export interface Tim {
+  id: string;
+  name: string;
+  description?: string | null;
+  isActive: boolean;
+  organizationId: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string | null;
+  // Relations from enriched API
+  anggota?: TimAnggotaPreview[];
+  _count?: { rkKetua: number };
+}
+
+export interface AnggotaTim {
+  id: string;
+  timId: string;
+  pegawaiId: string;
+  isKetua: boolean;
+  createdAt: string;
+  updatedAt: string;
+  pegawai?: {
+    id: string;
+    nip: string;
+    namaLengkap: string;
+    jabatan: string;
+  };
+}
+
+export interface CreateTimInput {
+  name: string;
+  organizationId: string;
+  description?: string;
+  isActive?: boolean;
+}
+
+export interface UpdateTimInput {
+  name?: string;
+  description?: string;
+  isActive?: boolean;
+}
+
+export interface TimFilters {
+  organizationId?: string;
+  search?: string;
+}
+
+// --- Query Keys ---
+
+const timKeys = {
+  all: ["tim"] as const,
+  lists: () => [...timKeys.all, "list"] as const,
+  list: (filters: TimFilters) => [...timKeys.lists(), filters] as const,
+  details: () => [...timKeys.all, "detail"] as const,
+  detail: (id: string) => [...timKeys.details(), id] as const,
+  anggota: (timId: string) => [...timKeys.all, "anggota", timId] as const,
+};
+
+// --- Query Hooks ---
+
+export function useTimList(filters: TimFilters = {}) {
+  return useQuery({
+    queryKey: timKeys.list(filters),
+    queryFn: () =>
+      apiGet<Tim[]>("/tim", filters as Record<string, string>),
+  });
+}
+
+export function useTim(id: string) {
+  return useQuery({
+    queryKey: timKeys.detail(id),
+    queryFn: () => apiGet<Tim>(`/tim/${id}`),
+    enabled: !!id,
+  });
+}
+
+export function useAnggotaTimList(timId: string) {
+  return useQuery({
+    queryKey: timKeys.anggota(timId),
+    queryFn: () => apiGet<AnggotaTim[]>(`/tim/${timId}/anggota`),
+    enabled: !!timId,
+  });
+}
+
+// --- Mutation Hooks ---
+
+export function useCreateTim() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: CreateTimInput) =>
+      apiPost<Tim>("/tim", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: timKeys.lists() });
+    },
+  });
+}
+
+export function useUpdateTim() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...data }: UpdateTimInput & { id: string }) =>
+      apiPatch<Tim>(`/tim/${id}`, data),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: timKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: timKeys.detail(variables.id) });
+    },
+  });
+}
+
+export function useDeleteTim() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiDelete(`/tim/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: timKeys.lists() });
+    },
+  });
+}
+
+export function useAddAnggotaTim() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      timId,
+      ...data
+    }: {
+      timId: string;
+      pegawaiId: string;
+      isKetua?: boolean;
+    }) => apiPost<AnggotaTim>(`/tim/${timId}/anggota`, data),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: timKeys.anggota(variables.timId) });
+      queryClient.invalidateQueries({ queryKey: timKeys.lists() });
+    },
+  });
+}
+
+export function useRemoveAnggotaTim() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      timId,
+      anggotaId,
+    }: {
+      timId: string;
+      anggotaId: string;
+    }) => apiDelete(`/tim/${timId}/anggota/${anggotaId}`),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: timKeys.anggota(variables.timId) });
+      queryClient.invalidateQueries({ queryKey: timKeys.lists() });
+    },
+  });
+}

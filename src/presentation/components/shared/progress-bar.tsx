@@ -1,0 +1,50 @@
+import { cn } from "@/shared/utils/cn";
+
+interface ProgressBarProps {
+  value: number;
+  max?: number;
+  showLabel?: boolean;
+  size?: "sm" | "md" | "lg";
+  color?: string;
+  className?: string;
+}
+
+export function ProgressBar({
+  value,
+  max = 100,
+  showLabel = true,
+  size = "sm",
+  color,
+  className,
+}: ProgressBarProps) {
+  const percentage = Math.min(Math.round((value / max) * 100), 100);
+
+  const getColor = () => {
+    if (color) return color;
+    if (percentage >= 80) return "bg-emerald-500";
+    if (percentage >= 50) return "bg-amber-500";
+    return "bg-red-500";
+  };
+
+  const heightClass = {
+    sm: "h-1.5",
+    md: "h-2",
+    lg: "h-3",
+  }[size];
+
+  return (
+    <div className={cn("flex items-center gap-2", className)}>
+      <div className={cn("flex-1 rounded-full bg-warm-200 overflow-hidden", heightClass)}>
+        <div
+          className={cn("h-full rounded-full transition-all duration-500", getColor())}
+          style={{ width: `${percentage}%` }}
+        />
+      </div>
+      {showLabel && (
+        <span className="text-xs font-medium text-navy-500 tabular-nums w-9 text-right">
+          {percentage}%
+        </span>
+      )}
+    </div>
+  );
+}

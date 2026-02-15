@@ -1,0 +1,33 @@
+import { Proyek } from '../../entities/Proyek';
+import { IProyekRepository, CreateProyekDTO } from '../../repositories/IProyekRepository';
+
+export interface CreateProyekRequest {
+  rkKetuaId: string;
+  picId: string;
+  code: string;
+  name: string;
+  description?: string;
+  status?: string;
+  startDate?: Date;
+  endDate?: Date;
+  sortOrder?: number;
+}
+
+export interface CreateProyekResponse {
+  success: boolean;
+  proyek?: Proyek;
+  error?: string;
+}
+
+export class CreateProyekUseCase {
+  constructor(private proyekRepository: IProyekRepository) {}
+
+  async execute(request: CreateProyekRequest): Promise<CreateProyekResponse> {
+    try {
+      const proyek = await this.proyekRepository.create(request);
+      return { success: true, proyek };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Failed to create proyek' };
+    }
+  }
+}

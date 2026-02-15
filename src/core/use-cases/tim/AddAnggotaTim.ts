@@ -1,0 +1,31 @@
+import { AnggotaTim } from '../../entities/AnggotaTim';
+import { IAnggotaTimRepository } from '../../repositories/IAnggotaTimRepository';
+
+export interface AddAnggotaTimRequest {
+  timId: string;
+  pegawaiId: string;
+  isKetua?: boolean;
+}
+
+export interface AddAnggotaTimResponse {
+  success: boolean;
+  anggotaTim?: AnggotaTim;
+  error?: string;
+}
+
+export class AddAnggotaTimUseCase {
+  constructor(private anggotaTimRepository: IAnggotaTimRepository) {}
+
+  async execute(request: AddAnggotaTimRequest): Promise<AddAnggotaTimResponse> {
+    try {
+      const existing = await this.anggotaTimRepository.findByTimAndPegawai(request.timId, request.pegawaiId);
+      if (existing && !existing.isDeleted) {
+        return { success: false, error: 'Pegawai is already a member of this tim' };
+      }
+      const anggotaTim = await this.anggotaTimRepository.create(request);
+      return { success: true, anggotaTim };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Failed to add anggota tim' };
+    }
+  }
+}

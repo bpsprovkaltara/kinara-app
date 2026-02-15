@@ -1,0 +1,133 @@
+/**
+ * Prisma Implementation: AnggotaTimRepository
+ *
+ * Implements the IAnggotaTimRepository interface using Prisma.
+ */
+
+import { PrismaClient } from '@prisma/client';
+import {
+  IAnggotaTimRepository,
+  CreateAnggotaTimDTO,
+  UpdateAnggotaTimDTO,
+  AnggotaTimFilters,
+} from '@/core/repositories/IAnggotaTimRepository';
+import { AnggotaTim } from '@/core/entities/AnggotaTim';
+
+export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
+  constructor(private prisma: PrismaClient) {}
+
+  /**
+   * Convert Prisma model to Domain Entity
+   */
+  private toDomain(data: any): AnggotaTim {
+    return new AnggotaTim({
+      id: data.id,
+      timId: data.timId,
+      pegawaiId: data.pegawaiId,
+      isKetua: data.isKetua,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+      deletedAt: data.deletedAt,
+    });
+  }
+
+  async create(data: CreateAnggotaTimDTO): Promise<AnggotaTim> {
+    const result = await this.prisma.anggotaTim.create({
+      data: {
+        timId: data.timId,
+        pegawaiId: data.pegawaiId,
+        isKetua: data.isKetua ?? false,
+      },
+    });
+
+    return this.toDomain(result);
+  }
+
+  async findById(id: string): Promise<AnggotaTim | null> {
+    const result = await this.prisma.anggotaTim.findUnique({
+      where: { id },
+    });
+
+    return result ? this.toDomain(result) : null;
+  }
+
+  async findByTimAndPegawai(timId: string, pegawaiId: string): Promise<AnggotaTim | null> {
+    const result = await this.prisma.anggotaTim.findFirst({
+      where: {
+        timId,
+        pegawaiId,
+        deletedAt: null,
+      },
+    });
+
+    return result ? this.toDomain(result) : null;
+  }
+
+  async findAll(filters: AnggotaTimFilters): Promise<AnggotaTim[]> {
+    const where: any = {};
+
+    if (filters.timId) {
+      where.timId = filters.timId;
+    }
+
+    if (!filters.includeDeleted) {
+      where.deletedAt = null;
+    }
+
+    const results = await this.prisma.anggotaTim.findMany({
+      where,
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    return results.map((r) => this.toDomain(r));
+  }
+
+  async update(id: string, data: UpdateAnggotaTimDTO): Promise<AnggotaTim> {
+    const result = await this.prisma.anggotaTim.update({
+      where: { id },
+      data: {
+        isKetua: data.isKetua,
+      },
+    });
+
+    return this.toDomain(result);
+  }
+
+  async softDelete(id: string): Promise<void> {
+    await this.prisma.anggotaTim.update({
+      where: { id },
+      data: {
+        deletedAt: new Date(),
+      },
+    });
+  }
+
+  async restore(id: string): Promise<AnggotaTim> {
+    const result = await this.prisma.anggotaTim.update({
+      where: { id },
+      data: {
+        deletedAt: null,
+      },
+    });
+
+    return this.toDomain(result);
+  }
+
+  async count(filters: AnggotaTimFilters): Promise<number> {
+    const where: any = {};
+
+    if (filters.timId) {
+      where.timId = filters.timId;
+    }
+
+    if (!filters.includeDeleted) {
+      where.deletedAt = null;
+    }
+
+    return this.prisma.anggotaTim.count({
+      where,
+    });
+  }
+}

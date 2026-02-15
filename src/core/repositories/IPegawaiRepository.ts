@@ -1,0 +1,71 @@
+/**
+ * Repository Interface: Pegawai
+ *
+ * Defines the contract for pegawai data access.
+ * Implementation will be in the infrastructure layer.
+ */
+
+import { Pegawai } from "../entities/Pegawai";
+
+export interface CreatePegawaiDTO {
+  organizationId: string;
+  unitKerjaId: string;
+  nip: string;
+  nipBps?: string;
+  namaLengkap: string;
+  email: string;
+  nomorHp?: string;
+  jabatan: string;
+  jenisJabatan: string;
+  golongan: string;
+  eselon?: string;
+  atasanId?: string;
+  tanggalMasuk: Date;
+  status?: string;
+  foto?: string;
+  // User fields (created together)
+  password: string;
+}
+
+export interface UpdatePegawaiDTO {
+  unitKerjaId?: string;
+  nipBps?: string;
+  namaLengkap?: string;
+  email?: string;
+  nomorHp?: string;
+  jabatan?: string;
+  jenisJabatan?: string;
+  golongan?: string;
+  eselon?: string;
+  atasanId?: string | null;
+  tanggalMasuk?: Date;
+  status?: string;
+  foto?: string;
+}
+
+export interface PegawaiFilters {
+  organizationId?: string;
+  unitKerjaId?: string;
+  status?: string;
+  jenisJabatan?: string;
+  search?: string;
+  includeDeleted?: boolean;
+  page?: number;
+  limit?: number;
+}
+
+export interface IPegawaiRepository {
+  create(data: CreatePegawaiDTO): Promise<Pegawai>;
+  findById(id: string): Promise<Pegawai | null>;
+  findByNip(nip: string): Promise<Pegawai | null>;
+  findByNipBps(nipBps: string): Promise<Pegawai | null>;
+  findByUserId(userId: string): Promise<Pegawai | null>;
+  findAll(filters?: PegawaiFilters): Promise<Pegawai[]>;
+  update(id: string, data: UpdatePegawaiDTO): Promise<Pegawai>;
+  softDelete(id: string): Promise<void>;
+  restore(id: string): Promise<Pegawai>;
+  nipExists(nip: string, excludeId?: string): Promise<boolean>;
+  nipBpsExists(nipBps: string, excludeId?: string): Promise<boolean>;
+  emailExists(email: string, excludeId?: string): Promise<boolean>;
+  count(filters?: PegawaiFilters): Promise<number>;
+}

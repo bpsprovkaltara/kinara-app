@@ -1,0 +1,99 @@
+/**
+ * API Client
+ *
+ * Typed fetch wrapper for API calls to /api/v1/*.
+ */
+
+export interface ApiResponse<T> {
+  success: boolean;
+  data?: T;
+  total?: number;
+  error?: string;
+  details?: unknown;
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public details?: unknown
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+const BASE_URL = "/api/v1";
+
+async function handleResponse<T>(response: Response): Promise<ApiResponse<T>> {
+  const json = await response.json();
+
+  if (!response.ok) {
+    throw new ApiError(
+      json.error || "An error occurred",
+      response.status,
+      json.details
+    );
+  }
+
+  return json;
+}
+
+export async function apiGet<T>(
+  endpoint: string,
+  params?: Record<string, string | undefined>
+): Promise<ApiResponse<T>> {
+  const url = new URL(`${BASE_URL}${endpoint}`, window.location.origin);
+
+  if (params) {
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined) {
+        url.searchParams.set(key, value);
+      }
+    });
+  }
+
+  const response = await fetch(url.toString(), {
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+  });
+
+  return handleResponse<T>(response);
+}
+
+export async function apiPost<T>(
+  endpoint: string,
+  body: unknown
+): Promise<ApiResponse<T>> {
+  const response = await fetch(`${BASE_URL}${endpoint}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+  return handleResponse<T>(response);
+}
+
+export async function apiPatch<T>(
+  endpoint: string,
+  body: unknown
+): Promise<ApiResponse<T>> {
+  const response = await fetch(`${BASE_URL}${endpoint}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+  return handleResponse<T>(response);
+}
+
+export async function apiDelete<T>(
+  endpoint: string
+): Promise<ApiResponse<T>> {
+  const response = await fetch(`${BASE_URL}${endpoint}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+  });
+
+  return handleResponse<T>(response);
+}

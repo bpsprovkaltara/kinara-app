@@ -1,0 +1,570 @@
+// This is your Prisma schema file
+// Documentation: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// BASE MODELS
+// ============================================================================
+
+// All models inherit these fields via mixins pattern
+// created_at, updated_at, created_by_id, updated_by_id, deleted_at
+
+// ============================================================================
+// AUTHENTICATION & USER MANAGEMENT
+// ============================================================================
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  password      String    // bcrypt hashed
+  name          String
+  emailVerified DateTime?
+  image         String?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  // Relations
+  accounts              Account[]
+  sessions              Session[]
+  pegawai               Pegawai?
+  organizationMembers   OrganizationMember[]
+
+  // Relations as creator/updater
+  organizationsCreated  Organization[] @relation("OrganizationCreatedBy")
+  unitKerjaCreated      UnitKerja[] @relation("UnitKerjaCreatedBy")
+  periodeKinerjaCreated PeriodeKinerja[] @relation("PeriodeKinerjaCreatedBy")
+
+  // Relations as employee/supervisor
+  unitKerjaAsKepala     UnitKerja[] @relation("UnitKerjaKepala")
+
+  // Activity logs
+  activityLogs          ActivityLog[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(uuid())
+  userId            String  @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+// ============================================================================
+// ORGANIZATION & EMPLOYEE MANAGEMENT
+// ============================================================================
+
+model Organization {
+  id        String    @id @default(uuid())
+  name      String
+  slug      String    @unique
+  logo      String?
+  address   String?   @db.Text
+  phone     String?
+  email     String?
+  timezone  String    @default("Asia/Jakarta")
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  createdById String?   @map("created_by_id")
+
+  createdBy User? @relation("OrganizationCreatedBy", fields: [createdById], references: [id])
+
+  // Relations
+  members        OrganizationMember[]
+  unitKerja      UnitKerja[]
+  pegawai        Pegawai[]
+  periodeKinerja PeriodeKinerja[]
+  activityLogs   ActivityLog[]
+  tim            Tim[]
+  rkJpt          RKJPT[]
+  ikiJpt         IKIJPT[]
+
+  @@map("organizations")
+}
+
+enum OrganizationRole {
+  PPK          // 30 - Pejabat Penilai Kinerja
+  ADMIN_HR     // 25 - Admin Kepegawaian
+  ATASAN       // 20 - Atasan/Penilai
+  PEGAWAI      // 15 - Pegawai
+  AUDITOR      // 10 - Auditor/Viewer
+}
+
+model OrganizationMember {
+  id             String           @id @default(uuid())
+  organizationId String           @map("organization_id")
+  userId         String           @map("user_id")
+  role           OrganizationRole
+  isActive       Boolean          @default(true)
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId, deletedAt])
+  @@map("organization_members")
+}
+
+model UnitKerja {
+  id             String  @id @default(uuid())
+  organizationId String  @map("organization_id")
+  parentId       String? @map("parent_id")
+  name           String
+  code           String
+  kepalaId       String? @map("kepala_id")
+  level          Int     @default(1) // 1=Eselon I, 2=Eselon II, dst
+  sortOrder      Float   @default(65535) @map("sort_order")
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  createdById String?   @map("created_by_id")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  parent       UnitKerja?   @relation("UnitKerjaHierarchy", fields: [parentId], references: [id])
+  kepala       User?        @relation("UnitKerjaKepala", fields: [kepalaId], references: [id])
+  createdBy    User?        @relation("UnitKerjaCreatedBy", fields: [createdById], references: [id])
+
+  // Relations
+  children     UnitKerja[] @relation("UnitKerjaHierarchy")
+  pegawai      Pegawai[]
+  rkJpt        RKJPT[]
+
+  @@unique([organizationId, code, deletedAt])
+  @@map("unit_kerja")
+}
+
+enum JenisJabatan {
+  JPT           // Jabatan Pimpinan Tinggi
+  ADMINISTRATOR // Administrator
+  PENGAWAS      // Pengawas
+  PELAKSANA     // Pelaksana
+  FUNGSIONAL    // Fungsional
+}
+
+enum StatusPegawai {
+  AKTIF
+  CUTI
+  PENSIUN
+  PINDAH
+  NON_AKTIF
+}
+
+model Pegawai {
+  id             String        @id @default(uuid())
+  userId         String        @unique @map("user_id")
+  organizationId String        @map("organization_id")
+  unitKerjaId    String        @map("unit_kerja_id")
+  nip            String        @unique
+  nipBps         String?       @unique @map("nip_bps")
+  namaLengkap    String        @map("nama_lengkap")
+  email          String
+  nomorHp        String?       @map("nomor_hp")
+  jabatan        String
+  jenisJabatan   JenisJabatan  @map("jenis_jabatan")
+  golongan       String        // III/a, III/b, IV/a, dst
+  eselon         String?
+  atasanId       String?       @map("atasan_id")
+  tanggalMasuk   DateTime      @map("tanggal_masuk") @db.Date
+  status         StatusPegawai @default(AKTIF)
+  foto           String?
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  unitKerja    UnitKerja    @relation(fields: [unitKerjaId], references: [id])
+  atasan       Pegawai?     @relation("PegawaiHierarchy", fields: [atasanId], references: [id], onDelete: SetNull)
+  bawahan      Pegawai[]    @relation("PegawaiHierarchy")
+
+  // Relations
+  anggotaTim   AnggotaTim[]
+  proyekAsPic  Proyek[]
+  rkAnggota    RKAnggota[]
+  rkJpt        RKJPT[]
+
+  @@map("pegawai")
+}
+
+// ============================================================================
+// PERFORMANCE MANAGEMENT - PERIODE KINERJA
+// ============================================================================
+
+enum JenisPeriode {
+  TAHUNAN  // Periode tahunan
+  BULANAN  // Periode bulanan
+}
+
+enum PeriodeStatus {
+  DRAFT      // Sedang disusun
+  AKTIF      // Periode berjalan
+  PENILAIAN  // Masa penilaian
+  SELESAI    // Selesai dinilai
+  LOCKED     // Terkunci, tidak bisa diubah
+}
+
+model PeriodeKinerja {
+  id             String        @id @default(uuid())
+  organizationId String        @map("organization_id")
+  name           String        // "Tahun 2026"
+  year           Int
+  jenis          JenisPeriode  @default(TAHUNAN)
+  startDate      DateTime      @map("start_date") @db.Date
+  endDate        DateTime      @map("end_date") @db.Date
+  status         PeriodeStatus @default(DRAFT)
+  isActive       Boolean       @default(false) @map("is_active")
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  createdById String?   @map("created_by_id")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User?        @relation("PeriodeKinerjaCreatedBy", fields: [createdById], references: [id])
+
+  // Relations
+  rkJpt  RKJPT[]
+  ikiJpt IKIJPT[]
+
+  @@unique([organizationId, year, deletedAt])
+  @@map("periode_kinerja")
+}
+
+// ============================================================================
+// PERFORMANCE MANAGEMENT - NEW HIERARCHY
+// RKJPT → IKIJPT → Tim → RKKetua → Proyek → RKAnggota → IKIAnggota → TaskItem
+// ============================================================================
+
+enum RKStatus {
+  DRAFT     // Sedang disusun
+  DIAJUKAN  // Sudah diajukan, menunggu approval
+  DISETUJUI // Sudah disetujui
+  REVISI    // Perlu revisi
+  FINAL     // Final, tidak bisa diubah
+}
+
+enum StatusProyek {
+  DRAFT
+  BERJALAN
+  SELESAI
+  DIBATALKAN
+}
+
+enum StatusTaskItem {
+  TODO
+  IN_PROGRESS
+  DONE
+  BLOCKED
+}
+
+// ============================================================================
+// TIM (Team)
+// ============================================================================
+
+model Tim {
+  id             String  @id @default(uuid())
+  organizationId String  @map("organization_id")
+  name           String
+  description    String? @db.Text
+  isActive       Boolean @default(true) @map("is_active")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Relations
+  anggota  AnggotaTim[]
+  rkKetua  RKKetua[]
+  ikiJpt   IKIJPT[]
+
+  @@map("tim")
+}
+
+model AnggotaTim {
+  id        String  @id @default(uuid())
+  timId     String  @map("tim_id")
+  pegawaiId String  @map("pegawai_id")
+  isKetua   Boolean @default(false) @map("is_ketua")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  tim     Tim     @relation(fields: [timId], references: [id], onDelete: Cascade)
+  pegawai Pegawai @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+
+  @@unique([timId, pegawaiId, deletedAt])
+  @@map("anggota_tim")
+}
+
+// ============================================================================
+// RK JPT (Rencana Kinerja Jabatan Pimpinan Tinggi)
+// ============================================================================
+
+model RKJPT {
+  id             String  @id @default(uuid())
+  pegawaiId      String  @map("pegawai_id")
+  organizationId String  @map("organization_id")
+  periodeId      String  @map("periode_id")
+  unitKerjaId    String  @map("unit_kerja_id")
+  code           String
+  name           String  @db.VarChar(500)
+  description    String? @db.Text
+  sortOrder      Float   @default(65535) @map("sort_order")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  pegawai      Pegawai        @relation(fields: [pegawaiId], references: [id])
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  periode      PeriodeKinerja @relation(fields: [periodeId], references: [id], onDelete: Cascade)
+  unitKerja    UnitKerja      @relation(fields: [unitKerjaId], references: [id])
+
+  // Relations
+  ikiJpt IKIJPT[]
+
+  @@unique([pegawaiId, periodeId, code, deletedAt])
+  @@map("rk_jpt")
+}
+
+// ============================================================================
+// IKI JPT (Indikator Kinerja Individu JPT — renamed from IKU)
+// ============================================================================
+
+model IKIJPT {
+  id             String  @id @default(uuid())
+  rkJptId        String  @map("rk_jpt_id")
+  timId          String? @map("tim_id")
+  organizationId String  @map("organization_id")
+  periodeId      String  @map("periode_id")
+  code           String  // "IKI-JPT-01"
+  name           String  @db.VarChar(500)
+  description    String? @db.Text
+  target         Decimal @db.Decimal(5, 2) // Target persentase (0-100)
+  sortOrder      Float   @default(65535) @map("sort_order")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  rkJpt        RKJPT          @relation(fields: [rkJptId], references: [id], onDelete: Cascade)
+  tim          Tim?           @relation(fields: [timId], references: [id])
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  periode      PeriodeKinerja @relation(fields: [periodeId], references: [id], onDelete: Cascade)
+
+  // Relations
+  rkKetua RKKetua[]
+
+  @@unique([rkJptId, code, deletedAt])
+  @@map("iki_jpt")
+}
+
+// ============================================================================
+// RK KETUA (Rencana Kinerja Ketua Tim)
+// ============================================================================
+
+model RKKetua {
+  id          String   @id @default(uuid())
+  ikiJptId    String   @map("iki_jpt_id")
+  timId       String   @map("tim_id")
+  code        String   // "RK-K-01"
+  name        String   @db.VarChar(500)
+  description String?  @db.Text
+  status      RKStatus @default(DRAFT)
+  sortOrder   Float    @default(65535) @map("sort_order")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  ikiJpt IKIJPT @relation(fields: [ikiJptId], references: [id], onDelete: Cascade)
+  tim    Tim    @relation(fields: [timId], references: [id], onDelete: Cascade)
+
+  // Relations
+  proyek Proyek[]
+
+  @@unique([ikiJptId, code, deletedAt])
+  @@map("rk_ketua")
+}
+
+// ============================================================================
+// PROYEK (Project) — now direct child of RKKetua (was via IKIKetua)
+// ============================================================================
+
+model Proyek {
+  id          String       @id @default(uuid())
+  rkKetuaId   String       @map("rk_ketua_id")
+  picId       String       @map("pic_id") // Pegawai as PIC
+  code        String       // "PRJ-01"
+  name        String       @db.VarChar(500)
+  description String?      @db.Text
+  status      StatusProyek @default(DRAFT)
+  startDate   DateTime?    @map("start_date") @db.Date
+  endDate     DateTime?    @map("end_date") @db.Date
+  sortOrder   Float        @default(65535) @map("sort_order")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  rkKetua RKKetua @relation(fields: [rkKetuaId], references: [id], onDelete: Cascade)
+  pic     Pegawai @relation(fields: [picId], references: [id])
+
+  // Relations
+  rkAnggota RKAnggota[]
+
+  @@unique([rkKetuaId, code, deletedAt])
+  @@map("proyek")
+}
+
+// ============================================================================
+// RK ANGGOTA (Rencana Kinerja Anggota Tim)
+// ============================================================================
+
+model RKAnggota {
+  id          String   @id @default(uuid())
+  proyekId    String   @map("proyek_id")
+  pegawaiId   String   @map("pegawai_id")
+  code        String   // "RK-A-01"
+  name        String   @db.VarChar(500)
+  description String?  @db.Text
+  status      RKStatus @default(DRAFT)
+  sortOrder   Float    @default(65535) @map("sort_order")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  proyek  Proyek  @relation(fields: [proyekId], references: [id], onDelete: Cascade)
+  pegawai Pegawai @relation(fields: [pegawaiId], references: [id])
+
+  // Relations
+  ikiAnggota IKIAnggota[]
+
+  @@unique([proyekId, code, deletedAt])
+  @@map("rk_anggota")
+}
+
+// ============================================================================
+// IKI ANGGOTA (Indikator Kinerja Individu Anggota)
+// ============================================================================
+
+model IKIAnggota {
+  id          String  @id @default(uuid())
+  rkAnggotaId String  @map("rk_anggota_id")
+  code        String  // "IKI-A-01"
+  name        String  @db.VarChar(500)
+  description String? @db.Text
+  bobot       Decimal @db.Decimal(5, 2)
+  sortOrder   Float   @default(65535) @map("sort_order")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  rkAnggota RKAnggota @relation(fields: [rkAnggotaId], references: [id], onDelete: Cascade)
+
+  // Relations
+  taskItems TaskItem[]
+
+  @@unique([rkAnggotaId, code, deletedAt])
+  @@map("iki_anggota")
+}
+
+// ============================================================================
+// TASK ITEM
+// ============================================================================
+
+model TaskItem {
+  id           String         @id @default(uuid())
+  ikiAnggotaId String         @map("iki_anggota_id")
+  code         String         // "TASK-01"
+  name         String         @db.VarChar(500)
+  description  String?        @db.Text
+  status       StatusTaskItem @default(TODO)
+  startDate    DateTime?      @map("start_date") @db.Date
+  dueDate      DateTime?      @map("due_date") @db.Date
+  completedAt  DateTime?      @map("completed_at")
+  sortOrder    Float          @default(65535) @map("sort_order")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  ikiAnggota IKIAnggota @relation(fields: [ikiAnggotaId], references: [id], onDelete: Cascade)
+
+  @@unique([ikiAnggotaId, code, deletedAt])
+  @@map("task_items")
+}
+
+// ============================================================================
+// AUDIT TRAIL & ACTIVITY LOG
+// ============================================================================
+
+model ActivityLog {
+  id             String   @id @default(uuid())
+  organizationId String   @map("organization_id")
+  entityType     String   @map("entity_type") // "iki_jpt", "rk_ketua", "rk_jpt", etc
+  entityId       String   @map("entity_id")
+  actorId        String   @map("actor_id")
+  verb           String   // created, updated, deleted, approved, rejected
+  field          String?  // field name that changed
+  oldValue       String?  @db.Text @map("old_value")
+  newValue       String?  @db.Text @map("new_value")
+  comment        String?  @db.Text
+  metadata       Json?    @default("{}")
+  epoch          Float    // Unix timestamp for ordering
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor        User         @relation(fields: [actorId], references: [id])
+
+  @@index([organizationId, entityType, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+  @@map("activity_logs")
+}

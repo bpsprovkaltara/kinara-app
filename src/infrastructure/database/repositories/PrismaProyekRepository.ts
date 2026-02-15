@@ -1,0 +1,104 @@
+import { PrismaClient, StatusProyek } from '@prisma/client';
+import {
+  IProyekRepository,
+  CreateProyekDTO,
+  UpdateProyekDTO,
+  ProyekFilters,
+} from '@/core/repositories/IProyekRepository';
+import { Proyek } from '@/core/entities/Proyek';
+
+export class PrismaProyekRepository implements IProyekRepository {
+  constructor(private prisma: PrismaClient) {}
+
+  private toDomain(data: any): Proyek {
+    return new Proyek({
+      id: data.id,
+      rkKetuaId: data.rkKetuaId,
+      picId: data.picId,
+      code: data.code,
+      name: data.name,
+      description: data.description,
+      status: data.status,
+      startDate: data.startDate,
+      endDate: data.endDate,
+      sortOrder: data.sortOrder,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+      deletedAt: data.deletedAt,
+    });
+  }
+
+  async create(data: CreateProyekDTO): Promise<Proyek> {
+    const result = await this.prisma.proyek.create({
+      data: {
+        rkKetuaId: data.rkKetuaId,
+        picId: data.picId,
+        code: data.code,
+        name: data.name,
+        description: data.description,
+        status: (data.status || 'DRAFT') as StatusProyek,
+        startDate: data.startDate,
+        endDate: data.endDate,
+        sortOrder: data.sortOrder,
+      },
+    });
+    return this.toDomain(result);
+  }
+
+  async findById(id: string): Promise<Proyek | null> {
+    const result = await this.prisma.proyek.findUnique({ where: { id } });
+    return result ? this.toDomain(result) : null;
+  }
+
+  async findAll(filters: ProyekFilters): Promise<Proyek[]> {
+    const where: any = {};
+    if (filters.rkKetuaId) where.rkKetuaId = filters.rkKetuaId;
+    if (filters.picId) where.picId = filters.picId;
+    if (!filters.includeDeleted) where.deletedAt = null;
+
+    const results = await this.prisma.proyek.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+    });
+    return results.map((r) => this.toDomain(r));
+  }
+
+  async update(id: string, data: UpdateProyekDTO): Promise<Proyek> {
+    const result = await this.prisma.proyek.update({
+      where: { id },
+      data: {
+        picId: data.picId,
+        name: data.name,
+        description: data.description,
+        status: data.status as StatusProyek | undefined,
+        startDate: data.startDate,
+        endDate: data.endDate,
+        sortOrder: data.sortOrder,
+      },
+    });
+    return this.toDomain(result);
+  }
+
+  async softDelete(id: string): Promise<void> {
+    await this.prisma.proyek.update({
+      where: { id },
+      data: { deletedAt: new Date() },
+    });
+  }
+
+  async restore(id: string): Promise<Proyek> {
+    const result = await this.prisma.proyek.update({
+      where: { id },
+      data: { deletedAt: null },
+    });
+    return this.toDomain(result);
+  }
+
+  async count(filters: ProyekFilters): Promise<number> {
+    const where: any = {};
+    if (filters.rkKetuaId) where.rkKetuaId = filters.rkKetuaId;
+    if (filters.picId) where.picId = filters.picId;
+    if (!filters.includeDeleted) where.deletedAt = null;
+    return this.prisma.proyek.count({ where });
+  }
+}

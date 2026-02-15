@@ -1,0 +1,323 @@
+/**
+ * Tim API Tests
+ *
+ * Tests for Tim (Team) CRUD operations.
+ */
+
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { PrismaClient } from '@prisma/client';
+import { createTestHierarchy, cleanupTestData } from '../utils/test-helpers';
+import { CreateTimUseCase } from '@/core/use-cases/tim/CreateTim';
+import { ListTimUseCase } from '@/core/use-cases/tim/ListTim';
+import { GetTimUseCase } from '@/core/use-cases/tim/GetTim';
+import { UpdateTimUseCase } from '@/core/use-cases/tim/UpdateTim';
+import { DeleteTimUseCase } from '@/core/use-cases/tim/DeleteTim';
+import { AddAnggotaTimUseCase } from '@/core/use-cases/tim/AddAnggotaTim';
+import { RemoveAnggotaTimUseCase } from '@/core/use-cases/tim/RemoveAnggotaTim';
+import { PrismaTimRepository } from '@/infrastructure/database/repositories/PrismaTimRepository';
+import { PrismaAnggotaTimRepository } from '@/infrastructure/database/repositories/PrismaAnggotaTimRepository';
+
+const prisma = new PrismaClient();
+let testData: any;
+
+describe('Tim CRUD Operations', () => {
+  beforeAll(async () => {
+    await cleanupTestData(prisma);
+    testData = await createTestHierarchy(prisma);
+  });
+
+  afterAll(async () => {
+    await cleanupTestData(prisma);
+    await prisma.$disconnect();
+  });
+
+  describe('CREATE - Tim', () => {
+    it('should create a new tim successfully', async () => {
+      const repository = new PrismaTimRepository(prisma);
+      const useCase = new CreateTimUseCase(repository);
+
+      const result = await useCase.execute({
+        organizationId: testData.org.id,
+        name: 'Tim Pengembangan Aplikasi',
+        description: 'Tim untuk mengembangkan aplikasi internal',
+        isActive: true,
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.tim).toBeDefined();
+      expect(result.tim?.name).toBe('Tim Pengembangan Aplikasi');
+      expect(result.tim?.isActive).toBe(true);
+    });
+
+    it('should create tim without description', async () => {
+      const repository = new PrismaTimRepository(prisma);
+      const useCase = new CreateTimUseCase(repository);
+
+      const result = await useCase.execute({
+        organizationId: testData.org.id,
+        name: 'Tim Minimal',
+        isActive: true,
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.tim?.name).toBe('Tim Minimal');
+    });
+
+    it('should create inactive tim', async () => {
+      const repository = new PrismaTimRepository(prisma);
+      const useCase = new CreateTimUseCase(repository);
+
+      const result = await useCase.execute({
+        organizationId: testData.org.id,
+        name: 'Tim Inactive',
+        isActive: false,
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.tim?.isActive).toBe(false);
+    });
+  });
+
+  describe('READ - List Tim', () => {
+    it('should list all tim for organization', async () => {
+      const repository = new PrismaTimRepository(prisma);
+      const useCase = new ListTimUseCase(repository);
+
+      const result = await useCase.execute({
+        filters: { organizationId: testData.org.id },
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.data.length).toBeGreaterThan(0);
+      expect(result.total).toBeGreaterThan(0);
+    });
+
+    it('should filter active tim only', async () => {
+      const repository = new PrismaTimRepository(prisma);
+      const useCase = new ListTimUseCase(repository);
+
+      const result = await useCase.execute({
+        filters: {
+          organizationId: testData.org.id,
+          isActive: true,
+        },
+      });
+
+      expect(result.success).toBe(true);
+      result.data.forEach((tim) => {
+        expect(tim.isActive).toBe(true);
+      });
+    });
+  });
+
+  describe('READ - Get Single Tim', () => {
+    it('should get tim by ID with anggota', async () => {
+      const repository = new PrismaTimRepository(prisma);
+      const useCase = new GetTimUseCase(repository);
+
+      const result = await useCase.execute(testData.tim.id);
+
+      expect(result.success).toBe(true);
+      expect(result.tim).toBeDefined();
+      expect(result.tim?.id).toBe(testData.tim.id);
+    });
+
+    it('should return error for non-existent tim', async () => {
+      const repository = new PrismaTimRepository(prisma);
+      const useCase = new GetTimUseCase(repository);
+
+      const result = await useCase.execute('non-existent-id');
+
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('not found');
+    });
+  });
+
+  describe('UPDATE - Tim', () => {
+    it('should update tim name and description', async () => {
+      const repository = new PrismaTimRepository(prisma);
+      const updateUseCase = new UpdateTimUseCase(repository);
+
+      const result = await updateUseCase.execute(testData.tim.id, {
+        name: 'Updated Tim Name',
+        description: 'Updated description',
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.tim?.name).toBe('Updated Tim Name');
+      expect(result.tim?.description).toBe('Updated description');
+    });
+
+    it('should activate/deactivate tim', async () => {
+      const repository = new PrismaTimRepository(prisma);
+
+      // Create tim
+      const createUseCase = new CreateTimUseCase(repository);
+      const created = await createUseCase.execute({
+        organizationId: testData.org.id,
+        name: 'Tim Toggle',
+        isActive: true,
+      });
+
+      // Deactivate
+      const updateUseCase = new UpdateTimUseCase(repository);
+      const deactivated = await updateUseCase.execute(created.tim!.id, {
+        isActive: false,
+      });
+
+      expect(deactivated.success).toBe(true);
+      expect(deactivated.tim?.isActive).toBe(false);
+
+      // Activate again
+      const activated = await updateUseCase.execute(created.tim!.id, {
+        isActive: true,
+      });
+
+      expect(activated.success).toBe(true);
+      expect(activated.tim?.isActive).toBe(true);
+    });
+  });
+
+  describe('DELETE - Tim', () => {
+    it('should soft delete tim successfully', async () => {
+      const repository = new PrismaTimRepository(prisma);
+
+      // Create tim
+      const createUseCase = new CreateTimUseCase(repository);
+      const created = await createUseCase.execute({
+        organizationId: testData.org.id,
+        name: 'Tim to Delete',
+        isActive: true,
+      });
+
+      // Delete
+      const deleteUseCase = new DeleteTimUseCase(repository);
+      const result = await deleteUseCase.execute(created.tim!.id);
+
+      expect(result.success).toBe(true);
+
+      // Verify soft delete
+      const getUseCase = new GetTimUseCase(repository);
+      const getResult = await getUseCase.execute(created.tim!.id);
+
+      expect(getResult.success).toBe(false);
+    });
+  });
+
+  describe('ANGGOTA TIM - Add/Remove Members', () => {
+    let newTim: any;
+    let newPegawai: any;
+
+    beforeAll(async () => {
+      // Create new tim
+      const timRepo = new PrismaTimRepository(prisma);
+      const createTimUseCase = new CreateTimUseCase(timRepo);
+      const timResult = await createTimUseCase.execute({
+        organizationId: testData.org.id,
+        name: 'Tim for Member Test',
+        isActive: true,
+      });
+      newTim = timResult.tim;
+
+      // Create new pegawai
+      const unitKerja = await prisma.unitKerja.findFirst({
+        where: { organizationId: testData.org.id },
+      });
+
+      newPegawai = await prisma.pegawai.create({
+        data: {
+          userId: testData.user.id,
+          organizationId: testData.org.id,
+          unitKerjaId: unitKerja!.id,
+          nip: '199999999999999998',
+          namaLengkap: 'Pegawai Member Test',
+          jabatan: 'Staff',
+          jenisJabatan: 'PELAKSANA',
+          status: 'AKTIF',
+        },
+      });
+    });
+
+    it('should add member to tim', async () => {
+      const repository = new PrismaAnggotaTimRepository(prisma);
+      const useCase = new AddAnggotaTimUseCase(repository);
+
+      const result = await useCase.execute({
+        timId: newTim.id,
+        pegawaiId: newPegawai.id,
+        isKetua: false,
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.anggotaTim).toBeDefined();
+      expect(result.anggotaTim?.timId).toBe(newTim.id);
+      expect(result.anggotaTim?.pegawaiId).toBe(newPegawai.id);
+      expect(result.anggotaTim?.isKetua).toBe(false);
+    });
+
+    it('should add ketua to tim', async () => {
+      const repository = new PrismaAnggotaTimRepository(prisma);
+      const useCase = new AddAnggotaTimUseCase(repository);
+
+      const result = await useCase.execute({
+        timId: newTim.id,
+        pegawaiId: testData.pegawai.id,
+        isKetua: true,
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.anggotaTim?.isKetua).toBe(true);
+    });
+
+    it('should prevent adding duplicate member', async () => {
+      const repository = new PrismaAnggotaTimRepository(prisma);
+      const useCase = new AddAnggotaTimUseCase(repository);
+
+      // First add
+      await useCase.execute({
+        timId: newTim.id,
+        pegawaiId: newPegawai.id,
+        isKetua: false,
+      });
+
+      // Duplicate add
+      const result = await useCase.execute({
+        timId: newTim.id,
+        pegawaiId: newPegawai.id,
+        isKetua: false,
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('already a member');
+    });
+
+    it('should remove member from tim', async () => {
+      const addRepo = new PrismaAnggotaTimRepository(prisma);
+      const addUseCase = new AddAnggotaTimUseCase(addRepo);
+
+      // Add member first
+      const added = await addUseCase.execute({
+        timId: newTim.id,
+        pegawaiId: newPegawai.id,
+        isKetua: false,
+      });
+
+      // Remove member
+      const removeRepo = new PrismaAnggotaTimRepository(prisma);
+      const removeUseCase = new RemoveAnggotaTimUseCase(removeRepo);
+      const result = await removeUseCase.execute(added.anggotaTim!.id);
+
+      expect(result.success).toBe(true);
+
+      // Verify removal
+      const anggota = await prisma.anggotaTim.findFirst({
+        where: {
+          id: added.anggotaTim!.id,
+          deletedAt: null,
+        },
+      });
+
+      expect(anggota).toBeNull();
+    });
+  });
+});
