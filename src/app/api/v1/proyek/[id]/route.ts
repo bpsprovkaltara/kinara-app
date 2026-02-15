@@ -33,7 +33,7 @@ export async function GET(request: NextRequest, { params }: Params) {
             code: true,
             name: true,
             tim: { select: { id: true, name: true } },
-            ikiJpt: { select: { id: true, code: true, name: true } },
+            iku: { select: { id: true, code: true, name: true } },
           },
         },
         pic: {

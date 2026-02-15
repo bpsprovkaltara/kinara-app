@@ -8,8 +8,8 @@ import {
   Trash2,
   FileText,
   Target,
-  Clock,
   Loader2,
+  TrendingUp,
 } from "lucide-react";
 import { AppShell } from "@/presentation/components/layout/app-shell";
 import { StatCard } from "@/presentation/components/shared/stat-card";
@@ -49,17 +49,16 @@ import {
   TableRow,
 } from "@/presentation/components/ui/table";
 import {
-  useIKIJPTList,
-  useCreateIKIJPT,
-  useUpdateIKIJPT,
-  useDeleteIKIJPT,
-  type IKIJPT,
-} from "@/presentation/hooks/use-iki-jpt";
-import { useRKJPTList } from "@/presentation/hooks/use-rk-jpt";
+  useIKUList,
+  useCreateIKU,
+  useUpdateIKU,
+  useDeleteIKU,
+  type IKU,
+} from "@/presentation/hooks/use-iku";
 import { useTimList } from "@/presentation/hooks/use-tim";
 
 // --- Create Dialog ---
-function CreateIKIJPTDialog({
+function CreateIKUDialog({
   open,
   onOpenChange,
 }: {
@@ -69,36 +68,34 @@ function CreateIKIJPTDialog({
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [timId, setTimId] = useState<string>("");
   const [target, setTarget] = useState("");
-  const [rkJptId, setRkJptId] = useState("");
-  const [timId, setTimId] = useState("");
 
-  const { data: rkJptRes } = useRKJPTList();
   const { data: timRes } = useTimList();
-  const createMutation = useCreateIKIJPT();
+  const createMutation = useCreateIKU();
 
-  const rkJptList = rkJptRes?.data ?? [];
   const timList = timRes?.data ?? [];
 
   const resetForm = () => {
     setCode("");
     setName("");
     setDescription("");
-    setTarget("");
-    setRkJptId("");
     setTimId("");
+    setTarget("");
   };
 
   const handleSubmit = () => {
-    if (!code.trim() || !name.trim() || !rkJptId || !target) return;
+    if (!code.trim() || !name.trim() || !target) return;
+    const targetNum = parseFloat(target);
+    if (isNaN(targetNum) || targetNum < 0 || targetNum > 100) return;
+
     createMutation.mutate(
       {
         code,
         name,
         description: description || undefined,
-        target: parseFloat(target),
-        rkJptId,
         timId: timId || undefined,
+        target: targetNum,
       },
       {
         onSuccess: () => {
@@ -119,47 +116,16 @@ function CreateIKIJPTDialog({
     >
       <DialogContent className="sm:max-w-lg rounded-2xl">
         <DialogHeader>
-          <DialogTitle>Tambah IKI JPT Baru</DialogTitle>
+          <DialogTitle>Tambah IKU Baru</DialogTitle>
           <DialogDescription>
-            Buat indikator kinerja individu JPT baru untuk RK JPT yang dipilih.
+            Buat Indikator Kinerja Utama baru untuk periode aktif.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
           <div>
-            <Label className="text-navy-700 mb-1.5">RK JPT</Label>
-            <Select value={rkJptId} onValueChange={setRkJptId}>
-              <SelectTrigger className="rounded-xl border-warm-200">
-                <SelectValue placeholder="Pilih RK JPT..." />
-              </SelectTrigger>
-              <SelectContent>
-                {rkJptList.map((rkJpt) => (
-                  <SelectItem key={rkJpt.id} value={rkJpt.id}>
-                    {rkJpt.code} - {rkJpt.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label className="text-navy-700 mb-1.5">Tim (Opsional)</Label>
-            <Select value={timId} onValueChange={setTimId}>
-              <SelectTrigger className="rounded-xl border-warm-200">
-                <SelectValue placeholder="Pilih tim..." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="">Tidak ada</SelectItem>
-                {timList.map((tim) => (
-                  <SelectItem key={tim.id} value={tim.id}>
-                    {tim.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
             <Label className="text-navy-700 mb-1.5">Kode</Label>
             <Input
-              placeholder="Contoh: IKI-JPT-01"
+              placeholder="Contoh: IKU-01"
               value={code}
               onChange={(e) => setCode(e.target.value)}
               className="rounded-xl border-warm-200"
@@ -168,19 +134,9 @@ function CreateIKIJPTDialog({
           <div>
             <Label className="text-navy-700 mb-1.5">Nama</Label>
             <Input
-              placeholder="Nama indikator kinerja individu JPT"
+              placeholder="Nama indikator kinerja utama"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="rounded-xl border-warm-200"
-            />
-          </div>
-          <div>
-            <Label className="text-navy-700 mb-1.5">Target</Label>
-            <Input
-              type="number"
-              placeholder="Contoh: 100"
-              value={target}
-              onChange={(e) => setTarget(e.target.value)}
               className="rounded-xl border-warm-200"
             />
           </div>
@@ -194,6 +150,40 @@ function CreateIKIJPTDialog({
               className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
             />
           </div>
+          <div>
+            <Label className="text-navy-700 mb-1.5">Tim (Opsional)</Label>
+            <Select value={timId} onValueChange={setTimId}>
+              <SelectTrigger className="rounded-xl border-warm-200">
+                <SelectValue placeholder="Pilih tim (opsional)..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Tidak ada tim</SelectItem>
+                {timList.map((tim) => (
+                  <SelectItem key={tim.id} value={tim.id}>
+                    {tim.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="text-navy-700 mb-1.5">
+              Target (%)
+            </Label>
+            <Input
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              placeholder="0-100"
+              value={target}
+              onChange={(e) => setTarget(e.target.value)}
+              className="rounded-xl border-warm-200"
+            />
+            <p className="text-xs text-navy-400 mt-1">
+              Target pencapaian 0-100%
+            </p>
+          </div>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
@@ -201,9 +191,16 @@ function CreateIKIJPTDialog({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={!code.trim() || !name.trim() || !rkJptId || !target || createMutation.isPending}
+            disabled={
+              !code.trim() ||
+              !name.trim() ||
+              !target ||
+              createMutation.isPending
+            }
           >
-            {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+            {createMutation.isPending && (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            )}
             Simpan
           </Button>
         </DialogFooter>
@@ -213,27 +210,32 @@ function CreateIKIJPTDialog({
 }
 
 // --- Edit Dialog ---
-function EditIKIJPTDialog({
+function EditIKUDialog({
   item,
   open,
   onOpenChange,
 }: {
-  item: IKIJPT | null;
+  item: IKU | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [timId, setTimId] = useState<string>("");
   const [target, setTarget] = useState("");
 
-  const updateMutation = useUpdateIKIJPT();
+  const { data: timRes } = useTimList();
+  const updateMutation = useUpdateIKU();
+
+  const timList = timRes?.data ?? [];
 
   // Sync form when item changes
   useEffect(() => {
     if (item && open) {
       setName(item.name);
       setDescription(item.description ?? "");
-      setTarget(String(item.target));
+      setTimId(item.timId ?? "");
+      setTarget(item.target.toString());
     }
   }, [item, open]);
 
@@ -243,8 +245,17 @@ function EditIKIJPTDialog({
 
   const handleSubmit = () => {
     if (!item || !name.trim() || !target) return;
+    const targetNum = parseFloat(target);
+    if (isNaN(targetNum) || targetNum < 0 || targetNum > 100) return;
+
     updateMutation.mutate(
-      { id: item.id, name, description: description || undefined, target: parseFloat(target) },
+      {
+        id: item.id,
+        name,
+        description: description || undefined,
+        timId: timId || null,
+        target: targetNum,
+      },
       {
         onSuccess: () => {
           onOpenChange(false);
@@ -257,9 +268,9 @@ function EditIKIJPTDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-lg rounded-2xl">
         <DialogHeader>
-          <DialogTitle>Edit IKI JPT</DialogTitle>
+          <DialogTitle>Edit IKU</DialogTitle>
           <DialogDescription>
-            Perbarui data indikator kinerja individu JPT.
+            Perbarui data indikator kinerja utama.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
@@ -268,32 +279,14 @@ function EditIKIJPTDialog({
               <p>
                 <span className="font-medium">Kode:</span> {item.code}
               </p>
-              <p>
-                <span className="font-medium">RK JPT:</span> {item.rkJptId}
-              </p>
-              {item.timId && (
-                <p>
-                  <span className="font-medium">Tim:</span> {item.timId}
-                </p>
-              )}
             </div>
           )}
           <div>
             <Label className="text-navy-700 mb-1.5">Nama</Label>
             <Input
-              placeholder="Nama indikator kinerja individu JPT"
+              placeholder="Nama indikator kinerja utama"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="rounded-xl border-warm-200"
-            />
-          </div>
-          <div>
-            <Label className="text-navy-700 mb-1.5">Target</Label>
-            <Input
-              type="number"
-              placeholder="Contoh: 100"
-              value={target}
-              onChange={(e) => setTarget(e.target.value)}
               className="rounded-xl border-warm-200"
             />
           </div>
@@ -307,6 +300,38 @@ function EditIKIJPTDialog({
               className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
             />
           </div>
+          <div>
+            <Label className="text-navy-700 mb-1.5">Tim (Opsional)</Label>
+            <Select value={timId} onValueChange={setTimId}>
+              <SelectTrigger className="rounded-xl border-warm-200">
+                <SelectValue placeholder="Pilih tim (opsional)..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Tidak ada tim</SelectItem>
+                {timList.map((tim) => (
+                  <SelectItem key={tim.id} value={tim.id}>
+                    {tim.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="text-navy-700 mb-1.5">Target (%)</Label>
+            <Input
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              placeholder="0-100"
+              value={target}
+              onChange={(e) => setTarget(e.target.value)}
+              className="rounded-xl border-warm-200"
+            />
+            <p className="text-xs text-navy-400 mt-1">
+              Target pencapaian 0-100%
+            </p>
+          </div>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
@@ -316,7 +341,9 @@ function EditIKIJPTDialog({
             onClick={handleSubmit}
             disabled={!name.trim() || !target || updateMutation.isPending}
           >
-            {updateMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+            {updateMutation.isPending && (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            )}
             Simpan Perubahan
           </Button>
         </DialogFooter>
@@ -326,16 +353,16 @@ function EditIKIJPTDialog({
 }
 
 // --- Delete Confirmation Dialog ---
-function DeleteIKIJPTDialog({
+function DeleteIKUDialog({
   item,
   open,
   onOpenChange,
 }: {
-  item: IKIJPT | null;
+  item: IKU | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const deleteMutation = useDeleteIKIJPT();
+  const deleteMutation = useDeleteIKU();
 
   const handleDelete = () => {
     if (!item) return;
@@ -350,15 +377,21 @@ function DeleteIKIJPTDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md rounded-2xl">
         <DialogHeader>
-          <DialogTitle>Hapus IKI JPT</DialogTitle>
+          <DialogTitle>Hapus IKU</DialogTitle>
           <DialogDescription>
-            Apakah Anda yakin ingin menghapus indikator kinerja individu JPT ini? Tindakan ini dapat dibatalkan.
+            Apakah Anda yakin ingin menghapus indikator kinerja utama ini?
+            Tindakan ini dapat dibatalkan.
           </DialogDescription>
         </DialogHeader>
         {item && (
           <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 space-y-1">
-            <p className="font-medium">{item.code} - {item.name}</p>
-            <p className="text-red-600">Target: {item.target}</p>
+            <p className="font-medium">
+              {item.code} - {item.name}
+            </p>
+            {item.tim?.name && (
+              <p className="text-red-600">Tim: {item.tim.name}</p>
+            )}
+            <p className="text-red-600">Target: {item.target}%</p>
           </div>
         )}
         <DialogFooter>
@@ -370,7 +403,9 @@ function DeleteIKIJPTDialog({
             onClick={handleDelete}
             disabled={deleteMutation.isPending}
           >
-            {deleteMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+            {deleteMutation.isPending && (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            )}
             Hapus
           </Button>
         </DialogFooter>
@@ -380,57 +415,61 @@ function DeleteIKIJPTDialog({
 }
 
 // --- Main Page ---
-export default function IKIJPTPage() {
+export default function IKUPage() {
   const [createOpen, setCreateOpen] = useState(false);
-  const [editItem, setEditItem] = useState<IKIJPT | null>(null);
-  const [deleteItem, setDeleteItem] = useState<IKIJPT | null>(null);
+  const [editItem, setEditItem] = useState<IKU | null>(null);
+  const [deleteItem, setDeleteItem] = useState<IKU | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterRkJptId, setFilterRkJptId] = useState<string>("all");
+  const [filterTimId, setFilterTimId] = useState<string>("all");
 
   // Build API filters from selected dropdowns
   const apiFilters = useMemo(() => {
     const filters: Record<string, string | undefined> = {};
-    if (filterRkJptId !== "all") filters.rkJptId = filterRkJptId;
+    if (filterTimId !== "all") filters.timId = filterTimId;
     return filters;
-  }, [filterRkJptId]);
+  }, [filterTimId]);
 
-  const { data: ikiJptRes, isLoading } = useIKIJPTList(apiFilters);
-  const { data: rkJptRes } = useRKJPTList();
+  const { data: ikuRes, isLoading } = useIKUList(apiFilters);
+  const { data: timRes } = useTimList();
 
-  const ikiJptList = ikiJptRes?.data ?? [];
-  const rkJptList = rkJptRes?.data ?? [];
-  const total = ikiJptRes?.total ?? 0;
+  const ikuList = ikuRes?.data ?? [];
+  const timList = timRes?.data ?? [];
+  const total = ikuRes?.total ?? 0;
 
   // Client-side search filter
   const filteredData = useMemo(() => {
-    if (!searchQuery.trim()) return ikiJptList;
+    if (!searchQuery.trim()) return ikuList;
     const q = searchQuery.toLowerCase();
-    return ikiJptList.filter(
-      (iki) =>
-        iki.name.toLowerCase().includes(q) ||
-        iki.code.toLowerCase().includes(q)
+    return ikuList.filter(
+      (iku) =>
+        iku.name.toLowerCase().includes(q) ||
+        iku.code.toLowerCase().includes(q) ||
+        iku.tim?.name?.toLowerCase().includes(q)
     );
-  }, [ikiJptList, searchQuery]);
+  }, [ikuList, searchQuery]);
 
   // Stats
   const stats = useMemo(() => {
-    const all = ikiJptList;
-    const totalTarget = all.reduce((sum, iki) => sum + Number(iki.target), 0);
-    const avgTarget = all.length > 0 ? totalTarget / all.length : 0;
+    const all = ikuList;
+    const avgTarget =
+      all.length > 0
+        ? all.reduce((sum, iku) => sum + iku.target, 0) / all.length
+        : 0;
     return {
       total: all.length,
-      totalTarget: totalTarget.toFixed(1),
       avgTarget: avgTarget.toFixed(1),
+      withTim: all.filter((iku) => iku.timId).length,
+      noTim: all.filter((iku) => !iku.timId).length,
     };
-  }, [ikiJptList]);
+  }, [ikuList]);
 
   return (
-    <AppShell title="IKI JPT" description="Indikator Kinerja Individu JPT">
+    <AppShell title="IKU" description="Indikator Kinerja Utama">
       <div className="space-y-6">
         {/* Summary Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
-            title="Total IKI JPT"
+            title="Total IKU"
             value={stats.total}
             icon={FileText}
             iconBgColor="bg-navy-50"
@@ -438,20 +477,28 @@ export default function IKIJPTPage() {
             subtitle="Periode aktif"
           />
           <StatCard
-            title="Total Target"
-            value={stats.totalTarget}
+            title="Rata-rata Target"
+            value={`${stats.avgTarget}%`}
             icon={Target}
-            iconBgColor="bg-emerald-50"
-            iconColor="text-emerald-600"
-            subtitle="Akumulasi target"
+            iconBgColor="bg-blue-50"
+            iconColor="text-blue-600"
+            subtitle="Target pencapaian"
           />
           <StatCard
-            title="Rata-rata Target"
-            value={stats.avgTarget}
-            icon={Clock}
+            title="Dengan Tim"
+            value={stats.withTim}
+            icon={TrendingUp}
+            iconBgColor="bg-emerald-50"
+            iconColor="text-emerald-600"
+            subtitle="Assigned ke tim"
+          />
+          <StatCard
+            title="Tanpa Tim"
+            value={stats.noTim}
+            icon={FileText}
             iconBgColor="bg-warm-100"
             iconColor="text-navy-500"
-            subtitle="Per indikator"
+            subtitle="Belum assigned"
           />
         </div>
 
@@ -461,21 +508,21 @@ export default function IKIJPTPage() {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
               <Input
-                placeholder="Cari IKI JPT..."
+                placeholder="Cari IKU..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9 w-64 border-warm-200 rounded-lg"
               />
             </div>
-            <Select value={filterRkJptId} onValueChange={setFilterRkJptId}>
-              <SelectTrigger className="w-[200px] border-warm-200 rounded-lg">
-                <SelectValue placeholder="Semua RK JPT" />
+            <Select value={filterTimId} onValueChange={setFilterTimId}>
+              <SelectTrigger className="w-[180px] border-warm-200 rounded-lg">
+                <SelectValue placeholder="Semua Tim" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Semua RK JPT</SelectItem>
-                {rkJptList.map((rkJpt) => (
-                  <SelectItem key={rkJpt.id} value={rkJpt.id}>
-                    {rkJpt.code} - {rkJpt.name}
+                <SelectItem value="all">Semua Tim</SelectItem>
+                {timList.map((tim) => (
+                  <SelectItem key={tim.id} value={tim.id}>
+                    {tim.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -483,7 +530,7 @@ export default function IKIJPTPage() {
           </div>
           <Button onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
-            Tambah IKI JPT
+            Tambah IKU
           </Button>
         </div>
 
@@ -492,22 +539,24 @@ export default function IKIJPTPage() {
           {isLoading ? (
             <div className="flex items-center justify-center py-16">
               <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
-              <span className="ml-2 text-sm text-navy-500">Memuat data...</span>
+              <span className="ml-2 text-sm text-navy-500">
+                Memuat data...
+              </span>
             </div>
           ) : filteredData.length === 0 ? (
             <EmptyState
               icon={FileText}
-              title="Belum ada IKI JPT"
+              title="Belum ada IKU"
               description={
                 searchQuery
                   ? "Tidak ditemukan data yang sesuai dengan pencarian."
-                  : "Buat indikator kinerja individu JPT pertama untuk memulai."
+                  : "Buat indikator kinerja utama pertama untuk memulai."
               }
               action={
                 !searchQuery ? (
                   <Button size="sm" onClick={() => setCreateOpen(true)}>
                     <Plus className="h-4 w-4" />
-                    Tambah IKI JPT
+                    Tambah IKU
                   </Button>
                 ) : undefined
               }
@@ -521,60 +570,78 @@ export default function IKIJPTPage() {
                       Kode
                     </TableHead>
                     <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
-                      Nama IKI JPT
+                      Nama IKU
                     </TableHead>
                     <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
-                      RK JPT
+                      Tim
                     </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-28">
+                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-28 text-center">
                       Target
                     </TableHead>
                     <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-24 text-center">
-                      Urutan
+                      RK Ketua
                     </TableHead>
                     <TableHead className="px-6 w-12" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredData.map((iki) => (
-                    <TableRow key={iki.id} className="hover:bg-warm-50/50">
+                  {filteredData.map((iku) => (
+                    <TableRow key={iku.id} className="hover:bg-warm-50/50">
                       <TableCell className="px-6 py-4">
                         <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-navy-800 text-white text-xs font-bold whitespace-nowrap">
-                          {iki.code}
+                          {iku.code}
                         </span>
                       </TableCell>
                       <TableCell className="px-6 py-4">
                         <div>
-                          <p className="font-medium text-navy-900">{iki.name}</p>
-                          {iki.description && (
+                          <p className="font-medium text-navy-900">
+                            {iku.name}
+                          </p>
+                          {iku.description && (
                             <p className="text-xs text-navy-400 mt-0.5 line-clamp-1">
-                              {iki.description}
+                              {iku.description}
                             </p>
                           )}
                         </div>
                       </TableCell>
                       <TableCell className="px-6 py-4">
-                        <p className="text-sm text-navy-700">
-                          {iki.rkJptId}
-                        </p>
+                        {iku.tim?.name ? (
+                          <p className="text-sm text-navy-700">
+                            {iku.tim.name}
+                          </p>
+                        ) : (
+                          <span className="text-xs text-navy-400">
+                            Tidak ada tim
+                          </span>
+                        )}
                       </TableCell>
-                      <TableCell className="px-6 py-4">
+                      <TableCell className="px-6 py-4 text-center">
                         <Badge
                           variant="outline"
-                          className="bg-emerald-50 text-emerald-700 border-emerald-200 rounded-full text-[11px]"
+                          className="bg-blue-50 text-blue-700 border-blue-200 rounded-full text-xs font-semibold"
                         >
-                          {iki.target}
+                          {iku.target}%
                         </Badge>
                       </TableCell>
                       <TableCell className="px-6 py-4 text-center">
-                        <span className="text-sm text-navy-500">{iki.sortOrder}</span>
+                        <Badge
+                          variant="outline"
+                          className="bg-navy-50 text-navy-600 border-navy-200 rounded-full text-[11px]"
+                        >
+                          {iku._count?.rkKetua ?? 0} RK
+                        </Badge>
                       </TableCell>
                       <TableCell className="px-6 py-4">
                         <TooltipProvider delayDuration={300}>
                           <div className="flex items-center gap-1">
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditItem(iki)}>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  onClick={() => setEditItem(iku)}
+                                >
                                   <Pencil className="h-3.5 w-3.5 text-navy-400" />
                                 </Button>
                               </TooltipTrigger>
@@ -582,7 +649,12 @@ export default function IKIJPTPage() {
                             </Tooltip>
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setDeleteItem(iki)}>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  onClick={() => setDeleteItem(iku)}
+                                >
                                   <Trash2 className="h-3.5 w-3.5 text-red-400" />
                                 </Button>
                               </TooltipTrigger>
@@ -602,22 +674,22 @@ export default function IKIJPTPage() {
           {filteredData.length > 0 && (
             <div className="flex items-center justify-between px-6 py-3 border-t border-warm-100">
               <p className="text-xs text-navy-400">
-                Menampilkan {filteredData.length} dari {total} IKI JPT
+                Menampilkan {filteredData.length} dari {total} IKU
               </p>
             </div>
           )}
         </Card>
 
         {/* Dialogs */}
-        <CreateIKIJPTDialog open={createOpen} onOpenChange={setCreateOpen} />
-        <EditIKIJPTDialog
+        <CreateIKUDialog open={createOpen} onOpenChange={setCreateOpen} />
+        <EditIKUDialog
           item={editItem}
           open={!!editItem}
           onOpenChange={(v) => {
             if (!v) setEditItem(null);
           }}
         />
-        <DeleteIKIJPTDialog
+        <DeleteIKUDialog
           item={deleteItem}
           open={!!deleteItem}
           onOpenChange={(v) => {

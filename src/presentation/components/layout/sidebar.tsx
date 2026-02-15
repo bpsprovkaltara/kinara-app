@@ -39,11 +39,10 @@ function buildNavGroups(isPPK: boolean, isAdminHR: boolean, isKetuaTim: boolean)
   if (isPPK || isKetuaTim) {
     const perencanaanItems = [];
 
-    // RK-JPT and IKI-JPT - PPK only
+    // IKU - PPK only
     if (isPPK) {
       perencanaanItems.push(
-        { href: "/rk-jpt", label: "RK JPT", icon: Target },
-        { href: "/iki-jpt", label: "IKI JPT", icon: Target },
+        { href: "/iku", label: "IKU", icon: Target },
       );
     }
 

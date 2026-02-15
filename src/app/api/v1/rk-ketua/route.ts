@@ -21,13 +21,13 @@ export async function GET(request: NextRequest) {
     }
 
     const searchParams = request.nextUrl.searchParams;
-    const ikiJptId = searchParams.get('ikiJptId') || undefined;
+    const ikuId = searchParams.get('ikuId') || undefined;
     const timId = searchParams.get('timId') || undefined;
 
     const repository = new PrismaRKKetuaRepository(prisma);
     const useCase = new ListRKKetuaUseCase(repository);
     const result = await useCase.execute({
-      filters: { ikiJptId, timId },
+      filters: { ikuId, timId },
     });
 
     if (!result.success) {
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
           where: { id: { in: ids } },
           select: {
             id: true,
-            ikiJpt: { select: { code: true, name: true } },
+            iku: { select: { code: true, name: true } },
             tim: { select: { name: true } },
             _count: { select: { proyek: true } },
           },
@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
         const extra = enrichMap.get(item.id);
         return {
           ...json,
-          ikiJpt: extra?.ikiJpt ? { code: extra.ikiJpt.code, name: extra.ikiJpt.name } : null,
+          iku: extra?.iku ? { code: extra.iku.code, name: extra.iku.name } : null,
           tim: extra?.tim ? { name: extra.tim.name } : null,
           _count: extra?._count ?? { proyek: 0 },
         };

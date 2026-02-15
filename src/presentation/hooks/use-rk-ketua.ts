@@ -8,18 +8,23 @@ export interface RKKetua {
   description?: string;
   status: string;
   sortOrder: number;
-  ikiJptId: string;
+  ikuId: string;
   timId: string;
-  ikiJpt?: { code: string; name: string } | null;
-  tim?: { name: string } | null;
+  iku?: { id: string; code: string; name: string } | null;
+  tim?: { id: string; name: string } | null;
   _count?: { proyek: number };
   createdAt: string;
   updatedAt: string;
 }
 
 export interface RKKetuaFilters {
-  ikiJptId?: string;
+  ikuId?: string;
   timId?: string;
+}
+
+export interface RKKetuaListResponse {
+  data: RKKetua[];
+  total: number;
 }
 
 const keys = {

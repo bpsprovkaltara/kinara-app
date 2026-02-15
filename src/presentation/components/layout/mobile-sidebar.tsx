@@ -34,8 +34,7 @@ const navGroups = [
   {
     label: "Perencanaan",
     items: [
-      { href: "/rk-jpt", label: "RK JPT", icon: Target },
-      { href: "/iki-jpt", label: "IKI JPT", icon: Target },
+      { href: "/iku", label: "IKU", icon: Target },
       { href: "/rk-ketua", label: "RK Ketua", icon: FileText },
       { href: "/rencana-kinerja", label: "Rencana Kinerja", icon: CheckCircle2 },
       { href: "/proyek", label: "Proyek", icon: FolderKanban },

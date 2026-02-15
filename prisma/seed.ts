@@ -266,30 +266,13 @@ async function main() {
 
   console.log("✅ Anggota Tim created (1 ketua, 1 anggota)");
 
-  // Create RK JPT (for JPT official - admin is JPT)
-  const rkJpt = await prisma.rKJPT.create({
+  // Create IKU (Indikator Kinerja Utama)
+  const iku = await prisma.iKU.create({
     data: {
-      pegawaiId: adminPegawai.id,
-      organizationId: organization.id,
-      periodeId: periode.id,
-      unitKerjaId: unitKerja.id,
-      code: "RKJPT-01",
-      name: "Rencana Kinerja Kepala Dinas 2026",
-      description: "Rencana kinerja tahunan Kepala Dinas Pendidikan",
-      sortOrder: 1,
-    },
-  });
-
-  console.log("✅ RK JPT created:", rkJpt.code);
-
-  // Create IKI JPT (formerly IKU)
-  const ikiJpt = await prisma.iKIJPT.create({
-    data: {
-      rkJptId: rkJpt.id,
       timId: tim.id,
       organizationId: organization.id,
       periodeId: periode.id,
-      code: "IKIJPT-01",
+      code: "IKU-01",
       name: "Meningkatkan Kualitas Pembelajaran Nasional",
       description:
         "Indikator utama peningkatan kualitas pembelajaran di seluruh satuan pendidikan",
@@ -298,12 +281,11 @@ async function main() {
     },
   });
 
-  const ikiJpt2 = await prisma.iKIJPT.create({
+  const iku2 = await prisma.iKU.create({
     data: {
-      rkJptId: rkJpt.id,
       organizationId: organization.id,
       periodeId: periode.id,
-      code: "IKIJPT-02",
+      code: "IKU-02",
       name: "Meningkatkan Akses Pendidikan",
       description: "Indikator peningkatan akses dan pemerataan pendidikan",
       target: 30,
@@ -311,14 +293,14 @@ async function main() {
     },
   });
 
-  console.log("✅ IKI JPT created:", ikiJpt.code, "&", ikiJpt2.code);
+  console.log("✅ IKU created:", iku.code, "&", iku2.code);
 
-  // Create RK Ketua (now under IKI JPT, not IKU)
+  // Create RK Ketua
   const rkKetua = await prisma.rKKetua.create({
     data: {
-      ikiJptId: ikiJpt.id,
+      ikuId: iku.id,
       timId: tim.id,
-      code: "RK-K-01",
+      code: "RKK-01",
       name: "Program Pelatihan Guru Inovatif",
       description: "Rencana kinerja ketua tim untuk program pelatihan guru",
       status: "DISETUJUI",

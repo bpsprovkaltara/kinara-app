@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const RKStatusEnum = z.enum(['DRAFT', 'DIAJUKAN', 'DISETUJUI', 'REVISI', 'FINAL']);
 
 export const CreateRKKetuaSchema = z.object({
-  ikiJptId: z.string().uuid('Invalid IKI JPT ID'),
+  ikuId: z.string().uuid('Invalid IKI JPT ID'),
   timId: z.string().uuid('Invalid tim ID'),
   code: z.string().min(1, 'Code is required').max(50, 'Code is too long'),
   name: z.string().min(1, 'Name is required').max(500, 'Name is too long'),

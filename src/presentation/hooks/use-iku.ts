@@ -1,0 +1,108 @@
+/**
+ * React Query Hooks: IKU (Indikator Kinerja Utama)
+ *
+ * Custom hooks for IKU data fetching and mutations.
+ */
+
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api-client';
+
+// Types
+export interface IKUData {
+  id: string;
+  organizationId: string;
+  periodeId: string;
+  timId?: string | null;
+  code: string;
+  name: string;
+  description?: string;
+  target: number;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string;
+  // Optional relations
+  tim?: { id: string; name: string };
+  periode?: { id: string; name: string; year: number };
+  _count?: {
+    rkKetua?: number;
+  };
+}
+
+export type IKU = IKUData;
+
+export interface IKUFilters {
+  organizationId?: string;
+  periodeId?: string;
+  timId?: string;
+  search?: string;
+  page?: string;
+  limit?: string;
+}
+
+export interface IKUListResponse {
+  data: IKUData[];
+  total: number;
+}
+
+// Query Keys
+const ikuKeys = {
+  all: ['iku'] as const,
+  lists: () => [...ikuKeys.all, 'list'] as const,
+  list: (filters: IKUFilters) => [...ikuKeys.lists(), filters] as const,
+  details: () => [...ikuKeys.all, 'detail'] as const,
+  detail: (id: string) => [...ikuKeys.details(), id] as const,
+};
+
+// Query Hooks
+export function useIKUList(filters: IKUFilters = {}) {
+  return useQuery({
+    queryKey: ikuKeys.list(filters),
+    queryFn: () =>
+      apiGet<IKUData[]>('/iku', filters as Record<string, string>),
+  });
+}
+
+export function useIKU(id: string) {
+  return useQuery({
+    queryKey: ikuKeys.detail(id),
+    queryFn: () => apiGet<IKUData>(`/iku/${id}`),
+    enabled: !!id,
+  });
+}
+
+// Mutation Hooks
+export function useCreateIKU() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: Record<string, unknown>) =>
+      apiPost<IKUData>('/iku', data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ikuKeys.lists() });
+    },
+  });
+}
+
+export function useUpdateIKU() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...data }: Record<string, unknown> & { id: string }) =>
+      apiPatch<IKUData>(`/iku/${id}`, data),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ikuKeys.lists() });
+      queryClient.invalidateQueries({
+        queryKey: ikuKeys.detail(variables.id),
+      });
+    },
+  });
+}
+
+export function useDeleteIKU() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiDelete(`/iku/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ikuKeys.lists() });
+    },
+  });
+}

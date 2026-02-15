@@ -2,7 +2,7 @@ import { RKKetua } from '../../entities/RKKetua';
 import { IRKKetuaRepository, CreateRKKetuaDTO } from '../../repositories/IRKKetuaRepository';
 
 export interface CreateRKKetuaRequest {
-  ikiJptId: string;
+  ikuId: string;
   timId: string;
   code: string;
   name: string;
@@ -22,7 +22,7 @@ export class CreateRKKetuaUseCase {
 
   async execute(request: CreateRKKetuaRequest): Promise<CreateRKKetuaResponse> {
     try {
-      const codeExists = await this.rkKetuaRepository.codeExists(request.ikiJptId, request.code);
+      const codeExists = await this.rkKetuaRepository.codeExists(request.ikuId, request.code);
       if (codeExists) {
         return { success: false, error: 'RK Ketua code already exists in this IKI JPT' };
       }

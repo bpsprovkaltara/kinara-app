@@ -59,7 +59,7 @@ import {
   useDeleteRKKetua,
   type RKKetua,
 } from "@/presentation/hooks/use-rk-ketua";
-import { useIKIJPTList } from "@/presentation/hooks/use-iki-jpt";
+import { useIKUList } from "@/presentation/hooks/use-iku";
 import { useTimList } from "@/presentation/hooks/use-tim";
 
 // --- Create Dialog ---
@@ -73,28 +73,28 @@ function CreateRKKetuaDialog({
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [ikiJptId, setIkiJptId] = useState("");
+  const [ikuId, setIkuId] = useState("");
   const [timId, setTimId] = useState("");
 
-  const { data: ikiJptRes } = useIKIJPTList();
+  const { data: ikuRes } = useIKUList();
   const { data: timRes } = useTimList();
   const createMutation = useCreateRKKetua();
 
-  const ikiJptList = ikiJptRes?.data ?? [];
+  const ikuList = ikuRes?.data ?? [];
   const timList = timRes?.data ?? [];
 
   const resetForm = () => {
     setCode("");
     setName("");
     setDescription("");
-    setIkiJptId("");
+    setIkuId("");
     setTimId("");
   };
 
   const handleSubmit = () => {
-    if (!code.trim() || !name.trim() || !ikiJptId || !timId) return;
+    if (!code.trim() || !name.trim() || !ikuId || !timId) return;
     createMutation.mutate(
-      { code, name, description: description || undefined, ikiJptId, timId, status: "DRAFT" },
+      { code, name, description: description || undefined, ikuId, timId, status: "DRAFT" },
       {
         onSuccess: () => {
           resetForm();
@@ -116,20 +116,20 @@ function CreateRKKetuaDialog({
         <DialogHeader>
           <DialogTitle>Tambah RK Ketua Baru</DialogTitle>
           <DialogDescription>
-            Buat rencana kinerja ketua baru untuk IKI JPT yang dipilih.
+            Buat rencana kinerja ketua baru untuk IKU yang dipilih.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
           <div>
-            <Label className="text-navy-700 mb-1.5">IKI JPT</Label>
-            <Select value={ikiJptId} onValueChange={setIkiJptId}>
+            <Label className="text-navy-700 mb-1.5">IKU</Label>
+            <Select value={ikuId} onValueChange={setIkuId}>
               <SelectTrigger className="rounded-xl border-warm-200">
-                <SelectValue placeholder="Pilih IKI JPT..." />
+                <SelectValue placeholder="Pilih IKU..." />
               </SelectTrigger>
               <SelectContent>
-                {ikiJptList.map((ikiJpt) => (
-                  <SelectItem key={ikiJpt.id} value={ikiJpt.id}>
-                    {ikiJpt.code} - {ikiJpt.name}
+                {ikuList.map((iku) => (
+                  <SelectItem key={iku.id} value={iku.id}>
+                    {iku.code} - {iku.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -185,7 +185,7 @@ function CreateRKKetuaDialog({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={!code.trim() || !name.trim() || !ikiJptId || !timId || createMutation.isPending}
+            disabled={!code.trim() || !name.trim() || !ikuId || !timId || createMutation.isPending}
           >
             {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
             Simpan
@@ -253,7 +253,7 @@ function EditRKKetuaDialog({
                 <span className="font-medium">Kode:</span> {item.code}
               </p>
               <p>
-                <span className="font-medium">IKI JPT:</span> {item.ikiJpt?.name ?? item.ikiJptId}
+                <span className="font-medium">IKU:</span> {item.iku?.name ?? item.ikuId}
               </p>
               <p>
                 <span className="font-medium">Tim:</span> {item.tim?.name ?? item.timId}
@@ -372,23 +372,23 @@ export default function RKKetuaPage() {
   const [editItem, setEditItem] = useState<RKKetua | null>(null);
   const [deleteItem, setDeleteItem] = useState<RKKetua | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterIkiJptId, setFilterIkiJptId] = useState<string>("all");
+  const [filterIkuId, setFilterIkuId] = useState<string>("all");
   const [filterTimId, setFilterTimId] = useState<string>("all");
 
   // Build API filters from selected dropdowns
   const apiFilters = useMemo(() => {
     const filters: Record<string, string | undefined> = {};
-    if (filterIkiJptId !== "all") filters.ikiJptId = filterIkiJptId;
+    if (filterIkuId !== "all") filters.ikuId = filterIkuId;
     if (filterTimId !== "all") filters.timId = filterTimId;
     return filters;
-  }, [filterIkiJptId, filterTimId]);
+  }, [filterIkuId, filterTimId]);
 
   const { data: rkRes, isLoading } = useRKKetuaList(apiFilters);
-  const { data: ikiJptRes } = useIKIJPTList();
+  const { data: ikuRes } = useIKUList();
   const { data: timRes } = useTimList();
 
   const rkKetuaList = rkRes?.data ?? [];
-  const ikiJptList = ikiJptRes?.data ?? [];
+  const ikuList = ikuRes?.data ?? [];
   const timList = timRes?.data ?? [];
   const total = rkRes?.total ?? 0;
 
@@ -400,7 +400,7 @@ export default function RKKetuaPage() {
       (rk) =>
         rk.name.toLowerCase().includes(q) ||
         rk.code.toLowerCase().includes(q) ||
-        rk.ikiJpt?.name?.toLowerCase().includes(q) ||
+        rk.iku?.name?.toLowerCase().includes(q) ||
         rk.tim?.name?.toLowerCase().includes(q)
     );
   }, [rkKetuaList, searchQuery]);
@@ -467,15 +467,15 @@ export default function RKKetuaPage() {
                 className="pl-9 w-64 border-warm-200 rounded-lg"
               />
             </div>
-            <Select value={filterIkiJptId} onValueChange={setFilterIkiJptId}>
+            <Select value={filterIkuId} onValueChange={setFilterIkuId}>
               <SelectTrigger className="w-[200px] border-warm-200 rounded-lg">
-                <SelectValue placeholder="Semua IKI JPT" />
+                <SelectValue placeholder="Semua IKU" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Semua IKI JPT</SelectItem>
-                {ikiJptList.map((ikiJpt) => (
-                  <SelectItem key={ikiJpt.id} value={ikiJpt.id}>
-                    {ikiJpt.code} - {ikiJpt.name}
+                <SelectItem value="all">Semua IKU</SelectItem>
+                {ikuList.map((iku) => (
+                  <SelectItem key={iku.id} value={iku.id}>
+                    {iku.code} - {iku.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -537,7 +537,7 @@ export default function RKKetuaPage() {
                       Nama RK Ketua
                     </TableHead>
                     <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
-                      IKI JPT
+                      IKU
                     </TableHead>
                     <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
                       Tim
@@ -572,10 +572,10 @@ export default function RKKetuaPage() {
                       <TableCell className="px-6 py-4">
                         <div className="max-w-[200px]">
                           <p className="text-sm text-navy-700 truncate">
-                            {rk.ikiJpt?.name ?? "-"}
+                            {rk.iku?.name ?? "-"}
                           </p>
-                          {rk.ikiJpt?.code && (
-                            <p className="text-xs text-navy-400">{rk.ikiJpt.code}</p>
+                          {rk.iku?.code && (
+                            <p className="text-xs text-navy-400">{rk.iku.code}</p>
                           )}
                         </div>
                       </TableCell>

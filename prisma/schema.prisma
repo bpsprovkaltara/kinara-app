@@ -48,7 +48,7 @@ model User {
   unitKerjaAsKepala     UnitKerja[] @relation("UnitKerjaKepala")
 
   // Activity logs
-  activityLogs          ActivityLog[]
+  activityLogs ActivityLog[]
 
   @@map("users")
 }
@@ -110,9 +110,8 @@ model Organization {
   pegawai        Pegawai[]
   periodeKinerja PeriodeKinerja[]
   activityLogs   ActivityLog[]
-  tim            Tim[]
-  rkJpt          RKJPT[]
-  ikiJpt         IKIJPT[]
+  tim Tim[]
+  iku IKU[]
 
   @@map("organizations")
 }
@@ -164,9 +163,8 @@ model UnitKerja {
   createdBy    User?        @relation("UnitKerjaCreatedBy", fields: [createdById], references: [id])
 
   // Relations
-  children     UnitKerja[] @relation("UnitKerjaHierarchy")
-  pegawai      Pegawai[]
-  rkJpt        RKJPT[]
+  children UnitKerja[] @relation("UnitKerjaHierarchy")
+  pegawai  Pegawai[]
 
   @@unique([organizationId, code, deletedAt])
   @@map("unit_kerja")
@@ -218,10 +216,9 @@ model Pegawai {
   bawahan      Pegawai[]    @relation("PegawaiHierarchy")
 
   // Relations
-  anggotaTim   AnggotaTim[]
-  proyekAsPic  Proyek[]
-  rkAnggota    RKAnggota[]
-  rkJpt        RKJPT[]
+  anggotaTim  AnggotaTim[]
+  proyekAsPic Proyek[]
+  rkAnggota   RKAnggota[]
 
   @@map("pegawai")
 }
@@ -263,8 +260,7 @@ model PeriodeKinerja {
   createdBy    User?        @relation("PeriodeKinerjaCreatedBy", fields: [createdById], references: [id])
 
   // Relations
-  rkJpt  RKJPT[]
-  ikiJpt IKIJPT[]
+  iku IKU[]
 
   @@unique([organizationId, year, deletedAt])
   @@map("periode_kinerja")
@@ -272,7 +268,7 @@ model PeriodeKinerja {
 
 // ============================================================================
 // PERFORMANCE MANAGEMENT - NEW HIERARCHY
-// RKJPT → IKIJPT → Tim → RKKetua → Proyek → RKAnggota → IKIAnggota → TaskItem
+// IKU → RKKetua → Proyek → RKAnggota → IKIAnggota → TaskItem
 // ============================================================================
 
 enum RKStatus {
@@ -315,9 +311,9 @@ model Tim {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   // Relations
-  anggota  AnggotaTim[]
-  rkKetua  RKKetua[]
-  ikiJpt   IKIJPT[]
+  anggota AnggotaTim[]
+  rkKetua RKKetua[]
+  iku     IKU[]
 
   @@map("tim")
 }
@@ -340,47 +336,15 @@ model AnggotaTim {
 }
 
 // ============================================================================
-// RK JPT (Rencana Kinerja Jabatan Pimpinan Tinggi)
+// IKU (Indikator Kinerja Utama)
 // ============================================================================
 
-model RKJPT {
+model IKU {
   id             String  @id @default(uuid())
-  pegawaiId      String  @map("pegawai_id")
-  organizationId String  @map("organization_id")
-  periodeId      String  @map("periode_id")
-  unitKerjaId    String  @map("unit_kerja_id")
-  code           String
-  name           String  @db.VarChar(500)
-  description    String? @db.Text
-  sortOrder      Float   @default(65535) @map("sort_order")
-
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
-  deletedAt DateTime? @map("deleted_at")
-
-  pegawai      Pegawai        @relation(fields: [pegawaiId], references: [id])
-  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  periode      PeriodeKinerja @relation(fields: [periodeId], references: [id], onDelete: Cascade)
-  unitKerja    UnitKerja      @relation(fields: [unitKerjaId], references: [id])
-
-  // Relations
-  ikiJpt IKIJPT[]
-
-  @@unique([pegawaiId, periodeId, code, deletedAt])
-  @@map("rk_jpt")
-}
-
-// ============================================================================
-// IKI JPT (Indikator Kinerja Individu JPT — renamed from IKU)
-// ============================================================================
-
-model IKIJPT {
-  id             String  @id @default(uuid())
-  rkJptId        String  @map("rk_jpt_id")
   timId          String? @map("tim_id")
   organizationId String  @map("organization_id")
   periodeId      String  @map("periode_id")
-  code           String  // "IKI-JPT-01"
+  code           String  // "IKU-01"
   name           String  @db.VarChar(500)
   description    String? @db.Text
   target         Decimal @db.Decimal(5, 2) // Target persentase (0-100)
@@ -390,7 +354,6 @@ model IKIJPT {
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
 
-  rkJpt        RKJPT          @relation(fields: [rkJptId], references: [id], onDelete: Cascade)
   tim          Tim?           @relation(fields: [timId], references: [id])
   organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   periode      PeriodeKinerja @relation(fields: [periodeId], references: [id], onDelete: Cascade)
@@ -398,8 +361,8 @@ model IKIJPT {
   // Relations
   rkKetua RKKetua[]
 
-  @@unique([rkJptId, code, deletedAt])
-  @@map("iki_jpt")
+  @@unique([organizationId, periodeId, code, deletedAt])
+  @@map("iku")
 }
 
 // ============================================================================
@@ -408,7 +371,7 @@ model IKIJPT {
 
 model RKKetua {
   id          String   @id @default(uuid())
-  ikiJptId    String   @map("iki_jpt_id")
+  ikuId       String   @map("iku_id")
   timId       String   @map("tim_id")
   code        String   // "RK-K-01"
   name        String   @db.VarChar(500)
@@ -420,13 +383,13 @@ model RKKetua {
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
 
-  ikiJpt IKIJPT @relation(fields: [ikiJptId], references: [id], onDelete: Cascade)
-  tim    Tim    @relation(fields: [timId], references: [id], onDelete: Cascade)
+  iku IKU @relation(fields: [ikuId], references: [id], onDelete: Cascade)
+  tim Tim @relation(fields: [timId], references: [id], onDelete: Cascade)
 
   // Relations
   proyek Proyek[]
 
-  @@unique([ikiJptId, code, deletedAt])
+  @@unique([ikuId, code, deletedAt])
   @@map("rk_ketua")
 }
 

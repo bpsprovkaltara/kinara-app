@@ -1,7 +1,14 @@
-import { RKKetua } from '../entities/RKKetua';
+/**
+ * Repository Interface: RKKetua (Rencana Kinerja Ketua Tim)
+ *
+ * Defines the contract for RKKetua data access.
+ * Implementation will be in the infrastructure layer.
+ */
+
+import { RKKetua } from "../entities/RKKetua";
 
 export interface CreateRKKetuaDTO {
-  ikiJptId: string;
+  ikuId: string;
   timId: string;
   code: string;
   name: string;
@@ -18,9 +25,12 @@ export interface UpdateRKKetuaDTO {
 }
 
 export interface RKKetuaFilters {
-  ikiJptId?: string;
+  ikuId?: string;
   timId?: string;
+  search?: string;
   includeDeleted?: boolean;
+  page?: number;
+  limit?: number;
 }
 
 export interface IRKKetuaRepository {
@@ -30,6 +40,6 @@ export interface IRKKetuaRepository {
   update(id: string, data: UpdateRKKetuaDTO): Promise<RKKetua>;
   softDelete(id: string): Promise<void>;
   restore(id: string): Promise<RKKetua>;
-  codeExists(ikiJptId: string, code: string, excludeId?: string): Promise<boolean>;
+  codeExists(ikuId: string, code: string, excludeId?: string): Promise<boolean>;
   count(filters?: RKKetuaFilters): Promise<number>;
 }

@@ -13,7 +13,7 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
   private toDomain(data: any): RKKetua {
     return new RKKetua({
       id: data.id,
-      ikiJptId: data.ikiJptId,
+      ikuId: data.ikuId,
       timId: data.timId,
       code: data.code,
       name: data.name,
@@ -29,7 +29,7 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
   async create(data: CreateRKKetuaDTO): Promise<RKKetua> {
     const result = await this.prisma.rKKetua.create({
       data: {
-        ikiJptId: data.ikiJptId,
+        ikuId: data.ikuId,
         timId: data.timId,
         code: data.code,
         name: data.name,
@@ -48,7 +48,7 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
 
   async findAll(filters: RKKetuaFilters): Promise<RKKetua[]> {
     const where: any = {};
-    if (filters.ikiJptId) where.ikiJptId = filters.ikiJptId;
+    if (filters.ikuId) where.ikuId = filters.ikuId;
     if (filters.timId) where.timId = filters.timId;
     if (!filters.includeDeleted) where.deletedAt = null;
 
@@ -87,8 +87,8 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
     return this.toDomain(result);
   }
 
-  async codeExists(ikiJptId: string, code: string, excludeId?: string): Promise<boolean> {
-    const where: any = { ikiJptId, code, deletedAt: null };
+  async codeExists(ikuId: string, code: string, excludeId?: string): Promise<boolean> {
+    const where: any = { ikuId, code, deletedAt: null };
     if (excludeId) where.id = { not: excludeId };
     const count = await this.prisma.rKKetua.count({ where });
     return count > 0;
@@ -96,7 +96,7 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
 
   async count(filters: RKKetuaFilters): Promise<number> {
     const where: any = {};
-    if (filters.ikiJptId) where.ikiJptId = filters.ikiJptId;
+    if (filters.ikuId) where.ikuId = filters.ikuId;
     if (filters.timId) where.timId = filters.timId;
     if (!filters.includeDeleted) where.deletedAt = null;
     return this.prisma.rKKetua.count({ where });

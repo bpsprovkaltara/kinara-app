@@ -69,14 +69,12 @@ Schema in `prisma/schema.prisma`. UUID primary keys. Run `npm run db:generate` a
 Struktur penugasan kinerja BPS mengikuti hierarki berikut:
 
 ```
-RKJPT (Rencana Kinerja JPT — per pejabat JPT per periode)
- └── IKIJPT (Indikator Kinerja Individu JPT — target per IKI)
-      └── Tim (assigned via timId)
-           └── RKKetua (Rencana Kinerja Ketua Tim — per Tim)
-                └── Proyek (PIC = Pegawai penanggung jawab)
-                     └── RKAnggota (Rencana Kinerja Anggota — per Pegawai)
-                          └── IKIAnggota (Indikator Kinerja Individu Anggota)
-                               └── TaskItem (Item pekerjaan)
+IKU (Indikator Kinerja Utama — target per periode)
+ └── RKKetua (Rencana Kinerja Ketua Tim — per Tim)
+      └── Proyek (PIC = Pegawai penanggung jawab)
+           └── RKAnggota (Rencana Kinerja Anggota — per Pegawai)
+                └── IKIAnggota (Indikator Kinerja Individu Anggota)
+                     └── TaskItem (Item pekerjaan)
 ```
 
 **Tim** (Team) — many-to-many via **AnggotaTim** join table:
@@ -94,9 +92,8 @@ RKJPT (Rencana Kinerja JPT — per pejabat JPT per periode)
 | PeriodeKinerja | periode_kinerja | Organization | year, status, isActive |
 | Tim | tim | Organization | name, isActive |
 | AnggotaTim | anggota_tim | Tim, Pegawai | isKetua (many-to-many join) |
-| RKJPT | rk_jpt | Pegawai, Organization, PeriodeKinerja, UnitKerja | code, name, pegawaiId |
-| IKIJPT | iki_jpt | RKJPT, Organization, PeriodeKinerja, Tim? | code, name, target (%), rkJptId, timId |
-| RKKetua | rk_ketua | IKIJPT, Tim | code, name, status (RKStatus), ikiJptId |
+| IKU | iku | Organization, PeriodeKinerja, Tim? | code, name, target (%), timId (optional) |
+| RKKetua | rk_ketua | IKU, Tim | code, name, status (RKStatus), ikuId |
 | Proyek | proyek | RKKetua, Pegawai(PIC) | code, name, status (StatusProyek), rkKetuaId |
 | RKAnggota | rk_anggota | Proyek, Pegawai | code, name, status (RKStatus) |
 | IKIAnggota | iki_anggota | RKAnggota | code, name, bobot |
