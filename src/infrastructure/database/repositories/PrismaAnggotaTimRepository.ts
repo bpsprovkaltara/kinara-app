@@ -4,14 +4,14 @@
  * Implements the IAnggotaTimRepository interface using Prisma.
  */
 
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from "@prisma/client";
 import {
   IAnggotaTimRepository,
   CreateAnggotaTimDTO,
   UpdateAnggotaTimDTO,
   AnggotaTimFilters,
-} from '@/core/repositories/IAnggotaTimRepository';
-import { AnggotaTim } from '@/core/entities/AnggotaTim';
+} from "@/core/repositories/IAnggotaTimRepository";
+import { AnggotaTim } from "@/core/entities/AnggotaTim";
 
 export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
   constructor(private prisma: PrismaClient) {}
@@ -44,14 +44,22 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
   }
 
   async findById(id: string): Promise<AnggotaTim | null> {
+    console.log("[PrismaAnggotaTimRepository] findById:", id);
     const result = await this.prisma.anggotaTim.findUnique({
       where: { id },
     });
+    console.log(
+      "[PrismaAnggotaTimRepository] findById result:",
+      result ? "found" : "not found",
+    );
 
     return result ? this.toDomain(result) : null;
   }
 
-  async findByTimAndPegawai(timId: string, pegawaiId: string): Promise<AnggotaTim | null> {
+  async findByTimAndPegawai(
+    timId: string,
+    pegawaiId: string,
+  ): Promise<AnggotaTim | null> {
     const result = await this.prisma.anggotaTim.findFirst({
       where: {
         timId,
@@ -77,7 +85,7 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
     const results = await this.prisma.anggotaTim.findMany({
       where,
       orderBy: {
-        createdAt: 'desc',
+        createdAt: "desc",
       },
     });
 
@@ -96,12 +104,14 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
   }
 
   async softDelete(id: string): Promise<void> {
-    await this.prisma.anggotaTim.update({
+    console.log("[PrismaAnggotaTimRepository] softDelete:", id);
+    const result = await this.prisma.anggotaTim.update({
       where: { id },
       data: {
         deletedAt: new Date(),
       },
     });
+    console.log("[PrismaAnggotaTimRepository] softDelete success:", result.id);
   }
 
   async restore(id: string): Promise<AnggotaTim> {

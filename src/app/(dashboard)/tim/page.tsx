@@ -405,10 +405,20 @@ export default function TimManagementPage() {
 
   const handleRemoveMember = async (anggotaId: string) => {
     if (!selectedTim) return;
-    await removeMutation.mutateAsync({
-      timId: selectedTim.id,
-      anggotaId,
-    });
+    try {
+      await removeMutation.mutateAsync({
+        timId: selectedTim.id,
+        anggotaId,
+      });
+      setRemoveMemberOpen(false);
+      setMemberToRemove(null);
+      // Refresh anggota list if manage members dialog is open
+      if (manageMembersOpen) {
+        await anggotaRes.refetch();
+      }
+    } catch (error) {
+      console.error("Failed to remove member:", error);
+    }
   };
 
   function openRemoveMember(anggota: AnggotaTim) {
