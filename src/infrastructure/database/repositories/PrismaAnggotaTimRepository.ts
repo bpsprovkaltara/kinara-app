@@ -45,12 +45,15 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
 
   async findById(id: string): Promise<AnggotaTim | null> {
     console.log("[PrismaAnggotaTimRepository] findById:", id);
-    const result = await this.prisma.anggotaTim.findUnique({
-      where: { id },
+    const result = await this.prisma.anggotaTim.findFirst({
+      where: {
+        id,
+        deletedAt: null, // Only find non-deleted records
+      },
     });
     console.log(
       "[PrismaAnggotaTimRepository] findById result:",
-      result ? "found" : "not found",
+      result ? `found (deletedAt: ${result.deletedAt})` : "not found",
     );
 
     return result ? this.toDomain(result) : null;
