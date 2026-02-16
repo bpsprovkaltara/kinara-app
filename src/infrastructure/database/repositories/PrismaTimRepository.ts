@@ -16,13 +16,9 @@ import { Tim } from '@/core/entities/Tim';
 export class PrismaTimRepository implements ITimRepository {
   constructor(private prisma: PrismaClient) {}
 
-  /**
-   * Convert Prisma model to Domain Entity
-   */
   private toDomain(data: any): Tim {
     return new Tim({
       id: data.id,
-      organizationId: data.organizationId,
       name: data.name,
       description: data.description,
       isActive: data.isActive,
@@ -35,7 +31,6 @@ export class PrismaTimRepository implements ITimRepository {
   async create(data: CreateTimDTO): Promise<Tim> {
     const result = await this.prisma.tim.create({
       data: {
-        organizationId: data.organizationId,
         name: data.name,
         description: data.description,
         isActive: data.isActive ?? true,
@@ -55,10 +50,6 @@ export class PrismaTimRepository implements ITimRepository {
 
   async findAll(filters: TimFilters): Promise<Tim[]> {
     const where: any = {};
-
-    if (filters.organizationId) {
-      where.organizationId = filters.organizationId;
-    }
 
     if (filters.name) {
       where.name = {
@@ -116,10 +107,6 @@ export class PrismaTimRepository implements ITimRepository {
 
   async count(filters: TimFilters): Promise<number> {
     const where: any = {};
-
-    if (filters.organizationId) {
-      where.organizationId = filters.organizationId;
-    }
 
     if (filters.name) {
       where.name = {

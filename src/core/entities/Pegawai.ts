@@ -8,8 +8,8 @@
 export interface PegawaiProps {
   id: string;
   userId: string;
-  organizationId: string;
   unitKerjaId: string;
+  role: string;
   nip: string;
   nipBps?: string;
   namaLengkap: string;
@@ -28,7 +28,7 @@ export interface PegawaiProps {
   deletedAt?: Date;
   // Relations (optional, populated when included)
   unitKerja?: { id: string; name: string; code: string };
-  user?: { id: string; email: string; name: string };
+  user?: { id: string; email: string; name: string; isActive?: boolean };
   atasan?: { id: string; namaLengkap: string; jabatan: string };
 }
 
@@ -61,7 +61,6 @@ export class Pegawai {
       throw new Error("Email is required");
     }
 
-    // Basic email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(this.props.email)) {
       throw new Error("Email format is invalid");
@@ -73,66 +72,26 @@ export class Pegawai {
   }
 
   // Getters
-  get id(): string {
-    return this.props.id;
-  }
-  get userId(): string {
-    return this.props.userId;
-  }
-  get organizationId(): string {
-    return this.props.organizationId;
-  }
-  get unitKerjaId(): string {
-    return this.props.unitKerjaId;
-  }
-  get nip(): string {
-    return this.props.nip;
-  }
-  get nipBps(): string | undefined {
-    return this.props.nipBps;
-  }
-  get namaLengkap(): string {
-    return this.props.namaLengkap;
-  }
-  get email(): string {
-    return this.props.email;
-  }
-  get nomorHp(): string | undefined {
-    return this.props.nomorHp;
-  }
-  get jabatan(): string {
-    return this.props.jabatan;
-  }
-  get jenisJabatan(): string {
-    return this.props.jenisJabatan;
-  }
-  get golongan(): string {
-    return this.props.golongan;
-  }
-  get eselon(): string | undefined {
-    return this.props.eselon;
-  }
-  get atasanId(): string | undefined {
-    return this.props.atasanId;
-  }
-  get tanggalMasuk(): Date {
-    return this.props.tanggalMasuk;
-  }
-  get status(): string {
-    return this.props.status;
-  }
-  get foto(): string | undefined {
-    return this.props.foto;
-  }
-  get createdAt(): Date {
-    return this.props.createdAt;
-  }
-  get updatedAt(): Date {
-    return this.props.updatedAt;
-  }
-  get deletedAt(): Date | undefined {
-    return this.props.deletedAt;
-  }
+  get id(): string { return this.props.id; }
+  get userId(): string { return this.props.userId; }
+  get unitKerjaId(): string { return this.props.unitKerjaId; }
+  get role(): string { return this.props.role; }
+  get nip(): string { return this.props.nip; }
+  get nipBps(): string | undefined { return this.props.nipBps; }
+  get namaLengkap(): string { return this.props.namaLengkap; }
+  get email(): string { return this.props.email; }
+  get nomorHp(): string | undefined { return this.props.nomorHp; }
+  get jabatan(): string { return this.props.jabatan; }
+  get jenisJabatan(): string { return this.props.jenisJabatan; }
+  get golongan(): string { return this.props.golongan; }
+  get eselon(): string | undefined { return this.props.eselon; }
+  get atasanId(): string | undefined { return this.props.atasanId; }
+  get tanggalMasuk(): Date { return this.props.tanggalMasuk; }
+  get status(): string { return this.props.status; }
+  get foto(): string | undefined { return this.props.foto; }
+  get createdAt(): Date { return this.props.createdAt; }
+  get updatedAt(): Date { return this.props.updatedAt; }
+  get deletedAt(): Date | undefined { return this.props.deletedAt; }
 
   get isDeleted(): boolean {
     return this.props.deletedAt !== undefined && this.props.deletedAt !== null;
@@ -143,7 +102,7 @@ export class Pegawai {
     return this.props.unitKerja;
   }
 
-  get user(): { id: string; email: string; name: string } | undefined {
+  get user(): { id: string; email: string; name: string; isActive?: boolean } | undefined {
     return this.props.user;
   }
 

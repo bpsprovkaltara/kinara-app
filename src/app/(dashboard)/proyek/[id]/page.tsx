@@ -131,7 +131,7 @@ export default function ProyekDetailPage() {
   const deleteRKMutation = useDeleteRKAnggota();
 
   const proyek = proyekRes?.data;
-  const pegawaiList = pegawaiRes?.data?.data ?? [];
+  const pegawaiList = pegawaiRes?.data ?? [];
   const rkAnggotaList = rkAnggotaRes?.data ?? [];
 
   // --- Edit Form ---

@@ -15,7 +15,6 @@ export class CreateIKUUseCase {
   async execute(request: CreateIKURequest): Promise<CreateIKUResponse> {
     try {
       const codeExists = await this.ikuRepository.codeExists(
-        request.organizationId,
         request.periodeId,
         request.code
       );
@@ -23,7 +22,7 @@ export class CreateIKUUseCase {
       if (codeExists) {
         return {
           success: false,
-          error: 'IKU code already exists in this organization and period',
+          error: 'IKU code already exists in this period',
         };
       }
 

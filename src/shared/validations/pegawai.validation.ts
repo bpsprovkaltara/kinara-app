@@ -9,8 +9,8 @@ import { isValidJabatan, isValidGolongan } from '../constants/pegawai.constants'
 
 export const CreatePegawaiSchema = z
   .object({
-    organizationId: z.string().uuid('Invalid organization ID'),
     unitKerjaId: z.string().uuid('Invalid unit kerja ID'),
+    role: z.enum(['PPK', 'ADMIN_HR', 'ATASAN', 'PEGAWAI', 'AUDITOR']).optional().default('PEGAWAI'),
     email: z.string().email('Format email tidak valid'),
     password: z
       .string()
@@ -68,6 +68,7 @@ export const CreatePegawaiSchema = z
 export const UpdatePegawaiSchema = z
   .object({
     unitKerjaId: z.string().uuid('Invalid unit kerja ID'),
+    role: z.enum(['PPK', 'ADMIN_HR', 'ATASAN', 'PEGAWAI', 'AUDITOR']),
     nipBps: z
       .string()
       .length(9, 'NIP BPS harus 9 digit')
@@ -113,7 +114,6 @@ export const PegawaiIdSchema = z.object({
 });
 
 export const PegawaiFilterSchema = z.object({
-  organizationId: z.string().uuid().optional(),
   unitKerjaId: z.string().uuid().optional(),
   status: z.string().optional(),
   jenisJabatan: z.string().optional(),
@@ -122,5 +122,22 @@ export const PegawaiFilterSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 
+const passwordSchema = z
+  .string()
+  .min(8, 'Password minimal 8 karakter')
+  .regex(/[A-Z]/, 'Password harus mengandung huruf besar')
+  .regex(/[a-z]/, 'Password harus mengandung huruf kecil')
+  .regex(/[0-9]/, 'Password harus mengandung angka')
+  .regex(/[^A-Za-z0-9]/, 'Password harus mengandung karakter spesial');
+
+export const ResetPasswordSchema = z.object({
+  newPassword: passwordSchema,
+});
+
+export const ToggleActiveSchema = z.object({
+  isActive: z.boolean(),
+});
+
 export type CreatePegawaiInput = z.infer<typeof CreatePegawaiSchema>;
 export type UpdatePegawaiInput = z.infer<typeof UpdatePegawaiSchema>;
+export type ResetPasswordInput = z.infer<typeof ResetPasswordSchema>;

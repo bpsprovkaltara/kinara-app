@@ -7,7 +7,7 @@ export interface ProyekRKKetua {
   id: string;
   code: string;
   name: string;
-  tim: { id: string; name: string };
+  tim: { id: string; name: string; anggota?: { pegawaiId: string }[] };
   ikiJpt?: { id: string; code: string; name: string };
 }
 
@@ -96,8 +96,7 @@ export function useProyek(id: string) {
 export function useCreateProyek() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: CreateProyekInput) =>
-      apiPost<Proyek>("/proyek", data),
+    mutationFn: (data: CreateProyekInput) => apiPost<Proyek>("/proyek", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: keys.lists() });
     },

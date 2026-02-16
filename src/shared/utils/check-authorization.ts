@@ -1,11 +1,11 @@
 /**
  * Authorization Utility Functions
  *
- * Provides helper functions for checking authorization for RK Anggota,
- * IKI Anggota, and Task Item resources.
+ * Provides helper functions for checking authorization for RK Anggota
+ * and Task Item resources.
  */
 
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from "@prisma/client";
 
 /**
  * Get pegawaiId from NextAuth session
@@ -23,7 +23,7 @@ export function getPegawaiIdFromSession(session: any): string | null {
 export async function isKetuaTim(
   prisma: PrismaClient,
   pegawaiId: string,
-  timId: string
+  timId: string,
 ): Promise<boolean> {
   const membership = await prisma.anggotaTim.findFirst({
     where: {
@@ -42,7 +42,7 @@ export async function isKetuaTim(
  */
 export async function getTimIdFromRKAnggota(
   prisma: PrismaClient,
-  rkAnggotaId: string
+  rkAnggotaId: string,
 ): Promise<string | null> {
   const rkAnggota = await prisma.rKAnggota.findUnique({
     where: { id: rkAnggotaId },
@@ -63,14 +63,14 @@ export async function getTimIdFromRKAnggota(
 }
 
 /**
- * Get timId from IKI Anggota by traversing up the hierarchy
+ * Get timId from Task Item by traversing up the hierarchy
  */
-export async function getTimIdFromIKIAnggota(
+export async function getTimIdFromTaskItem(
   prisma: PrismaClient,
-  ikiAnggotaId: string
+  taskItemId: string,
 ): Promise<string | null> {
-  const ikiAnggota = await prisma.iKIAnggota.findUnique({
-    where: { id: ikiAnggotaId },
+  const taskItem = await prisma.taskItem.findUnique({
+    where: { id: taskItemId },
     select: {
       rkAnggota: {
         select: {
@@ -88,40 +88,7 @@ export async function getTimIdFromIKIAnggota(
     },
   });
 
-  return ikiAnggota?.rkAnggota?.proyek?.rkKetua?.timId ?? null;
-}
-
-/**
- * Get timId from Task Item by traversing up the hierarchy
- */
-export async function getTimIdFromTaskItem(
-  prisma: PrismaClient,
-  taskItemId: string
-): Promise<string | null> {
-  const taskItem = await prisma.taskItem.findUnique({
-    where: { id: taskItemId },
-    select: {
-      ikiAnggota: {
-        select: {
-          rkAnggota: {
-            select: {
-              proyek: {
-                select: {
-                  rkKetua: {
-                    select: {
-                      timId: true,
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
-
-  return taskItem?.ikiAnggota?.rkAnggota?.proyek?.rkKetua?.timId ?? null;
+  return taskItem?.rkAnggota?.proyek?.rkKetua?.timId ?? null;
 }
 
 /**
@@ -134,7 +101,7 @@ export async function getTimIdFromTaskItem(
 export async function canAccessRKAnggota(
   prisma: PrismaClient,
   pegawaiId: string,
-  rkAnggotaId: string
+  rkAnggotaId: string,
 ): Promise<{ canAccess: boolean; isOwner: boolean; isKetua: boolean }> {
   const rkAnggota = await prisma.rKAnggota.findUnique({
     where: { id: rkAnggotaId },
@@ -175,19 +142,19 @@ export async function canAccessRKAnggota(
 }
 
 /**
- * Check if a pegawai can access a specific IKI Anggota
+ * Check if a pegawai can access a specific Task Item
  * Returns:
  * - canAccess: true if isOwner OR isKetua
- * - isOwner: true if pegawaiId matches IKI Anggota's owner (via RK Anggota)
- * - isKetua: true if pegawai is Ketua Tim of the team this IKI Anggota belongs to
+ * - isOwner: true if pegawaiId matches Task Item's owner (via RK Anggota)
+ * - isKetua: true if pegawai is Ketua Tim of the team this Task Item belongs to
  */
-export async function canAccessIKIAnggota(
+export async function canAccessTaskItem(
   prisma: PrismaClient,
   pegawaiId: string,
-  ikiAnggotaId: string
+  taskItemId: string,
 ): Promise<{ canAccess: boolean; isOwner: boolean; isKetua: boolean }> {
-  const ikiAnggota = await prisma.iKIAnggota.findUnique({
-    where: { id: ikiAnggotaId },
+  const taskItem = await prisma.taskItem.findUnique({
+    where: { id: taskItemId },
     select: {
       rkAnggota: {
         select: {
@@ -217,82 +184,25 @@ export async function canAccessIKIAnggota(
     },
   });
 
-  if (!ikiAnggota) {
-    return { canAccess: false, isOwner: false, isKetua: false };
-  }
-
-  const isOwner = ikiAnggota.rkAnggota?.pegawaiId === pegawaiId;
-  const isKetua = (ikiAnggota.rkAnggota?.proyek?.rkKetua?.tim?.anggota?.length ?? 0) > 0;
-  const canAccess = isOwner || isKetua;
-
-  return { canAccess, isOwner, isKetua };
-}
-
-/**
- * Check if a pegawai can access a specific Task Item
- * Returns:
- * - canAccess: true if isOwner OR isKetua
- * - isOwner: true if pegawaiId matches Task Item's owner (via IKI Anggota -> RK Anggota)
- * - isKetua: true if pegawai is Ketua Tim of the team this Task Item belongs to
- */
-export async function canAccessTaskItem(
-  prisma: PrismaClient,
-  pegawaiId: string,
-  taskItemId: string
-): Promise<{ canAccess: boolean; isOwner: boolean; isKetua: boolean }> {
-  const taskItem = await prisma.taskItem.findUnique({
-    where: { id: taskItemId },
-    select: {
-      ikiAnggota: {
-        select: {
-          rkAnggota: {
-            select: {
-              pegawaiId: true,
-              proyek: {
-                select: {
-                  rkKetua: {
-                    select: {
-                      timId: true,
-                      tim: {
-                        select: {
-                          anggota: {
-                            where: {
-                              pegawaiId,
-                              isKetua: true,
-                              deletedAt: null,
-                            },
-                          },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
-
   if (!taskItem) {
     return { canAccess: false, isOwner: false, isKetua: false };
   }
 
-  const isOwner = taskItem.ikiAnggota?.rkAnggota?.pegawaiId === pegawaiId;
-  const isKetua = (taskItem.ikiAnggota?.rkAnggota?.proyek?.rkKetua?.tim?.anggota?.length ?? 0) > 0;
+  const isOwner = taskItem.rkAnggota?.pegawaiId === pegawaiId;
+  const isKetua =
+    (taskItem.rkAnggota?.proyek?.rkKetua?.tim?.anggota?.length ?? 0) > 0;
   const canAccess = isOwner || isKetua;
 
   return { canAccess, isOwner, isKetua };
 }
 
 /**
- * Get all accessible IKI Anggota IDs for a pegawai
- * Returns IDs of IKI Anggota that the pegawai owns or can access as Ketua Tim
+ * Get all accessible RK Anggota IDs for a pegawai
+ * Returns IDs of RK Anggota that the pegawai owns or can access as Ketua Tim
  */
-export async function getAccessibleIKIAnggotaIds(
+export async function getAccessibleRKAnggotaIds(
   prisma: PrismaClient,
-  pegawaiId: string
+  pegawaiId: string,
 ): Promise<string[]> {
   // Get all tim memberships where user is member or ketua
   const timMemberships = await prisma.anggotaTim.findMany({
@@ -306,23 +216,21 @@ export async function getAccessibleIKIAnggotaIds(
     },
   });
 
-  const timIds = timMemberships.map(m => m.timId);
-  const isKetuaAnyTim = timMemberships.some(m => m.isKetua);
+  const timIds = timMemberships.map((m) => m.timId);
+  const isKetuaAnyTim = timMemberships.some((m) => m.isKetua);
 
   if (timIds.length === 0) {
     return [];
   }
 
-  // If Ketua Tim, get all IKI Anggota from team members
+  // If Ketua Tim, get all RK Anggota from team members
   if (isKetuaAnyTim) {
-    const ikiAnggotaList = await prisma.iKIAnggota.findMany({
+    const rkAnggotaList = await prisma.rKAnggota.findMany({
       where: {
-        rkAnggota: {
-          proyek: {
-            rkKetua: {
-              timId: {
-                in: timIds,
-              },
+        proyek: {
+          rkKetua: {
+            timId: {
+              in: timIds,
             },
           },
         },
@@ -333,15 +241,13 @@ export async function getAccessibleIKIAnggotaIds(
       },
     });
 
-    return ikiAnggotaList.map((i: any) => i.id);
+    return rkAnggotaList.map((r: any) => r.id);
   }
 
-  // If regular member, only get own IKI Anggota
-  const ikiAnggotaList = await prisma.iKIAnggota.findMany({
+  // If regular member, only get own RK Anggota
+  const rkAnggotaList = await prisma.rKAnggota.findMany({
     where: {
-      rkAnggota: {
-        pegawaiId,
-      },
+      pegawaiId,
       deletedAt: null,
     },
     select: {
@@ -349,5 +255,5 @@ export async function getAccessibleIKIAnggotaIds(
     },
   });
 
-  return ikiAnggotaList.map(i => i.id);
+  return rkAnggotaList.map((r) => r.id);
 }

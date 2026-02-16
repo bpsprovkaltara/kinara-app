@@ -28,7 +28,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 interface TaskCalendarViewProps {
   tasks: any[];
-  ikiAnggotaList: any[];
+  rkAnggotaList: any[];
   isLoading: boolean;
   onEdit: (task: any) => void;
   onDelete: (task: any) => void;
@@ -55,9 +55,10 @@ export function TaskCalendarView({
     for (const task of tasks) {
       if (!task.dueDate) continue;
       try {
-        const dateStr = typeof task.dueDate === "string"
-          ? task.dueDate.split("T")[0]
-          : format(new Date(task.dueDate), "yyyy-MM-dd");
+        const dateStr =
+          typeof task.dueDate === "string"
+            ? task.dueDate.split("T")[0]
+            : format(new Date(task.dueDate), "yyyy-MM-dd");
         if (!map[dateStr]) map[dateStr] = [];
         map[dateStr].push(task);
       } catch {
@@ -144,8 +145,8 @@ export function TaskCalendarView({
                   today
                     ? "bg-navy-800 text-white"
                     : inMonth
-                    ? "text-navy-700"
-                    : "text-navy-300"
+                      ? "text-navy-700"
+                      : "text-navy-300"
                 }`}
               >
                 {format(day, "d")}

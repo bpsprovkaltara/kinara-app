@@ -33,7 +33,7 @@ const STATUS_COLORS_LIGHT: Record<string, string> = {
 
 interface TaskGanttViewProps {
   tasks: any[];
-  ikiAnggotaList: any[];
+  rkAnggotaList: any[];
   isLoading: boolean;
   onEdit: (task: any) => void;
   onDelete: (task: any) => void;
@@ -167,8 +167,8 @@ export function TaskGanttView({
                         isTodayDay
                           ? "bg-navy-800 text-white w-5 h-5 rounded-full flex items-center justify-center font-bold"
                           : isWeekendDay
-                          ? "text-navy-300"
-                          : "text-navy-500"
+                            ? "text-navy-300"
+                            : "text-navy-500"
                       }`}
                     >
                       {format(day, "d")}

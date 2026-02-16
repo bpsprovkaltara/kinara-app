@@ -107,7 +107,7 @@ export default function RKAnggotaPage() {
 
   const rkList = rkListData?.data || [];
   const proyekList = proyekListData?.data || [];
-  const pegawaiList = pegawaiListData?.data?.data || [];
+  const pegawaiList = pegawaiListData?.data || [];
 
   // Client-side search and status filter
   const filteredRKs = useMemo(() => {

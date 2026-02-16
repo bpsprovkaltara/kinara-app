@@ -8,12 +8,11 @@ import { z } from 'zod';
 
 export const CreateTimSchema = z.object({
   name: z.string().min(1, 'Name is required').max(255, 'Name is too long'),
-  organizationId: z.string().uuid('Invalid organization ID'),
   description: z.string().max(1000, 'Description is too long').optional(),
   isActive: z.boolean().optional().default(true),
 });
 
-export const UpdateTimSchema = CreateTimSchema.omit({ organizationId: true }).partial();
+export const UpdateTimSchema = CreateTimSchema.partial();
 
 export const AddAnggotaTimSchema = z.object({
   pegawaiId: z.string().uuid('Invalid pegawai ID'),

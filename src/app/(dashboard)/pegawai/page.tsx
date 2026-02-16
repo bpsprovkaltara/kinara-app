@@ -13,6 +13,9 @@ import {
   Building2,
   Loader2,
   Eye,
+  KeyRound,
+  ToggleLeft,
+  ToggleRight,
 } from "lucide-react";
 import { AppShell } from "@/presentation/components/layout/app-shell";
 import { StatCard } from "@/presentation/components/shared/stat-card";
@@ -55,9 +58,10 @@ import {
   useCreatePegawai,
   useUpdatePegawai,
   useDeletePegawai,
+  useTogglePegawaiActive,
+  useResetPegawaiPassword,
 } from "@/presentation/hooks/use-pegawai";
 import { useUnitKerjaList } from "@/presentation/hooks/use-unit-kerja";
-import { useSession } from "next-auth/react";
 import {
   getJabatanOptions,
   getGolonganOptions,
@@ -101,12 +105,19 @@ const initialFormState = {
   tanggalMasuk: "",
   foto: "",
   status: "AKTIF",
+  role: "PEGAWAI",
 };
+
+const ROLE_OPTIONS = [
+  { value: "PPK", label: "PPK" },
+  { value: "ADMIN_HR", label: "ADMIN HR" },
+  { value: "ATASAN", label: "Atasan" },
+  { value: "PEGAWAI", label: "Pegawai" },
+  { value: "AUDITOR", label: "Auditor" },
+];
 
 export default function PegawaiPage() {
   const router = useRouter();
-  const { data: session } = useSession();
-  const orgId = session?.user?.organizations?.[0]?.id;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("");
@@ -116,32 +127,28 @@ export default function PegawaiPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [toggleActiveOpen, setToggleActiveOpen] = useState(false);
+  const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
   const [selectedPegawai, setSelectedPegawai] = useState<any>(null);
   const [form, setForm] = useState(initialFormState);
   const [formError, setFormError] = useState("");
 
   const filters: Record<string, string> = {};
-  if (orgId) filters.organizationId = orgId;
   if (searchQuery) filters.search = searchQuery;
   if (filterStatus) filters.status = filterStatus;
   if (filterJenisJabatan) filters.jenisJabatan = filterJenisJabatan;
   filters.page = String(page);
   filters.limit = "20";
 
-  console.log('🔍 [Pegawai Page] Session:', session);
-  console.log('🔍 [Pegawai Page] OrgId:', orgId);
-  console.log('🔍 [Pegawai Page] Filters:', filters);
-
   const { data: listData, isLoading, error } = usePegawaiList(filters);
-
-  console.log('🔍 [Pegawai Page] ListData:', listData);
-  console.log('🔍 [Pegawai Page] IsLoading:', isLoading);
-  console.log('🔍 [Pegawai Page] Error:', error);
-  const { data: unitKerjaData } = useUnitKerjaList(orgId);
+  const { data: unitKerjaData } = useUnitKerjaList();
   const unitKerjaList = unitKerjaData?.data || [];
   const createMutation = useCreatePegawai();
   const updateMutation = useUpdatePegawai();
   const deleteMutation = useDeletePegawai();
+  const toggleActiveMutation = useTogglePegawaiActive();
+  const resetPasswordMutation = useResetPegawaiPassword();
 
   const pegawaiList = listData?.data || [];
   const totalPegawai = listData?.total || 0;
@@ -183,6 +190,7 @@ export default function PegawaiPage() {
         : "",
       foto: pegawai.foto || "",
       status: pegawai.status,
+      role: pegawai.role || "PEGAWAI",
     });
     setFormError("");
     setEditOpen(true);
@@ -194,12 +202,11 @@ export default function PegawaiPage() {
   }
 
   async function handleCreate() {
-    if (!orgId) return;
     setFormError("");
     createMutation.mutate(
       {
-        organizationId: orgId,
         unitKerjaId: form.unitKerjaId || undefined,
+        role: form.role,
         email: form.email,
         password: form.password,
         nip: form.nip,
@@ -241,6 +248,7 @@ export default function PegawaiPage() {
         tanggalMasuk: form.tanggalMasuk,
         foto: form.foto || undefined,
         status: form.status,
+        role: form.role,
       },
       {
         onSuccess: () => setEditOpen(false),
@@ -255,6 +263,51 @@ export default function PegawaiPage() {
     deleteMutation.mutate(selectedPegawai.id, {
       onSuccess: () => setDeleteOpen(false),
     });
+  }
+
+  function openToggleActive(pegawai: any) {
+    setSelectedPegawai(pegawai);
+    setToggleActiveOpen(true);
+  }
+
+  async function handleToggleActive() {
+    if (!selectedPegawai) return;
+    const currentlyActive = selectedPegawai.user?.isActive !== false;
+    toggleActiveMutation.mutate(
+      { id: selectedPegawai.id, isActive: !currentlyActive },
+      { onSuccess: () => setToggleActiveOpen(false) },
+    );
+  }
+
+  function openResetPassword(pegawai: any) {
+    setSelectedPegawai(pegawai);
+    setNewPassword("");
+    setFormError("");
+    setResetPasswordOpen(true);
+  }
+
+  function generateResetPassword() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+    const specials = "!@#$%&*";
+    let pwd = "";
+    for (let i = 0; i < 10; i++)
+      pwd += chars[Math.floor(Math.random() * chars.length)];
+    pwd += specials[Math.floor(Math.random() * specials.length)];
+    pwd += String(Math.floor(Math.random() * 10));
+    setNewPassword(pwd);
+    setFormError("");
+  }
+
+  async function handleResetPassword() {
+    if (!selectedPegawai) return;
+    setFormError("");
+    resetPasswordMutation.mutate(
+      { id: selectedPegawai.id, newPassword },
+      {
+        onSuccess: () => setResetPasswordOpen(false),
+        onError: (err: any) => setFormError(err.message || "Gagal mereset password"),
+      },
+    );
   }
 
   function generatePassword() {
@@ -460,6 +513,38 @@ export default function PegawaiPage() {
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent>Edit</TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  onClick={() => openToggleActive(pegawai)}
+                                >
+                                  {pegawai.user?.isActive !== false ? (
+                                    <ToggleRight className="h-3.5 w-3.5 text-emerald-500" />
+                                  ) : (
+                                    <ToggleLeft className="h-3.5 w-3.5 text-navy-400" />
+                                  )}
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {pegawai.user?.isActive !== false ? "Nonaktifkan" : "Aktifkan"}
+                              </TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  onClick={() => openResetPassword(pegawai)}
+                                >
+                                  <KeyRound className="h-3.5 w-3.5 text-amber-500" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>Reset Password</TooltipContent>
                             </Tooltip>
                             <Tooltip>
                               <TooltipTrigger asChild>
@@ -748,6 +833,24 @@ export default function PegawaiPage() {
                     </Select>
                   </div>
                 </div>
+                <div>
+                  <Label className="text-navy-700 mb-1.5">Role</Label>
+                  <Select
+                    value={form.role}
+                    onValueChange={(v) => handleFormChange("role", v)}
+                  >
+                    <SelectTrigger className="rounded-xl border-warm-200">
+                      <SelectValue placeholder="Pilih role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ROLE_OPTIONS.map((r) => (
+                        <SelectItem key={r.value} value={r.value}>
+                          {r.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
             <DialogFooter>
@@ -943,23 +1046,43 @@ export default function PegawaiPage() {
                   </Select>
                 </div>
               </div>
-              <div>
-                <Label className="text-navy-700 mb-1.5">Status</Label>
-                <Select
-                  value={form.status}
-                  onValueChange={(v) => handleFormChange("status", v)}
-                >
-                  <SelectTrigger className="rounded-xl border-warm-200">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {STATUS_PEGAWAI_OPTIONS.map((s) => (
-                      <SelectItem key={s.value} value={s.value}>
-                        {s.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-navy-700 mb-1.5">Role</Label>
+                  <Select
+                    value={form.role}
+                    onValueChange={(v) => handleFormChange("role", v)}
+                  >
+                    <SelectTrigger className="rounded-xl border-warm-200">
+                      <SelectValue placeholder="Pilih role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ROLE_OPTIONS.map((r) => (
+                        <SelectItem key={r.value} value={r.value}>
+                          {r.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-navy-700 mb-1.5">Status</Label>
+                  <Select
+                    value={form.status}
+                    onValueChange={(v) => handleFormChange("status", v)}
+                  >
+                    <SelectTrigger className="rounded-xl border-warm-200">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUS_PEGAWAI_OPTIONS.map((s) => (
+                        <SelectItem key={s.value} value={s.value}>
+                          {s.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
             <DialogFooter>
@@ -1005,6 +1128,107 @@ export default function PegawaiPage() {
                   <Loader2 className="h-4 w-4 animate-spin" />
                 )}
                 Hapus
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Toggle Active Dialog */}
+        <Dialog open={toggleActiveOpen} onOpenChange={setToggleActiveOpen}>
+          <DialogContent className="sm:max-w-sm rounded-2xl">
+            <DialogHeader>
+              <DialogTitle>
+                {selectedPegawai?.user?.isActive !== false ? "Nonaktifkan" : "Aktifkan"} Akun
+              </DialogTitle>
+              <DialogDescription>
+                Apakah Anda yakin ingin{" "}
+                {selectedPegawai?.user?.isActive !== false ? "menonaktifkan" : "mengaktifkan"}{" "}
+                akun{" "}
+                <span className="font-semibold text-navy-900">
+                  {selectedPegawai?.namaLengkap}
+                </span>
+                ?
+                {selectedPegawai?.user?.isActive !== false &&
+                  " Pegawai tidak akan bisa login setelah dinonaktifkan."}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="ghost" onClick={() => setToggleActiveOpen(false)}>
+                Batal
+              </Button>
+              <Button
+                variant={selectedPegawai?.user?.isActive !== false ? "destructive" : "default"}
+                onClick={handleToggleActive}
+                disabled={toggleActiveMutation.isPending}
+              >
+                {toggleActiveMutation.isPending && (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                )}
+                {selectedPegawai?.user?.isActive !== false ? "Nonaktifkan" : "Aktifkan"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Reset Password Dialog */}
+        <Dialog open={resetPasswordOpen} onOpenChange={setResetPasswordOpen}>
+          <DialogContent className="sm:max-w-md rounded-2xl">
+            <DialogHeader>
+              <DialogTitle>Reset Password</DialogTitle>
+              <DialogDescription>
+                Reset password untuk{" "}
+                <span className="font-semibold text-navy-900">
+                  {selectedPegawai?.namaLengkap}
+                </span>
+                . Masukkan password baru atau generate otomatis.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              {formError && (
+                <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">
+                  {formError}
+                </p>
+              )}
+              <div>
+                <Label className="text-navy-700 mb-1.5">Password Baru</Label>
+                <div className="flex gap-2">
+                  <Input
+                    type="text"
+                    value={newPassword}
+                    onChange={(e) => {
+                      setNewPassword(e.target.value);
+                      setFormError("");
+                    }}
+                    placeholder="Min. 8 karakter"
+                    className="rounded-xl border-warm-200 flex-1"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={generateResetPassword}
+                    className="shrink-0"
+                  >
+                    Generate
+                  </Button>
+                </div>
+                <p className="text-xs text-navy-400 mt-1">
+                  Huruf besar, huruf kecil, angka, dan karakter spesial
+                </p>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="ghost" onClick={() => setResetPasswordOpen(false)}>
+                Batal
+              </Button>
+              <Button
+                onClick={handleResetPassword}
+                disabled={resetPasswordMutation.isPending || !newPassword}
+              >
+                {resetPasswordMutation.isPending && (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                )}
+                Reset Password
               </Button>
             </DialogFooter>
           </DialogContent>

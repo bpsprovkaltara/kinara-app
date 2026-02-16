@@ -123,7 +123,7 @@ export default function ProyekPage() {
   // Data
   const proyekList = proyekRes?.data ?? [];
   const rkKetuaList = rkKetuaRes?.data ?? [];
-  const pegawaiList = pegawaiRes?.data?.data ?? [];
+  const pegawaiList = pegawaiRes?.data ?? [];
 
   // Client-side search filter
   const filteredData = useMemo(() => {

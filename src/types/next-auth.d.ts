@@ -5,7 +5,6 @@
  */
 
 import 'next-auth';
-import { OrganizationRole } from '@prisma/client';
 
 declare module 'next-auth' {
   interface User {
@@ -15,17 +14,13 @@ declare module 'next-auth' {
       nip: string;
       namaLengkap: string;
       jabatan: string;
+      role: string;
       unitKerja?: {
         id: string;
         code: string;
         name: string;
       };
     };
-    organizations?: {
-      id: string;
-      name: string;
-      role: OrganizationRole;
-    }[];
   }
 
   interface Session {
@@ -39,17 +34,13 @@ declare module 'next-auth' {
         nip: string;
         namaLengkap: string;
         jabatan: string;
+        role: string;
         unitKerja?: {
           id: string;
           code: string;
           name: string;
         };
       };
-      organizations?: {
-        id: string;
-        name: string;
-        role: OrganizationRole;
-      }[];
     };
   }
 }
@@ -58,6 +49,5 @@ declare module 'next-auth/jwt' {
   interface JWT {
     id: string;
     pegawai?: any;
-    organizations?: any[];
   }
 }

@@ -22,7 +22,7 @@ export const authConfig: NextAuthConfig = {
 
         const { email, password } = validatedFields.data;
 
-        // Find user
+        // Find user with pegawai relation (includes role)
         const user = await prisma.user.findUnique({
           where: { email },
           include: {
@@ -33,15 +33,6 @@ export const authConfig: NextAuthConfig = {
                 },
               },
             },
-            organizationMembers: {
-              where: {
-                isActive: true,
-                deletedAt: null,
-              },
-              include: {
-                organization: true,
-              },
-            },
           },
         });
 
@@ -49,19 +40,16 @@ export const authConfig: NextAuthConfig = {
           return null;
         }
 
-        // Check if user is active
         if (!user.isActive) {
           return null;
         }
 
-        // Verify password
         const passwordsMatch = await verifyPassword(password, user.password);
 
         if (!passwordsMatch) {
           return null;
         }
 
-        // Return user object
         return {
           id: user.id,
           email: user.email,
@@ -73,14 +61,10 @@ export const authConfig: NextAuthConfig = {
                 nip: user.pegawai.nip,
                 namaLengkap: user.pegawai.namaLengkap,
                 jabatan: user.pegawai.jabatan,
+                role: user.pegawai.role,
                 unitKerja: user.pegawai.unitKerja,
               }
             : undefined,
-          organizations: user.organizationMembers.map((om) => ({
-            id: om.organizationId,
-            name: om.organization.name,
-            role: om.role,
-          })),
         };
       },
     }),
@@ -95,7 +79,6 @@ export const authConfig: NextAuthConfig = {
       if (user) {
         token.id = user.id;
         token.pegawai = user.pegawai;
-        token.organizations = user.organizations;
       }
       return token;
     },
@@ -103,7 +86,6 @@ export const authConfig: NextAuthConfig = {
       if (token && session.user) {
         session.user.id = token.id as string;
         session.user.pegawai = token.pegawai as any;
-        session.user.organizations = token.organizations as any[];
       }
       return session;
     },

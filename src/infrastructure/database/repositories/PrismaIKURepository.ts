@@ -19,7 +19,6 @@ export class PrismaIKURepository implements IIKURepository {
   private toDomain(data: any): IKU {
     return new IKU({
       id: data.id,
-      organizationId: data.organizationId,
       periodeId: data.periodeId,
       timId: data.timId ?? undefined,
       code: data.code,
@@ -36,7 +35,6 @@ export class PrismaIKURepository implements IIKURepository {
   async create(data: CreateIKUDTO): Promise<IKU> {
     const result = await this.prisma.iKU.create({
       data: {
-        organizationId: data.organizationId,
         periodeId: data.periodeId,
         timId: data.timId,
         code: data.code,
@@ -59,9 +57,6 @@ export class PrismaIKURepository implements IIKURepository {
   async findAll(filters?: IKUFilters): Promise<IKU[]> {
     const where: any = {};
 
-    if (filters?.organizationId) {
-      where.organizationId = filters.organizationId;
-    }
     if (filters?.periodeId) {
       where.periodeId = filters.periodeId;
     }
@@ -126,13 +121,11 @@ export class PrismaIKURepository implements IIKURepository {
   }
 
   async codeExists(
-    organizationId: string,
     periodeId: string,
     code: string,
     excludeId?: string
   ): Promise<boolean> {
     const where: any = {
-      organizationId,
       periodeId,
       code,
       deletedAt: null,
@@ -147,9 +140,6 @@ export class PrismaIKURepository implements IIKURepository {
   async count(filters?: IKUFilters): Promise<number> {
     const where: any = {};
 
-    if (filters?.organizationId) {
-      where.organizationId = filters.organizationId;
-    }
     if (filters?.periodeId) {
       where.periodeId = filters.periodeId;
     }

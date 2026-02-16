@@ -4,19 +4,19 @@
  * Utilities for creating test data and mocks.
  */
 
-import { PrismaClient } from '@prisma/client';
-import { hash } from 'bcryptjs';
+import { PrismaClient } from "@prisma/client";
+import { hash } from "bcryptjs";
 
 /**
  * Create test user
  */
 export const createTestUser = async (prisma: PrismaClient, overrides = {}) => {
-  const hashedPassword = await hash('Test123!', 10);
+  const hashedPassword = await hash("Test123!", 10);
 
   return prisma.user.create({
     data: {
-      email: 'test@example.com',
-      name: 'Test User',
+      email: "test@example.com",
+      name: "Test User",
       password: hashedPassword,
       isActive: true,
       ...overrides,
@@ -25,14 +25,16 @@ export const createTestUser = async (prisma: PrismaClient, overrides = {}) => {
 };
 
 /**
- * Create test organization
+ * Create test unit kerja
  */
-export const createTestOrganization = async (prisma: PrismaClient, overrides = {}) => {
-  return prisma.organization.create({
+export const createTestUnitKerja = async (
+  prisma: PrismaClient,
+  overrides = {},
+) => {
+  return prisma.unitKerja.create({
     data: {
-      name: 'Test Organization',
-      slug: 'test-org',
-      timezone: 'Asia/Jakarta',
+      code: "UK-TEST",
+      name: "Unit Kerja Test",
       ...overrides,
     },
   });
@@ -44,32 +46,30 @@ export const createTestOrganization = async (prisma: PrismaClient, overrides = {
 export const createTestPegawai = async (
   prisma: PrismaClient,
   userId: string,
-  orgId: string,
-  overrides = {}
+  overrides: Record<string, any> = {},
 ) => {
-  const unitKerja = await prisma.unitKerja.create({
-    data: {
-      organizationId: orgId,
-      code: 'UK-TEST',
-      name: 'Unit Kerja Test',
-      level: 1,
-    },
-  });
+  let unitKerjaId = overrides.unitKerjaId;
+  if (!unitKerjaId) {
+    const unitKerja = await createTestUnitKerja(prisma);
+    unitKerjaId = unitKerja.id;
+  }
+
+  const { unitKerjaId: _, ...rest } = overrides;
 
   return prisma.pegawai.create({
     data: {
       userId,
-      organizationId: orgId,
-      unitKerjaId: unitKerja.id,
-      nip: '199999999999999999',
-      namaLengkap: 'Test Pegawai',
-      email: 'test-pegawai@example.com',
-      jabatan: 'Kepala',
-      jenisJabatan: 'JPT',
-      golongan: 'IV/a',
-      tanggalMasuk: new Date('2020-01-01'),
-      status: 'AKTIF',
-      ...overrides,
+      unitKerjaId,
+      role: "PEGAWAI",
+      nip: "199999999999999999",
+      namaLengkap: "Test Pegawai",
+      email: "test-pegawai@example.com",
+      jabatan: "Kepala",
+      jenisJabatan: "JPT",
+      golongan: "IV/a",
+      tanggalMasuk: new Date("2020-01-01"),
+      status: "AKTIF",
+      ...rest,
     },
   });
 };
@@ -79,63 +79,13 @@ export const createTestPegawai = async (
  */
 export const createTestTim = async (
   prisma: PrismaClient,
-  orgId: string,
-  overrides = {}
+  overrides = {},
 ) => {
   return prisma.tim.create({
     data: {
-      organizationId: orgId,
-      name: 'Test Tim',
-      description: 'Test team description',
+      name: "Test Tim",
+      description: "Test team description",
       isActive: true,
-      ...overrides,
-    },
-  });
-};
-
-/**
- * Create test RK JPT
- */
-export const createTestRKJPT = async (
-  prisma: PrismaClient,
-  pegawaiId: string,
-  orgId: string,
-  periodeId: string,
-  unitKerjaId: string,
-  overrides = {}
-) => {
-  return prisma.rKJPT.create({
-    data: {
-      pegawaiId,
-      organizationId: orgId,
-      periodeId,
-      unitKerjaId,
-      code: 'RKJPT-TEST-01',
-      name: 'Test RK JPT',
-      ...overrides,
-    },
-  });
-};
-
-/**
- * Create test IKI JPT
- */
-export const createTestIKIJPT = async (
-  prisma: PrismaClient,
-  rkJptId: string,
-  orgId: string,
-  periodeId: string,
-  overrides = {}
-) => {
-  return prisma.iKIJPT.create({
-    data: {
-      rkJptId,
-      organizationId: orgId,
-      periodeId,
-      code: 'IKIJPT-TEST-01',
-      name: 'Test IKI JPT',
-      description: 'Test IKI JPT description',
-      target: 100,
       ...overrides,
     },
   });
@@ -146,19 +96,17 @@ export const createTestIKIJPT = async (
  */
 export const createTestPeriode = async (
   prisma: PrismaClient,
-  orgId: string,
-  overrides = {}
+  overrides = {},
 ) => {
   return prisma.periodeKinerja.create({
     data: {
-      organizationId: orgId,
-      name: 'Tahun 2026',
+      name: "Tahun 2026",
       year: 2026,
-      jenis: 'TAHUNAN',
-      status: 'AKTIF',
+      jenis: "TAHUNAN",
+      status: "AKTIF",
       isActive: true,
-      startDate: new Date('2026-01-01'),
-      endDate: new Date('2026-12-31'),
+      startDate: new Date("2026-01-01"),
+      endDate: new Date("2026-12-31"),
       ...overrides,
     },
   });
@@ -166,24 +114,18 @@ export const createTestPeriode = async (
 
 /**
  * Create complete test hierarchy
- * Returns: { user, org, pegawai, tim, periode, unitKerja, rkJpt, ikiJpt, rkKetua, proyek }
+ * Returns: { user, pegawai, tim, periode, unitKerja, iku, rkKetua, proyek }
  */
 export const createTestHierarchy = async (prisma: PrismaClient) => {
   const user = await createTestUser(prisma);
-  const org = await createTestOrganization(prisma);
+  const unitKerja = await createTestUnitKerja(prisma);
 
-  // Create organization member
-  await prisma.organizationMember.create({
-    data: {
-      userId: user.id,
-      organizationId: org.id,
-      role: 'PPK',
-      isActive: true,
-    },
+  const pegawai = await createTestPegawai(prisma, user.id, {
+    unitKerjaId: unitKerja.id,
+    role: "PPK",
   });
 
-  const pegawai = await createTestPegawai(prisma, user.id, org.id);
-  const tim = await createTestTim(prisma, org.id);
+  const tim = await createTestTim(prisma);
 
   // Add pegawai to tim as ketua
   await prisma.anggotaTim.create({
@@ -194,23 +136,26 @@ export const createTestHierarchy = async (prisma: PrismaClient) => {
     },
   });
 
-  const periode = await createTestPeriode(prisma, org.id);
+  const periode = await createTestPeriode(prisma);
 
-  // Get unit kerja (created by createTestPegawai)
-  const unitKerja = await prisma.unitKerja.findFirst({
-    where: { organizationId: org.id },
+  const iku = await prisma.iKU.create({
+    data: {
+      periodeId: periode.id,
+      timId: tim.id,
+      code: "IKU-TEST-01",
+      name: "Test IKU",
+      target: 100,
+      sortOrder: 1,
+    },
   });
-
-  const rkJpt = await createTestRKJPT(prisma, pegawai.id, org.id, periode.id, unitKerja!.id);
-  const ikiJpt = await createTestIKIJPT(prisma, rkJpt.id, org.id, periode.id);
 
   const rkKetua = await prisma.rKKetua.create({
     data: {
-      ikiJptId: ikiJpt.id,
+      ikuId: iku.id,
       timId: tim.id,
-      code: 'RKK-TEST-01',
-      name: 'Test RK Ketua',
-      status: 'DRAFT',
+      code: "RKK-TEST-01",
+      name: "Test RK Ketua",
+      status: "DRAFT",
     },
   });
 
@@ -218,24 +163,22 @@ export const createTestHierarchy = async (prisma: PrismaClient) => {
     data: {
       rkKetuaId: rkKetua.id,
       picId: pegawai.id,
-      code: 'PRJ-TEST-01',
-      name: 'Test Proyek',
-      description: 'Test project description',
-      status: 'DRAFT',
-      startDate: new Date('2026-01-01'),
-      endDate: new Date('2026-12-31'),
+      code: "PRJ-TEST-01",
+      name: "Test Proyek",
+      description: "Test project description",
+      status: "DRAFT",
+      startDate: new Date("2026-01-01"),
+      endDate: new Date("2026-12-31"),
     },
   });
 
   return {
     user,
-    org,
     pegawai,
     tim,
     periode,
-    unitKerja: unitKerja!,
-    rkJpt,
-    ikiJpt,
+    unitKerja,
+    iku,
     rkKetua,
     proyek,
   };
@@ -247,19 +190,15 @@ export const createTestHierarchy = async (prisma: PrismaClient) => {
 export const cleanupTestData = async (prisma: PrismaClient) => {
   await prisma.$transaction([
     prisma.taskItem.deleteMany(),
-    prisma.iKIAnggota.deleteMany(),
     prisma.rKAnggota.deleteMany(),
     prisma.proyek.deleteMany(),
     prisma.rKKetua.deleteMany(),
-    prisma.iKIJPT.deleteMany(),
-    prisma.rKJPT.deleteMany(),
+    prisma.iKU.deleteMany(),
     prisma.periodeKinerja.deleteMany(),
     prisma.anggotaTim.deleteMany(),
     prisma.tim.deleteMany(),
     prisma.pegawai.deleteMany(),
     prisma.unitKerja.deleteMany(),
-    prisma.organizationMember.deleteMany(),
-    prisma.organization.deleteMany(),
     prisma.user.deleteMany(),
   ]);
 };

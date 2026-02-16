@@ -1,28 +1,113 @@
-import { useQuery } from "@tanstack/react-query";
-import { apiGet } from "@/shared/lib/api-client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 
-interface UnitKerjaData {
+// --- Types ---
+
+export interface UnitKerjaData {
   id: string;
-  code: string;
+  parentId?: string | null;
   name: string;
+  code: string;
+  kepalaId?: string | null;
   level: number;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string | null;
+  parent?: { id: string; name: string; code: string } | null;
+  kepala?: { id: string; name: string } | null;
+  children?: { id: string; name: string; code: string }[];
+  _count?: { pegawai: number; children: number };
 }
+
+export interface CreateUnitKerjaInput {
+  parentId?: string | null;
+  name: string;
+  code: string;
+  kepalaId?: string | null;
+  level?: number;
+  sortOrder?: number;
+}
+
+export interface UpdateUnitKerjaInput {
+  parentId?: string | null;
+  name?: string;
+  code?: string;
+  kepalaId?: string | null;
+  level?: number;
+  sortOrder?: number;
+}
+
+export interface UnitKerjaFilters {
+  search?: string;
+  parentId?: string | null;
+}
+
+// --- Query Keys ---
 
 const unitKerjaKeys = {
   all: ["unit-kerja"] as const,
   lists: () => [...unitKerjaKeys.all, "list"] as const,
-  list: (organizationId?: string) =>
-    [...unitKerjaKeys.lists(), organizationId] as const,
+  list: (filters: UnitKerjaFilters) => [...unitKerjaKeys.lists(), filters] as const,
+  details: () => [...unitKerjaKeys.all, "detail"] as const,
+  detail: (id: string) => [...unitKerjaKeys.details(), id] as const,
 };
 
-export function useUnitKerjaList(organizationId?: string) {
+// --- Query Hooks ---
+
+export function useUnitKerjaList(filters: UnitKerjaFilters = {}) {
   return useQuery({
-    queryKey: unitKerjaKeys.list(organizationId),
-    queryFn: () =>
-      apiGet<UnitKerjaData[]>(
-        "/unit-kerja",
-        organizationId ? { organizationId } : undefined
-      ),
-    enabled: !!organizationId,
+    queryKey: unitKerjaKeys.list(filters),
+    queryFn: () => {
+      const params: Record<string, string> = {};
+      if (filters.search) params.search = filters.search;
+      if (filters.parentId !== undefined) {
+        params.parentId = filters.parentId === null ? "null" : filters.parentId;
+      }
+      return apiGet<UnitKerjaData[]>("/unit-kerja", params);
+    },
+  });
+}
+
+export function useUnitKerja(id: string) {
+  return useQuery({
+    queryKey: unitKerjaKeys.detail(id),
+    queryFn: () => apiGet<UnitKerjaData>(`/unit-kerja/${id}`),
+    enabled: !!id,
+  });
+}
+
+// --- Mutation Hooks ---
+
+export function useCreateUnitKerja() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: CreateUnitKerjaInput) =>
+      apiPost<UnitKerjaData>("/unit-kerja", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: unitKerjaKeys.lists() });
+    },
+  });
+}
+
+export function useUpdateUnitKerja() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...data }: UpdateUnitKerjaInput & { id: string }) =>
+      apiPatch<UnitKerjaData>(`/unit-kerja/${id}`, data),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: unitKerjaKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: unitKerjaKeys.detail(variables.id) });
+    },
+  });
+}
+
+export function useDeleteUnitKerja() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiDelete(`/unit-kerja/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: unitKerjaKeys.lists() });
+    },
   });
 }

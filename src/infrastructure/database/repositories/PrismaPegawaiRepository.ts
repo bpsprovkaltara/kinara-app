@@ -2,7 +2,7 @@
  * Prisma Implementation: PegawaiRepository
  *
  * Implements the IPegawaiRepository interface using Prisma.
- * Create is transactional: creates User + OrganizationMember + Pegawai.
+ * Create is transactional: creates User + Pegawai.
  */
 
 import { PrismaClient } from "@prisma/client";
@@ -22,8 +22,8 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     return new Pegawai({
       id: record.id,
       userId: record.userId,
-      organizationId: record.organizationId,
       unitKerjaId: record.unitKerjaId,
+      role: record.role,
       nip: record.nip,
       nipBps: record.nipBps,
       namaLengkap: record.namaLengkap,
@@ -52,6 +52,7 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
             id: record.user.id,
             email: record.user.email,
             name: record.user.name,
+            isActive: record.user.isActive,
           }
         : undefined,
       atasan: record.atasan
@@ -66,10 +67,6 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
 
   private buildWhere(filters?: PegawaiFilters): any {
     const where: any = {};
-
-    if (filters?.organizationId) {
-      where.organizationId = filters.organizationId;
-    }
 
     if (filters?.unitKerjaId) {
       where.unitKerjaId = filters.unitKerjaId;
@@ -101,7 +98,7 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
 
   private readonly includeRelations = {
     unitKerja: { select: { id: true, name: true, code: true } },
-    user: { select: { id: true, email: true, name: true } },
+    user: { select: { id: true, email: true, name: true, isActive: true } },
     atasan: { select: { id: true, namaLengkap: true, jabatan: true } },
   };
 
@@ -119,22 +116,12 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
         },
       });
 
-      // 2. Create OrganizationMember with PEGAWAI role
-      await tx.organizationMember.create({
-        data: {
-          organizationId: data.organizationId,
-          userId: user.id,
-          role: "PEGAWAI",
-          isActive: true,
-        },
-      });
-
-      // 3. Create Pegawai
+      // 2. Create Pegawai with role
       const pegawai = await tx.pegawai.create({
         data: {
           userId: user.id,
-          organizationId: data.organizationId,
           unitKerjaId: data.unitKerjaId,
+          role: (data.role as any) || "PEGAWAI",
           nip: data.nip,
           nipBps: data.nipBps,
           namaLengkap: data.namaLengkap,
@@ -214,28 +201,24 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     const result = await this.prisma.$transaction(async (tx) => {
       const updateData: any = {};
 
-      if (data.unitKerjaId !== undefined)
-        updateData.unitKerjaId = data.unitKerjaId;
+      if (data.unitKerjaId !== undefined) updateData.unitKerjaId = data.unitKerjaId;
+      if (data.role !== undefined) updateData.role = data.role;
       if (data.nipBps !== undefined) updateData.nipBps = data.nipBps;
-      if (data.namaLengkap !== undefined)
-        updateData.namaLengkap = data.namaLengkap;
+      if (data.namaLengkap !== undefined) updateData.namaLengkap = data.namaLengkap;
       if (data.email !== undefined) updateData.email = data.email;
       if (data.nomorHp !== undefined) updateData.nomorHp = data.nomorHp;
       if (data.jabatan !== undefined) updateData.jabatan = data.jabatan;
-      if (data.jenisJabatan !== undefined)
-        updateData.jenisJabatan = data.jenisJabatan;
+      if (data.jenisJabatan !== undefined) updateData.jenisJabatan = data.jenisJabatan;
       if (data.golongan !== undefined) updateData.golongan = data.golongan;
       if (data.eselon !== undefined) updateData.eselon = data.eselon;
       if (data.atasanId !== undefined) updateData.atasanId = data.atasanId;
-      if (data.tanggalMasuk !== undefined)
-        updateData.tanggalMasuk = data.tanggalMasuk;
+      if (data.tanggalMasuk !== undefined) updateData.tanggalMasuk = data.tanggalMasuk;
       if (data.status !== undefined) updateData.status = data.status;
       if (data.foto !== undefined) updateData.foto = data.foto;
 
       const pegawai = await tx.pegawai.findUnique({ where: { id } });
       if (!pegawai) throw new Error("Pegawai not found");
 
-      // Update user email if email changed
       if (data.email !== undefined && pegawai.email !== data.email) {
         await tx.user.update({
           where: { id: pegawai.userId },
@@ -260,13 +243,11 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     if (!pegawai) return;
 
     await this.prisma.$transaction(async (tx) => {
-      // Soft delete pegawai
       await tx.pegawai.update({
         where: { id },
         data: { deletedAt: new Date() },
       });
 
-      // Deactivate user account
       await tx.user.update({
         where: { id: pegawai.userId },
         data: { isActive: false },
@@ -317,7 +298,6 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
         where: { id: excludeId },
         select: { email: true },
       });
-      // If excluding current record and it has the same email, return false
       if (pegawai && pegawai.email === email) {
         return false;
       }
@@ -329,5 +309,32 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
   async count(filters?: PegawaiFilters): Promise<number> {
     const where = this.buildWhere(filters);
     return this.prisma.pegawai.count({ where });
+  }
+
+  async toggleActive(id: string, isActive: boolean): Promise<Pegawai> {
+    const pegawai = await this.prisma.pegawai.findUnique({ where: { id } });
+    if (!pegawai) throw new Error("Pegawai not found");
+
+    await this.prisma.user.update({
+      where: { id: pegawai.userId },
+      data: { isActive },
+    });
+
+    const record = await this.prisma.pegawai.findUnique({
+      where: { id },
+      include: this.includeRelations,
+    });
+
+    return this.toDomain(record);
+  }
+
+  async resetPassword(id: string, hashedPassword: string): Promise<void> {
+    const pegawai = await this.prisma.pegawai.findUnique({ where: { id } });
+    if (!pegawai) throw new Error("Pegawai not found");
+
+    await this.prisma.user.update({
+      where: { id: pegawai.userId },
+      data: { password: hashedPassword },
+    });
   }
 }

@@ -2,7 +2,6 @@ import { Tim } from '../../entities/Tim';
 import { ITimRepository, CreateTimDTO } from '../../repositories/ITimRepository';
 
 export interface CreateTimRequest {
-  organizationId: string;
   name: string;
   description?: string;
   isActive?: boolean;

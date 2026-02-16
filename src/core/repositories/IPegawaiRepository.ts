@@ -8,8 +8,8 @@
 import { Pegawai } from "../entities/Pegawai";
 
 export interface CreatePegawaiDTO {
-  organizationId: string;
   unitKerjaId: string;
+  role?: string;
   nip: string;
   nipBps?: string;
   namaLengkap: string;
@@ -29,6 +29,7 @@ export interface CreatePegawaiDTO {
 
 export interface UpdatePegawaiDTO {
   unitKerjaId?: string;
+  role?: string;
   nipBps?: string;
   namaLengkap?: string;
   email?: string;
@@ -44,7 +45,6 @@ export interface UpdatePegawaiDTO {
 }
 
 export interface PegawaiFilters {
-  organizationId?: string;
   unitKerjaId?: string;
   status?: string;
   jenisJabatan?: string;
@@ -68,4 +68,6 @@ export interface IPegawaiRepository {
   nipBpsExists(nipBps: string, excludeId?: string): Promise<boolean>;
   emailExists(email: string, excludeId?: string): Promise<boolean>;
   count(filters?: PegawaiFilters): Promise<number>;
+  toggleActive(id: string, isActive: boolean): Promise<Pegawai>;
+  resetPassword(id: string, hashedPassword: string): Promise<void>;
 }

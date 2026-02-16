@@ -28,66 +28,37 @@ async function main() {
 
   console.log("✅ Admin user created:", admin.email);
 
-  // Create sample organization
-  const organization = await prisma.organization.upsert({
-    where: { slug: "dinas-pendidikan" },
-    update: {},
-    create: {
-      name: "Dinas Pendidikan Kota Jakarta",
-      slug: "dinas-pendidikan",
-      address: "Jl. Gatot Subroto No. 123, Jakarta Selatan",
-      phone: "021-12345678",
-      email: "info@dinaspendidikan.go.id",
-      timezone: "Asia/Jakarta",
-      createdById: admin.id,
-    },
+  // Create unit kerja with contact fields (replaces Organization)
+  const unitKerjaData = {
+    name: "Bidang Kurikulum dan Pembelajaran",
+    code: "BKP",
+    slug: "dinas-pendidikan",
+    address: "Jl. Gatot Subroto No. 123, Jakarta Selatan",
+    phone: "021-12345678",
+    email: "info@dinaspendidikan.go.id",
+    timezone: "Asia/Jakarta",
+    kepalaId: admin.id,
+    createdById: admin.id,
+  };
+
+  let unitKerja = await prisma.unitKerja.findFirst({
+    where: { slug: "dinas-pendidikan", deletedAt: null },
   });
 
-  console.log("✅ Organization created:", organization.name);
-
-  // Add admin to organization as PPK
-  const existingAdminMember = await prisma.organizationMember.findFirst({
-    where: {
-      organizationId: organization.id,
-      userId: admin.id,
-      deletedAt: null,
-    },
-  });
-  if (!existingAdminMember) {
-    await prisma.organizationMember.create({
-      data: {
-        organizationId: organization.id,
-        userId: admin.id,
-        role: "PPK",
-        isActive: true,
-      },
-    });
+  if (!unitKerja) {
+    unitKerja = await prisma.unitKerja.create({ data: unitKerjaData });
   }
-
-  console.log("✅ Admin added to organization as PPK");
-
-  // Create unit kerja
-  const unitKerja = await prisma.unitKerja.create({
-    data: {
-      organizationId: organization.id,
-      name: "Bidang Kurikulum dan Pembelajaran",
-      code: "BKP",
-      level: 1,
-      kepalaId: admin.id,
-      createdById: admin.id,
-    },
-  });
 
   console.log("✅ Unit Kerja created:", unitKerja.name);
 
-  // Create pegawai profile for admin
+  // Create pegawai profile for admin (with PPK role)
   const adminPegawai = await prisma.pegawai.upsert({
     where: { userId: admin.id },
     update: {},
     create: {
       userId: admin.id,
-      organizationId: organization.id,
       unitKerjaId: unitKerja.id,
+      role: "PPK",
       nip: "199001012020121001",
       nipBps: "199001012",
       namaLengkap: "Dr. Ahmad Sudrajat, M.Pd",
@@ -101,7 +72,7 @@ async function main() {
     },
   });
 
-  console.log("✅ Pegawai profile created for admin");
+  console.log("✅ Pegawai profile created for admin (PPK)");
 
   // Create sample test users
   const testPassword = await bcrypt.hash("Test123!", 10);
@@ -119,31 +90,13 @@ async function main() {
     },
   });
 
-  const existingKetuaMember = await prisma.organizationMember.findFirst({
-    where: {
-      organizationId: organization.id,
-      userId: ketuaUser.id,
-      deletedAt: null,
-    },
-  });
-  if (!existingKetuaMember) {
-    await prisma.organizationMember.create({
-      data: {
-        organizationId: organization.id,
-        userId: ketuaUser.id,
-        role: "PEGAWAI",
-        isActive: true,
-      },
-    });
-  }
-
   const ketuaPegawai = await prisma.pegawai.upsert({
     where: { userId: ketuaUser.id },
     update: {},
     create: {
       userId: ketuaUser.id,
-      organizationId: organization.id,
       unitKerjaId: unitKerja.id,
+      role: "PEGAWAI",
       nip: "199103202021032001",
       nipBps: "199103202",
       namaLengkap: "Siti Rahayu, S.T., M.T.",
@@ -173,31 +126,13 @@ async function main() {
     },
   });
 
-  const existingAnggotaMember = await prisma.organizationMember.findFirst({
-    where: {
-      organizationId: organization.id,
-      userId: anggotaUser.id,
-      deletedAt: null,
-    },
-  });
-  if (!existingAnggotaMember) {
-    await prisma.organizationMember.create({
-      data: {
-        organizationId: organization.id,
-        userId: anggotaUser.id,
-        role: "PEGAWAI",
-        isActive: true,
-      },
-    });
-  }
-
   const anggotaPegawai = await prisma.pegawai.upsert({
     where: { userId: anggotaUser.id },
     update: {},
     create: {
       userId: anggotaUser.id,
-      organizationId: organization.id,
       unitKerjaId: unitKerja.id,
+      role: "PEGAWAI",
       nip: "199205152022031002",
       nipBps: "199205152",
       namaLengkap: "Budi Santoso, S.Pd",
@@ -215,201 +150,222 @@ async function main() {
   console.log("✅ Anggota Tim user created:", anggotaUser.email);
 
   // Create periode kinerja
-  const periode = await prisma.periodeKinerja.create({
-    data: {
-      organizationId: organization.id,
-      name: "Tahun 2026",
-      year: 2026,
-      jenis: "TAHUNAN",
-      startDate: new Date("2026-01-01"),
-      endDate: new Date("2026-12-31"),
-      status: "AKTIF",
-      isActive: true,
-      createdById: admin.id,
-    },
+  let periode = await prisma.periodeKinerja.findFirst({
+    where: { year: 2026, jenis: "TAHUNAN", deletedAt: null },
   });
 
-  console.log("✅ Periode Kinerja created:", periode.name);
+  if (!periode) {
+    periode = await prisma.periodeKinerja.create({
+      data: {
+        name: "Tahun 2026",
+        year: 2026,
+        jenis: "TAHUNAN",
+        startDate: new Date("2026-01-01"),
+        endDate: new Date("2026-12-31"),
+        status: "AKTIF",
+        isActive: true,
+        createdById: admin.id,
+      },
+    });
+  }
+
+  console.log("✅ Periode Kinerja:", periode.name);
 
   // ============================================================================
-  // NEW HIERARCHY: RKJPT → IKIJPT → Tim → RKKetua → Proyek → RKAnggota → IKIAnggota → TaskItem
+  // HIERARCHY: IKU → RKKetua → Proyek → RKAnggota → TaskItem
   // ============================================================================
 
   // Create Tim
-  const tim = await prisma.tim.create({
-    data: {
-      organizationId: organization.id,
-      name: "Tim Peningkatan Mutu Pendidikan",
-      description: "Tim yang bertanggung jawab meningkatkan mutu pendidikan",
-      isActive: true,
-    },
+  let tim = await prisma.tim.findFirst({
+    where: { name: "Tim Peningkatan Mutu Pendidikan", deletedAt: null },
   });
 
-  console.log("✅ Tim created:", tim.name);
+  if (!tim) {
+    tim = await prisma.tim.create({
+      data: {
+        name: "Tim Peningkatan Mutu Pendidikan",
+        description: "Tim yang bertanggung jawab meningkatkan mutu pendidikan",
+        isActive: true,
+      },
+    });
+  }
 
-  // Add Anggota Tim (Ketua + Anggota)
-  await prisma.anggotaTim.create({
-    data: {
-      timId: tim.id,
-      pegawaiId: ketuaPegawai.id,
-      isKetua: true,
-    },
+  console.log("✅ Tim:", tim.name);
+
+  // Add Anggota Tim (Ketua + Anggota) - skip if already exists
+  const existingAnggota = await prisma.anggotaTim.findFirst({
+    where: { timId: tim.id, pegawaiId: ketuaPegawai.id },
   });
 
-  await prisma.anggotaTim.create({
-    data: {
-      timId: tim.id,
-      pegawaiId: anggotaPegawai.id,
-      isKetua: false,
-    },
-  });
+  if (!existingAnggota) {
+    await prisma.anggotaTim.create({
+      data: {
+        timId: tim.id,
+        pegawaiId: ketuaPegawai.id,
+        isKetua: true,
+      },
+    });
 
-  console.log("✅ Anggota Tim created (1 ketua, 1 anggota)");
+    await prisma.anggotaTim.create({
+      data: {
+        timId: tim.id,
+        pegawaiId: anggotaPegawai.id,
+        isKetua: false,
+      },
+    });
+
+    console.log("✅ Anggota Tim created (1 ketua, 1 anggota)");
+  } else {
+    console.log("✅ Anggota Tim already exists");
+  }
 
   // Create IKU (Indikator Kinerja Utama)
-  const iku = await prisma.iKU.create({
-    data: {
-      timId: tim.id,
-      organizationId: organization.id,
-      periodeId: periode.id,
-      code: "IKU-01",
-      name: "Meningkatkan Kualitas Pembelajaran Nasional",
-      description:
-        "Indikator utama peningkatan kualitas pembelajaran di seluruh satuan pendidikan",
-      target: 40,
-      sortOrder: 1,
-    },
+  let iku = await prisma.iKU.findFirst({
+    where: { code: "IKU-01", periodeId: periode.id, deletedAt: null },
   });
-
-  const iku2 = await prisma.iKU.create({
-    data: {
-      organizationId: organization.id,
-      periodeId: periode.id,
-      code: "IKU-02",
-      name: "Meningkatkan Akses Pendidikan",
-      description: "Indikator peningkatan akses dan pemerataan pendidikan",
-      target: 30,
-      sortOrder: 2,
-    },
-  });
-
-  console.log("✅ IKU created:", iku.code, "&", iku2.code);
-
-  // Create RK Ketua
-  const rkKetua = await prisma.rKKetua.create({
-    data: {
-      ikuId: iku.id,
-      timId: tim.id,
-      code: "RKK-01",
-      name: "Program Pelatihan Guru Inovatif",
-      description: "Rencana kinerja ketua tim untuk program pelatihan guru",
-      status: "DISETUJUI",
-      sortOrder: 1,
-    },
-  });
-
-  console.log("✅ RK Ketua created:", rkKetua.code);
-
-  // Create Proyek (now directly under RK Ketua, not via IKI Ketua)
-  const proyek = await prisma.proyek.create({
-    data: {
-      rkKetuaId: rkKetua.id,
-      picId: ketuaPegawai.id,
-      code: "PRJ-01",
-      name: "Pelatihan Guru Batch 1",
-      description: "Pelatihan batch pertama untuk 50 guru SD",
-      status: "BERJALAN",
-      startDate: new Date("2026-02-01"),
-      endDate: new Date("2026-06-30"),
-      sortOrder: 1,
-    },
-  });
-
-  console.log("✅ Proyek created:", proyek.code);
-
-  // Create RK Anggota
-  const rkAnggota = await prisma.rKAnggota.create({
-    data: {
-      proyekId: proyek.id,
-      pegawaiId: anggotaPegawai.id,
-      code: "RK-A-01",
-      name: "Penyusunan Modul Pelatihan",
-      description: "Menyusun modul pelatihan metode pembelajaran inovatif",
-      status: "DISETUJUI",
-      sortOrder: 1,
-    },
-  });
-
-  console.log("✅ RK Anggota created:", rkAnggota.code);
-
-  // Create IKI Anggota
-  const ikiAnggota = await prisma.iKIAnggota.create({
-    data: {
-      rkAnggotaId: rkAnggota.id,
-      code: "IKI-A-01",
-      name: "Jumlah Modul Diselesaikan",
-      description: "Target jumlah modul pelatihan yang diselesaikan",
-      bobot: 70,
-      sortOrder: 1,
-    },
-  });
-
-  const ikiAnggota2 = await prisma.iKIAnggota.create({
-    data: {
-      rkAnggotaId: rkAnggota.id,
-      code: "IKI-A-02",
-      name: "Review Kualitas Modul",
-      description: "Skor review kualitas modul oleh tim",
-      bobot: 30,
-      sortOrder: 2,
-    },
-  });
-
-  console.log(
-    "✅ IKI Anggota created:",
-    ikiAnggota.code,
-    "&",
-    ikiAnggota2.code,
-  );
-
-  // Create Task Items
-  await prisma.taskItem.createMany({
-    data: [
-      {
-        ikiAnggotaId: ikiAnggota.id,
-        code: "TASK-01",
-        name: "Draft Modul Matematika",
-        description: "Membuat draft modul pelatihan matematika inovatif",
-        status: "DONE",
-        startDate: new Date("2026-02-01"),
-        dueDate: new Date("2026-03-15"),
-        completedAt: new Date("2026-03-10"),
+  if (!iku) {
+    iku = await prisma.iKU.create({
+      data: {
+        timId: tim.id,
+        periodeId: periode.id,
+        code: "IKU-01",
+        name: "Meningkatkan Kualitas Pembelajaran Nasional",
+        description:
+          "Indikator utama peningkatan kualitas pembelajaran di seluruh satuan pendidikan",
+        target: 40,
         sortOrder: 1,
       },
-      {
-        ikiAnggotaId: ikiAnggota.id,
-        code: "TASK-02",
-        name: "Draft Modul Bahasa Indonesia",
-        description: "Membuat draft modul pelatihan bahasa Indonesia inovatif",
-        status: "IN_PROGRESS",
-        startDate: new Date("2026-03-01"),
-        dueDate: new Date("2026-04-15"),
+    });
+  }
+
+  let iku2 = await prisma.iKU.findFirst({
+    where: { code: "IKU-02", periodeId: periode.id, deletedAt: null },
+  });
+  if (!iku2) {
+    iku2 = await prisma.iKU.create({
+      data: {
+        periodeId: periode.id,
+        code: "IKU-02",
+        name: "Meningkatkan Akses Pendidikan",
+        description: "Indikator peningkatan akses dan pemerataan pendidikan",
+        target: 30,
         sortOrder: 2,
       },
-      {
-        ikiAnggotaId: ikiAnggota.id,
-        code: "TASK-03",
-        name: "Draft Modul IPA",
-        description: "Membuat draft modul pelatihan IPA inovatif",
-        status: "TODO",
-        startDate: new Date("2026-04-01"),
-        dueDate: new Date("2026-05-15"),
-        sortOrder: 3,
+    });
+  }
+
+  console.log("✅ IKU:", iku.code, "&", iku2.code);
+
+  // Create RK Ketua
+  let rkKetua = await prisma.rKKetua.findFirst({
+    where: { code: "RKK-01", ikuId: iku.id, deletedAt: null },
+  });
+  if (!rkKetua) {
+    rkKetua = await prisma.rKKetua.create({
+      data: {
+        ikuId: iku.id,
+        timId: tim.id,
+        code: "RKK-01",
+        name: "Program Pelatihan Guru Inovatif",
+        description: "Rencana kinerja ketua tim untuk program pelatihan guru",
+        status: "DISETUJUI",
+        sortOrder: 1,
       },
-    ],
+    });
+  }
+
+  console.log("✅ RK Ketua:", rkKetua.code);
+
+  // Create Proyek
+  let proyek = await prisma.proyek.findFirst({
+    where: { code: "PRJ-01", rkKetuaId: rkKetua.id, deletedAt: null },
+  });
+  if (!proyek) {
+    proyek = await prisma.proyek.create({
+      data: {
+        rkKetuaId: rkKetua.id,
+        picId: ketuaPegawai.id,
+        code: "PRJ-01",
+        name: "Pelatihan Guru Batch 1",
+        description: "Pelatihan batch pertama untuk 50 guru SD",
+        status: "BERJALAN",
+        startDate: new Date("2026-02-01"),
+        endDate: new Date("2026-06-30"),
+        sortOrder: 1,
+      },
+    });
+  }
+
+  console.log("✅ Proyek:", proyek.code);
+
+  // Create RK Anggota
+  let rkAnggota = await prisma.rKAnggota.findFirst({
+    where: { code: "RK-A-01", proyekId: proyek.id, deletedAt: null },
+  });
+  if (!rkAnggota) {
+    rkAnggota = await prisma.rKAnggota.create({
+      data: {
+        proyekId: proyek.id,
+        pegawaiId: anggotaPegawai.id,
+        code: "RK-A-01",
+        name: "Penyusunan Modul Pelatihan",
+        description: "Menyusun modul pelatihan metode pembelajaran inovatif",
+        status: "DISETUJUI",
+        sortOrder: 1,
+      },
+    });
+  }
+
+  console.log("✅ RK Anggota:", rkAnggota.code);
+
+  // Create Task Items
+  const existingTask = await prisma.taskItem.findFirst({
+    where: { code: "TASK-01", rkAnggotaId: rkAnggota.id, deletedAt: null },
   });
 
-  console.log("✅ Task Items created (3 tasks)");
+  if (!existingTask) {
+    await prisma.taskItem.createMany({
+      data: [
+        {
+          rkAnggotaId: rkAnggota.id,
+          code: "TASK-01",
+          name: "Draft Modul Matematika",
+          description: "Membuat draft modul pelatihan matematika inovatif",
+          status: "DONE",
+          bobot: 40,
+          startDate: new Date("2026-02-01"),
+          dueDate: new Date("2026-03-15"),
+          completedAt: new Date("2026-03-10"),
+          sortOrder: 1,
+        },
+        {
+          rkAnggotaId: rkAnggota.id,
+          code: "TASK-02",
+          name: "Draft Modul Bahasa Indonesia",
+          description: "Membuat draft modul pelatihan bahasa Indonesia inovatif",
+          status: "IN_PROGRESS",
+          bobot: 35,
+          startDate: new Date("2026-03-01"),
+          dueDate: new Date("2026-04-15"),
+          sortOrder: 2,
+        },
+        {
+          rkAnggotaId: rkAnggota.id,
+          code: "TASK-03",
+          name: "Draft Modul IPA",
+          description: "Membuat draft modul pelatihan IPA inovatif",
+          status: "TODO",
+          bobot: 25,
+          startDate: new Date("2026-04-01"),
+          dueDate: new Date("2026-05-15"),
+          sortOrder: 3,
+        },
+      ],
+    });
+    console.log("✅ Task Items created (3 tasks)");
+  } else {
+    console.log("✅ Task Items already exist");
+  }
 
   console.log("\n✨ Database seeding completed successfully!");
   console.log("\n📝 Sample Login Credentials:");

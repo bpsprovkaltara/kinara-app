@@ -21,7 +21,7 @@ import {
 
 interface TaskTableViewProps {
   tasks: any[];
-  ikiAnggotaList: any[];
+  rkAnggotaList: any[];
   isLoading: boolean;
   onEdit: (task: any) => void;
   onDelete: (task: any) => void;
@@ -29,7 +29,7 @@ interface TaskTableViewProps {
 
 export function TaskTableView({
   tasks,
-  ikiAnggotaList,
+  rkAnggotaList,
   isLoading,
   onEdit,
   onDelete,
@@ -42,7 +42,8 @@ export function TaskTableView({
             <TableRow>
               <TableHead>Code</TableHead>
               <TableHead>Task Name</TableHead>
-              <TableHead>IKI Anggota</TableHead>
+              <TableHead>RK Anggota</TableHead>
+              <TableHead>Bobot</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Due Date</TableHead>
               <TableHead className="text-right">Actions</TableHead>
@@ -51,20 +52,23 @@ export function TaskTableView({
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-8">
+                <TableCell colSpan={7} className="text-center py-8">
                   <Loader2 className="h-6 w-6 animate-spin mx-auto text-navy-400" />
                 </TableCell>
               </TableRow>
             ) : tasks.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-8 text-navy-400">
+                <TableCell
+                  colSpan={7}
+                  className="text-center py-8 text-navy-400"
+                >
                   Tidak ada task ditemukan
                 </TableCell>
               </TableRow>
             ) : (
               tasks.map((task: any) => {
-                const ikiAnggota = ikiAnggotaList.find(
-                  (iki: any) => iki.id === task.ikiAnggotaId
+                const rkAnggota = rkAnggotaList.find(
+                  (rk: any) => rk.id === task.rkAnggotaId,
                 );
                 return (
                   <TableRow key={task.id}>
@@ -82,16 +86,19 @@ export function TaskTableView({
                       </div>
                     </TableCell>
                     <TableCell>
-                      {ikiAnggota ? (
+                      {rkAnggota ? (
                         <div className="text-sm">
-                          <p className="font-medium">{ikiAnggota.code}</p>
+                          <p className="font-medium">{rkAnggota.code}</p>
                           <p className="text-navy-400 line-clamp-1">
-                            {ikiAnggota.name}
+                            {rkAnggota.name}
                           </p>
                         </div>
                       ) : (
                         <span className="text-navy-400">-</span>
                       )}
+                    </TableCell>
+                    <TableCell className="text-sm text-navy-500">
+                      {task.bobot != null ? `${task.bobot}%` : "-"}
                     </TableCell>
                     <TableCell>
                       <StatusBadge status={task.status} />
@@ -104,7 +111,12 @@ export function TaskTableView({
                         <div className="flex items-center justify-end gap-1">
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onEdit(task)}>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => onEdit(task)}
+                              >
                                 <Pencil className="h-4 w-4 text-navy-400" />
                               </Button>
                             </TooltipTrigger>
@@ -112,7 +124,12 @@ export function TaskTableView({
                           </Tooltip>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onDelete(task)}>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => onDelete(task)}
+                              >
                                 <Trash2 className="h-4 w-4 text-red-400" />
                               </Button>
                             </TooltipTrigger>

@@ -36,7 +36,6 @@ export class UpdateIKUUseCase {
       // Check code uniqueness if code is being changed
       if (request.data.code && request.data.code !== existing.code) {
         const codeExists = await this.ikuRepository.codeExists(
-          existing.organizationId,
           existing.periodeId,
           request.data.code,
           request.id

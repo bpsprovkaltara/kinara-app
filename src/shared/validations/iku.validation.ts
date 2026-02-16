@@ -4,62 +4,66 @@
  * Zod schemas for IKU data validation.
  */
 
-import { z } from 'zod';
+import { z } from "zod";
 
 export const CreateIKUSchema = z.object({
-  organizationId: z.string().uuid('Invalid organization ID'),
-  periodeId: z.string().uuid('Invalid periode ID'),
-  timId: z.string().uuid('Invalid tim ID').optional(),
+  periodeId: z.string().uuid("Invalid periode ID"),
+  timId: z.string().uuid("Invalid tim ID").nullish(),
   code: z
     .string()
-    .min(1, 'Code is required')
-    .max(50, 'Code must be at most 50 characters')
-    .regex(/^[A-Z0-9-]+$/, 'Code must contain only uppercase letters, numbers, and hyphens'),
+    .min(1, "Code is required")
+    .max(50, "Code must be at most 50 characters")
+    .regex(
+      /^[A-Z0-9-]+$/,
+      "Code must contain only uppercase letters, numbers, and hyphens",
+    ),
   name: z
     .string()
-    .min(1, 'Name is required')
-    .max(500, 'Name must be at most 500 characters'),
+    .min(1, "Name is required")
+    .max(500, "Name must be at most 500 characters"),
   description: z
     .string()
-    .max(2000, 'Description must be at most 2000 characters')
+    .max(2000, "Description must be at most 2000 characters")
     .optional(),
   target: z
     .number()
-    .min(0, 'Target must be at least 0')
-    .max(100, 'Target cannot exceed 100'),
+    .min(0, "Target must be at least 0")
+    .max(100, "Target cannot exceed 100"),
   sortOrder: z.number().optional(),
 });
 
 export const UpdateIKUSchema = z
   .object({
-    timId: z.string().uuid('Invalid tim ID').nullable(),
+    timId: z.string().uuid("Invalid tim ID").nullable(),
     code: z
       .string()
-      .min(1, 'Code is required')
-      .max(50, 'Code must be at most 50 characters')
-      .regex(/^[A-Z0-9-]+$/, 'Code must contain only uppercase letters, numbers, and hyphens'),
+      .min(1, "Code is required")
+      .max(50, "Code must be at most 50 characters")
+      .regex(
+        /^[A-Z0-9-]+$/,
+        "Code must contain only uppercase letters, numbers, and hyphens",
+      ),
     name: z
       .string()
-      .min(1, 'Name is required')
-      .max(500, 'Name must be at most 500 characters'),
+      .min(1, "Name is required")
+      .max(500, "Name must be at most 500 characters"),
     description: z
       .string()
-      .max(2000, 'Description must be at most 2000 characters')
+      .max(2000, "Description must be at most 2000 characters")
       .nullable(),
     target: z
       .number()
-      .min(0, 'Target must be at least 0')
-      .max(100, 'Target cannot exceed 100'),
+      .min(0, "Target must be at least 0")
+      .max(100, "Target cannot exceed 100"),
     sortOrder: z.number(),
   })
   .partial();
 
 export const IKUIdSchema = z.object({
-  id: z.string().uuid('Invalid IKU ID'),
+  id: z.string().uuid("Invalid IKU ID"),
 });
 
 export const IKUFilterSchema = z.object({
-  organizationId: z.string().uuid().optional(),
   periodeId: z.string().uuid().optional(),
   timId: z.string().uuid().optional(),
   search: z.string().optional(),

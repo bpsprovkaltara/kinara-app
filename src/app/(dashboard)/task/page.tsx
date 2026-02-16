@@ -50,7 +50,7 @@ import {
   useUpdateTaskItem,
   useDeleteTaskItem,
 } from "@/presentation/hooks/use-task-item";
-import { useIKIAnggotaList } from "@/presentation/hooks/use-iki-anggota";
+import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
 
 import { TaskTableView } from "@/presentation/components/task/task-table-view";
 import { TaskKanbanView } from "@/presentation/components/task/task-kanban-view";
@@ -59,11 +59,12 @@ import { TaskGanttView } from "@/presentation/components/task/task-gantt-view";
 import { Textarea } from "@/presentation/components/ui/textarea";
 
 const initialFormState = {
-  ikiAnggotaId: "",
+  rkAnggotaId: "",
   code: "",
   name: "",
   description: "",
   status: "TODO" as const,
+  bobot: "",
   startDate: "",
   dueDate: "",
 };
@@ -91,7 +92,7 @@ export default function TaskPage() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [ikiAnggotaFilter, setIkiAnggotaFilter] = useState<string>("all");
+  const [rkAnggotaFilter, setRkAnggotaFilter] = useState<string>("all");
   const [activeView, setActiveView] = useState<ViewMode>("table");
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -102,17 +103,17 @@ export default function TaskPage() {
 
   // Fetch data
   const filters: Record<string, string> = {};
-  if (ikiAnggotaFilter !== "all") filters.ikiAnggotaId = ikiAnggotaFilter;
+  if (rkAnggotaFilter !== "all") filters.rkAnggotaId = rkAnggotaFilter;
   if (statusFilter !== "all") filters.status = statusFilter;
 
   const { data: taskListData, isLoading } = useTaskItemList(filters);
-  const { data: ikiAnggotaListData } = useIKIAnggotaList({});
+  const { data: rkAnggotaListData } = useRKAnggotaList({});
   const createMutation = useCreateTaskItem();
   const updateMutation = useUpdateTaskItem();
   const deleteMutation = useDeleteTaskItem();
 
   const taskList = taskListData?.data || [];
-  const ikiAnggotaList = ikiAnggotaListData?.data || [];
+  const rkAnggotaList = rkAnggotaListData?.data || [];
   const totalTasks = taskListData?.total || 0;
 
   // Client-side search
@@ -123,7 +124,7 @@ export default function TaskPage() {
       (task: any) =>
         task.name.toLowerCase().includes(query) ||
         task.code.toLowerCase().includes(query) ||
-        task.description?.toLowerCase().includes(query)
+        task.description?.toLowerCase().includes(query),
     );
   }, [taskList, searchQuery]);
 
@@ -156,11 +157,12 @@ export default function TaskPage() {
       if (nextIndex >= 0) {
         e.preventDefault();
         setActiveView(viewModes[nextIndex].value);
-        const buttons = e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+        const buttons =
+          e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
         buttons[nextIndex]?.focus();
       }
     },
-    [activeView]
+    [activeView],
   );
 
   function handleFormChange(field: string, value: string) {
@@ -177,11 +179,12 @@ export default function TaskPage() {
   function handleEdit(task: any) {
     setSelectedTask(task);
     setForm({
-      ikiAnggotaId: task.ikiAnggotaId || "",
+      rkAnggotaId: task.rkAnggotaId || "",
       code: task.code || "",
       name: task.name || "",
       description: task.description || "",
       status: task.status || "TODO",
+      bobot: task.bobot?.toString() || "",
       startDate: task.startDate || "",
       dueDate: task.dueDate || "",
     });
@@ -195,13 +198,16 @@ export default function TaskPage() {
   }
 
   async function submitCreate() {
-    if (!form.ikiAnggotaId || !form.code || !form.name) {
-      setFormError("IKI Anggota, Code, dan Name harus diisi");
+    if (!form.rkAnggotaId || !form.code || !form.name) {
+      setFormError("RK Anggota, Code, dan Name harus diisi");
       return;
     }
 
     try {
-      await createMutation.mutateAsync(form);
+      await createMutation.mutateAsync({
+        ...form,
+        bobot: form.bobot ? Number(form.bobot) : undefined,
+      });
       setCreateOpen(false);
       setForm(initialFormState);
     } catch (error: any) {
@@ -216,7 +222,11 @@ export default function TaskPage() {
     }
 
     try {
-      await updateMutation.mutateAsync({ id: selectedTask.id, ...form });
+      await updateMutation.mutateAsync({
+        id: selectedTask.id,
+        ...form,
+        bobot: form.bobot ? Number(form.bobot) : undefined,
+      });
       setEditOpen(false);
       setSelectedTask(null);
     } catch (error: any) {
@@ -235,7 +245,9 @@ export default function TaskPage() {
   }
 
   const isSubmitting =
-    createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
+    createMutation.isPending ||
+    updateMutation.isPending ||
+    deleteMutation.isPending;
 
   return (
     <AppShell title="Task Saya" description="Kelola task pekerjaan Anda">
@@ -273,7 +285,11 @@ export default function TaskPage() {
         </div>
 
         {/* Toolbar */}
-        <Card className="overflow-hidden" role="toolbar" aria-label="Toolbar task">
+        <Card
+          className="overflow-hidden"
+          role="toolbar"
+          aria-label="Toolbar task"
+        >
           {/* View mode tabs */}
           <div
             className="flex items-center gap-1 px-5 pt-4 pb-0"
@@ -306,7 +322,9 @@ export default function TaskPage() {
                         )}
                       </button>
                     </TooltipTrigger>
-                    <TooltipContent className="sm:hidden">{mode.label}</TooltipContent>
+                    <TooltipContent className="sm:hidden">
+                      {mode.label}
+                    </TooltipContent>
                   </Tooltip>
                 );
               })}
@@ -329,15 +347,18 @@ export default function TaskPage() {
               />
             </div>
             <div className="flex flex-wrap items-center gap-2 flex-1">
-              <Select value={ikiAnggotaFilter} onValueChange={setIkiAnggotaFilter}>
+              <Select
+                value={rkAnggotaFilter}
+                onValueChange={setRkAnggotaFilter}
+              >
                 <SelectTrigger className="w-full sm:w-[180px] h-9">
-                  <SelectValue placeholder="Semua IKI" />
+                  <SelectValue placeholder="Semua RK Anggota" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Semua IKI</SelectItem>
-                  {ikiAnggotaList.map((iki: any) => (
-                    <SelectItem key={iki.id} value={iki.id}>
-                      {iki.code} - {iki.name}
+                  <SelectItem value="all">Semua RK Anggota</SelectItem>
+                  {rkAnggotaList.map((rk: any) => (
+                    <SelectItem key={rk.id} value={rk.id}>
+                      {rk.code} - {rk.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -365,7 +386,11 @@ export default function TaskPage() {
                 </SelectContent>
               </Select>
             </div>
-            <Button onClick={handleCreate} size="sm" className="whitespace-nowrap shrink-0">
+            <Button
+              onClick={handleCreate}
+              size="sm"
+              className="whitespace-nowrap shrink-0"
+            >
               <Plus className="h-4 w-4 mr-1.5" />
               Tambah Task
             </Button>
@@ -376,7 +401,7 @@ export default function TaskPage() {
         {activeView === "table" && (
           <TaskTableView
             tasks={filteredTasks}
-            ikiAnggotaList={ikiAnggotaList}
+            rkAnggotaList={rkAnggotaList}
             isLoading={isLoading}
             onEdit={handleEdit}
             onDelete={handleDelete}
@@ -386,7 +411,7 @@ export default function TaskPage() {
         {activeView === "kanban" && (
           <TaskKanbanView
             tasks={filteredTasks}
-            ikiAnggotaList={ikiAnggotaList}
+            rkAnggotaList={rkAnggotaList}
             isLoading={isLoading}
             onEdit={handleEdit}
             onDelete={handleDelete}
@@ -396,7 +421,7 @@ export default function TaskPage() {
         {activeView === "calendar" && (
           <TaskCalendarView
             tasks={filteredTasks}
-            ikiAnggotaList={ikiAnggotaList}
+            rkAnggotaList={rkAnggotaList}
             isLoading={isLoading}
             onEdit={handleEdit}
             onDelete={handleDelete}
@@ -406,7 +431,7 @@ export default function TaskPage() {
         {activeView === "gantt" && (
           <TaskGanttView
             tasks={filteredTasks}
-            ikiAnggotaList={ikiAnggotaList}
+            rkAnggotaList={rkAnggotaList}
             isLoading={isLoading}
             onEdit={handleEdit}
             onDelete={handleDelete}
@@ -419,26 +444,28 @@ export default function TaskPage() {
             <DialogHeader>
               <DialogTitle>Tambah Task Baru</DialogTitle>
               <DialogDescription>
-                Tambahkan task pekerjaan baru untuk IKI Anggota
+                Tambahkan task pekerjaan baru untuk RK Anggota
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="ikiAnggotaId">
-                    IKI Anggota <span className="text-red-500">*</span>
+                  <Label htmlFor="rkAnggotaId">
+                    RK Anggota <span className="text-red-500">*</span>
                   </Label>
                   <Select
-                    value={form.ikiAnggotaId}
-                    onValueChange={(val) => handleFormChange("ikiAnggotaId", val)}
+                    value={form.rkAnggotaId}
+                    onValueChange={(val) =>
+                      handleFormChange("rkAnggotaId", val)
+                    }
                   >
-                    <SelectTrigger id="ikiAnggotaId">
-                      <SelectValue placeholder="Pilih IKI Anggota" />
+                    <SelectTrigger id="rkAnggotaId">
+                      <SelectValue placeholder="Pilih RK Anggota" />
                     </SelectTrigger>
                     <SelectContent>
-                      {ikiAnggotaList.map((iki: any) => (
-                        <SelectItem key={iki.id} value={iki.id}>
-                          {iki.code} - {iki.name}
+                      {rkAnggotaList.map((rk: any) => (
+                        <SelectItem key={rk.id} value={rk.id}>
+                          {rk.code} - {rk.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -472,12 +499,14 @@ export default function TaskPage() {
                 <Textarea
                   id="description"
                   value={form.description}
-                  onChange={(e) => handleFormChange("description", e.target.value)}
+                  onChange={(e) =>
+                    handleFormChange("description", e.target.value)
+                  }
                   placeholder="Deskripsi task (opsional)"
                   rows={3}
                 />
               </div>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-4 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="status">Status</Label>
                   <Select
@@ -497,12 +526,26 @@ export default function TaskPage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
+                  <Label htmlFor="bobot">Bobot (%)</Label>
+                  <Input
+                    id="bobot"
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={form.bobot}
+                    onChange={(e) => handleFormChange("bobot", e.target.value)}
+                    placeholder="0-100"
+                  />
+                </div>
+                <div className="space-y-2">
                   <Label htmlFor="startDate">Tanggal Mulai</Label>
                   <Input
                     id="startDate"
                     type="date"
                     value={form.startDate}
-                    onChange={(e) => handleFormChange("startDate", e.target.value)}
+                    onChange={(e) =>
+                      handleFormChange("startDate", e.target.value)
+                    }
                   />
                 </div>
                 <div className="space-y-2">
@@ -511,13 +554,13 @@ export default function TaskPage() {
                     id="dueDate"
                     type="date"
                     value={form.dueDate}
-                    onChange={(e) => handleFormChange("dueDate", e.target.value)}
+                    onChange={(e) =>
+                      handleFormChange("dueDate", e.target.value)
+                    }
                   />
                 </div>
               </div>
-              {formError && (
-                <p className="text-sm text-red-600">{formError}</p>
-              )}
+              {formError && <p className="text-sm text-red-600">{formError}</p>}
             </div>
             <DialogFooter>
               <Button
@@ -592,18 +635,34 @@ export default function TaskPage() {
                 <Textarea
                   id="edit-description"
                   value={form.description}
-                  onChange={(e) => handleFormChange("description", e.target.value)}
+                  onChange={(e) =>
+                    handleFormChange("description", e.target.value)
+                  }
                   rows={3}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-bobot">Bobot (%)</Label>
+                  <Input
+                    id="edit-bobot"
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={form.bobot}
+                    onChange={(e) => handleFormChange("bobot", e.target.value)}
+                    placeholder="0-100"
+                  />
+                </div>
                 <div className="space-y-2">
                   <Label htmlFor="edit-startDate">Tanggal Mulai</Label>
                   <Input
                     id="edit-startDate"
                     type="date"
                     value={form.startDate}
-                    onChange={(e) => handleFormChange("startDate", e.target.value)}
+                    onChange={(e) =>
+                      handleFormChange("startDate", e.target.value)
+                    }
                   />
                 </div>
                 <div className="space-y-2">
@@ -612,13 +671,13 @@ export default function TaskPage() {
                     id="edit-dueDate"
                     type="date"
                     value={form.dueDate}
-                    onChange={(e) => handleFormChange("dueDate", e.target.value)}
+                    onChange={(e) =>
+                      handleFormChange("dueDate", e.target.value)
+                    }
                   />
                 </div>
               </div>
-              {formError && (
-                <p className="text-sm text-red-600">{formError}</p>
-              )}
+              {formError && <p className="text-sm text-red-600">{formError}</p>}
             </div>
             <DialogFooter>
               <Button

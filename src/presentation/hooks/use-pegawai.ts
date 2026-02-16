@@ -5,7 +5,6 @@ import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 interface PegawaiData {
   id: string;
   userId: string;
-  organizationId: string;
   unitKerjaId: string;
   nip: string;
   nipBps?: string;
@@ -23,12 +22,11 @@ interface PegawaiData {
   createdAt: string;
   updatedAt: string;
   unitKerja?: { id: string; name: string; code: string };
-  user?: { id: string; email: string; name: string };
+  user?: { id: string; email: string; name: string; isActive?: boolean };
   atasan?: { id: string; namaLengkap: string; jabatan: string };
 }
 
 interface PegawaiFilters {
-  organizationId?: string;
   unitKerjaId?: string;
   status?: string;
   jenisJabatan?: string;
@@ -55,7 +53,6 @@ export function usePegawaiList(filters: PegawaiFilters = {}) {
         "/pegawai",
         filters as Record<string, string>,
       ),
-    enabled: !!filters.organizationId, // Only fetch when organizationId is available
   });
 }
 
@@ -99,6 +96,33 @@ export function useDeletePegawai() {
     mutationFn: (id: string) => apiDelete(`/pegawai/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: pegawaiKeys.lists() });
+    },
+  });
+}
+
+export function useTogglePegawaiActive() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+      apiPatch<PegawaiData>(`/pegawai/${id}/toggle-active`, { isActive }),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: pegawaiKeys.lists() });
+      queryClient.invalidateQueries({
+        queryKey: pegawaiKeys.detail(variables.id),
+      });
+    },
+  });
+}
+
+export function useResetPegawaiPassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, newPassword }: { id: string; newPassword: string }) =>
+      apiPatch(`/pegawai/${id}/reset-password`, { newPassword }),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: pegawaiKeys.detail(variables.id),
+      });
     },
   });
 }

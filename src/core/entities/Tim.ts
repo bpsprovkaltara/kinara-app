@@ -1,6 +1,5 @@
 export interface TimProps {
   id: string;
-  organizationId: string;
   name: string;
   description?: string;
   isActive: boolean;
@@ -24,7 +23,6 @@ export class Tim {
   }
 
   get id(): string { return this.props.id; }
-  get organizationId(): string { return this.props.organizationId; }
   get name(): string { return this.props.name; }
   get description(): string | undefined { return this.props.description; }
   get isActive(): boolean { return this.props.isActive; }

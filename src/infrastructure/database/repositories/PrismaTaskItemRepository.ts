@@ -4,14 +4,14 @@
  * Implements the ITaskItemRepository interface using Prisma.
  */
 
-import { PrismaClient, StatusTaskItem } from '@prisma/client';
+import { PrismaClient, StatusTaskItem } from "@prisma/client";
 import {
   ITaskItemRepository,
   CreateTaskItemDTO,
   UpdateTaskItemDTO,
   TaskItemFilters,
-} from '@/core/repositories/ITaskItemRepository';
-import { TaskItem } from '@/core/entities/TaskItem';
+} from "@/core/repositories/ITaskItemRepository";
+import { TaskItem } from "@/core/entities/TaskItem";
 
 export class PrismaTaskItemRepository implements ITaskItemRepository {
   constructor(private prisma: PrismaClient) {}
@@ -22,11 +22,12 @@ export class PrismaTaskItemRepository implements ITaskItemRepository {
   private toDomain(data: any): TaskItem {
     return new TaskItem({
       id: data.id,
-      ikiAnggotaId: data.ikiAnggotaId,
+      rkAnggotaId: data.rkAnggotaId,
       code: data.code,
       name: data.name,
       description: data.description,
       status: data.status,
+      bobot: data.bobot ? Number(data.bobot) : undefined,
       startDate: data.startDate,
       dueDate: data.dueDate,
       completedAt: data.completedAt,
@@ -40,11 +41,12 @@ export class PrismaTaskItemRepository implements ITaskItemRepository {
   async create(data: CreateTaskItemDTO): Promise<TaskItem> {
     const result = await this.prisma.taskItem.create({
       data: {
-        ikiAnggotaId: data.ikiAnggotaId,
+        rkAnggotaId: data.rkAnggotaId,
         code: data.code,
         name: data.name,
         description: data.description,
-        status: (data.status || 'NOT_STARTED') as StatusTaskItem,
+        status: (data.status || "NOT_STARTED") as StatusTaskItem,
+        bobot: data.bobot,
         startDate: data.startDate,
         dueDate: data.dueDate,
         sortOrder: data.sortOrder,
@@ -65,8 +67,8 @@ export class PrismaTaskItemRepository implements ITaskItemRepository {
   async findAll(filters: TaskItemFilters): Promise<TaskItem[]> {
     const where: any = {};
 
-    if (filters.ikiAnggotaId) {
-      where.ikiAnggotaId = filters.ikiAnggotaId;
+    if (filters.rkAnggotaId) {
+      where.rkAnggotaId = filters.rkAnggotaId;
     }
 
     if (filters.status) {
@@ -80,7 +82,7 @@ export class PrismaTaskItemRepository implements ITaskItemRepository {
     const results = await this.prisma.taskItem.findMany({
       where,
       orderBy: {
-        createdAt: 'desc',
+        createdAt: "desc",
       },
     });
 
@@ -94,6 +96,7 @@ export class PrismaTaskItemRepository implements ITaskItemRepository {
         name: data.name,
         description: data.description,
         status: data.status as StatusTaskItem | undefined,
+        bobot: data.bobot,
         startDate: data.startDate,
         dueDate: data.dueDate,
         completedAt: data.completedAt,
@@ -127,8 +130,8 @@ export class PrismaTaskItemRepository implements ITaskItemRepository {
   async count(filters: TaskItemFilters): Promise<number> {
     const where: any = {};
 
-    if (filters.ikiAnggotaId) {
-      where.ikiAnggotaId = filters.ikiAnggotaId;
+    if (filters.rkAnggotaId) {
+      where.rkAnggotaId = filters.rkAnggotaId;
     }
 
     if (filters.status) {

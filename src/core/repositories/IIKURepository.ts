@@ -8,7 +8,6 @@
 import { IKU } from '../entities/IKU';
 
 export interface CreateIKUDTO {
-  organizationId: string;
   periodeId: string;
   timId?: string;
   code: string;
@@ -28,7 +27,6 @@ export interface UpdateIKUDTO {
 }
 
 export interface IKUFilters {
-  organizationId?: string;
   periodeId?: string;
   timId?: string;
   search?: string;
@@ -45,7 +43,6 @@ export interface IIKURepository {
   softDelete(id: string): Promise<void>;
   restore(id: string): Promise<IKU>;
   codeExists(
-    organizationId: string,
     periodeId: string,
     code: string,
     excludeId?: string

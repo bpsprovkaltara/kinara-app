@@ -19,7 +19,6 @@ export enum PeriodeStatus {
 
 export interface PeriodeKinerjaProps {
   id: string;
-  organizationId: string;
   name: string;
   year: number;
   jenis: JenisPeriode;
@@ -46,10 +45,6 @@ export class PeriodeKinerja {
       throw new Error('Period name is required');
     }
 
-    if (!this.props.organizationId) {
-      throw new Error('Organization ID is required');
-    }
-
     if (this.props.year < 2000 || this.props.year > 2100) {
       throw new Error('Invalid year');
     }
@@ -65,60 +60,24 @@ export class PeriodeKinerja {
   }
 
   // Getters
-  get id(): string {
-    return this.props.id;
-  }
-
-  get organizationId(): string {
-    return this.props.organizationId;
-  }
-
-  get name(): string {
-    return this.props.name;
-  }
-
-  get year(): number {
-    return this.props.year;
-  }
-
-  get jenis(): JenisPeriode {
-    return this.props.jenis;
-  }
-
-  get startDate(): Date {
-    return this.props.startDate;
-  }
-
-  get endDate(): Date {
-    return this.props.endDate;
-  }
-
-  get status(): PeriodeStatus {
-    return this.props.status;
-  }
-
-  get isActive(): boolean {
-    return this.props.isActive;
-  }
-
-  get createdAt(): Date {
-    return this.props.createdAt;
-  }
-
-  get updatedAt(): Date {
-    return this.props.updatedAt;
-  }
-
-  get deletedAt(): Date | undefined {
-    return this.props.deletedAt;
-  }
+  get id(): string { return this.props.id; }
+  get name(): string { return this.props.name; }
+  get year(): number { return this.props.year; }
+  get jenis(): JenisPeriode { return this.props.jenis; }
+  get startDate(): Date { return this.props.startDate; }
+  get endDate(): Date { return this.props.endDate; }
+  get status(): PeriodeStatus { return this.props.status; }
+  get isActive(): boolean { return this.props.isActive; }
+  get createdAt(): Date { return this.props.createdAt; }
+  get updatedAt(): Date { return this.props.updatedAt; }
+  get deletedAt(): Date | undefined { return this.props.deletedAt; }
 
   get isDeleted(): boolean {
     return this.props.deletedAt !== undefined;
   }
 
   // Business methods
-  update(updates: Partial<Omit<PeriodeKinerjaProps, 'id' | 'organizationId' | 'createdAt'>>): PeriodeKinerja {
+  update(updates: Partial<Omit<PeriodeKinerjaProps, 'id' | 'createdAt'>>): PeriodeKinerja {
     if (this.props.status === PeriodeStatus.LOCKED) {
       throw new Error('Cannot update a locked period');
     }

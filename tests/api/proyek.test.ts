@@ -6,7 +6,11 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { PrismaClient } from '@prisma/client';
-import { createTestHierarchy, cleanupTestData } from '../utils/test-helpers';
+import {
+  createTestHierarchy,
+  createTestPegawai,
+  cleanupTestData,
+} from '../utils/test-helpers';
 import { CreateProyekUseCase } from '@/core/use-cases/proyek/CreateProyek';
 import { ListProyekUseCase } from '@/core/use-cases/proyek/ListProyek';
 import { GetProyekUseCase } from '@/core/use-cases/proyek/GetProyek';
@@ -286,21 +290,13 @@ describe('Proyek CRUD Operations', () => {
       const repository = new PrismaProyekRepository(prisma);
 
       // Create another pegawai
-      const unitKerja = await prisma.unitKerja.findFirst({
-        where: { organizationId: testData.org.id },
-      });
-
-      const newPegawai = await prisma.pegawai.create({
-        data: {
-          userId: testData.user.id,
-          organizationId: testData.org.id,
-          unitKerjaId: unitKerja!.id,
-          nip: '199999999999999997',
-          namaLengkap: 'New PIC',
-          jabatan: 'Manager',
-          jenisJabatan: 'ADMINISTRATOR',
-          status: 'AKTIF',
-        },
+      const newPegawai = await createTestPegawai(prisma, testData.user.id, {
+        unitKerjaId: testData.unitKerja.id,
+        nip: '199999999999999997',
+        namaLengkap: 'New PIC',
+        jabatan: 'Manager',
+        jenisJabatan: 'ADMINISTRATOR',
+        status: 'AKTIF',
       });
 
       const createUseCase = new CreateProyekUseCase(repository);

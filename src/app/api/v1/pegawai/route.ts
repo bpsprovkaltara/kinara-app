@@ -14,34 +14,24 @@ import { CreatePegawaiSchema, PegawaiFilterSchema } from '@/shared/validations/p
 import { auth } from '@/infrastructure/auth/auth';
 
 function hasAdminRole(session: any): boolean {
-  const orgs = session?.user?.organizations;
-  if (!orgs || !Array.isArray(orgs)) return false;
-  return orgs.some((org: any) => org.role === 'PPK' || org.role === 'ADMIN_HR');
+  const role = session?.user?.pegawai?.role;
+  return role === 'PPK' || role === 'ADMIN_HR';
 }
 
 // GET /api/v1/pegawai - List pegawai with pagination
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
-    console.log('🔍 [Pegawai API] Session:', JSON.stringify(session, null, 2));
-
     if (!session) {
-      console.log('❌ [Pegawai API] No session found');
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const hasAdmin = hasAdminRole(session);
-    console.log('🔍 [Pegawai API] hasAdminRole:', hasAdmin);
-    console.log('🔍 [Pegawai API] Organizations:', session.user?.organizations);
-
-    if (!hasAdmin) {
-      console.log('❌ [Pegawai API] User does not have admin role');
+    if (!hasAdminRole(session)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     const searchParams = request.nextUrl.searchParams;
     const filterInput = {
-      organizationId: searchParams.get('organizationId') || undefined,
       unitKerjaId: searchParams.get('unitKerjaId') || undefined,
       status: searchParams.get('status') || undefined,
       jenisJabatan: searchParams.get('jenisJabatan') || undefined,
@@ -50,11 +40,8 @@ export async function GET(request: NextRequest) {
       limit: searchParams.get('limit') || undefined,
     };
 
-    console.log('🔍 [Pegawai API] Filters:', filterInput);
-
     const validation = PegawaiFilterSchema.safeParse(filterInput);
     if (!validation.success) {
-      console.log('❌ [Pegawai API] Validation failed:', validation.error.errors);
       return NextResponse.json(
         { error: 'Invalid filters', details: validation.error.errors },
         { status: 400 }
@@ -65,24 +52,17 @@ export async function GET(request: NextRequest) {
     const useCase = new ListPegawaiUseCase(repository);
     const result = await useCase.execute({ filters: validation.data });
 
-    console.log('✅ [Pegawai API] Result:', { success: result.success, total: result.total, dataLength: result.data.length });
-
     if (!result.success) {
-      console.log('❌ [Pegawai API] UseCase failed:', result.error);
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
 
-    const response = {
+    return NextResponse.json({
       success: true,
       data: result.data.map((p) => p.toJSON()),
       total: result.total,
-    };
-
-    console.log('✅ [Pegawai API] Sending response with', response.data.length, 'pegawai');
-
-    return NextResponse.json(response);
+    });
   } catch (error) {
-    console.error('💥 [Pegawai API] Error fetching pegawai:', error);
+    console.error('Error fetching pegawai:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

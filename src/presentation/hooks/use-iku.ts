@@ -10,7 +10,6 @@ import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api-client';
 // Types
 export interface IKUData {
   id: string;
-  organizationId: string;
   periodeId: string;
   timId?: string | null;
   code: string;
@@ -32,7 +31,6 @@ export interface IKUData {
 export type IKU = IKUData;
 
 export interface IKUFilters {
-  organizationId?: string;
   periodeId?: string;
   timId?: string;
   search?: string;
@@ -58,8 +56,15 @@ const ikuKeys = {
 export function useIKUList(filters: IKUFilters = {}) {
   return useQuery({
     queryKey: ikuKeys.list(filters),
-    queryFn: () =>
-      apiGet<IKUData[]>('/iku', filters as Record<string, string>),
+    queryFn: () => {
+      const params: Record<string, string> = {};
+      if (filters.periodeId) params.periodeId = filters.periodeId;
+      if (filters.timId) params.timId = filters.timId;
+      if (filters.search) params.search = filters.search;
+      if (filters.page) params.page = filters.page;
+      if (filters.limit) params.limit = filters.limit;
+      return apiGet<IKUData[]>('/iku', params);
+    },
   });
 }
 

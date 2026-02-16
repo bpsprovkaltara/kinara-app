@@ -56,6 +56,7 @@ import {
   type IKU,
 } from "@/presentation/hooks/use-iku";
 import { useTimList } from "@/presentation/hooks/use-tim";
+import { usePeriodeList } from "@/presentation/hooks/use-periode";
 
 // --- Create Dialog ---
 function CreateIKUDialog({
@@ -68,42 +69,70 @@ function CreateIKUDialog({
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [timId, setTimId] = useState<string>("");
+  const [timId, setTimId] = useState<string>("none");
   const [target, setTarget] = useState("");
+  const [periodeId, setPeriodeId] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
 
   const { data: timRes } = useTimList();
+  const { data: periodeRes } = usePeriodeList();
   const createMutation = useCreateIKU();
 
   const timList = timRes?.data ?? [];
+  const periodeList = periodeRes?.data ?? [];
+
+  // Auto-select active period on mount
+  useEffect(() => {
+    if (!periodeId && periodeList.length > 0) {
+      const activePeriode = periodeList.find((p) => p.isActive);
+      if (activePeriode) {
+        setPeriodeId(activePeriode.id);
+      } else if (periodeList.length > 0) {
+        setPeriodeId(periodeList[0].id);
+      }
+    }
+  }, [periodeList, periodeId]);
 
   const resetForm = () => {
     setCode("");
     setName("");
     setDescription("");
-    setTimId("");
+    setTimId("none");
     setTarget("");
+    setPeriodeId("");
+    setErrorMessage("");
   };
 
   const handleSubmit = () => {
-    if (!code.trim() || !name.trim() || !target) return;
+    if (!code.trim() || !name.trim() || !target || !periodeId.trim()) return;
     const targetNum = parseFloat(target);
     if (isNaN(targetNum) || targetNum < 0 || targetNum > 100) return;
 
-    createMutation.mutate(
-      {
-        code,
-        name,
-        description: description || undefined,
-        timId: timId || undefined,
-        target: targetNum,
+    setErrorMessage("");
+
+    const payload = {
+      periodeId,
+      code,
+      name,
+      description: description || undefined,
+      timId: timId && timId !== "none" ? timId : undefined,
+      target: targetNum,
+    };
+
+    console.log("[CREATE IKU] Submitting payload:", payload);
+
+    createMutation.mutate(payload, {
+      onSuccess: () => {
+        console.log("[CREATE IKU] Success!");
+        resetForm();
+        onOpenChange(false);
       },
-      {
-        onSuccess: () => {
-          resetForm();
-          onOpenChange(false);
-        },
-      }
-    );
+      onError: (error: any) => {
+        console.error("[CREATE IKU] Error:", error);
+        const errorMsg = error?.message || "Terjadi kesalahan saat membuat IKU";
+        setErrorMessage(errorMsg);
+      },
+    });
   };
 
   return (
@@ -121,15 +150,29 @@ function CreateIKUDialog({
             Buat Indikator Kinerja Utama baru untuk periode aktif.
           </DialogDescription>
         </DialogHeader>
+        {errorMessage && (
+          <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+            <p className="font-medium">Error:</p>
+            <p>{errorMessage}</p>
+          </div>
+        )}
         <div className="space-y-4 py-2">
           <div>
-            <Label className="text-navy-700 mb-1.5">Kode</Label>
+            <Label className="text-navy-700 mb-1.5">
+              Kode <span className="text-red-500">*</span>
+            </Label>
             <Input
-              placeholder="Contoh: IKU-01"
+              placeholder="Contoh: IKU-03"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={(e) => {
+                setCode(e.target.value);
+                setErrorMessage("");
+              }}
               className="rounded-xl border-warm-200"
             />
+            <p className="text-xs text-navy-400 mt-1">
+              Harus unik per periode (misal: IKU-03, IKU-04)
+            </p>
           </div>
           <div>
             <Label className="text-navy-700 mb-1.5">Nama</Label>
@@ -151,13 +194,30 @@ function CreateIKUDialog({
             />
           </div>
           <div>
+            <Label className="text-navy-700 mb-1.5">
+              Periode <span className="text-red-500">*</span>
+            </Label>
+            <Select value={periodeId} onValueChange={setPeriodeId}>
+              <SelectTrigger className="rounded-xl border-warm-200">
+                <SelectValue placeholder="Pilih periode..." />
+              </SelectTrigger>
+              <SelectContent>
+                {periodeList.map((periode) => (
+                  <SelectItem key={periode.id} value={periode.id}>
+                    {periode.name} {periode.isActive && "(Aktif)"}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
             <Label className="text-navy-700 mb-1.5">Tim (Opsional)</Label>
             <Select value={timId} onValueChange={setTimId}>
               <SelectTrigger className="rounded-xl border-warm-200">
                 <SelectValue placeholder="Pilih tim (opsional)..." />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Tidak ada tim</SelectItem>
+                <SelectItem value="none">Tidak ada tim</SelectItem>
                 {timList.map((tim) => (
                   <SelectItem key={tim.id} value={tim.id}>
                     {tim.name}
@@ -167,9 +227,7 @@ function CreateIKUDialog({
             </Select>
           </div>
           <div>
-            <Label className="text-navy-700 mb-1.5">
-              Target (%)
-            </Label>
+            <Label className="text-navy-700 mb-1.5">Target (%)</Label>
             <Input
               type="number"
               min="0"
@@ -195,6 +253,7 @@ function CreateIKUDialog({
               !code.trim() ||
               !name.trim() ||
               !target ||
+              !periodeId.trim() ||
               createMutation.isPending
             }
           >
@@ -221,7 +280,7 @@ function EditIKUDialog({
 }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [timId, setTimId] = useState<string>("");
+  const [timId, setTimId] = useState<string>("none");
   const [target, setTarget] = useState("");
 
   const { data: timRes } = useTimList();
@@ -234,7 +293,7 @@ function EditIKUDialog({
     if (item && open) {
       setName(item.name);
       setDescription(item.description ?? "");
-      setTimId(item.timId ?? "");
+      setTimId(item.timId ?? "none");
       setTarget(item.target.toString());
     }
   }, [item, open]);
@@ -253,14 +312,14 @@ function EditIKUDialog({
         id: item.id,
         name,
         description: description || undefined,
-        timId: timId || null,
+        timId: timId && timId !== "none" ? timId : null,
         target: targetNum,
       },
       {
         onSuccess: () => {
           onOpenChange(false);
         },
-      }
+      },
     );
   };
 
@@ -307,7 +366,7 @@ function EditIKUDialog({
                 <SelectValue placeholder="Pilih tim (opsional)..." />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Tidak ada tim</SelectItem>
+                <SelectItem value="none">Tidak ada tim</SelectItem>
                 {timList.map((tim) => (
                   <SelectItem key={tim.id} value={tim.id}>
                     {tim.name}
@@ -444,7 +503,7 @@ export default function IKUPage() {
       (iku) =>
         iku.name.toLowerCase().includes(q) ||
         iku.code.toLowerCase().includes(q) ||
-        iku.tim?.name?.toLowerCase().includes(q)
+        iku.tim?.name?.toLowerCase().includes(q),
     );
   }, [ikuList, searchQuery]);
 
@@ -539,9 +598,7 @@ export default function IKUPage() {
           {isLoading ? (
             <div className="flex items-center justify-center py-16">
               <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
-              <span className="ml-2 text-sm text-navy-500">
-                Memuat data...
-              </span>
+              <span className="ml-2 text-sm text-navy-500">Memuat data...</span>
             </div>
           ) : filteredData.length === 0 ? (
             <EmptyState

@@ -20,11 +20,9 @@ export async function GET(request: NextRequest) {
     }
 
     const searchParams = request.nextUrl.searchParams;
-    const organizationId = searchParams.get('organizationId') || undefined;
     const search = searchParams.get('search') || undefined;
 
     const where: Record<string, unknown> = { deletedAt: null };
-    if (organizationId) where.organizationId = organizationId;
     if (search) {
       where.name = { contains: search, mode: 'insensitive' };
     }

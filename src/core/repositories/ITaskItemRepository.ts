@@ -5,14 +5,15 @@
  * Implementation will be in the infrastructure layer.
  */
 
-import { TaskItem } from '../entities/TaskItem';
+import { TaskItem } from "../entities/TaskItem";
 
 export interface CreateTaskItemDTO {
-  ikiAnggotaId: string;
+  rkAnggotaId: string;
   code: string;
   name: string;
   description?: string;
   status?: string;
+  bobot?: number;
   startDate?: Date;
   dueDate?: Date;
   sortOrder?: number;
@@ -22,6 +23,7 @@ export interface UpdateTaskItemDTO {
   name?: string;
   description?: string;
   status?: string;
+  bobot?: number;
   startDate?: Date;
   dueDate?: Date;
   completedAt?: Date;
@@ -29,7 +31,7 @@ export interface UpdateTaskItemDTO {
 }
 
 export interface TaskItemFilters {
-  ikiAnggotaId?: string;
+  rkAnggotaId?: string;
   status?: string;
   includeDeleted?: boolean;
 }

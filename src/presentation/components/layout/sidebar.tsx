@@ -15,7 +15,6 @@ import {
   LogOut,
   UserCog,
   FileEdit,
-  Award,
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { cn } from "@/shared/utils/cn";
@@ -24,15 +23,17 @@ import { Separator } from "@/presentation/components/ui/separator";
 import { useEffect, useState } from "react";
 
 // Helper function to build navigation based on roles
-function buildNavGroups(isPPK: boolean, isAdminHR: boolean, isKetuaTim: boolean) {
+function buildNavGroups(
+  isPPK: boolean,
+  isAdminHR: boolean,
+  isKetuaTim: boolean,
+) {
   const groups = [];
 
   // Overview - Everyone
   groups.push({
     label: "Overview",
-    items: [
-      { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    ],
+    items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }],
   });
 
   // Perencanaan - PPK and Ketua Tim only
@@ -41,17 +42,20 @@ function buildNavGroups(isPPK: boolean, isAdminHR: boolean, isKetuaTim: boolean)
 
     // IKU - PPK only
     if (isPPK) {
-      perencanaanItems.push(
-        { href: "/iku", label: "IKU", icon: Target },
-      );
+      perencanaanItems.push({ href: "/iku", label: "IKU", icon: Target });
     }
 
-    // RK Ketua, Rencana Kinerja, Proyek - PPK and Ketua Tim
+    // RK Ketua, Rencana Kinerja, Proyek, Tim - PPK and Ketua Tim
     if (isPPK || isKetuaTim) {
       perencanaanItems.push(
+        { href: "/tim", label: "Tim", icon: Users2 },
         { href: "/rk-ketua", label: "RK Ketua", icon: FileText },
-        { href: "/rencana-kinerja", label: "Rencana Kinerja", icon: CheckCircle2 },
-        { href: "/proyek", label: "Proyek", icon: FolderKanban }
+        { href: "/proyek", label: "Proyek", icon: FolderKanban },
+        {
+          href: "/rencana-kinerja",
+          label: "Rencana Kinerja",
+          icon: CheckCircle2,
+        },
       );
     }
 
@@ -68,27 +72,21 @@ function buildNavGroups(isPPK: boolean, isAdminHR: boolean, isKetuaTim: boolean)
     label: "Pelaksanaan",
     items: [
       { href: "/rk-anggota", label: "RK Anggota", icon: FileEdit },
-      { href: "/iki-anggota", label: "IKI Anggota", icon: Award },
       { href: "/task", label: "Task Saya", icon: ListTodo },
-      { href: "/tim", label: "Tim", icon: Users2 },
     ],
   });
 
   // Monitoring - Everyone
   groups.push({
     label: "Monitoring",
-    items: [
-      { href: "/capaian", label: "Capaian", icon: TrendingUp },
-    ],
+    items: [{ href: "/capaian", label: "Capaian", icon: TrendingUp }],
   });
 
   // Admin - PPK and ADMIN_HR only
   if (isPPK || isAdminHR) {
     groups.push({
       label: "Admin",
-      items: [
-        { href: "/pegawai", label: "Pegawai", icon: UserCog },
-      ],
+      items: [{ href: "/pegawai", label: "Pegawai", icon: UserCog }],
     });
   }
 
@@ -99,18 +97,20 @@ export function Sidebar() {
   const pathname = usePathname();
   const { data: session } = useSession();
   const [isKetuaTim, setIsKetuaTim] = useState(false);
-  const [navGroups, setNavGroups] = useState<Array<{
-    label: string;
-    items: Array<{
-      href: string;
+  const [navGroups, setNavGroups] = useState<
+    Array<{
       label: string;
-      icon: any;
-    }>;
-  }>>([]);
+      items: Array<{
+        href: string;
+        label: string;
+        icon: any;
+      }>;
+    }>
+  >([]);
 
   // Get user roles
-  const isPPK = session?.user?.organizations?.[0]?.role === "PPK";
-  const isAdminHR = session?.user?.organizations?.[0]?.role === "ADMIN_HR";
+  const isPPK = session?.user?.pegawai?.role === "PPK";
+  const isAdminHR = session?.user?.pegawai?.role === "ADMIN_HR";
   const pegawaiId = session?.user?.pegawai?.id;
 
   // Fetch if user is Ketua Tim
@@ -122,7 +122,7 @@ export function Sidebar() {
       }
 
       try {
-        const response = await fetch('/api/v1/anggota-tim/check-ketua');
+        const response = await fetch("/api/v1/anggota-tim/check-ketua");
         if (response.ok) {
           const data = await response.json();
           setIsKetuaTim(data.isKetuaTim);
@@ -214,7 +214,7 @@ export function Sidebar() {
                       "relative flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors",
                       isActive
                         ? "text-white bg-white/10"
-                        : "text-navy-300 hover:text-navy-100 hover:bg-white/[0.06]"
+                        : "text-navy-300 hover:text-navy-100 hover:bg-white/[0.06]",
                     )}
                     aria-current={isActive ? "page" : undefined}
                   >

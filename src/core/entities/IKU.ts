@@ -7,7 +7,6 @@
 
 export interface IKUProps {
   id: string;
-  organizationId: string;
   periodeId: string;
   timId?: string;
   code: string;
@@ -41,53 +40,17 @@ export class IKU {
   }
 
   // Getters
-  get id(): string {
-    return this.props.id;
-  }
-
-  get organizationId(): string {
-    return this.props.organizationId;
-  }
-
-  get periodeId(): string {
-    return this.props.periodeId;
-  }
-
-  get timId(): string | undefined {
-    return this.props.timId;
-  }
-
-  get code(): string {
-    return this.props.code;
-  }
-
-  get name(): string {
-    return this.props.name;
-  }
-
-  get description(): string | undefined {
-    return this.props.description;
-  }
-
-  get target(): number {
-    return this.props.target;
-  }
-
-  get sortOrder(): number {
-    return this.props.sortOrder;
-  }
-
-  get createdAt(): Date {
-    return this.props.createdAt;
-  }
-
-  get updatedAt(): Date {
-    return this.props.updatedAt;
-  }
-
-  get deletedAt(): Date | undefined {
-    return this.props.deletedAt;
-  }
+  get id(): string { return this.props.id; }
+  get periodeId(): string { return this.props.periodeId; }
+  get timId(): string | undefined { return this.props.timId; }
+  get code(): string { return this.props.code; }
+  get name(): string { return this.props.name; }
+  get description(): string | undefined { return this.props.description; }
+  get target(): number { return this.props.target; }
+  get sortOrder(): number { return this.props.sortOrder; }
+  get createdAt(): Date { return this.props.createdAt; }
+  get updatedAt(): Date { return this.props.updatedAt; }
+  get deletedAt(): Date | undefined { return this.props.deletedAt; }
 
   get isDeleted(): boolean {
     return this.props.deletedAt !== undefined && this.props.deletedAt !== null;

@@ -17,7 +17,6 @@ export interface Tim {
   name: string;
   description?: string | null;
   isActive: boolean;
-  organizationId: string;
   createdAt: string;
   updatedAt: string;
   deletedAt?: string | null;
@@ -43,7 +42,6 @@ export interface AnggotaTim {
 
 export interface CreateTimInput {
   name: string;
-  organizationId: string;
   description?: string;
   isActive?: boolean;
 }
@@ -55,7 +53,6 @@ export interface UpdateTimInput {
 }
 
 export interface TimFilters {
-  organizationId?: string;
   search?: string;
 }
 
@@ -75,8 +72,11 @@ const timKeys = {
 export function useTimList(filters: TimFilters = {}) {
   return useQuery({
     queryKey: timKeys.list(filters),
-    queryFn: () =>
-      apiGet<Tim[]>("/tim", filters as Record<string, string>),
+    queryFn: () => {
+      const params: Record<string, string> = {};
+      if (filters.search) params.search = filters.search;
+      return apiGet<Tim[]>("/tim", params);
+    },
   });
 }
 

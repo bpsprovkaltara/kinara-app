@@ -1,0 +1,556 @@
+"use client";
+
+import { useState, useMemo } from "react";
+import { Button } from "@/presentation/components/ui/button";
+import { Input } from "@/presentation/components/ui/input";
+import { Badge } from "@/presentation/components/ui/badge";
+import { Checkbox } from "@/presentation/components/ui/checkbox";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/presentation/components/ui/table";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/presentation/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/presentation/components/ui/select";
+import { AvatarInitials } from "./avatar-initials";
+import {
+  Search,
+  UserPlus,
+  MoreVertical,
+  Trash2,
+  Crown,
+  User,
+  Users2,
+  Filter,
+  X,
+  ArrowUpDown,
+  UserMinus,
+  Shield,
+  Loader2,
+} from "lucide-react";
+import { cn } from "@/shared/utils/cn";
+import { format } from "date-fns";
+import { id as idLocale } from "date-fns/locale";
+
+interface AnggotaDetail {
+  id: string;
+  isKetua: boolean;
+  createdAt: string;
+  pegawai: {
+    id: string;
+    nip: string;
+    namaLengkap: string;
+    jabatan: string;
+  };
+}
+
+interface MemberManagementPanelProps {
+  timId: string;
+  timName: string;
+  members: AnggotaDetail[];
+  isLoading?: boolean;
+  onAddMember: () => void;
+  onRemoveMember: (anggotaId: string) => void;
+  onBulkRemove?: (anggotaIds: string[]) => Promise<void>;
+  onToggleRole?: (anggotaId: string, isKetua: boolean) => Promise<void>;
+}
+
+type SortField = "name" | "nip" | "role" | "date";
+type SortOrder = "asc" | "desc";
+type RoleFilter = "all" | "ketua" | "anggota";
+
+export function MemberManagementPanel({
+  timId,
+  timName,
+  members,
+  isLoading = false,
+  onAddMember,
+  onRemoveMember,
+  onBulkRemove,
+  onToggleRole,
+}: MemberManagementPanelProps) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
+  const [sortField, setSortField] = useState<SortField>("name");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkActionLoading, setBulkActionLoading] = useState(false);
+
+  // Statistics
+  const stats = useMemo(() => {
+    const total = members.length;
+    const ketua = members.filter((m) => m.isKetua).length;
+    const anggota = total - ketua;
+    return { total, ketua, anggota };
+  }, [members]);
+
+  // Filter and sort members
+  const filteredMembers = useMemo(() => {
+    let result = [...members];
+
+    // Apply search filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      result = result.filter(
+        (m) =>
+          m.pegawai.namaLengkap.toLowerCase().includes(query) ||
+          m.pegawai.nip.toLowerCase().includes(query) ||
+          m.pegawai.jabatan.toLowerCase().includes(query)
+      );
+    }
+
+    // Apply role filter
+    if (roleFilter === "ketua") {
+      result = result.filter((m) => m.isKetua);
+    } else if (roleFilter === "anggota") {
+      result = result.filter((m) => !m.isKetua);
+    }
+
+    // Apply sorting
+    result.sort((a, b) => {
+      let compareResult = 0;
+
+      switch (sortField) {
+        case "name":
+          compareResult = a.pegawai.namaLengkap.localeCompare(
+            b.pegawai.namaLengkap
+          );
+          break;
+        case "nip":
+          compareResult = a.pegawai.nip.localeCompare(b.pegawai.nip);
+          break;
+        case "role":
+          compareResult = Number(b.isKetua) - Number(a.isKetua);
+          break;
+        case "date":
+          compareResult =
+            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+          break;
+      }
+
+      return sortOrder === "asc" ? compareResult : -compareResult;
+    });
+
+    return result;
+  }, [members, searchQuery, roleFilter, sortField, sortOrder]);
+
+  // Selection handlers
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filteredMembers.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredMembers.map((m) => m.id)));
+    }
+  };
+
+  const toggleSelect = (id: string) => {
+    const newSet = new Set(selectedIds);
+    if (newSet.has(id)) {
+      newSet.delete(id);
+    } else {
+      newSet.add(id);
+    }
+    setSelectedIds(newSet);
+  };
+
+  const clearSelection = () => {
+    setSelectedIds(new Set());
+  };
+
+  // Bulk actions
+  const handleBulkRemove = async () => {
+    if (!onBulkRemove || selectedIds.size === 0) return;
+    setBulkActionLoading(true);
+    try {
+      await onBulkRemove(Array.from(selectedIds));
+      setSelectedIds(new Set());
+    } catch (error) {
+      // Error handled by parent
+    } finally {
+      setBulkActionLoading(false);
+    }
+  };
+
+  // Toggle sort
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+    } else {
+      setSortField(field);
+      setSortOrder("asc");
+    }
+  };
+
+  const getSortIcon = (field: SortField) => {
+    if (sortField !== field) return <ArrowUpDown className="h-3.5 w-3.5" />;
+    return sortOrder === "asc" ? "↑" : "↓";
+  };
+
+  if (isLoading) {
+    return (
+      <div className="border border-warm-200 rounded-xl bg-white">
+        <div className="p-8 flex flex-col items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-navy-400 mb-3" />
+          <p className="text-sm text-navy-500">Memuat anggota tim...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="border border-warm-200 rounded-xl bg-white overflow-hidden">
+      {/* Header Section */}
+      <div className="px-6 py-4 border-b border-warm-100 bg-warm-50/50">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="text-lg font-semibold text-navy-900 flex items-center gap-2">
+              <Users2 className="h-5 w-5 text-navy-600" />
+              Anggota Tim
+            </h3>
+            <p className="text-sm text-navy-500 mt-0.5">
+              Kelola anggota dan role untuk tim {timName}
+            </p>
+          </div>
+          <Button onClick={onAddMember} className="gap-2">
+            <UserPlus className="h-4 w-4" />
+            Tambah Anggota
+          </Button>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid grid-cols-3 gap-3">
+          <div className="bg-white rounded-lg p-3 border border-warm-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-navy-500 mb-0.5">Total Anggota</p>
+                <p className="text-2xl font-bold text-navy-900">{stats.total}</p>
+              </div>
+              <div className="h-10 w-10 rounded-full bg-navy-100 flex items-center justify-center">
+                <Users2 className="h-5 w-5 text-navy-600" />
+              </div>
+            </div>
+          </div>
+          <div className="bg-white rounded-lg p-3 border border-warm-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-navy-500 mb-0.5">Ketua Tim</p>
+                <p className="text-2xl font-bold text-amber-700">{stats.ketua}</p>
+              </div>
+              <div className="h-10 w-10 rounded-full bg-amber-100 flex items-center justify-center">
+                <Crown className="h-5 w-5 text-amber-600" />
+              </div>
+            </div>
+          </div>
+          <div className="bg-white rounded-lg p-3 border border-warm-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-navy-500 mb-0.5">Anggota</p>
+                <p className="text-2xl font-bold text-sky-600">{stats.anggota}</p>
+              </div>
+              <div className="h-10 w-10 rounded-full bg-sky-100 flex items-center justify-center">
+                <User className="h-5 w-5 text-sky-600" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Filters and Search */}
+      <div className="px-6 py-4 border-b border-warm-100 space-y-3">
+        <div className="flex items-center gap-3">
+          {/* Search */}
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
+            <Input
+              placeholder="Cari nama, NIP, atau jabatan..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 rounded-lg border-warm-200"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-navy-400 hover:text-navy-600"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Role Filter */}
+          <Select value={roleFilter} onValueChange={(v) => setRoleFilter(v as RoleFilter)}>
+            <SelectTrigger className="w-[180px] rounded-lg border-warm-200">
+              <Filter className="h-4 w-4 mr-2" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Semua Role</SelectItem>
+              <SelectItem value="ketua">Ketua Tim</SelectItem>
+              <SelectItem value="anggota">Anggota</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Selection Actions */}
+        {selectedIds.size > 0 && (
+          <div className="bg-sky-50 border border-sky-200 rounded-lg p-3 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Badge variant="secondary" className="bg-sky-100 text-sky-700">
+                {selectedIds.size} dipilih
+              </Badge>
+              <button
+                onClick={clearSelection}
+                className="text-xs text-sky-700 hover:text-sky-800 font-medium"
+              >
+                Bersihkan
+              </button>
+            </div>
+            <div className="flex items-center gap-2">
+              {onBulkRemove && (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={handleBulkRemove}
+                  disabled={bulkActionLoading}
+                >
+                  {bulkActionLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : (
+                    <UserMinus className="h-4 w-4 mr-2" />
+                  )}
+                  Keluarkan ({selectedIds.size})
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Members Table */}
+      {filteredMembers.length === 0 ? (
+        <div className="p-12 text-center">
+          {searchQuery || roleFilter !== "all" ? (
+            <>
+              <Search className="h-12 w-12 text-navy-300 mx-auto mb-3" />
+              <p className="text-sm font-medium text-navy-600 mb-1">
+                Tidak Ditemukan
+              </p>
+              <p className="text-xs text-navy-500 mb-4">
+                Tidak ada anggota yang cocok dengan filter
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSearchQuery("");
+                  setRoleFilter("all");
+                }}
+              >
+                Reset Filter
+              </Button>
+            </>
+          ) : (
+            <>
+              <Users2 className="h-12 w-12 text-navy-300 mx-auto mb-3" />
+              <p className="text-sm font-medium text-navy-600 mb-1">
+                Belum Ada Anggota
+              </p>
+              <p className="text-xs text-navy-500 mb-4">
+                Tambahkan anggota pertama untuk memulai
+              </p>
+              <Button variant="outline" size="sm" onClick={onAddMember}>
+                <UserPlus className="h-4 w-4 mr-2" />
+                Tambah Anggota
+              </Button>
+            </>
+          )}
+        </div>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-warm-50 hover:bg-warm-50">
+              <TableHead className="w-12">
+                <Checkbox
+                  checked={selectedIds.size === filteredMembers.length}
+                  onCheckedChange={toggleSelectAll}
+                />
+              </TableHead>
+              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                <button
+                  onClick={() => handleSort("name")}
+                  className="flex items-center gap-2 hover:text-navy-700"
+                >
+                  Anggota
+                  {getSortIcon("name")}
+                </button>
+              </TableHead>
+              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                <button
+                  onClick={() => handleSort("nip")}
+                  className="flex items-center gap-2 hover:text-navy-700"
+                >
+                  NIP
+                  {getSortIcon("nip")}
+                </button>
+              </TableHead>
+              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                Jabatan
+              </TableHead>
+              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                <button
+                  onClick={() => handleSort("role")}
+                  className="flex items-center gap-2 hover:text-navy-700"
+                >
+                  Role
+                  {getSortIcon("role")}
+                </button>
+              </TableHead>
+              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                <button
+                  onClick={() => handleSort("date")}
+                  className="flex items-center gap-2 hover:text-navy-700"
+                >
+                  Bergabung
+                  {getSortIcon("date")}
+                </button>
+              </TableHead>
+              <TableHead className="w-16" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredMembers.map((member) => (
+              <TableRow
+                key={member.id}
+                className={cn(
+                  "hover:bg-warm-50/50 transition-colors",
+                  selectedIds.has(member.id) && "bg-sky-50/50"
+                )}
+              >
+                <TableCell>
+                  <Checkbox
+                    checked={selectedIds.has(member.id)}
+                    onCheckedChange={() => toggleSelect(member.id)}
+                  />
+                </TableCell>
+                <TableCell className="py-3">
+                  <div className="flex items-center gap-3">
+                    <AvatarInitials
+                      name={member.pegawai.namaLengkap}
+                      size="md"
+                    />
+                    <span className="font-medium text-navy-900">
+                      {member.pegawai.namaLengkap}
+                    </span>
+                  </div>
+                </TableCell>
+                <TableCell className="py-3 text-navy-500 font-mono text-xs">
+                  {member.pegawai.nip}
+                </TableCell>
+                <TableCell className="py-3 text-navy-600">
+                  {member.pegawai.jabatan}
+                </TableCell>
+                <TableCell className="py-3">
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "rounded-full text-[11px] font-medium",
+                      member.isKetua
+                        ? "bg-amber-50 text-amber-700 border-amber-200"
+                        : "bg-navy-50 text-navy-600 border-navy-200"
+                    )}
+                  >
+                    {member.isKetua ? (
+                      <>
+                        <Crown className="h-3 w-3 mr-1" />
+                        Ketua
+                      </>
+                    ) : (
+                      <>
+                        <User className="h-3 w-3 mr-1" />
+                        Anggota
+                      </>
+                    )}
+                  </Badge>
+                </TableCell>
+                <TableCell className="py-3 text-xs text-navy-500">
+                  {format(new Date(member.createdAt), "dd MMM yyyy", {
+                    locale: idLocale,
+                  })}
+                </TableCell>
+                <TableCell className="py-3">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-navy-400 hover:text-navy-600"
+                      >
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48">
+                      {onToggleRole && (
+                        <>
+                          <DropdownMenuItem
+                            onClick={() =>
+                              onToggleRole(member.id, !member.isKetua)
+                            }
+                          >
+                            {member.isKetua ? (
+                              <>
+                                <User className="h-4 w-4 mr-2" />
+                                Jadikan Anggota
+                              </>
+                            ) : (
+                              <>
+                                <Crown className="h-4 w-4 mr-2" />
+                                Jadikan Ketua
+                              </>
+                            )}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                        </>
+                      )}
+                      <DropdownMenuItem
+                        onClick={() => onRemoveMember(member.id)}
+                        className="text-red-600 focus:text-red-600 focus:bg-red-50"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Keluarkan dari Tim
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+
+      {/* Footer Info */}
+      {filteredMembers.length > 0 && (
+        <div className="px-6 py-3 border-t border-warm-100 bg-warm-50/30">
+          <p className="text-xs text-navy-500">
+            Menampilkan {filteredMembers.length} dari {members.length} anggota
+            {(searchQuery || roleFilter !== "all") && " (terfilter)"}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -17,9 +17,8 @@ import { auth } from '@/infrastructure/auth/auth';
 type Params = { params: Promise<{ id: string }> };
 
 function hasAdminRole(session: any): boolean {
-  const orgs = session?.user?.organizations;
-  if (!orgs || !Array.isArray(orgs)) return false;
-  return orgs.some((org: any) => org.role === 'PPK' || org.role === 'ADMIN_HR');
+  const role = session?.user?.pegawai?.role;
+  return role === 'PPK' || role === 'ADMIN_HR';
 }
 
 // GET /api/v1/pegawai/:id

@@ -6,13 +6,14 @@ interface TaskItem {
   code: string;
   name: string;
   status: string;
-  ikiAnggotaId: string;
+  rkAnggotaId: string;
+  bobot?: number;
   createdAt: string;
   updatedAt: string;
 }
 
 interface TaskItemFilters {
-  ikiAnggotaId?: string;
+  rkAnggotaId?: string;
   status?: string;
 }
 
@@ -27,7 +28,8 @@ const keys = {
 export function useTaskItemList(filters: TaskItemFilters = {}) {
   return useQuery({
     queryKey: keys.list(filters),
-    queryFn: () => apiGet<TaskItem[]>("/task-item", filters as Record<string, string>),
+    queryFn: () =>
+      apiGet<TaskItem[]>("/task-item", filters as Record<string, string>),
   });
 }
 
@@ -42,15 +44,19 @@ export function useTaskItem(id: string) {
 export function useCreateTaskItem() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: Partial<TaskItem>) => apiPost<TaskItem>("/task-item", data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: keys.lists() }); },
+    mutationFn: (data: Partial<TaskItem>) =>
+      apiPost<TaskItem>("/task-item", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.lists() });
+    },
   });
 }
 
 export function useUpdateTaskItem() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...data }: Partial<TaskItem> & { id: string }) => apiPatch<TaskItem>(`/task-item/${id}`, data),
+    mutationFn: ({ id, ...data }: Partial<TaskItem> & { id: string }) =>
+      apiPatch<TaskItem>(`/task-item/${id}`, data),
     onSuccess: (_, v) => {
       queryClient.invalidateQueries({ queryKey: keys.lists() });
       queryClient.invalidateQueries({ queryKey: keys.detail(v.id) });
@@ -62,6 +68,8 @@ export function useDeleteTaskItem() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => apiDelete(`/task-item/${id}`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: keys.lists() }); },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.lists() });
+    },
   });
 }
