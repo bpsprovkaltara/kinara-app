@@ -10,7 +10,7 @@ import { RKKetua } from "../entities/RKKetua";
 export interface CreateRKKetuaDTO {
   ikuId: string;
   timId: string;
-  code: string;
+  code?: string;
   name: string;
   description?: string;
   status?: string;
@@ -18,6 +18,7 @@ export interface CreateRKKetuaDTO {
 }
 
 export interface UpdateRKKetuaDTO {
+  code?: string;
   name?: string;
   description?: string;
   status?: string;
@@ -41,5 +42,6 @@ export interface IRKKetuaRepository {
   softDelete(id: string): Promise<void>;
   restore(id: string): Promise<RKKetua>;
   codeExists(ikuId: string, code: string, excludeId?: string): Promise<boolean>;
+  generateNextCode(ikuId: string): Promise<string>;
   count(filters?: RKKetuaFilters): Promise<number>;
 }

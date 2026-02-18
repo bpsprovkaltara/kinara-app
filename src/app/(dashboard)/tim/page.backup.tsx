@@ -352,6 +352,7 @@ export default function TimPage() {
       const result = await createMutation.mutateAsync({
         ...values,
         description: values.description || undefined,
+        ikuIds: [], // Added to match interface, backup file doesn't have IKU selection UI
       });
       setCreateOpen(false);
       createForm.reset();

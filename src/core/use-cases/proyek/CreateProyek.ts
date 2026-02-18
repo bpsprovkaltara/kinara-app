@@ -4,7 +4,7 @@ import { IProyekRepository, CreateProyekDTO } from '../../repositories/IProyekRe
 export interface CreateProyekRequest {
   rkKetuaId: string;
   picId: string;
-  code: string;
+  code?: string;
   name: string;
   description?: string;
   status?: string;
@@ -24,6 +24,19 @@ export class CreateProyekUseCase {
 
   async execute(request: CreateProyekRequest): Promise<CreateProyekResponse> {
     try {
+      // Only validate if code is provided (otherwise auto-generated in repo)
+      if (request.code) {
+        const codeExists = await this.proyekRepository.codeExists(
+          request.rkKetuaId,
+          request.code
+        );
+        if (codeExists) {
+          return {
+            success: false,
+            error: 'Proyek code already exists in this RK Ketua',
+          };
+        }
+      }
       const proyek = await this.proyekRepository.create(request);
       return { success: true, proyek };
     } catch (error) {

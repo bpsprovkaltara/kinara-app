@@ -4,7 +4,7 @@ import { IRKKetuaRepository, CreateRKKetuaDTO } from '../../repositories/IRKKetu
 export interface CreateRKKetuaRequest {
   ikuId: string;
   timId: string;
-  code: string;
+  code?: string;
   name: string;
   description?: string;
   status?: string;
@@ -22,9 +22,12 @@ export class CreateRKKetuaUseCase {
 
   async execute(request: CreateRKKetuaRequest): Promise<CreateRKKetuaResponse> {
     try {
-      const codeExists = await this.rkKetuaRepository.codeExists(request.ikuId, request.code);
-      if (codeExists) {
-        return { success: false, error: 'RK Ketua code already exists in this IKI JPT' };
+      // Only validate if code is provided (otherwise auto-generated in repo)
+      if (request.code) {
+        const codeExists = await this.rkKetuaRepository.codeExists(request.ikuId, request.code);
+        if (codeExists) {
+          return { success: false, error: 'RK Ketua code already exists in this IKU' };
+        }
       }
       const rkKetua = await this.rkKetuaRepository.create(request);
       return { success: true, rkKetua };

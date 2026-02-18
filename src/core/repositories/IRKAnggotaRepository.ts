@@ -10,7 +10,7 @@ import { RKAnggota } from '../entities/RKAnggota';
 export interface CreateRKAnggotaDTO {
   proyekId: string;
   pegawaiId: string;
-  code: string;
+  code?: string;
   name: string;
   description?: string;
   status?: string;
@@ -18,6 +18,7 @@ export interface CreateRKAnggotaDTO {
 }
 
 export interface UpdateRKAnggotaDTO {
+  code?: string;
   name?: string;
   description?: string;
   status?: string;
@@ -60,6 +61,16 @@ export interface IRKAnggotaRepository {
    * Restore soft-deleted RK Anggota
    */
   restore(id: string): Promise<RKAnggota>;
+
+  /**
+   * Check if code exists
+   */
+  codeExists(proyekId: string, code: string, excludeId?: string): Promise<boolean>;
+
+  /**
+   * Generate next sequential code
+   */
+  generateNextCode(proyekId: string): Promise<string>;
 
   /**
    * Count total RK Anggotas

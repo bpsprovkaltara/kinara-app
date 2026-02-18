@@ -14,6 +14,11 @@ import { UpdateTaskItemSchema } from '@/shared/validations/task-item.validation'
 import { auth } from '@/infrastructure/auth/auth';
 import { getPegawaiIdFromSession, canAccessTaskItem } from '@/shared/utils/check-authorization';
 
+function hasAdminRole(session: any): boolean {
+  const role = session?.user?.pegawai?.role;
+  return role === "PPK" || role === "ADMIN_HR";
+}
+
 type Params = { params: Promise<{ id: string }> };
 
 // GET /api/v1/task-item/:id
@@ -31,10 +36,12 @@ export async function GET(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
 
-    // Authorization: Check access to this task item
-    const { canAccess } = await canAccessTaskItem(prisma, pegawaiId, id);
-    if (!canAccess) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    // Authorization: Admin can access all, others need specific access
+    if (!hasAdminRole(session)) {
+      const { canAccess } = await canAccessTaskItem(prisma, pegawaiId, id);
+      if (!canAccess) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
     }
 
     const repository = new PrismaTaskItemRepository(prisma);
@@ -70,10 +77,12 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
 
-    // Authorization: Check access to this task item
-    const { canAccess } = await canAccessTaskItem(prisma, pegawaiId, id);
-    if (!canAccess) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    // Authorization: Admin can access all, others need specific access
+    if (!hasAdminRole(session)) {
+      const { canAccess } = await canAccessTaskItem(prisma, pegawaiId, id);
+      if (!canAccess) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
     }
 
     const body = await request.json();
@@ -119,10 +128,12 @@ export async function DELETE(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
 
-    // Authorization: Check access to this task item
-    const { canAccess } = await canAccessTaskItem(prisma, pegawaiId, id);
-    if (!canAccess) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    // Authorization: Admin can access all, others need specific access
+    if (!hasAdminRole(session)) {
+      const { canAccess } = await canAccessTaskItem(prisma, pegawaiId, id);
+      if (!canAccess) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
     }
 
     const repository = new PrismaTaskItemRepository(prisma);

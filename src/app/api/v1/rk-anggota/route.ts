@@ -8,7 +8,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaRKAnggotaRepository } from '@/infrastructure/database/repositories/PrismaRKAnggotaRepository';
 import { CreateRKAnggotaUseCase } from '@/core/use-cases/rk-anggota/CreateRKAnggota';
-import { ListRKAnggotaUseCase } from '@/core/use-cases/rk-anggota/ListRKAnggota';
 import { CreateRKAnggotaSchema } from '@/shared/validations/rk-anggota.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { getPegawaiIdFromSession, canAccessRKAnggota } from '@/shared/utils/check-authorization';
@@ -59,20 +58,33 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const repository = new PrismaRKAnggotaRepository(prisma);
-    const useCase = new ListRKAnggotaUseCase(repository);
-    const result = await useCase.execute({
-      filters: { proyekId, pegawaiId },
-    });
+    // Query with pegawai relation for display purposes
+    const where: Record<string, unknown> = { deletedAt: null };
+    if (proyekId) where.proyekId = proyekId;
+    if (pegawaiId) where.pegawaiId = pegawaiId;
 
-    if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
-    }
+    const [data, total] = await Promise.all([
+      prisma.rKAnggota.findMany({
+        where,
+        include: {
+          pegawai: {
+            select: {
+              id: true,
+              namaLengkap: true,
+              nip: true,
+              jabatan: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.rKAnggota.count({ where }),
+    ]);
 
     return NextResponse.json({
       success: true,
-      data: result.data.map((item) => item.toJSON()),
-      total: result.total,
+      data,
+      total,
     });
   } catch (error) {
     console.error('Error fetching RK Anggota:', error);

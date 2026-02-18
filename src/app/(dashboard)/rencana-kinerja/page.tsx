@@ -1,14 +1,25 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDown, ChevronRight, SlidersHorizontal } from "lucide-react";
+import { useState, useMemo } from "react";
+import {
+  ChevronRight,
+  Target,
+  Users,
+  FileText,
+  FolderKanban,
+  ClipboardList,
+  Loader2,
+  ListTree,
+} from "lucide-react";
 import { AppShell } from "@/presentation/components/layout/app-shell";
 import { ProgressBar } from "@/presentation/components/shared/progress-bar";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
+import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
 import { Badge } from "@/presentation/components/ui/badge";
+import { Skeleton } from "@/presentation/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -16,205 +27,480 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/presentation/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/presentation/components/ui/tooltip";
 import { cn } from "@/shared/utils/cn";
+import { usePeriodeList } from "@/presentation/hooks/use-periode";
+import {
+  useRencanaKinerjaHierarchy,
+  type RKIKUNode,
+  type RKKetuaNode,
+  type RKProyekNode,
+  type RKAnggotaNode,
+} from "@/presentation/hooks/use-rencana-kinerja";
 
-// Demo data - hierarchical (IKIJPT → RKKetua → Proyek)
-const ikiJptHierarchy = [
-  {
-    code: "IKIJPT-01",
-    name: "Peningkatan Kualitas Data Statistik",
-    target: 25,
-    progress: 92,
-    rkKetua: [
-      {
-        code: "RK-01-A",
-        name: "Penyusunan Metodologi Survei",
-        team: "Tim Sensus Penduduk",
-        status: "DISETUJUI" as const,
-        progress: 95,
-        proyek: [
-          { code: "PRJ-01-A1", name: "Survei Sosial Ekonomi", pic: "Budi S.", progress: 85 },
-          { code: "PRJ-01-A2", name: "Validasi Kuesioner SP", pic: "Siti R.", progress: 90 },
-        ],
-      },
-      {
-        code: "RK-01-B",
-        name: "Implementasi Quality Control",
-        team: "Tim Data Sektoral",
-        status: "DISETUJUI" as const,
-        progress: 88,
-        proyek: [
-          { code: "PRJ-01-B1", name: "SOP Quality Gate", pic: "Ahmad D.", progress: 85 },
-        ],
-      },
-    ],
-  },
-  {
-    code: "IKIJPT-02",
-    name: "Percepatan Transformasi Digital",
-    target: 20,
-    progress: 68,
-    rkKetua: [
-      {
-        code: "RK-02-A",
-        name: "Digitalisasi Pengumpulan Data",
-        team: "Tim Infrastruktur TI",
-        status: "DIAJUKAN" as const,
-        progress: 65,
-        proyek: [
-          { code: "PRJ-02-A1", name: "Digitalisasi Arsip", pic: "Rina H.", progress: 52 },
-        ],
-      },
-    ],
-  },
-  {
-    code: "IKIJPT-03",
-    name: "Optimalisasi Pelayanan Publik",
-    target: 20,
-    progress: 85,
-    rkKetua: [
-      {
-        code: "RK-03-A",
-        name: "Portal Data Terpadu",
-        team: "Tim Infrastruktur TI",
-        status: "DISETUJUI" as const,
-        progress: 85,
-        proyek: [],
-      },
-    ],
-  },
-];
+// ============================================================================
+// SUMMARY STATS
+// ============================================================================
 
-export default function RencanaKinerjaPage() {
-  const [expandedIKIJPT, setExpandedIKIJPT] = useState<Set<string>>(new Set(["IKIJPT-01"]));
-  const [expandedRK, setExpandedRK] = useState<Set<string>>(new Set(["RK-01-A"]));
+function HierarchySummary({ data }: { data: RKIKUNode[] }) {
+  const stats = useMemo(() => {
+    let totalIKU = data.length;
+    let totalRKKetua = 0;
+    let totalProyek = 0;
+    let totalRKAnggota = 0;
 
-  const toggleIKIJPT = (code: string) => {
-    setExpandedIKIJPT((prev) => {
-      const next = new Set(prev);
-      if (next.has(code)) next.delete(code);
-      else next.add(code);
-      return next;
-    });
-  };
+    for (const iku of data) {
+      totalRKKetua += iku.rkKetua.length;
+      for (const rk of iku.rkKetua) {
+        totalProyek += rk.proyek.length;
+        for (const proyek of rk.proyek) {
+          totalRKAnggota += proyek.rkAnggota.length;
+        }
+      }
+    }
+    return { totalIKU, totalRKKetua, totalProyek, totalRKAnggota };
+  }, [data]);
 
-  const toggleRK = (code: string) => {
-    setExpandedRK((prev) => {
-      const next = new Set(prev);
-      if (next.has(code)) next.delete(code);
-      else next.add(code);
-      return next;
-    });
-  };
+  const items = [
+    { label: "IKU", count: stats.totalIKU, icon: Target, color: "text-navy-700 bg-navy-50" },
+    { label: "RK Ketua", count: stats.totalRKKetua, icon: FileText, color: "text-blue-700 bg-blue-50" },
+    { label: "Proyek", count: stats.totalProyek, icon: FolderKanban, color: "text-amber-700 bg-amber-50" },
+    { label: "RK Anggota", count: stats.totalRKAnggota, icon: ClipboardList, color: "text-emerald-700 bg-emerald-50" },
+  ];
 
   return (
-    <AppShell title="Rencana Kinerja" description="Hierarki rencana kinerja dari IKI JPT hingga proyek">
-      <div className="space-y-6">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      {items.map((item) => (
+        <Card key={item.label} className="border-warm-200 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center", item.color)}>
+              <item.icon className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-lg font-bold text-navy-900 tabular-nums">{item.count}</p>
+              <p className="text-xs text-navy-400">{item.label}</p>
+            </div>
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+// ============================================================================
+// LOADING SKELETON
+// ============================================================================
+
+function HierarchySkeleton() {
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-16 rounded-lg" />
+        ))}
+      </div>
+      {Array.from({ length: 3 }).map((_, i) => (
+        <Skeleton key={i} className="h-20 rounded-lg" />
+      ))}
+    </div>
+  );
+}
+
+// ============================================================================
+// RK ANGGOTA ITEM (Level 5)
+// ============================================================================
+
+function RKAnggotaItem({ rka }: { rka: RKAnggotaNode }) {
+  return (
+    <div className="flex items-center gap-3 pl-[8.5rem] pr-6 py-2.5 hover:bg-warm-50/30 transition-colors border-b border-warm-50 last:border-b-0">
+      <div className="w-0.5 h-5 bg-emerald-200 shrink-0" />
+      <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+      <AvatarInitials name={rka.pegawai.namaLengkap} size="sm" />
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          <p className="text-sm text-navy-800 truncate">{rka.name}</p>
+          <StatusBadge status={rka.status} />
+        </div>
+        <p className="text-xs text-navy-400 mt-0.5">
+          {rka.code} &middot; {rka.pegawai.namaLengkap}
+          {rka._count.taskItems > 0 && (
+            <span> &middot; {rka._count.taskItems} task</span>
+          )}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// PROYEK ITEM (Level 4)
+// ============================================================================
+
+function ProyekItem({
+  proyek,
+  isExpanded,
+  onToggle,
+}: {
+  proyek: RKProyekNode;
+  isExpanded: boolean;
+  onToggle: () => void;
+}) {
+  const hasChildren = proyek.rkAnggota.length > 0;
+
+  return (
+    <div>
+      <button
+        onClick={onToggle}
+        disabled={!hasChildren}
+        className={cn(
+          "w-full flex items-center gap-3 pl-24 pr-6 py-3 transition-colors text-left border-b border-warm-50",
+          hasChildren ? "hover:bg-warm-50/30 cursor-pointer" : "cursor-default",
+        )}
+      >
+        <div className="w-0.5 h-6 bg-amber-200 shrink-0" />
+        {hasChildren ? (
+          <div className={cn("transition-transform shrink-0", isExpanded && "rotate-90")}>
+            <ChevronRight className="h-3 w-3 text-navy-400" />
+          </div>
+        ) : (
+          <div className="w-3 shrink-0" />
+        )}
+        <div className="w-6 h-6 rounded bg-amber-100 flex items-center justify-center shrink-0">
+          <FolderKanban className="h-3 w-3 text-amber-700" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <p className="text-sm text-navy-800 truncate">{proyek.name}</p>
+            <StatusBadge status={proyek.status} />
+          </div>
+          <p className="text-xs text-navy-400 mt-0.5">
+            {proyek.code} &middot; PIC: {proyek.pic.namaLengkap}
+            {proyek._count.rkAnggota > 0 && (
+              <span> &middot; {proyek._count.rkAnggota} RK Anggota</span>
+            )}
+          </p>
+        </div>
+      </button>
+
+      {isExpanded &&
+        proyek.rkAnggota.map((rka) => (
+          <RKAnggotaItem key={rka.id} rka={rka} />
+        ))}
+    </div>
+  );
+}
+
+// ============================================================================
+// RK KETUA ITEM (Level 3) — includes Tim info
+// ============================================================================
+
+function RKKetuaItem({
+  rk,
+  expandedProyek,
+  onToggleProyek,
+  isExpanded,
+  onToggle,
+}: {
+  rk: RKKetuaNode;
+  expandedProyek: Set<string>;
+  onToggleProyek: (id: string) => void;
+  isExpanded: boolean;
+  onToggle: () => void;
+}) {
+  const hasChildren = rk.proyek.length > 0;
+  const ketua = rk.tim.anggota.find((a) => a.isKetua);
+
+  return (
+    <div>
+      <button
+        onClick={onToggle}
+        disabled={!hasChildren}
+        className={cn(
+          "w-full flex items-center gap-3 pl-14 pr-6 py-3 transition-colors text-left border-b border-warm-100",
+          hasChildren ? "hover:bg-warm-50/50 cursor-pointer" : "cursor-default",
+        )}
+      >
+        <div className="w-0.5 h-8 bg-blue-200 shrink-0" />
+        {hasChildren ? (
+          <div className={cn("transition-transform shrink-0", isExpanded && "rotate-90")}>
+            <ChevronRight className="h-3.5 w-3.5 text-navy-400" />
+          </div>
+        ) : (
+          <div className="w-3.5 shrink-0" />
+        )}
+        <div className="w-7 h-7 rounded-md bg-blue-100 flex items-center justify-center shrink-0">
+          <FileText className="h-3.5 w-3.5 text-blue-700" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-medium text-navy-900 truncate">{rk.name}</p>
+            <StatusBadge status={rk.status} />
+          </div>
+          <p className="text-xs text-navy-400 mt-0.5">
+            {rk.code} &middot;{" "}
+            <Users className="inline h-3 w-3 -mt-0.5" /> {rk.tim.name}
+            {ketua && <span> &middot; Ketua: {ketua.pegawai.namaLengkap}</span>}
+            {rk._count.proyek > 0 && (
+              <span> &middot; {rk._count.proyek} Proyek</span>
+            )}
+          </p>
+        </div>
+      </button>
+
+      {isExpanded &&
+        rk.proyek.map((proyek) => (
+          <ProyekItem
+            key={proyek.id}
+            proyek={proyek}
+            isExpanded={expandedProyek.has(proyek.id)}
+            onToggle={() => onToggleProyek(proyek.id)}
+          />
+        ))}
+    </div>
+  );
+}
+
+// ============================================================================
+// IKU CARD (Level 1-2)
+// ============================================================================
+
+function IKUCard({
+  iku,
+  expandedRK,
+  expandedProyek,
+  onToggleRK,
+  onToggleProyek,
+  isExpanded,
+  onToggle,
+}: {
+  iku: RKIKUNode;
+  expandedRK: Set<string>;
+  expandedProyek: Set<string>;
+  onToggleRK: (id: string) => void;
+  onToggleProyek: (id: string) => void;
+  isExpanded: boolean;
+  onToggle: () => void;
+}) {
+  const hasChildren = iku.rkKetua.length > 0;
+
+  return (
+    <Card className="border-warm-200 overflow-hidden">
+      <button
+        onClick={onToggle}
+        disabled={!hasChildren}
+        className={cn(
+          "w-full flex items-center gap-4 px-6 py-4 transition-colors text-left",
+          hasChildren ? "hover:bg-warm-50/50 cursor-pointer" : "cursor-default",
+        )}
+      >
+        {hasChildren ? (
+          <div className={cn("transition-transform shrink-0", isExpanded && "rotate-90")}>
+            <ChevronRight className="h-4 w-4 text-navy-400" />
+          </div>
+        ) : (
+          <div className="w-4 shrink-0" />
+        )}
+        <div className="w-8 h-8 rounded-lg bg-navy-800 flex items-center justify-center shrink-0">
+          <Target className="h-4 w-4 text-white" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-semibold text-navy-900 truncate">{iku.name}</p>
+            {iku.tim && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Badge variant="outline" className="shrink-0 text-[10px] font-normal border-warm-200 text-navy-500">
+                      <Users className="h-3 w-3 mr-1" />
+                      {iku.tim.name}
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent>Tim terkait: {iku.tim.name}</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+          </div>
+          <p className="text-xs text-navy-400 mt-0.5">
+            {iku.code} &middot; Target {iku.target}% &middot; {iku._count.rkKetua} RK Ketua
+          </p>
+        </div>
+      </button>
+
+      {isExpanded && hasChildren && (
+        <div className="border-t border-warm-100">
+          {iku.rkKetua.map((rk) => (
+            <RKKetuaItem
+              key={rk.id}
+              rk={rk}
+              expandedProyek={expandedProyek}
+              onToggleProyek={onToggleProyek}
+              isExpanded={expandedRK.has(rk.id)}
+              onToggle={() => onToggleRK(rk.id)}
+            />
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+// ============================================================================
+// MAIN PAGE
+// ============================================================================
+
+export default function RencanaKinerjaPage() {
+  // Periode selection
+  const { data: periodeRes, isLoading: loadingPeriode } = usePeriodeList();
+  const periodes = periodeRes?.data ?? [];
+  const activePeriode = periodes.find((p) => p.isActive);
+  const [selectedPeriodeId, setSelectedPeriodeId] = useState<string>("");
+
+  const periodeId = selectedPeriodeId || activePeriode?.id || "";
+
+  // Hierarchy data
+  const {
+    data: hierarchyRes,
+    isLoading: loadingHierarchy,
+    isError,
+  } = useRencanaKinerjaHierarchy({ periodeId });
+  const ikuList = hierarchyRes?.data ?? [];
+
+  // Expand/collapse state
+  const [expandedIKU, setExpandedIKU] = useState<Set<string>>(new Set());
+  const [expandedRK, setExpandedRK] = useState<Set<string>>(new Set());
+  const [expandedProyek, setExpandedProyek] = useState<Set<string>>(new Set());
+
+  const toggle = (set: Set<string>, id: string): Set<string> => {
+    const next = new Set(set);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  };
+
+  const expandAll = () => {
+    const allIKU = new Set(ikuList.map((iku) => iku.id));
+    const allRK = new Set(
+      ikuList.flatMap((iku) => iku.rkKetua.map((rk) => rk.id)),
+    );
+    const allProyek = new Set(
+      ikuList.flatMap((iku) =>
+        iku.rkKetua.flatMap((rk) => rk.proyek.map((p) => p.id)),
+      ),
+    );
+    setExpandedIKU(allIKU);
+    setExpandedRK(allRK);
+    setExpandedProyek(allProyek);
+  };
+
+  const collapseAll = () => {
+    setExpandedIKU(new Set());
+    setExpandedRK(new Set());
+    setExpandedProyek(new Set());
+  };
+
+  const isAllExpanded =
+    ikuList.length > 0 && expandedIKU.size === ikuList.length;
+
+  const isLoading = loadingPeriode || loadingHierarchy;
+
+  return (
+    <AppShell
+      title="Rencana Kinerja"
+      description="Hierarki rencana kinerja dari IKU hingga RK Anggota"
+    >
+      <div className="space-y-5">
         {/* Toolbar */}
-        <div className="flex items-center justify-between">
-          <Select defaultValue="all">
-            <SelectTrigger className="w-[200px] border-warm-200">
-              <SelectValue placeholder="Tampilkan level..." />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Semua Level</SelectItem>
-              <SelectItem value="iki-jpt">IKI JPT saja</SelectItem>
-              <SelectItem value="rk">Sampai RK Ketua</SelectItem>
-              <SelectItem value="proyek">Sampai Proyek</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button variant="outline" size="sm" className="border-warm-200">
-            <SlidersHorizontal className="h-4 w-4" />
-            Filter
-          </Button>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 justify-between">
+          <div className="flex items-center gap-3">
+            <Select
+              value={periodeId}
+              onValueChange={setSelectedPeriodeId}
+              disabled={loadingPeriode}
+            >
+              <SelectTrigger className="w-[220px] border-warm-200">
+                <SelectValue placeholder={loadingPeriode ? "Memuat..." : "Pilih Periode"} />
+              </SelectTrigger>
+              <SelectContent>
+                {periodes.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.name}
+                    {p.isActive && (
+                      <Badge variant="outline" className="ml-2 text-[10px] border-emerald-200 text-emerald-700 bg-emerald-50">
+                        Aktif
+                      </Badge>
+                    )}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {ikuList.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-warm-200"
+              onClick={isAllExpanded ? collapseAll : expandAll}
+            >
+              <ListTree className="h-4 w-4" />
+              {isAllExpanded ? "Tutup Semua" : "Buka Semua"}
+            </Button>
+          )}
         </div>
 
-        {/* Tree hierarchy */}
-        <div className="space-y-4">
-          {ikiJptHierarchy.map((iku) => {
-            const isExpanded = expandedIKIJPT.has(iku.code);
-            return (
-              <Card key={iku.code} className="border-warm-200 overflow-hidden">
-                {/* IKI JPT Level */}
-                <button
-                  onClick={() => toggleIKIJPT(iku.code)}
-                  className="w-full flex items-center gap-4 px-6 py-4 hover:bg-warm-50/50 transition-colors text-left"
-                >
-                  <div className={cn(
-                    "transition-transform",
-                    isExpanded && "rotate-90"
-                  )}>
-                    <ChevronRight className="h-4 w-4 text-navy-400" />
-                  </div>
-                  <span className="shrink-0 w-10 h-7 rounded-md bg-navy-800 text-white text-xs font-bold flex items-center justify-center">
-                    {iku.code.split("-")[1]}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-navy-900 truncate">{iku.name}</p>
-                    <p className="text-xs text-navy-400 mt-0.5">
-                      {iku.rkKetua.length} RK Ketua &middot; Target {iku.target}%
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <ProgressBar value={iku.progress} size="sm" className="w-24" />
-                  </div>
-                </button>
+        {/* Content */}
+        {isLoading ? (
+          <HierarchySkeleton />
+        ) : isError ? (
+          <Card className="border-warm-200">
+            <EmptyState
+              title="Gagal memuat data"
+              description="Terjadi kesalahan saat memuat hierarki rencana kinerja. Silakan coba lagi."
+            />
+          </Card>
+        ) : !periodeId ? (
+          <Card className="border-warm-200">
+            <EmptyState
+              title="Pilih Periode"
+              description="Silakan pilih periode kinerja untuk melihat hierarki rencana kinerja."
+              icon={Target}
+            />
+          </Card>
+        ) : ikuList.length === 0 ? (
+          <Card className="border-warm-200">
+            <EmptyState
+              title="Belum ada data"
+              description="Belum ada IKU yang terdaftar pada periode ini. Silakan tambahkan IKU terlebih dahulu."
+              icon={Target}
+            />
+          </Card>
+        ) : (
+          <>
+            {/* Summary stats */}
+            <HierarchySummary data={ikuList} />
 
-                {/* RK Ketua Level */}
-                {isExpanded && (
-                  <div className="border-t border-warm-100">
-                    {iku.rkKetua.map((rk) => {
-                      const isRKExpanded = expandedRK.has(rk.code);
-                      return (
-                        <div key={rk.code}>
-                          <button
-                            onClick={() => toggleRK(rk.code)}
-                            className="w-full flex items-center gap-4 pl-14 pr-6 py-3.5 hover:bg-warm-50/50 transition-colors text-left border-b border-warm-50"
-                          >
-                            <div className="w-0.5 h-8 bg-warm-200 -ml-4 shrink-0" />
-                            <div className={cn(
-                              "transition-transform",
-                              isRKExpanded && "rotate-90"
-                            )}>
-                              <ChevronRight className="h-3.5 w-3.5 text-navy-400" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2">
-                                <p className="text-sm font-medium text-navy-900 truncate">{rk.name}</p>
-                                <StatusBadge status={rk.status} />
-                              </div>
-                              <p className="text-xs text-navy-400 mt-0.5">
-                                {rk.code} &middot; {rk.team}
-                              </p>
-                            </div>
-                            <ProgressBar value={rk.progress} size="sm" className="w-20 shrink-0" />
-                          </button>
-
-                          {/* Proyek Level */}
-                          {isRKExpanded && rk.proyek.map((project) => (
-                            <div key={project.code} className="pl-24 pr-6 py-3 hover:bg-warm-50/30 transition-colors border-b border-warm-50">
-                              <div className="flex items-center gap-4">
-                                <div className="w-0.5 h-6 bg-warm-200 -ml-6 shrink-0" />
-                                <AvatarInitials name={project.pic} size="sm" />
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-sm text-navy-800">{project.name}</p>
-                                  <p className="text-xs text-navy-400 mt-0.5">
-                                    {project.code} &middot; PIC: {project.pic}
-                                  </p>
-                                </div>
-                                <ProgressBar value={project.progress} size="sm" className="w-20 shrink-0" />
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </Card>
-            );
-          })}
-        </div>
+            {/* Hierarchy Tree */}
+            <div className="space-y-3">
+              {ikuList.map((iku) => (
+                <IKUCard
+                  key={iku.id}
+                  iku={iku}
+                  expandedRK={expandedRK}
+                  expandedProyek={expandedProyek}
+                  onToggleRK={(id) => setExpandedRK(toggle(expandedRK, id))}
+                  onToggleProyek={(id) => setExpandedProyek(toggle(expandedProyek, id))}
+                  isExpanded={expandedIKU.has(iku.id)}
+                  onToggle={() => setExpandedIKU(toggle(expandedIKU, iku.id))}
+                />
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </AppShell>
   );

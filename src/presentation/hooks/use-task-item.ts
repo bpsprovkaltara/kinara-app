@@ -5,9 +5,16 @@ interface TaskItem {
   id: string;
   code: string;
   name: string;
+  description?: string;
   status: string;
   rkAnggotaId: string;
-  bobot?: number;
+  jenisTask?: string;
+  jumlahTarget?: number;
+  satuanTarget?: string;
+  buktiUrl?: string;
+  buktiFilePath?: string;
+  startDate?: string;
+  dueDate?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -57,9 +64,35 @@ export function useUpdateTaskItem() {
   return useMutation({
     mutationFn: ({ id, ...data }: Partial<TaskItem> & { id: string }) =>
       apiPatch<TaskItem>(`/task-item/${id}`, data),
-    onSuccess: (_, v) => {
+    onMutate: async (variables) => {
+      await queryClient.cancelQueries({ queryKey: keys.lists() });
+      const previousQueries = queryClient.getQueriesData<{ data: TaskItem[] }>({ queryKey: keys.lists() });
+      queryClient.setQueriesData<{ data: TaskItem[]; total?: number }>({ queryKey: keys.lists() }, (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          data: old.data?.map((t) => t.id === variables.id ? { ...t, ...variables } : t),
+        };
+      });
+      return { previousQueries };
+    },
+    onError: (_err, _vars, context) => {
+      context?.previousQueries.forEach(([key, data]) => queryClient.setQueryData(key, data));
+    },
+    onSettled: (_, __, v) => {
       queryClient.invalidateQueries({ queryKey: keys.lists() });
       queryClient.invalidateQueries({ queryKey: keys.detail(v.id) });
+    },
+  });
+}
+
+export function useBulkCreateTaskItem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { tasks: Array<Partial<TaskItem> & { rkAnggotaId: string; name: string }> }) =>
+      apiPost<TaskItem[]>("/task-item/bulk", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.lists() });
     },
   });
 }

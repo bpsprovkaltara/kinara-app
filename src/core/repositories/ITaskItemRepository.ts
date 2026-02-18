@@ -9,21 +9,30 @@ import { TaskItem } from "../entities/TaskItem";
 
 export interface CreateTaskItemDTO {
   rkAnggotaId: string;
-  code: string;
+  code?: string;
   name: string;
   description?: string;
   status?: string;
-  bobot?: number;
+  jenisTask?: string;
+  jumlahTarget?: number;
+  satuanTarget?: string;
+  buktiUrl?: string;
+  buktiFilePath?: string;
   startDate?: Date;
   dueDate?: Date;
   sortOrder?: number;
 }
 
 export interface UpdateTaskItemDTO {
+  code?: string;
   name?: string;
   description?: string;
   status?: string;
-  bobot?: number;
+  jenisTask?: string;
+  jumlahTarget?: number;
+  satuanTarget?: string;
+  buktiUrl?: string;
+  buktiFilePath?: string;
   startDate?: Date;
   dueDate?: Date;
   completedAt?: Date;
@@ -66,6 +75,21 @@ export interface ITaskItemRepository {
    * Restore soft-deleted task item
    */
   restore(id: string): Promise<TaskItem>;
+
+  /**
+   * Check if code exists
+   */
+  codeExists(rkAnggotaId: string, code: string, excludeId?: string): Promise<boolean>;
+
+  /**
+   * Generate next sequential code
+   */
+  generateNextCode(rkAnggotaId: string): Promise<string>;
+
+  /**
+   * Create multiple task items in a single transaction
+   */
+  createMany(data: CreateTaskItemDTO[]): Promise<TaskItem[]>;
 
   /**
    * Count total task items

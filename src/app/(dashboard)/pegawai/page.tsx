@@ -17,11 +17,13 @@ import {
   ToggleLeft,
   ToggleRight,
 } from "lucide-react";
+import { format } from "date-fns";
 import { AppShell } from "@/presentation/components/layout/app-shell";
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
+import { DatePicker } from "@/presentation/components/ui/date-picker";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
 import {
@@ -493,7 +495,7 @@ export default function PegawaiPage() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-8 w-8"
+                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
                                   onClick={() => router.push(`/pegawai/${pegawai.id}`)}
                                 >
                                   <Eye className="h-3.5 w-3.5 text-navy-400" />
@@ -506,7 +508,7 @@ export default function PegawaiPage() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-8 w-8"
+                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
                                   onClick={() => openEdit(pegawai)}
                                 >
                                   <Pencil className="h-3.5 w-3.5 text-navy-400" />
@@ -519,7 +521,7 @@ export default function PegawaiPage() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-8 w-8"
+                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
                                   onClick={() => openToggleActive(pegawai)}
                                 >
                                   {pegawai.user?.isActive !== false ? (
@@ -538,7 +540,7 @@ export default function PegawaiPage() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-8 w-8"
+                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
                                   onClick={() => openResetPassword(pegawai)}
                                 >
                                   <KeyRound className="h-3.5 w-3.5 text-amber-500" />
@@ -551,7 +553,7 @@ export default function PegawaiPage() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-8 w-8"
+                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-red-50"
                                   onClick={() => openDelete(pegawai)}
                                 >
                                   <Trash2 className="h-3.5 w-3.5 text-red-400" />
@@ -783,11 +785,17 @@ export default function PegawaiPage() {
                   </div>
                   <div>
                     <Label className="text-navy-700 mb-1.5">Tanggal Masuk</Label>
-                    <Input
-                      type="date"
-                      value={form.tanggalMasuk}
-                      onChange={(e) =>
-                        handleFormChange("tanggalMasuk", e.target.value)
+                    <DatePicker
+                      date={
+                        form.tanggalMasuk
+                          ? new Date(form.tanggalMasuk)
+                          : undefined
+                      }
+                      onSelect={(date) =>
+                        handleFormChange(
+                          "tanggalMasuk",
+                          date ? format(date, "yyyy-MM-dd") : "",
+                        )
                       }
                       className="rounded-xl border-warm-200"
                     />
@@ -996,11 +1004,17 @@ export default function PegawaiPage() {
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">Tanggal Masuk</Label>
-                  <Input
-                    type="date"
-                    value={form.tanggalMasuk}
-                    onChange={(e) =>
-                      handleFormChange("tanggalMasuk", e.target.value)
+                  <DatePicker
+                    date={
+                      form.tanggalMasuk
+                        ? new Date(form.tanggalMasuk)
+                        : undefined
+                    }
+                    onSelect={(date) =>
+                      handleFormChange(
+                        "tanggalMasuk",
+                        date ? format(date, "yyyy-MM-dd") : "",
+                      )
                     }
                     className="rounded-xl border-warm-200"
                   />

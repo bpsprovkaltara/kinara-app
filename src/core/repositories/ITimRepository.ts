@@ -11,6 +11,7 @@ export interface CreateTimDTO {
   name: string;
   description?: string;
   isActive?: boolean;
+  ikuIds: string[];
 }
 
 export interface UpdateTimDTO {

@@ -32,7 +32,16 @@ export async function GET(request: NextRequest, { params }: Params) {
             id: true,
             code: true,
             name: true,
-            tim: { select: { id: true, name: true } },
+            tim: {
+              select: {
+                id: true,
+                name: true,
+                anggota: {
+                  where: { deletedAt: null },
+                  select: { pegawaiId: true },
+                },
+              },
+            },
             iku: { select: { id: true, code: true, name: true } },
           },
         },
@@ -44,7 +53,7 @@ export async function GET(request: NextRequest, { params }: Params) {
           },
         },
         _count: {
-          select: { rkAnggota: true },
+          select: { rkAnggota: true, anggotaProyek: true },
         },
       },
     });

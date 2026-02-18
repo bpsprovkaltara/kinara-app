@@ -4,7 +4,6 @@ import { useState, useMemo, useEffect } from "react";
 import {
   Plus,
   Search,
-  SlidersHorizontal,
   Pencil,
   Eye,
   Trash2,
@@ -13,7 +12,9 @@ import {
   Clock,
   Send,
   Loader2,
+  X,
 } from "lucide-react";
+import { cn } from "@/shared/utils/cn";
 import { AppShell } from "@/presentation/components/layout/app-shell";
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
@@ -455,20 +456,23 @@ export default function RKKetuaPage() {
           />
         </div>
 
-        {/* Toolbar */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 flex-wrap">
+        {/* Search, Filter & Actions */}
+        <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
               <Input
                 placeholder="Cari RK Ketua..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 w-64 border-warm-200 rounded-lg"
+                className="pl-9 w-full sm:w-64 border-warm-200 rounded-lg"
               />
             </div>
             <Select value={filterIkuId} onValueChange={setFilterIkuId}>
-              <SelectTrigger className="w-[200px] border-warm-200 rounded-lg">
+              <SelectTrigger className={cn(
+                "w-full sm:w-[200px] border-warm-200 rounded-lg transition-colors",
+                filterIkuId !== "all" && "border-navy-400 bg-navy-50"
+              )}>
                 <SelectValue placeholder="Semua IKU" />
               </SelectTrigger>
               <SelectContent>
@@ -481,7 +485,10 @@ export default function RKKetuaPage() {
               </SelectContent>
             </Select>
             <Select value={filterTimId} onValueChange={setFilterTimId}>
-              <SelectTrigger className="w-[180px] border-warm-200 rounded-lg">
+              <SelectTrigger className={cn(
+                "w-full sm:w-[180px] border-warm-200 rounded-lg transition-colors",
+                filterTimId !== "all" && "border-navy-400 bg-navy-50"
+              )}>
                 <SelectValue placeholder="Semua Tim" />
               </SelectTrigger>
               <SelectContent>
@@ -493,8 +500,17 @@ export default function RKKetuaPage() {
                 ))}
               </SelectContent>
             </Select>
+            {(filterIkuId !== "all" || filterTimId !== "all") && (
+              <button
+                onClick={() => { setFilterIkuId("all"); setFilterTimId("all"); }}
+                className="inline-flex items-center gap-1 text-xs text-navy-400 hover:text-red-500 transition-colors whitespace-nowrap"
+              >
+                <X className="h-3 w-3" />
+                Reset filter
+              </button>
+            )}
           </div>
-          <Button onClick={() => setCreateOpen(true)}>
+          <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
             <Plus className="h-4 w-4" />
             Tambah RK Ketua
           </Button>
@@ -592,7 +608,7 @@ export default function RKKetuaPage() {
                           variant="outline"
                           className="bg-navy-50 text-navy-600 border-navy-200 rounded-full text-[11px]"
                         >
-                          {rk._count?.proyek ?? 0} Proyek
+                          {rk._count?.proyek ?? 0}
                         </Badge>
                       </TableCell>
                       <TableCell className="px-6 py-4">
@@ -600,7 +616,7 @@ export default function RKKetuaPage() {
                           <div className="flex items-center gap-1">
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditItem(rk)}>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50" onClick={() => setEditItem(rk)}>
                                   <Pencil className="h-3.5 w-3.5 text-navy-400" />
                                 </Button>
                               </TooltipTrigger>
@@ -608,7 +624,7 @@ export default function RKKetuaPage() {
                             </Tooltip>
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setDeleteItem(rk)}>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-red-50" onClick={() => setDeleteItem(rk)}>
                                   <Trash2 className="h-3.5 w-3.5 text-red-400" />
                                 </Button>
                               </TooltipTrigger>

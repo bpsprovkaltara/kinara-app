@@ -1,8 +1,20 @@
 "use client";
 
-import { useMemo } from "react";
-import { Pencil, Trash2 } from "lucide-react";
-import { StatusBadge } from "@/presentation/components/shared/status-badge";
+import { useMemo, useState } from "react";
+import {
+  DndContext,
+  DragEndEvent,
+  DragOverlay,
+  DragStartEvent,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import { useDraggable, useDroppable } from "@dnd-kit/core";
+import { CSS } from "@dnd-kit/utilities";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { cn } from "@/shared/utils/cn";
+import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import {
   Tooltip,
@@ -12,6 +24,14 @@ import {
 } from "@/presentation/components/ui/tooltip";
 
 type TaskStatus = "TODO" | "IN_PROGRESS" | "DONE" | "BLOCKED";
+
+const JENIS_TASK_LABELS: Record<string, string> = {
+  LAPORAN: "Laporan",
+  PRESENTASI: "Presentasi",
+  RAPAT_KOORDINASI: "Rapat / Koordinasi",
+  DOKUMEN_ADMINISTRASI: "Dokumen / Administrasi",
+  PENGAWASAN_LAPANGAN: "Pengawasan Lapangan",
+};
 
 const COLUMNS: {
   status: TaskStatus;
@@ -51,6 +71,248 @@ interface TaskKanbanViewProps {
   isLoading: boolean;
   onEdit: (task: any) => void;
   onDelete: (task: any) => void;
+  onStatusChange: (taskId: string, newStatus: string) => void;
+  onQuickCreate: (defaults: Record<string, unknown>) => void;
+}
+
+// --- Draggable Card ---
+function KanbanCard({
+  task,
+  rkAnggotaList,
+  borderColor,
+  isDone,
+  onEdit,
+  onDelete,
+}: {
+  task: any;
+  rkAnggotaList: any[];
+  borderColor: string;
+  isDone: boolean;
+  onEdit: (task: any) => void;
+  onDelete: (task: any) => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } =
+    useDraggable({ id: task.id, data: { task } });
+
+  const rkAnggota = rkAnggotaList.find((rk: any) => rk.id === task.rkAnggotaId);
+
+  const style = transform
+    ? { transform: CSS.Translate.toString(transform) }
+    : undefined;
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+      className={cn(
+        "bg-white border border-warm-200 rounded-xl p-4 transition-all hover:shadow-md hover:-translate-y-0.5 cursor-grab active:cursor-grabbing group select-none",
+        "border-l-[3px]",
+        borderColor,
+        isDone && "opacity-70",
+        isDragging && "opacity-40 shadow-lg",
+      )}
+    >
+      {/* Drag handle area covers whole card except action buttons */}
+      <div {...listeners}>
+        <p
+          className={cn(
+            "text-sm font-medium mb-1 cursor-pointer hover:underline",
+            isDone ? "text-navy-500 line-through" : "text-navy-900",
+          )}
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit(task);
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          {task.name}
+        </p>
+        {task.description && !isDone && (
+          <p className="text-[11px] text-navy-400 mb-2 line-clamp-2">
+            {task.description}
+          </p>
+        )}
+        {task.jenisTask && (
+          <div className="mb-2">
+            <Badge
+              variant="outline"
+              className="bg-violet-50 text-violet-700 border-violet-200 rounded-full text-[10px] font-medium"
+            >
+              {JENIS_TASK_LABELS[task.jenisTask] || task.jenisTask}
+            </Badge>
+          </div>
+        )}
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] text-navy-400">
+            {rkAnggota?.code || task.code}
+          </span>
+          {task.dueDate && (
+            <span
+              className={cn(
+                "text-[11px]",
+                task.status === "IN_PROGRESS"
+                  ? "text-amber-600 font-medium"
+                  : "text-navy-400",
+              )}
+            >
+              {task.dueDate}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Hover actions */}
+      <div className="flex items-center gap-1 mt-2 pt-2 border-t border-warm-100 opacity-0 group-hover:opacity-100 transition-opacity">
+        <TooltipProvider delayDuration={300}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit(task);
+                }}
+              >
+                <Pencil className="h-3.5 w-3.5 text-navy-400" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Edit</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete(task);
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5 text-red-400" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Hapus</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </div>
+    </div>
+  );
+}
+
+// --- Droppable Column ---
+function KanbanColumn({
+  col,
+  columnTasks,
+  rkAnggotaList,
+  onEdit,
+  onDelete,
+  onQuickCreate,
+}: {
+  col: (typeof COLUMNS)[number];
+  columnTasks: any[];
+  rkAnggotaList: any[];
+  onEdit: (task: any) => void;
+  onDelete: (task: any) => void;
+  onQuickCreate: (defaults: Record<string, unknown>) => void;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id: col.status });
+  const [showInput, setShowInput] = useState(false);
+  const [quickName, setQuickName] = useState("");
+
+  return (
+    <div className="min-w-[280px] max-w-[320px] flex-1">
+      {/* Column header */}
+      <div className="flex items-center gap-2 mb-3">
+        <div className={cn("w-2.5 h-2.5 rounded-full", col.dotColor)} />
+        <h3 className="text-sm font-semibold text-navy-700">{col.label}</h3>
+        <span className="text-xs text-navy-400 bg-warm-100 px-1.5 py-0.5 rounded">
+          {columnTasks.length}
+        </span>
+      </div>
+
+      {/* Cards drop zone */}
+      <div
+        ref={setNodeRef}
+        className={cn(
+          "space-y-3 min-h-[60px] rounded-xl p-1 -m-1 transition-colors",
+          isOver && "bg-warm-50/50 ring-2 ring-inset ring-navy-200",
+        )}
+      >
+        {columnTasks.map((task: any) => (
+          <KanbanCard
+            key={task.id}
+            task={task}
+            rkAnggotaList={rkAnggotaList}
+            borderColor={col.borderColor}
+            isDone={col.status === "DONE"}
+            onEdit={onEdit}
+            onDelete={onDelete}
+          />
+        ))}
+        {columnTasks.length === 0 && !isOver && (
+          <div className="text-center py-8 text-sm text-navy-300 border border-dashed border-warm-200 rounded-xl">
+            Tidak ada task
+          </div>
+        )}
+      </div>
+
+      {/* Quick add */}
+      <div className="mt-3">
+        {showInput ? (
+          <input
+            autoFocus
+            value={quickName}
+            onChange={(e) => setQuickName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && quickName.trim()) {
+                onQuickCreate({ status: col.status, name: quickName.trim() });
+                setQuickName("");
+                setShowInput(false);
+              }
+              if (e.key === "Escape") {
+                setShowInput(false);
+                setQuickName("");
+              }
+            }}
+            onBlur={() => {
+              setShowInput(false);
+              setQuickName("");
+            }}
+            placeholder="Nama task baru..."
+            className="w-full text-sm px-3 py-2 border border-navy-300 rounded-lg outline-none focus:ring-2 focus:ring-navy-400 bg-white"
+          />
+        ) : (
+          <button
+            onClick={() => setShowInput(true)}
+            className="w-full flex items-center gap-1.5 text-xs text-navy-400 hover:text-navy-600 hover:bg-warm-100 rounded-lg px-3 py-2 transition-colors"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Tambah task
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// --- Ghost card for DragOverlay ---
+function GhostCard({ task }: { task: any }) {
+  return (
+    <div className="bg-white border border-navy-300 rounded-xl p-4 shadow-xl opacity-95 w-[280px] rotate-2 cursor-grabbing">
+      <p className="text-sm font-medium text-navy-900">{task.name}</p>
+      {task.description && (
+        <p className="text-[11px] text-navy-400 mt-1 line-clamp-2">
+          {task.description}
+        </p>
+      )}
+    </div>
+  );
 }
 
 export function TaskKanbanView({
@@ -59,7 +321,11 @@ export function TaskKanbanView({
   isLoading,
   onEdit,
   onDelete,
+  onStatusChange,
+  onQuickCreate,
 }: TaskKanbanViewProps) {
+  const [activeTask, setActiveTask] = useState<any>(null);
+
   const grouped = useMemo(() => {
     const map: Record<TaskStatus, any[]> = {
       TODO: [],
@@ -78,6 +344,23 @@ export function TaskKanbanView({
     return map;
   }, [tasks]);
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+  );
+
+  function handleDragStart({ active }: DragStartEvent) {
+    const task = tasks.find((t) => t.id === active.id);
+    setActiveTask(task || null);
+  }
+
+  function handleDragEnd({ active, over }: DragEndEvent) {
+    setActiveTask(null);
+    if (!over) return;
+    const task = tasks.find((t) => t.id === active.id);
+    if (!task || task.status === over.id) return;
+    onStatusChange(task.id, over.id as string);
+  }
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-16">
@@ -87,126 +370,30 @@ export function TaskKanbanView({
   }
 
   return (
-    <div className="overflow-x-auto pb-4">
-      <div className="flex gap-4 min-w-max">
-        {COLUMNS.map((col) => {
-          const columnTasks = grouped[col.status];
-          return (
-            <div
+    <DndContext
+      sensors={sensors}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+    >
+      <div className="overflow-x-auto pb-4">
+        <div className="flex gap-4 min-w-max">
+          {COLUMNS.map((col) => (
+            <KanbanColumn
               key={col.status}
-              className="min-w-[280px] max-w-[320px] flex-1"
-            >
-              {/* Column header */}
-              <div className="flex items-center gap-2 mb-3">
-                <div className={`w-2.5 h-2.5 rounded-full ${col.dotColor}`} />
-                <h3 className="text-sm font-semibold text-navy-700">
-                  {col.label}
-                </h3>
-                <span className="text-xs text-navy-400 bg-warm-100 px-1.5 py-0.5 rounded">
-                  {columnTasks.length}
-                </span>
-              </div>
-
-              {/* Cards */}
-              <div className="space-y-3">
-                {columnTasks.map((task: any) => {
-                  const rkAnggota = rkAnggotaList.find(
-                    (rk: any) => rk.id === task.rkAnggotaId,
-                  );
-                  const isDone = col.status === "DONE";
-
-                  return (
-                    <div
-                      key={task.id}
-                      className={`bg-white border border-warm-200 rounded-xl p-4 transition-all hover:shadow-md hover:-translate-y-0.5 cursor-pointer group ${
-                        col.status !== "TODO"
-                          ? `border-l-[3px] ${col.borderColor}`
-                          : ""
-                      } ${isDone ? "opacity-70" : ""}`}
-                    >
-                      <p
-                        className={`text-sm font-medium mb-1 ${
-                          isDone
-                            ? "text-navy-500 line-through"
-                            : "text-navy-900"
-                        }`}
-                      >
-                        {task.name}
-                      </p>
-                      {task.description && !isDone && (
-                        <p className="text-[11px] text-navy-400 mb-2 line-clamp-2">
-                          {task.description}
-                        </p>
-                      )}
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] text-navy-400">
-                          {rkAnggota?.code || task.code}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          {task.dueDate && (
-                            <span
-                              className={`text-[11px] ${
-                                col.status === "IN_PROGRESS"
-                                  ? "text-amber-600 font-medium"
-                                  : "text-navy-400"
-                              }`}
-                            >
-                              {task.dueDate}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Hover actions */}
-                      <div className="flex items-center gap-1 mt-2 pt-2 border-t border-warm-100 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <TooltipProvider delayDuration={300}>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-7 w-7"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onEdit(task);
-                                }}
-                              >
-                                <Pencil className="h-3.5 w-3.5 text-navy-400" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Edit</TooltipContent>
-                          </Tooltip>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-7 w-7"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onDelete(task);
-                                }}
-                              >
-                                <Trash2 className="h-3.5 w-3.5 text-red-400" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Hapus</TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      </div>
-                    </div>
-                  );
-                })}
-                {columnTasks.length === 0 && (
-                  <div className="text-center py-8 text-sm text-navy-300 border border-dashed border-warm-200 rounded-xl">
-                    Tidak ada task
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
+              col={col}
+              columnTasks={grouped[col.status]}
+              rkAnggotaList={rkAnggotaList}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              onQuickCreate={onQuickCreate}
+            />
+          ))}
+        </div>
       </div>
-    </div>
+
+      <DragOverlay>
+        {activeTask ? <GhostCard task={activeTask} /> : null}
+      </DragOverlay>
+    </DndContext>
   );
 }

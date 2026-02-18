@@ -10,7 +10,7 @@ import { IKU } from '../entities/IKU';
 export interface CreateIKUDTO {
   periodeId: string;
   timId?: string;
-  code: string;
+  code?: string;
   name: string;
   description?: string;
   target: number;
@@ -47,5 +47,6 @@ export interface IIKURepository {
     code: string,
     excludeId?: string
   ): Promise<boolean>;
+  generateNextCode(periodeId: string): Promise<string>;
   count(filters?: IKUFilters): Promise<number>;
 }

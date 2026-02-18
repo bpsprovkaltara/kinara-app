@@ -17,6 +17,11 @@ import {
   getAccessibleRKAnggotaIds,
 } from "@/shared/utils/check-authorization";
 
+function hasAdminRole(session: any): boolean {
+  const role = session?.user?.pegawai?.role;
+  return role === "PPK" || role === "ADMIN_HR";
+}
+
 // GET /api/v1/task-item - List all task items
 export async function GET(request: NextRequest) {
   try {
@@ -37,25 +42,28 @@ export async function GET(request: NextRequest) {
     const rkAnggotaId = searchParams.get("rkAnggotaId") || undefined;
     const status = searchParams.get("status") || undefined;
 
-    // Authorization: Check access to the specified RK Anggota
-    if (rkAnggotaId) {
-      const { canAccess } = await canAccessRKAnggota(
-        prisma,
-        pegawaiId,
-        rkAnggotaId,
-      );
-      if (!canAccess) {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-      }
-    } else {
-      // If no rkAnggotaId filter, restrict to accessible RK Anggota only
-      const accessibleIds = await getAccessibleRKAnggotaIds(prisma, pegawaiId);
-      if (accessibleIds.length === 0) {
-        return NextResponse.json({
-          success: true,
-          data: [],
-          total: 0,
-        });
+    const isAdmin = hasAdminRole(session);
+
+    // Authorization: Admin can access all, others need specific access
+    if (!isAdmin) {
+      if (rkAnggotaId) {
+        const { canAccess } = await canAccessRKAnggota(
+          prisma,
+          pegawaiId,
+          rkAnggotaId,
+        );
+        if (!canAccess) {
+          return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        }
+      } else {
+        const accessibleIds = await getAccessibleRKAnggotaIds(prisma, pegawaiId);
+        if (accessibleIds.length === 0) {
+          return NextResponse.json({
+            success: true,
+            data: [],
+            total: 0,
+          });
+        }
       }
     }
 
@@ -109,15 +117,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Authorization: Check access to the target RK Anggota
+    // Authorization: Admin can create for any RK Anggota, others need specific access
     const { rkAnggotaId } = validation.data;
-    const { canAccess } = await canAccessRKAnggota(
-      prisma,
-      pegawaiId,
-      rkAnggotaId,
-    );
-    if (!canAccess) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (!hasAdminRole(session)) {
+      const { canAccess } = await canAccessRKAnggota(
+        prisma,
+        pegawaiId,
+        rkAnggotaId,
+      );
+      if (!canAccess) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
     }
 
     const repository = new PrismaTaskItemRepository(prisma);

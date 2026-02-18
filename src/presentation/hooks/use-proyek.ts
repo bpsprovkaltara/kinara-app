@@ -40,7 +40,7 @@ export interface Proyek {
 export interface CreateProyekInput {
   rkKetuaId: string;
   picId: string;
-  code: string;
+  code?: string;
   name: string;
   description?: string;
   status?: string;
@@ -63,6 +63,31 @@ export interface ProyekFilters {
   search?: string;
 }
 
+// --- Anggota Proyek Types ---
+
+export interface AnggotaProyekPegawai {
+  id: string;
+  nip: string;
+  namaLengkap: string;
+  jabatan: string;
+}
+
+export interface AnggotaProyek {
+  id: string;
+  proyekId: string;
+  pegawaiId: string;
+  role: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string | null;
+  pegawai?: AnggotaProyekPegawai;
+}
+
+export interface AddAnggotaProyekInput {
+  pegawaiId: string;
+  role?: string;
+}
+
 // --- Query Keys ---
 
 const keys = {
@@ -71,6 +96,7 @@ const keys = {
   list: (filters: ProyekFilters) => [...keys.lists(), filters] as const,
   details: () => [...keys.all, "detail"] as const,
   detail: (id: string) => [...keys.details(), id] as const,
+  anggota: (proyekId: string) => [...keys.all, "anggota", proyekId] as const,
 };
 
 // --- Query Hooks ---
@@ -121,6 +147,47 @@ export function useDeleteProyek() {
     mutationFn: (id: string) => apiDelete(`/proyek/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: keys.lists() });
+    },
+  });
+}
+
+// --- Anggota Proyek Hooks ---
+
+export function useAnggotaProyekList(proyekId: string) {
+  return useQuery({
+    queryKey: keys.anggota(proyekId),
+    queryFn: () =>
+      apiGet<AnggotaProyek[]>(`/proyek/${proyekId}/anggota`),
+    enabled: !!proyekId,
+  });
+}
+
+export function useAddAnggotaProyek() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      proyekId,
+      ...data
+    }: AddAnggotaProyekInput & { proyekId: string }) =>
+      apiPost<AnggotaProyek>(`/proyek/${proyekId}/anggota`, data),
+    onSuccess: (_, v) => {
+      queryClient.invalidateQueries({ queryKey: keys.anggota(v.proyekId) });
+    },
+  });
+}
+
+export function useRemoveAnggotaProyek() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      proyekId,
+      anggotaId,
+    }: {
+      proyekId: string;
+      anggotaId: string;
+    }) => apiDelete(`/proyek/${proyekId}/anggota/${anggotaId}`),
+    onSuccess: (_, v) => {
+      queryClient.invalidateQueries({ queryKey: keys.anggota(v.proyekId) });
     },
   });
 }

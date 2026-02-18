@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   format,
   differenceInDays,
@@ -11,11 +11,10 @@ import {
   max as dateMax,
   eachDayOfInterval,
   isWeekend,
-  isSameDay,
   isToday,
 } from "date-fns";
 import { id as localeId } from "date-fns/locale";
-import { StatusBadge } from "@/presentation/components/shared/status-badge";
+import { cn } from "@/shared/utils/cn";
 
 const STATUS_COLORS: Record<string, string> = {
   TODO: "bg-navy-300",
@@ -24,19 +23,13 @@ const STATUS_COLORS: Record<string, string> = {
   BLOCKED: "bg-red-400",
 };
 
-const STATUS_COLORS_LIGHT: Record<string, string> = {
-  TODO: "bg-navy-100",
-  IN_PROGRESS: "bg-amber-100",
-  DONE: "bg-emerald-100",
-  BLOCKED: "bg-red-100",
-};
-
 interface TaskGanttViewProps {
   tasks: any[];
   rkAnggotaList: any[];
   isLoading: boolean;
   onEdit: (task: any) => void;
   onDelete: (task: any) => void;
+  onDateChange: (taskId: string, updates: { startDate?: string; dueDate?: string }) => void;
 }
 
 function parseDate(d: string | undefined | null): Date | null {
@@ -50,19 +43,45 @@ function parseDate(d: string | undefined | null): Date | null {
   }
 }
 
+type DragState = {
+  type: "move" | "resize";
+  taskId: string;
+  startX: number;
+  originalStart: Date;
+  originalEnd: Date;
+};
+
+type DateOverride = { startDate?: string; dueDate?: string };
+
 export function TaskGanttView({
   tasks,
   isLoading,
   onEdit,
+  onDateChange,
 }: TaskGanttViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const dragStateRef = useRef<DragState | null>(null);
+  const localOverridesRef = useRef<Record<string, DateOverride>>({});
+  const wasDraggedRef = useRef(false);
+  const [localOverrides, setLocalOverrides] = useState<Record<string, DateOverride>>({});
+
+  function setOverride(taskId: string, update: DateOverride) {
+    localOverridesRef.current = { ...localOverridesRef.current, [taskId]: update };
+    setLocalOverrides({ ...localOverridesRef.current });
+  }
+
+  function clearOverride(taskId: string) {
+    const next = { ...localOverridesRef.current };
+    delete next[taskId];
+    localOverridesRef.current = next;
+    setLocalOverrides({ ...next });
+  }
 
   // Calculate date range and task positions
   const { days, tasksWithDates, rangeStart, dayWidth } = useMemo(() => {
-    const dayWidth = 36; // px per day
+    const dayWidth = 36;
     const now = startOfDay(new Date());
 
-    // Collect all valid dates from tasks
     const allDates: Date[] = [now];
     const processed: { task: any; start: Date; end: Date }[] = [];
 
@@ -76,7 +95,6 @@ export function TaskGanttView({
         allDates.push(effectiveStart, effectiveEnd);
         processed.push({ task, start: effectiveStart, end: effectiveEnd });
       } else {
-        // Tasks without dates: place at today as a single-day dot
         processed.push({ task, start: now, end: now });
       }
     }
@@ -85,14 +103,110 @@ export function TaskGanttView({
       return { days: [], tasksWithDates: [], rangeStart: now, dayWidth };
     }
 
-    // Add padding of 7 days on each side
     const rangeStart = addDays(dateMin(allDates), -7);
     const rangeEnd = addDays(dateMax(allDates), 14);
-
     const days = eachDayOfInterval({ start: rangeStart, end: rangeEnd });
 
     return { days, tasksWithDates: processed, rangeStart, dayWidth };
   }, [tasks]);
+
+  function onBarMouseDown(
+    e: React.MouseEvent,
+    task: any,
+    taskStart: Date,
+    taskEnd: Date,
+  ) {
+    e.preventDefault();
+    wasDraggedRef.current = false;
+    dragStateRef.current = {
+      type: "move",
+      taskId: task.id,
+      startX: e.clientX,
+      originalStart: taskStart,
+      originalEnd: taskEnd,
+    };
+
+    function onMouseMove(ev: MouseEvent) {
+      if (!dragStateRef.current) return;
+      const deltaDays = Math.round(
+        (ev.clientX - dragStateRef.current.startX) / dayWidth,
+      );
+      if (deltaDays !== 0) {
+        wasDraggedRef.current = true;
+        const newStart = addDays(dragStateRef.current.originalStart, deltaDays);
+        const newEnd = addDays(dragStateRef.current.originalEnd, deltaDays);
+        setOverride(task.id, {
+          startDate: format(newStart, "yyyy-MM-dd"),
+          dueDate: format(newEnd, "yyyy-MM-dd"),
+        });
+      }
+    }
+
+    function onMouseUp() {
+      const override = localOverridesRef.current[task.id];
+      if (override && wasDraggedRef.current) {
+        onDateChange(task.id, override);
+      }
+      clearOverride(task.id);
+      dragStateRef.current = null;
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+    }
+
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+  }
+
+  function onResizeMouseDown(
+    e: React.MouseEvent,
+    task: any,
+    taskStart: Date,
+    taskEnd: Date,
+  ) {
+    e.preventDefault();
+    e.stopPropagation();
+    wasDraggedRef.current = false;
+    dragStateRef.current = {
+      type: "resize",
+      taskId: task.id,
+      startX: e.clientX,
+      originalStart: taskStart,
+      originalEnd: taskEnd,
+    };
+
+    function onMouseMove(ev: MouseEvent) {
+      if (!dragStateRef.current) return;
+      const deltaDays = Math.round(
+        (ev.clientX - dragStateRef.current.startX) / dayWidth,
+      );
+      if (deltaDays !== 0) {
+        wasDraggedRef.current = true;
+        const newEnd = addDays(dragStateRef.current.originalEnd, deltaDays);
+        // Clamp: newEnd must be >= originalStart
+        const clampedEnd =
+          newEnd >= dragStateRef.current.originalStart
+            ? newEnd
+            : dragStateRef.current.originalStart;
+        setOverride(task.id, {
+          dueDate: format(clampedEnd, "yyyy-MM-dd"),
+        });
+      }
+    }
+
+    function onMouseUp() {
+      const override = localOverridesRef.current[task.id];
+      if (override && wasDraggedRef.current) {
+        onDateChange(task.id, override);
+      }
+      clearOverride(task.id);
+      dragStateRef.current = null;
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+    }
+
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+  }
 
   if (isLoading) {
     return (
@@ -117,13 +231,11 @@ export function TaskGanttView({
       <div className="flex">
         {/* Left: task names (fixed) */}
         <div className="w-[240px] shrink-0 border-r border-warm-200 bg-warm-50/50">
-          {/* Header */}
           <div className="h-[52px] flex items-center px-4 border-b border-warm-100">
             <span className="text-xs font-medium text-navy-500 uppercase tracking-wider">
               Task
             </span>
           </div>
-          {/* Task rows */}
           {tasksWithDates.map(({ task }) => (
             <div
               key={task.id}
@@ -152,9 +264,11 @@ export function TaskGanttView({
                 return (
                   <div
                     key={idx}
-                    className={`flex-shrink-0 flex flex-col items-center justify-center border-r border-warm-100/50 ${
-                      isWeekendDay ? "bg-warm-50/80" : ""
-                    } ${isTodayDay ? "bg-amber-50" : ""}`}
+                    className={cn(
+                      "flex-shrink-0 flex flex-col items-center justify-center border-r border-warm-100/50",
+                      isWeekendDay && "bg-warm-50/80",
+                      isTodayDay && "bg-amber-50",
+                    )}
                     style={{ width: dayWidth }}
                   >
                     {isFirstOfMonth && (
@@ -163,13 +277,14 @@ export function TaskGanttView({
                       </span>
                     )}
                     <span
-                      className={`text-[10px] ${
+                      className={cn(
+                        "text-[10px]",
                         isTodayDay
                           ? "bg-navy-800 text-white w-5 h-5 rounded-full flex items-center justify-center font-bold"
                           : isWeekendDay
                             ? "text-navy-300"
-                            : "text-navy-500"
-                      }`}
+                            : "text-navy-500",
+                      )}
                     >
                       {format(day, "d")}
                     </span>
@@ -180,10 +295,21 @@ export function TaskGanttView({
 
             {/* Task bars */}
             {tasksWithDates.map(({ task, start, end }) => {
-              const startOffset = differenceInDays(start, rangeStart);
-              const duration = Math.max(1, differenceInDays(end, start) + 1);
-              const left = startOffset * dayWidth;
-              const width = duration * dayWidth;
+              const override = localOverrides[task.id];
+              const effectiveStart = override?.startDate
+                ? startOfDay(parseISO(override.startDate))
+                : start;
+              const effectiveEnd = override?.dueDate
+                ? startOfDay(parseISO(override.dueDate))
+                : end;
+
+              const startOffset = differenceInDays(effectiveStart, rangeStart);
+              const duration = Math.max(
+                1,
+                differenceInDays(effectiveEnd, effectiveStart) + 1,
+              );
+              const barLeft = startOffset * dayWidth;
+              const barWidth = duration * dayWidth;
 
               return (
                 <div
@@ -195,27 +321,43 @@ export function TaskGanttView({
                   {days.map((day, idx) => (
                     <div
                       key={idx}
-                      className={`absolute top-0 bottom-0 border-r border-warm-100/50 ${
-                        isWeekend(day) ? "bg-warm-50/40" : ""
-                      } ${isToday(day) ? "bg-amber-50/50" : ""}`}
+                      className={cn(
+                        "absolute top-0 bottom-0 border-r border-warm-100/50",
+                        isWeekend(day) && "bg-warm-50/40",
+                        isToday(day) && "bg-amber-50/50",
+                      )}
                       style={{ left: idx * dayWidth, width: dayWidth }}
                     />
                   ))}
 
                   {/* Bar */}
                   <div
-                    className={`absolute top-[10px] h-[24px] rounded-md cursor-pointer transition-all hover:opacity-80 hover:shadow-sm flex items-center px-2 ${
-                      STATUS_COLORS[task.status] || "bg-navy-300"
-                    }`}
+                    className={cn(
+                      "absolute top-[10px] h-[24px] rounded-md select-none flex items-center cursor-grab active:cursor-grabbing",
+                      STATUS_COLORS[task.status] || "bg-navy-300",
+                      override && "ring-2 ring-white shadow-lg opacity-90",
+                    )}
                     style={{
-                      left: Math.max(0, left),
-                      width: Math.max(dayWidth, width),
+                      left: Math.max(0, barLeft),
+                      width: Math.max(dayWidth, barWidth),
                     }}
-                    onClick={() => onEdit(task)}
+                    onMouseDown={(e) =>
+                      onBarMouseDown(e, task, effectiveStart, effectiveEnd)
+                    }
+                    onClick={() => {
+                      if (!wasDraggedRef.current) onEdit(task);
+                    }}
                   >
-                    <span className="text-[10px] font-medium text-white truncate">
+                    <span className="text-[10px] font-medium text-white truncate px-2 flex-1">
                       {task.code}
                     </span>
+                    {/* Resize handle — right edge 8px */}
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize rounded-r-md hover:bg-black/20"
+                      onMouseDown={(e) =>
+                        onResizeMouseDown(e, task, effectiveStart, effectiveEnd)
+                      }
+                    />
                   </div>
                 </div>
               );

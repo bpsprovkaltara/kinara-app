@@ -3,7 +3,7 @@ import { Proyek } from '../entities/Proyek';
 export interface CreateProyekDTO {
   rkKetuaId: string;
   picId: string;
-  code: string;
+  code?: string;
   name: string;
   description?: string;
   status?: string;
@@ -13,6 +13,7 @@ export interface CreateProyekDTO {
 }
 
 export interface UpdateProyekDTO {
+  code?: string;
   name?: string;
   description?: string;
   status?: string;
@@ -35,5 +36,7 @@ export interface IProyekRepository {
   update(id: string, data: UpdateProyekDTO): Promise<Proyek>;
   softDelete(id: string): Promise<void>;
   restore(id: string): Promise<Proyek>;
+  codeExists(rkKetuaId: string, code: string, excludeId?: string): Promise<boolean>;
+  generateNextCode(rkKetuaId: string): Promise<string>;
   count(filters?: ProyekFilters): Promise<number>;
 }

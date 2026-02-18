@@ -5,9 +5,16 @@ interface RKAnggota {
   id: string;
   code: string;
   name: string;
+  description?: string;
   status: string;
   proyekId: string;
   pegawaiId: string;
+  pegawai?: {
+    id: string;
+    namaLengkap: string;
+    nip?: string;
+    jabatan?: string;
+  };
   createdAt: string;
   updatedAt: string;
 }

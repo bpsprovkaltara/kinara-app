@@ -14,7 +14,7 @@ import {
 import { Tim } from '@/core/entities/Tim';
 
 export class PrismaTimRepository implements ITimRepository {
-  constructor(private prisma: PrismaClient) {}
+  constructor(private prisma: PrismaClient) { }
 
   private toDomain(data: any): Tim {
     return new Tim({
@@ -34,6 +34,9 @@ export class PrismaTimRepository implements ITimRepository {
         name: data.name,
         description: data.description,
         isActive: data.isActive ?? true,
+        iku: {
+          connect: data.ikuIds.map((id) => ({ id })),
+        },
       },
     });
 

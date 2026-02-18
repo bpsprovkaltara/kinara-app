@@ -10,7 +10,9 @@ import {
   Target,
   Loader2,
   TrendingUp,
+  X,
 } from "lucide-react";
+import { cn } from "@/shared/utils/cn";
 import { AppShell } from "@/presentation/components/layout/app-shell";
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
@@ -104,7 +106,7 @@ function CreateIKUDialog({
   };
 
   const handleSubmit = () => {
-    if (!code.trim() || !name.trim() || !target || !periodeId.trim()) return;
+    if (!name.trim() || !target || !periodeId.trim()) return;
     const targetNum = parseFloat(target);
     if (isNaN(targetNum) || targetNum < 0 || targetNum > 100) return;
 
@@ -112,7 +114,7 @@ function CreateIKUDialog({
 
     const payload = {
       periodeId,
-      code,
+      code: code.trim() || undefined,
       name,
       description: description || undefined,
       timId: timId && timId !== "none" ? timId : undefined,
@@ -159,19 +161,19 @@ function CreateIKUDialog({
         <div className="space-y-4 py-2">
           <div>
             <Label className="text-navy-700 mb-1.5">
-              Kode <span className="text-red-500">*</span>
+              Kode <span className="text-navy-400">(opsional)</span>
             </Label>
             <Input
-              placeholder="Contoh: IKU-03"
+              placeholder="Auto-generated (misal: IKU-01)"
               value={code}
               onChange={(e) => {
-                setCode(e.target.value);
+                setCode(e.target.value.toUpperCase());
                 setErrorMessage("");
               }}
               className="rounded-xl border-warm-200"
             />
             <p className="text-xs text-navy-400 mt-1">
-              Harus unik per periode (misal: IKU-03, IKU-04)
+              Kosongkan untuk generate otomatis. Format: IKU-01, IKU-02, dst.
             </p>
           </div>
           <div>
@@ -250,7 +252,6 @@ function CreateIKUDialog({
           <Button
             onClick={handleSubmit}
             disabled={
-              !code.trim() ||
               !name.trim() ||
               !target ||
               !periodeId.trim() ||
@@ -561,20 +562,23 @@ export default function IKUPage() {
           />
         </div>
 
-        {/* Toolbar */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 flex-wrap">
+        {/* Search, Filter & Actions */}
+        <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
               <Input
                 placeholder="Cari IKU..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 w-64 border-warm-200 rounded-lg"
+                className="pl-9 w-full sm:w-64 border-warm-200 rounded-lg"
               />
             </div>
             <Select value={filterTimId} onValueChange={setFilterTimId}>
-              <SelectTrigger className="w-[180px] border-warm-200 rounded-lg">
+              <SelectTrigger className={cn(
+                "w-full sm:w-[180px] border-warm-200 rounded-lg transition-colors",
+                filterTimId !== "all" && "border-navy-400 bg-navy-50"
+              )}>
                 <SelectValue placeholder="Semua Tim" />
               </SelectTrigger>
               <SelectContent>
@@ -586,8 +590,17 @@ export default function IKUPage() {
                 ))}
               </SelectContent>
             </Select>
+            {filterTimId !== "all" && (
+              <button
+                onClick={() => setFilterTimId("all")}
+                className="inline-flex items-center gap-1 text-xs text-navy-400 hover:text-red-500 transition-colors whitespace-nowrap"
+              >
+                <X className="h-3 w-3" />
+                Reset filter
+              </button>
+            )}
           </div>
-          <Button onClick={() => setCreateOpen(true)}>
+          <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
             <Plus className="h-4 w-4" />
             Tambah IKU
           </Button>
@@ -685,7 +698,7 @@ export default function IKUPage() {
                           variant="outline"
                           className="bg-navy-50 text-navy-600 border-navy-200 rounded-full text-[11px]"
                         >
-                          {iku._count?.rkKetua ?? 0} RK
+                          {iku._count?.rkKetua ?? 0}
                         </Badge>
                       </TableCell>
                       <TableCell className="px-6 py-4">
@@ -696,7 +709,7 @@ export default function IKUPage() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-8 w-8"
+                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
                                   onClick={() => setEditItem(iku)}
                                 >
                                   <Pencil className="h-3.5 w-3.5 text-navy-400" />
@@ -709,7 +722,7 @@ export default function IKUPage() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-8 w-8"
+                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-red-50"
                                   onClick={() => setDeleteItem(iku)}
                                 >
                                   <Trash2 className="h-3.5 w-3.5 text-red-400" />

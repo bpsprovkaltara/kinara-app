@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,22 +8,22 @@ import { z } from "zod";
 import {
   Search,
   Plus,
-  SlidersHorizontal,
   Pencil,
-  Eye,
-  Trash2,
   FolderKanban,
   Loader2,
-  AlertTriangle,
   Calendar,
+  X,
+  List,
+  Columns3,
+  GanttChart,
 } from "lucide-react";
+import { format } from "date-fns";
+import { cn } from "@/shared/utils/cn";
 import { AppShell } from "@/presentation/components/layout/app-shell";
-import { StatusBadge } from "@/presentation/components/shared/status-badge";
-import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
-import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
+import { DatePicker } from "@/presentation/components/ui/date-picker";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
 import {
@@ -48,14 +48,6 @@ import {
   SelectValue,
 } from "@/presentation/components/ui/select";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/presentation/components/ui/table";
-import {
   useProyekList,
   useCreateProyek,
   useUpdateProyek,
@@ -65,10 +57,19 @@ import {
 import { useRKKetuaList } from "@/presentation/hooks/use-rk-ketua";
 import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
 
+import { ProyekTableView } from "@/presentation/components/proyek/proyek-table-view";
+import { ProyekKanbanView } from "@/presentation/components/proyek/proyek-kanban-view";
+import { ProyekCalendarView } from "@/presentation/components/proyek/proyek-calendar-view";
+import { ProyekGanttView } from "@/presentation/components/proyek/proyek-gantt-view";
+
 // --- Zod schemas for form validation ---
 
 const createProyekSchema = z.object({
-  code: z.string().min(1, "Kode proyek wajib diisi").max(50),
+  code: z
+    .string()
+    .max(50)
+    .regex(/^PRY-\d{2,}$/, "Kode harus format PRY-XX (misal: PRY-01)")
+    .optional(),
   name: z.string().min(1, "Nama proyek wajib diisi").max(500),
   description: z.string().max(2000).optional(),
   rkKetuaId: z.string().min(1, "RK Ketua wajib dipilih"),
@@ -90,21 +91,21 @@ const updateProyekSchema = z.object({
 type CreateFormValues = z.infer<typeof createProyekSchema>;
 type UpdateFormValues = z.infer<typeof updateProyekSchema>;
 
-// --- Helper ---
+type ViewMode = "table" | "kanban" | "calendar" | "gantt";
 
-function formatDate(dateStr?: string | null): string {
-  if (!dateStr) return "-";
-  return new Date(dateStr).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
+const viewModes: { value: ViewMode; label: string; icon: typeof List }[] = [
+  { value: "table", label: "Table", icon: List },
+  { value: "kanban", label: "Board", icon: Columns3 },
+  { value: "calendar", label: "Calendar", icon: Calendar },
+  { value: "gantt", label: "Gantt", icon: GanttChart },
+];
 
 // --- Page Component ---
 
 export default function ProyekPage() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [activeView, setActiveView] = useState<ViewMode>("table");
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -125,17 +126,23 @@ export default function ProyekPage() {
   const rkKetuaList = rkKetuaRes?.data ?? [];
   const pegawaiList = pegawaiRes?.data ?? [];
 
-  // Client-side search filter
+  // Client-side search + status filter
   const filteredData = useMemo(() => {
-    if (!searchQuery.trim()) return proyekList;
-    const q = searchQuery.toLowerCase();
-    return proyekList.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.code.toLowerCase().includes(q) ||
-        p.pic?.namaLengkap?.toLowerCase().includes(q),
-    );
-  }, [proyekList, searchQuery]);
+    let result = proyekList;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      result = result.filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          p.code.toLowerCase().includes(q) ||
+          p.pic?.namaLengkap?.toLowerCase().includes(q),
+      );
+    }
+    if (filterStatus !== "all") {
+      result = result.filter((p) => p.status === filterStatus);
+    }
+    return result;
+  }, [proyekList, searchQuery, filterStatus]);
 
   // Stats
   const stats = useMemo(() => {
@@ -145,6 +152,32 @@ export default function ProyekPage() {
     const selesai = proyekList.filter((p) => p.status === "SELESAI").length;
     return { total, berjalan, draft, selesai };
   }, [proyekList]);
+
+  const handleViewTabKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      const currentIndex = viewModes.findIndex((m) => m.value === activeView);
+      let nextIndex = -1;
+
+      if (e.key === "ArrowRight") {
+        nextIndex = (currentIndex + 1) % viewModes.length;
+      } else if (e.key === "ArrowLeft") {
+        nextIndex = (currentIndex - 1 + viewModes.length) % viewModes.length;
+      } else if (e.key === "Home") {
+        nextIndex = 0;
+      } else if (e.key === "End") {
+        nextIndex = viewModes.length - 1;
+      }
+
+      if (nextIndex >= 0) {
+        e.preventDefault();
+        setActiveView(viewModes[nextIndex].value);
+        const buttons =
+          e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+        buttons[nextIndex]?.focus();
+      }
+    },
+    [activeView],
+  );
 
   // --- Create Form ---
   const createForm = useForm<CreateFormValues>({
@@ -219,6 +252,26 @@ export default function ProyekPage() {
     }
   }
 
+  // --- View Handlers ---
+  async function handleStatusChange(proyekId: string, newStatus: string) {
+    await updateMutation.mutateAsync({ id: proyekId, status: newStatus });
+  }
+
+  async function handleDateChange(
+    proyekId: string,
+    updates: { startDate?: string; endDate?: string },
+  ) {
+    await updateMutation.mutateAsync({ id: proyekId, ...updates });
+  }
+
+  function handleQuickCreate(defaults: Record<string, unknown>) {
+    createForm.reset({
+      status: "DRAFT",
+      ...(defaults as Partial<CreateFormValues>),
+    });
+    setCreateOpen(true);
+  }
+
   return (
     <AppShell title="Proyek" description="Daftar proyek kinerja aktif">
       <div className="space-y-6">
@@ -255,228 +308,148 @@ export default function ProyekPage() {
         </div>
 
         {/* Toolbar */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <div className="relative">
+        <Card
+          className="overflow-hidden"
+          role="toolbar"
+          aria-label="Toolbar proyek"
+        >
+          {/* View mode tabs */}
+          <div
+            className="flex items-center gap-1 px-5 pt-4 pb-0"
+            role="tablist"
+            aria-label="Tampilan proyek"
+            onKeyDown={handleViewTabKeyDown}
+          >
+            <TooltipProvider delayDuration={300}>
+              {viewModes.map((mode) => {
+                const Icon = mode.icon;
+                const isActive = activeView === mode.value;
+                return (
+                  <Tooltip key={mode.value}>
+                    <TooltipTrigger asChild>
+                      <button
+                        role="tab"
+                        aria-selected={isActive}
+                        tabIndex={isActive ? 0 : -1}
+                        onClick={() => setActiveView(mode.value)}
+                        className={`relative flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500 focus-visible:ring-offset-1 rounded-t-md ${isActive
+                          ? "text-navy-900"
+                          : "text-navy-400 hover:text-navy-600"
+                          }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                        <span className="hidden sm:inline">{mode.label}</span>
+                        {isActive && (
+                          <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-navy-800 rounded-full" />
+                        )}
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent className="sm:hidden">
+                      {mode.label}
+                    </TooltipContent>
+                  </Tooltip>
+                );
+              })}
+            </TooltipProvider>
+          </div>
+
+          {/* Separator */}
+          <div className="border-t border-warm-200" />
+
+          {/* Search + Filters + Action */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-3">
+            <div className="relative w-full sm:w-[220px] shrink-0">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
               <Input
                 placeholder="Cari proyek..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 w-64 border-warm-200 rounded-lg"
+                className="pl-9 h-9 border-warm-200 rounded-lg"
+                aria-label="Cari proyek"
               />
             </div>
-            <Button variant="outline" size="sm" className="border-warm-200">
-              <SlidersHorizontal className="h-4 w-4" />
-              Filter
+            <div className="flex flex-wrap items-center gap-2 flex-1">
+              <Select value={filterStatus} onValueChange={setFilterStatus}>
+                <SelectTrigger
+                  className={cn(
+                    "w-full sm:w-[180px] h-9 border-warm-200 rounded-lg transition-colors",
+                    filterStatus !== "all" && "border-navy-400 bg-navy-50",
+                  )}
+                >
+                  <SelectValue placeholder="Semua Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Semua Status</SelectItem>
+                  <SelectItem value="DRAFT">Draft</SelectItem>
+                  <SelectItem value="BERJALAN">Berjalan</SelectItem>
+                  <SelectItem value="SELESAI">Selesai</SelectItem>
+                  <SelectItem value="DIBATALKAN">Dibatalkan</SelectItem>
+                </SelectContent>
+              </Select>
+              {filterStatus !== "all" && (
+                <button
+                  onClick={() => setFilterStatus("all")}
+                  className="inline-flex items-center gap-1 text-xs text-navy-400 hover:text-red-500 transition-colors whitespace-nowrap"
+                >
+                  <X className="h-3 w-3" />
+                  Reset filter
+                </button>
+              )}
+            </div>
+            <Button
+              onClick={() => {
+                createForm.reset();
+                setCreateOpen(true);
+              }}
+              className="whitespace-nowrap shrink-0"
+            >
+              <Plus className="h-4 w-4" />
+              Tambah Proyek
             </Button>
           </div>
-          <Button
-            onClick={() => {
-              createForm.reset();
-              setCreateOpen(true);
-            }}
-          >
-            <Plus className="h-4 w-4" />
-            Tambah Proyek
-          </Button>
-        </div>
+        </Card>
 
-        {/* Loading State */}
-        {isLoading && (
-          <Card className="border-warm-200 p-12">
-            <div className="flex flex-col items-center justify-center">
-              <Loader2 className="h-8 w-8 animate-spin text-navy-400 mb-3" />
-              <p className="text-sm text-navy-500">Memuat data proyek...</p>
-            </div>
-          </Card>
+        {/* Views */}
+        {activeView === "table" && (
+          <ProyekTableView
+            proyekList={filteredData}
+            isLoading={isLoading}
+            total={proyekList.length}
+            onEdit={openEdit}
+            onDelete={openDelete}
+            onStatusChange={handleStatusChange}
+          />
         )}
 
-        {/* Error State */}
-        {isError && (
-          <Card className="border-warm-200 p-12">
-            <div className="flex flex-col items-center justify-center">
-              <AlertTriangle className="h-8 w-8 text-red-400 mb-3" />
-              <p className="text-sm text-red-600">Gagal memuat data proyek</p>
-            </div>
-          </Card>
+        {activeView === "kanban" && (
+          <ProyekKanbanView
+            proyekList={filteredData}
+            isLoading={isLoading}
+            onEdit={openEdit}
+            onDelete={openDelete}
+            onStatusChange={handleStatusChange}
+          />
         )}
 
-        {/* Empty State */}
-        {!isLoading && !isError && filteredData.length === 0 && (
-          <Card className="border-warm-200">
-            <EmptyState
-              icon={FolderKanban}
-              title={
-                searchQuery ? "Proyek tidak ditemukan" : "Belum ada proyek"
-              }
-              description={
-                searchQuery
-                  ? "Coba ubah kata kunci pencarian"
-                  : "Mulai dengan membuat proyek baru"
-              }
-              action={
-                !searchQuery ? (
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      createForm.reset();
-                      setCreateOpen(true);
-                    }}
-                  >
-                    <Plus className="h-4 w-4" />
-                    Tambah Proyek
-                  </Button>
-                ) : undefined
-              }
-            />
-          </Card>
+        {activeView === "calendar" && (
+          <ProyekCalendarView
+            proyekList={filteredData}
+            isLoading={isLoading}
+            onEdit={openEdit}
+            onDelete={openDelete}
+            onDateChange={handleDateChange}
+            onQuickCreate={handleQuickCreate}
+          />
         )}
 
-        {/* Table */}
-        {!isLoading && !isError && filteredData.length > 0 && (
-          <Card className="border-warm-200 overflow-hidden">
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-warm-50 hover:bg-warm-50">
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
-                      Proyek
-                    </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
-                      Tim
-                    </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
-                      PIC
-                    </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
-                      Status
-                    </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
-                      Tanggal
-                    </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 text-center">
-                      RK Anggota
-                    </TableHead>
-                    <TableHead className="px-6 w-12" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredData.map((proyek) => (
-                    <TableRow key={proyek.id} className="hover:bg-warm-50/50">
-                      <TableCell className="px-6 py-3.5">
-                        <Link
-                          href={`/proyek/${proyek.id}`}
-                          className="block group"
-                        >
-                          <p className="font-medium text-navy-900 group-hover:text-navy-700 transition-colors">
-                            {proyek.name}
-                          </p>
-                          <p className="text-xs text-navy-400 mt-0.5">
-                            {proyek.code}
-                            {proyek.rkKetua && (
-                              <> &middot; {proyek.rkKetua.code}</>
-                            )}
-                          </p>
-                        </Link>
-                      </TableCell>
-                      <TableCell className="px-6 py-3.5 text-navy-500">
-                        {proyek.rkKetua?.tim?.name ?? "-"}
-                      </TableCell>
-                      <TableCell className="px-6 py-3.5">
-                        {proyek.pic ? (
-                          <div className="flex items-center gap-2">
-                            <AvatarInitials
-                              name={proyek.pic.namaLengkap}
-                              size="sm"
-                            />
-                            <span className="text-navy-700">
-                              {proyek.pic.namaLengkap}
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="text-navy-400">-</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="px-6 py-3.5">
-                        <StatusBadge status={proyek.status} />
-                      </TableCell>
-                      <TableCell className="px-6 py-3.5">
-                        <div className="text-sm text-navy-600">
-                          {formatDate(proyek.startDate)}
-                        </div>
-                        {proyek.endDate && (
-                          <div className="text-xs text-navy-400">
-                            s.d. {formatDate(proyek.endDate)}
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell className="px-6 py-3.5 text-center">
-                        <span className="text-sm font-medium text-navy-700">
-                          {proyek._count?.rkAnggota ?? 0}
-                        </span>
-                      </TableCell>
-                      <TableCell className="px-6 py-3.5">
-                        <TooltipProvider delayDuration={300}>
-                          <div className="flex items-center gap-1">
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8"
-                                  asChild
-                                >
-                                  <Link href={`/proyek/${proyek.id}`}>
-                                    <Eye className="h-3.5 w-3.5 text-navy-400" />
-                                  </Link>
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Lihat Detail</TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8"
-                                  onClick={() => openEdit(proyek)}
-                                >
-                                  <Pencil className="h-3.5 w-3.5 text-navy-400" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Edit</TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8"
-                                  onClick={() => openDelete(proyek)}
-                                >
-                                  <Trash2 className="h-3.5 w-3.5 text-red-400" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Hapus</TooltipContent>
-                            </Tooltip>
-                          </div>
-                        </TooltipProvider>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Footer */}
-            <div className="flex items-center justify-between px-6 py-3 border-t border-warm-100">
-              <p className="text-xs text-navy-400">
-                Menampilkan {filteredData.length} dari {proyekList.length}{" "}
-                proyek
-              </p>
-            </div>
-          </Card>
+        {activeView === "gantt" && (
+          <ProyekGanttView
+            proyekList={filteredData}
+            isLoading={isLoading}
+            onEdit={openEdit}
+            onDelete={openDelete}
+            onDateChange={handleDateChange}
+          />
         )}
 
         {/* ==================== CREATE DIALOG ==================== */}
@@ -491,15 +464,27 @@ export default function ProyekPage() {
             <form onSubmit={handleCreate} className="space-y-4 py-2">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-navy-700 mb-1.5">Kode Proyek</Label>
+                  <Label className="text-navy-700 mb-1.5">
+                    Kode Proyek{" "}
+                    <span className="text-navy-400">(opsional)</span>
+                  </Label>
                   <Input
-                    placeholder="Contoh: PRY-01"
+                    placeholder="Auto-generated (misal: PRY-01)"
                     className="rounded-xl border-warm-200"
                     {...createForm.register("code")}
+                    onChange={(e) => {
+                      const value = e.target.value.toUpperCase();
+                      createForm.setValue("code", value);
+                    }}
                   />
                   {createForm.formState.errors.code && (
                     <p className="text-xs text-red-500 mt-1">
                       {createForm.formState.errors.code.message}
+                    </p>
+                  )}
+                  {!createForm.formState.errors.code && (
+                    <p className="text-xs text-navy-400 mt-1">
+                      Kosongkan untuk generate otomatis
                     </p>
                   )}
                 </div>
@@ -604,20 +589,38 @@ export default function ProyekPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="text-navy-700 mb-1.5">Tanggal Mulai</Label>
-                  <Input
-                    type="date"
+                  <DatePicker
+                    date={
+                      createForm.watch("startDate")
+                        ? new Date(createForm.watch("startDate")!)
+                        : undefined
+                    }
+                    onSelect={(date) =>
+                      createForm.setValue(
+                        "startDate",
+                        date ? format(date, "yyyy-MM-dd") : "",
+                      )
+                    }
                     className="rounded-xl border-warm-200"
-                    {...createForm.register("startDate")}
                   />
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">
                     Tanggal Selesai
                   </Label>
-                  <Input
-                    type="date"
+                  <DatePicker
+                    date={
+                      createForm.watch("endDate")
+                        ? new Date(createForm.watch("endDate")!)
+                        : undefined
+                    }
+                    onSelect={(date) =>
+                      createForm.setValue(
+                        "endDate",
+                        date ? format(date, "yyyy-MM-dd") : "",
+                      )
+                    }
                     className="rounded-xl border-warm-200"
-                    {...createForm.register("endDate")}
                   />
                 </div>
               </div>
@@ -731,20 +734,38 @@ export default function ProyekPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="text-navy-700 mb-1.5">Tanggal Mulai</Label>
-                  <Input
-                    type="date"
+                  <DatePicker
+                    date={
+                      editForm.watch("startDate")
+                        ? new Date(editForm.watch("startDate") ?? "")
+                        : undefined
+                    }
+                    onSelect={(date) =>
+                      editForm.setValue(
+                        "startDate",
+                        date ? format(date, "yyyy-MM-dd") : "",
+                      )
+                    }
                     className="rounded-xl border-warm-200"
-                    {...editForm.register("startDate")}
                   />
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">
                     Tanggal Selesai
                   </Label>
-                  <Input
-                    type="date"
+                  <DatePicker
+                    date={
+                      editForm.watch("endDate")
+                        ? new Date(editForm.watch("endDate") ?? "")
+                        : undefined
+                    }
+                    onSelect={(date) =>
+                      editForm.setValue(
+                        "endDate",
+                        date ? format(date, "yyyy-MM-dd") : "",
+                      )
+                    }
                     className="rounded-xl border-warm-200"
-                    {...editForm.register("endDate")}
                   />
                 </div>
               </div>

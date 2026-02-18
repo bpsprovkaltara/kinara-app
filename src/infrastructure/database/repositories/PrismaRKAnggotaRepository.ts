@@ -36,11 +36,13 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
   }
 
   async create(data: CreateRKAnggotaDTO): Promise<RKAnggota> {
+    const code = data.code || (await this.generateNextCode(data.proyekId));
+
     const result = await this.prisma.rKAnggota.create({
       data: {
         proyekId: data.proyekId,
         pegawaiId: data.pegawaiId,
-        code: data.code,
+        code,
         name: data.name,
         description: data.description,
         status: (data.status || 'DRAFT') as RKStatus,
@@ -85,14 +87,17 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
   }
 
   async update(id: string, data: UpdateRKAnggotaDTO): Promise<RKAnggota> {
+    const updateData: any = {};
+
+    if (data.code !== undefined) updateData.code = data.code;
+    if (data.name !== undefined) updateData.name = data.name;
+    if (data.description !== undefined) updateData.description = data.description;
+    if (data.status !== undefined) updateData.status = data.status as RKStatus;
+    if (data.sortOrder !== undefined) updateData.sortOrder = data.sortOrder;
+
     const result = await this.prisma.rKAnggota.update({
       where: { id },
-      data: {
-        name: data.name,
-        description: data.description,
-        status: data.status as RKStatus | undefined,
-        sortOrder: data.sortOrder,
-      },
+      data: updateData,
     });
 
     return this.toDomain(result);
@@ -116,6 +121,39 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
     });
 
     return this.toDomain(result);
+  }
+
+  async codeExists(proyekId: string, code: string, excludeId?: string): Promise<boolean> {
+    const where: any = { proyekId, code, deletedAt: null };
+    if (excludeId) where.id = { not: excludeId };
+    const count = await this.prisma.rKAnggota.count({ where });
+    return count > 0;
+  }
+
+  async generateNextCode(proyekId: string): Promise<string> {
+    const prefix = 'RKA';
+
+    const existing = await this.prisma.rKAnggota.findMany({
+      where: {
+        proyekId,
+        deletedAt: null,
+        code: { startsWith: prefix + '-' },
+      },
+      select: { code: true },
+      orderBy: { code: 'desc' },
+    });
+
+    let maxNumber = 0;
+    for (const record of existing) {
+      const match = record.code.match(/^RKA-(\d+)$/);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num > maxNumber) maxNumber = num;
+      }
+    }
+
+    const nextNumber = maxNumber + 1;
+    return `${prefix}-${nextNumber.toString().padStart(2, '0')}`;
   }
 
   async count(filters: RKAnggotaFilters): Promise<number> {

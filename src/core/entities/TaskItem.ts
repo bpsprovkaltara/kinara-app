@@ -5,7 +5,11 @@ export interface TaskItemProps {
   name: string;
   description?: string;
   status: string;
-  bobot?: number;
+  jenisTask?: string;
+  jumlahTarget?: number;
+  satuanTarget?: string;
+  buktiUrl?: string;
+  buktiFilePath?: string;
   startDate?: Date;
   dueDate?: Date;
   completedAt?: Date;
@@ -50,8 +54,20 @@ export class TaskItem {
   get status(): string {
     return this.props.status;
   }
-  get bobot(): number | undefined {
-    return this.props.bobot;
+  get jenisTask(): string | undefined {
+    return this.props.jenisTask;
+  }
+  get jumlahTarget(): number | undefined {
+    return this.props.jumlahTarget;
+  }
+  get satuanTarget(): string | undefined {
+    return this.props.satuanTarget;
+  }
+  get buktiUrl(): string | undefined {
+    return this.props.buktiUrl;
+  }
+  get buktiFilePath(): string | undefined {
+    return this.props.buktiFilePath;
   }
   get startDate(): Date | undefined {
     return this.props.startDate;
@@ -76,7 +92,7 @@ export class TaskItem {
   }
 
   get isDeleted(): boolean {
-    return this.props.deletedAt !== undefined;
+    return this.props.deletedAt !== undefined && this.props.deletedAt !== null;
   }
 
   update(updates: Partial<Omit<TaskItemProps, "id" | "createdAt">>): TaskItem {

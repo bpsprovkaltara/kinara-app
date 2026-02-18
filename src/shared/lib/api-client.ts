@@ -26,6 +26,20 @@ export class ApiError extends Error {
 const BASE_URL = "/api/v1";
 
 async function handleResponse<T>(response: Response): Promise<ApiResponse<T>> {
+  // Check if the response is JSON
+  const contentType = response.headers.get("content-type");
+  const isJson = contentType?.includes("application/json");
+
+  if (!isJson) {
+    // Handle non-JSON responses (like HTML error pages)
+    const text = await response.text();
+    throw new ApiError(
+      `Server returned ${response.status}: ${response.statusText}`,
+      response.status,
+      { responseText: text.substring(0, 200) } // Include first 200 chars for debugging
+    );
+  }
+
   const json = await response.json();
 
   if (!response.ok) {

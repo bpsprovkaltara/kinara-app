@@ -27,7 +27,7 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
       isKetua: data.isKetua,
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
-      deletedAt: data.deletedAt,
+      deletedAt: data.deletedAt || undefined, // Convert null to undefined
     });
   }
 

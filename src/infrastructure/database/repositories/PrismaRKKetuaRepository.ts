@@ -27,11 +27,13 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
   }
 
   async create(data: CreateRKKetuaDTO): Promise<RKKetua> {
+    const code = data.code || (await this.generateNextCode(data.ikuId));
+
     const result = await this.prisma.rKKetua.create({
       data: {
         ikuId: data.ikuId,
         timId: data.timId,
-        code: data.code,
+        code,
         name: data.name,
         description: data.description,
         status: (data.status || 'DRAFT') as RKStatus,
@@ -60,14 +62,17 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
   }
 
   async update(id: string, data: UpdateRKKetuaDTO): Promise<RKKetua> {
+    const updateData: any = {};
+
+    if (data.code !== undefined) updateData.code = data.code;
+    if (data.name !== undefined) updateData.name = data.name;
+    if (data.description !== undefined) updateData.description = data.description;
+    if (data.status !== undefined) updateData.status = data.status as RKStatus;
+    if (data.sortOrder !== undefined) updateData.sortOrder = data.sortOrder;
+
     const result = await this.prisma.rKKetua.update({
       where: { id },
-      data: {
-        name: data.name,
-        description: data.description,
-        status: data.status as RKStatus | undefined,
-        sortOrder: data.sortOrder,
-      },
+      data: updateData,
     });
     return this.toDomain(result);
   }
@@ -92,6 +97,32 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
     if (excludeId) where.id = { not: excludeId };
     const count = await this.prisma.rKKetua.count({ where });
     return count > 0;
+  }
+
+  async generateNextCode(ikuId: string): Promise<string> {
+    const prefix = 'RKK';
+
+    const existing = await this.prisma.rKKetua.findMany({
+      where: {
+        ikuId,
+        deletedAt: null,
+        code: { startsWith: prefix + '-' },
+      },
+      select: { code: true },
+      orderBy: { code: 'desc' },
+    });
+
+    let maxNumber = 0;
+    for (const record of existing) {
+      const match = record.code.match(/^RKK-(\d+)$/);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num > maxNumber) maxNumber = num;
+      }
+    }
+
+    const nextNumber = maxNumber + 1;
+    return `${prefix}-${nextNumber.toString().padStart(2, '0')}`;
   }
 
   async count(filters: RKKetuaFilters): Promise<number> {

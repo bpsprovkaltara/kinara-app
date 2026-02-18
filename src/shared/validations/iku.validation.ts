@@ -14,9 +14,10 @@ export const CreateIKUSchema = z.object({
     .min(1, "Code is required")
     .max(50, "Code must be at most 50 characters")
     .regex(
-      /^[A-Z0-9-]+$/,
-      "Code must contain only uppercase letters, numbers, and hyphens",
-    ),
+      /^IKU-\d{2,}$/,
+      "Code must match format IKU-XX (e.g., IKU-01)",
+    )
+    .optional(),
   name: z
     .string()
     .min(1, "Name is required")
@@ -40,8 +41,8 @@ export const UpdateIKUSchema = z
       .min(1, "Code is required")
       .max(50, "Code must be at most 50 characters")
       .regex(
-        /^[A-Z0-9-]+$/,
-        "Code must contain only uppercase letters, numbers, and hyphens",
+        /^IKU-\d{2,}$/,
+        "Code must match format IKU-XX (e.g., IKU-01)",
       ),
     name: z
       .string()

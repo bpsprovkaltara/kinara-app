@@ -6,11 +6,15 @@ import {
 
 export interface CreateTaskItemRequest {
   rkAnggotaId: string;
-  code: string;
+  code?: string;
   name: string;
   description?: string;
   status?: string;
-  bobot?: number;
+  jenisTask?: string;
+  jumlahTarget?: number;
+  satuanTarget?: string;
+  buktiUrl?: string;
+  buktiFilePath?: string;
   startDate?: Date;
   dueDate?: Date;
   sortOrder?: number;
@@ -29,6 +33,19 @@ export class CreateTaskItemUseCase {
     request: CreateTaskItemRequest,
   ): Promise<CreateTaskItemResponse> {
     try {
+      // Only validate if code is provided (otherwise auto-generated in repo)
+      if (request.code) {
+        const codeExists = await this.taskItemRepository.codeExists(
+          request.rkAnggotaId,
+          request.code
+        );
+        if (codeExists) {
+          return {
+            success: false,
+            error: 'Task item code already exists in this RK Anggota',
+          };
+        }
+      }
       const taskItem = await this.taskItemRepository.create(request);
       return { success: true, taskItem };
     } catch (error) {

@@ -4,8 +4,6 @@ import { useState, useMemo, useCallback } from "react";
 import {
   Plus,
   Search,
-  Pencil,
-  Trash2,
   Loader2,
   ListTodo,
   Clock,
@@ -15,8 +13,10 @@ import {
   Columns3,
   Calendar,
   GanttChart,
+  X,
 } from "lucide-react";
 import { useSession } from "next-auth/react";
+import { cn } from "@/shared/utils/cn";
 import { AppShell } from "@/presentation/components/layout/app-shell";
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { Button } from "@/presentation/components/ui/button";
@@ -197,6 +197,23 @@ export default function TaskPage() {
     setDeleteOpen(true);
   }
 
+  async function handleStatusChange(taskId: string, newStatus: string) {
+    await updateMutation.mutateAsync({ id: taskId, status: newStatus as TaskStatus });
+  }
+
+  async function handleDirectCreate(data: Record<string, unknown>) {
+    if (!data.rkAnggotaId || !data.name) {
+      throw new Error("RK Anggota dan Nama task harus diisi");
+    }
+    await createMutation.mutateAsync({
+      rkAnggotaId: data.rkAnggotaId as string,
+      name: data.name as string,
+      status: (data.status as string) || "TODO",
+      jenisTask: (data.jenisTask as string) || undefined,
+      dueDate: (data.dueDate as string) || undefined,
+    });
+  }
+
   async function submitCreate() {
     if (!form.rkAnggotaId || !form.code || !form.name) {
       setFormError("RK Anggota, Code, dan Name harus diisi");
@@ -342,7 +359,7 @@ export default function TaskPage() {
                 placeholder="Cari task..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 h-9"
+                className="pl-9 h-9 border-warm-200 rounded-lg"
                 aria-label="Cari task"
               />
             </div>
@@ -351,7 +368,10 @@ export default function TaskPage() {
                 value={rkAnggotaFilter}
                 onValueChange={setRkAnggotaFilter}
               >
-                <SelectTrigger className="w-full sm:w-[180px] h-9">
+                <SelectTrigger className={cn(
+                  "w-full sm:w-[180px] h-9 border-warm-200 rounded-lg transition-colors",
+                  rkAnggotaFilter !== "all" && "border-navy-400 bg-navy-50"
+                )}>
                   <SelectValue placeholder="Semua RK Anggota" />
                 </SelectTrigger>
                 <SelectContent>
@@ -364,7 +384,10 @@ export default function TaskPage() {
                 </SelectContent>
               </Select>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-full sm:w-[150px] h-9">
+                <SelectTrigger className={cn(
+                  "w-full sm:w-[150px] h-9 border-warm-200 rounded-lg transition-colors",
+                  statusFilter !== "all" && "border-navy-400 bg-navy-50"
+                )}>
                   <SelectValue placeholder="Semua Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -376,22 +399,24 @@ export default function TaskPage() {
                   ))}
                 </SelectContent>
               </Select>
-              <Select defaultValue="2025">
-                <SelectTrigger className="w-full sm:w-[120px] h-9">
-                  <SelectValue placeholder="Periode" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="2025">2025</SelectItem>
-                  <SelectItem value="2024">2024</SelectItem>
-                </SelectContent>
-              </Select>
+              {(rkAnggotaFilter !== "all" || statusFilter !== "all") && (
+                <button
+                  onClick={() => {
+                    setRkAnggotaFilter("all");
+                    setStatusFilter("all");
+                  }}
+                  className="inline-flex items-center gap-1 text-xs text-navy-400 hover:text-red-500 transition-colors whitespace-nowrap"
+                >
+                  <X className="h-3 w-3" />
+                  Reset filter
+                </button>
+              )}
             </div>
             <Button
               onClick={handleCreate}
-              size="sm"
               className="whitespace-nowrap shrink-0"
             >
-              <Plus className="h-4 w-4 mr-1.5" />
+              <Plus className="h-4 w-4" />
               Tambah Task
             </Button>
           </div>
@@ -403,8 +428,11 @@ export default function TaskPage() {
             tasks={filteredTasks}
             rkAnggotaList={rkAnggotaList}
             isLoading={isLoading}
+            total={totalTasks}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            onStatusChange={handleStatusChange}
+            onCreate={handleDirectCreate}
           />
         )}
 
@@ -440,17 +468,17 @@ export default function TaskPage() {
 
         {/* Create Dialog */}
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-          <DialogContent className="max-w-2xl">
+          <DialogContent className="sm:max-w-2xl rounded-2xl">
             <DialogHeader>
               <DialogTitle>Tambah Task Baru</DialogTitle>
               <DialogDescription>
                 Tambahkan task pekerjaan baru untuk RK Anggota
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-4">
+            <div className="space-y-4 py-2">
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="rkAnggotaId">
+                <div>
+                  <Label className="text-navy-700 mb-1.5">
                     RK Anggota <span className="text-red-500">*</span>
                   </Label>
                   <Select
@@ -459,7 +487,7 @@ export default function TaskPage() {
                       handleFormChange("rkAnggotaId", val)
                     }
                   >
-                    <SelectTrigger id="rkAnggotaId">
+                    <SelectTrigger className="rounded-xl border-warm-200">
                       <SelectValue placeholder="Pilih RK Anggota" />
                     </SelectTrigger>
                     <SelectContent>
@@ -471,49 +499,54 @@ export default function TaskPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="code">
-                    Code <span className="text-red-500">*</span>
+                <div>
+                  <Label className="text-navy-700 mb-1.5">
+                    Kode <span className="text-navy-400">(opsional)</span>
                   </Label>
                   <Input
-                    id="code"
                     value={form.code}
-                    onChange={(e) => handleFormChange("code", e.target.value)}
-                    placeholder="T-001"
+                    onChange={(e) =>
+                      handleFormChange("code", e.target.value.toUpperCase())
+                    }
+                    placeholder="Auto-generated (misal: T-001)"
+                    className="rounded-xl border-warm-200"
                   />
+                  <p className="text-xs text-navy-400 mt-1">
+                    Kosongkan untuk generate otomatis
+                  </p>
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="name">
+              <div>
+                <Label className="text-navy-700 mb-1.5">
                   Nama Task <span className="text-red-500">*</span>
                 </Label>
                 <Input
-                  id="name"
                   value={form.name}
                   onChange={(e) => handleFormChange("name", e.target.value)}
                   placeholder="Nama task"
+                  className="rounded-xl border-warm-200"
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="description">Deskripsi</Label>
+              <div>
+                <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
                 <Textarea
-                  id="description"
                   value={form.description}
                   onChange={(e) =>
                     handleFormChange("description", e.target.value)
                   }
                   placeholder="Deskripsi task (opsional)"
                   rows={3}
+                  className="rounded-xl border-warm-200"
                 />
               </div>
               <div className="grid grid-cols-4 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="status">Status</Label>
+                <div>
+                  <Label className="text-navy-700 mb-1.5">Status</Label>
                   <Select
                     value={form.status}
                     onValueChange={(val) => handleFormChange("status", val)}
                   >
-                    <SelectTrigger id="status">
+                    <SelectTrigger className="rounded-xl border-warm-200">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -525,46 +558,53 @@ export default function TaskPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="bobot">Bobot (%)</Label>
+                <div>
+                  <Label className="text-navy-700 mb-1.5">Bobot (%)</Label>
                   <Input
-                    id="bobot"
                     type="number"
                     min="0"
                     max="100"
                     value={form.bobot}
                     onChange={(e) => handleFormChange("bobot", e.target.value)}
                     placeholder="0-100"
+                    className="rounded-xl border-warm-200"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="startDate">Tanggal Mulai</Label>
+                <div>
+                  <Label className="text-navy-700 mb-1.5">Tanggal Mulai</Label>
                   <Input
-                    id="startDate"
                     type="date"
                     value={form.startDate}
                     onChange={(e) =>
                       handleFormChange("startDate", e.target.value)
                     }
+                    className="rounded-xl border-warm-200"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="dueDate">Tanggal Selesai</Label>
+                <div>
+                  <Label className="text-navy-700 mb-1.5">
+                    Tanggal Selesai
+                  </Label>
                   <Input
-                    id="dueDate"
                     type="date"
                     value={form.dueDate}
                     onChange={(e) =>
                       handleFormChange("dueDate", e.target.value)
                     }
+                    className="rounded-xl border-warm-200"
                   />
                 </div>
               </div>
-              {formError && <p className="text-sm text-red-600">{formError}</p>}
+
+              {formError && (
+                <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+                  {formError}
+                </p>
+              )}
             </div>
             <DialogFooter>
               <Button
-                variant="outline"
+                variant="ghost"
                 onClick={() => setCreateOpen(false)}
                 disabled={isSubmitting}
               >
@@ -572,7 +612,7 @@ export default function TaskPage() {
               </Button>
               <Button onClick={submitCreate} disabled={isSubmitting}>
                 {isSubmitting && (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 )}
                 Simpan
               </Button>
@@ -582,32 +622,40 @@ export default function TaskPage() {
 
         {/* Edit Dialog */}
         <Dialog open={editOpen} onOpenChange={setEditOpen}>
-          <DialogContent className="max-w-2xl">
+          <DialogContent className="sm:max-w-2xl rounded-2xl">
             <DialogHeader>
               <DialogTitle>Edit Task</DialogTitle>
               <DialogDescription>
                 Ubah informasi task pekerjaan
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-4">
+            <div className="space-y-4 py-2">
+              {selectedTask && (
+                <div className="rounded-lg bg-warm-50 px-4 py-3 text-sm text-navy-600 space-y-1">
+                  <p>
+                    <span className="font-medium">Kode:</span>{" "}
+                    {selectedTask.code}
+                  </p>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="edit-code">
-                    Code <span className="text-red-500">*</span>
+                <div>
+                  <Label className="text-navy-700 mb-1.5">
+                    Kode <span className="text-red-500">*</span>
                   </Label>
                   <Input
-                    id="edit-code"
                     value={form.code}
                     onChange={(e) => handleFormChange("code", e.target.value)}
+                    className="rounded-xl border-warm-200"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit-status">Status</Label>
+                <div>
+                  <Label className="text-navy-700 mb-1.5">Status</Label>
                   <Select
                     value={form.status}
                     onValueChange={(val) => handleFormChange("status", val)}
                   >
-                    <SelectTrigger id="edit-status">
+                    <SelectTrigger className="rounded-xl border-warm-200">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -620,68 +668,75 @@ export default function TaskPage() {
                   </Select>
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-name">
+              <div>
+                <Label className="text-navy-700 mb-1.5">
                   Nama Task <span className="text-red-500">*</span>
                 </Label>
                 <Input
-                  id="edit-name"
                   value={form.name}
                   onChange={(e) => handleFormChange("name", e.target.value)}
+                  className="rounded-xl border-warm-200"
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-description">Deskripsi</Label>
+              <div>
+                <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
                 <Textarea
-                  id="edit-description"
                   value={form.description}
                   onChange={(e) =>
                     handleFormChange("description", e.target.value)
                   }
                   rows={3}
+                  className="rounded-xl border-warm-200"
                 />
               </div>
               <div className="grid grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="edit-bobot">Bobot (%)</Label>
+                <div>
+                  <Label className="text-navy-700 mb-1.5">Bobot (%)</Label>
                   <Input
-                    id="edit-bobot"
                     type="number"
                     min="0"
                     max="100"
                     value={form.bobot}
                     onChange={(e) => handleFormChange("bobot", e.target.value)}
                     placeholder="0-100"
+                    className="rounded-xl border-warm-200"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit-startDate">Tanggal Mulai</Label>
+                <div>
+                  <Label className="text-navy-700 mb-1.5">Tanggal Mulai</Label>
                   <Input
-                    id="edit-startDate"
                     type="date"
                     value={form.startDate}
                     onChange={(e) =>
                       handleFormChange("startDate", e.target.value)
                     }
+                    className="rounded-xl border-warm-200"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit-dueDate">Tanggal Selesai</Label>
+                <div>
+                  <Label className="text-navy-700 mb-1.5">
+                    Tanggal Selesai
+                  </Label>
                   <Input
-                    id="edit-dueDate"
                     type="date"
                     value={form.dueDate}
                     onChange={(e) =>
                       handleFormChange("dueDate", e.target.value)
                     }
+                    className="rounded-xl border-warm-200"
                   />
                 </div>
               </div>
-              {formError && <p className="text-sm text-red-600">{formError}</p>}
+
+              {formError && (
+                <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+                  {formError}
+                </p>
+              )}
             </div>
             <DialogFooter>
               <Button
-                variant="outline"
+                variant="ghost"
                 onClick={() => setEditOpen(false)}
                 disabled={isSubmitting}
               >
@@ -689,7 +744,7 @@ export default function TaskPage() {
               </Button>
               <Button onClick={submitEdit} disabled={isSubmitting}>
                 {isSubmitting && (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 )}
                 Simpan Perubahan
               </Button>
@@ -699,17 +754,23 @@ export default function TaskPage() {
 
         {/* Delete Dialog */}
         <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-          <DialogContent>
+          <DialogContent className="sm:max-w-md rounded-2xl">
             <DialogHeader>
-              <DialogTitle>Hapus Task</DialogTitle>
+              <DialogTitle className="text-red-600">Hapus Task</DialogTitle>
               <DialogDescription>
-                Apakah Anda yakin ingin menghapus task &quot;
-                {selectedTask?.name}&quot;? Tindakan ini tidak dapat dibatalkan.
+                Apakah Anda yakin ingin menghapus task{" "}
+                <strong>{selectedTask?.name}</strong>? Tindakan ini tidak dapat
+                dibatalkan.
               </DialogDescription>
             </DialogHeader>
+            {deleteMutation.isError && (
+              <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+                Gagal menghapus task. Silakan coba lagi.
+              </p>
+            )}
             <DialogFooter>
               <Button
-                variant="outline"
+                variant="ghost"
                 onClick={() => setDeleteOpen(false)}
                 disabled={isSubmitting}
               >
@@ -721,7 +782,7 @@ export default function TaskPage() {
                 disabled={isSubmitting}
               >
                 {isSubmitting && (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 )}
                 Hapus
               </Button>

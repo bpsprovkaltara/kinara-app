@@ -20,6 +20,20 @@ export class UpdateRKKetuaUseCase {
       const existing = await this.rkKetuaRepository.findById(request.id);
       if (!existing) return { success: false, error: 'RK Ketua not found' };
       if (existing.isDeleted) return { success: false, error: 'Cannot update deleted rk ketua' };
+
+      // Validate code uniqueness if code is being changed
+      if (request.data.code && request.data.code !== existing.code) {
+        const codeExists = await this.rkKetuaRepository.codeExists(
+          existing.ikuId,
+          request.data.code,
+          request.id
+        );
+
+        if (codeExists) {
+          return { success: false, error: 'RK Ketua code already exists' };
+        }
+      }
+
       const rkKetua = await this.rkKetuaRepository.update(request.id, request.data);
       return { success: true, rkKetua };
     } catch (error) {

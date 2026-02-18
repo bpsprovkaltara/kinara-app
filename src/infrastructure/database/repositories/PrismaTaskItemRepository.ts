@@ -4,7 +4,7 @@
  * Implements the ITaskItemRepository interface using Prisma.
  */
 
-import { PrismaClient, StatusTaskItem } from "@prisma/client";
+import { PrismaClient, StatusTaskItem, JenisTaskItem, SatuanTarget } from "@prisma/client";
 import {
   ITaskItemRepository,
   CreateTaskItemDTO,
@@ -27,7 +27,11 @@ export class PrismaTaskItemRepository implements ITaskItemRepository {
       name: data.name,
       description: data.description,
       status: data.status,
-      bobot: data.bobot ? Number(data.bobot) : undefined,
+      jenisTask: data.jenisTask ?? undefined,
+      jumlahTarget: data.jumlahTarget ? Number(data.jumlahTarget) : undefined,
+      satuanTarget: data.satuanTarget ?? undefined,
+      buktiUrl: data.buktiUrl ?? undefined,
+      buktiFilePath: data.buktiFilePath ?? undefined,
       startDate: data.startDate,
       dueDate: data.dueDate,
       completedAt: data.completedAt,
@@ -39,14 +43,20 @@ export class PrismaTaskItemRepository implements ITaskItemRepository {
   }
 
   async create(data: CreateTaskItemDTO): Promise<TaskItem> {
+    const code = data.code || (await this.generateNextCode(data.rkAnggotaId));
+
     const result = await this.prisma.taskItem.create({
       data: {
         rkAnggotaId: data.rkAnggotaId,
-        code: data.code,
+        code,
         name: data.name,
         description: data.description,
-        status: (data.status || "NOT_STARTED") as StatusTaskItem,
-        bobot: data.bobot,
+        status: (data.status || "TODO") as StatusTaskItem,
+        jenisTask: data.jenisTask as JenisTaskItem | undefined,
+        jumlahTarget: data.jumlahTarget,
+        satuanTarget: data.satuanTarget as SatuanTarget | undefined,
+        buktiUrl: data.buktiUrl || null,
+        buktiFilePath: data.buktiFilePath || null,
         startDate: data.startDate,
         dueDate: data.dueDate,
         sortOrder: data.sortOrder,
@@ -54,6 +64,36 @@ export class PrismaTaskItemRepository implements ITaskItemRepository {
     });
 
     return this.toDomain(result);
+  }
+
+  async createMany(data: CreateTaskItemDTO[]): Promise<TaskItem[]> {
+    const results = await this.prisma.$transaction(async (tx) => {
+      const created: any[] = [];
+      for (const item of data) {
+        const code = item.code || (await this.generateNextCode(item.rkAnggotaId));
+        const result = await tx.taskItem.create({
+          data: {
+            rkAnggotaId: item.rkAnggotaId,
+            code,
+            name: item.name,
+            description: item.description,
+            status: (item.status || "TODO") as StatusTaskItem,
+            jenisTask: item.jenisTask as JenisTaskItem | undefined,
+            jumlahTarget: item.jumlahTarget,
+            satuanTarget: item.satuanTarget as SatuanTarget | undefined,
+            buktiUrl: item.buktiUrl || null,
+            buktiFilePath: item.buktiFilePath || null,
+            startDate: item.startDate,
+            dueDate: item.dueDate,
+            sortOrder: item.sortOrder,
+          },
+        });
+        created.push(result);
+      }
+      return created;
+    });
+
+    return results.map((r) => this.toDomain(r));
   }
 
   async findById(id: string): Promise<TaskItem | null> {
@@ -90,18 +130,25 @@ export class PrismaTaskItemRepository implements ITaskItemRepository {
   }
 
   async update(id: string, data: UpdateTaskItemDTO): Promise<TaskItem> {
+    const updateData: any = {};
+
+    if (data.code !== undefined) updateData.code = data.code;
+    if (data.name !== undefined) updateData.name = data.name;
+    if (data.description !== undefined) updateData.description = data.description;
+    if (data.status !== undefined) updateData.status = data.status as StatusTaskItem;
+    if (data.jenisTask !== undefined) updateData.jenisTask = data.jenisTask as JenisTaskItem;
+    if (data.jumlahTarget !== undefined) updateData.jumlahTarget = data.jumlahTarget;
+    if (data.satuanTarget !== undefined) updateData.satuanTarget = data.satuanTarget as SatuanTarget;
+    if (data.buktiUrl !== undefined) updateData.buktiUrl = data.buktiUrl || null;
+    if (data.buktiFilePath !== undefined) updateData.buktiFilePath = data.buktiFilePath || null;
+    if (data.startDate !== undefined) updateData.startDate = data.startDate;
+    if (data.dueDate !== undefined) updateData.dueDate = data.dueDate;
+    if (data.completedAt !== undefined) updateData.completedAt = data.completedAt;
+    if (data.sortOrder !== undefined) updateData.sortOrder = data.sortOrder;
+
     const result = await this.prisma.taskItem.update({
       where: { id },
-      data: {
-        name: data.name,
-        description: data.description,
-        status: data.status as StatusTaskItem | undefined,
-        bobot: data.bobot,
-        startDate: data.startDate,
-        dueDate: data.dueDate,
-        completedAt: data.completedAt,
-        sortOrder: data.sortOrder,
-      },
+      data: updateData,
     });
 
     return this.toDomain(result);
@@ -125,6 +172,39 @@ export class PrismaTaskItemRepository implements ITaskItemRepository {
     });
 
     return this.toDomain(result);
+  }
+
+  async codeExists(rkAnggotaId: string, code: string, excludeId?: string): Promise<boolean> {
+    const where: any = { rkAnggotaId, code, deletedAt: null };
+    if (excludeId) where.id = { not: excludeId };
+    const count = await this.prisma.taskItem.count({ where });
+    return count > 0;
+  }
+
+  async generateNextCode(rkAnggotaId: string): Promise<string> {
+    const prefix = 'TSK';
+
+    const existing = await this.prisma.taskItem.findMany({
+      where: {
+        rkAnggotaId,
+        deletedAt: null,
+        code: { startsWith: prefix + '-' },
+      },
+      select: { code: true },
+      orderBy: { code: 'desc' },
+    });
+
+    let maxNumber = 0;
+    for (const record of existing) {
+      const match = record.code.match(/^TSK-(\d+)$/);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num > maxNumber) maxNumber = num;
+      }
+    }
+
+    const nextNumber = maxNumber + 1;
+    return `${prefix}-${nextNumber.toString().padStart(2, '0')}`;
   }
 
   async count(filters: TaskItemFilters): Promise<number> {

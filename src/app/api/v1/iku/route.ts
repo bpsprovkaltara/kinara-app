@@ -103,7 +103,10 @@ export async function POST(request: NextRequest) {
 
     const repository = new PrismaIKURepository(prisma);
     const useCase = new CreateIKUUseCase(repository);
-    const result = await useCase.execute(validation.data);
+    const result = await useCase.execute({
+      ...validation.data,
+      timId: validation.data.timId ?? undefined,
+    });
 
     if (!result.success) {
       console.error("[CREATE IKU] UseCase failed:", result.error);

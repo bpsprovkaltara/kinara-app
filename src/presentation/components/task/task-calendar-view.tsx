@@ -9,14 +9,13 @@ import {
   eachDayOfInterval,
   format,
   isSameMonth,
-  isSameDay,
   addMonths,
   subMonths,
   isToday,
-  parseISO,
 } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { cn } from "@/shared/utils/cn";
 import { Button } from "@/presentation/components/ui/button";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -32,14 +31,20 @@ interface TaskCalendarViewProps {
   isLoading: boolean;
   onEdit: (task: any) => void;
   onDelete: (task: any) => void;
+  onDateChange: (taskId: string, updates: { startDate?: string; dueDate?: string }) => void;
+  onQuickCreate: (defaults: Record<string, unknown>) => void;
 }
 
 export function TaskCalendarView({
   tasks,
   isLoading,
   onEdit,
+  onDateChange,
+  onQuickCreate,
 }: TaskCalendarViewProps) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
+  const [dragOverDate, setDragOverDate] = useState<string | null>(null);
 
   const calendarDays = useMemo(() => {
     const monthStart = startOfMonth(currentMonth);
@@ -49,22 +54,38 @@ export function TaskCalendarView({
     return eachDayOfInterval({ start: calStart, end: calEnd });
   }, [currentMonth]);
 
-  // Map tasks to their due dates
   const tasksByDate = useMemo(() => {
-    const map: Record<string, any[]> = {};
-    for (const task of tasks) {
-      if (!task.dueDate) continue;
+    const map: Record<string, { task: any; type: "start" | "due" | "both" }[]> = {};
+
+    const toDateStr = (val: string | Date): string | null => {
       try {
-        const dateStr =
-          typeof task.dueDate === "string"
-            ? task.dueDate.split("T")[0]
-            : format(new Date(task.dueDate), "yyyy-MM-dd");
-        if (!map[dateStr]) map[dateStr] = [];
-        map[dateStr].push(task);
+        return typeof val === "string"
+          ? val.split("T")[0]
+          : format(new Date(val), "yyyy-MM-dd");
       } catch {
-        // skip invalid dates
+        return null;
+      }
+    };
+
+    for (const task of tasks) {
+      const startStr = task.startDate ? toDateStr(task.startDate) : null;
+      const dueStr = task.dueDate ? toDateStr(task.dueDate) : null;
+
+      if (startStr && dueStr && startStr === dueStr) {
+        if (!map[startStr]) map[startStr] = [];
+        map[startStr].push({ task, type: "both" });
+      } else {
+        if (startStr) {
+          if (!map[startStr]) map[startStr] = [];
+          map[startStr].push({ task, type: "start" });
+        }
+        if (dueStr) {
+          if (!map[dueStr]) map[dueStr] = [];
+          map[dueStr].push({ task, type: "due" });
+        }
       }
     }
+
     return map;
   }, [tasks]);
 
@@ -113,6 +134,23 @@ export function TaskCalendarView({
         </div>
       </div>
 
+      {/* Legend */}
+      <div className="flex items-center gap-4 px-6 py-2 border-b border-warm-100 bg-warm-50/30">
+        <span className="text-[10px] text-navy-500 font-medium">Keterangan:</span>
+        <span className="flex items-center gap-1 text-[10px] text-navy-500">
+          <span className="inline-block w-3 h-3 rounded border border-navy-400" />
+          ▸ Mulai
+        </span>
+        <span className="flex items-center gap-1 text-[10px] text-navy-500">
+          <span className="inline-block w-3 h-3 rounded bg-navy-300" />
+          ◂ Tenggat
+        </span>
+        <span className="flex items-center gap-1 text-[10px] text-navy-500">
+          <span className="inline-block w-3 h-3 rounded bg-navy-300" />
+          ● Mulai &amp; Tenggat
+        </span>
+      </div>
+
       {/* Day names */}
       <div className="grid grid-cols-7 border-b border-warm-100">
         {dayNames.map((day) => (
@@ -132,35 +170,104 @@ export function TaskCalendarView({
           const dayTasks = tasksByDate[dateStr] || [];
           const inMonth = isSameMonth(day, currentMonth);
           const today = isToday(day);
+          const isDropTarget = dragOverDate === dateStr;
 
           return (
             <div
               key={idx}
-              className={`min-h-[100px] border-b border-r border-warm-100 p-1.5 ${
-                !inMonth ? "bg-warm-50/50" : ""
-              }`}
+              className={cn(
+                "min-h-[100px] border-b border-r border-warm-100 p-1.5 cursor-pointer transition-colors",
+                !inMonth && "bg-warm-50/50",
+                isDropTarget && "bg-navy-50 ring-2 ring-inset ring-navy-300",
+              )}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOverDate(dateStr);
+              }}
+              onDragLeave={(e) => {
+                // Only clear if leaving to outside this cell
+                if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                  setDragOverDate(null);
+                }
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                const taskId = e.dataTransfer.getData("taskId");
+                const dateType = e.dataTransfer.getData("dateType");
+                if (taskId) {
+                  if (dateType === "start") {
+                    onDateChange(taskId, { startDate: dateStr });
+                  } else {
+                    onDateChange(taskId, { dueDate: dateStr });
+                  }
+                }
+                setDraggingTaskId(null);
+                setDragOverDate(null);
+              }}
+              onClick={(e) => {
+                // Only create when clicking empty area (not a task button)
+                if ((e.target as HTMLElement).closest("button")) return;
+                onQuickCreate({ dueDate: dateStr });
+              }}
             >
               <div
-                className={`text-xs font-medium mb-1 w-6 h-6 flex items-center justify-center rounded-full ${
+                className={cn(
+                  "text-xs font-medium mb-1 w-6 h-6 flex items-center justify-center rounded-full",
                   today
                     ? "bg-navy-800 text-white"
                     : inMonth
                       ? "text-navy-700"
-                      : "text-navy-300"
-                }`}
+                      : "text-navy-300",
+                )}
               >
                 {format(day, "d")}
               </div>
               <div className="space-y-0.5">
-                {dayTasks.slice(0, 3).map((task: any) => (
+                {dayTasks.slice(0, 3).map((entry: { task: any; type: "start" | "due" | "both" }, entryIdx: number) => (
                   <button
-                    key={task.id}
-                    onClick={() => onEdit(task)}
-                    className={`w-full text-left px-1.5 py-0.5 rounded text-[10px] font-medium truncate transition-colors hover:opacity-80 ${
-                      STATUS_COLORS[task.status] || "bg-navy-200"
-                    } text-white`}
+                    key={`${entry.task.id}-${entry.type}-${entryIdx}`}
+                    draggable
+                    onDragStart={(e) => {
+                      setDraggingTaskId(entry.task.id);
+                      e.dataTransfer.setData("taskId", entry.task.id);
+                      e.dataTransfer.setData("dateType", entry.type);
+                      e.dataTransfer.effectAllowed = "move";
+                    }}
+                    onDragEnd={() => {
+                      setDraggingTaskId(null);
+                      setDragOverDate(null);
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEdit(entry.task);
+                    }}
+                    className={cn(
+                      "w-full text-left px-1.5 py-0.5 rounded text-[10px] font-medium truncate transition-opacity hover:opacity-80 cursor-grab active:cursor-grabbing",
+                      entry.type === "start"
+                        ? "bg-transparent border border-current"
+                        : STATUS_COLORS[entry.task.status] || "bg-navy-200",
+                      entry.type === "start"
+                        ? {
+                            TODO: "text-navy-400",
+                            IN_PROGRESS: "text-amber-500",
+                            DONE: "text-emerald-600",
+                            BLOCKED: "text-red-500",
+                          }[entry.task.status as string] || "text-navy-400"
+                        : "text-white",
+                      draggingTaskId === entry.task.id && "opacity-40",
+                    )}
+                    title={
+                      entry.type === "start"
+                        ? `Mulai: ${entry.task.name}`
+                        : entry.type === "due"
+                          ? `Tenggat: ${entry.task.name}`
+                          : `${entry.task.name} (mulai & tenggat)`
+                    }
                   >
-                    {task.name}
+                    {entry.type === "start" && "▸ "}
+                    {entry.type === "due" && "◂ "}
+                    {entry.type === "both" && "● "}
+                    {entry.task.name}
                   </button>
                 ))}
                 {dayTasks.length > 3 && (

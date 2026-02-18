@@ -5,16 +5,16 @@
  */
 
 export enum JenisPeriode {
-  TAHUNAN = 'TAHUNAN',
-  BULANAN = 'BULANAN',
+  TAHUNAN = "TAHUNAN",
+  BULANAN = "BULANAN",
 }
 
 export enum PeriodeStatus {
-  DRAFT = 'DRAFT',
-  AKTIF = 'AKTIF',
-  PENILAIAN = 'PENILAIAN',
-  SELESAI = 'SELESAI',
-  LOCKED = 'LOCKED',
+  DRAFT = "DRAFT",
+  AKTIF = "AKTIF",
+  PENILAIAN = "PENILAIAN",
+  SELESAI = "SELESAI",
+  LOCKED = "LOCKED",
 }
 
 export interface PeriodeKinerjaProps {
@@ -42,44 +42,70 @@ export class PeriodeKinerja {
 
   private validate(): void {
     if (!this.props.name || this.props.name.trim().length === 0) {
-      throw new Error('Period name is required');
+      throw new Error("Period name is required");
     }
 
     if (this.props.year < 2000 || this.props.year > 2100) {
-      throw new Error('Invalid year');
+      throw new Error("Invalid year");
     }
 
     const validJenis = Object.values(JenisPeriode);
     if (!validJenis.includes(this.props.jenis)) {
-      throw new Error(`Invalid jenis periode: must be one of ${validJenis.join(', ')}`);
+      throw new Error(
+        `Invalid jenis periode: must be one of ${validJenis.join(", ")}`,
+      );
     }
 
     if (this.props.startDate >= this.props.endDate) {
-      throw new Error('Start date must be before end date');
+      throw new Error("Start date must be before end date");
     }
   }
 
   // Getters
-  get id(): string { return this.props.id; }
-  get name(): string { return this.props.name; }
-  get year(): number { return this.props.year; }
-  get jenis(): JenisPeriode { return this.props.jenis; }
-  get startDate(): Date { return this.props.startDate; }
-  get endDate(): Date { return this.props.endDate; }
-  get status(): PeriodeStatus { return this.props.status; }
-  get isActive(): boolean { return this.props.isActive; }
-  get createdAt(): Date { return this.props.createdAt; }
-  get updatedAt(): Date { return this.props.updatedAt; }
-  get deletedAt(): Date | undefined { return this.props.deletedAt; }
+  get id(): string {
+    return this.props.id;
+  }
+  get name(): string {
+    return this.props.name;
+  }
+  get year(): number {
+    return this.props.year;
+  }
+  get jenis(): JenisPeriode {
+    return this.props.jenis;
+  }
+  get startDate(): Date {
+    return this.props.startDate;
+  }
+  get endDate(): Date {
+    return this.props.endDate;
+  }
+  get status(): PeriodeStatus {
+    return this.props.status;
+  }
+  get isActive(): boolean {
+    return this.props.isActive;
+  }
+  get createdAt(): Date {
+    return this.props.createdAt;
+  }
+  get updatedAt(): Date {
+    return this.props.updatedAt;
+  }
+  get deletedAt(): Date | undefined {
+    return this.props.deletedAt;
+  }
 
   get isDeleted(): boolean {
-    return this.props.deletedAt !== undefined;
+    return this.props.deletedAt !== undefined && this.props.deletedAt !== null;
   }
 
   // Business methods
-  update(updates: Partial<Omit<PeriodeKinerjaProps, 'id' | 'createdAt'>>): PeriodeKinerja {
+  update(
+    updates: Partial<Omit<PeriodeKinerjaProps, "id" | "createdAt">>,
+  ): PeriodeKinerja {
     if (this.props.status === PeriodeStatus.LOCKED) {
-      throw new Error('Cannot update a locked period');
+      throw new Error("Cannot update a locked period");
     }
 
     return new PeriodeKinerja({
@@ -91,7 +117,7 @@ export class PeriodeKinerja {
 
   activate(): PeriodeKinerja {
     if (this.props.status === PeriodeStatus.LOCKED) {
-      throw new Error('Cannot activate a locked period');
+      throw new Error("Cannot activate a locked period");
     }
 
     return new PeriodeKinerja({
@@ -112,7 +138,7 @@ export class PeriodeKinerja {
 
   startAssessment(): PeriodeKinerja {
     if (this.props.status !== PeriodeStatus.AKTIF) {
-      throw new Error('Can only start assessment for active periods');
+      throw new Error("Can only start assessment for active periods");
     }
 
     return new PeriodeKinerja({
@@ -124,7 +150,7 @@ export class PeriodeKinerja {
 
   complete(): PeriodeKinerja {
     if (this.props.status !== PeriodeStatus.PENILAIAN) {
-      throw new Error('Can only complete periods in assessment phase');
+      throw new Error("Can only complete periods in assessment phase");
     }
 
     return new PeriodeKinerja({
@@ -137,7 +163,7 @@ export class PeriodeKinerja {
 
   lock(): PeriodeKinerja {
     if (this.props.status !== PeriodeStatus.SELESAI) {
-      throw new Error('Can only lock completed periods');
+      throw new Error("Can only lock completed periods");
     }
 
     return new PeriodeKinerja({
@@ -157,11 +183,11 @@ export class PeriodeKinerja {
 
   softDelete(): PeriodeKinerja {
     if (this.props.deletedAt) {
-      throw new Error('Period is already deleted');
+      throw new Error("Period is already deleted");
     }
 
     if (this.props.status === PeriodeStatus.LOCKED) {
-      throw new Error('Cannot delete a locked period');
+      throw new Error("Cannot delete a locked period");
     }
 
     return new PeriodeKinerja({

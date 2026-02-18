@@ -4,7 +4,7 @@ import { IRKAnggotaRepository, CreateRKAnggotaDTO } from '../../repositories/IRK
 export interface CreateRKAnggotaRequest {
   proyekId: string;
   pegawaiId: string;
-  code: string;
+  code?: string;
   name: string;
   description?: string;
   status?: string;
@@ -22,6 +22,19 @@ export class CreateRKAnggotaUseCase {
 
   async execute(request: CreateRKAnggotaRequest): Promise<CreateRKAnggotaResponse> {
     try {
+      // Only validate if code is provided (otherwise auto-generated in repo)
+      if (request.code) {
+        const codeExists = await this.rkAnggotaRepository.codeExists(
+          request.proyekId,
+          request.code
+        );
+        if (codeExists) {
+          return {
+            success: false,
+            error: 'RK Anggota code already exists in this Proyek',
+          };
+        }
+      }
       const rkAnggota = await this.rkAnggotaRepository.create(request);
       return { success: true, rkAnggota };
     } catch (error) {

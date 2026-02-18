@@ -5,6 +5,7 @@ export interface CreateTimRequest {
   name: string;
   description?: string;
   isActive?: boolean;
+  ikuIds: string[];
 }
 
 export interface CreateTimResponse {
@@ -14,7 +15,7 @@ export interface CreateTimResponse {
 }
 
 export class CreateTimUseCase {
-  constructor(private timRepository: ITimRepository) {}
+  constructor(private timRepository: ITimRepository) { }
 
   async execute(request: CreateTimRequest): Promise<CreateTimResponse> {
     try {

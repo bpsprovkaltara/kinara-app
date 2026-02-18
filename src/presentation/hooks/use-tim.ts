@@ -12,6 +12,13 @@ export interface TimAnggotaPreview {
   };
 }
 
+export interface RKKetuaPreview {
+  id: string;
+  code: string;
+  name: string;
+  status: "DRAFT" | "DIAJUKAN" | "DISETUJUI" | "REVISI" | "FINAL";
+}
+
 export interface Tim {
   id: string;
   name: string;
@@ -22,6 +29,7 @@ export interface Tim {
   deletedAt?: string | null;
   // Relations from enriched API
   anggota?: TimAnggotaPreview[];
+  rkKetua?: RKKetuaPreview[];
   _count?: { rkKetua: number };
 }
 
@@ -44,6 +52,7 @@ export interface CreateTimInput {
   name: string;
   description?: string;
   isActive?: boolean;
+  ikuIds: string[];
 }
 
 export interface UpdateTimInput {
@@ -101,8 +110,7 @@ export function useAnggotaTimList(timId: string) {
 export function useCreateTim() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: CreateTimInput) =>
-      apiPost<Tim>("/tim", data),
+    mutationFn: (data: CreateTimInput) => apiPost<Tim>("/tim", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: timKeys.lists() });
     },
@@ -143,8 +151,34 @@ export function useAddAnggotaTim() {
       isKetua?: boolean;
     }) => apiPost<AnggotaTim>(`/tim/${timId}/anggota`, data),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: timKeys.anggota(variables.timId) });
+      queryClient.invalidateQueries({
+        queryKey: timKeys.anggota(variables.timId),
+      });
       queryClient.invalidateQueries({ queryKey: timKeys.lists() });
+    },
+  });
+}
+
+export function useUpdateAnggotaTim() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      timId,
+      anggotaId,
+      isKetua,
+    }: {
+      timId: string;
+      anggotaId: string;
+      isKetua: boolean;
+    }) => apiPatch<AnggotaTim>(`/tim/${timId}/anggota/${anggotaId}`, { isKetua }),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: timKeys.anggota(variables.timId),
+      });
+      queryClient.invalidateQueries({ queryKey: timKeys.lists() });
+      queryClient.invalidateQueries({
+        queryKey: timKeys.detail(variables.timId),
+      });
     },
   });
 }
@@ -152,16 +186,19 @@ export function useAddAnggotaTim() {
 export function useRemoveAnggotaTim() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      timId,
-      anggotaId,
-    }: {
-      timId: string;
-      anggotaId: string;
-    }) => apiDelete(`/tim/${timId}/anggota/${anggotaId}`),
+    mutationFn: ({ timId, anggotaId }: { timId: string; anggotaId: string }) =>
+      apiDelete(`/tim/${timId}/anggota/${anggotaId}`),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: timKeys.anggota(variables.timId) });
+      // Invalidate and refetch anggota list
+      queryClient.invalidateQueries({
+        queryKey: timKeys.anggota(variables.timId),
+      });
+      // Invalidate all tim lists and details
       queryClient.invalidateQueries({ queryKey: timKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: timKeys.details() });
+      queryClient.invalidateQueries({
+        queryKey: timKeys.detail(variables.timId),
+      });
     },
   });
 }

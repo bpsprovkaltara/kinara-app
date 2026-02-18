@@ -172,9 +172,10 @@ model Pegawai {
   bawahan   Pegawai[] @relation("PegawaiHierarchy")
 
   // Relations
-  anggotaTim  AnggotaTim[]
-  proyekAsPic Proyek[]
-  rkAnggota   RKAnggota[]
+  anggotaTim    AnggotaTim[]
+  anggotaProyek AnggotaProyek[]
+  proyekAsPic   Proyek[]
+  rkAnggota     RKAnggota[]
 
   @@map("pegawai")
 }
@@ -245,6 +246,21 @@ enum StatusTaskItem {
   IN_PROGRESS
   DONE
   BLOCKED
+}
+
+enum JenisTaskItem {
+  LAPORAN
+  PRESENTASI
+  RAPAT_KOORDINASI
+  DOKUMEN_ADMINISTRASI
+  PENGAWASAN_LAPANGAN
+}
+
+enum SatuanTarget {
+  DOKUMEN
+  KEGIATAN
+  LAPORAN
+  ORANG
 }
 
 // ============================================================================
@@ -366,10 +382,32 @@ model Proyek {
   pic     Pegawai @relation(fields: [picId], references: [id])
 
   // Relations
-  rkAnggota RKAnggota[]
+  rkAnggota     RKAnggota[]
+  anggotaProyek AnggotaProyek[]
 
   @@unique([rkKetuaId, code, deletedAt])
   @@map("proyek")
+}
+
+// ============================================================================
+// ANGGOTA PROYEK (Project Members)
+// ============================================================================
+
+model AnggotaProyek {
+  id        String  @id @default(uuid())
+  proyekId  String  @map("proyek_id")
+  pegawaiId String  @map("pegawai_id")
+  role      String  @default("MEMBER") // "PIC" or "MEMBER"
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  proyek  Proyek  @relation(fields: [proyekId], references: [id], onDelete: Cascade)
+  pegawai Pegawai @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+
+  @@unique([proyekId, pegawaiId, deletedAt])
+  @@map("anggota_proyek")
 }
 
 // ============================================================================
@@ -405,17 +443,21 @@ model RKAnggota {
 // ============================================================================
 
 model TaskItem {
-  id          String         @id @default(uuid())
-  rkAnggotaId String         @map("rk_anggota_id")
-  code        String         // "TASK-01"
-  name        String         @db.VarChar(500)
-  description String?        @db.Text
-  status      StatusTaskItem @default(TODO)
-  bobot       Decimal?       @db.Decimal(5, 2)
-  startDate   DateTime?      @map("start_date") @db.Date
-  dueDate     DateTime?      @map("due_date") @db.Date
-  completedAt DateTime?      @map("completed_at")
-  sortOrder   Float          @default(65535) @map("sort_order")
+  id             String          @id @default(uuid())
+  rkAnggotaId    String          @map("rk_anggota_id")
+  code           String          // "TASK-01"
+  name           String          @db.VarChar(500)
+  description    String?         @db.Text
+  status         StatusTaskItem  @default(TODO)
+  jenisTask      JenisTaskItem?  @map("jenis_task")
+  jumlahTarget   Decimal?        @db.Decimal(10, 2) @map("jumlah_target")
+  satuanTarget   SatuanTarget?   @map("satuan_target")
+  buktiUrl       String?         @db.VarChar(2000) @map("bukti_url")
+  buktiFilePath  String?         @db.VarChar(500)  @map("bukti_file_path")
+  startDate      DateTime?       @map("start_date") @db.Date
+  dueDate        DateTime?       @map("due_date") @db.Date
+  completedAt    DateTime?       @map("completed_at")
+  sortOrder      Float           @default(65535) @map("sort_order")
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")

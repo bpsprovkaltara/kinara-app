@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,6 +11,7 @@ import { StatCard } from "@/presentation/components/shared/stat-card";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
+import { AddMemberDialog } from "@/presentation/components/shared/add-member-dialog";
 import { Card, CardContent } from "@/presentation/components/ui/card";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
@@ -52,6 +53,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/presentation/components/ui/breadcrumb";
+import { Badge } from "@/presentation/components/ui/badge";
 import {
   Users2,
   FileText,
@@ -62,19 +64,28 @@ import {
   FolderKanban,
   ArrowLeft,
   Target,
+  UserPlus,
+  ListTodo,
 } from "lucide-react";
+import { format } from "date-fns";
+import { DatePicker } from "@/presentation/components/ui/date-picker";
 import {
   useProyek,
   useUpdateProyek,
   useDeleteProyek,
+  useAnggotaProyekList,
+  useAddAnggotaProyek,
+  useRemoveAnggotaProyek,
 } from "@/presentation/hooks/use-proyek";
 import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
+import { useAnggotaTimList } from "@/presentation/hooks/use-tim";
 import {
   useRKAnggotaList,
   useCreateRKAnggota,
   useUpdateRKAnggota,
   useDeleteRKAnggota,
 } from "@/presentation/hooks/use-rk-anggota";
+import { AssignTaskDialog } from "@/presentation/components/proyek/assign-task-dialog";
 
 // --- Edit form schema ---
 const updateProyekSchema = z.object({
@@ -100,10 +111,28 @@ function formatDate(dateStr?: string | null): string {
 export default function ProyekDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const id = params.id as string;
+
+  const tabFromUrl = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState("anggota");
 
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [addMemberOpen, setAddMemberOpen] = useState(false);
+
+  // Auto-open add member dialog when navigated with ?tab=anggota
+  useEffect(() => {
+    if (tabFromUrl === "anggota") {
+      setActiveTab("anggota");
+      setAddMemberOpen(true);
+    }
+  }, [tabFromUrl]);
+
+  // Assign Task states
+  const [assignTaskOpen, setAssignTaskOpen] = useState(false);
+  const [assignTaskMode, setAssignTaskMode] = useState<"individual" | "bulk">("bulk");
+  const [assignTaskRKId, setAssignTaskRKId] = useState<string | undefined>(undefined);
 
   // RK Anggota CRUD states
   const [createRKOpen, setCreateRKOpen] = useState(false);
@@ -122,6 +151,11 @@ export default function ProyekDetailPage() {
   const { data: proyekRes, isLoading, isError } = useProyek(id);
   const { data: pegawaiRes } = usePegawaiList();
   const { data: rkAnggotaRes } = useRKAnggotaList({ proyekId: id });
+  const { data: anggotaProyekRes } = useAnggotaProyekList(id);
+
+  // Derive timId early so we can call hooks unconditionally (Rules of Hooks)
+  const timId = proyekRes?.data?.rkKetua?.tim?.id ?? "";
+  const { data: anggotaTimRes } = useAnggotaTimList(timId);
 
   // Mutations
   const updateMutation = useUpdateProyek();
@@ -129,10 +163,24 @@ export default function ProyekDetailPage() {
   const createRKMutation = useCreateRKAnggota();
   const updateRKMutation = useUpdateRKAnggota();
   const deleteRKMutation = useDeleteRKAnggota();
+  const addMemberMutation = useAddAnggotaProyek();
+  const removeMemberMutation = useRemoveAnggotaProyek();
 
   const proyek = proyekRes?.data;
   const pegawaiList = pegawaiRes?.data ?? [];
   const rkAnggotaList = rkAnggotaRes?.data ?? [];
+  const anggotaProyekList = anggotaProyekRes?.data ?? [];
+  const anggotaTimList = anggotaTimRes?.data ?? [];
+
+  // Derive pegawai list from team members (accessible to all roles)
+  // Falls back to admin pegawai list for PIC selector if available
+  const teamPegawaiList = anggotaTimList.map((a: any) => ({
+    id: a.pegawai?.id || a.pegawaiId,
+    nip: a.pegawai?.nip || "",
+    namaLengkap: a.pegawai?.namaLengkap || "?",
+    jabatan: a.pegawai?.jabatan || "",
+  }));
+  const picPegawaiList = pegawaiList.length > 0 ? pegawaiList : teamPegawaiList;
 
   // --- Edit Form ---
   const editForm = useForm<UpdateFormValues>({
@@ -174,6 +222,19 @@ export default function ProyekDetailPage() {
     } catch {
       // Error handled by mutation state
     }
+  }
+
+  // Assign Task handlers
+  function handleAssignTaskBulk() {
+    setAssignTaskMode("bulk");
+    setAssignTaskRKId(undefined);
+    setAssignTaskOpen(true);
+  }
+
+  function handleAssignTaskIndividual(rkAnggotaId: string) {
+    setAssignTaskMode("individual");
+    setAssignTaskRKId(rkAnggotaId);
+    setAssignTaskOpen(true);
   }
 
   // RK Anggota handlers
@@ -275,6 +336,42 @@ export default function ProyekDetailPage() {
   const ikiJpt = rkKetua?.ikiJpt;
   const tim = rkKetua?.tim;
   const rkAnggotaCount = proyek._count?.rkAnggota ?? 0;
+
+  // Eligible pegawai = team members not yet in project
+  // Derive from anggotaTimList (accessible to all roles, unlike admin-only pegawai API)
+  const anggotaProyekPegawaiIds = anggotaProyekList.map((a: any) => a.pegawaiId);
+  const eligiblePegawai = anggotaTimList
+    .filter((a: any) => !anggotaProyekPegawaiIds.includes(a.pegawaiId))
+    .map((a: any) => ({
+      id: a.pegawai?.id || a.pegawaiId,
+      nip: a.pegawai?.nip || "",
+      namaLengkap: a.pegawai?.namaLengkap || "?",
+      jabatan: a.pegawai?.jabatan || "",
+    }));
+
+  // Map anggota proyek to the format expected by AddMemberDialog
+  const currentMembersForDialog = anggotaProyekList.map((a: any) => ({
+    id: a.id,
+    pegawai: {
+      id: a.pegawaiId,
+      namaLengkap: a.pegawai?.namaLengkap || "?",
+    },
+    isKetua: a.role === "PIC",
+  }));
+
+  async function handleAddMembers(members: { pegawaiId: string; isKetua: boolean }[]) {
+    for (const member of members) {
+      await addMemberMutation.mutateAsync({ proyekId: id, pegawaiId: member.pegawaiId });
+    }
+  }
+
+  async function handleRemoveMember(anggotaId: string) {
+    try {
+      await removeMemberMutation.mutateAsync({ proyekId: id, anggotaId });
+    } catch {
+      // Error handled by mutation state
+    }
+  }
 
   return (
     <AppShell title="Detail Proyek" description="">
@@ -382,56 +479,129 @@ export default function ProyekDetailPage() {
           </CardContent>
         </Card>
 
-        {/* Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            title="RK Anggota"
-            value={rkAnggotaCount}
-            icon={FileText}
-            iconBgColor="bg-navy-50"
-            iconColor="text-navy-700"
-          />
-          <StatCard
-            title="Status"
-            value={
-              proyek.status === "BERJALAN"
-                ? "Aktif"
-                : proyek.status === "DRAFT"
-                  ? "Draft"
-                  : proyek.status === "SELESAI"
-                    ? "Selesai"
-                    : "Dibatalkan"
-            }
-            icon={FolderKanban}
-            iconBgColor="bg-sky-50"
-            iconColor="text-sky-700"
-          />
-          <StatCard
-            title="RK Ketua"
-            value={rkKetua?.code ?? "-"}
-            icon={Target}
-            iconBgColor="bg-amber-50"
-            iconColor="text-amber-700"
-          />
-          <StatCard
-            title="Tim"
-            value={tim?.name ?? "-"}
-            icon={Users2}
-            iconBgColor="bg-emerald-50"
-            iconColor="text-emerald-700"
-          />
-        </div>
-
         {/* Tabs */}
-        <Tabs defaultValue="rk-anggota">
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList>
+            <TabsTrigger value="anggota">Anggota Proyek</TabsTrigger>
             <TabsTrigger value="rk-anggota">RK Anggota</TabsTrigger>
-            <TabsTrigger value="info">Informasi</TabsTrigger>
+
           </TabsList>
+
+          {/* Anggota Proyek Tab */}
+          <TabsContent value="anggota" className="space-y-4">
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-navy-500">
+                {anggotaProyekList.length} anggota proyek
+              </p>
+              <Button onClick={() => setAddMemberOpen(true)} size="sm">
+                <UserPlus className="h-4 w-4 mr-2" />
+                Tambah Anggota
+              </Button>
+            </div>
+
+            {anggotaProyekList.length === 0 ? (
+              <Card className="border-warm-200">
+                <EmptyState
+                  icon={Users2}
+                  title="Belum ada anggota proyek"
+                  description="Tambahkan anggota tim ke dalam proyek ini."
+                  action={
+                    <Button
+                      size="sm"
+                      onClick={() => setAddMemberOpen(true)}
+                    >
+                      <UserPlus className="h-4 w-4 mr-2" />
+                      Tambah Anggota
+                    </Button>
+                  }
+                />
+              </Card>
+            ) : (
+              <Card className="border-warm-200 overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-warm-50 hover:bg-warm-50">
+                      <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                        Pegawai
+                      </TableHead>
+                      <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                        Jabatan
+                      </TableHead>
+                      <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                        Role
+                      </TableHead>
+                      <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 text-right">
+                        Aksi
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {anggotaProyekList.map((anggota: any) => (
+                      <TableRow key={anggota.id} className="hover:bg-warm-50/50">
+                        <TableCell className="px-6 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <AvatarInitials
+                              name={anggota.pegawai?.namaLengkap || "?"}
+                              size="sm"
+                            />
+                            <div>
+                              <p className="font-medium text-navy-900">
+                                {anggota.pegawai?.namaLengkap}
+                              </p>
+                              <p className="text-xs text-navy-400">
+                                {anggota.pegawai?.nip}
+                              </p>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-6 py-3.5 text-sm text-navy-600">
+                          {anggota.pegawai?.jabatan || "-"}
+                        </TableCell>
+                        <TableCell className="px-6 py-3.5">
+                          <Badge
+                            variant="outline"
+                            className={
+                              anggota.role === "PIC"
+                                ? "bg-amber-50 text-amber-700 border-amber-200"
+                                : "bg-navy-50 text-navy-600 border-navy-200"
+                            }
+                          >
+                            {anggota.role}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="px-6 py-3.5 text-right">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            onClick={() => handleRemoveMember(anggota.id)}
+                            disabled={removeMemberMutation.isPending}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Card>
+            )}
+          </TabsContent>
 
           {/* RK Anggota Tab */}
           <TabsContent value="rk-anggota" className="space-y-4">
-            <div className="flex justify-end">
+            <div className="flex justify-end gap-2">
+              {rkAnggotaList.length > 0 && (
+                <Button
+                  onClick={handleAssignTaskBulk}
+                  size="sm"
+                  variant="outline"
+                  className="border-navy-200 text-navy-700 hover:bg-navy-50"
+                >
+                  <ListTodo className="h-4 w-4 mr-2" />
+                  Assign Task
+                </Button>
+              )}
               <Button onClick={handleCreateRK} size="sm">
                 <FileText className="h-4 w-4 mr-2" />
                 Tambah RK Anggota
@@ -450,9 +620,7 @@ export default function ProyekDetailPage() {
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-warm-50 hover:bg-warm-50">
-                      <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
-                        Kode
-                      </TableHead>
+
                       <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
                         Nama
                       </TableHead>
@@ -471,12 +639,8 @@ export default function ProyekDetailPage() {
                     {rkAnggotaList.map((rk: any) => (
                       <TableRow key={rk.id} className="hover:bg-warm-50/50">
                         <TableCell className="px-6 py-3.5">
-                          <span className="font-mono text-sm text-navy-600">
-                            {rk.code}
-                          </span>
-                        </TableCell>
-                        <TableCell className="px-6 py-3.5">
                           <p className="font-medium text-navy-900">{rk.name}</p>
+                          <p className="font-mono text-xs text-navy-500 mt-0.5">{rk.code}</p>
                           {rk.description && (
                             <p className="text-xs text-navy-400 mt-0.5">
                               {rk.description}
@@ -505,8 +669,17 @@ export default function ProyekDetailPage() {
                           <Button
                             variant="ghost"
                             size="sm"
+                            onClick={() => handleAssignTaskIndividual(rk.id)}
+                            className="mr-1 text-navy-600 hover:text-navy-800 hover:bg-navy-50"
+                            title="Tambah Task"
+                          >
+                            <ListTodo className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             onClick={() => handleEditRK(rk)}
-                            className="mr-2"
+                            className="mr-1"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
@@ -527,81 +700,7 @@ export default function ProyekDetailPage() {
             )}
           </TabsContent>
 
-          {/* Info Tab */}
-          <TabsContent value="info">
-            <Card className="border-warm-200">
-              <CardContent className="p-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <h3 className="text-sm font-semibold text-navy-700 mb-3">
-                      Detail Proyek
-                    </h3>
-                    <dl className="space-y-3">
-                      <div>
-                        <dt className="text-xs text-navy-400">Kode</dt>
-                        <dd className="text-sm font-medium text-navy-900">
-                          {proyek.code}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-navy-400">Nama</dt>
-                        <dd className="text-sm font-medium text-navy-900">
-                          {proyek.name}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-navy-400">Deskripsi</dt>
-                        <dd className="text-sm text-navy-700">
-                          {proyek.description || "-"}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-navy-400">Status</dt>
-                        <dd>
-                          <StatusBadge status={proyek.status} />
-                        </dd>
-                      </div>
-                    </dl>
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-navy-700 mb-3">
-                      Hierarki
-                    </h3>
-                    <dl className="space-y-3">
-                      {ikiJpt && (
-                        <div>
-                          <dt className="text-xs text-navy-400">IKI JPT</dt>
-                          <dd className="text-sm font-medium text-navy-900">
-                            {ikiJpt.code} - {ikiJpt.name}
-                          </dd>
-                        </div>
-                      )}
-                      {rkKetua && (
-                        <div>
-                          <dt className="text-xs text-navy-400">RK Ketua</dt>
-                          <dd className="text-sm font-medium text-navy-900">
-                            {rkKetua.code} - {rkKetua.name}
-                          </dd>
-                        </div>
-                      )}
-                      <div>
-                        <dt className="text-xs text-navy-400">Dibuat</dt>
-                        <dd className="text-sm text-navy-700">
-                          {formatDate(proyek.createdAt)}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-navy-400">Diperbarui</dt>
-                        <dd className="text-sm text-navy-700">
-                          {formatDate(proyek.updatedAt)}
-                        </dd>
-                      </div>
-                    </dl>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+
         </Tabs>
 
         {/* ==================== EDIT DIALOG ==================== */}
@@ -671,7 +770,7 @@ export default function ProyekDetailPage() {
                       <SelectValue placeholder="Pilih Pegawai" />
                     </SelectTrigger>
                     <SelectContent>
-                      {pegawaiList.map((p) => (
+                      {picPegawaiList.map((p) => (
                         <SelectItem key={p.id} value={p.id}>
                           {p.namaLengkap} - {p.jabatan}
                         </SelectItem>
@@ -684,20 +783,38 @@ export default function ProyekDetailPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="text-navy-700 mb-1.5">Tanggal Mulai</Label>
-                  <Input
-                    type="date"
+                  <DatePicker
+                    date={
+                      editForm.watch("startDate")
+                        ? new Date(editForm.watch("startDate")!)
+                        : undefined
+                    }
+                    onSelect={(date) =>
+                      editForm.setValue(
+                        "startDate",
+                        date ? format(date, "yyyy-MM-dd") : "",
+                      )
+                    }
                     className="rounded-xl border-warm-200"
-                    {...editForm.register("startDate")}
                   />
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">
                     Tanggal Selesai
                   </Label>
-                  <Input
-                    type="date"
+                  <DatePicker
+                    date={
+                      editForm.watch("endDate")
+                        ? new Date(editForm.watch("endDate")!)
+                        : undefined
+                    }
+                    onSelect={(date) =>
+                      editForm.setValue(
+                        "endDate",
+                        date ? format(date, "yyyy-MM-dd") : "",
+                      )
+                    }
                     className="rounded-xl border-warm-200"
-                    {...editForm.register("endDate")}
                   />
                 </div>
               </div>
@@ -789,15 +906,11 @@ export default function ProyekDetailPage() {
                     <SelectValue placeholder="Pilih Pegawai" />
                   </SelectTrigger>
                   <SelectContent>
-                    {pegawaiList
-                      .filter((p) =>
-                        tim?.anggota?.some((a: any) => a.pegawaiId === p.id),
-                      )
-                      .map((p) => (
-                        <SelectItem key={p.id} value={p.id}>
-                          {p.namaLengkap} - {p.jabatan}
-                        </SelectItem>
-                      ))}
+                    {teamPegawaiList.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.namaLengkap} - {p.jabatan}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -997,6 +1110,32 @@ export default function ProyekDetailPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {/* ==================== ADD MEMBER DIALOG ==================== */}
+        <AddMemberDialog
+          open={addMemberOpen}
+          onOpenChange={setAddMemberOpen}
+          title="Tambah Anggota Proyek"
+          entityName={proyek.name}
+          currentMembers={currentMembersForDialog}
+          availablePegawai={eligiblePegawai}
+          onAddMembers={handleAddMembers}
+          onRemoveMember={async (anggotaId) => {
+            await handleRemoveMember(anggotaId);
+          }}
+          showRoleFeatures={false}
+          emptyMessage="Semua anggota tim sudah ditambahkan ke proyek ini, atau belum ada anggota di tim terkait."
+          isLoading={addMemberMutation.isPending}
+        />
+
+        {/* ==================== ASSIGN TASK DIALOG ==================== */}
+        <AssignTaskDialog
+          open={assignTaskOpen}
+          onOpenChange={setAssignTaskOpen}
+          mode={assignTaskMode}
+          rkAnggotaList={rkAnggotaList}
+          selectedRKAnggotaId={assignTaskRKId}
+        />
       </div>
     </AppShell>
   );

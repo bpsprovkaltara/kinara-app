@@ -14,16 +14,19 @@ export class CreateIKUUseCase {
 
   async execute(request: CreateIKURequest): Promise<CreateIKUResponse> {
     try {
-      const codeExists = await this.ikuRepository.codeExists(
-        request.periodeId,
-        request.code
-      );
+      // Only validate if code is provided (otherwise auto-generated in repo)
+      if (request.code) {
+        const codeExists = await this.ikuRepository.codeExists(
+          request.periodeId,
+          request.code
+        );
 
-      if (codeExists) {
-        return {
-          success: false,
-          error: 'IKU code already exists in this period',
-        };
+        if (codeExists) {
+          return {
+            success: false,
+            error: 'IKU code already exists in this period',
+          };
+        }
       }
 
       const iku = await this.ikuRepository.create(request);

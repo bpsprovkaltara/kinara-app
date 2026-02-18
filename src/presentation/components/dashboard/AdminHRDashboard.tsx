@@ -1,0 +1,60 @@
+"use client";
+
+import type { Session } from "next-auth";
+import { Users, UserCheck, Users2, UserPlus } from "lucide-react";
+import { StatCard } from "@/presentation/components/shared/stat-card";
+import { TimSayaSection, LeaderboardSection } from "./dashboard-sections";
+
+interface Props {
+  session: Session;
+}
+
+export function AdminHRDashboard({ session: _ }: Props) {
+  return (
+    <div className="space-y-8">
+      {/* KPI Cards — HR */}
+      <section aria-label="Ringkasan SDM">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <StatCard
+            title="Total Pegawai"
+            value={45}
+            icon={Users}
+            iconBgColor="bg-navy-50"
+            iconColor="text-navy-700"
+            subtitle="Terdaftar"
+          />
+          <StatCard
+            title="Pegawai Aktif"
+            value={38}
+            icon={UserCheck}
+            iconBgColor="bg-emerald-50"
+            iconColor="text-emerald-700"
+            subtitle="84% aktif"
+          />
+          <StatCard
+            title="Total Tim"
+            value={8}
+            icon={Users2}
+            iconBgColor="bg-sky-50"
+            iconColor="text-sky-700"
+            subtitle="Periode berjalan"
+          />
+          <StatCard
+            title="Anggota Terlibat"
+            value={32}
+            icon={UserPlus}
+            iconBgColor="bg-amber-50"
+            iconColor="text-amber-700"
+            subtitle="Lintas tim"
+          />
+        </div>
+      </section>
+
+      {/* Tim Saya */}
+      <TimSayaSection />
+
+      {/* Leaderboard */}
+      <LeaderboardSection />
+    </div>
+  );
+}

@@ -33,11 +33,13 @@ export class PrismaIKURepository implements IIKURepository {
   }
 
   async create(data: CreateIKUDTO): Promise<IKU> {
+    const code = data.code || (await this.generateNextCode(data.periodeId));
+
     const result = await this.prisma.iKU.create({
       data: {
         periodeId: data.periodeId,
         timId: data.timId,
-        code: data.code,
+        code,
         name: data.name,
         description: data.description,
         target: data.target,
@@ -135,6 +137,32 @@ export class PrismaIKURepository implements IIKURepository {
     }
     const count = await this.prisma.iKU.count({ where });
     return count > 0;
+  }
+
+  async generateNextCode(periodeId: string): Promise<string> {
+    const prefix = 'IKU';
+
+    const existing = await this.prisma.iKU.findMany({
+      where: {
+        periodeId,
+        deletedAt: null,
+        code: { startsWith: prefix + '-' },
+      },
+      select: { code: true },
+      orderBy: { code: 'desc' },
+    });
+
+    let maxNumber = 0;
+    for (const record of existing) {
+      const match = record.code.match(/^IKU-(\d+)$/);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num > maxNumber) maxNumber = num;
+      }
+    }
+
+    const nextNumber = maxNumber + 1;
+    return `${prefix}-${nextNumber.toString().padStart(2, '0')}`;
   }
 
   async count(filters?: IKUFilters): Promise<number> {

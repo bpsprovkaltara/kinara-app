@@ -22,6 +22,17 @@ export class AddAnggotaTimUseCase {
       if (existing && !existing.isDeleted) {
         return { success: false, error: 'Pegawai is already a member of this tim' };
       }
+
+      // If adding as ketua, demote existing ketua first (only one ketua allowed)
+      if (request.isKetua) {
+        const allMembers = await this.anggotaTimRepository.findAll({ timId: request.timId });
+        for (const member of allMembers) {
+          if (member.isKetua) {
+            await this.anggotaTimRepository.update(member.id, { isKetua: false });
+          }
+        }
+      }
+
       const anggotaTim = await this.anggotaTimRepository.create(request);
       return { success: true, anggotaTim };
     } catch (error) {

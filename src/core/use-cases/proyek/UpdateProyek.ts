@@ -20,6 +20,20 @@ export class UpdateProyekUseCase {
       const existing = await this.proyekRepository.findById(request.id);
       if (!existing) return { success: false, error: 'Proyek not found' };
       if (existing.isDeleted) return { success: false, error: 'Cannot update deleted proyek' };
+
+      // Validate code uniqueness if code is being changed
+      if (request.data.code && request.data.code !== existing.code) {
+        const codeExists = await this.proyekRepository.codeExists(
+          existing.rkKetuaId,
+          request.data.code,
+          request.id
+        );
+
+        if (codeExists) {
+          return { success: false, error: 'Proyek code already exists' };
+        }
+      }
+
       const proyek = await this.proyekRepository.update(request.id, request.data);
       return { success: true, proyek };
     } catch (error) {

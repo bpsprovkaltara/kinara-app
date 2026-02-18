@@ -11,13 +11,16 @@ import {
   Users2,
   CheckCircle2,
   FileEdit,
+  X,
 } from "lucide-react";
+import { cn } from "@/shared/utils/cn";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { AppShell } from "@/presentation/components/layout/app-shell";
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
+import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
 import { Input } from "@/presentation/components/ui/input";
@@ -253,21 +256,24 @@ export default function RKAnggotaPage() {
           />
         </div>
 
-        {/* Filters */}
-        <Card className="p-4">
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
+        {/* Search, Filter & Actions */}
+        <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
               <Input
                 placeholder="Cari RK Anggota..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9"
+                className="pl-9 w-full sm:w-64 border-warm-200 rounded-lg"
               />
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full sm:w-[180px]">
-                <SelectValue placeholder="Filter Status" />
+              <SelectTrigger className={cn(
+                "w-full sm:w-[180px] border-warm-200 rounded-lg transition-colors",
+                statusFilter !== "all" && "border-navy-400 bg-navy-50"
+              )}>
+                <SelectValue placeholder="Semua Status" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Semua Status</SelectItem>
@@ -279,8 +285,11 @@ export default function RKAnggotaPage() {
               </SelectContent>
             </Select>
             <Select value={proyekFilter} onValueChange={setProyekFilter}>
-              <SelectTrigger className="w-full sm:w-[200px]">
-                <SelectValue placeholder="Filter Proyek" />
+              <SelectTrigger className={cn(
+                "w-full sm:w-[200px] border-warm-200 rounded-lg transition-colors",
+                proyekFilter !== "all" && "border-navy-400 bg-navy-50"
+              )}>
+                <SelectValue placeholder="Semua Proyek" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Semua Proyek</SelectItem>
@@ -291,45 +300,72 @@ export default function RKAnggotaPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Button onClick={handleCreate} className="whitespace-nowrap">
-              <Plus className="h-4 w-4 mr-2" />
-              Tambah RK
-            </Button>
+            {(statusFilter !== "all" || proyekFilter !== "all") && (
+              <button
+                onClick={() => { setStatusFilter("all"); setProyekFilter("all"); }}
+                className="inline-flex items-center gap-1 text-xs text-navy-400 hover:text-red-500 transition-colors whitespace-nowrap"
+              >
+                <X className="h-3 w-3" />
+                Reset filter
+              </button>
+            )}
           </div>
-        </Card>
+          <Button onClick={handleCreate} className="w-full sm:w-auto">
+            <Plus className="h-4 w-4" />
+            Tambah RK Anggota
+          </Button>
+        </div>
 
         {/* Table */}
-        <Card>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Nama RK</TableHead>
-                  <TableHead>Proyek</TableHead>
-                  <TableHead>Pegawai</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8">
-                      <Loader2 className="h-6 w-6 animate-spin mx-auto text-navy-400" />
-                    </TableCell>
+        <Card className="border-warm-200 overflow-hidden">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-16">
+              <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
+              <span className="ml-2 text-sm text-navy-500">Memuat data...</span>
+            </div>
+          ) : filteredRKs.length === 0 ? (
+            <EmptyState
+              icon={FileText}
+              title="Belum ada RK Anggota"
+              description={
+                searchQuery || statusFilter !== "all" || proyekFilter !== "all"
+                  ? "Tidak ditemukan data yang sesuai dengan pencarian."
+                  : "Buat rencana kinerja anggota pertama untuk memulai."
+              }
+              action={
+                searchQuery === "" && statusFilter === "all" && proyekFilter === "all" ? (
+                  <Button size="sm" onClick={handleCreate}>
+                    <Plus className="h-4 w-4" />
+                    Tambah RK Anggota
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-warm-50 hover:bg-warm-50">
+                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-20">
+                      Kode
+                    </TableHead>
+                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                      Nama RK Anggota
+                    </TableHead>
+                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                      Proyek
+                    </TableHead>
+                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                      Pegawai
+                    </TableHead>
+                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-28">
+                      Status
+                    </TableHead>
+                    <TableHead className="px-6 w-12" />
                   </TableRow>
-                ) : filteredRKs.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={6}
-                      className="text-center py-8 text-navy-400"
-                    >
-                      Tidak ada RK Anggota ditemukan
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredRKs.map((rk: any) => {
+                </TableHeader>
+                <TableBody>
+                  {filteredRKs.map((rk: any) => {
                     const proyek = proyekList.find(
                       (p: any) => p.id === rk.proyekId,
                     );
@@ -337,67 +373,60 @@ export default function RKAnggotaPage() {
                       (p: any) => p.id === rk.pegawaiId,
                     );
                     return (
-                      <TableRow key={rk.id}>
-                        <TableCell className="font-mono text-sm">
-                          {rk.code}
+                      <TableRow key={rk.id} className="hover:bg-warm-50/50">
+                        <TableCell className="px-6 py-4">
+                          <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-navy-800 text-white text-xs font-bold whitespace-nowrap">
+                            {rk.code}
+                          </span>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="px-6 py-4">
                           <div>
-                            <p className="font-medium">{rk.name}</p>
+                            <p className="font-medium text-navy-900">{rk.name}</p>
                             {rk.description && (
-                              <p className="text-sm text-navy-400 line-clamp-1">
+                              <p className="text-xs text-navy-400 mt-0.5 line-clamp-1">
                                 {rk.description}
                               </p>
                             )}
                           </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="px-6 py-4">
                           {proyek ? (
-                            <div className="text-sm">
-                              <p className="font-medium">{proyek.code}</p>
-                              <p className="text-navy-400 line-clamp-1">
-                                {proyek.name}
-                              </p>
+                            <div className="max-w-[200px]">
+                              <p className="text-sm text-navy-700 truncate">{proyek.name}</p>
+                              <p className="text-xs text-navy-400">{proyek.code}</p>
                             </div>
                           ) : (
-                            <span className="text-navy-400">-</span>
+                            <span className="text-xs text-navy-400">-</span>
                           )}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="px-6 py-4">
                           {pegawai ? (
                             <div className="flex items-center gap-2">
-                              <AvatarInitials
-                                name={pegawai.namaLengkap}
-                                size="sm"
-                              />
+                              <AvatarInitials name={pegawai.namaLengkap} size="sm" />
                               <div className="text-sm">
-                                <p className="font-medium">
-                                  {pegawai.namaLengkap}
-                                </p>
-                                <p className="text-navy-400">
-                                  {pegawai.jabatan}
-                                </p>
+                                <p className="font-medium text-navy-900">{pegawai.namaLengkap}</p>
+                                <p className="text-xs text-navy-400">{pegawai.jabatan}</p>
                               </div>
                             </div>
                           ) : (
-                            <span className="text-navy-400">-</span>
+                            <span className="text-xs text-navy-400">-</span>
                           )}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="px-6 py-4">
                           <StatusBadge status={rk.status} />
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="px-6 py-4">
                           <TooltipProvider delayDuration={300}>
-                            <div className="flex items-center justify-end gap-1">
+                            <div className="flex items-center gap-1">
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8"
+                                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
                                     onClick={() => handleEdit(rk)}
                                   >
-                                    <Pencil className="h-4 w-4 text-navy-400" />
+                                    <Pencil className="h-3.5 w-3.5 text-navy-400" />
                                   </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>Edit</TooltipContent>
@@ -407,10 +436,10 @@ export default function RKAnggotaPage() {
                                   <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8"
+                                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-red-50"
                                     onClick={() => handleDelete(rk)}
                                   >
-                                    <Trash2 className="h-4 w-4 text-red-400" />
+                                    <Trash2 className="h-3.5 w-3.5 text-red-400" />
                                   </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>Hapus</TooltipContent>
@@ -420,11 +449,20 @@ export default function RKAnggotaPage() {
                         </TableCell>
                       </TableRow>
                     );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+
+          {/* Footer */}
+          {filteredRKs.length > 0 && (
+            <div className="flex items-center justify-between px-6 py-3 border-t border-warm-100">
+              <p className="text-xs text-navy-400">
+                Menampilkan {filteredRKs.length} dari {rkList.length} RK Anggota
+              </p>
+            </div>
+          )}
         </Card>
 
         {/* Create Dialog */}

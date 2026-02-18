@@ -19,11 +19,11 @@ import { AvatarInitials } from "./avatar-initials";
 import {
   Search,
   UserPlus,
+  UserMinus,
   Users2,
   CheckCircle2,
   Loader2,
   Crown,
-  User,
   X,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
@@ -52,25 +52,39 @@ interface SelectedMember {
 interface AddMemberDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  timName: string;
+  entityName: string;
   currentMembers: AnggotaPreview[];
   availablePegawai: Pegawai[];
   onAddMembers: (members: { pegawaiId: string; isKetua: boolean }[]) => Promise<void>;
+  onRemoveMember?: (anggotaId: string) => Promise<void>;
+  onToggleRole?: (anggotaId: string, isKetua: boolean) => Promise<void>;
   isLoading?: boolean;
+  title?: string;
+  description?: string;
+  showRoleFeatures?: boolean;
+  emptyMessage?: string;
 }
 
 export function AddMemberDialog({
   open,
   onOpenChange,
-  timName,
+  entityName,
   currentMembers,
   availablePegawai,
   onAddMembers,
+  onRemoveMember,
+  onToggleRole,
   isLoading = false,
+  title,
+  description,
+  showRoleFeatures = true,
+  emptyMessage,
 }: AddMemberDialogProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMembers, setSelectedMembers] = useState<SelectedMember[]>([]);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   // Filter pegawai berdasarkan search query
   const filteredPegawai = useMemo(() => {
@@ -100,20 +114,30 @@ export function AddMemberDialog({
     });
   };
 
-  // Toggle ketua role
-  const toggleKetuaRole = (pegawaiId: string) => {
-    setSelectedMembers((prev) =>
-      prev.map((m) =>
-        m.pegawai.id === pegawaiId ? { ...m, isKetua: !m.isKetua } : m
-      )
-    );
+  // Handle toggle ketua role for existing member
+  const handleToggleRole = async (anggotaId: string, currentIsKetua: boolean) => {
+    if (!onToggleRole) return;
+    setTogglingId(anggotaId);
+    try {
+      await onToggleRole(anggotaId, !currentIsKetua);
+    } catch {
+      // Error handled by parent
+    } finally {
+      setTogglingId(null);
+    }
   };
 
-  // Remove from selection
-  const removeFromSelection = (pegawaiId: string) => {
-    setSelectedMembers((prev) =>
-      prev.filter((m) => m.pegawai.id !== pegawaiId)
-    );
+  // Handle remove existing member
+  const handleRemoveMember = async (anggotaId: string) => {
+    if (!onRemoveMember) return;
+    setRemovingId(anggotaId);
+    try {
+      await onRemoveMember(anggotaId);
+    } catch {
+      // Error handled by parent
+    } finally {
+      setRemovingId(null);
+    }
   };
 
   // Handle submit
@@ -154,113 +178,86 @@ export function AddMemberDialog({
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-warm-100">
           <DialogTitle className="flex items-center gap-2">
             <UserPlus className="h-5 w-5 text-navy-600" />
-            Tambah Anggota Tim
+            {title || "Tambah Anggota"}
           </DialogTitle>
           <DialogDescription>
-            Pilih pegawai yang akan ditambahkan ke tim{" "}
-            <span className="font-semibold text-navy-900">{timName}</span>
+            {description || (
+              <>
+                Pilih pegawai yang akan ditambahkan ke{" "}
+                <span className="font-semibold text-navy-900">{entityName}</span>
+              </>
+            )}
           </DialogDescription>
         </DialogHeader>
 
         <div className="px-6 space-y-4">
-          {/* Current Members Summary */}
+          {/* Current Members */}
           {currentMembers.length > 0 && (
             <div className="bg-navy-50 rounded-lg p-3">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs text-navy-600 font-medium">
                   Anggota Saat Ini ({currentMembers.length})
                 </p>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {currentMembers.slice(0, 10).map((a) => (
-                  <Badge
-                    key={a.id}
-                    variant={a.isKetua ? "default" : "secondary"}
-                    className="text-xs"
-                  >
-                    {a.isKetua && <Crown className="h-3 w-3 mr-1" />}
-                    {a.pegawai.namaLengkap}
-                  </Badge>
-                ))}
-                {currentMembers.length > 10 && (
-                  <Badge variant="outline" className="text-xs">
-                    +{currentMembers.length - 10} lainnya
-                  </Badge>
+                {showRoleFeatures && onToggleRole && (
+                  <p className="text-[10px] text-navy-400">
+                    Klik nama untuk ubah role
+                  </p>
                 )}
               </div>
-            </div>
-          )}
-
-          {/* Selected Members Preview */}
-          {selectedMembers.length > 0 && (
-            <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-xs text-emerald-700 font-medium">
-                  Akan Ditambahkan ({selectedMembers.length})
-                </p>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 text-xs text-emerald-700 hover:text-emerald-800"
-                  onClick={() => setSelectedMembers([])}
-                >
-                  Bersihkan Semua
-                </Button>
-              </div>
-              <div className="space-y-1.5">
-                {selectedMembers.map((member) => (
-                  <div
-                    key={member.pegawai.id}
-                    className="flex items-center justify-between bg-white rounded-md px-3 py-2"
-                  >
-                    <div className="flex items-center gap-2 flex-1">
-                      <AvatarInitials
-                        name={member.pegawai.namaLengkap}
-                        size="sm"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-navy-900 truncate">
-                          {member.pegawai.namaLengkap}
-                        </p>
-                        <p className="text-xs text-navy-500">
-                          {member.pegawai.jabatan}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => toggleKetuaRole(member.pegawai.id)}
-                        className={cn(
-                          "flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors",
-                          member.isKetua
-                            ? "bg-amber-100 text-amber-700 hover:bg-amber-200"
-                            : "bg-navy-100 text-navy-600 hover:bg-navy-200"
-                        )}
-                      >
-                        {member.isKetua ? (
-                          <>
-                            <Crown className="h-3 w-3" />
-                            Ketua
-                          </>
-                        ) : (
-                          <>
-                            <User className="h-3 w-3" />
-                            Anggota
-                          </>
-                        )}
-                      </button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 text-red-400 hover:text-red-600 hover:bg-red-50"
-                        onClick={() => removeFromSelection(member.pegawai.id)}
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+              <div className="flex flex-wrap gap-1.5">
+                {currentMembers.map((a) => {
+                  const isBusy = removingId === a.id || togglingId === a.id;
+                  return (
+                    <Badge
+                      key={a.id}
+                      variant={showRoleFeatures && a.isKetua ? "default" : "secondary"}
+                      className={cn(
+                        "text-xs gap-1 pr-1",
+                        isBusy && "opacity-50"
+                      )}
+                    >
+                      {showRoleFeatures && onToggleRole ? (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleRole(a.id, a.isKetua)}
+                          disabled={isBusy}
+                          className="flex items-center gap-1 hover:opacity-70 transition-opacity"
+                          title={a.isKetua ? "Jadikan Anggota" : "Jadikan Ketua"}
+                        >
+                          {togglingId === a.id ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Crown className={cn(
+                              "h-3 w-3",
+                              a.isKetua ? "text-amber-400" : "text-navy-300"
+                            )} />
+                          )}
+                          {a.pegawai.namaLengkap}
+                        </button>
+                      ) : (
+                        <span className="flex items-center gap-1">
+                          {showRoleFeatures && a.isKetua && <Crown className="h-3 w-3" />}
+                          {a.pegawai.namaLengkap}
+                        </span>
+                      )}
+                      {onRemoveMember && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveMember(a.id)}
+                          disabled={isBusy}
+                          className="ml-0.5 rounded-full p-0.5 hover:bg-black/10 transition-colors"
+                          title={`Keluarkan ${a.pegawai.namaLengkap}`}
+                        >
+                          {removingId === a.id ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <X className="h-3 w-3" />
+                          )}
+                        </button>
+                      )}
+                    </Badge>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -294,8 +291,7 @@ export function AddMemberDialog({
                 Tidak Ada Pegawai Tersedia
               </p>
               <p className="text-xs text-amber-700">
-                Semua pegawai sudah menjadi anggota tim ini, atau belum ada
-                data pegawai di sistem.
+                {emptyMessage || "Semua pegawai sudah menjadi anggota, atau belum ada data pegawai di sistem."}
               </p>
             </div>
           ) : filteredPegawai.length === 0 ? (
@@ -368,19 +364,13 @@ export function AddMemberDialog({
           )}
         </div>
 
-        {/* Success Feedback */}
-        {showSuccess && (
-          <div className="px-6 pb-2">
-            <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 flex items-center gap-2 text-emerald-700">
-              <CheckCircle2 className="h-4 w-4" />
-              <span className="text-sm font-medium">
-                Anggota berhasil ditambahkan!
-              </span>
-            </div>
-          </div>
-        )}
-
         <DialogFooter className="px-6 pb-6 pt-2 border-t border-warm-100">
+          {showSuccess && (
+            <div className="flex items-center gap-1.5 text-emerald-600 mr-auto">
+              <CheckCircle2 className="h-4 w-4" />
+              <span className="text-sm font-medium">Berhasil ditambahkan!</span>
+            </div>
+          )}
           <Button variant="ghost" onClick={handleClose} disabled={isLoading}>
             {selectedMembers.length > 0 ? "Selesai" : "Batal"}
           </Button>

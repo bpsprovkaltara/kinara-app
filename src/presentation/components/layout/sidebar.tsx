@@ -10,7 +10,6 @@ import {
   FolderKanban,
   ListTodo,
   Users2,
-  TrendingUp,
   Building2,
   LogOut,
   UserCog,
@@ -76,12 +75,6 @@ function buildNavGroups(
     ],
   });
 
-  // Monitoring - Everyone
-  groups.push({
-    label: "Monitoring",
-    items: [{ href: "/capaian", label: "Capaian", icon: TrendingUp }],
-  });
-
   // Admin - PPK and ADMIN_HR only
   if (isPPK || isAdminHR) {
     groups.push({
@@ -115,25 +108,35 @@ export function Sidebar() {
 
   // Fetch if user is Ketua Tim
   useEffect(() => {
-    async function checkKetuaTim() {
-      if (!pegawaiId) {
-        setIsKetuaTim(false);
-        return;
-      }
+    if (!pegawaiId) {
+      setIsKetuaTim(false);
+      return;
+    }
 
+    const controller = new AbortController();
+
+    async function checkKetuaTim() {
       try {
-        const response = await fetch("/api/v1/anggota-tim/check-ketua");
+        const response = await fetch("/api/v1/anggota-tim/check-ketua", {
+          signal: controller.signal,
+        });
         if (response.ok) {
           const data = await response.json();
           setIsKetuaTim(data.isKetuaTim);
         }
       } catch (error) {
-        console.error("Error checking Ketua Tim status:", error);
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
         setIsKetuaTim(false);
       }
     }
 
     checkKetuaTim();
+
+    return () => {
+      controller.abort();
+    };
   }, [pegawaiId]);
 
   // Build navigation groups based on roles

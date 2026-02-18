@@ -29,11 +29,13 @@ export class PrismaProyekRepository implements IProyekRepository {
   }
 
   async create(data: CreateProyekDTO): Promise<Proyek> {
+    const code = data.code || (await this.generateNextCode(data.rkKetuaId));
+
     const result = await this.prisma.proyek.create({
       data: {
         rkKetuaId: data.rkKetuaId,
         picId: data.picId,
-        code: data.code,
+        code,
         name: data.name,
         description: data.description,
         status: (data.status || 'DRAFT') as StatusProyek,
@@ -64,17 +66,20 @@ export class PrismaProyekRepository implements IProyekRepository {
   }
 
   async update(id: string, data: UpdateProyekDTO): Promise<Proyek> {
+    const updateData: any = {};
+
+    if (data.code !== undefined) updateData.code = data.code;
+    if (data.picId !== undefined) updateData.picId = data.picId;
+    if (data.name !== undefined) updateData.name = data.name;
+    if (data.description !== undefined) updateData.description = data.description;
+    if (data.status !== undefined) updateData.status = data.status as StatusProyek;
+    if (data.startDate !== undefined) updateData.startDate = data.startDate;
+    if (data.endDate !== undefined) updateData.endDate = data.endDate;
+    if (data.sortOrder !== undefined) updateData.sortOrder = data.sortOrder;
+
     const result = await this.prisma.proyek.update({
       where: { id },
-      data: {
-        picId: data.picId,
-        name: data.name,
-        description: data.description,
-        status: data.status as StatusProyek | undefined,
-        startDate: data.startDate,
-        endDate: data.endDate,
-        sortOrder: data.sortOrder,
-      },
+      data: updateData,
     });
     return this.toDomain(result);
   }
@@ -92,6 +97,39 @@ export class PrismaProyekRepository implements IProyekRepository {
       data: { deletedAt: null },
     });
     return this.toDomain(result);
+  }
+
+  async codeExists(rkKetuaId: string, code: string, excludeId?: string): Promise<boolean> {
+    const where: any = { rkKetuaId, code, deletedAt: null };
+    if (excludeId) where.id = { not: excludeId };
+    const count = await this.prisma.proyek.count({ where });
+    return count > 0;
+  }
+
+  async generateNextCode(rkKetuaId: string): Promise<string> {
+    const prefix = 'PRY';
+
+    const existing = await this.prisma.proyek.findMany({
+      where: {
+        rkKetuaId,
+        deletedAt: null,
+        code: { startsWith: prefix + '-' },
+      },
+      select: { code: true },
+      orderBy: { code: 'desc' },
+    });
+
+    let maxNumber = 0;
+    for (const record of existing) {
+      const match = record.code.match(/^PRY-(\d+)$/);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num > maxNumber) maxNumber = num;
+      }
+    }
+
+    const nextNumber = maxNumber + 1;
+    return `${prefix}-${nextNumber.toString().padStart(2, '0')}`;
   }
 
   async count(filters: ProyekFilters): Promise<number> {
