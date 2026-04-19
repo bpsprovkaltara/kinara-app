@@ -1,10 +1,11 @@
 /**
- * Script untuk fix anggota yang sudah di-soft delete
+ * Perbaiki anggota tim yang sudah di-soft delete.
  *
- * Option 1: Restore anggota yang sudah dihapus (set deletedAt = NULL)
- * Option 2: Hard delete anggota yang sudah soft deleted
+ * restore — set deletedAt = NULL untuk semua yang soft-deleted
+ * delete  — hapus permanen baris yang sudah soft-deleted
  *
- * Run: npx tsx fix-deleted-anggota.ts [restore|delete]
+ * Run: pnpm db:fix-deleted-anggota -- [restore|delete]
+ *      pnpm exec tsx scripts/fix-deleted-anggota.ts [restore|delete]
  */
 
 import { PrismaClient } from '@prisma/client';
@@ -19,7 +20,6 @@ async function main() {
   console.log('='.repeat(60));
   console.log(`Action: ${action.toUpperCase()}\n`);
 
-  // 1. Check for soft-deleted anggota
   const deletedAnggota = await prisma.anggotaTim.findMany({
     where: {
       deletedAt: { not: null },
@@ -58,7 +58,6 @@ async function main() {
 
     console.log(`✅ SUCCESS: Restored ${result.count} anggota\n`);
     console.log('All anggota are now active again!\n');
-
   } else if (action === 'delete') {
     console.log('🗑️  HARD DELETING soft-deleted anggota...\n');
 
@@ -70,12 +69,11 @@ async function main() {
 
     console.log(`✅ SUCCESS: Hard deleted ${result.count} anggota\n`);
     console.log('⚠️  These records are permanently removed from database!\n');
-
   } else {
     console.log('❌ Invalid action. Use "restore" or "delete"\n');
     console.log('Examples:');
-    console.log('  npx tsx fix-deleted-anggota.ts restore');
-    console.log('  npx tsx fix-deleted-anggota.ts delete\n');
+    console.log('  pnpm db:fix-deleted-anggota -- restore');
+    console.log('  pnpm db:fix-deleted-anggota -- delete\n');
   }
 }
 

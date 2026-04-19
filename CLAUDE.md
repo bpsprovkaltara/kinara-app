@@ -1,10 +1,12 @@
 # CLAUDE.md - Development Guide
 
-<<<<<<< /Users/fachri/Development/Projects/cakep/CLAUDE.md
-Panduan untuk AI assistant (Claude, Windsurf, Cursor, dll) saat bekerja dengan codebase ini.
-=======
-Guidance for Claude and developers working with this codebase.
->>>>>>> /Users/fachri/.windsurf/worktrees/cakep/cakep-c730ebec/CLAUDE.md
+Panduan untuk AI assistant (Claude, Windsurf, Cursor, dll) dan developer yang bekerja dengan codebase ini. **Cheat sheet operasional lengkap** ada di `**GUIDE.md`** (setup lokal, perintah, testing Vitest, uji manual).
+
+## GUIDE.md — menjaga dokumen mutakhir
+
+- `**GUIDE.md**` adalah satu tempat untuk perintah CLI, alur setup, pola testing, dan prosedur uji yang dipakai berulang saat pengembangan.
+- Setiap kali ada **perintah baru** di `package.json`, **alur setup berubah**, **pola tes baru**, atau **tata cara uji fitur** yang berguna bagi developer lain: **perbarui `GUIDE.md`** dalam PR yang sama bila memungkinkan, atau segera setelahnya.
+- Tambahkan ke bagian yang sudah ada jika masih relevan; buat subsection baru jika topiknya baru. Hindari duplikasi panjang dengan `CLAUDE.md` — di sini fokus arsitektur dan konvensi; detail langkah ada di `GUIDE.md`.
 
 ## Quick Start Commands
 
@@ -24,7 +26,6 @@ npm run test:ui          # Vitest with browser UI
 npm run db:generate      # Generate Prisma client (REQUIRED after schema changes)
 npm run db:migrate       # Run migrations interactively
 npm run db:push          # Push schema without migration
-<<<<<<< /Users/fachri/Development/Projects/cakep/CLAUDE.md
 npm run db:seed          # Seed with sample data (tsx prisma/seed.ts)
 npm run db:studio        # Prisma Studio GUI on port 5555
 ```
@@ -33,12 +34,12 @@ npm run db:studio        # Prisma Studio GUI on port 5555
 
 Clean Architecture dengan pemisahan layer yang ketat. Dependency mengalir ke dalam: App → Infrastructure → Core.
 
-- **`src/core/`** — Domain layer. Framework-agnostic. Berisi entity dengan business logic, repository interface (kontrak), dan use case. Tanpa dependency eksternal.
-- **`src/infrastructure/`** — Implementasi interface core. Prisma repositories, NextAuth v5 config, auth middleware.
-- **`src/app/`** — Next.js 15 App Router. Pages, layouts, API routes (`api/v1/`). Thin controller yang mendelegasikan ke use case.
-- **`src/presentation/`** — Komponen UI reusable (shadcn/ui + custom), React hooks (TanStack Query), dan providers (session, query).
-- **`src/shared/`** — Utility (`cn.ts`, `password.ts`, `check-authorization.ts`), Zod validation schema, constants, dan API client.
-- **`src/types/`** — TypeScript declaration files (next-auth type augmentation).
+- `**src/core/**` — Domain layer. Framework-agnostic. Berisi entity dengan business logic, repository interface (kontrak), dan use case. Tanpa dependency eksternal.
+- `**src/infrastructure/**` — Implementasi interface core. Prisma repositories, NextAuth v5 config, auth middleware.
+- `**src/app/**` — Next.js 15 App Router. Pages, layouts, API routes (`api/v1/`). Thin controller yang mendelegasikan ke use case.
+- `**src/presentation/**` — Komponen UI reusable (shadcn/ui + custom), React hooks (TanStack Query), dan providers (session, query).
+- `**src/shared/**` — Utility (`cn.ts`, `password.ts`, `check-authorization.ts`), Zod validation schema, constants, dan API client.
+- `**src/types/**` — TypeScript declaration files (next-auth type augmentation).
 
 ### Key Patterns
 
@@ -48,18 +49,9 @@ Clean Architecture dengan pemisahan layer yang ketat. Dependency mengalir ke dal
 - **Soft Delete**: Semua entity menggunakan field `deletedAt` — filter `deletedAt: null` di semua query.
 - **Prisma Singleton**: `src/infrastructure/database/prisma/client.ts` — selalu import dari sini, JANGAN buat instance baru.
 - **Zod Validation**: Semua input API divalidasi via schema di `src/shared/validations/`.
-- **API Client**: `src/shared/lib/api-client.ts` menyediakan typed fetch wrapper (`apiGet`, `apiPost`, `apiPatch`, `apiDelete`) untuk panggilan ke `/api/v1/*`.
+- **API Client**: `src/shared/lib/api-client.ts` menyediakan typed fetch wrapper (`apiGet`, `apiPost`, `apiPatch`, `apiDelete`) untuk panggilan ke `/api/v1/`*.
 - **React Query Hooks**: `src/presentation/hooks/use-<domain>.ts` membungkus API client dengan TanStack Query untuk data fetching dan mutations.
 - **Authorization Check**: `src/shared/utils/check-authorization.ts` menyediakan helper untuk cek akses berdasarkan hierarki tim (isOwner / isKetua).
-=======
-npm run db:seed          # Seed with sample data
-npm run db:studio        # Prisma Studio GUI (port 5555)
-```
-
-## Architecture Overview
-
-**Clean Architecture** with strict layer separation. Dependencies flow inward: `App → Infrastructure → Core`.
->>>>>>> /Users/fachri/.windsurf/worktrees/cakep/cakep-c730ebec/CLAUDE.md
 
 ```
 src/
@@ -88,6 +80,7 @@ src/
 ## Key Architectural Patterns
 
 ### 1. Repository Pattern
+
 - **Interfaces**: `src/core/repositories/I<Entity>Repository.ts`
   - Define contracts for data access
   - Include DTOs and filter types
@@ -96,12 +89,14 @@ src/
   - Handle soft deletes via `deletedAt` field
 
 ### 2. Use Case Pattern
+
 - **Location**: `src/core/use-cases/<domain>/<Operation>.ts`
 - **Structure**: Class with constructor-injected dependencies
 - **Operations**: Create, Get, List, Update, Delete
 - **Example**: `CreateTim`, `ListIKU`, `UpdateRKAnggota`
 
 ### 3. API Endpoints
+
 - **Base Path**: `/api/v1/`
 - **Pattern**: 
   - `GET/POST /resource` — list & create
@@ -110,6 +105,7 @@ src/
 - **Authentication**: NextAuth session required
 
 ### 4. Data Access
+
 - **Prisma Client**: Always import from `src/infrastructure/database/prisma/client.ts`
 - **Soft Deletes**: Filter `deletedAt IS NULL` in queries
 - **Transactions**: Use Prisma `$transaction()` for multi-step operations
@@ -128,7 +124,6 @@ src/
 
 ## Tech Stack
 
-<<<<<<< /Users/fachri/Development/Projects/cakep/CLAUDE.md
 - **Framework**: Next.js 15 (App Router) + React 19
 - **Language**: TypeScript 5.x (strict mode)
 - **Database**: PostgreSQL 16 + Prisma 6 (UUID primary keys)
@@ -146,39 +141,24 @@ src/
 ## Database
 
 Schema di `prisma/schema.prisma` (534 baris). UUID primary keys. Run `npm run db:generate` setelah setiap perubahan schema.
-=======
-| Layer | Technology |
-|-------|-----------|
-| **Framework** | Next.js 15 + React 19 |
-| **Language** | TypeScript 5.x (strict mode) |
-| **Database** | PostgreSQL 16 + Prisma 6 |
-| **Cache** | Redis 7 |
-| **Auth** | NextAuth v5 (JWT sessions) |
-| **UI** | Tailwind CSS 3 + shadcn/ui |
-| **Forms** | React Hook Form + Zod |
-| **Data Fetching** | TanStack React Query v5 |
-| **Tables** | TanStack React Table v8 |
-| **Testing** | Vitest 2 |
-
-## Database Schema
->>>>>>> /Users/fachri/.windsurf/worktrees/cakep/cakep-c730ebec/CLAUDE.md
 
 ### Core Enums
 
-| Enum | Values |
-|------|--------|
-| `OrganizationRole` | PPK, ADMIN_HR, ATASAN, PEGAWAI, AUDITOR |
-| `PeriodeStatus` | DRAFT, AKTIF, PENILAIAN, SELESAI, LOCKED |
-| `RKStatus` | DRAFT, DIAJUKAN, DISETUJUI, REVISI, FINAL |
-| `StatusProyek` | DRAFT, BERJALAN, SELESAI, DIBATALKAN |
-| `StatusTaskItem` | TODO, IN_PROGRESS, DONE, BLOCKED |
-| `JenisJabatan` | JPT, ADMINISTRATOR, PENGAWAS, PELAKSANA, FUNGSIONAL |
-| `JenisPeriode` | TAHUNAN, BULANAN |
-| `StatusPegawai` | AKTIF, CUTI, PENSIUN, PINDAH, NON_AKTIF |
+
+| Enum               | Values                                              |
+| ------------------ | --------------------------------------------------- |
+| `OrganizationRole` | PPK, ADMIN_HR, ATASAN, PEGAWAI, AUDITOR             |
+| `PeriodeStatus`    | DRAFT, AKTIF, PENILAIAN, SELESAI, LOCKED            |
+| `RKStatus`         | DRAFT, DIAJUKAN, DISETUJUI, REVISI, FINAL           |
+| `StatusProyek`     | DRAFT, BERJALAN, SELESAI, DIBATALKAN                |
+| `StatusTaskItem`   | TODO, IN_PROGRESS, DONE, BLOCKED                    |
+| `JenisJabatan`     | JPT, ADMINISTRATOR, PENGAWAS, PELAKSANA, FUNGSIONAL |
+| `JenisPeriode`     | TAHUNAN, BULANAN                                    |
+| `StatusPegawai`    | AKTIF, CUTI, PENSIUN, PINDAH, NON_AKTIF             |
+
 
 ### Performance Management Hierarchy
 
-<<<<<<< /Users/fachri/Development/Projects/cakep/CLAUDE.md
 Struktur penugasan kinerja mengikuti hierarki berikut:
 
 ```
@@ -188,85 +168,58 @@ IKU (Indikator Kinerja Utama — target per periode, opsional terikat Tim)
            └── RKAnggota (Rencana Kinerja Anggota — per Pegawai, terikat Proyek)
                 └── IKIAnggota (Indikator Kinerja Individu Anggota, terikat RKAnggota)
                      └── TaskItem (Item pekerjaan, terikat IKIAnggota)
-=======
-```
-IKU (Indikator Kinerja Utama)
- └── RKKetua (Rencana Kinerja Ketua Tim)
-      └── Proyek (Project with PIC)
-           └── RKAnggota (Rencana Kinerja Anggota)
-                └── IKIAnggota (Indikator Kinerja Individu)
-                     └── TaskItem (Work item)
->>>>>>> /Users/fachri/.windsurf/worktrees/cakep/cakep-c730ebec/CLAUDE.md
 ```
 
 ### Key Models
 
-| Model | Purpose | Key Fields |
-|-------|---------|-----------|
-| **Organization** | Organizational unit | name, slug, timezone |
-| **UnitKerja** | Hierarchical department | code, name, level, kepalaId |
-| **Pegawai** | Employee profile | nip, namaLengkap, jabatan, jenisJabatan |
-| **PeriodeKinerja** | Performance period | year, status, isActive |
-| **Tim** | Team/Group | name, isActive |
-| **AnggotaTim** | Team membership (M2M) | timId, pegawaiId, isKetua |
-| **IKU** | Performance indicator | code, name, target, periodeId |
-| **RKKetua** | Team lead plan | code, name, status, ikuId |
-| **Proyek** | Project | code, name, status, rkKetuaId, picId |
-| **RKAnggota** | Member plan | code, name, status, proyekId |
-| **IKIAnggota** | Individual indicator | code, name, bobot, rkAnggotaId |
-| **TaskItem** | Work task | code, name, status, ikiAnggotaId |
+
+| Model              | Purpose                 | Key Fields                              |
+| ------------------ | ----------------------- | --------------------------------------- |
+| **Organization**   | Organizational unit     | name, slug, timezone                    |
+| **UnitKerja**      | Hierarchical department | code, name, level, kepalaId             |
+| **Pegawai**        | Employee profile        | nip, namaLengkap, jabatan, jenisJabatan |
+| **PeriodeKinerja** | Performance period      | year, status, isActive                  |
+| **Tim**            | Team/Group              | name, isActive                          |
+| **AnggotaTim**     | Team membership (M2M)   | timId, pegawaiId, isKetua               |
+| **IKU**            | Performance indicator   | code, name, target, periodeId           |
+| **RKKetua**        | Team lead plan          | code, name, status, ikuId               |
+| **Proyek**         | Project                 | code, name, status, rkKetuaId, picId    |
+| **RKAnggota**      | Member plan             | code, name, status, proyekId            |
+| **IKIAnggota**     | Individual indicator    | code, name, bobot, rkAnggotaId          |
+| **TaskItem**       | Work task               | code, name, status, ikiAnggotaId        |
+
 
 ### Authorization Rules
 
-<<<<<<< /Users/fachri/Development/Projects/cakep/CLAUDE.md
-| Model | Table | Parent | Key Fields |
-|-------|-------|--------|------------|
-| User | users | — | email, password (bcrypt), name, isActive |
-| Organization | organizations | — | name, slug, timezone |
-| OrganizationMember | organization_members | Organization, User | role (OrganizationRole), isActive |
-| UnitKerja | unit_kerja | Organization | code, name, level, kepalaId, parentId (self-ref) |
-| Pegawai | pegawai | User, Organization, UnitKerja | nip, namaLengkap, jabatan, jenisJabatan, atasanId (self-ref) |
-| PeriodeKinerja | periode_kinerja | Organization | year, jenis, status, isActive |
-| Tim | tim | Organization | name, isActive |
-| AnggotaTim | anggota_tim | Tim, Pegawai | isKetua (many-to-many join) |
-| IKU | iku | Organization, PeriodeKinerja, Tim? | code, name, target (Decimal 5,2), timId (optional) |
-| RKKetua | rk_ketua | IKU, Tim | code, name, status (RKStatus) |
-| Proyek | proyek | RKKetua, Pegawai(PIC) | code, name, status (StatusProyek), startDate, endDate |
-| RKAnggota | rk_anggota | Proyek, Pegawai | code, name, status (RKStatus) |
-| IKIAnggota | iki_anggota | RKAnggota | code, name, bobot (Decimal 5,2) |
-| TaskItem | task_items | IKIAnggota | code, name, status (StatusTaskItem), dueDate, completedAt |
-| ActivityLog | activity_logs | Organization, User | entityType, entityId, verb, field, oldValue, newValue, epoch |
-=======
-| Resource | PPK | Ketua Tim | Anggota | Auditor |
-|----------|-----|-----------|---------|---------|
-| IKU, RKKetua | CRUD | R | R | R |
-| Proyek | CRUD | CRUD | R | R |
-| RKAnggota | CRUD | CRUD | CRUD own | R |
-| IKIAnggota, TaskItem | CRUD | CRUD | CRUD own | R |
->>>>>>> /Users/fachri/.windsurf/worktrees/cakep/cakep-c730ebec/CLAUDE.md
+
+| Model              | Table                | Parent                             | Key Fields                                                   |
+| ------------------ | -------------------- | ---------------------------------- | ------------------------------------------------------------ |
+| User               | users                | —                                  | email, password (bcrypt), name, isActive                     |
+| Organization       | organizations        | —                                  | name, slug, timezone                                         |
+| OrganizationMember | organization_members | Organization, User                 | role (OrganizationRole), isActive                            |
+| UnitKerja          | unit_kerja           | Organization                       | code, name, level, kepalaId, parentId (self-ref)             |
+| Pegawai            | pegawai              | User, Organization, UnitKerja      | nip, namaLengkap, jabatan, jenisJabatan, atasanId (self-ref) |
+| PeriodeKinerja     | periode_kinerja      | Organization                       | year, jenis, status, isActive                                |
+| Tim                | tim                  | Organization                       | name, isActive                                               |
+| AnggotaTim         | anggota_tim          | Tim, Pegawai                       | isKetua (many-to-many join)                                  |
+| IKU                | iku                  | Organization, PeriodeKinerja, Tim? | code, name, target (Decimal 5,2), timId (optional)           |
+| RKKetua            | rk_ketua             | IKU, Tim                           | code, name, status (RKStatus)                                |
+| Proyek             | proyek               | RKKetua, Pegawai(PIC)              | code, name, status (StatusProyek), startDate, endDate        |
+| RKAnggota          | rk_anggota           | Proyek, Pegawai                    | code, name, status (RKStatus)                                |
+| IKIAnggota         | iki_anggota          | RKAnggota                          | code, name, bobot (Decimal 5,2)                              |
+| TaskItem           | task_items           | IKIAnggota                         | code, name, status (StatusTaskItem), dueDate, completedAt    |
+| ActivityLog        | activity_logs        | Organization, User                 | entityType, entityId, verb, field, oldValue, newValue, epoch |
+
 
 ## API Endpoints Reference
 
-<<<<<<< /Users/fachri/Development/Projects/cakep/CLAUDE.md
 - **IKU**: Hanya PPK/ADMIN_HR (CRUD) — dicek via `hasAdminRole()` di route handler
 - **RK Ketua & Proyek**: Ketua Tim (CRUD), Anggota Tim (READ only)
 - **RK Anggota s.d. TaskItem**: Ketua Tim (CRUD semua anggota), Anggota Tim (CRUD milik sendiri)
 - Authorization helper di `src/shared/utils/check-authorization.ts`: `canAccessRKAnggota()`, `canAccessIKIAnggota()`, `canAccessTaskItem()` — traverse hierarki ke atas untuk cek `isOwner || isKetua`
-=======
-### Tim (Teams)
-```
-GET    /api/v1/tim                    # List teams
-POST   /api/v1/tim                    # Create team
-GET    /api/v1/tim/[id]               # Get team detail
-PATCH  /api/v1/tim/[id]               # Update team
-DELETE /api/v1/tim/[id]               # Delete team
-GET    /api/v1/tim/[id]/anggota       # List members
-POST   /api/v1/tim/[id]/anggota       # Add member
-DELETE /api/v1/tim/[id]/anggota/[aid] # Remove member
-```
->>>>>>> /Users/fachri/.windsurf/worktrees/cakep/cakep-c730ebec/CLAUDE.md
 
 ### IKU (Performance Indicators)
+
 ```
 GET    /api/v1/iku                    # List IKU
 POST   /api/v1/iku                    # Create IKU
@@ -275,47 +228,37 @@ PATCH  /api/v1/iku/[id]               # Update IKU
 DELETE /api/v1/iku/[id]               # Delete IKU
 ```
 
-<<<<<<< /Users/fachri/Development/Projects/cakep/CLAUDE.md
 Semua endpoint memerlukan authentication via NextAuth session. Base path: `/api/v1/`.
 
-| Resource | List/Create | Detail | Extra |
-|----------|-------------|--------|-------|
-| Tim | `GET/POST /tim` | `GET/PATCH/DELETE /tim/[id]` | `GET/POST /tim/[id]/anggota`, `DELETE /tim/[id]/anggota/[anggotaId]` |
-| IKU | `GET/POST /iku` | `GET/PATCH/DELETE /iku/[id]` | — |
-| RK Ketua | `GET/POST /rk-ketua` | `GET/PATCH/DELETE /rk-ketua/[id]` | — |
-| Proyek | `GET/POST /proyek` | `GET/PATCH/DELETE /proyek/[id]` | — |
-| RK Anggota | `GET/POST /rk-anggota` | `GET/PATCH/DELETE /rk-anggota/[id]` | — |
-| IKI Anggota | `GET/POST /iki-anggota` | `GET/PATCH/DELETE /iki-anggota/[id]` | — |
-| Task Item | `GET/POST /task-item` | `GET/PATCH/DELETE /task-item/[id]` | — |
-| Pegawai | `GET/POST /pegawai` | `GET/PATCH/DELETE /pegawai/[id]` | — |
-| Organizations | `GET/POST /organizations` | — | — |
-| Unit Kerja | `GET /unit-kerja` | — | — |
-| Anggota Tim | `GET /anggota-tim/check-ketua` | — | Cek status ketua |
-=======
-### RKKetua, Proyek, RKAnggota, IKIAnggota, TaskItem
-Similar CRUD pattern: `GET /`, `POST /`, `GET /[id]`, `PATCH /[id]`, `DELETE /[id]`
 
-### Query Filters
-```
-GET /api/v1/tim?organizationId=...
-GET /api/v1/iku?periodeId=...&organizationId=...
-GET /api/v1/proyek?rkKetuaId=...&picId=...
-GET /api/v1/task-item?ikiAnggotaId=...&status=...
-```
->>>>>>> /Users/fachri/.windsurf/worktrees/cakep/cakep-c730ebec/CLAUDE.md
+| Resource      | List/Create                    | Detail                               | Extra                                                                |
+| ------------- | ------------------------------ | ------------------------------------ | -------------------------------------------------------------------- |
+| Tim           | `GET/POST /tim`                | `GET/PATCH/DELETE /tim/[id]`         | `GET/POST /tim/[id]/anggota`, `DELETE /tim/[id]/anggota/[anggotaId]` |
+| IKU           | `GET/POST /iku`                | `GET/PATCH/DELETE /iku/[id]`         | —                                                                    |
+| RK Ketua      | `GET/POST /rk-ketua`           | `GET/PATCH/DELETE /rk-ketua/[id]`    | —                                                                    |
+| Proyek        | `GET/POST /proyek`             | `GET/PATCH/DELETE /proyek/[id]`      | —                                                                    |
+| RK Anggota    | `GET/POST /rk-anggota`         | `GET/PATCH/DELETE /rk-anggota/[id]`  | —                                                                    |
+| IKI Anggota   | `GET/POST /iki-anggota`        | `GET/PATCH/DELETE /iki-anggota/[id]` | —                                                                    |
+| Task Item     | `GET/POST /task-item`          | `GET/PATCH/DELETE /task-item/[id]`   | —                                                                    |
+| Pegawai       | `GET/POST /pegawai`            | `GET/PATCH/DELETE /pegawai/[id]`     | —                                                                    |
+| Organizations | `GET/POST /organizations`      | —                                    | —                                                                    |
+| Unit Kerja    | `GET /unit-kerja`              | —                                    | —                                                                    |
+| Anggota Tim   | `GET /anggota-tim/check-ketua` | —                                    | Cek status ketua                                                     |
+
 
 ## Adding a New Domain Module
 
-<<<<<<< /Users/fachri/Development/Projects/cakep/CLAUDE.md
-| Endpoint | Filters |
-|----------|---------|
-| `/tim` | `organizationId` |
-| `/iku` | `organizationId`, `periodeId`, `timId`, `search`, `page`, `limit` |
-| `/rk-ketua` | `ikuId`, `timId` |
-| `/proyek` | `rkKetuaId`, `picId` |
-| `/rk-anggota` | `proyekId`, `pegawaiId` |
-| `/iki-anggota` | `rkAnggotaId` |
-| `/task-item` | `ikiAnggotaId`, `status` |
+
+| Endpoint       | Filters                                                           |
+| -------------- | ----------------------------------------------------------------- |
+| `/tim`         | `organizationId`                                                  |
+| `/iku`         | `organizationId`, `periodeId`, `timId`, `search`, `page`, `limit` |
+| `/rk-ketua`    | `ikuId`, `timId`                                                  |
+| `/proyek`      | `rkKetuaId`, `picId`                                              |
+| `/rk-anggota`  | `proyekId`, `pegawaiId`                                           |
+| `/iki-anggota` | `rkAnggotaId`                                                     |
+| `/task-item`   | `ikiAnggotaId`, `status`                                          |
+
 
 ### API Response Format
 
@@ -328,6 +271,7 @@ GET /api/v1/task-item?ikiAnggotaId=...&status=...
 ```
 
 Error response:
+
 ```json
 {
   "error": "Validation failed",
@@ -341,74 +285,59 @@ Error response:
 - **Strategy**: JWT (bukan database sessions)
 - **Session data**: `user.id`, `user.pegawai` (id, nip, namaLengkap, jabatan, unitKerja), `user.organizations` (id, name, role)
 - **Middleware**: `middleware.ts` → re-exports dari `src/infrastructure/auth/middleware.ts`
-- **Protected routes**: `/dashboard/*` dan `/api/v1/*` memerlukan session
+- **Protected routes**: `/dashboard/`* dan `/api/v1/*` memerlukan session
 - **Login page**: `/login`
 
 ## Seed Data
-=======
-Follow this pattern for new features:
-
-```
-1. Create entity: src/core/entities/NewEntity.ts
-2. Create repository interface: src/core/repositories/INewEntityRepository.ts
-3. Create use cases: src/core/use-cases/new-entity/
-   - CreateNewEntity.ts
-   - GetNewEntity.ts
-   - ListNewEntity.ts
-   - UpdateNewEntity.ts
-   - DeleteNewEntity.ts
-4. Create validation: src/shared/validations/new-entity.validation.ts
-5. Implement repository: src/infrastructure/database/repositories/PrismaNewEntityRepository.ts
-6. Create API routes: src/app/api/v1/new-entity/route.ts
-7. Create hook: src/presentation/hooks/use-new-entity.ts
-8. Update Prisma schema: prisma/schema.prisma
-9. Run: npm run db:generate && npm run db:migrate
-```
->>>>>>> /Users/fachri/.windsurf/worktrees/cakep/cakep-c730ebec/CLAUDE.md
 
 ## Default Seed Data
 
 After `npm run db:seed`:
 
-| User | Email | Password | Role |
-|------|-------|----------|------|
-| Admin | admin@example.com | Admin123! | PPK |
-| Ketua Tim | ketua@example.com | Test123! | PEGAWAI |
-| Anggota | pegawai@example.com | Test123! | PEGAWAI |
+
+| User      | Email                                             | Password  | Role    |
+| --------- | ------------------------------------------------- | --------- | ------- |
+| Admin     | [admin@example.com](mailto:admin@example.com)     | Admin123! | PPK     |
+| Ketua Tim | [ketua@example.com](mailto:ketua@example.com)     | Test123!  | PEGAWAI |
+| Anggota   | [pegawai@example.com](mailto:pegawai@example.com) | Test123!  | PEGAWAI |
+
 
 Includes: 1 Organization, 1 UnitKerja, 1 PeriodeKinerja, 1 Tim with 2 members, IKU hierarchy chain.
 
 ## Common Development Tasks
 
-<<<<<<< /Users/fachri/Development/Projects/cakep/CLAUDE.md
 Seed includes: 1 Organization, 1 UnitKerja, 1 PeriodeKinerja, 1 Tim with 2 AnggotaTim, hierarki lengkap (IKU → RKKetua → Proyek → RKAnggota → IKIAnggota → 3 TaskItems).
 
 ## Dashboard Pages
 
-| Route | Deskripsi |
-|-------|-----------|
-| `/login` | Halaman login |
-| `/dashboard` | Overview ringkasan kinerja (demo data) |
-| `/iku` | Daftar IKU per periode |
-| `/rk-ketua` | Rencana Kinerja Ketua Tim |
-| `/proyek` | Daftar proyek |
-| `/proyek/[id]` | Detail proyek |
-| `/rk-anggota` | Rencana Kinerja Anggota |
-| `/iki-anggota` | IKI Anggota |
-| `/task` | Daftar task item |
-| `/tim` | Manajemen tim |
-| `/pegawai` | Daftar pegawai |
-| `/pegawai/[id]` | Detail pegawai |
-| `/rencana-kinerja` | Overview rencana kinerja |
-| `/capaian` | Capaian kinerja |
+
+| Route              | Deskripsi                              |
+| ------------------ | -------------------------------------- |
+| `/login`           | Halaman login                          |
+| `/dashboard`       | Overview ringkasan kinerja (demo data) |
+| `/iku`             | Daftar IKU per periode                 |
+| `/rk-ketua`        | Rencana Kinerja Ketua Tim              |
+| `/proyek`          | Daftar proyek                          |
+| `/proyek/[id]`     | Detail proyek                          |
+| `/rk-anggota`      | Rencana Kinerja Anggota                |
+| `/iki-anggota`     | IKI Anggota                            |
+| `/task`            | Daftar task item                       |
+| `/tim`             | Manajemen tim                          |
+| `/pegawai`         | Daftar pegawai                         |
+| `/pegawai/[id]`    | Detail pegawai                         |
+| `/rencana-kinerja` | Overview rencana kinerja               |
+| `/capaian`         | Capaian kinerja                        |
+
 
 ## UI Components
 
 ### Layout
+
 - `AppShell` — Main layout wrapper (sidebar + header + content)
 - `Header`, `Sidebar`, `MobileSidebar` — Navigation components
 
 ### Shared Components
+
 - `DataTable` — Wrapper TanStack React Table
 - `StatCard` — Kartu statistik dengan ikon dan trend
 - `ProgressBar` — Progress bar dengan label
@@ -418,37 +347,22 @@ Seed includes: 1 Organization, 1 UnitKerja, 1 PeriodeKinerja, 1 Tim with 2 Anggo
 - `AvatarGroup`, `AvatarInitials` — Avatar components
 
 ### Task Views
+
 - `TaskTableView` — Tampilan tabel
 - `TaskKanbanView` — Tampilan kanban board
 - `TaskGanttView` — Tampilan gantt chart
 - `TaskCalendarView` — Tampilan kalender
 
 ### UI Primitives (shadcn/ui)
+
 Avatar, Badge, Breadcrumb, Button, Card, Checkbox, Collapsible, Dialog, DropdownMenu, Input, Label, Progress, ScrollArea, Select, Separator, Sheet, Skeleton, Table, Tabs, Textarea, Tooltip.
 
 ## File Structure (Domain Modules)
 
 Setiap domain mengikuti pola yang sama:
-=======
-### Add a new API endpoint
-1. Create use case in `src/core/use-cases/<domain>/`
-2. Create/update route in `src/app/api/v1/<domain>/route.ts`
-3. Add Zod validation in `src/shared/validations/`
-4. Test with `npm test`
-
-### Modify database schema
-1. Edit `prisma/schema.prisma`
-2. Run `npm run db:migrate` (creates migration)
-3. Run `npm run db:generate` (updates Prisma client)
-4. Update repository implementations if needed
-
-### Add authorization check
-1. Use `checkAuthorization()` utility from `src/shared/utils/check-authorization.ts`
-2. Pass session, required role, and resource context
-3. Throw `UnauthorizedError` if check fails
->>>>>>> /Users/fachri/.windsurf/worktrees/cakep/cakep-c730ebec/CLAUDE.md
 
 ### Query with filters
+
 - Always filter `deletedAt IS NULL` for soft deletes
 - Use repository filter types (e.g., `IKUFilter`)
 - Implement pagination with `skip` and `take`
@@ -461,7 +375,10 @@ npm run test:ui          # Interactive UI
 npm test -- --watch      # Watch mode
 npm test -- src/core     # Test specific directory
 ```
-<<<<<<< /Users/fachri/Development/Projects/cakep/CLAUDE.md
+
+Struktur file per domain:
+
+```
 src/core/entities/<Entity>.ts                    # Domain entity class (immutable, validasi)
 src/core/repositories/I<Entity>Repository.ts     # Interface + DTOs + Filters
 src/core/use-cases/<domain>/                     # Create, Get, List, Update, Delete use cases
@@ -475,17 +392,19 @@ src/app/(dashboard)/<domain>/page.tsx            # Dashboard page
 
 ### Implemented Domains
 
-| Domain | Entity | Use Cases | API | Hooks | Page |
-|--------|--------|-----------|-----|-------|------|
-| `organization` | Organization | 5 (CRUD+List) | /organizations | — | — |
-| `pegawai` | Pegawai | 5 (CRUD+List) | /pegawai | use-pegawai | /pegawai |
-| `tim` | Tim, AnggotaTim | 5 + AddAnggota | /tim | use-tim | /tim |
-| `iku` | IKU | 5 (CRUD+List) | /iku | use-iku | /iku |
-| `rk-ketua` | RKKetua | 5 (CRUD+List) | /rk-ketua | use-rk-ketua | /rk-ketua |
-| `proyek` | Proyek | 5 (CRUD+List) | /proyek | use-proyek | /proyek |
-| `rk-anggota` | RKAnggota | 5 (CRUD+List) | /rk-anggota | use-rk-anggota | /rk-anggota |
-| `iki-anggota` | IKIAnggota | 5 (CRUD+List) | /iki-anggota | use-iki-anggota | /iki-anggota |
-| `task-item` | TaskItem | 5 (CRUD+List) | /task-item | use-task-item | /task |
+
+| Domain         | Entity          | Use Cases      | API            | Hooks           | Page         |
+| -------------- | --------------- | -------------- | -------------- | --------------- | ------------ |
+| `organization` | Organization    | 5 (CRUD+List)  | /organizations | —               | —            |
+| `pegawai`      | Pegawai         | 5 (CRUD+List)  | /pegawai       | use-pegawai     | /pegawai     |
+| `tim`          | Tim, AnggotaTim | 5 + AddAnggota | /tim           | use-tim         | /tim         |
+| `iku`          | IKU             | 5 (CRUD+List)  | /iku           | use-iku         | /iku         |
+| `rk-ketua`     | RKKetua         | 5 (CRUD+List)  | /rk-ketua      | use-rk-ketua    | /rk-ketua    |
+| `proyek`       | Proyek          | 5 (CRUD+List)  | /proyek        | use-proyek      | /proyek      |
+| `rk-anggota`   | RKAnggota       | 5 (CRUD+List)  | /rk-anggota    | use-rk-anggota  | /rk-anggota  |
+| `iki-anggota`  | IKIAnggota      | 5 (CRUD+List)  | /iki-anggota   | use-iki-anggota | /iki-anggota |
+| `task-item`    | TaskItem        | 5 (CRUD+List)  | /task-item     | use-task-item   | /task        |
+
 
 ## Testing
 
@@ -504,26 +423,4 @@ src/app/(dashboard)/<domain>/page.tsx            # Dashboard page
 - Unique constraint selalu include `deletedAt` untuk mendukung soft delete
 - `sortOrder` default `65535` (fractional indexing ready)
 - API versioning: `/api/v1/`
-=======
 
-## Environment Variables
-
-See `.env.example`:
-```
-DATABASE_URL=postgresql://...
-NEXTAUTH_SECRET=...
-NEXTAUTH_URL=http://localhost:3000
-NODE_ENV=development
-UPLOAD_DIR=./uploads
-```
-
-## Troubleshooting
-
-| Issue | Solution |
-|-------|----------|
-| Prisma client out of sync | Run `npm run db:generate` |
-| Type errors after schema change | Run `npm run db:generate` then `npm run type-check` |
-| Auth session not working | Check `NEXTAUTH_SECRET` and `NEXTAUTH_URL` in `.env` |
-| Soft delete not filtering | Ensure queries include `deletedAt IS NULL` |
-| Port 3000 already in use | Kill process: `lsof -ti:3000 \| xargs kill -9` |
->>>>>>> /Users/fachri/.windsurf/worktrees/cakep/cakep-c730ebec/CLAUDE.md

@@ -1,39 +1,44 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Siapkan environment uji: pastikan .env.test ada, jalankan migrate & generate Prisma.
+# Usage: pnpm test:setup
+#        bash scripts/test-setup.sh
 
-# Test Setup Script
-# Prepares the test database and runs migrations
+set -euo pipefail
 
 echo "🧪 Setting up test environment..."
 
-# Check if .env.test exists
 if [ ! -f .env.test ]; then
-    echo "⚠️  .env.test not found. Creating from .env.example..."
-    if [ -f .env.example ]; then
-        cp .env.example .env.test
-        echo "✅ Created .env.test - please update DATABASE_URL"
-    else
-        echo "❌ .env.example not found"
-        exit 1
-    fi
+  echo "⚠️  .env.test not found. Creating from .env.example..."
+  if [ -f .env.example ]; then
+    cp .env.example .env.test
+    echo "✅ Created .env.test — update DATABASE_URL for your test database"
+  else
+    echo "❌ .env.example not found"
+    exit 1
+  fi
 fi
 
-# Load test environment variables
 set -a
+# shellcheck disable=SC1091
 source .env.test
 set +a
 
-echo "📦 Installing dependencies..."
-npm install --save-dev vitest-mock-extended @types/node
+echo "📦 Installing dependencies (if needed)..."
+if command -v pnpm >/dev/null 2>&1; then
+  pnpm install
+else
+  echo "❌ pnpm is required (see packageManager in package.json)"
+  exit 1
+fi
 
-echo "🗄️  Setting up test database..."
-npx prisma migrate deploy
+echo "🗄️  Applying migrations..."
+pnpm exec prisma migrate deploy
 
 echo "🌱 Generating Prisma client..."
-npx prisma generate
+pnpm exec prisma generate
 
 echo "✅ Test environment ready!"
 echo ""
-echo "Run tests with:"
-echo "  npm test                 # All tests"
-echo "  npm run test:ui          # UI mode"
-echo "  npm test -- --coverage   # With coverage"
+echo "Run tests:"
+echo "  pnpm test"
+echo "  pnpm run test:ui"

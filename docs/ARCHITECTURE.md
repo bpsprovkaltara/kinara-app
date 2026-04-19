@@ -1,6 +1,6 @@
-# ARCHITECTURE.md
+# Arsitektur sistem
 
-Dokumen arsitektur teknis untuk **CaKEP** — Sistem Manajemen Kinerja ASN.
+Dokumen arsitektur teknis untuk **CaKEP** — Sistem Manajemen Kinerja ASN. Ini adalah **satu sumber** untuk layer, alur request, authorization, dan pola domain. Untuk setup harian, perintah, dan testing lihat [GUIDE.md](../GUIDE.md) di root repository.
 
 ---
 
@@ -75,6 +75,7 @@ Aplikasi ini menggunakan **Clean Architecture** (Robert C. Martin) dengan adapta
 ### 3.1 Entities (`src/core/entities/`)
 
 Entity class merepresentasikan domain model dengan:
+
 - **Private props** — data disimpan sebagai private object
 - **Constructor validation** — validasi bisnis saat inisialisasi
 - **Immutable updates** — method `update()` dan `softDelete()` mengembalikan instance baru
@@ -107,6 +108,7 @@ export class IKU {
 ### 3.2 Repository Interfaces (`src/core/repositories/`)
 
 Setiap domain mendefinisikan:
+
 - **Interface** — kontrak method yang harus diimplementasi
 - **CreateDTO** — shape data untuk create operation
 - **UpdateDTO** — shape data untuk update operation (partial)
@@ -130,6 +132,7 @@ export interface IIKURepository {
 ### 3.3 Use Cases (`src/core/use-cases/`)
 
 Setiap use case adalah class tunggal dengan satu method `execute()`:
+
 - **Constructor injection** — menerima repository interface
 - **Single responsibility** — satu use case = satu operasi bisnis
 - **Error handling** — return `{ success, data?, error? }` pattern
@@ -148,17 +151,19 @@ export class CreateIKUUseCase {
 
 **42 Use cases** di 9 domain, masing-masing memiliki: Create, Get, List, Update, Delete.
 
-| Domain | Use Cases |
-|--------|-----------|
+
+| Domain         | Use Cases                                                                                      |
+| -------------- | ---------------------------------------------------------------------------------------------- |
 | `organization` | CreateOrganization, GetOrganization, ListOrganizations, UpdateOrganization, DeleteOrganization |
-| `pegawai` | CreatePegawai, GetPegawai, ListPegawai, UpdatePegawai, DeletePegawai |
-| `tim` | CreateTim, GetTim, ListTim, UpdateTim, DeleteTim, AddAnggotaTim, RemoveAnggotaTim |
-| `iku` | CreateIKU, GetIKU, ListIKU, UpdateIKU, DeleteIKU |
-| `rk-ketua` | CreateRKKetua, GetRKKetua, ListRKKetua, UpdateRKKetua, DeleteRKKetua |
-| `proyek` | CreateProyek, GetProyek, ListProyek, UpdateProyek, DeleteProyek |
-| `rk-anggota` | CreateRKAnggota, GetRKAnggota, ListRKAnggota, UpdateRKAnggota, DeleteRKAnggota |
-| `iki-anggota` | CreateIKIAnggota, GetIKIAnggota, ListIKIAnggota, UpdateIKIAnggota, DeleteIKIAnggota |
-| `task-item` | CreateTaskItem, GetTaskItem, ListTaskItem, UpdateTaskItem, DeleteTaskItem |
+| `pegawai`      | CreatePegawai, GetPegawai, ListPegawai, UpdatePegawai, DeletePegawai                           |
+| `tim`          | CreateTim, GetTim, ListTim, UpdateTim, DeleteTim, AddAnggotaTim, RemoveAnggotaTim              |
+| `iku`          | CreateIKU, GetIKU, ListIKU, UpdateIKU, DeleteIKU                                               |
+| `rk-ketua`     | CreateRKKetua, GetRKKetua, ListRKKetua, UpdateRKKetua, DeleteRKKetua                           |
+| `proyek`       | CreateProyek, GetProyek, ListProyek, UpdateProyek, DeleteProyek                                |
+| `rk-anggota`   | CreateRKAnggota, GetRKAnggota, ListRKAnggota, UpdateRKAnggota, DeleteRKAnggota                 |
+| `iki-anggota`  | CreateIKIAnggota, GetIKIAnggota, ListIKIAnggota, UpdateIKIAnggota, DeleteIKIAnggota            |
+| `task-item`    | CreateTaskItem, GetTaskItem, ListTaskItem, UpdateTaskItem, DeleteTaskItem                      |
+
 
 ---
 
@@ -167,10 +172,12 @@ export class CreateIKUUseCase {
 ### 4.1 Database (`src/infrastructure/database/`)
 
 **Prisma Client Singleton** (`prisma/client.ts`):
+
 - Satu instance global untuk menghindari connection exhaustion
 - Import selalu dari `@/infrastructure/database/prisma/client`
 
 **Repository Implementations** (`repositories/Prisma*Repository.ts`):
+
 - Mengimplementasikan interface dari core layer
 - Method `toDomain()` — konversi Prisma result ke domain entity
 - Soft delete filter: `where: { deletedAt: null }` di semua query
@@ -186,6 +193,7 @@ middleware.ts   → Route protection middleware
 ```
 
 **Alur autentikasi**:
+
 1. User submit email/password ke `/login`
 2. NextAuth Credentials provider memvalidasi via Zod schema
 3. Prisma query user + pegawai + organizationMembers
@@ -194,9 +202,10 @@ middleware.ts   → Route protection middleware
 6. Session tersedia di server via `auth()`, di client via `useSession()`
 
 **Middleware** (`middleware.ts`):
-- `/dashboard/*` dan `/api/v1/*` → redirect ke `/login` jika belum auth
+
+- `/dashboard/`* dan `/api/v1/`* → redirect ke `/login` jika belum auth
 - `/login` → redirect ke `/dashboard` jika sudah auth
-- `/api/*` tanpa session → return 401 JSON
+- `/api/`* tanpa session → return 401 JSON
 
 ### 4.3 Session Data Structure
 
@@ -253,6 +262,7 @@ export async function POST(request: NextRequest) {
 ```
 
 **API Response format**:
+
 ```json
 // Success
 { "success": true, "data": [...], "total": 42 }
@@ -270,19 +280,21 @@ export async function POST(request: NextRequest) {
 
 ### 5.3 Dashboard Pages
 
-| Route | Komponen Utama | Status |
-|-------|---------------|--------|
-| `/dashboard` | StatCard, ProgressBar, StatusBadge, Table | Demo data |
-| `/iku` | DataTable dengan CRUD | Connected ke API |
-| `/rk-ketua` | DataTable dengan CRUD | Connected ke API |
-| `/proyek` | DataTable, detail page | Connected ke API |
-| `/rk-anggota` | DataTable dengan CRUD | Connected ke API |
-| `/iki-anggota` | DataTable dengan CRUD | Connected ke API |
-| `/task` | Multi-view (Table, Kanban, Gantt, Calendar) | Connected ke API |
-| `/tim` | DataTable + anggota management | Connected ke API |
-| `/pegawai` | DataTable, detail page | Connected ke API |
-| `/rencana-kinerja` | Overview | Connected ke API |
-| `/capaian` | Overview | Connected ke API |
+
+| Route              | Komponen Utama                              | Status           |
+| ------------------ | ------------------------------------------- | ---------------- |
+| `/dashboard`       | StatCard, ProgressBar, StatusBadge, Table   | Demo data        |
+| `/iku`             | DataTable dengan CRUD                       | Connected ke API |
+| `/rk-ketua`        | DataTable dengan CRUD                       | Connected ke API |
+| `/proyek`          | DataTable, detail page                      | Connected ke API |
+| `/rk-anggota`      | DataTable dengan CRUD                       | Connected ke API |
+| `/iki-anggota`     | DataTable dengan CRUD                       | Connected ke API |
+| `/task`            | Multi-view (Table, Kanban, Gantt, Calendar) | Connected ke API |
+| `/tim`             | DataTable + anggota management              | Connected ke API |
+| `/pegawai`         | DataTable, detail page                      | Connected ke API |
+| `/rencana-kinerja` | Overview                                    | Connected ke API |
+| `/capaian`         | Overview                                    | Connected ke API |
+
 
 ---
 
@@ -440,14 +452,16 @@ AUDITOR (10)       → Read-only access, audit trail
 
 ### 8.2 Resource Authorization
 
-| Resource | PPK/ADMIN_HR | Ketua Tim | Anggota Tim |
-|----------|-------------|-----------|-------------|
-| IKU | CRUD | — | — |
-| RK Ketua | CRUD | CRUD | READ |
-| Proyek | CRUD | CRUD | READ |
-| RK Anggota | CRUD | CRUD (semua) | CRUD (milik sendiri) |
-| IKI Anggota | CRUD | CRUD (semua) | CRUD (milik sendiri) |
-| Task Item | CRUD | CRUD (semua) | CRUD (milik sendiri) |
+
+| Resource    | PPK/ADMIN_HR | Ketua Tim    | Anggota Tim          |
+| ----------- | ------------ | ------------ | -------------------- |
+| IKU         | CRUD         | —            | —                    |
+| RK Ketua    | CRUD         | CRUD         | READ                 |
+| Proyek      | CRUD         | CRUD         | READ                 |
+| RK Anggota  | CRUD         | CRUD (semua) | CRUD (milik sendiri) |
+| IKI Anggota | CRUD         | CRUD (semua) | CRUD (milik sendiri) |
+| Task Item   | CRUD         | CRUD (semua) | CRUD (milik sendiri) |
+
 
 ### 8.3 Authorization Flow
 
@@ -467,6 +481,7 @@ Request masuk
 ```
 
 Helper functions di `src/shared/utils/check-authorization.ts`:
+
 - `canAccessRKAnggota()` — traverse: RKAnggota → Proyek → RKKetua → Tim → AnggotaTim
 - `canAccessIKIAnggota()` — traverse: IKIAnggota → RKAnggota → ... → AnggotaTim
 - `canAccessTaskItem()` — traverse: TaskItem → IKIAnggota → ... → AnggotaTim
@@ -537,7 +552,7 @@ Browser navigates to /dashboard/iku
 - **Utility**: `cn()` dari `src/shared/utils/cn.ts` (clsx + tailwind-merge)
 - **Font**: Geist Sans (variable font)
 - **Icons**: Lucide React
-- **Custom colors**: `navy-*` (primary), `warm-*` (neutral), standard Tailwind
+- **Custom colors**: `navy-`* (primary), `warm-`* (neutral), standard Tailwind
 
 ### 10.2 Component Styling Pattern
 
@@ -576,13 +591,15 @@ services:
 
 ### Environment Variables
 
-| Variable | Deskripsi |
-|----------|-----------|
-| `DATABASE_URL` | PostgreSQL connection string |
-| `NEXTAUTH_SECRET` | JWT signing secret |
-| `NEXTAUTH_URL` | App base URL (http://localhost:3000) |
-| `NODE_ENV` | development / production |
-| `UPLOAD_DIR` | Upload directory path |
+
+| Variable          | Deskripsi                                                     |
+| ----------------- | ------------------------------------------------------------- |
+| `DATABASE_URL`    | PostgreSQL connection string                                  |
+| `NEXTAUTH_SECRET` | JWT signing secret                                            |
+| `NEXTAUTH_URL`    | App base URL ([http://localhost:3000](http://localhost:3000)) |
+| `NODE_ENV`        | development / production                                      |
+| `UPLOAD_DIR`      | Upload directory path                                         |
+
 
 ---
 
@@ -619,3 +636,123 @@ Setiap domain baru harus mengikuti pola ini:
 9. src/app/(dashboard)/<domain>/page.tsx
    └── Dashboard page with DataTable + CRUD dialogs
 ```
+
+---
+
+## 14. Rekomendasi Evolusi Arsitektur (Incremental V2)
+
+Bagian ini menambahkan arah evolusi dari arsitektur saat ini tanpa mengganti fondasi Clean Architecture yang sudah berjalan.
+Tujuan utamanya adalah mempertegas batas antar layer, mengurangi duplikasi di route handler, dan meningkatkan maintainability saat domain bertambah.
+
+### 14.1 Prinsip Tambahan
+
+- **Composition Root** — wiring dependency dilakukan terpusat (factory/container), bukan `new Repository()` dan `new UseCase()` di setiap route.
+- **Error Taxonomy** — gunakan error terstruktur (`DomainError`, `ValidationError`, `AuthorizationError`, `NotFoundError`) lalu dipetakan ke HTTP status di adapter layer.
+- **Policy as First-Class Citizen** — authorization ditempatkan sebagai application policy/guard, bukan utility bebas pakai.
+- **Shared Kernel Minimal** — `shared` hanya berisi primitive lintas domain yang benar-benar umum; helper domain-specific dipindah ke domain/application masing-masing.
+- **DTO Boundary Discipline** — API DTO, application request/response model, dan domain entity dipisah jelas, termasuk mapper antar batasnya.
+
+### 14.2 Target Layering (Pragmatic Clean + Next.js)
+
+```
+src/
+├── app/                          # Next.js App Router entrypoints
+│   ├── api/v1/*                  # HTTP adapters only (thin)
+│   └── (dashboard)/*
+├── interface-adapters/           # Optional bridge layer (bertahap)
+│   ├── http/                     # Request/response mappers, error mapper
+│   └── web/                      # Hook-level DTO mapping
+├── application/                  # Use cases, policies, application services
+│   ├── use-cases/
+│   ├── policies/
+│   ├── ports/                    # Repository/service contracts
+│   └── errors/
+├── domain/                       # Pure business model
+│   ├── entities/
+│   ├── value-objects/
+│   ├── services/
+│   └── errors/
+├── infrastructure/               # Prisma, NextAuth, external systems
+│   ├── database/
+│   ├── auth/
+│   └── storage/
+└── shared-kernel/                # Tiny cross-cutting primitives
+    ├── result/
+    ├── pagination/
+    └── time/
+```
+
+Catatan adopsi:
+
+- Struktur `src/core/` saat ini dapat dipertahankan sementara, lalu dipisah bertahap menjadi `src/domain/` dan `src/application/`.
+- Layer `interface-adapters/` bersifat opsional di fase awal; bisa dimulai dari helper mapper/error mapper dulu.
+
+### 14.3 Perubahan Praktis pada API Route Handler
+
+Target endpoint:
+
+1. Parse + validate input
+2. Resolve use case dari composition root
+3. Execute use case
+4. Map hasil/error ke response standar
+
+Dengan pola ini, route handler tidak memuat detail konstruktor repository dan detail exception mapping satu per satu.
+
+### 14.4 Standardisasi Hasil Use Case
+
+Disarankan menghindari pencampuran concern transport dalam use case.
+Alih-alih return objek bercampur sukses/gagal, gunakan salah satu:
+
+- **Throw typed error** di application/domain, lalu adapter memetakan ke HTTP
+- **Result type** (`Ok<T>` / `Err<E>`) yang netral terhadap protokol HTTP
+
+Keuntungan:
+
+- alur bisnis lebih eksplisit,
+- pengujian use case lebih sederhana,
+- dan mapping error jadi konsisten lintas endpoint.
+
+### 14.5 Penataan `shared/` yang Direkomendasikan
+
+Komponen yang sebaiknya tetap umum:
+
+- utility murni non-domain (`cn`, string/date helpers murni),
+- primitive `Result`, `Pagination`, `Clock/Now`,
+- constants teknis global.
+
+Komponen yang sebaiknya dipindah:
+
+- authorization traversal logic -> `application/policies/`,
+- validation schema domain -> dekat dengan module application/domain terkait,
+- API client frontend -> `presentation` atau `interface-adapters/web`.
+
+### 14.6 Roadmap Migrasi Bertahap
+
+#### Tahap 1 (Low Risk, segera)
+
+- Tambah `application/errors` + HTTP error mapper.
+- Buat composition root sederhana per domain (factory function).
+- Refactor 1-2 route domain sebagai contoh (mis. `iku`, `tim`) dengan pola adapter tipis.
+
+#### Tahap 2 (Medium Risk)
+
+- Pindahkan `check-authorization` ke `application/policies`.
+- Standarkan kontrak hasil use case (typed error atau Result).
+- Kurangi isi `shared/` ke primitive lintas domain.
+
+#### Tahap 3 (Structural)
+
+- Split `src/core/` menjadi `src/domain/` + `src/application/`.
+- Introduce `value-objects` untuk aturan penting (mis. kode entitas, status transition guard).
+- Terapkan template module baru berbasis boundary final.
+
+### 14.7 Definition of Done Arsitektural (untuk modul baru)
+
+Sebuah modul dianggap sesuai arsitektur jika:
+
+- Route handler tidak menginstansiasi repository langsung.
+- Authorization check dilakukan via policy application, bukan utility global.
+- Domain/application error dipetakan konsisten ke HTTP response.
+- Tidak ada dependency dari domain/application ke Prisma/Next.js.
+- Unit test use case berjalan tanpa HTTP dan tanpa database nyata.
+

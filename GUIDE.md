@@ -1,4 +1,190 @@
-# TESTING-GUIDE.md — Panduan Testing CaKEP
+# GUIDE — Cheat sheet pengembangan aplikasi
+
+Dokumen ini menggabungkan panduan **setup lokal**, **testing otomatis (Vitest)**, dan **uji manual fitur tertentu**. Gunakan sebagai referensi cepat saat mengembangkan proyek ini.
+
+**Paket manajer**: proyek memakai **pnpm** (lihat `packageManager` di `package.json`). Perintah di bawah memakai `pnpm`; setara dengan `npm run` jika Anda memakai npm.
+
+---
+
+## Daftar isi
+
+1. [Bagian 1 — Pengembangan lokal (tanpa Docker)](#bagian-1--pengembangan-lokal-tanpa-docker)
+2. [Bagian 2 — Panduan testing otomatis](#bagian-2--panduan-testing-otomatis)
+3. [Bagian 3 — Uji manual: hapus anggota dari tim](#bagian-3--uji-manual-hapus-anggota-dari-tim)
+
+---
+
+## Bagian 1 — Pengembangan lokal (tanpa Docker)
+
+Panduan ini untuk menjalankan proyek **Next.js 15 + Prisma + PostgreSQL** di mesin lokal **tanpa Docker**, untuk **macOS** dan **Windows**.
+
+Redis yang ada di `docker-compose` **tidak wajib** untuk menjalankan aplikasi sehari-hari. Variabel di `.env.example` mencakup database, NextAuth, dan direktori upload saja.
+
+---
+
+## Ringkasan kebutuhan
+
+| Kebutuhan | Catatan |
+|-----------|---------|
+| **Node.js** | **22.x LTS** (sesuai README proyek). |
+| **pnpm** | Proyek memakai `pnpm@10.30.0` (lihat `package.json` → `packageManager`). |
+| **PostgreSQL** | **16** disarankan (selaras dengan `docker-compose`). Buat database `ekinerja_skp` atau sesuaikan `DATABASE_URL`. |
+
+---
+
+## macOS
+
+### Node.js & pnpm
+
+- Install Node **22 LTS** dari [nodejs.org](https://nodejs.org) atau lewat **nvm** / **fnm**.
+- Aktifkan pnpm dengan Corepack (disarankan):
+
+```bash
+corepack enable
+corepack prepare pnpm@10.30.0 --activate
+```
+
+### PostgreSQL tanpa Docker
+
+Pilih salah satu:
+
+- **Homebrew:** `brew install postgresql@16`, lalu ikuti petunjuk `brew` untuk menjalankan service (misalnya `brew services start postgresql@16`).
+- **Postgres.app:** unduh dari [postgresapp.com](https://postgresapp.com), jalankan server dari menu aplikasi.
+
+Buat user dan database agar cocok dengan `.env.example` (contoh: user `postgres`, password `postgres`, database `ekinerja_skp`), atau ubah `DATABASE_URL` sesuai kredensial lokal Anda.
+
+Format URL Prisma:
+
+`postgresql://USER:PASSWORD@HOST:PORT/NAMA_DB?schema=public`
+
+Contoh selaras default proyek (jika kredensial sama seperti di `.env.example`):
+
+`postgresql://postgres:postgres@localhost:5432/ekinerja_skp?schema=public`
+
+---
+
+## Windows
+
+### Node.js & pnpm
+
+- Install **Node.js 22 LTS** (installer resmi) atau **nvm-windows**.
+- Di **PowerShell** atau **Terminal**:
+
+```powershell
+corepack enable
+corepack prepare pnpm@10.30.0 --activate
+```
+
+### PostgreSQL tanpa Docker
+
+- Install **PostgreSQL 16** lewat installer dari [postgresql.org/download/windows](https://www.postgresql.org/download/windows/) atau `winget` / Chocolatey.
+- Catat **password** user `postgres` (atau user lain) saat instalasi.
+- Buat database `ekinerja_skp`, misalnya lewat **pgAdmin** atau `psql`:
+
+```sql
+CREATE DATABASE ekinerja_skp;
+```
+
+Sesuaikan `DATABASE_URL` di `.env` dengan user, password, host (`localhost`), dan port (biasanya `5432`).
+
+---
+
+## Langkah bersama (macOS & Windows)
+
+Jalankan dari root folder repository.
+
+### 1. Dependensi
+
+```bash
+pnpm install
+```
+
+### 2. Environment
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env`:
+
+- **`DATABASE_URL`** — sesuai PostgreSQL lokal Anda.
+- **`NEXTAUTH_SECRET`** — string acak kuat, misalnya:
+
+```bash
+openssl rand -base64 32
+```
+
+- **`NEXTAUTH_URL`** — untuk lokal biasanya `http://localhost:3000`.
+- **`UPLOAD_DIR`** — default `./uploads` biasanya cukup (Node menormalisasi path di Windows).
+
+### 3. Database & Prisma
+
+```bash
+pnpm run db:generate
+pnpm run db:migrate
+pnpm run db:seed
+```
+
+- `db:migrate` menerapkan migration ke database yang ditunjuk `DATABASE_URL`.
+- `db:seed` mengisi data contoh.
+
+### 4. Jalankan aplikasi
+
+```bash
+pnpm dev
+```
+
+Buka **http://localhost:3000**.
+
+---
+
+## Akun contoh setelah seed
+
+| Peran | Email | Password |
+|--------|--------|----------|
+| Admin (PPK) | `admin@example.com` | `Admin123!` |
+| Ketua tim | `ketua@example.com` | `Test123!` |
+| Anggota | `pegawai@example.com` | `Test123!` |
+
+---
+
+## Perintah berguna
+
+| Perintah | Fungsi |
+|----------|--------|
+| `pnpm run dev` | Server pengembangan (port 3000) |
+| `pnpm run lint` | ESLint |
+| `pnpm run type-check` | `tsc --noEmit` |
+| `pnpm test` | Vitest |
+| `pnpm run db:studio` | Prisma Studio (biasanya port 5555) |
+
+---
+
+## Testing & Redis (opsional)
+
+- Untuk **test**, lihat `.env.test.example` — salin ke `.env.test` dan sesuaikan database test. `REDIS_URL` di sana opsional untuk beberapa skenario tes.
+- Menjalankan **aplikasi dev** umumnya tidak memerlukan Redis kecuali ada fitur yang secara eksplisit membutuhkannya di jalur utama.
+
+---
+
+## Troubleshooting
+
+| Masalah | Tindakan |
+|---------|----------|
+| Prisma client tidak sinkron | `pnpm run db:generate` |
+| Port 3000 sudah dipakai | **macOS:** `lsof -ti:3000 \| xargs kill -9` — **Windows (PowerShell):** `netstat -ano \| findstr :3000` lalu `taskkill /PID <pid> /F` |
+| Koneksi database gagal | Pastikan service PostgreSQL berjalan, `DATABASE_URL` benar (user, password, nama DB, port) |
+| Auth tidak berfungsi | Periksa `NEXTAUTH_SECRET` dan `NEXTAUTH_URL` (harus cocok dengan URL di browser) |
+
+---
+
+## Alternatif: npm
+
+Jika tidak memakai pnpm, Anda bisa menjalankan skrip yang sama dengan `npm run <script>` (misalnya `npm run dev`), tetap disarankan mengikuti versi pnpm di `packageManager` untuk konsistensi tim.
+
+---
+
+## Bagian 2 — Panduan testing otomatis
 
 > **Framework**: Vitest 2.x + Prisma 6 + vitest-mock-extended
 > **Coverage Target**: 80%+ per domain, 90%+ authorization
@@ -31,7 +217,7 @@
 
 - PostgreSQL 16 running (via Docker atau lokal)
 - Node.js 22.x
-- Dependencies terinstall (`npm install`)
+- Dependencies terinstall (`pnpm install`)
 
 ### Setup Test Environment
 
@@ -54,23 +240,23 @@ NODE_ENV="test"
 ```bash
 # 3. Buat test database & jalankan migration
 createdb cakep_test  # atau via psql
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/cakep_test" npx prisma migrate deploy
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/cakep_test" pnpm exec prisma migrate deploy
 
 # 4. Generate Prisma client
-npm run db:generate
+pnpm run db:generate
 
 # 5. Jalankan semua test
-npm test
+pnpm test
 ```
 
 ### Run Cepat
 
 ```bash
-npm test                              # Semua test
-npm test tests/api/tim.test.ts        # Satu file
-npm test -- -t "should create"        # By name pattern
-npm test -- --coverage                # Dengan coverage report
-npm run test:ui                       # Browser UI (Vitest UI)
+pnpm test                              # Semua test
+pnpm test tests/api/tim.test.ts        # Satu file
+pnpm test -- -t "should create"        # By name pattern
+pnpm test -- --coverage                # Dengan coverage report
+pnpm run test:ui                       # Browser UI (Vitest UI)
 ```
 
 ---
@@ -438,7 +624,7 @@ beforeAll(async () => {
 
 **Step 5**: Run test:
 ```bash
-npm test tests/api/rk-ketua.test.ts
+pnpm test tests/api/rk-ketua.test.ts
 ```
 
 ### 4.3 Mapping Domain → Imports
@@ -958,35 +1144,35 @@ it('should complete full status lifecycle', async () => {
 
 ```bash
 # Semua test
-npm test
+pnpm test
 
 # Watch mode (auto-rerun saat file berubah)
-npm test -- --watch
+pnpm test -- --watch
 
 # Browser UI (interactive)
-npm run test:ui
+pnpm run test:ui
 
 # Dengan coverage report
-npm test -- --coverage
+pnpm test -- --coverage
 
 # Verbose output
-npm test -- --reporter=verbose
+pnpm test -- --reporter=verbose
 ```
 
 ### Run Specific Tests
 
 ```bash
 # Satu file
-npm test tests/api/tim.test.ts
+pnpm test tests/api/tim.test.ts
 
 # Multiple files
-npm test tests/api/tim.test.ts tests/api/proyek.test.ts
+pnpm test tests/api/tim.test.ts tests/api/proyek.test.ts
 
 # By name pattern (semua test yang mengandung "should create")
-npm test -- -t "should create"
+pnpm test -- -t "should create"
 
 # By describe block
-npm test -- -t "CREATE - Proyek"
+pnpm test -- -t "CREATE - Proyek"
 ```
 
 ### Focused Testing
@@ -1006,26 +1192,26 @@ describe.skip('Pending tests', () => { ... });
 
 ```bash
 # Parallel (default — lebih cepat)
-npm test
+pnpm test
 
 # Sequential (jika ada race conditions)
-npm test -- --sequence
+pnpm test -- --sequence
 
 # Dengan thread limit
-npm test -- --pool=threads --poolOptions.threads.maxThreads=2
+pnpm test -- --pool=threads --poolOptions.threads.maxThreads=2
 ```
 
 ### Coverage Report
 
 ```bash
 # Generate coverage
-npm test -- --coverage
+pnpm test -- --coverage
 
 # Lihat di browser
 open coverage/index.html
 
 # Hanya untuk file tertentu
-npm test -- --coverage tests/api/tim.test.ts
+pnpm test -- --coverage tests/api/tim.test.ts
 ```
 
 ---
@@ -1036,7 +1222,7 @@ npm test -- --coverage tests/api/tim.test.ts
 
 ```bash
 # Vitest verbose reporter
-npm test -- --reporter=verbose
+pnpm test -- --reporter=verbose
 
 # Prisma query logging (tambah di test file)
 const prisma = new PrismaClient({
@@ -1075,7 +1261,7 @@ beforeAll(async () => {
 
 ```bash
 # Buka Prisma Studio untuk test database
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/cakep_test" npx prisma studio
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/cakep_test" pnpm exec prisma studio
 ```
 
 ### Common Debug Patterns
@@ -1129,23 +1315,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          cache: pnpm
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile
 
       - name: Generate Prisma Client
-        run: npx prisma generate
+        run: pnpm exec prisma generate
 
       - name: Run Migrations
-        run: npx prisma migrate deploy
+        run: pnpm exec prisma migrate deploy
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cakep_test
 
       - name: Run Tests
-        run: npm test -- --coverage
+        run: pnpm test -- --coverage
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cakep_test
           NEXTAUTH_SECRET: ci-test-secret-key-minimum-32-chars
@@ -1165,7 +1355,7 @@ jobs:
 # package.json — tambahkan di scripts
 {
   "scripts": {
-    "precommit": "npm run type-check && npm test"
+    "precommit": "pnpm run type-check && pnpm test"
   }
 }
 ```
@@ -1187,10 +1377,10 @@ docker-compose ps
 createdb cakep_test
 
 # 4. Jalankan migration
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/cakep_test" npx prisma migrate deploy
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/cakep_test" pnpm exec prisma migrate deploy
 
 # 5. Generate Prisma client
-npx prisma generate
+pnpm exec prisma generate
 ```
 
 ### "Unique constraint violated"
@@ -1233,7 +1423,7 @@ resolve: {
 ```bash
 # 1. Gunakan local PostgreSQL (bukan Docker)
 # 2. Enable parallel execution
-npm test -- --pool=threads
+pnpm test -- --pool=threads
 
 # 3. Reduce setup overhead — buat hierarchy sekali per file, bukan per test
 # 4. Gunakan SSD untuk database storage
@@ -1243,13 +1433,13 @@ npm test -- --pool=threads
 
 ```bash
 # Error: @prisma/client did not initialize
-npx prisma generate
+pnpm exec prisma generate
 ```
 
 ### "Cannot find module 'vitest-mock-extended'"
 
 ```bash
-npm install --save-dev vitest-mock-extended
+pnpm add -D vitest-mock-extended
 ```
 
 ---
@@ -1315,8 +1505,8 @@ npm install --save-dev vitest-mock-extended
 
 ### Before Committing
 
-- [ ] `npm test` passes semua
-- [ ] `npm run type-check` passes
+- [ ] `pnpm test` passes semua
+- [ ] `pnpm run type-check` passes
 - [ ] Tidak ada `console.log` tersisa di test (kecuali di setup.ts)
 - [ ] Tidak ada `.only` atau `.skip` tersisa
 - [ ] Tidak ada hardcoded UUIDs
@@ -1344,3 +1534,171 @@ npm install --save-dev vitest-mock-extended
 - ❌ Bergantung pada urutan eksekusi test
 - ❌ Buat PrismaClient baru di setiap test (satu per file cukup)
 - ❌ Lupa `await` pada async operations
+
+---
+
+## Bagian 3 — Uji manual: hapus anggota dari tim
+
+## Perbaikan yang Sudah Dilakukan
+
+1. ✅ **Route Handler** - Tambah logging dan better error handling
+2. ✅ **Use Case** - Tambah logging untuk debugging
+3. ✅ **Repository** - Tambah logging di findById dan softDelete
+4. ✅ **Component** - Tambah error handling dan auto-close dialog
+5. ✅ **RemoveMemberDialog** - Sudah ada confirmation checkbox
+
+## Cara Test Fitur Remove Member
+
+### 1. Via Browser (Recommended)
+
+1. **Login ke aplikasi**
+  ```
+   http://localhost:3000/login
+
+   Credentials:
+   - Email: admin@example.com
+   - Password: Admin123!
+  ```
+2. **Buka halaman Tim**
+  ```
+   http://localhost:3000/tim
+  ```
+3. **Lihat console logs**
+  - Buka DevTools (F12)
+  - Tab Console
+  - Network tab untuk lihat request/response
+4. **Test Remove Member**
+  - Pilih tim yang memiliki anggota
+  - Klik "Kelola Anggota Tim" atau expand detail tim
+  - Klik tombol remove (❌) di salah satu anggota
+  - **PENTING**: Centang checkbox "Saya memahami konsekuensi..."
+  - Klik "Keluarkan dari Tim"
+5. **Perhatikan Logs di Console**
+  Anda akan melihat log seperti ini jika berhasil:
+
+### 2. Via API Testing (Postman/curl)
+
+**Step 1: Get Session Cookie**
+
+```bash
+curl -X POST http://localhost:3000/api/auth/signin/credentials \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@example.com","password":"Admin123!"}' \
+  -c cookies.txt
+```
+
+**Step 2: Get Tim List**
+
+```bash
+curl -X GET http://localhost:3000/api/v1/tim \
+  -b cookies.txt
+```
+
+**Step 3: Get Anggota List**
+
+```bash
+# Replace {TIM_ID} with actual tim ID from step 2
+curl -X GET http://localhost:3000/api/v1/tim/{TIM_ID}/anggota \
+  -b cookies.txt
+```
+
+**Step 4: Remove Anggota**
+
+```bash
+# Replace {TIM_ID} and {ANGGOTA_ID} with actual IDs
+curl -X DELETE http://localhost:3000/api/v1/tim/{TIM_ID}/anggota/{ANGGOTA_ID} \
+  -b cookies.txt \
+  -H "Content-Type: application/json"
+```
+
+Expected response:
+
+```json
+{
+  "success": true,
+  "data": null
+}
+```
+
+### 3. Via Database (Verification)
+
+Check database langsung untuk memastikan soft delete berjalan:
+
+```bash
+pnpm run db:studio
+```
+
+Atau via SQL:
+
+```sql
+-- Check anggota yang di-soft delete
+SELECT id, tim_id, pegawai_id, is_ketua, deleted_at 
+FROM anggota_tim 
+WHERE deleted_at IS NOT NULL;
+
+-- Check anggota aktif di tim tertentu
+SELECT id, tim_id, pegawai_id, is_ketua 
+FROM anggota_tim 
+WHERE tim_id = 'YOUR_TIM_ID' AND deleted_at IS NULL;
+```
+
+## Troubleshooting
+
+### Issue 1: Button Remove Tidak Aktif
+
+**Penyebab**: Checkbox konfirmasi belum dicentang
+**Solusi**: Centang checkbox "Saya memahami konsekuensi..."
+
+### Issue 2: Error "Anggota tim not found"
+
+**Penyebab**: ID anggota salah atau sudah dihapus
+**Solusi**: 
+
+- Refresh halaman tim
+- Cek di database apakah anggota masih ada (deletedAt IS NULL)
+
+### Issue 3: Dialog Tidak Menutup Setelah Remove
+
+**Penyebab**: Error terjadi tapi tidak terlihat
+**Solusi**: 
+
+- Cek console logs untuk error detail
+- Cek Network tab di DevTools untuk response error
+
+### Issue 4: List Anggota Tidak Update
+
+**Penyebab**: React Query tidak re-fetch
+**Solusi**: 
+
+- Sudah diperbaiki dengan auto-refetch di handleRemoveMember
+- Manual refresh: tutup dan buka kembali manage members dialog
+
+## Expected Behavior
+
+1. ✅ Click remove button → dialog konfirmasi muncul
+2. ✅ Centang checkbox → tombol "Keluarkan dari Tim" aktif
+3. ✅ Click button → loading state muncul
+4. ✅ API request berhasil → dialog otomatis tertutup
+5. ✅ List anggota ter-refresh otomatis
+6. ✅ Anggota hilang dari list (deletedAt diset)
+7. ✅ Anggota masih ada di database (soft delete)
+
+## Next Steps Jika Masih Gagal
+
+Jika masih gagal setelah perbaikan ini:
+
+1. **Check console logs** untuk error message
+2. **Check Network tab** untuk HTTP status dan response
+3. **Check database** untuk memastikan data masih konsisten
+4. **Try fresh database** dengan `pnpm run db:push` dan `pnpm run db:seed`
+5. **Share error logs** dari console untuk debugging lebih lanjut
+
+## Test Data
+
+Seed data includes:
+
+- 1 Tim dengan 2 anggota
+- 1 Ketua ([ketua@example.com](mailto:ketua@example.com))
+- 1 Anggota ([pegawai@example.com](mailto:pegawai@example.com))
+
+Anda bisa remove anggota manapun untuk test, dan bisa ditambahkan kembali nanti.

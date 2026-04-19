@@ -2,7 +2,7 @@
 
 > **Product Requirements Document (Ringkas)**
 > Versi: 1.1.0 | Status: In Development
-> Dokumen lengkap: [PRD_SKP_ASN.md](./PRD_SKP_ASN.md)
+> Dokumen PRD sangat panjang dari kebijakan ASN (jika ada) disimpan di luar repo organisasi; gunakan salinan internal bila tersedia.
 
 ---
 
@@ -16,14 +16,16 @@ Seluruh pegawai ASN (PNS & PPPK) pada instansi pemerintah.
 
 ### Masalah yang Diselesaikan
 
-| Masalah | Solusi CaKEP |
-|---------|-------------|
-| Penyusunan SKP manual via Excel (2-3 hari/pegawai) | Form digital terstruktur (<1 hari) |
-| Cascading target tidak otomatis | Hierarki IKU → RK → Proyek → Task otomatis |
-| Tidak ada tracking progres real-time | Dashboard & multi-view (Kanban, Gantt, dll) |
-| Perhitungan capaian manual & rawan error | Kalkulasi otomatis dari task completion |
-| Tidak ada audit trail | ActivityLog mencatat setiap perubahan |
-| Dokumen bukti dukung tercecer | Upload terpusat per task item |
+
+| Masalah                                            | Solusi CaKEP                                |
+| -------------------------------------------------- | ------------------------------------------- |
+| Penyusunan SKP manual via Excel (2-3 hari/pegawai) | Form digital terstruktur (<1 hari)          |
+| Cascading target tidak otomatis                    | Hierarki IKU → RK → Proyek → Task otomatis  |
+| Tidak ada tracking progres real-time               | Dashboard & multi-view (Kanban, Gantt, dll) |
+| Perhitungan capaian manual & rawan error           | Kalkulasi otomatis dari task completion     |
+| Tidak ada audit trail                              | ActivityLog mencatat setiap perubahan       |
+| Dokumen bukti dukung tercecer                      | Upload terpusat per task item               |
+
 
 ---
 
@@ -31,13 +33,15 @@ Seluruh pegawai ASN (PNS & PPPK) pada instansi pemerintah.
 
 ### Role Hierarchy
 
-| Role | Level | Tanggung Jawab |
-|------|-------|----------------|
-| **PPK** (Pejabat Penilai Kinerja) | 30 | Menetapkan IKU organisasi, approve penilaian |
-| **ADMIN_HR** | 25 | Kelola data pegawai, generate laporan |
-| **ATASAN** | 20 | Menilai bawahan, approve RK |
-| **PEGAWAI** | 15 | Input capaian, kelola task sendiri |
-| **AUDITOR** | 10 | Read-only, audit trail |
+
+| Role                              | Level | Tanggung Jawab                               |
+| --------------------------------- | ----- | -------------------------------------------- |
+| **PPK** (Pejabat Penilai Kinerja) | 30    | Menetapkan IKU organisasi, approve penilaian |
+| **ADMIN_HR**                      | 25    | Kelola data pegawai, generate laporan        |
+| **ATASAN**                        | 20    | Menilai bawahan, approve RK                  |
+| **PEGAWAI**                       | 15    | Input capaian, kelola task sendiri           |
+| **AUDITOR**                       | 10    | Read-only, audit trail                       |
+
 
 ### Konteks Tim
 
@@ -111,12 +115,14 @@ Organisasi
 
 ### 4.5 Multi-View Task
 
-| View | Deskripsi |
-|------|-----------|
-| **Table** | Sortable, filterable data table |
-| **Kanban** | Drag-and-drop board per status |
-| **Gantt** | Timeline chart per task |
+
+| View         | Deskripsi                          |
+| ------------ | ---------------------------------- |
+| **Table**    | Sortable, filterable data table    |
+| **Kanban**   | Drag-and-drop board per status     |
+| **Gantt**    | Timeline chart per task            |
 | **Calendar** | Calendar view berdasarkan due date |
+
 
 ### 4.6 Audit Trail
 
@@ -138,36 +144,42 @@ Organisasi
 
 ### 5.2 Data Constraints
 
-| Aspek | Spesifikasi |
-|-------|-------------|
-| Primary Key | UUID v4 |
-| Text fields | VARCHAR(500) untuk nama, TEXT untuk deskripsi |
-| Decimal | Decimal(5,2) untuk target/bobot (0.00-100.00) |
-| Sort Order | Float, default 65535, fractional indexing ready |
-| Unique | Code + parent + deletedAt (soft delete safe) |
-| Timestamps | createdAt, updatedAt (auto), deletedAt (nullable) |
+
+| Aspek       | Spesifikasi                                       |
+| ----------- | ------------------------------------------------- |
+| Primary Key | UUID v4                                           |
+| Text fields | VARCHAR(500) untuk nama, TEXT untuk deskripsi     |
+| Decimal     | Decimal(5,2) untuk target/bobot (0.00-100.00)     |
+| Sort Order  | Float, default 65535, fractional indexing ready   |
+| Unique      | Code + parent + deletedAt (soft delete safe)      |
+| Timestamps  | createdAt, updatedAt (auto), deletedAt (nullable) |
+
 
 ### 5.3 Security
 
-| Fitur | Implementasi |
-|-------|-------------|
-| Authentication | Email + Password (bcrypt hashing) |
-| Session | JWT token (30 hari max age) |
-| RBAC | OrganizationRole per user per organisasi |
-| Middleware | Route protection untuk /dashboard/* dan /api/v1/* |
-| Input Validation | Zod schemas di setiap endpoint |
-| SQL Injection | Prisma parameterized queries |
-| Soft Delete | Data tidak pernah hilang permanen |
+
+| Fitur            | Implementasi                                      |
+| ---------------- | ------------------------------------------------- |
+| Authentication   | Email + Password (bcrypt hashing)                 |
+| Session          | JWT token (30 hari max age)                       |
+| RBAC             | OrganizationRole per user per organisasi          |
+| Middleware       | Route protection untuk /dashboard/* dan /api/v1/* |
+| Input Validation | Zod schemas di setiap endpoint                    |
+| SQL Injection    | Prisma parameterized queries                      |
+| Soft Delete      | Data tidak pernah hilang permanen                 |
+
 
 ### 5.4 Non-Functional Requirements
 
-| Metrik | Target |
-|--------|--------|
-| Page Load | < 2 detik (FCP) |
-| API Response | < 500ms (p95) |
-| Concurrent Users | 1,000 per instance |
-| Uptime | 99.5% |
-| Browser Support | Chrome 90+, Firefox 90+, Safari 14+, Edge 90+ |
+
+| Metrik           | Target                                        |
+| ---------------- | --------------------------------------------- |
+| Page Load        | < 2 detik (FCP)                               |
+| API Response     | < 500ms (p95)                                 |
+| Concurrent Users | 1,000 per instance                            |
+| Uptime           | 99.5%                                         |
+| Browser Support  | Chrome 90+, Firefox 90+, Safari 14+, Edge 90+ |
+
 
 ---
 
@@ -175,38 +187,38 @@ Organisasi
 
 ### Sudah Diimplementasikan
 
-- [x] Clean Architecture setup (4 layer)
-- [x] Database schema (534 baris, 15 model, 8 enum)
-- [x] Authentication (NextAuth v5, JWT, Credentials)
-- [x] Authorization middleware & helper functions
-- [x] 12 domain entities dengan validasi
-- [x] 12 repository interfaces + Prisma implementations
-- [x] 42 use cases (9 domains x CRUD+List)
-- [x] REST API endpoints (11 resource groups)
-- [x] Zod validation schemas (11 domain files)
-- [x] React Query hooks (8 domain files)
-- [x] Dashboard UI (13 pages)
-- [x] UI component library (shadcn/ui + custom shared)
-- [x] Multi-view task (Table, Kanban, Gantt, Calendar)
-- [x] Seed data (3 users, full hierarchy)
-- [x] Docker Compose (PostgreSQL + Redis)
-- [x] Vitest test setup + 3 API test suites
+- Clean Architecture setup (4 layer)
+- Database schema (534 baris, 15 model, 8 enum)
+- Authentication (NextAuth v5, JWT, Credentials)
+- Authorization middleware & helper functions
+- 12 domain entities dengan validasi
+- 12 repository interfaces + Prisma implementations
+- 42 use cases (9 domains x CRUD+List)
+- REST API endpoints (11 resource groups)
+- Zod validation schemas (11 domain files)
+- React Query hooks (8 domain files)
+- Dashboard UI (13 pages)
+- UI component library (shadcn/ui + custom shared)
+- Multi-view task (Table, Kanban, Gantt, Calendar)
+- Seed data (3 users, full hierarchy)
+- Docker Compose (PostgreSQL + Redis)
+- Vitest test setup + 3 API test suites
 
 ### Belum Diimplementasikan
 
-- [ ] Capaian & pelaporan (input realisasi, bukti dukung)
-- [ ] Approval workflow (submit → review → approve/reject)
-- [ ] Penilaian SKP & perilaku kerja
-- [ ] Notification system (in-app + email)
-- [ ] Export/import (PDF, Excel, CSV)
-- [ ] Analytics & custom reporting
-- [ ] Command palette & keyboard shortcuts
-- [ ] File upload (bukti dukung)
-- [ ] Redis caching integration
-- [ ] Rate limiting
-- [ ] MFA (TOTP)
-- [ ] Mobile responsive optimization
-- [ ] Integrasi SIMPEG & e-Kinerja BKN
+- Capaian & pelaporan (input realisasi, bukti dukung)
+- Approval workflow (submit → review → approve/reject)
+- Penilaian SKP & perilaku kerja
+- Notification system (in-app + email)
+- Export/import (PDF, Excel, CSV)
+- Analytics & custom reporting
+- Command palette & keyboard shortcuts
+- File upload (bukti dukung)
+- Redis caching integration
+- Rate limiting
+- MFA (TOTP)
+- Mobile responsive optimization
+- Integrasi SIMPEG & e-Kinerja BKN
 
 ---
 
@@ -221,16 +233,19 @@ Organisasi
 
 ## 8. Glosarium
 
-| Istilah | Definisi |
-|---------|----------|
-| **SKP** | Sasaran Kinerja Pegawai |
-| **ASN** | Aparatur Sipil Negara (PNS + PPPK) |
-| **IKU** | Indikator Kinerja Utama — target organisasi per periode |
-| **IKI** | Indikator Kinerja Individu — metrik terukur per pegawai |
-| **RK** | Rencana Kinerja — perencanaan target |
-| **PPK** | Pejabat Penilai Kinerja |
-| **PIC** | Person In Charge — penanggung jawab proyek |
-| **JPT** | Jabatan Pimpinan Tinggi |
-| **Cascading** | Proses menurunkan target dari pimpinan ke bawahan |
-| **BKN** | Badan Kepegawaian Negara |
-| **SIMPEG** | Sistem Informasi Manajemen Kepegawaian |
+
+| Istilah       | Definisi                                                |
+| ------------- | ------------------------------------------------------- |
+| **SKP**       | Sasaran Kinerja Pegawai                                 |
+| **ASN**       | Aparatur Sipil Negara (PNS + PPPK)                      |
+| **IKU**       | Indikator Kinerja Utama — target organisasi per periode |
+| **IKI**       | Indikator Kinerja Individu — metrik terukur per pegawai |
+| **RK**        | Rencana Kinerja — perencanaan target                    |
+| **PPK**       | Pejabat Penilai Kinerja                                 |
+| **PIC**       | Person In Charge — penanggung jawab proyek              |
+| **JPT**       | Jabatan Pimpinan Tinggi                                 |
+| **Cascading** | Proses menurunkan target dari pimpinan ke bawahan       |
+| **BKN**       | Badan Kepegawaian Negara                                |
+| **SIMPEG**    | Sistem Informasi Manajemen Kepegawaian                  |
+
+
