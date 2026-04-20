@@ -1,16 +1,22 @@
 import { IKU } from '../../entities/IKU';
 import { IIKURepository, UpdateIKUDTO } from '../../repositories/IIKURepository';
+import { Result, err, ok } from '@/shared-kernel/result';
+import { AppError } from '@/application/errors/AppError';
+import { NotFoundError } from '@/application/errors/NotFoundError';
+import { ConflictError } from '@/application/errors/ConflictError';
+import { ValidationError } from '@/application/errors/ValidationError';
 
 export interface UpdateIKURequest {
   id: string;
   data: UpdateIKUDTO;
 }
 
-export interface UpdateIKUResponse {
+type UpdateIKUValue = { iku: IKU };
+type UpdateIKUResponse = Result<UpdateIKUValue, AppError> & {
   success: boolean;
   iku?: IKU;
   error?: string;
-}
+};
 
 export class UpdateIKUUseCase {
   constructor(private ikuRepository: IIKURepository) {}
@@ -20,17 +26,11 @@ export class UpdateIKUUseCase {
       const existing = await this.ikuRepository.findById(request.id);
 
       if (!existing) {
-        return {
-          success: false,
-          error: 'IKU not found',
-        };
+        return { ...err(new NotFoundError('IKU not found')), success: false, error: 'IKU not found' } as UpdateIKUResponse;
       }
 
       if (existing.isDeleted) {
-        return {
-          success: false,
-          error: 'Cannot update deleted IKU',
-        };
+        return { ...err(new ValidationError('Cannot update deleted IKU')), success: false, error: 'Cannot update deleted IKU' } as UpdateIKUResponse;
       }
 
       // Check code uniqueness if code is being changed
@@ -42,20 +42,15 @@ export class UpdateIKUUseCase {
         );
 
         if (codeExists) {
-          return {
-            success: false,
-            error: 'IKU code already exists',
-          };
+          return { ...err(new ConflictError('IKU code already exists')), success: false, error: 'IKU code already exists' } as UpdateIKUResponse;
         }
       }
 
       const iku = await this.ikuRepository.update(request.id, request.data);
-      return { success: true, iku };
+      return { ...ok({ iku }), success: true, iku } as UpdateIKUResponse;
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to update IKU',
-      };
+      const message = error instanceof Error ? error.message : 'Failed to update IKU';
+      return { ...err(new AppError('APPLICATION_ERROR', message)), success: false, error: message } as UpdateIKUResponse;
     }
   }
 }

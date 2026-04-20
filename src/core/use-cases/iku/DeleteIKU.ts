@@ -1,13 +1,18 @@
 import { IIKURepository } from '../../repositories/IIKURepository';
+import { Result, err, ok } from '@/shared-kernel/result';
+import { AppError } from '@/application/errors/AppError';
+import { NotFoundError } from '@/application/errors/NotFoundError';
+import { ValidationError } from '@/application/errors/ValidationError';
 
 export interface DeleteIKURequest {
   id: string;
 }
 
-export interface DeleteIKUResponse {
+type DeleteIKUValue = { deleted: true };
+type DeleteIKUResponse = Result<DeleteIKUValue, AppError> & {
   success: boolean;
   error?: string;
-}
+};
 
 export class DeleteIKUUseCase {
   constructor(private ikuRepository: IIKURepository) {}
@@ -17,26 +22,18 @@ export class DeleteIKUUseCase {
       const existing = await this.ikuRepository.findById(request.id);
 
       if (!existing) {
-        return {
-          success: false,
-          error: 'IKU not found',
-        };
+        return { ...err(new NotFoundError('IKU not found')), success: false, error: 'IKU not found' } as DeleteIKUResponse;
       }
 
       if (existing.isDeleted) {
-        return {
-          success: false,
-          error: 'IKU is already deleted',
-        };
+        return { ...err(new ValidationError('IKU is already deleted')), success: false, error: 'IKU is already deleted' } as DeleteIKUResponse;
       }
 
       await this.ikuRepository.softDelete(request.id);
-      return { success: true };
+      return { ...ok({ deleted: true }), success: true } as DeleteIKUResponse;
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to delete IKU',
-      };
+      const message = error instanceof Error ? error.message : 'Failed to delete IKU';
+      return { ...err(new AppError('APPLICATION_ERROR', message)), success: false, error: message } as DeleteIKUResponse;
     }
   }
 }

@@ -756,3 +756,28 @@ Sebuah modul dianggap sesuai arsitektur jika:
 - Tidak ada dependency dari domain/application ke Prisma/Next.js.
 - Unit test use case berjalan tanpa HTTP dan tanpa database nyata.
 
+---
+
+## 15. Status Implementasi Incremental V2 (Pilot)
+
+Per tanggal implementasi ini, evolusi V2 sudah mulai diterapkan bertahap:
+
+- **Typed errors** ditambahkan di `src/application/errors` dan dipakai untuk mapping error HTTP konsisten.
+- **HTTP adapter layer** ditambahkan di `src/interface-adapters/http`:
+  - `map-error-to-http.ts`
+  - `api-response.ts`
+  - `with-error-mapping.ts`
+- **Composition root** domain pilot tersedia di:
+  - `src/application/composition/iku.ts`
+  - `src/application/composition/tim.ts`
+- **Policy authorization** RK/Task dipindah ke:
+  - `src/application/policies/access-rk-anggota-policy.ts`
+  - `src/application/policies/access-task-item-policy.ts`
+- **Route pilot (`iku`, `tim`)** sudah tidak menginstansiasi repository langsung.
+- **Shared kernel primitive** `Result` tersedia di `src/shared-kernel/result.ts` dan dipakai untuk pilot use case `Create/List` pada domain `iku` dan `tim`.
+
+### Catatan Transisi
+
+- Endpoint non-pilot masih dapat memakai pola lama.
+- `src/shared/utils/check-authorization.ts` masih dipertahankan sebagai compatibility layer sementara dengan catatan deprecation.
+

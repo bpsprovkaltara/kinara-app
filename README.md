@@ -51,9 +51,22 @@ Buka [http://localhost:3000](http://localhost:3000). Setelah seed:
 |------|-----|
 | [GUIDE.md](./GUIDE.md) | Cheat sheet: setup, perintah, testing Vitest, uji manual |
 | [CLAUDE.md](./CLAUDE.md) | Konvensi codebase & panduan untuk asisten AI / developer |
-| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | Arsitektur layer, alur request, authorization |
+| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | Sumber tunggal arsitektur: layer, alur request, authorization, status incremental v2 |
 | [docs/PRD.md](./docs/PRD.md) | Product requirements (ringkas) |
 | [docs/PERFORMANCE-OPTIMIZATION.md](./docs/PERFORMANCE-OPTIMIZATION.md) | Backlog optimasi performa (todo) |
+
+## Status Arsitektur Saat Ini (Incremental V2)
+
+Implementasi saat ini sudah menjalankan pola incremental v2 untuk domain pilot:
+
+- **Composition root** untuk pilot `iku` dan `tim` berada di `src/application/composition/`.
+- **Typed error + centralized mapper** tersedia di:
+  - `src/application/errors/`
+  - `src/interface-adapters/http/`
+- **Policy authorization** untuk akses RK/Task berada di `src/application/policies/`.
+- **Shared kernel primitive** (`Result`) tersedia di `src/shared-kernel/result.ts`.
+
+Pola ini diterapkan bertahap agar tetap backward-compatible dan menghindari big-bang refactor.
 
 ## Struktur repository
 
@@ -90,6 +103,7 @@ Buka [http://localhost:3000](http://localhost:3000). Setelah seed:
 2. Domain baru: Entity → repository interface → use cases → validasi Zod → Prisma → route API → hook → halaman.
 3. Tulis atau perbarui test untuk logika bisnis yang berubah.
 4. Perbarui **[GUIDE.md](./GUIDE.md)** jika ada perintah atau tata cara pengembangan baru.
+5. Perbarui **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)** jika ada perubahan pola arsitektur, layer, atau status rollout incremental.
 
 ## Lisensi
 

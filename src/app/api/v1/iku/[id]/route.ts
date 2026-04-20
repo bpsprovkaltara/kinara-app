@@ -5,13 +5,13 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
-import { PrismaIKURepository } from '@/infrastructure/database/repositories/PrismaIKURepository';
-import { GetIKUUseCase } from '@/core/use-cases/iku/GetIKU';
-import { UpdateIKUUseCase } from '@/core/use-cases/iku/UpdateIKU';
-import { DeleteIKUUseCase } from '@/core/use-cases/iku/DeleteIKU';
 import { IKUIdSchema, UpdateIKUSchema } from '@/shared/validations/iku.validation';
 import { auth } from '@/infrastructure/auth/auth';
+import { resolveDeleteIKUUseCase, resolveGetIKUUseCase, resolveUpdateIKUUseCase } from '@/application/composition/iku';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { ok } from '@/interface-adapters/http/api-response';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 
 function hasAdminRole(session: any): boolean {
   const role = session?.user?.pegawai?.role;
@@ -23,47 +23,31 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     if (!hasAdminRole(session)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError('Forbidden');
     }
 
     const { id } = await params;
     const validation = IKUIdSchema.safeParse({ id });
     if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Invalid ID', details: validation.error.errors },
-        { status: 400 }
-      );
+      throw new ValidationError('Invalid ID', validation.error.errors);
     }
 
-    const repository = new PrismaIKURepository(prisma);
-    const useCase = new GetIKUUseCase(repository);
+    const useCase = resolveGetIKUUseCase();
     const result = await useCase.execute({ id });
 
-    if (!result.success) {
-      return NextResponse.json(
-        { error: result.error },
-        { status: result.error === 'IKU not found' ? 404 : 400 }
-      );
+    if (!result.ok) {
+      throw result.error;
     }
 
-    return NextResponse.json({
-      success: true,
-      data: result.iku?.toJSON(),
-    });
-  } catch (error) {
-    console.error('Error fetching IKU:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+    return ok(result.value.iku.toJSON());
+  });
 }
 
 // PATCH /api/v1/iku/[id] - Update IKU
@@ -71,60 +55,41 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     if (!hasAdminRole(session)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError('Forbidden');
     }
 
     const { id } = await params;
     const idValidation = IKUIdSchema.safeParse({ id });
     if (!idValidation.success) {
-      return NextResponse.json(
-        { error: 'Invalid ID', details: idValidation.error.errors },
-        { status: 400 }
-      );
+      throw new ValidationError('Invalid ID', idValidation.error.errors);
     }
 
     const body = await request.json();
     const validation = UpdateIKUSchema.safeParse(body);
 
     if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: validation.error.errors },
-        { status: 400 }
-      );
+      throw new ValidationError('Validation failed', validation.error.errors);
     }
 
-    const repository = new PrismaIKURepository(prisma);
-    const useCase = new UpdateIKUUseCase(repository);
+    const useCase = resolveUpdateIKUUseCase();
     const result = await useCase.execute({
       id,
       data: validation.data,
     });
 
-    if (!result.success) {
-      return NextResponse.json(
-        { error: result.error },
-        { status: result.error === 'IKU not found' ? 404 : 400 }
-      );
+    if (!result.ok) {
+      throw result.error;
     }
 
-    return NextResponse.json({
-      success: true,
-      data: result.iku?.toJSON(),
-    });
-  } catch (error) {
-    console.error('Error updating IKU:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+    return ok(result.value.iku.toJSON());
+  });
 }
 
 // DELETE /api/v1/iku/[id] - Soft delete IKU
@@ -132,45 +97,29 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     if (!hasAdminRole(session)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError('Forbidden');
     }
 
     const { id } = await params;
     const validation = IKUIdSchema.safeParse({ id });
     if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Invalid ID', details: validation.error.errors },
-        { status: 400 }
-      );
+      throw new ValidationError('Invalid ID', validation.error.errors);
     }
 
-    const repository = new PrismaIKURepository(prisma);
-    const useCase = new DeleteIKUUseCase(repository);
+    const useCase = resolveDeleteIKUUseCase();
     const result = await useCase.execute({ id });
 
-    if (!result.success) {
-      return NextResponse.json(
-        { error: result.error },
-        { status: result.error === 'IKU not found' ? 404 : 400 }
-      );
+    if (!result.ok) {
+      throw result.error;
     }
 
-    return NextResponse.json({
-      success: true,
-      message: 'IKU deleted successfully',
-    });
-  } catch (error) {
-    console.error('Error deleting IKU:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+    return ok(null, { message: 'IKU deleted successfully' });
+  });
 }

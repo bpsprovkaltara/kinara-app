@@ -5,67 +5,43 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
-import { PrismaTimRepository } from '@/infrastructure/database/repositories/PrismaTimRepository';
-import { CreateTimUseCase } from '@/core/use-cases/tim/CreateTim';
 import { CreateTimSchema } from '@/shared/validations/tim.validation';
 import { auth } from '@/infrastructure/auth/auth';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { resolveCreateTimUseCase, resolveListTimUseCase } from '@/application/composition/tim';
+import { created, ok } from '@/interface-adapters/http/api-response';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 
 // GET /api/v1/tim - List all tim with relations
 export async function GET(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const searchParams = request.nextUrl.searchParams;
-    const search = searchParams.get('search') || undefined;
+    const search = request.nextUrl.searchParams.get('search') || undefined;
+    const useCase = resolveListTimUseCase();
+    const result = await useCase.execute({
+      filters: {
+        name: search,
+      },
+    });
 
-    const where: Record<string, unknown> = { deletedAt: null };
-    if (search) {
-      where.name = { contains: search, mode: 'insensitive' };
+    if (!result.ok) {
+      throw result.error;
     }
 
-    const [data, total] = await Promise.all([
-      prisma.tim.findMany({
-        where,
-        include: {
-          anggota: {
-            where: { deletedAt: null },
-            select: {
-              id: true,
-              isKetua: true,
-              pegawai: {
-                select: { id: true, namaLengkap: true },
-              },
-            },
-            orderBy: { isKetua: 'desc' },
-          },
-          _count: {
-            select: {
-              rkKetua: true,
-            },
-          },
-        },
-        orderBy: { createdAt: 'desc' },
-      }),
-      prisma.tim.count({ where }),
-    ]);
-
-    return NextResponse.json({ success: true, data, total });
-  } catch (error) {
-    console.error('Error fetching tim:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+    return ok(
+      result.value.data.map((tim) => tim.toJSON()),
+      { total: result.value.total },
     );
-  }
+  });
 }
 
 // POST /api/v1/tim - Create new tim
 export async function POST(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -75,32 +51,16 @@ export async function POST(request: NextRequest) {
     const validation = CreateTimSchema.safeParse(body);
 
     if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: validation.error.errors },
-        { status: 400 }
-      );
+      throw new ValidationError('Validation failed', validation.error.errors);
     }
 
-    const repository = new PrismaTimRepository(prisma);
-    const useCase = new CreateTimUseCase(repository);
+    const useCase = resolveCreateTimUseCase();
     const result = await useCase.execute(validation.data);
 
-    if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+    if (!result.ok) {
+      throw result.error;
     }
 
-    return NextResponse.json(
-      {
-        success: true,
-        data: result.tim?.toJSON(),
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    console.error('Error creating tim:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+    return created(result.value.tim.toJSON());
+  });
 }

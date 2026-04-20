@@ -64,7 +64,6 @@ const initialFormState = {
   name: "",
   description: "",
   status: "TODO" as const,
-  bobot: "",
   startDate: "",
   dueDate: "",
 };
@@ -112,7 +111,7 @@ export default function TaskPage() {
   const updateMutation = useUpdateTaskItem();
   const deleteMutation = useDeleteTaskItem();
 
-  const taskList = taskListData?.data || [];
+  const taskList = useMemo(() => taskListData?.data || [], [taskListData?.data]);
   const rkAnggotaList = rkAnggotaListData?.data || [];
   const totalTasks = taskListData?.total || 0;
 
@@ -184,7 +183,6 @@ export default function TaskPage() {
       name: task.name || "",
       description: task.description || "",
       status: task.status || "TODO",
-      bobot: task.bobot?.toString() || "",
       startDate: task.startDate || "",
       dueDate: task.dueDate || "",
     });
@@ -214,6 +212,25 @@ export default function TaskPage() {
     });
   }
 
+  async function handleDateChange(
+    taskId: string,
+    updates: { startDate?: string; dueDate?: string },
+  ) {
+    await updateMutation.mutateAsync({ id: taskId, ...updates });
+  }
+
+  async function handleQuickCreate(defaults: Record<string, unknown>) {
+    const fallbackRkAnggotaId =
+      rkAnggotaFilter !== "all" ? rkAnggotaFilter : rkAnggotaList[0]?.id;
+
+    await handleDirectCreate({
+      rkAnggotaId: (defaults.rkAnggotaId as string) || fallbackRkAnggotaId,
+      name: (defaults.name as string) || "Task Baru",
+      status: (defaults.status as string) || "TODO",
+      dueDate: (defaults.dueDate as string) || undefined,
+    });
+  }
+
   async function submitCreate() {
     if (!form.rkAnggotaId || !form.code || !form.name) {
       setFormError("RK Anggota, Code, dan Name harus diisi");
@@ -223,7 +240,6 @@ export default function TaskPage() {
     try {
       await createMutation.mutateAsync({
         ...form,
-        bobot: form.bobot ? Number(form.bobot) : undefined,
       });
       setCreateOpen(false);
       setForm(initialFormState);
@@ -242,7 +258,6 @@ export default function TaskPage() {
       await updateMutation.mutateAsync({
         id: selectedTask.id,
         ...form,
-        bobot: form.bobot ? Number(form.bobot) : undefined,
       });
       setEditOpen(false);
       setSelectedTask(null);
@@ -443,6 +458,8 @@ export default function TaskPage() {
             isLoading={isLoading}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            onStatusChange={handleStatusChange}
+            onQuickCreate={handleQuickCreate}
           />
         )}
 
@@ -453,6 +470,8 @@ export default function TaskPage() {
             isLoading={isLoading}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            onDateChange={handleDateChange}
+            onQuickCreate={handleQuickCreate}
           />
         )}
 
@@ -463,6 +482,7 @@ export default function TaskPage() {
             isLoading={isLoading}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            onDateChange={handleDateChange}
           />
         )}
 
@@ -539,7 +559,7 @@ export default function TaskPage() {
                   className="rounded-xl border-warm-200"
                 />
               </div>
-              <div className="grid grid-cols-4 gap-4">
+              <div className="grid grid-cols-3 gap-4">
                 <div>
                   <Label className="text-navy-700 mb-1.5">Status</Label>
                   <Select
@@ -557,18 +577,6 @@ export default function TaskPage() {
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
-                <div>
-                  <Label className="text-navy-700 mb-1.5">Bobot (%)</Label>
-                  <Input
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={form.bobot}
-                    onChange={(e) => handleFormChange("bobot", e.target.value)}
-                    placeholder="0-100"
-                    className="rounded-xl border-warm-200"
-                  />
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">Tanggal Mulai</Label>
@@ -689,19 +697,7 @@ export default function TaskPage() {
                   className="rounded-xl border-warm-200"
                 />
               </div>
-              <div className="grid grid-cols-3 gap-4">
-                <div>
-                  <Label className="text-navy-700 mb-1.5">Bobot (%)</Label>
-                  <Input
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={form.bobot}
-                    onChange={(e) => handleFormChange("bobot", e.target.value)}
-                    placeholder="0-100"
-                    className="rounded-xl border-warm-200"
-                  />
-                </div>
+              <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="text-navy-700 mb-1.5">Tanggal Mulai</Label>
                   <Input

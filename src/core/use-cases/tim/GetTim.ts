@@ -1,15 +1,19 @@
 import { Tim } from '../../entities/Tim';
 import { ITimRepository } from '../../repositories/ITimRepository';
+import { Result, err, ok } from '@/shared-kernel/result';
+import { AppError } from '@/application/errors/AppError';
+import { NotFoundError } from '@/application/errors/NotFoundError';
 
 export interface GetTimRequest {
   id: string;
 }
 
-export interface GetTimResponse {
+type GetTimValue = { tim: Tim };
+type GetTimResponse = Result<GetTimValue, AppError> & {
   success: boolean;
   tim?: Tim;
   error?: string;
-}
+};
 
 export class GetTimUseCase {
   constructor(private timRepository: ITimRepository) {}
@@ -17,11 +21,13 @@ export class GetTimUseCase {
   async execute(request: GetTimRequest): Promise<GetTimResponse> {
     try {
       const tim = await this.timRepository.findById(request.id);
-      if (!tim) return { success: false, error: 'Tim not found' };
-      if (tim.isDeleted) return { success: false, error: 'Tim not found' };
-      return { success: true, tim };
+      if (!tim || tim.isDeleted) {
+        return { ...err(new NotFoundError('Tim not found')), success: false, error: 'Tim not found' } as GetTimResponse;
+      }
+      return { ...ok({ tim }), success: true, tim } as GetTimResponse;
     } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : 'Failed to get tim' };
+      const message = error instanceof Error ? error.message : 'Failed to get tim';
+      return { ...err(new AppError('APPLICATION_ERROR', message)), success: false, error: message } as GetTimResponse;
     }
   }
 }

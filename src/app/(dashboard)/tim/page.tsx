@@ -120,8 +120,11 @@ export default function TimManagementPage() {
   const updateAnggotaMutation = useUpdateAnggotaTim();
   const removeMutation = useRemoveAnggotaTim();
 
-  const timList = timRes.data?.data ?? [];
-  const pegawaiList = pegawaiRes.data?.data ?? [];
+  const timList = useMemo(() => timRes.data?.data ?? [], [timRes.data?.data]);
+  const pegawaiList = useMemo(
+    () => pegawaiRes.data?.data ?? [],
+    [pegawaiRes.data?.data],
+  );
   const ikuList = ikuRes.data?.data ?? [];
 
   // Derive selectedTim from timList so it stays in sync after refetch

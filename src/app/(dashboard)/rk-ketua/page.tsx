@@ -388,7 +388,7 @@ export default function RKKetuaPage() {
   const { data: ikuRes } = useIKUList();
   const { data: timRes } = useTimList();
 
-  const rkKetuaList = rkRes?.data ?? [];
+  const rkKetuaList = useMemo(() => rkRes?.data ?? [], [rkRes?.data]);
   const ikuList = ikuRes?.data ?? [];
   const timList = timRes?.data ?? [];
   const total = rkRes?.total ?? 0;

@@ -1,13 +1,18 @@
 import { ITimRepository } from '../../repositories/ITimRepository';
+import { Result, err, ok } from '@/shared-kernel/result';
+import { AppError } from '@/application/errors/AppError';
+import { NotFoundError } from '@/application/errors/NotFoundError';
+import { ValidationError } from '@/application/errors/ValidationError';
 
 export interface DeleteTimRequest {
   id: string;
 }
 
-export interface DeleteTimResponse {
+type DeleteTimValue = { deleted: true };
+type DeleteTimResponse = Result<DeleteTimValue, AppError> & {
   success: boolean;
   error?: string;
-}
+};
 
 export class DeleteTimUseCase {
   constructor(private timRepository: ITimRepository) {}
@@ -15,12 +20,17 @@ export class DeleteTimUseCase {
   async execute(request: DeleteTimRequest): Promise<DeleteTimResponse> {
     try {
       const tim = await this.timRepository.findById(request.id);
-      if (!tim) return { success: false, error: 'Tim not found' };
-      if (tim.isDeleted) return { success: false, error: 'Tim is already deleted' };
+      if (!tim) {
+        return { ...err(new NotFoundError('Tim not found')), success: false, error: 'Tim not found' } as DeleteTimResponse;
+      }
+      if (tim.isDeleted) {
+        return { ...err(new ValidationError('Tim is already deleted')), success: false, error: 'Tim is already deleted' } as DeleteTimResponse;
+      }
       await this.timRepository.softDelete(request.id);
-      return { success: true };
+      return { ...ok({ deleted: true }), success: true } as DeleteTimResponse;
     } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : 'Failed to delete tim' };
+      const message = error instanceof Error ? error.message : 'Failed to delete tim';
+      return { ...err(new AppError('APPLICATION_ERROR', message)), success: false, error: message } as DeleteTimResponse;
     }
   }
 }

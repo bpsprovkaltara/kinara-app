@@ -108,7 +108,7 @@ export default function RKAnggotaPage() {
   const updateMutation = useUpdateRKAnggota();
   const deleteMutation = useDeleteRKAnggota();
 
-  const rkList = rkListData?.data || [];
+  const rkList = useMemo(() => rkListData?.data || [], [rkListData?.data]);
   const proyekList = proyekListData?.data || [];
   const pegawaiList = pegawaiListData?.data || [];
 

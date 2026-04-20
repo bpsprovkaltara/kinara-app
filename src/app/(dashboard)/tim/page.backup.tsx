@@ -316,8 +316,11 @@ export default function TimPage() {
   const addAnggotaMutation = useAddAnggotaTim();
 
   // Data
-  const timList = timRes?.data ?? [];
-  const pegawaiList = pegawaiRes?.data ?? [];
+  const timList = useMemo(() => timRes?.data ?? [], [timRes?.data]);
+  const pegawaiList = useMemo(
+    () => pegawaiRes?.data ?? [],
+    [pegawaiRes?.data],
+  );
 
   // Client-side search
   const filteredTeams = useMemo(() => {

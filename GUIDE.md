@@ -1,6 +1,6 @@
 # GUIDE — Cheat sheet pengembangan aplikasi
 
-Dokumen ini menggabungkan panduan **setup lokal**, **testing otomatis (Vitest)**, dan **uji manual fitur tertentu**. Gunakan sebagai referensi cepat saat mengembangkan proyek ini.
+Dokumen ini menggabungkan panduan **setup lokal**, **testing otomatis (Vitest)**, dan **uji manual fitur tertentu**. Gunakan sebagai referensi cepat saat mengembangkan proyek ini. Untuk **arsitektur sistem** (layer, alur, authorization, status pilot V2), lihat **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)**.
 
 **Paket manajer**: proyek memakai **pnpm** (lihat `packageManager` di `package.json`). Perintah di bawah memakai `pnpm`; setara dengan `npm run` jika Anda memakai npm.
 
@@ -157,6 +157,20 @@ Buka **http://localhost:3000**.
 | `pnpm run type-check` | `tsc --noEmit` |
 | `pnpm test` | Vitest |
 | `pnpm run db:studio` | Prisma Studio (biasanya port 5555) |
+
+### Arsitektur V2 incremental (pilot)
+
+Ringkasan praktis di bawah melengkapi narasi di **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)** (sumber tunggal untuk struktur layer dan status rollout).
+
+- Tambah typed error baru di `src/application/errors/` dengan turunan `AppError`.
+- Map typed error ke HTTP lewat `src/interface-adapters/http/map-error-to-http.ts`.
+- Bungkus handler route dengan `withErrorMapping()` dari `src/interface-adapters/http/with-error-mapping.ts`.
+- Gunakan helper response di `src/interface-adapters/http/api-response.ts`:
+  - `ok(data, meta?)`
+  - `created(data)`
+  - `noContent()`
+- Untuk domain baru, centralize wiring dependency di `src/application/composition/<domain>.ts`.
+- Untuk authorization lintas hierarki, letakkan logic di `src/application/policies/` (bukan `src/shared/utils`).
 
 ---
 

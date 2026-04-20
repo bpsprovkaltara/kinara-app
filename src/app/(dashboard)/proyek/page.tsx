@@ -122,7 +122,7 @@ export default function ProyekPage() {
   const deleteMutation = useDeleteProyek();
 
   // Data
-  const proyekList = proyekRes?.data ?? [];
+  const proyekList = useMemo(() => proyekRes?.data ?? [], [proyekRes?.data]);
   const rkKetuaList = rkKetuaRes?.data ?? [];
   const pegawaiList = pegawaiRes?.data ?? [];
 

@@ -1,16 +1,22 @@
 import { Tim } from '../../entities/Tim';
 import { ITimRepository, TimFilters } from '../../repositories/ITimRepository';
+import { Result, err, ok } from '@/shared-kernel/result';
+import { AppError } from '@/application/errors/AppError';
 
 export interface ListTimRequest {
   filters?: TimFilters;
 }
 
-export interface ListTimResponse {
+type ListTimValue = {
+  data: Tim[];
+  total: number;
+};
+type ListTimResponse = Result<ListTimValue, AppError> & {
   success: boolean;
   data: Tim[];
   total: number;
   error?: string;
-}
+};
 
 export class ListTimUseCase {
   constructor(private timRepository: ITimRepository) {}
@@ -20,9 +26,16 @@ export class ListTimUseCase {
       const filters = { ...request.filters, includeDeleted: request.filters?.includeDeleted || false } as TimFilters;
       const data = await this.timRepository.findAll(filters);
       const total = await this.timRepository.count(filters);
-      return { success: true, data, total };
+      return { ...ok({ data, total }), success: true, data, total } as ListTimResponse;
     } catch (error) {
-      return { success: false, data: [], total: 0, error: error instanceof Error ? error.message : 'Failed to list tim' };
+      const message = error instanceof Error ? error.message : 'Failed to list tim';
+      return {
+        ...err(new AppError('APPLICATION_ERROR', message)),
+        success: false,
+        data: [],
+        total: 0,
+        error: message,
+      } as ListTimResponse;
     }
   }
 }

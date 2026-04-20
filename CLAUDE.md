@@ -2,6 +2,10 @@
 
 Panduan untuk AI assistant (Claude, Windsurf, Cursor, dll) dan developer yang bekerja dengan codebase ini. **Cheat sheet operasional lengkap** ada di `**GUIDE.md`** (setup lokal, perintah, testing Vitest, uji manual).
 
+## Dokumentasi arsitektur (sumber tunggal)
+
+Narasi arsitektur lengkap — layer, alur request, authorization, model data, dan status **Incremental V2** — ada di **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)**. Perbarui file itu bila pola arsitektur berubah secara menyeluruh; bagian **Architecture** di bawah ini hanya ringkasan cepat untuk konteks kerja sehari-hari.
+
 ## GUIDE.md — menjaga dokumen mutakhir
 
 - `**GUIDE.md**` adalah satu tempat untuk perintah CLI, alur setup, pola testing, dan prosedur uji yang dipakai berulang saat pengembangan.
@@ -32,7 +36,7 @@ npm run db:studio        # Prisma Studio GUI on port 5555
 
 ## Architecture
 
-Clean Architecture dengan pemisahan layer yang ketat. Dependency mengalir ke dalam: App → Infrastructure → Core.
+Clean Architecture dengan pemisahan layer yang ketat. Dependency mengalir ke dalam: App → Infrastructure → Core. Detail diagram, tabel route, dan evolusi V2: **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)**.
 
 - `**src/core/**` — Domain layer. Framework-agnostic. Berisi entity dengan business logic, repository interface (kontrak), dan use case. Tanpa dependency eksternal.
 - `**src/infrastructure/**` — Implementasi interface core. Prisma repositories, NextAuth v5 config, auth middleware.
@@ -40,6 +44,29 @@ Clean Architecture dengan pemisahan layer yang ketat. Dependency mengalir ke dal
 - `**src/presentation/**` — Komponen UI reusable (shadcn/ui + custom), React hooks (TanStack Query), dan providers (session, query).
 - `**src/shared/**` — Utility (`cn.ts`, `password.ts`, `check-authorization.ts`), Zod validation schema, constants, dan API client.
 - `**src/types/**` — TypeScript declaration files (next-auth type augmentation).
+
+### Incremental V2 (active)
+
+Selain struktur utama di atas, codebase sudah mengadopsi boundary tambahan secara bertahap:
+
+- `**src/application/**`
+  - `composition/` untuk dependency wiring domain pilot (contoh: `iku`, `tim`)
+  - `errors/` untuk typed application error (`ValidationError`, `AuthorizationError`, dst.)
+  - `policies/` untuk authorization policy lintas hierarki resource
+- `**src/interface-adapters/http/**`
+  - centralized HTTP error mapper (`map-error-to-http.ts`)
+  - route wrapper (`with-error-mapping.ts`)
+  - response helper (`api-response.ts`)
+- `**src/shared-kernel/**`
+  - primitive lintas domain (saat ini `Result`)
+
+Aturan implementasi route baru (wajib untuk endpoint baru / refactor):
+
+1. auth check
+2. validasi input (Zod)
+3. resolve use case via composition root
+4. eksekusi use case
+5. map response/error via adapter helper (hindari try/catch manual berulang)
 
 ### Key Patterns
 

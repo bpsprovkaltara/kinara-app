@@ -80,8 +80,8 @@ function CreateIKUDialog({
   const { data: periodeRes } = usePeriodeList();
   const createMutation = useCreateIKU();
 
-  const timList = timRes?.data ?? [];
-  const periodeList = periodeRes?.data ?? [];
+  const timList = useMemo(() => timRes?.data ?? [], [timRes?.data]);
+  const periodeList = useMemo(() => periodeRes?.data ?? [], [periodeRes?.data]);
 
   // Auto-select active period on mount
   useEffect(() => {
@@ -492,8 +492,8 @@ export default function IKUPage() {
   const { data: ikuRes, isLoading } = useIKUList(apiFilters);
   const { data: timRes } = useTimList();
 
-  const ikuList = ikuRes?.data ?? [];
-  const timList = timRes?.data ?? [];
+  const ikuList = useMemo(() => ikuRes?.data ?? [], [ikuRes?.data]);
+  const timList = useMemo(() => timRes?.data ?? [], [timRes?.data]);
   const total = ikuRes?.total ?? 0;
 
   // Client-side search filter

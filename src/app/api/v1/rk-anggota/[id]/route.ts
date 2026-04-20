@@ -12,7 +12,8 @@ import { UpdateRKAnggotaUseCase } from '@/core/use-cases/rk-anggota/UpdateRKAngg
 import { DeleteRKAnggotaUseCase } from '@/core/use-cases/rk-anggota/DeleteRKAnggota';
 import { UpdateRKAnggotaSchema } from '@/shared/validations/rk-anggota.validation';
 import { auth } from '@/infrastructure/auth/auth';
-import { getPegawaiIdFromSession, canAccessRKAnggota } from '@/shared/utils/check-authorization';
+import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
+import { evaluateRKAnggotaAccessPolicy } from '@/application/policies/access-rk-anggota-policy';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -32,8 +33,8 @@ export async function GET(request: NextRequest, { params }: Params) {
     const { id } = await params;
 
     // Authorization: Check access to this RK Anggota
-    const { canAccess } = await canAccessRKAnggota(prisma, pegawaiId, id);
-    if (!canAccess) {
+    const decision = await evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, id);
+    if (!decision.allowed) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -71,8 +72,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const { id } = await params;
 
     // Authorization: Check access to this RK Anggota
-    const { canAccess } = await canAccessRKAnggota(prisma, pegawaiId, id);
-    if (!canAccess) {
+    const decision = await evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, id);
+    if (!decision.allowed) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -120,8 +121,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     const { id } = await params;
 
     // Authorization: Check access to this RK Anggota
-    const { canAccess } = await canAccessRKAnggota(prisma, pegawaiId, id);
-    if (!canAccess) {
+    const decision = await evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, id);
+    if (!decision.allowed) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

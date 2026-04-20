@@ -12,7 +12,8 @@ import { UpdateTaskItemUseCase } from '@/core/use-cases/task-item/UpdateTaskItem
 import { DeleteTaskItemUseCase } from '@/core/use-cases/task-item/DeleteTaskItem';
 import { UpdateTaskItemSchema } from '@/shared/validations/task-item.validation';
 import { auth } from '@/infrastructure/auth/auth';
-import { getPegawaiIdFromSession, canAccessTaskItem } from '@/shared/utils/check-authorization';
+import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
+import { evaluateTaskItemAccessPolicy } from '@/application/policies/access-task-item-policy';
 
 function hasAdminRole(session: any): boolean {
   const role = session?.user?.pegawai?.role;
@@ -38,8 +39,8 @@ export async function GET(request: NextRequest, { params }: Params) {
 
     // Authorization: Admin can access all, others need specific access
     if (!hasAdminRole(session)) {
-      const { canAccess } = await canAccessTaskItem(prisma, pegawaiId, id);
-      if (!canAccess) {
+      const decision = await evaluateTaskItemAccessPolicy(prisma, pegawaiId, id);
+      if (!decision.allowed) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
     }
@@ -79,8 +80,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     // Authorization: Admin can access all, others need specific access
     if (!hasAdminRole(session)) {
-      const { canAccess } = await canAccessTaskItem(prisma, pegawaiId, id);
-      if (!canAccess) {
+      const decision = await evaluateTaskItemAccessPolicy(prisma, pegawaiId, id);
+      if (!decision.allowed) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
     }
@@ -130,8 +131,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
 
     // Authorization: Admin can access all, others need specific access
     if (!hasAdminRole(session)) {
-      const { canAccess } = await canAccessTaskItem(prisma, pegawaiId, id);
-      if (!canAccess) {
+      const decision = await evaluateTaskItemAccessPolicy(prisma, pegawaiId, id);
+      if (!decision.allowed) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
     }

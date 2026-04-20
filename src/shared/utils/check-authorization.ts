@@ -6,6 +6,13 @@
  */
 
 import { PrismaClient } from "@prisma/client";
+import { evaluateRKAnggotaAccessPolicy } from "@/application/policies/access-rk-anggota-policy";
+import { evaluateTaskItemAccessPolicy } from "@/application/policies/access-task-item-policy";
+
+/**
+ * @deprecated Gunakan policy di `src/application/policies/*`.
+ * File ini dipertahankan sementara untuk kompatibilitas endpoint legacy.
+ */
 
 /**
  * Get pegawaiId from NextAuth session
@@ -103,42 +110,16 @@ export async function canAccessRKAnggota(
   pegawaiId: string,
   rkAnggotaId: string,
 ): Promise<{ canAccess: boolean; isOwner: boolean; isKetua: boolean }> {
-  const rkAnggota = await prisma.rKAnggota.findUnique({
-    where: { id: rkAnggotaId },
-    select: {
-      pegawaiId: true,
-      proyek: {
-        select: {
-          rkKetua: {
-            select: {
-              timId: true,
-              tim: {
-                select: {
-                  anggota: {
-                    where: {
-                      pegawaiId,
-                      isKetua: true,
-                      deletedAt: null,
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
-
-  if (!rkAnggota) {
-    return { canAccess: false, isOwner: false, isKetua: false };
-  }
-
-  const isOwner = rkAnggota.pegawaiId === pegawaiId;
-  const isKetua = (rkAnggota.proyek?.rkKetua?.tim?.anggota?.length ?? 0) > 0;
-  const canAccess = isOwner || isKetua;
-
-  return { canAccess, isOwner, isKetua };
+  const decision = await evaluateRKAnggotaAccessPolicy(
+    prisma,
+    pegawaiId,
+    rkAnggotaId,
+  );
+  return {
+    canAccess: decision.allowed,
+    isOwner: decision.context?.isOwner ?? false,
+    isKetua: decision.context?.isKetua ?? false,
+  };
 }
 
 /**
@@ -153,47 +134,12 @@ export async function canAccessTaskItem(
   pegawaiId: string,
   taskItemId: string,
 ): Promise<{ canAccess: boolean; isOwner: boolean; isKetua: boolean }> {
-  const taskItem = await prisma.taskItem.findUnique({
-    where: { id: taskItemId },
-    select: {
-      rkAnggota: {
-        select: {
-          pegawaiId: true,
-          proyek: {
-            select: {
-              rkKetua: {
-                select: {
-                  timId: true,
-                  tim: {
-                    select: {
-                      anggota: {
-                        where: {
-                          pegawaiId,
-                          isKetua: true,
-                          deletedAt: null,
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
-
-  if (!taskItem) {
-    return { canAccess: false, isOwner: false, isKetua: false };
-  }
-
-  const isOwner = taskItem.rkAnggota?.pegawaiId === pegawaiId;
-  const isKetua =
-    (taskItem.rkAnggota?.proyek?.rkKetua?.tim?.anggota?.length ?? 0) > 0;
-  const canAccess = isOwner || isKetua;
-
-  return { canAccess, isOwner, isKetua };
+  const decision = await evaluateTaskItemAccessPolicy(prisma, pegawaiId, taskItemId);
+  return {
+    canAccess: decision.allowed,
+    isOwner: decision.context?.isOwner ?? false,
+    isKetua: decision.context?.isKetua ?? false,
+  };
 }
 
 /**

@@ -5,15 +5,19 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/infrastructure/database/prisma/client";
-import { PrismaIKURepository } from "@/infrastructure/database/repositories/PrismaIKURepository";
-import { CreateIKUUseCase } from "@/core/use-cases/iku/CreateIKU";
-import { ListIKUUseCase } from "@/core/use-cases/iku/ListIKU";
 import {
   CreateIKUSchema,
   IKUFilterSchema,
 } from "@/shared/validations/iku.validation";
 import { auth } from "@/infrastructure/auth/auth";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { AuthorizationError } from "@/application/errors/AuthorizationError";
+import {
+  resolveCreateIKUUseCase,
+  resolveListIKUUseCase,
+} from "@/application/composition/iku";
+import { created, ok } from "@/interface-adapters/http/api-response";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 
 function hasAdminRole(session: any): boolean {
   const role = session?.user?.pegawai?.role;
@@ -22,14 +26,14 @@ function hasAdminRole(session: any): boolean {
 
 // GET /api/v1/iku - List IKU with pagination and filters
 export async function GET(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     if (!hasAdminRole(session)) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      throw new AuthorizationError("Forbidden");
     }
 
     const searchParams = request.nextUrl.searchParams;
@@ -43,44 +47,32 @@ export async function GET(request: NextRequest) {
 
     const validation = IKUFilterSchema.safeParse(filterInput);
     if (!validation.success) {
-      return NextResponse.json(
-        { error: "Invalid filters", details: validation.error.errors },
-        { status: 400 },
-      );
+      throw new ValidationError("Invalid filters", validation.error.errors);
     }
 
-    const repository = new PrismaIKURepository(prisma);
-    const useCase = new ListIKUUseCase(repository);
+    const useCase = resolveListIKUUseCase();
     const result = await useCase.execute({ filters: validation.data });
 
-    if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+    if (!result.ok) {
+      throw result.error;
     }
 
-    return NextResponse.json({
-      success: true,
-      data: result.data?.map((iku) => iku.toJSON()),
-      total: result.total,
+    return ok(result.value.data.map((iku) => iku.toJSON()), {
+      total: result.value.total,
     });
-  } catch (error) {
-    console.error("Error fetching IKU:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
-  }
+  });
 }
 
 // POST /api/v1/iku - Create new IKU
 export async function POST(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     if (!hasAdminRole(session)) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      throw new AuthorizationError("Forbidden");
     }
 
     const body = await request.json();
@@ -89,11 +81,7 @@ export async function POST(request: NextRequest) {
     const validation = CreateIKUSchema.safeParse(body);
 
     if (!validation.success) {
-      console.error("[CREATE IKU] Validation failed:", validation.error.errors);
-      return NextResponse.json(
-        { error: "Validation failed", details: validation.error.errors },
-        { status: 400 },
-      );
+      throw new ValidationError("Validation failed", validation.error.errors);
     }
 
     console.log(
@@ -101,32 +89,16 @@ export async function POST(request: NextRequest) {
       JSON.stringify(validation.data, null, 2),
     );
 
-    const repository = new PrismaIKURepository(prisma);
-    const useCase = new CreateIKUUseCase(repository);
+    const useCase = resolveCreateIKUUseCase();
     const result = await useCase.execute({
       ...validation.data,
       timId: validation.data.timId ?? undefined,
     });
 
-    if (!result.success) {
-      console.error("[CREATE IKU] UseCase failed:", result.error);
-      return NextResponse.json({ error: result.error }, { status: 400 });
+    if (!result.ok) {
+      throw result.error;
     }
 
-    console.log("[CREATE IKU] Success! Created IKU:", result.iku?.toJSON());
-
-    return NextResponse.json(
-      {
-        success: true,
-        data: result.iku?.toJSON(),
-      },
-      { status: 201 },
-    );
-  } catch (error) {
-    console.error("Error creating IKU:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
-  }
+    return created(result.value.iku.toJSON());
+  });
 }
