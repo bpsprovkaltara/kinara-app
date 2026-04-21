@@ -25,6 +25,7 @@ import {
   Loader2,
   Crown,
   X,
+  AlertTriangle,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 
@@ -83,6 +84,7 @@ export function AddMemberDialog({
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMembers, setSelectedMembers] = useState<SelectedMember[]>([]);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [errorHeader, setErrorHeader] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
@@ -145,6 +147,7 @@ export function AddMemberDialog({
     if (selectedMembers.length === 0) return;
 
     try {
+      setErrorHeader(null);
       const membersToAdd = selectedMembers.map((m) => ({
         pegawaiId: m.pegawai.id,
         isKetua: m.isKetua,
@@ -154,13 +157,14 @@ export function AddMemberDialog({
 
       // Show success feedback
       setShowSuccess(true);
-      setTimeout(() => setShowSuccess(false), 2000);
+      setTimeout(() => setShowSuccess(false), 3000);
 
       // Reset selection
       setSelectedMembers([]);
       setSearchQuery("");
     } catch (error) {
-      // Error handled by parent
+      console.error("AddMemberDialog Error:", error);
+      setErrorHeader(error instanceof Error ? error.message : "Gagal menambahkan anggota. Silakan coba lagi.");
     }
   };
 
@@ -169,6 +173,7 @@ export function AddMemberDialog({
     setSelectedMembers([]);
     setSearchQuery("");
     setShowSuccess(false);
+    setErrorHeader(null);
     onOpenChange(false);
   };
 
@@ -262,6 +267,14 @@ export function AddMemberDialog({
             </div>
           )}
 
+          {/* Error Message */}
+          {errorHeader && (
+            <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-xl text-sm flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+              <p>{errorHeader}</p>
+            </div>
+          )}
+
           {/* Search Input */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
@@ -313,16 +326,20 @@ export function AddMemberDialog({
                 <div className="p-2 space-y-1">
                   {filteredPegawai.map((pegawai) => {
                     const selected = isSelected(pegawai.id);
+                    const alreadyJoined = currentMembers.some((m: any) => m.pegawai.id === pegawai.id);
+                    
                     return (
                       <button
                         key={pegawai.id}
                         type="button"
-                        onClick={() => togglePegawai(pegawai)}
+                        onClick={() => !alreadyJoined && togglePegawai(pegawai)}
+                        disabled={alreadyJoined}
                         className={cn(
                           "w-full flex items-center gap-3 p-3 rounded-lg transition-all text-left",
                           selected
                             ? "bg-emerald-50 border-2 border-emerald-300"
-                            : "bg-white hover:bg-warm-50 border-2 border-transparent"
+                            : "bg-white hover:bg-warm-50 border-2 border-transparent",
+                          alreadyJoined && "opacity-60 cursor-not-allowed bg-slate-50 border-slate-100"
                         )}
                       >
                         <div
@@ -330,7 +347,8 @@ export function AddMemberDialog({
                             "flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors",
                             selected
                               ? "bg-emerald-500 border-emerald-500"
-                              : "border-warm-300"
+                              : "border-warm-300",
+                            alreadyJoined && "bg-slate-200 border-slate-300"
                           )}
                         >
                           {selected && (
@@ -342,9 +360,16 @@ export function AddMemberDialog({
                           size="md"
                         />
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-navy-900 truncate">
-                            {pegawai.namaLengkap}
-                          </p>
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-medium text-navy-900 truncate">
+                              {pegawai.namaLengkap}
+                            </p>
+                            {alreadyJoined && (
+                              <Badge variant="outline" className="text-[10px] py-0 h-4 bg-slate-100 text-slate-600 border-slate-200">
+                                Sudah Bergabung
+                              </Badge>
+                            )}
+                          </div>
                           <div className="flex items-center gap-2 mt-0.5">
                             <span className="text-xs text-navy-500 font-mono">
                               {pegawai.nip}

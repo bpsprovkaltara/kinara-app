@@ -25,6 +25,7 @@ export class PrismaTimRepository implements ITimRepository {
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
       deletedAt: data.deletedAt,
+      anggota: data.anggota,
     });
   }
 
@@ -46,6 +47,22 @@ export class PrismaTimRepository implements ITimRepository {
   async findById(id: string): Promise<Tim | null> {
     const result = await this.prisma.tim.findUnique({
       where: { id },
+      include: {
+        anggota: {
+          where: { deletedAt: null },
+          include: {
+            pegawai: {
+              select: {
+                id: true,
+                namaLengkap: true,
+                nip: true,
+                jabatan: true,
+                status: true,
+              },
+            },
+          },
+        },
+      },
     });
 
     return result ? this.toDomain(result) : null;
@@ -67,6 +84,25 @@ export class PrismaTimRepository implements ITimRepository {
 
     const results = await this.prisma.tim.findMany({
       where,
+      include: {
+        anggota: {
+          where: { 
+            deletedAt: null,
+            pegawai: { status: 'AKTIF' }
+          },
+          include: {
+            pegawai: {
+              select: {
+                id: true,
+                namaLengkap: true,
+                nip: true,
+                jabatan: true,
+                status: true,
+              },
+            },
+          },
+        },
+      },
       orderBy: {
         createdAt: 'desc',
       },
@@ -82,6 +118,22 @@ export class PrismaTimRepository implements ITimRepository {
         name: data.name,
         description: data.description,
         isActive: data.isActive,
+      },
+      include: {
+        anggota: {
+          where: { deletedAt: null },
+          include: {
+            pegawai: {
+              select: {
+                id: true,
+                namaLengkap: true,
+                nip: true,
+                jabatan: true,
+                status: true,
+              },
+            },
+          },
+        },
       },
     });
 
@@ -102,6 +154,22 @@ export class PrismaTimRepository implements ITimRepository {
       where: { id },
       data: {
         deletedAt: null,
+      },
+      include: {
+        anggota: {
+          where: { deletedAt: null },
+          include: {
+            pegawai: {
+              select: {
+                id: true,
+                namaLengkap: true,
+                nip: true,
+                jabatan: true,
+                status: true,
+              },
+            },
+          },
+        },
       },
     });
 

@@ -108,7 +108,7 @@ export default function TimManagementPage() {
 
   // Queries
   const timRes = useTimList({});
-  const pegawaiRes = usePegawaiList({});
+  const pegawaiRes = usePegawaiList({ status: "AKTIF" });
   const anggotaRes = useAnggotaTimList(selectedTimId ?? "");
   const ikuRes = useIKUList({});
 
@@ -242,23 +242,28 @@ export default function TimManagementPage() {
   }
 
   const availablePegawai = useMemo(() => {
-    if (!selectedTim?.anggota) return pegawaiList;
-    const existingIds = new Set(selectedTim.anggota.map((a) => a.pegawai.id));
-    return pegawaiList.filter((p: any) => !existingIds.has(p.id));
-  }, [pegawaiList, selectedTim]);
+    // Show all active employees (AddMemberDialog will handle disabling existing ones)
+    return pegawaiList.filter((p: any) => p.status === "AKTIF");
+  }, [pegawaiList]);
 
   const handleAddMembers = async (
     members: { pegawaiId: string; isKetua: boolean }[],
   ) => {
     if (!selectedTim) return;
 
-    // Add members sequentially
-    for (const member of members) {
-      await addAnggotaMutation.mutateAsync({
-        timId: selectedTim.id,
-        pegawaiId: member.pegawaiId,
-        isKetua: member.isKetua,
-      });
+    try {
+      // Add members sequentially to avoid race conditions on the server for Ketua role
+      for (const member of members) {
+        await addAnggotaMutation.mutateAsync({
+          timId: selectedTim.id,
+          pegawaiId: member.pegawaiId,
+          isKetua: member.isKetua,
+        });
+      }
+      // Success case is handled inside the dialog for per-addition feedback
+    } catch (error) {
+      console.error("Failed to add some members:", error);
+      throw error; // Re-throw so dialog can show error state
     }
   };
 
