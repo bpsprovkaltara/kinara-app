@@ -16,7 +16,7 @@ type Params = { params: Promise<{ id: string }> };
 
 function hasAdminRole(session: any): boolean {
   const role = session?.user?.pegawai?.role;
-  return role === "PPK" || role === "ADMIN_HR";
+  return role === "PPK" || role === "ADMIN_HR" || role === "ADMIN";
 }
 
 export async function PATCH(request: NextRequest, { params }: Params) {

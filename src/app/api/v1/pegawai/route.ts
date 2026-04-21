@@ -15,7 +15,12 @@ import { auth } from '@/infrastructure/auth/auth';
 
 function hasAdminRole(session: any): boolean {
   const role = session?.user?.pegawai?.role;
-  return role === 'PPK' || role === 'ADMIN_HR';
+  return role === 'PPK' || role === 'ADMIN_HR' || role === 'ADMIN';
+}
+
+function canListPegawai(session: any): boolean {
+  const role = session?.user?.pegawai?.role;
+  return hasAdminRole(session) || role === 'KETUA_TIM';
 }
 
 // GET /api/v1/pegawai - List pegawai with pagination
@@ -26,7 +31,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!hasAdminRole(session)) {
+    if (!canListPegawai(session)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

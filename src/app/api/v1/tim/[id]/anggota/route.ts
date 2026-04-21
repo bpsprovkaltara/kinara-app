@@ -10,6 +10,7 @@ import { PrismaAnggotaTimRepository } from '@/infrastructure/database/repositori
 import { AddAnggotaTimUseCase } from '@/core/use-cases/tim/AddAnggotaTim';
 import { AddAnggotaTimSchema } from '@/shared/validations/tim.validation';
 import { auth } from '@/infrastructure/auth/auth';
+import { isKetuaTim } from '@/shared/utils/check-authorization';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -24,7 +25,13 @@ export async function GET(request: NextRequest, { params }: Params) {
     const { id } = await params;
 
     const data = await prisma.anggotaTim.findMany({
-      where: { timId: id, deletedAt: null },
+      where: { 
+        timId: id, 
+        deletedAt: null,
+        pegawai: {
+          status: 'AKTIF'
+        }
+      },
       include: {
         pegawai: {
           select: {
@@ -56,11 +63,34 @@ export async function GET(request: NextRequest, { params }: Params) {
 export async function POST(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
-    if (!session) {
+    if (!session || !session.user?.pegawai) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { id } = await params;
+    const { id: timId } = await params;
+
+    // RBAC: Only Admin or Ketua Tim can add members
+    const role = session.user.pegawai.role;
+    const pegawaiId = session.user.pegawai.id;
+    
+    console.log("[POST anggota] RBAC Check:", {
+      email: session.user.email,
+      role,
+      pegawaiId,
+      timId
+    });
+
+    const isAdmin = role === 'ADMIN' || role === 'PPK' || role === 'ADMIN_HR';
+    const isKetua = await isKetuaTim(prisma, pegawaiId, timId);
+
+    console.log("[POST anggota] RBAC Result:", { isAdmin, isKetua });
+
+    if (!isAdmin && !isKetua) {
+      return NextResponse.json(
+        { error: 'Forbidden: Hanya Admin (PPK/Admin HR) atau Ketua Tim yang dapat menambah anggota' },
+        { status: 403 }
+      );
+    }
     const body = await request.json();
     const validation = AddAnggotaTimSchema.safeParse(body);
 
@@ -74,7 +104,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const repository = new PrismaAnggotaTimRepository(prisma);
     const useCase = new AddAnggotaTimUseCase(repository);
     const result = await useCase.execute({
-      timId: id,
+      timId,
       ...validation.data,
     });
 

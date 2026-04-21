@@ -21,7 +21,7 @@ import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 
 function hasAdminRole(session: any): boolean {
   const role = session?.user?.pegawai?.role;
-  return role === "PPK" || role === "ADMIN_HR";
+  return role === 'PPK' || role === 'ADMIN_HR' || role === 'ADMIN';
 }
 
 // GET /api/v1/iku - List IKU with pagination and filters

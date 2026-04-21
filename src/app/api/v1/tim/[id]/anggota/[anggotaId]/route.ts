@@ -11,6 +11,7 @@ import { RemoveAnggotaTimUseCase } from "@/core/use-cases/tim/RemoveAnggotaTim";
 import { UpdateAnggotaTimUseCase } from "@/core/use-cases/tim/UpdateAnggotaTim";
 import { UpdateAnggotaTimSchema } from "@/shared/validations/tim.validation";
 import { auth } from "@/infrastructure/auth/auth";
+import { isKetuaTim } from "@/shared/utils/check-authorization";
 
 type Params = { params: Promise<{ id: string; anggotaId: string }> };
 
@@ -18,11 +19,25 @@ type Params = { params: Promise<{ id: string; anggotaId: string }> };
 export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
-    if (!session) {
+    if (!session || !session.user?.pegawai) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { anggotaId } = await params;
+    const { id: timId, anggotaId } = await params;
+
+    // RBAC: Only Admin or Ketua Tim can manage members
+    const role = session.user.pegawai.role;
+    const pegawaiId = session.user.pegawai.id;
+    
+    const isAdmin = role === 'ADMIN' || role === 'PPK' || role === 'ADMIN_HR';
+    const isKetua = await isKetuaTim(prisma, pegawaiId, timId);
+
+    if (!isAdmin && !isKetua) {
+      return NextResponse.json(
+        { error: "Forbidden: Hanya Admin (PPK/Admin HR) atau Ketua Tim yang dapat mengelola anggota" },
+        { status: 403 }
+      );
+    }
     const body = await request.json();
     const validation = UpdateAnggotaTimSchema.safeParse(body);
 
@@ -64,12 +79,27 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 export async function DELETE(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
-    if (!session) {
+    if (!session || !session.user?.pegawai) {
       console.error("[DELETE anggota] Unauthorized - no session");
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id: timId, anggotaId } = await params;
+
+    // RBAC: Only Admin or Ketua Tim can manage members
+    const role = session.user.pegawai.role;
+    const currentPegawaiId = session.user.pegawai.id;
+    
+    const isAdmin = role === 'ADMIN' || role === 'PPK' || role === 'ADMIN_HR';
+    const isKetua = await isKetuaTim(prisma, currentPegawaiId, timId);
+
+    if (!isAdmin && !isKetua) {
+      return NextResponse.json(
+        { error: "Forbidden: Hanya Admin (PPK/Admin HR) atau Ketua Tim yang dapat menghapus anggota" },
+        { status: 403 }
+      );
+    }
+
     console.log("[DELETE anggota] Attempting to remove:", {
       timId,
       anggotaId,
