@@ -6,7 +6,7 @@ import { TooltipProvider } from "@/presentation/components/ui/tooltip";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "CaKEP — Sistem Manajemen Kinerja ASN",
+  title: "Kinara — Sistem Manajemen Kinerja ASN",
   description: "Sistem manajemen kinerja pegawai ASN berbasis web",
 };
 

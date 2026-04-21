@@ -1,6 +1,6 @@
 # Arsitektur sistem
 
-Dokumen arsitektur teknis untuk **CaKEP** — Sistem Manajemen Kinerja ASN. Ini adalah **satu sumber** untuk layer, alur request, authorization, dan pola domain. Untuk setup harian, perintah, dan testing lihat [GUIDE.md](../GUIDE.md) di root repository.
+Dokumen arsitektur teknis untuk **Kinara** — Sistem Manajemen Kinerja ASN. Ini adalah **satu sumber** untuk layer, alur request, authorization, dan pola domain. Untuk setup harian, perintah, dan testing lihat [GUIDE.md](../GUIDE.md) di root repository.
 
 ---
 

@@ -104,7 +104,7 @@ export default function LoginPage() {
               </svg>
             </div>
             <span className="text-white font-bold text-xl tracking-tight">
-              CaKEP
+              Kinara
             </span>
           </div>
           <p className="text-navy-400 text-sm mt-1">
@@ -202,7 +202,7 @@ export default function LoginPage() {
                 </svg>
               </div>
               <span className="text-navy-900 font-bold text-lg tracking-tight">
-                CaKEP
+                Kinara
               </span>
             </div>
             <p className="text-navy-500 text-sm">Capaian Kinerja Pegawai</p>

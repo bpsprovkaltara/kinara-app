@@ -96,7 +96,7 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
             </div>
             <div>
               <span className="text-white font-bold text-lg tracking-tight">
-                CaKEP
+                Kinara
               </span>
               <p className="text-navy-400 text-[11px] leading-tight font-normal">
                 Capaian Kinerja Pegawai

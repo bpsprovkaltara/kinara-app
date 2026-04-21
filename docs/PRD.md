@@ -1,4 +1,4 @@
-# PRD: CaKEP — Sistem Manajemen Kinerja ASN
+# PRD: Kinara — Sistem Manajemen Kinerja ASN
 
 > **Product Requirements Document (Ringkas)**
 > Versi: 1.1.0 | Status: In Development
@@ -8,7 +8,7 @@
 
 ## 1. Ringkasan Produk
 
-**CaKEP** (Catatan Kinerja Elektronik Pegawai) adalah aplikasi web untuk mengelola Sasaran Kinerja Pegawai (SKP) Aparatur Sipil Negara sesuai PermenPANRB No. 6 Tahun 2022. Aplikasi mendigitalisasi seluruh siklus manajemen kinerja: perencanaan, pelaksanaan, pemantauan, dan penilaian.
+**Kinara** (Platform Kinerja ASN) adalah aplikasi web untuk mengelola Sasaran Kinerja Pegawai (SKP) Aparatur Sipil Negara sesuai PermenPANRB No. 6 Tahun 2022. Aplikasi mendigitalisasi seluruh siklus manajemen kinerja: perencanaan, pelaksanaan, pemantauan, dan penilaian.
 
 ### Target Pengguna
 
@@ -17,7 +17,7 @@ Seluruh pegawai ASN (PNS & PPPK) pada instansi pemerintah.
 ### Masalah yang Diselesaikan
 
 
-| Masalah                                            | Solusi CaKEP                                |
+| Masalah                                            | Solusi Kinara                                |
 | -------------------------------------------------- | ------------------------------------------- |
 | Penyusunan SKP manual via Excel (2-3 hari/pegawai) | Form digital terstruktur (<1 hari)          |
 | Cascading target tidak otomatis                    | Hierarki IKU → RK → Proyek → Task otomatis  |
@@ -218,7 +218,7 @@ Organisasi
 - Rate limiting
 - MFA (TOTP)
 - Mobile responsive optimization
-- Integrasi SIMPEG & e-Kinerja BKN
+- Integrasi SIMPEG & Kinara BKN
 
 ---
 

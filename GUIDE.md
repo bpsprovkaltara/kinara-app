@@ -24,11 +24,13 @@ Redis yang ada di `docker-compose` **tidak wajib** untuk menjalankan aplikasi se
 
 ## Ringkasan kebutuhan
 
-| Kebutuhan | Catatan |
-|-----------|---------|
-| **Node.js** | **22.x LTS** (sesuai README proyek). |
-| **pnpm** | Proyek memakai `pnpm@10.30.0` (lihat `package.json` → `packageManager`). |
-| **PostgreSQL** | **16** disarankan (selaras dengan `docker-compose`). Buat database `ekinerja_skp` atau sesuaikan `DATABASE_URL`. |
+
+| Kebutuhan      | Catatan                                                                                                    |
+| -------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Node.js**    | **22.x LTS** (sesuai README proyek).                                                                       |
+| **pnpm**       | Proyek memakai `pnpm@10.30.0` (lihat `package.json` → `packageManager`).                                   |
+| **PostgreSQL** | **16** disarankan (selaras dengan `docker-compose`). Buat database `kinara` atau sesuaikan `DATABASE_URL`. |
+
 
 ---
 
@@ -51,7 +53,7 @@ Pilih salah satu:
 - **Homebrew:** `brew install postgresql@16`, lalu ikuti petunjuk `brew` untuk menjalankan service (misalnya `brew services start postgresql@16`).
 - **Postgres.app:** unduh dari [postgresapp.com](https://postgresapp.com), jalankan server dari menu aplikasi.
 
-Buat user dan database agar cocok dengan `.env.example` (contoh: user `postgres`, password `postgres`, database `ekinerja_skp`), atau ubah `DATABASE_URL` sesuai kredensial lokal Anda.
+Buat user dan database agar cocok dengan `.env.example` (contoh: user `postgres`, password `postgres`, database `kinara`), atau ubah `DATABASE_URL` sesuai kredensial lokal Anda.
 
 Format URL Prisma:
 
@@ -59,7 +61,7 @@ Format URL Prisma:
 
 Contoh selaras default proyek (jika kredensial sama seperti di `.env.example`):
 
-`postgresql://postgres:postgres@localhost:5432/ekinerja_skp?schema=public`
+`postgresql://postgres:postgres@localhost:5432/kinara?schema=public`
 
 ---
 
@@ -79,10 +81,10 @@ corepack prepare pnpm@10.30.0 --activate
 
 - Install **PostgreSQL 16** lewat installer dari [postgresql.org/download/windows](https://www.postgresql.org/download/windows/) atau `winget` / Chocolatey.
 - Catat **password** user `postgres` (atau user lain) saat instalasi.
-- Buat database `ekinerja_skp`, misalnya lewat **pgAdmin** atau `psql`:
+- Buat database `kinara`, misalnya lewat **pgAdmin** atau `psql`:
 
 ```sql
-CREATE DATABASE ekinerja_skp;
+CREATE DATABASE kinara;
 ```
 
 Sesuaikan `DATABASE_URL` di `.env` dengan user, password, host (`localhost`), dan port (biasanya `5432`).
@@ -107,15 +109,15 @@ cp .env.example .env
 
 Edit `.env`:
 
-- **`DATABASE_URL`** — sesuai PostgreSQL lokal Anda.
-- **`NEXTAUTH_SECRET`** — string acak kuat, misalnya:
+- `**DATABASE_URL**` — sesuai PostgreSQL lokal Anda.
+- `**NEXTAUTH_SECRET**` — string acak kuat, misalnya:
 
 ```bash
 openssl rand -base64 32
 ```
 
-- **`NEXTAUTH_URL`** — untuk lokal biasanya `http://localhost:3000`.
-- **`UPLOAD_DIR`** — default `./uploads` biasanya cukup (Node menormalisasi path di Windows).
+- `**NEXTAUTH_URL**` — untuk lokal biasanya `http://localhost:3000`.
+- `**UPLOAD_DIR**` — default `./uploads` biasanya cukup (Node menormalisasi path di Windows).
 
 ### 3. Database & Prisma
 
@@ -134,31 +136,123 @@ pnpm run db:seed
 pnpm dev
 ```
 
-Buka **http://localhost:3000**.
+Buka **[http://localhost:3000](http://localhost:3000)**.
+
+---
+
+## Tutorial setup database (step-by-step)
+
+Bagian ini khusus untuk menyiapkan database dari nol sampai siap dipakai aplikasi.
+
+### 1. Pastikan PostgreSQL berjalan
+
+Gunakan salah satu perintah berikut untuk memastikan service aktif:
+
+```bash
+pg_isready -h localhost -p 5432
+```
+
+Jika belum berjalan:
+
+- **macOS (Homebrew):** `brew services start postgresql@16`
+- **Windows:** jalankan service PostgreSQL dari Services atau installer stack PostgreSQL.
+
+### 2. Buat database aplikasi
+
+Masuk ke `psql` lalu buat database:
+
+```bash
+psql -U postgres
+```
+
+```sql
+CREATE DATABASE kinara;
+```
+
+Alternatif satu baris:
+
+```bash
+createdb -U postgres kinara
+```
+
+### 3. Konfigurasi connection string di `.env`
+
+Pastikan nilai `DATABASE_URL` sesuai database lokal:
+
+```env
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/kinara?schema=public"
+```
+
+Sesuaikan `user`, `password`, `host`, `port`, dan `database` jika setup lokal Anda berbeda.
+
+### 4. Generate Prisma Client
+
+```bash
+pnpm run db:generate
+```
+
+Perintah ini wajib dijalankan setelah perubahan schema Prisma atau pertama kali setup.
+
+### 5. Jalankan migration
+
+```bash
+pnpm run db:migrate
+```
+
+Perintah ini akan membuat struktur tabel berdasarkan folder migration di project.
+
+### 6. Isi data awal (seed)
+
+```bash
+pnpm run db:seed
+```
+
+Setelah seed selesai, Anda bisa login memakai akun contoh di section **Akun contoh setelah seed**.
+
+### 7. Verifikasi isi database (opsional)
+
+Buka Prisma Studio:
+
+```bash
+pnpm run db:studio
+```
+
+Lalu cek apakah tabel seperti `users`, `organizations`, `tim`, `iku`, dan relasinya sudah terisi.
+
+### 8. Troubleshooting cepat database
+
+- Jika koneksi gagal, cek kembali `DATABASE_URL` dan pastikan PostgreSQL aktif.
+- Jika tabel belum muncul, ulangi `pnpm run db:migrate`.
+- Jika Prisma client error, ulangi `pnpm run db:generate`.
+- Jika data contoh kosong, ulangi `pnpm run db:seed`.
 
 ---
 
 ## Akun contoh setelah seed
 
-| Peran | Email | Password |
-|--------|--------|----------|
-| Admin (PPK) | `admin@example.com` | `Admin123!` |
-| Ketua tim | `ketua@example.com` | `Test123!` |
-| Anggota | `pegawai@example.com` | `Test123!` |
+
+| Peran       | Email                 | Password    |
+| ----------- | --------------------- | ----------- |
+| Admin (PPK) | `admin@example.com`   | `Admin123!` |
+| Ketua tim   | `ketua@example.com`   | `Test123!`  |
+| Anggota     | `pegawai@example.com` | `Test123!`  |
+
 
 ---
 
 ## Perintah berguna
 
-| Perintah | Fungsi |
-|----------|--------|
-| `pnpm run dev` | Server pengembangan (port 3000) |
-| `pnpm run lint` | ESLint |
-| `pnpm run type-check` | `tsc --noEmit` |
-| `pnpm test` | Vitest |
-| `pnpm run db:studio` | Prisma Studio (biasanya port 5555) |
 
-### Arsitektur V2 incremental (pilot)
+| Perintah              | Fungsi                             |
+| --------------------- | ---------------------------------- |
+| `pnpm run dev`        | Server pengembangan (port 3000)    |
+| `pnpm run lint`       | ESLint                             |
+| `pnpm run type-check` | `tsc --noEmit`                     |
+| `pnpm test`           | Vitest                             |
+| `pnpm run db:studio`  | Prisma Studio (biasanya port 5555) |
+
+
+### Arsitektur V2
 
 Ringkasan praktis di bawah melengkapi narasi di **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)** (sumber tunggal untuk struktur layer dan status rollout).
 
@@ -181,14 +275,16 @@ Ringkasan praktis di bawah melengkapi narasi di **[docs/ARCHITECTURE.md](./docs/
 
 ---
 
-## Troubleshooting
+## Troubleshooting pengembangan lokal
 
-| Masalah | Tindakan |
-|---------|----------|
-| Prisma client tidak sinkron | `pnpm run db:generate` |
-| Port 3000 sudah dipakai | **macOS:** `lsof -ti:3000 \| xargs kill -9` — **Windows (PowerShell):** `netstat -ano \| findstr :3000` lalu `taskkill /PID <pid> /F` |
-| Koneksi database gagal | Pastikan service PostgreSQL berjalan, `DATABASE_URL` benar (user, password, nama DB, port) |
-| Auth tidak berfungsi | Periksa `NEXTAUTH_SECRET` dan `NEXTAUTH_URL` (harus cocok dengan URL di browser) |
+
+| Masalah                     | Tindakan                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------ |
+| Prisma client tidak sinkron | `pnpm run db:generate`                                                                     |
+| Port 3000 sudah dipakai     | **macOS:** `lsof -ti:3000                                                                  |
+| Koneksi database gagal      | Pastikan service PostgreSQL berjalan, `DATABASE_URL` benar (user, password, nama DB, port) |
+| Auth tidak berfungsi        | Periksa `NEXTAUTH_SECRET` dan `NEXTAUTH_URL` (harus cocok dengan URL di browser)           |
+
 
 ---
 
@@ -244,8 +340,9 @@ cp .env.example .env.test
 ```
 
 Edit `.env.test`:
+
 ```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/cakep_test"
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/kinara_test"
 NEXTAUTH_SECRET="test-secret-key-minimum-32-chars-long"
 NEXTAUTH_URL="http://localhost:3000"
 NODE_ENV="test"
@@ -253,8 +350,8 @@ NODE_ENV="test"
 
 ```bash
 # 3. Buat test database & jalankan migration
-createdb cakep_test  # atau via psql
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/cakep_test" pnpm exec prisma migrate deploy
+createdb kinara_test  # atau via psql
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/kinara_test" pnpm exec prisma migrate deploy
 
 # 4. Generate Prisma client
 pnpm run db:generate
@@ -279,7 +376,7 @@ pnpm run test:ui                       # Browser UI (Vitest UI)
 
 ### Strategi Testing
 
-CaKEP menggunakan **Use Case Testing** — test dilakukan pada level use case yang memanggil repository Prisma langsung ke test database. Ini memberikan keseimbangan antara:
+Kinara menggunakan **Use Case Testing** — test dilakukan pada level use case yang memanggil repository Prisma langsung ke test database. Ini memberikan keseimbangan antara:
 
 - **Unit test murni** (mock semua dependency — terlalu banyak mock, kurang confidence)
 - **E2E test** (test via HTTP — terlalu lambat, brittle)
@@ -297,19 +394,21 @@ CaKEP menggunakan **Use Case Testing** — test dilakukan pada level use case ya
 │  ┌───────────────▼───────────────────────────────┐  │
 │  │  Prisma Repository (real implementation)      │  │
 │  │  • Actual database queries                    │  │
-│  │  • Test database (cakep_test)                 │  │
+│  │  • Test database (kinara_test)                │  │
 │  └───────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────┘
 ```
 
 ### Test Levels
 
-| Level | Apa yang ditest | Tools | Coverage |
-|-------|----------------|-------|----------|
-| **Use Case** | Business logic, validasi, CRUD | Vitest + Prisma (real DB) | Per domain |
-| **Authorization** | Role-based access, hierarki | Vitest + Prisma | Cross-domain |
-| **Integration** | End-to-end workflow, cascade | Vitest + Prisma | Full hierarchy |
-| **Unit** (opsional) | Entity validation, helpers | Vitest + mock | Utility functions |
+
+| Level               | Apa yang ditest                | Tools                     | Coverage          |
+| ------------------- | ------------------------------ | ------------------------- | ----------------- |
+| **Use Case**        | Business logic, validasi, CRUD | Vitest + Prisma (real DB) | Per domain        |
+| **Authorization**   | Role-based access, hierarki    | Vitest + Prisma           | Cross-domain      |
+| **Integration**     | End-to-end workflow, cascade   | Vitest + Prisma           | Full hierarchy    |
+| **Unit** (opsional) | Entity validation, helpers     | Vitest + mock             | Utility functions |
+
 
 ### Struktur Direktori
 
@@ -360,6 +459,7 @@ export default defineConfig({
 ```
 
 **Key points**:
+
 - `globals: true` — `describe`, `it`, `expect` tersedia global tanpa import
 - Path alias `@` → `./src` sehingga import pattern sama dengan kode produksi
 - Coverage exclude: node_modules, .next, test files, config files
@@ -387,10 +487,11 @@ global.testPegawaiId = 'test-pegawai-id';
 
 // Environment variables
 process.env.NEXTAUTH_SECRET = 'test-secret';
-process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/cakep_test';
+process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/kinara_test';
 ```
 
 **Dua mode testing**:
+
 1. **Real DB** (dipakai saat ini): `new PrismaClient()` langsung ke test database
 2. **Mock** (untuk unit test murni): `createMockPrismaContext()` — deep mock semua Prisma methods
 
@@ -398,19 +499,21 @@ process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/cakep_test';
 
 Factory functions untuk membuat test data:
 
-| Function | Output | Dependencies |
-|----------|--------|-------------|
-| `createTestUser(prisma, overrides?)` | User | — |
-| `createTestOrganization(prisma, overrides?)` | Organization | — |
-| `createTestPegawai(prisma, userId, orgId, overrides?)` | Pegawai + UnitKerja | User, Organization |
-| `createTestTim(prisma, orgId, overrides?)` | Tim | Organization |
-| `createTestPeriode(prisma, orgId, overrides?)` | PeriodeKinerja | Organization |
-| `createTestRKJPT(prisma, pegawaiId, orgId, periodeId, unitKerjaId, overrides?)` | RKJPT | Pegawai, Org, Periode, UnitKerja |
-| `createTestIKIJPT(prisma, rkJptId, orgId, periodeId, overrides?)` | IKIJPT | RKJPT, Org, Periode |
-| `createTestHierarchy(prisma)` | Full hierarchy object | — (creates everything) |
-| `cleanupTestData(prisma)` | void | — (deletes everything) |
 
-**`createTestHierarchy`** adalah fungsi utama yang membuat data lengkap:
+| Function                                                                        | Output                | Dependencies                     |
+| ------------------------------------------------------------------------------- | --------------------- | -------------------------------- |
+| `createTestUser(prisma, overrides?)`                                            | User                  | —                                |
+| `createTestOrganization(prisma, overrides?)`                                    | Organization          | —                                |
+| `createTestPegawai(prisma, userId, orgId, overrides?)`                          | Pegawai + UnitKerja   | User, Organization               |
+| `createTestTim(prisma, orgId, overrides?)`                                      | Tim                   | Organization                     |
+| `createTestPeriode(prisma, orgId, overrides?)`                                  | PeriodeKinerja        | Organization                     |
+| `createTestRKJPT(prisma, pegawaiId, orgId, periodeId, unitKerjaId, overrides?)` | RKJPT                 | Pegawai, Org, Periode, UnitKerja |
+| `createTestIKIJPT(prisma, rkJptId, orgId, periodeId, overrides?)`               | IKIJPT                | RKJPT, Org, Periode              |
+| `createTestHierarchy(prisma)`                                                   | Full hierarchy object | — (creates everything)           |
+| `cleanupTestData(prisma)`                                                       | void                  | — (deletes everything)           |
+
+
+`**createTestHierarchy`** adalah fungsi utama yang membuat data lengkap:
 
 ```typescript
 const testData = await createTestHierarchy(prisma);
@@ -429,7 +532,7 @@ const testData = await createTestHierarchy(prisma);
 // }
 ```
 
-**`cleanupTestData`** menghapus semua data dalam urutan yang benar (child-first):
+`**cleanupTestData**` menghapus semua data dalam urutan yang benar (child-first):
 
 ```typescript
 await cleanupTestData(prisma);
@@ -602,6 +705,7 @@ describe('<Entity> CRUD Operations', () => {
 **Step 1**: Buat file `tests/api/rk-ketua.test.ts`
 
 **Step 2**: Import use cases dan repository:
+
 ```typescript
 import { CreateRKKetuaUseCase } from '@/core/use-cases/rk-ketua/CreateRKKetua';
 import { ListRKKetuaUseCase } from '@/core/use-cases/rk-ketua/ListRKKetua';
@@ -612,6 +716,7 @@ import { PrismaRKKetuaRepository } from '@/infrastructure/database/repositories/
 ```
 
 **Step 3**: Setup test data. RK Ketua membutuhkan IKU + Tim, jadi extend hierarchy:
+
 ```typescript
 let iku: any;
 
@@ -637,23 +742,26 @@ beforeAll(async () => {
 **Step 4**: Tulis test cases mengikuti pola CREATE → READ → GET → UPDATE → DELETE → WORKFLOW.
 
 **Step 5**: Run test:
+
 ```bash
 pnpm test tests/api/rk-ketua.test.ts
 ```
 
 ### 4.3 Mapping Domain → Imports
 
-| Domain | Use Case Dir | Repository | Parent Data Needed |
-|--------|-------------|------------|-------------------|
-| `iku` | `iku/` | `PrismaIKURepository` | org, periode, tim? |
-| `rk-ketua` | `rk-ketua/` | `PrismaRKKetuaRepository` | iku (via ikiJpt), tim |
-| `proyek` | `proyek/` | `PrismaProyekRepository` | rkKetua, pegawai (PIC) |
-| `rk-anggota` | `rk-anggota/` | `PrismaRKAnggotaRepository` | proyek, pegawai |
-| `iki-anggota` | `iki-anggota/` | `PrismaIKIAnggotaRepository` | rkAnggota |
-| `task-item` | `task-item/` | `PrismaTaskItemRepository` | ikiAnggota |
-| `tim` | `tim/` | `PrismaTimRepository` + `PrismaAnggotaTimRepository` | org |
-| `pegawai` | `pegawai/` | `PrismaPegawaiRepository` | user, org, unitKerja |
-| `organization` | `organization/` | `PrismaOrganizationRepository` | — |
+
+| Domain         | Use Case Dir    | Repository                                           | Parent Data Needed     |
+| -------------- | --------------- | ---------------------------------------------------- | ---------------------- |
+| `iku`          | `iku/`          | `PrismaIKURepository`                                | org, periode, tim?     |
+| `rk-ketua`     | `rk-ketua/`     | `PrismaRKKetuaRepository`                            | iku (via ikiJpt), tim  |
+| `proyek`       | `proyek/`       | `PrismaProyekRepository`                             | rkKetua, pegawai (PIC) |
+| `rk-anggota`   | `rk-anggota/`   | `PrismaRKAnggotaRepository`                          | proyek, pegawai        |
+| `iki-anggota`  | `iki-anggota/`  | `PrismaIKIAnggotaRepository`                         | rkAnggota              |
+| `task-item`    | `task-item/`    | `PrismaTaskItemRepository`                           | ikiAnggota             |
+| `tim`          | `tim/`          | `PrismaTimRepository` + `PrismaAnggotaTimRepository` | org                    |
+| `pegawai`      | `pegawai/`      | `PrismaPegawaiRepository`                            | user, org, unitKerja   |
+| `organization` | `organization/` | `PrismaOrganizationRepository`                       | —                      |
+
 
 ---
 
@@ -832,189 +940,205 @@ it('should allow typical proyek workflow', async () => {
 
 **File**: `tests/api/iku.test.ts`
 
-| Group | Test Case | Priority |
-|-------|-----------|----------|
-| CREATE | Create new IKU with valid data | High |
-| CREATE | Duplicate code validation | High |
-| CREATE | Invalid target validation (>100 or <0) | Medium |
-| READ | List all IKU | High |
-| READ | Filter by periode | High |
-| READ | Empty list handling | Low |
-| GET | Get by ID | High |
-| GET | Non-existent IKU | High |
-| UPDATE | Update name/description | Medium |
-| UPDATE | Update target | Medium |
-| UPDATE | Partial update | Medium |
-| DELETE | Soft delete | High |
-| DELETE | Cascade delete RK Ketua | High |
+
+| Group  | Test Case                              | Priority |
+| ------ | -------------------------------------- | -------- |
+| CREATE | Create new IKU with valid data         | High     |
+| CREATE | Duplicate code validation              | High     |
+| CREATE | Invalid target validation (>100 or <0) | Medium   |
+| READ   | List all IKU                           | High     |
+| READ   | Filter by periode                      | High     |
+| READ   | Empty list handling                    | Low      |
+| GET    | Get by ID                              | High     |
+| GET    | Non-existent IKU                       | High     |
+| UPDATE | Update name/description                | Medium   |
+| UPDATE | Update target                          | Medium   |
+| UPDATE | Partial update                         | Medium   |
+| DELETE | Soft delete                            | High     |
+| DELETE | Cascade delete RK Ketua                | High     |
+
 
 ### 6.2 Tim Tests (✅ 20 tests)
 
 **File**: `tests/api/tim.test.ts`
 
-| Group | Test Case | Priority |
-|-------|-----------|----------|
-| CREATE | Create new tim | High |
-| CREATE | Create without description | Medium |
-| CREATE | Create inactive tim | Medium |
-| READ | List all for organization | High |
-| READ | Filter active only | Medium |
-| GET | Get by ID with anggota | High |
-| GET | Non-existent tim | High |
-| UPDATE | Name and description | Medium |
-| UPDATE | Activate/deactivate toggle | Medium |
-| DELETE | Soft delete | High |
-| ANGGOTA | Add regular member | High |
-| ANGGOTA | Add ketua | High |
-| ANGGOTA | Prevent duplicate member | High |
-| ANGGOTA | Remove member | High |
+
+| Group   | Test Case                  | Priority |
+| ------- | -------------------------- | -------- |
+| CREATE  | Create new tim             | High     |
+| CREATE  | Create without description | Medium   |
+| CREATE  | Create inactive tim        | Medium   |
+| READ    | List all for organization  | High     |
+| READ    | Filter active only         | Medium   |
+| GET     | Get by ID with anggota     | High     |
+| GET     | Non-existent tim           | High     |
+| UPDATE  | Name and description       | Medium   |
+| UPDATE  | Activate/deactivate toggle | Medium   |
+| DELETE  | Soft delete                | High     |
+| ANGGOTA | Add regular member         | High     |
+| ANGGOTA | Add ketua                  | High     |
+| ANGGOTA | Prevent duplicate member   | High     |
+| ANGGOTA | Remove member              | High     |
+
 
 ### 6.3 Proyek Tests (✅ 24 tests)
 
 **File**: `tests/api/proyek.test.ts`
 
-| Group | Test Case | Priority |
-|-------|-----------|----------|
-| CREATE | New proyek | High |
-| CREATE | All status types (DRAFT, BERJALAN, SELESAI, DIBATALKAN) | Medium |
-| CREATE | Invalid RK Ketua ID | High |
-| CREATE | End date before start date | Medium |
-| READ | List by RK Ketua | High |
-| READ | Filter by PIC | Medium |
-| READ | Filter by status | Medium |
-| GET | Get by ID with relations | High |
-| GET | Non-existent proyek | High |
-| UPDATE | Status DRAFT → BERJALAN | High |
-| UPDATE | Name and description | Medium |
-| UPDATE | Dates | Medium |
-| UPDATE | Change PIC | Medium |
-| DELETE | Soft delete | High |
-| DELETE | Cascade delete RK Anggota | High |
-| WORKFLOW | DRAFT → BERJALAN → SELESAI | High |
-| WORKFLOW | Cancel proyek (DIBATALKAN) | Medium |
+
+| Group    | Test Case                                               | Priority |
+| -------- | ------------------------------------------------------- | -------- |
+| CREATE   | New proyek                                              | High     |
+| CREATE   | All status types (DRAFT, BERJALAN, SELESAI, DIBATALKAN) | Medium   |
+| CREATE   | Invalid RK Ketua ID                                     | High     |
+| CREATE   | End date before start date                              | Medium   |
+| READ     | List by RK Ketua                                        | High     |
+| READ     | Filter by PIC                                           | Medium   |
+| READ     | Filter by status                                        | Medium   |
+| GET      | Get by ID with relations                                | High     |
+| GET      | Non-existent proyek                                     | High     |
+| UPDATE   | Status DRAFT → BERJALAN                                 | High     |
+| UPDATE   | Name and description                                    | Medium   |
+| UPDATE   | Dates                                                   | Medium   |
+| UPDATE   | Change PIC                                              | Medium   |
+| DELETE   | Soft delete                                             | High     |
+| DELETE   | Cascade delete RK Anggota                               | High     |
+| WORKFLOW | DRAFT → BERJALAN → SELESAI                              | High     |
+| WORKFLOW | Cancel proyek (DIBATALKAN)                              | Medium   |
+
 
 ### 6.4 Task Item Tests (✅ 22 tests)
 
 **File**: `tests/api/task-item.test.ts`
 
-| Group | Test Case | Priority |
-|-------|-----------|----------|
-| CREATE | New task | High |
-| CREATE | All status types (TODO, IN_PROGRESS, DONE, BLOCKED) | Medium |
-| CREATE | Invalid IKI Anggota ID | High |
-| READ | List by IKI Anggota | High |
-| READ | Filter by status | Medium |
-| READ | Empty list for non-existent parent | Low |
-| GET | Get by ID | High |
-| GET | Non-existent task | High |
-| UPDATE | Status | High |
-| UPDATE | Name and description | Medium |
-| UPDATE | Dates (dueDate) | Medium |
-| UPDATE | Non-existent task | High |
-| DELETE | Soft delete | High |
-| DELETE | Non-existent task | High |
-| WORKFLOW | TODO → IN_PROGRESS → DONE | High |
-| WORKFLOW | Mark as BLOCKED | Medium |
+
+| Group    | Test Case                                           | Priority |
+| -------- | --------------------------------------------------- | -------- |
+| CREATE   | New task                                            | High     |
+| CREATE   | All status types (TODO, IN_PROGRESS, DONE, BLOCKED) | Medium   |
+| CREATE   | Invalid IKI Anggota ID                              | High     |
+| READ     | List by IKI Anggota                                 | High     |
+| READ     | Filter by status                                    | Medium   |
+| READ     | Empty list for non-existent parent                  | Low      |
+| GET      | Get by ID                                           | High     |
+| GET      | Non-existent task                                   | High     |
+| UPDATE   | Status                                              | High     |
+| UPDATE   | Name and description                                | Medium   |
+| UPDATE   | Dates (dueDate)                                     | Medium   |
+| UPDATE   | Non-existent task                                   | High     |
+| DELETE   | Soft delete                                         | High     |
+| DELETE   | Non-existent task                                   | High     |
+| WORKFLOW | TODO → IN_PROGRESS → DONE                           | High     |
+| WORKFLOW | Mark as BLOCKED                                     | Medium   |
+
 
 ### 6.5 RK Ketua Tests (⏳ 18 tests planned)
 
 **File**: `tests/api/rk-ketua.test.ts`
 
-| Group | Test Case | Priority |
-|-------|-----------|----------|
-| CREATE | New RK Ketua with valid IKU and Tim | High |
-| CREATE | Fail with invalid IKU ID | High |
-| CREATE | Fail with invalid Tim ID | High |
-| CREATE | Duplicate code validation | Medium |
-| READ | List all | High |
-| READ | Filter by IKU | Medium |
-| READ | Filter by Tim | Medium |
-| READ | Filter by status | Medium |
-| GET | By ID | High |
-| GET | Non-existent | High |
-| UPDATE | Name and description | Medium |
-| UPDATE | Status DRAFT → DIAJUKAN | High |
-| UPDATE | Status → DISETUJUI | Medium |
-| UPDATE | Partial update | Low |
-| DELETE | Soft delete | High |
-| DELETE | Cascade delete Proyek | High |
-| WORKFLOW | DRAFT → DIAJUKAN → DISETUJUI | High |
-| WORKFLOW | DIAJUKAN → REVISI → DIAJUKAN | Medium |
+
+| Group    | Test Case                           | Priority |
+| -------- | ----------------------------------- | -------- |
+| CREATE   | New RK Ketua with valid IKU and Tim | High     |
+| CREATE   | Fail with invalid IKU ID            | High     |
+| CREATE   | Fail with invalid Tim ID            | High     |
+| CREATE   | Duplicate code validation           | Medium   |
+| READ     | List all                            | High     |
+| READ     | Filter by IKU                       | Medium   |
+| READ     | Filter by Tim                       | Medium   |
+| READ     | Filter by status                    | Medium   |
+| GET      | By ID                               | High     |
+| GET      | Non-existent                        | High     |
+| UPDATE   | Name and description                | Medium   |
+| UPDATE   | Status DRAFT → DIAJUKAN             | High     |
+| UPDATE   | Status → DISETUJUI                  | Medium   |
+| UPDATE   | Partial update                      | Low      |
+| DELETE   | Soft delete                         | High     |
+| DELETE   | Cascade delete Proyek               | High     |
+| WORKFLOW | DRAFT → DIAJUKAN → DISETUJUI        | High     |
+| WORKFLOW | DIAJUKAN → REVISI → DIAJUKAN        | Medium   |
+
 
 ### 6.6 RK Anggota Tests (⏳ 20 tests planned)
 
 **File**: `tests/api/rk-anggota.test.ts`
 
-| Group | Test Case | Priority |
-|-------|-----------|----------|
-| CREATE | New with valid Proyek and Pegawai | High |
-| CREATE | Fail invalid Proyek ID | High |
-| CREATE | Fail invalid Pegawai ID | High |
-| CREATE | Duplicate code validation | Medium |
-| CREATE | Auth: Ketua Tim can create for team members | High |
-| CREATE | Auth: Anggota can create for self | High |
-| CREATE | Auth: Fail for other team's member | High |
-| READ | List all | High |
-| READ | Filter by Proyek | Medium |
-| READ | Filter by Pegawai | Medium |
-| READ | Filter by status | Medium |
-| GET | By ID | High |
-| GET | Non-existent | High |
-| UPDATE | Name/description | Medium |
-| UPDATE | Status transitions | High |
-| UPDATE | Authorization checks | High |
-| DELETE | Soft delete | High |
-| DELETE | Cascade delete IKI Anggota | High |
-| DELETE | Authorization checks | High |
-| WORKFLOW | Status transitions | Medium |
+
+| Group    | Test Case                                   | Priority |
+| -------- | ------------------------------------------- | -------- |
+| CREATE   | New with valid Proyek and Pegawai           | High     |
+| CREATE   | Fail invalid Proyek ID                      | High     |
+| CREATE   | Fail invalid Pegawai ID                     | High     |
+| CREATE   | Duplicate code validation                   | Medium   |
+| CREATE   | Auth: Ketua Tim can create for team members | High     |
+| CREATE   | Auth: Anggota can create for self           | High     |
+| CREATE   | Auth: Fail for other team's member          | High     |
+| READ     | List all                                    | High     |
+| READ     | Filter by Proyek                            | Medium   |
+| READ     | Filter by Pegawai                           | Medium   |
+| READ     | Filter by status                            | Medium   |
+| GET      | By ID                                       | High     |
+| GET      | Non-existent                                | High     |
+| UPDATE   | Name/description                            | Medium   |
+| UPDATE   | Status transitions                          | High     |
+| UPDATE   | Authorization checks                        | High     |
+| DELETE   | Soft delete                                 | High     |
+| DELETE   | Cascade delete IKI Anggota                  | High     |
+| DELETE   | Authorization checks                        | High     |
+| WORKFLOW | Status transitions                          | Medium   |
+
 
 ### 6.7 IKI Anggota Tests (⏳ 18 tests planned)
 
 **File**: `tests/api/iki-anggota.test.ts`
 
-| Group | Test Case | Priority |
-|-------|-----------|----------|
-| CREATE | New with valid RK Anggota | High |
-| CREATE | With bobot 0-100 | Medium |
-| CREATE | Fail bobot > 100 | Medium |
-| CREATE | Authorization checks | High |
-| READ | List all | High |
-| READ | Filter by RK Anggota | Medium |
-| READ | Calculate total bobot | Medium |
-| GET | By ID | High |
-| GET | Non-existent | High |
-| UPDATE | Name/description | Medium |
-| UPDATE | Bobot | Medium |
-| UPDATE | Authorization checks | High |
-| DELETE | Soft delete | High |
-| DELETE | Cascade delete Task Items | High |
-| DELETE | Authorization checks | High |
-| VALIDATION | Total bobot ≤ 100% | Medium |
-| VALIDATION | Bobot distribution | Low |
-| AUTH | Ketua vs Anggota access | High |
+
+| Group      | Test Case                 | Priority |
+| ---------- | ------------------------- | -------- |
+| CREATE     | New with valid RK Anggota | High     |
+| CREATE     | With bobot 0-100          | Medium   |
+| CREATE     | Fail bobot > 100          | Medium   |
+| CREATE     | Authorization checks      | High     |
+| READ       | List all                  | High     |
+| READ       | Filter by RK Anggota      | Medium   |
+| READ       | Calculate total bobot     | Medium   |
+| GET        | By ID                     | High     |
+| GET        | Non-existent              | High     |
+| UPDATE     | Name/description          | Medium   |
+| UPDATE     | Bobot                     | Medium   |
+| UPDATE     | Authorization checks      | High     |
+| DELETE     | Soft delete               | High     |
+| DELETE     | Cascade delete Task Items | High     |
+| DELETE     | Authorization checks      | High     |
+| VALIDATION | Total bobot ≤ 100%        | Medium   |
+| VALIDATION | Bobot distribution        | Low      |
+| AUTH       | Ketua vs Anggota access   | High     |
+
 
 ### 6.8 Pegawai Tests (⏳ 16 tests planned)
 
 **File**: `tests/api/pegawai.test.ts`
 
-| Group | Test Case | Priority |
-|-------|-----------|----------|
-| CREATE | New with valid data | High |
-| CREATE | All jenisJabatan types | Medium |
-| CREATE | Duplicate NIP validation | High |
-| CREATE | Invalid email | Medium |
-| READ | List all | High |
-| READ | Filter by organizationId | Medium |
-| READ | Filter by unitKerjaId | Medium |
-| READ | Filter by status | Medium |
-| GET | By ID | High |
-| GET | Non-existent | High |
-| UPDATE | Profile info | Medium |
-| UPDATE | Status changes | Medium |
-| UPDATE | Unit kerja transfer | Medium |
-| DELETE | Soft delete | High |
-| DELETE | Cascade effects | High |
-| AUTH | Admin only access | High |
+
+| Group  | Test Case                | Priority |
+| ------ | ------------------------ | -------- |
+| CREATE | New with valid data      | High     |
+| CREATE | All jenisJabatan types   | Medium   |
+| CREATE | Duplicate NIP validation | High     |
+| CREATE | Invalid email            | Medium   |
+| READ   | List all                 | High     |
+| READ   | Filter by organizationId | Medium   |
+| READ   | Filter by unitKerjaId    | Medium   |
+| READ   | Filter by status         | Medium   |
+| GET    | By ID                    | High     |
+| GET    | Non-existent             | High     |
+| UPDATE | Profile info             | Medium   |
+| UPDATE | Status changes           | Medium   |
+| UPDATE | Unit kerja transfer      | Medium   |
+| DELETE | Soft delete              | High     |
+| DELETE | Cascade effects          | High     |
+| AUTH   | Admin only access        | High     |
+
 
 ---
 
@@ -1063,26 +1187,28 @@ beforeAll(async () => {
 
 **File**: `tests/api/authorization.test.ts` (⏳ 25 tests planned)
 
-| Resource | Test | Expected |
-|----------|------|----------|
-| IKU | PPK can create | ✅ Success |
-| IKU | Non-PPK cannot create | ❌ Forbidden |
-| IKU | Non-PPK cannot update | ❌ Forbidden |
-| IKU | Non-PPK cannot delete | ❌ Forbidden |
-| RK Ketua | Ketua Tim can CRUD | ✅ Success |
-| RK Ketua | Anggota can READ only | ✅ Read, ❌ Write |
-| RK Ketua | Non-member cannot access | ❌ Forbidden |
-| RK Anggota | Ketua can manage all members | ✅ Success |
-| RK Anggota | Anggota can manage own only | ✅ Own, ❌ Others |
-| RK Anggota | Cannot access other team's data | ❌ Forbidden |
-| IKI Anggota | Ketua can manage all | ✅ Success |
-| IKI Anggota | Anggota can manage own | ✅ Own, ❌ Others |
-| Task Item | Ketua can manage all team tasks | ✅ Success |
-| Task Item | Anggota can manage own tasks | ✅ Own, ❌ Others |
-| Task Item | Cannot view other team's tasks | ❌ Forbidden |
-| Pegawai | Admin (PPK/ADMIN_HR) only | ✅ Admin, ❌ Others |
-| Session | Valid session required | ✅/❌ |
-| Hierarchy | Check parent resource ownership | ✅/❌ |
+
+| Resource    | Test                            | Expected          |
+| ----------- | ------------------------------- | ----------------- |
+| IKU         | PPK can create                  | ✅ Success         |
+| IKU         | Non-PPK cannot create           | ❌ Forbidden       |
+| IKU         | Non-PPK cannot update           | ❌ Forbidden       |
+| IKU         | Non-PPK cannot delete           | ❌ Forbidden       |
+| RK Ketua    | Ketua Tim can CRUD              | ✅ Success         |
+| RK Ketua    | Anggota can READ only           | ✅ Read, ❌ Write   |
+| RK Ketua    | Non-member cannot access        | ❌ Forbidden       |
+| RK Anggota  | Ketua can manage all members    | ✅ Success         |
+| RK Anggota  | Anggota can manage own only     | ✅ Own, ❌ Others   |
+| RK Anggota  | Cannot access other team's data | ❌ Forbidden       |
+| IKI Anggota | Ketua can manage all            | ✅ Success         |
+| IKI Anggota | Anggota can manage own          | ✅ Own, ❌ Others   |
+| Task Item   | Ketua can manage all team tasks | ✅ Success         |
+| Task Item   | Anggota can manage own tasks    | ✅ Own, ❌ Others   |
+| Task Item   | Cannot view other team's tasks  | ❌ Forbidden       |
+| Pegawai     | Admin (PPK/ADMIN_HR) only       | ✅ Admin, ❌ Others |
+| Session     | Valid session required          | ✅/❌               |
+| Hierarchy   | Check parent resource ownership | ✅/❌               |
+
 
 ### 7.3 Testing Authorization Helpers
 
@@ -1275,7 +1401,7 @@ beforeAll(async () => {
 
 ```bash
 # Buka Prisma Studio untuk test database
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/cakep_test" pnpm exec prisma studio
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/kinara_test" pnpm exec prisma studio
 ```
 
 ### Common Debug Patterns
@@ -1317,7 +1443,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: cakep_test
+          POSTGRES_DB: kinara_test
         ports:
           - 5432:5432
         options: >-
@@ -1346,12 +1472,12 @@ jobs:
       - name: Run Migrations
         run: pnpm exec prisma migrate deploy
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cakep_test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/kinara_test
 
       - name: Run Tests
         run: pnpm test -- --coverage
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cakep_test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/kinara_test
           NEXTAUTH_SECRET: ci-test-secret-key-minimum-32-chars
           NEXTAUTH_URL: http://localhost:3000
           NODE_ENV: test
@@ -1388,10 +1514,10 @@ pg_isready -h localhost -p 5432
 docker-compose ps
 
 # 3. Buat test database jika belum ada
-createdb cakep_test
+createdb kinara_test
 
 # 4. Jalankan migration
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/cakep_test" pnpm exec prisma migrate deploy
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/kinara_test" pnpm exec prisma migrate deploy
 
 # 5. Generate Prisma client
 pnpm exec prisma generate
@@ -1462,28 +1588,32 @@ pnpm add -D vitest-mock-extended
 
 ### Current Status
 
-| Domain | File | Tests | Status | Coverage |
-|--------|------|-------|--------|----------|
-| **IKU** | `tests/api/iku.test.ts` | 18 | ✅ Complete | 100% |
-| **Tim** | `tests/api/tim.test.ts` | 20 | ✅ Complete | 100% |
-| **Proyek** | `tests/api/proyek.test.ts` | 24 | ✅ Complete | 100% |
-| **Task Item** | `tests/api/task-item.test.ts` | 22 | ✅ Complete | 100% |
-| **RK Ketua** | — | 0/18 | ⏳ Pending | 0% |
-| **RK Anggota** | — | 0/20 | ⏳ Pending | 0% |
-| **IKI Anggota** | — | 0/18 | ⏳ Pending | 0% |
-| **Pegawai** | — | 0/16 | ⏳ Pending | 0% |
-| **Authorization** | — | 0/25 | ⏳ Pending | 0% |
-| **Integration** | — | 0/12 | ⏳ Pending | 0% |
-| **TOTAL** | | **84/231** | **36%** | **~40%** |
+
+| Domain            | File                          | Tests      | Status     | Coverage |
+| ----------------- | ----------------------------- | ---------- | ---------- | -------- |
+| **IKU**           | `tests/api/iku.test.ts`       | 18         | ✅ Complete | 100%     |
+| **Tim**           | `tests/api/tim.test.ts`       | 20         | ✅ Complete | 100%     |
+| **Proyek**        | `tests/api/proyek.test.ts`    | 24         | ✅ Complete | 100%     |
+| **Task Item**     | `tests/api/task-item.test.ts` | 22         | ✅ Complete | 100%     |
+| **RK Ketua**      | —                             | 0/18       | ⏳ Pending  | 0%       |
+| **RK Anggota**    | —                             | 0/20       | ⏳ Pending  | 0%       |
+| **IKI Anggota**   | —                             | 0/18       | ⏳ Pending  | 0%       |
+| **Pegawai**       | —                             | 0/16       | ⏳ Pending  | 0%       |
+| **Authorization** | —                             | 0/25       | ⏳ Pending  | 0%       |
+| **Integration**   | —                             | 0/12       | ⏳ Pending  | 0%       |
+| **TOTAL**         |                               | **84/231** | **36%**    | **~40%** |
+
 
 ### Targets
 
-| Milestone | Tests | Coverage | ETA |
-|-----------|-------|----------|-----|
-| Phase 1 (current) | 84/231 | 40% | Done |
-| Phase 2: RK domain tests | 140/231 | 60% | Week 1 |
-| Phase 3: Pegawai + Auth tests | 197/231 | 80% | Week 2 |
-| Phase 4: Integration tests | 231/231 | 90%+ | Week 3 |
+
+| Milestone                     | Tests   | Coverage | ETA    |
+| ----------------------------- | ------- | -------- | ------ |
+| Phase 1 (current)             | 84/231  | 40%      | Done   |
+| Phase 2: RK domain tests      | 140/231 | 60%      | Week 1 |
+| Phase 3: Pegawai + Auth tests | 197/231 | 80%      | Week 2 |
+| Phase 4: Integration tests    | 231/231 | 90%+     | Week 3 |
+
 
 ### Priority Order untuk Pending Tests
 
@@ -1500,32 +1630,32 @@ pnpm add -D vitest-mock-extended
 
 ### Before Writing Tests
 
-- [ ] Baca use case source code untuk memahami business logic
-- [ ] Identifikasi semua input validations
-- [ ] Identifikasi parent dependencies (apa yang harus ada dulu)
-- [ ] List semua status transitions jika ada
-- [ ] Identifikasi cascade delete effects
+- Baca use case source code untuk memahami business logic
+- Identifikasi semua input validations
+- Identifikasi parent dependencies (apa yang harus ada dulu)
+- List semua status transitions jika ada
+- Identifikasi cascade delete effects
 
 ### Test File Checklist
 
-- [ ] `beforeAll`: `cleanupTestData` → `createTestHierarchy` → domain-specific setup
-- [ ] `afterAll`: `cleanupTestData` → `prisma.$disconnect()`
-- [ ] Describe blocks: CREATE, READ-List, READ-Get, UPDATE, DELETE, WORKFLOW
-- [ ] Test names follow convention: `should <action> <expected outcome>`
-- [ ] Success AND error cases tested
-- [ ] Authorization tested (jika applicable)
-- [ ] Cascade delete tested (jika ada children)
-- [ ] Status workflow tested (jika ada enum status)
+- `beforeAll`: `cleanupTestData` → `createTestHierarchy` → domain-specific setup
+- `afterAll`: `cleanupTestData` → `prisma.$disconnect()`
+- Describe blocks: CREATE, READ-List, READ-Get, UPDATE, DELETE, WORKFLOW
+- Test names follow convention: `should <action> <expected outcome>`
+- Success AND error cases tested
+- Authorization tested (jika applicable)
+- Cascade delete tested (jika ada children)
+- Status workflow tested (jika ada enum status)
 
 ### Before Committing
 
-- [ ] `pnpm test` passes semua
-- [ ] `pnpm run type-check` passes
-- [ ] Tidak ada `console.log` tersisa di test (kecuali di setup.ts)
-- [ ] Tidak ada `.only` atau `.skip` tersisa
-- [ ] Tidak ada hardcoded UUIDs
-- [ ] Assertions menggunakan descriptive matchers
-- [ ] Test data di-cleanup properly
+- `pnpm test` passes semua
+- `pnpm run type-check` passes
+- Tidak ada `console.log` tersisa di test (kecuali di setup.ts)
+- Tidak ada `.only` atau `.skip` tersisa
+- Tidak ada hardcoded UUIDs
+- Assertions menggunakan descriptive matchers
+- Test data di-cleanup properly
 
 ### DO
 
@@ -1553,73 +1683,48 @@ pnpm add -D vitest-mock-extended
 
 ## Bagian 3 — Uji manual: hapus anggota dari tim
 
-## Perbaikan yang Sudah Dilakukan
+### Tujuan pengujian
 
-1. ✅ **Route Handler** - Tambah logging dan better error handling
-2. ✅ **Use Case** - Tambah logging untuk debugging
-3. ✅ **Repository** - Tambah logging di findById dan softDelete
-4. ✅ **Component** - Tambah error handling dan auto-close dialog
-5. ✅ **RemoveMemberDialog** - Sudah ada confirmation checkbox
+Memastikan aksi remove anggota tim bekerja end-to-end:
 
-## Cara Test Fitur Remove Member
+- tombol remove aktif setelah konfirmasi
+- request API `DELETE` sukses
+- dialog tertutup otomatis
+- list anggota ter-refresh
+- data menggunakan soft delete (`deleted_at` terisi, record tidak hilang permanen)
 
-### 1. Via Browser (Recommended)
+### A. Uji via browser (utama)
 
-1. **Login ke aplikasi**
-  ```
-   http://localhost:3000/login
+1. Login di `http://localhost:3000/login` menggunakan:
+  - `admin@example.com` / `Admin123!`
+2. Buka halaman `http://localhost:3000/tim`.
+3. Buka DevTools (`Console` dan `Network`).
+4. Pilih tim, buka kelola anggota, lalu klik tombol remove (`❌`) pada salah satu anggota.
+5. Centang checkbox konfirmasi, lalu klik **Keluarkan dari Tim**.
 
-   Credentials:
-   - Email: admin@example.com
-   - Password: Admin123!
-  ```
-2. **Buka halaman Tim**
-  ```
-   http://localhost:3000/tim
-  ```
-3. **Lihat console logs**
-  - Buka DevTools (F12)
-  - Tab Console
-  - Network tab untuk lihat request/response
-4. **Test Remove Member**
-  - Pilih tim yang memiliki anggota
-  - Klik "Kelola Anggota Tim" atau expand detail tim
-  - Klik tombol remove (❌) di salah satu anggota
-  - **PENTING**: Centang checkbox "Saya memahami konsekuensi..."
-  - Klik "Keluarkan dari Tim"
-5. **Perhatikan Logs di Console**
-  Anda akan melihat log seperti ini jika berhasil:
+Kriteria lulus:
 
-### 2. Via API Testing (Postman/curl)
+1. Dialog konfirmasi muncul.
+2. Tombol submit aktif setelah checkbox dicentang.
+3. Request `DELETE /api/v1/tim/{TIM_ID}/anggota/{ANGGOTA_ID}` sukses.
+4. Dialog tertutup dan daftar anggota otomatis diperbarui.
 
-**Step 1: Get Session Cookie**
+### B. Uji via API (opsional)
 
 ```bash
+# 1) Login dan simpan cookie
 curl -X POST http://localhost:3000/api/auth/signin/credentials \
   -H "Content-Type: application/json" \
   -d '{"email":"admin@example.com","password":"Admin123!"}' \
   -c cookies.txt
-```
 
-**Step 2: Get Tim List**
+# 2) Ambil daftar tim
+curl -X GET http://localhost:3000/api/v1/tim -b cookies.txt
 
-```bash
-curl -X GET http://localhost:3000/api/v1/tim \
-  -b cookies.txt
-```
+# 3) Ambil anggota tim
+curl -X GET http://localhost:3000/api/v1/tim/{TIM_ID}/anggota -b cookies.txt
 
-**Step 3: Get Anggota List**
-
-```bash
-# Replace {TIM_ID} with actual tim ID from step 2
-curl -X GET http://localhost:3000/api/v1/tim/{TIM_ID}/anggota \
-  -b cookies.txt
-```
-
-**Step 4: Remove Anggota**
-
-```bash
-# Replace {TIM_ID} and {ANGGOTA_ID} with actual IDs
+# 4) Hapus anggota (soft delete)
 curl -X DELETE http://localhost:3000/api/v1/tim/{TIM_ID}/anggota/{ANGGOTA_ID} \
   -b cookies.txt \
   -H "Content-Type: application/json"
@@ -1634,85 +1739,39 @@ Expected response:
 }
 ```
 
-### 3. Via Database (Verification)
-
-Check database langsung untuk memastikan soft delete berjalan:
+### C. Verifikasi database (opsional)
 
 ```bash
 pnpm run db:studio
 ```
 
-Atau via SQL:
-
 ```sql
--- Check anggota yang di-soft delete
-SELECT id, tim_id, pegawai_id, is_ketua, deleted_at 
-FROM anggota_tim 
+-- Anggota yang sudah di-soft delete
+SELECT id, tim_id, pegawai_id, is_ketua, deleted_at
+FROM anggota_tim
 WHERE deleted_at IS NOT NULL;
 
--- Check anggota aktif di tim tertentu
-SELECT id, tim_id, pegawai_id, is_ketua 
-FROM anggota_tim 
+-- Anggota aktif di tim tertentu
+SELECT id, tim_id, pegawai_id, is_ketua
+FROM anggota_tim
 WHERE tim_id = 'YOUR_TIM_ID' AND deleted_at IS NULL;
 ```
 
-## Troubleshooting
+## Troubleshooting fitur remove member
 
-### Issue 1: Button Remove Tidak Aktif
 
-**Penyebab**: Checkbox konfirmasi belum dicentang
-**Solusi**: Centang checkbox "Saya memahami konsekuensi..."
+| Gejala                        | Kemungkinan penyebab                 | Tindakan                                                  |
+| ----------------------------- | ------------------------------------ | --------------------------------------------------------- |
+| Tombol remove tidak aktif     | Checkbox konfirmasi belum dicentang  | Centang "Saya memahami konsekuensi..."                    |
+| Error "Anggota tim not found" | ID salah atau anggota sudah terhapus | Refresh halaman dan cek data aktif (`deleted_at IS NULL`) |
+| Dialog tidak menutup          | Error API terjadi                    | Cek `Console` dan `Network` untuk detail error            |
+| List anggota tidak update     | Re-fetch belum terpanggil            | Tutup-buka dialog kelola anggota atau refresh halaman     |
 
-### Issue 2: Error "Anggota tim not found"
 
-**Penyebab**: ID anggota salah atau sudah dihapus
-**Solusi**: 
+### Jika masih gagal
 
-- Refresh halaman tim
-- Cek di database apakah anggota masih ada (deletedAt IS NULL)
+1. Kumpulkan error dari `Console` browser.
+2. Simpan response error dari `Network` tab.
+3. Verifikasi konsistensi data di database.
+4. Jika perlu, reset data lokal dengan `pnpm run db:push` lalu `pnpm run db:seed`.
 
-### Issue 3: Dialog Tidak Menutup Setelah Remove
-
-**Penyebab**: Error terjadi tapi tidak terlihat
-**Solusi**: 
-
-- Cek console logs untuk error detail
-- Cek Network tab di DevTools untuk response error
-
-### Issue 4: List Anggota Tidak Update
-
-**Penyebab**: React Query tidak re-fetch
-**Solusi**: 
-
-- Sudah diperbaiki dengan auto-refetch di handleRemoveMember
-- Manual refresh: tutup dan buka kembali manage members dialog
-
-## Expected Behavior
-
-1. ✅ Click remove button → dialog konfirmasi muncul
-2. ✅ Centang checkbox → tombol "Keluarkan dari Tim" aktif
-3. ✅ Click button → loading state muncul
-4. ✅ API request berhasil → dialog otomatis tertutup
-5. ✅ List anggota ter-refresh otomatis
-6. ✅ Anggota hilang dari list (deletedAt diset)
-7. ✅ Anggota masih ada di database (soft delete)
-
-## Next Steps Jika Masih Gagal
-
-Jika masih gagal setelah perbaikan ini:
-
-1. **Check console logs** untuk error message
-2. **Check Network tab** untuk HTTP status dan response
-3. **Check database** untuk memastikan data masih konsisten
-4. **Try fresh database** dengan `pnpm run db:push` dan `pnpm run db:seed`
-5. **Share error logs** dari console untuk debugging lebih lanjut
-
-## Test Data
-
-Seed data includes:
-
-- 1 Tim dengan 2 anggota
-- 1 Ketua ([ketua@example.com](mailto:ketua@example.com))
-- 1 Anggota ([pegawai@example.com](mailto:pegawai@example.com))
-
-Anda bisa remove anggota manapun untuk test, dan bisa ditambahkan kembali nanti.

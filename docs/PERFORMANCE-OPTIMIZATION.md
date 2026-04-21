@@ -43,7 +43,7 @@
 - **1.5** Add metadata to `src/app/(dashboard)/dashboard/page.tsx`
   ```tsx
   export const metadata = {
-    title: 'Dashboard | CaKEP',
+    title: 'Dashboard | Kinara',
     description: 'Ringkasan capaian kinerja periode berjalan',
   };
   ```

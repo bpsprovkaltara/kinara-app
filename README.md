@@ -1,6 +1,6 @@
-# CaKEP — Sistem Manajemen Kinerja ASN
+# Kinara — Sistem Manajemen Kinerja ASN
 
-**CaKEP** (Catatan Kinerja Elektronik Pegawai) adalah aplikasi web untuk mengelola Sasaran Kinerja Pegawai (SKP) Aparatur Sipil Negara. Dibangun dengan **Clean Architecture**, **Next.js 15**, **Prisma 6**, dan **PostgreSQL 16**.
+**Kinara** (Platform Kinerja ASN) adalah aplikasi web untuk mengelola Sasaran Kinerja Pegawai (SKP) Aparatur Sipil Negara. Dibangun dengan **Clean Architecture**, **Next.js 15**, **Prisma 6**, dan **PostgreSQL 16**.
 
 ## Fitur utama
 
@@ -12,15 +12,17 @@
 
 ## Tech stack
 
-| Layer | Teknologi |
-|-------|-----------|
+
+| Layer     | Teknologi                          |
+| --------- | ---------------------------------- |
 | Framework | Next.js 15 (App Router) + React 19 |
-| Bahasa | TypeScript 5.x |
-| Database | PostgreSQL 16 + Prisma 6 |
-| Auth | NextAuth v5 (JWT, Credentials) |
-| UI | Tailwind CSS 3 + shadcn/ui |
-| Data | TanStack React Query v5 |
-| Testing | Vitest |
+| Bahasa    | TypeScript 5.x                     |
+| Database  | PostgreSQL 16 + Prisma 6           |
+| Auth      | NextAuth v5 (JWT, Credentials)     |
+| UI        | Tailwind CSS 3 + shadcn/ui         |
+| Data      | TanStack React Query v5            |
+| Testing   | Vitest                             |
+
 
 ## Mulai mengembangkan
 
@@ -39,21 +41,25 @@ pnpm dev
 
 Buka [http://localhost:3000](http://localhost:3000). Setelah seed:
 
-| Peran | Email | Password |
-|-------|--------|----------|
-| Admin (PPK) | admin@example.com | Admin123! |
-| Ketua tim | ketua@example.com | Test123! |
-| Anggota | pegawai@example.com | Test123! |
+
+| Peran       | Email                                             | Password  |
+| ----------- | ------------------------------------------------- | --------- |
+| Admin (PPK) | [admin@example.com](mailto:admin@example.com)     | Admin123! |
+| Ketua tim   | [ketua@example.com](mailto:ketua@example.com)     | Test123!  |
+| Anggota     | [pegawai@example.com](mailto:pegawai@example.com) | Test123!  |
+
 
 ## Dokumentasi
 
-| File | Isi |
-|------|-----|
-| [GUIDE.md](./GUIDE.md) | Cheat sheet: setup, perintah, testing Vitest, uji manual |
-| [CLAUDE.md](./CLAUDE.md) | Konvensi codebase & panduan untuk asisten AI / developer |
-| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | Sumber tunggal arsitektur: layer, alur request, authorization, status incremental v2 |
-| [docs/PRD.md](./docs/PRD.md) | Product requirements (ringkas) |
-| [docs/PERFORMANCE-OPTIMIZATION.md](./docs/PERFORMANCE-OPTIMIZATION.md) | Backlog optimasi performa (todo) |
+
+| File                                                                   | Isi                                                                                  |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [GUIDE.md](./GUIDE.md)                                                 | Cheat sheet: setup, perintah, testing Vitest, uji manual                             |
+| [CLAUDE.md](./CLAUDE.md)                                               | Konvensi codebase & panduan untuk asisten AI / developer                             |
+| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)                         | Sumber tunggal arsitektur: layer, alur request, authorization, status incremental v2 |
+| [docs/PRD.md](./docs/PRD.md)                                           | Product requirements (ringkas)                                                       |
+| [docs/PERFORMANCE-OPTIMIZATION.md](./docs/PERFORMANCE-OPTIMIZATION.md) | Backlog optimasi performa (todo)                                                     |
+
 
 ## Status Arsitektur Saat Ini (Incremental V2)
 
@@ -86,16 +92,18 @@ Pola ini diterapkan bertahap agar tetap backward-compatible dan menghindari big-
 
 ## Perintah yang sering dipakai
 
-| Perintah | Keterangan |
-|----------|------------|
-| `pnpm dev` | Server pengembangan (port 3000) |
-| `pnpm run build` / `pnpm start` | Build & production |
-| `pnpm run lint` / `pnpm run type-check` | Kualitas kode |
-| `pnpm test` / `pnpm run test:ui` | Test |
-| `pnpm run db:generate` | Generate client Prisma (wajib setelah ubah schema) |
-| `pnpm run db:migrate` | Migrasi database |
-| `pnpm run db:seed` | Data contoh |
-| `pnpm run db:studio` | Prisma Studio |
+
+| Perintah                                | Keterangan                                         |
+| --------------------------------------- | -------------------------------------------------- |
+| `pnpm dev`                              | Server pengembangan (port 3000)                    |
+| `pnpm run build` / `pnpm start`         | Build & production                                 |
+| `pnpm run lint` / `pnpm run type-check` | Kualitas kode                                      |
+| `pnpm test` / `pnpm run test:ui`        | Test                                               |
+| `pnpm run db:generate`                  | Generate client Prisma (wajib setelah ubah schema) |
+| `pnpm run db:migrate`                   | Migrasi database                                   |
+| `pnpm run db:seed`                      | Data contoh                                        |
+| `pnpm run db:studio`                    | Prisma Studio                                      |
+
 
 ## Kontribusi
 
