@@ -28,6 +28,7 @@ export const JENIS_JABATAN_OPTIONS: DropdownOption[] = [
 
 export const JABATAN_OPTIONS: Record<string, DropdownOption[]> = {
   JPT: [
+    { value: 'Kepala Dinas', label: 'Kepala Dinas' },
     { value: 'Kepala Badan', label: 'Kepala Badan' },
     { value: 'Deputi Bidang Statistik Sosial', label: 'Deputi Bidang Statistik Sosial' },
     { value: 'Deputi Bidang Statistik Produksi', label: 'Deputi Bidang Statistik Produksi' },
@@ -50,8 +51,10 @@ export const JABATAN_OPTIONS: Record<string, DropdownOption[]> = {
     { value: 'Kepala Seksi', label: 'Kepala Seksi' },
     { value: 'Staf', label: 'Staf' },
     { value: 'Pelaksana', label: 'Pelaksana' },
+    { value: 'Staf Kurikulum', label: 'Staf Kurikulum' },
   ],
   FUNGSIONAL: [
+    { value: 'Koordinator Statistik', label: 'Koordinator Statistik' },
     { value: 'Statistisi Ahli Utama', label: 'Statistisi Ahli Utama' },
     { value: 'Statistisi Ahli Madya', label: 'Statistisi Ahli Madya' },
     { value: 'Statistisi Ahli Muda', label: 'Statistisi Ahli Muda' },

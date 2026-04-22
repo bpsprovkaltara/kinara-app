@@ -18,7 +18,7 @@ type Params = { params: Promise<{ id: string }> };
 
 function hasAdminRole(session: any): boolean {
   const role = session?.user?.pegawai?.role;
-  return role === 'PPK' || role === 'ADMIN_HR' || role === 'ADMIN';
+  return role === 'PPK';
 }
 
 // GET /api/v1/pegawai/:id
@@ -69,6 +69,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const validation = UpdatePegawaiSchema.safeParse(body);
 
     if (!validation.success) {
+      console.error('[API VALIDATION ERROR]', JSON.stringify(validation.error.errors, null, 2));
+      console.log('Received body:', body);
       return NextResponse.json(
         { error: 'Validation failed', details: validation.error.errors },
         { status: 400 }
