@@ -70,7 +70,7 @@ export async function POST(request: NextRequest, { params }: Params) {
 
     const { id: timId } = await params;
 
-    // RBAC: Only Admin or Ketua Tim can add members
+
     const role = session.user.pegawai.role;
     const pegawaiId = session.user.pegawai.id;
     
@@ -81,14 +81,14 @@ export async function POST(request: NextRequest, { params }: Params) {
       timId
     });
 
-    const isAdmin = role === 'PPK';
+    const isAuthorized = ['PPK', 'ADMIN_HR', 'ATASAN'].includes(role);
     const isKetua = await isKetuaTim(prisma, pegawaiId, timId);
 
-    console.log("[POST anggota] RBAC Result:", { isAdmin, isKetua });
+    console.log("[POST anggota] RBAC Result:", { isAuthorized, isKetua });
 
-    if (!isAdmin && !isKetua) {
+    if (!isAuthorized && !isKetua) {
       return NextResponse.json(
-        { error: 'Forbidden: Hanya Admin (PPK/Admin HR) atau Ketua Tim yang dapat menambah anggota' },
+        { error: 'Forbidden: Hanya Admin, Admin HR, atau Ketua Tim yang dapat menambah anggota' },
         { status: 403 }
       );
     }

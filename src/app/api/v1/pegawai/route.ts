@@ -19,7 +19,8 @@ function hasAdminRole(session: any): boolean {
 }
 
 function canListPegawai(session: any): boolean {
-  return hasAdminRole(session);
+  const role = session?.user?.pegawai?.role;
+  return ['PPK', 'ADMIN_HR', 'ATASAN'].includes(role);
 }
 
 // GET /api/v1/pegawai - List pegawai with pagination

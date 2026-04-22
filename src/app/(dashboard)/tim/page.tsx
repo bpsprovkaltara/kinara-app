@@ -17,11 +17,13 @@ import {
   UserPlus,
   AlertTriangle,
   X,
+  CheckCircle2,
 } from "lucide-react";
 import { AppShell } from "@/presentation/components/layout/app-shell";
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { AvatarGroup } from "@/presentation/components/shared/avatar-group";
+import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import { AddMemberDialog } from "@/presentation/components/shared/add-member-dialog";
 import { RemoveMemberDialog } from "@/presentation/components/shared/remove-member-dialog";
 import { MemberManagementPanel } from "@/presentation/components/shared/member-management-panel";
@@ -106,6 +108,10 @@ export default function TimManagementPage() {
   const [selectedTimId, setSelectedTimId] = useState<string | null>(null);
   const [memberToRemove, setMemberToRemove] = useState<AnggotaTim | null>(null);
 
+  const [createStep, setCreateStep] = useState<1 | 2>(1);
+  const [memberSearchQuery, setMemberSearchQuery] = useState("");
+  const [selectedNewMembers, setSelectedNewMembers] = useState<{ pegawai: any; isKetua: boolean }[]>([]);
+
   // Queries
   const timRes = useTimList({});
   const pegawaiRes = usePegawaiList({ status: "AKTIF" });
@@ -149,6 +155,31 @@ export default function TimManagementPage() {
     return result;
   }, [timList, search, filterStatus]);
 
+  const availablePegawai = useMemo(() => {
+    return pegawaiList.filter((p: any) => p.status === "AKTIF");
+  }, [pegawaiList]);
+
+  const filteredNewPegawai = useMemo(() => {
+    if (!memberSearchQuery) return availablePegawai;
+    const q = memberSearchQuery.toLowerCase();
+    return availablePegawai.filter(
+      (p: any) =>
+        p.namaLengkap.toLowerCase().includes(q) ||
+        p.nip.toLowerCase().includes(q) ||
+        p.jabatan.toLowerCase().includes(q)
+    );
+  }, [availablePegawai, memberSearchQuery]);
+
+  const toggleNewMember = (pegawai: any) => {
+    setSelectedNewMembers((prev) => {
+      const exists = prev.find((m) => m.pegawai.id === pegawai.id);
+      if (exists) {
+        return prev.filter((m) => m.pegawai.id !== pegawai.id);
+      }
+      return [...prev, { pegawai, isKetua: false }];
+    });
+  };
+
   // Statistics
   const stats = useMemo(() => {
     const total = timList.length;
@@ -175,20 +206,46 @@ export default function TimManagementPage() {
   });
 
   // Handlers
-  const handleCreate = createForm.handleSubmit(async (data) => {
+  const handleCreateStep1Submit = async () => {
+    const isValid = await createForm.trigger();
+    if (isValid) {
+      setCreateStep(2);
+    }
+  };
+
+  const handleCreateFinalSubmit = async () => {
+    const data = createForm.getValues();
     try {
-      await createMutation.mutateAsync({
+
+      const response = await createMutation.mutateAsync({
         name: data.name,
         description: data.description || undefined,
         isActive: data.isActive,
         ikuIds: data.ikuIds,
       });
+
+      const newTimId = response?.data?.id;
+
+      if (newTimId && selectedNewMembers.length > 0) {
+        for (const m of selectedNewMembers) {
+          await addAnggotaMutation.mutateAsync({
+            timId: newTimId,
+            pegawaiId: m.pegawai.id,
+            isKetua: m.isKetua,
+          });
+        }
+      }
+
       setCreateOpen(false);
+      setCreateStep(1);
       createForm.reset();
+      setSelectedNewMembers([]);
+      setMemberSearchQuery("");
+      await timRes.refetch();
     } catch {
       // Error handled by mutation
     }
-  });
+  };
 
   function openEdit(tim: Tim) {
     setSelectedTimId(tim.id);
@@ -241,10 +298,7 @@ export default function TimManagementPage() {
     setManageMembersOpen(true);
   }
 
-  const availablePegawai = useMemo(() => {
-    // Show all active employees (AddMemberDialog will handle disabling existing ones)
-    return pegawaiList.filter((p: any) => p.status === "AKTIF");
-  }, [pegawaiList]);
+
 
   const handleAddMembers = async (
     members: { pegawaiId: string; isKetua: boolean }[],
@@ -559,135 +613,256 @@ export default function TimManagementPage() {
       )}
 
       {/* CREATE TIM DIALOG */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-lg rounded-2xl">
-          <DialogHeader>
-            <DialogTitle>Buat Tim Baru</DialogTitle>
-            <DialogDescription>
-              Buat tim baru untuk koordinasi rencana kinerja
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleCreate} className="space-y-4 py-2">
-            <div>
-              <Label className="text-navy-700 mb-1.5">Nama Tim</Label>
-              <Input
-                placeholder="Contoh: Tim Survei Ekonomi"
-                className="rounded-xl border-warm-200"
-                {...createForm.register("name")}
-              />
-              {createForm.formState.errors.name && (
-                <p className="text-xs text-red-500 mt-1">
-                  {createForm.formState.errors.name.message}
-                </p>
-              )}
-            </div>
-            <div>
-              <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
-              <textarea
-                rows={3}
-                placeholder="Deskripsi singkat tim"
-                className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
-                {...createForm.register("description")}
-              />
-            </div>
-            <div>
-              <Label className="text-navy-700 mb-1.5">
-                Pilih IKU <span className="text-red-500">*</span>
-              </Label>
-              <div className="max-h-48 overflow-y-auto border border-warm-200 rounded-xl p-3 space-y-2">
-                {ikuList.length === 0 ? (
-                  <p className="text-sm text-navy-400 text-center py-4">
-                    Belum ada IKU. Silakan buat IKU terlebih dahulu.
+      <Dialog 
+        open={createOpen} 
+        onOpenChange={(open) => {
+          setCreateOpen(open);
+          if (!open) {
+            setCreateStep(1);
+            setSelectedNewMembers([]);
+            setMemberSearchQuery("");
+            createForm.reset();
+          }
+        }}
+      >
+        <DialogContent className={cn("rounded-2xl transition-all duration-300", createStep === 2 ? "sm:max-w-3xl p-0" : "sm:max-w-lg")}>
+          {createStep === 1 ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>Buat Tim Baru</DialogTitle>
+                <DialogDescription>
+                  Langkah 1: Masukkan informasi tim dan IKU yang akan dicapai
+                </DialogDescription>
+              </DialogHeader>
+              <form onSubmit={(e) => { e.preventDefault(); handleCreateStep1Submit(); }} className="space-y-4 py-2">
+                <div>
+                  <Label className="text-navy-700 mb-1.5">Nama Tim</Label>
+                  <Input
+                    placeholder="Contoh: Tim Survei Ekonomi"
+                    className="rounded-xl border-warm-200"
+                    {...createForm.register("name")}
+                  />
+                  {createForm.formState.errors.name && (
+                    <p className="text-xs text-red-500 mt-1">
+                      {createForm.formState.errors.name.message}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
+                  <textarea
+                    rows={3}
+                    placeholder="Deskripsi singkat tim"
+                    className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
+                    {...createForm.register("description")}
+                  />
+                </div>
+                <div>
+                  <Label className="text-navy-700 mb-1.5">
+                    Pilih IKU <span className="text-red-500">*</span>
+                  </Label>
+                  <div className="max-h-48 overflow-y-auto border border-warm-200 rounded-xl p-3 space-y-2">
+                    {ikuList.length === 0 ? (
+                      <p className="text-sm text-navy-400 text-center py-4">
+                        Belum ada IKU. Silakan buat IKU terlebih dahulu.
+                      </p>
+                    ) : (
+                      ikuList.map((iku) => (
+                        <div key={iku.id} className="flex items-start gap-3">
+                          <Checkbox
+                            id={`iku-${iku.id}`}
+                            checked={createForm.watch("ikuIds")?.includes(iku.id)}
+                            onCheckedChange={(checked) => {
+                              const current = createForm.watch("ikuIds") || [];
+                              if (checked) {
+                                createForm.setValue("ikuIds", [...current, iku.id]);
+                              } else {
+                                createForm.setValue(
+                                  "ikuIds",
+                                  current.filter((id) => id !== iku.id)
+                                );
+                              }
+                            }}
+                          />
+                          <Label
+                            htmlFor={`iku-${iku.id}`}
+                            className="text-sm text-navy-700 font-normal cursor-pointer flex-1"
+                          >
+                            <span className="font-medium">{iku.code}</span> - {iku.name}
+                          </Label>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                  {createForm.formState.errors.ikuIds && (
+                    <p className="text-xs text-red-500 mt-1">
+                      {createForm.formState.errors.ikuIds.message}
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-3">
+                  <Checkbox
+                    id="create-isActive"
+                    checked={createForm.watch("isActive")}
+                    onCheckedChange={(checked) =>
+                      createForm.setValue("isActive", !!checked)
+                    }
+                  />
+                  <Label
+                    htmlFor="create-isActive"
+                    className="text-sm text-navy-700 font-normal cursor-pointer"
+                  >
+                    Tim aktif
+                  </Label>
+                </div>
+
+                {createMutation.isError && (
+                  <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+                    Gagal membuat tim. Silakan coba lagi.
                   </p>
-                ) : (
-                  ikuList.map((iku) => (
-                    <div key={iku.id} className="flex items-start gap-3">
-                      <Checkbox
-                        id={`iku-${iku.id}`}
-                        checked={createForm.watch("ikuIds")?.includes(iku.id)}
-                        onCheckedChange={(checked) => {
-                          const current = createForm.watch("ikuIds") || [];
-                          if (checked) {
-                            createForm.setValue("ikuIds", [...current, iku.id]);
-                          } else {
-                            createForm.setValue(
-                              "ikuIds",
-                              current.filter((id) => id !== iku.id)
-                            );
-                          }
-                        }}
-                      />
-                      <Label
-                        htmlFor={`iku-${iku.id}`}
-                        className="text-sm text-navy-700 font-normal cursor-pointer flex-1"
-                      >
-                        <span className="font-medium">{iku.code}</span> - {iku.name}
-                      </Label>
-                    </div>
-                  ))
                 )}
+
+                <DialogFooter className="pt-4">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setCreateOpen(false)}
+                  >
+                    Batal
+                  </Button>
+                  <Button type="submit">
+                    Selanjutnya
+                  </Button>
+                </DialogFooter>
+              </form>
+            </>
+          ) : (
+
+            <>
+              <DialogHeader className="px-6 pt-6 pb-4 border-b border-warm-100">
+                <DialogTitle className="flex items-center gap-2">
+                  <UserPlus className="h-5 w-5 text-navy-600" />
+                  Pilih Anggota Tim Baru
+                </DialogTitle>
+                <DialogDescription>
+                  Langkah 2: Pilih anggota yang akan dimasukkan ke dalam tim
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="px-6 space-y-4 pt-4">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
+                  <Input
+                    placeholder="Cari berdasarkan nama, NIP, atau jabatan..."
+                    value={memberSearchQuery}
+                    onChange={(e) => setMemberSearchQuery(e.target.value)}
+                    className="pl-10 rounded-xl border-warm-200"
+                  />
+                  {memberSearchQuery && (
+                    <button
+                      onClick={() => setMemberSearchQuery("")}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-navy-400 hover:text-navy-600"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
               </div>
-              {createForm.formState.errors.ikuIds && (
-                <p className="text-xs text-red-500 mt-1">
-                  {createForm.formState.errors.ikuIds.message}
-                </p>
-              )}
-            </div>
-            <div className="flex items-center gap-3">
-              <Checkbox
-                id="create-isActive"
-                checked={createForm.watch("isActive")}
-                onCheckedChange={(checked) =>
-                  createForm.setValue("isActive", !!checked)
-                }
-              />
-              <Label
-                htmlFor="create-isActive"
-                className="text-sm text-navy-700 font-normal cursor-pointer"
-              >
-                Tim aktif
-              </Label>
-            </div>
 
-            <div className="bg-sky-50 border border-sky-200 rounded-lg p-3 flex gap-3">
-              <AlertTriangle className="h-5 w-5 text-sky-600 flex-shrink-0" />
-              <div className="flex-1">
-                <p className="text-sm text-sky-800 font-medium mb-1">
-                  Langkah Selanjutnya
-                </p>
-                <p className="text-xs text-sky-700">
-                  Setelah tim dibuat, tambahkan anggota menggunakan tombol
-                  &quot;Tambah Anggota&quot;
-                </p>
-              </div>
-            </div>
-
-            {createMutation.isError && (
-              <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
-                Gagal membuat tim. Silakan coba lagi.
-              </p>
-            )}
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setCreateOpen(false)}
-              >
-                Batal
-              </Button>
-              <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending ? (
+              <div className="px-6 pb-6 pt-2">
+                {availablePegawai.length === 0 ? (
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-6 text-center">
+                    <Users2 className="h-12 w-12 text-amber-600 mx-auto mb-3" />
+                    <p className="text-sm text-amber-800 font-medium mb-1">
+                      Tidak Ada Pegawai Tersedia
+                    </p>
+                    <p className="text-xs text-amber-700">
+                      Belum ada data pegawai di sistem.
+                    </p>
+                  </div>
+                ) : filteredNewPegawai.length === 0 ? (
+                  <div className="bg-navy-50 rounded-lg p-6 text-center">
+                    <Search className="h-12 w-12 text-navy-400 mx-auto mb-3" />
+                    <p className="text-sm text-navy-600 font-medium mb-1">
+                      Tidak Ditemukan
+                    </p>
+                    <p className="text-xs text-navy-500">
+                      Tidak ada pegawai yang cocok dengan pencarian &quot;{memberSearchQuery}&quot;
+                    </p>
+                  </div>
+                ) : (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                    Menyimpan...
+                    <Label className="text-xs text-navy-500 mb-2 block">
+                      Pilih Pegawai ({filteredNewPegawai.length})
+                    </Label>
+                    <div className="h-[300px] overflow-y-auto rounded-lg border border-warm-200">
+                      <div className="p-2 space-y-1">
+                        {filteredNewPegawai.map((pegawai: any) => {
+                          const selected = selectedNewMembers.some((m) => m.pegawai.id === pegawai.id);
+                          return (
+                            <button
+                              key={pegawai.id}
+                              type="button"
+                              onClick={() => toggleNewMember(pegawai)}
+                              className={cn(
+                                "w-full flex items-center gap-3 p-3 rounded-lg transition-all text-left",
+                                selected
+                                  ? "bg-emerald-50 border-2 border-emerald-300"
+                                  : "bg-white hover:bg-warm-50 border-2 border-transparent"
+                              )}
+                            >
+                              <div
+                                className={cn(
+                                  "flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors",
+                                  selected
+                                    ? "bg-emerald-500 border-emerald-500"
+                                    : "border-warm-300"
+                                )}
+                              >
+                                {selected && <CheckCircle2 className="h-4 w-4 text-white" />}
+                              </div>
+                              <AvatarInitials name={pegawai.namaLengkap} size="md" />
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-navy-900 truncate">
+                                  {pegawai.namaLengkap}
+                                </p>
+                                <div className="flex items-center gap-2 mt-0.5">
+                                  <span className="text-xs text-navy-500 font-mono">{pegawai.nip}</span>
+                                  <span className="text-xs text-navy-400">•</span>
+                                  <span className="text-xs text-navy-500 truncate">{pegawai.jabatan}</span>
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </>
-                ) : (
-                  "Buat Tim"
                 )}
-              </Button>
-            </DialogFooter>
-          </form>
+              </div>
+
+              <DialogFooter className="px-6 pb-6 pt-2 border-t border-warm-100 flex items-center justify-between">
+                <Button variant="ghost" onClick={() => setCreateStep(1)} disabled={createMutation.isPending || addAnggotaMutation.isPending}>
+                  Kembali
+                </Button>
+                <div className="flex items-center gap-2">
+                  <Button variant="ghost" onClick={() => setCreateOpen(false)} disabled={createMutation.isPending || addAnggotaMutation.isPending}>
+                    Batal
+                  </Button>
+                  <Button onClick={handleCreateFinalSubmit} disabled={createMutation.isPending || addAnggotaMutation.isPending}>
+                    {createMutation.isPending || addAnggotaMutation.isPending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        Menyimpan...
+                      </>
+                    ) : (
+                      <>Simpan Tim {selectedNewMembers.length > 0 && `(+${selectedNewMembers.length} Akun)`}</>
+                    )}
+                  </Button>
+                </div>
+              </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
 

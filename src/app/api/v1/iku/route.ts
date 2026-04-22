@@ -24,6 +24,11 @@ function hasAdminRole(session: any): boolean {
   return role === 'PPK';
 }
 
+function canListIKU(session: any): boolean {
+  const role = session?.user?.pegawai?.role;
+  return ['PPK', 'ADMIN_HR', 'ATASAN'].includes(role);
+}
+
 // GET /api/v1/iku - List IKU with pagination and filters
 export async function GET(request: NextRequest) {
   return withErrorMapping(async () => {
@@ -32,7 +37,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (!hasAdminRole(session)) {
+    if (!canListIKU(session)) {
       throw new AuthorizationError("Forbidden");
     }
 
