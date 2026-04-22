@@ -46,8 +46,14 @@ export default function LoginPage() {
         redirect: false,
       });
 
+      console.log("Login Result:", result);
+
       if (result?.error) {
-        setError("Email atau password salah. Silakan coba lagi.");
+        if (result.error === "inactive_account" || result.code === "inactive_account") {
+          setError("Akun Anda sedang tidak aktif. Silakan hubungi admin untuk aktivasi.");
+        } else {
+          setError("Email atau password salah. Silakan coba lagi.");
+        }
       } else {
         router.push("/dashboard");
         router.refresh();

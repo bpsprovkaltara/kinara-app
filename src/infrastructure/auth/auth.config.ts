@@ -4,11 +4,15 @@
  * Authentication configuration using next-auth v5.
  */
 
-import type { NextAuthConfig } from 'next-auth';
+import { CredentialsSignin, type NextAuthConfig } from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import { LoginSchema } from '@/shared/validations/auth.validation';
 import { verifyPassword } from '@/shared/utils/password';
 import { prisma } from '@/infrastructure/database/prisma/client';
+
+class InactiveAccountError extends CredentialsSignin {
+  code = "inactive_account";
+}
 
 export const authConfig: NextAuthConfig = {
   providers: [
@@ -41,7 +45,7 @@ export const authConfig: NextAuthConfig = {
         }
 
         if (!user.isActive) {
-          return null;
+          throw new InactiveAccountError();
         }
 
         const passwordsMatch = await verifyPassword(password, user.password);
