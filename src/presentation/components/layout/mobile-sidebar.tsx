@@ -13,6 +13,8 @@ import {
   TrendingUp,
   Building2,
   LogOut,
+  FileEdit,
+  UserCog,
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { cn } from "@/shared/utils/cn";
@@ -23,37 +25,7 @@ import {
   SheetTitle,
 } from "@/presentation/components/ui/sheet";
 import { ScrollArea } from "@/presentation/components/ui/scroll-area";
-
-const navGroups = [
-  {
-    label: "Overview",
-    items: [
-      { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    ],
-  },
-  {
-    label: "Perencanaan",
-    items: [
-      { href: "/iku", label: "IKU", icon: Target },
-      { href: "/rk-ketua", label: "RK Ketua", icon: FileText },
-      { href: "/rencana-kinerja", label: "Rencana Kinerja", icon: CheckCircle2 },
-      { href: "/proyek", label: "Proyek", icon: FolderKanban },
-    ],
-  },
-  {
-    label: "Pelaksanaan",
-    items: [
-      { href: "/task", label: "Task", icon: ListTodo },
-      { href: "/tim", label: "Tim", icon: Users2 },
-    ],
-  },
-  {
-    label: "Monitoring",
-    items: [
-      { href: "/capaian", label: "Capaian", icon: TrendingUp },
-    ],
-  },
-];
+import { useMemo } from "react";
 
 interface MobileSidebarProps {
   open: boolean;
@@ -63,6 +35,62 @@ interface MobileSidebarProps {
 export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
   const pathname = usePathname();
   const { data: session } = useSession();
+
+  const role = session?.user?.pegawai?.role;
+
+  const navGroups = useMemo(() => {
+    const groups = [];
+    const isPPK = role === "PPK";
+    const isAtasan = role === "ATASAN";
+    const isPegawai = role === "PEGAWAI";
+
+    groups.push({
+      label: "Overview",
+      items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }],
+    });
+
+    if (isPPK || isAtasan) {
+      const perencanaanItems = [];
+      if (isPPK) {
+        perencanaanItems.push({ href: "/iku", label: "IKU", icon: Target });
+      }
+      perencanaanItems.push(
+        { href: "/tim", label: "Tim", icon: Users2 },
+        { href: "/rk-ketua", label: "RK Ketua", icon: FileText },
+        { href: "/proyek", label: "Proyek", icon: FolderKanban },
+        {
+          href: "/rencana-kinerja",
+          label: "Rencana Kinerja",
+          icon: CheckCircle2,
+        },
+      );
+      groups.push({ label: "Perencanaan", items: perencanaanItems });
+    }
+
+    groups.push({
+      label: "Pelaksanaan",
+      items: [
+        { href: "/rk-anggota", label: "RK Anggota", icon: FileEdit },
+        { href: "/task", label: "Task Saya", icon: ListTodo },
+      ],
+    });
+
+    if (isPPK || isAtasan) {
+      groups.push({
+        label: "Monitoring",
+        items: [{ href: "/capaian", label: "Capaian", icon: TrendingUp }],
+      });
+    }
+
+    if (isPPK) {
+      groups.push({
+        label: "Admin",
+        items: [{ href: "/pegawai", label: "Pegawai", icon: UserCog }],
+      });
+    }
+
+    return groups;
+  }, [role]);
 
   const initials = session?.user?.name
     ? session.user.name
@@ -75,7 +103,10 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="left" className="w-[260px] bg-navy-950 border-navy-900 p-0">
+      <SheetContent
+        side="left"
+        className="w-[260px] bg-navy-950 border-navy-900 p-0 flex flex-col"
+      >
         <SheetHeader className="p-6 pb-4">
           <SheetTitle className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-amber-600 flex items-center justify-center">
@@ -136,7 +167,7 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
                         "relative flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors",
                         isActive
                           ? "text-white bg-white/10"
-                          : "text-navy-300 hover:text-navy-100 hover:bg-white/[0.06]"
+                          : "text-navy-300 hover:text-navy-100 hover:bg-white/[0.06]",
                       )}
                       aria-current={isActive ? "page" : undefined}
                     >

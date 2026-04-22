@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { AppShell } from "@/presentation/components/layout/app-shell";
 import { PPKDashboard } from "@/presentation/components/dashboard/PPKDashboard";
@@ -12,61 +11,19 @@ import { AuditorDashboard } from "@/presentation/components/dashboard/AuditorDas
 
 export default function DashboardPage() {
   const { data: session, status } = useSession();
-  const [isKetuaTim, setIsKetuaTim] = useState(false);
-  const [ketuaChecked, setKetuaChecked] = useState(false);
 
   const role = session?.user?.pegawai?.role;
-  const pegawaiId = session?.user?.pegawai?.id;
 
-  const isPPK = role === "PPK";
-  const isAdminHR = role === "ADMIN_HR";
-  const isAtasan = role === "ATASAN";
-  const isAuditor = role === "AUDITOR";
-
-  // Fetch isKetuaTim for PEGAWAI role users (same pattern as sidebar)
-  useEffect(() => {
-    if (!pegawaiId || isPPK || isAdminHR || isAtasan || isAuditor) {
-      setIsKetuaTim(false);
-      setKetuaChecked(true);
-      return;
-    }
-
-    const controller = new AbortController();
-
-    async function checkKetuaTim() {
-      try {
-        const response = await fetch("/api/v1/anggota-tim/check-ketua", {
-          signal: controller.signal,
-        });
-        if (response.ok) {
-          const data = await response.json();
-          setIsKetuaTim(data.isKetuaTim);
-        }
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        setIsKetuaTim(false);
-      } finally {
-        setKetuaChecked(true);
-      }
-    }
-
-    checkKetuaTim();
-
-    return () => {
-      controller.abort();
-    };
-  }, [pegawaiId, isPPK, isAdminHR, isAtasan, isAuditor]);
-
-  const isLoading = status === "loading" || (!isPPK && !isAdminHR && !isAtasan && !isAuditor && !ketuaChecked);
+  const isLoading = status === "loading";
 
   function renderContent() {
     if (!session) return null;
 
-    if (isPPK) return <PPKDashboard session={session} />;
-    if (isAdminHR) return <AdminHRDashboard session={session} />;
-    if (isAtasan) return <AtasanDashboard session={session} />;
-    if (isAuditor) return <AuditorDashboard session={session} />;
-    if (isKetuaTim) return <KetuaTimDashboard session={session} />;
+    if (role === "PPK") return <PPKDashboard session={session} />;
+    if (role === "ADMIN_HR") return <AdminHRDashboard session={session} />;
+    if (role === "ATASAN") return <AtasanDashboard session={session} />;
+    if (role === "AUDITOR") return <AuditorDashboard session={session} />;
+ 
     return <AnggotaDashboard session={session} />;
   }
 

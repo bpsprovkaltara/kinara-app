@@ -14,6 +14,7 @@ import {
   LogOut,
   UserCog,
   FileEdit,
+  TrendingUp,
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { cn } from "@/shared/utils/cn";
@@ -22,21 +23,20 @@ import { Separator } from "@/presentation/components/ui/separator";
 import { useEffect, useState } from "react";
 
 // Helper function to build navigation based on roles
-function buildNavGroups(
-  isPPK: boolean,
-  isAdminHR: boolean,
-  isKetuaTim: boolean,
-) {
+function buildNavGroups(role: string | undefined) {
   const groups = [];
 
-  // Overview - Everyone
+  const isPPK = role === "PPK";
+  const isAtasan = role === "ATASAN";
+  const isPegawai = role === "PEGAWAI";
+
   groups.push({
     label: "Overview",
     items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }],
   });
 
-  // Perencanaan - PPK and Ketua Tim only
-  if (isPPK || isKetuaTim) {
+
+  if (isPPK || isAtasan) {
     const perencanaanItems = [];
 
     // IKU - PPK only
@@ -44,29 +44,25 @@ function buildNavGroups(
       perencanaanItems.push({ href: "/iku", label: "IKU", icon: Target });
     }
 
-    // RK Ketua, Rencana Kinerja, Proyek, Tim - PPK and Ketua Tim
-    if (isPPK || isKetuaTim) {
-      perencanaanItems.push(
-        { href: "/tim", label: "Tim", icon: Users2 },
-        { href: "/rk-ketua", label: "RK Ketua", icon: FileText },
-        { href: "/proyek", label: "Proyek", icon: FolderKanban },
-        {
-          href: "/rencana-kinerja",
-          label: "Rencana Kinerja",
-          icon: CheckCircle2,
-        },
-      );
-    }
+    
+    perencanaanItems.push(
+      { href: "/tim", label: "Tim", icon: Users2 },
+      { href: "/rk-ketua", label: "RK Ketua", icon: FileText },
+      { href: "/proyek", label: "Proyek", icon: FolderKanban },
+      {
+        href: "/rencana-kinerja",
+        label: "Rencana Kinerja",
+        icon: CheckCircle2,
+      }
+    );
 
-    if (perencanaanItems.length > 0) {
-      groups.push({
-        label: "Perencanaan",
-        items: perencanaanItems,
-      });
-    }
+    groups.push({
+      label: "Perencanaan",
+      items: perencanaanItems,
+    });
   }
 
-  // Pelaksanaan - Everyone
+
   groups.push({
     label: "Pelaksanaan",
     items: [
@@ -75,8 +71,14 @@ function buildNavGroups(
     ],
   });
 
-  // Admin - PPK and ADMIN_HR only
-  if (isPPK || isAdminHR) {
+  if (isPPK || isAtasan) {
+    groups.push({
+      label: "Monitoring",
+      items: [{ href: "/capaian", label: "Capaian", icon: TrendingUp }],
+    });
+  }
+
+  if (isPPK) {
     groups.push({
       label: "Admin",
       items: [{ href: "/pegawai", label: "Pegawai", icon: UserCog }],
@@ -89,7 +91,6 @@ function buildNavGroups(
 export function Sidebar() {
   const pathname = usePathname();
   const { data: session } = useSession();
-  const [isKetuaTim, setIsKetuaTim] = useState(false);
   const [navGroups, setNavGroups] = useState<
     Array<{
       label: string;
@@ -101,49 +102,12 @@ export function Sidebar() {
     }>
   >([]);
 
-  // Get user roles
-  const isPPK = session?.user?.pegawai?.role === "PPK";
-  const isAdminHR = session?.user?.pegawai?.role === "ADMIN_HR";
-  const pegawaiId = session?.user?.pegawai?.id;
+  const role = session?.user?.pegawai?.role;
 
-  // Fetch if user is Ketua Tim
   useEffect(() => {
-    if (!pegawaiId) {
-      setIsKetuaTim(false);
-      return;
-    }
-
-    const controller = new AbortController();
-
-    async function checkKetuaTim() {
-      try {
-        const response = await fetch("/api/v1/anggota-tim/check-ketua", {
-          signal: controller.signal,
-        });
-        if (response.ok) {
-          const data = await response.json();
-          setIsKetuaTim(data.isKetuaTim);
-        }
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") {
-          return;
-        }
-        setIsKetuaTim(false);
-      }
-    }
-
-    checkKetuaTim();
-
-    return () => {
-      controller.abort();
-    };
-  }, [pegawaiId]);
-
-  // Build navigation groups based on roles
-  useEffect(() => {
-    const groups = buildNavGroups(isPPK, isAdminHR, isKetuaTim);
+    const groups = buildNavGroups(role);
     setNavGroups(groups);
-  }, [isPPK, isAdminHR, isKetuaTim]);
+  }, [role]);
 
   const initials = session?.user?.name
     ? session.user.name
