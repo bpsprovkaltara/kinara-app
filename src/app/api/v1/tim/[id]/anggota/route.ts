@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaAnggotaTimRepository } from '@/infrastructure/database/repositories/PrismaAnggotaTimRepository';
+import { PrismaPegawaiRepository } from '@/infrastructure/database/repositories/PrismaPegawaiRepository';
 import { AddAnggotaTimUseCase } from '@/core/use-cases/tim/AddAnggotaTim';
 import { AddAnggotaTimSchema } from '@/shared/validations/tim.validation';
 import { auth } from '@/infrastructure/auth/auth';
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       timId
     });
 
-    const isAdmin = role === 'ADMIN' || role === 'PPK' || role === 'ADMIN_HR';
+    const isAdmin = role === 'PPK';
     const isKetua = await isKetuaTim(prisma, pegawaiId, timId);
 
     console.log("[POST anggota] RBAC Result:", { isAdmin, isKetua });
@@ -102,7 +103,8 @@ export async function POST(request: NextRequest, { params }: Params) {
     }
 
     const repository = new PrismaAnggotaTimRepository(prisma);
-    const useCase = new AddAnggotaTimUseCase(repository);
+    const pegawaiRepository = new PrismaPegawaiRepository(prisma);
+    const useCase = new AddAnggotaTimUseCase(repository, pegawaiRepository);
     const result = await useCase.execute({
       timId,
       ...validation.data,

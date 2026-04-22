@@ -1,5 +1,6 @@
 import { AnggotaTim } from '../../entities/AnggotaTim';
 import { IAnggotaTimRepository } from '../../repositories/IAnggotaTimRepository';
+import { IPegawaiRepository } from '../../repositories/IPegawaiRepository';
 
 export interface AddAnggotaTimRequest {
   timId: string;
@@ -14,7 +15,10 @@ export interface AddAnggotaTimResponse {
 }
 
 export class AddAnggotaTimUseCase {
-  constructor(private anggotaTimRepository: IAnggotaTimRepository) {}
+  constructor(
+    private anggotaTimRepository: IAnggotaTimRepository,
+    private pegawaiRepository: IPegawaiRepository
+  ) {}
 
   async execute(request: AddAnggotaTimRequest): Promise<AddAnggotaTimResponse> {
     try {
@@ -31,6 +35,8 @@ export class AddAnggotaTimUseCase {
             await this.anggotaTimRepository.update(member.id, { isKetua: false });
           }
         }
+
+        await this.pegawaiRepository.update(request.pegawaiId, { role: 'ATASAN' });
       }
 
       const anggotaTim = await this.anggotaTimRepository.create(request);

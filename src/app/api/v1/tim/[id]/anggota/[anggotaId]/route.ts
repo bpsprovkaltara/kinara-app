@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaAnggotaTimRepository } from "@/infrastructure/database/repositories/PrismaAnggotaTimRepository";
+import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
 import { RemoveAnggotaTimUseCase } from "@/core/use-cases/tim/RemoveAnggotaTim";
 import { UpdateAnggotaTimUseCase } from "@/core/use-cases/tim/UpdateAnggotaTim";
 import { UpdateAnggotaTimSchema } from "@/shared/validations/tim.validation";
@@ -29,7 +30,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const role = session.user.pegawai.role;
     const pegawaiId = session.user.pegawai.id;
     
-    const isAdmin = role === 'ADMIN' || role === 'PPK' || role === 'ADMIN_HR';
+    const isAdmin = role === 'PPK';
     const isKetua = await isKetuaTim(prisma, pegawaiId, timId);
 
     if (!isAdmin && !isKetua) {
@@ -49,7 +50,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
 
     const repository = new PrismaAnggotaTimRepository(prisma);
-    const useCase = new UpdateAnggotaTimUseCase(repository);
+    const pegawaiRepository = new PrismaPegawaiRepository(prisma);
+    const useCase = new UpdateAnggotaTimUseCase(repository, pegawaiRepository);
     const result = await useCase.execute({
       id: anggotaId,
       isKetua: validation.data.isKetua,
@@ -90,7 +92,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     const role = session.user.pegawai.role;
     const currentPegawaiId = session.user.pegawai.id;
     
-    const isAdmin = role === 'ADMIN' || role === 'PPK' || role === 'ADMIN_HR';
+    const isAdmin = role === 'PPK';
     const isKetua = await isKetuaTim(prisma, currentPegawaiId, timId);
 
     if (!isAdmin && !isKetua) {
