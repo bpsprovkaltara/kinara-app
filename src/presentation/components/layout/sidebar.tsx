@@ -19,8 +19,7 @@ import {
 import { signOut, useSession } from "next-auth/react";
 import { cn } from "@/shared/utils/cn";
 import { ScrollArea } from "@/presentation/components/ui/scroll-area";
-import { Separator } from "@/presentation/components/ui/separator";
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 
 // Helper function to build navigation based on roles
 function buildNavGroups(role: string | undefined) {
@@ -28,7 +27,7 @@ function buildNavGroups(role: string | undefined) {
 
   const isPPK = role === "PPK";
   const isAtasan = role === "ATASAN";
-  const isPegawai = role === "PEGAWAI";
+  const isAdminHR = role === "ADMIN_HR";
 
   groups.push({
     label: "Overview",
@@ -36,7 +35,7 @@ function buildNavGroups(role: string | undefined) {
   });
 
 
-  if (isPPK || isAtasan) {
+  if (isPPK || isAtasan || isAdminHR) {
     const perencanaanItems = [];
 
     // IKU - PPK only
@@ -71,14 +70,14 @@ function buildNavGroups(role: string | undefined) {
     ],
   });
 
-  if (isPPK || isAtasan) {
+  if (isPPK || isAtasan || isAdminHR) {
     groups.push({
       label: "Monitoring",
       items: [{ href: "/capaian", label: "Capaian", icon: TrendingUp }],
     });
   }
 
-  if (isPPK) {
+  if (isPPK || isAdminHR) {
     groups.push({
       label: "Admin",
       items: [{ href: "/pegawai", label: "Pegawai", icon: UserCog }],
@@ -91,23 +90,10 @@ function buildNavGroups(role: string | undefined) {
 export function Sidebar() {
   const pathname = usePathname();
   const { data: session } = useSession();
-  const [navGroups, setNavGroups] = useState<
-    Array<{
-      label: string;
-      items: Array<{
-        href: string;
-        label: string;
-        icon: any;
-      }>;
-    }>
-  >([]);
 
   const role = session?.user?.pegawai?.role;
 
-  useEffect(() => {
-    const groups = buildNavGroups(role);
-    setNavGroups(groups);
-  }, [role]);
+  const navGroups = useMemo(() => buildNavGroups(role), [role]);
 
   const initials = session?.user?.name
     ? session.user.name

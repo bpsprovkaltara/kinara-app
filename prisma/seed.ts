@@ -54,7 +54,7 @@ async function main() {
   // Create pegawai profile for admin (with PPK role)
   const adminPegawai = await prisma.pegawai.upsert({
     where: { userId: admin.id },
-    update: {},
+    update: { role: "PPK" },
     create: {
       userId: admin.id,
       unitKerjaId: unitKerja.id,

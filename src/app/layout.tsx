@@ -3,6 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import { QueryProvider } from "@/presentation/providers/query-provider";
 import { SessionProvider } from "@/presentation/providers/session-provider";
 import { TooltipProvider } from "@/presentation/components/ui/tooltip";
+import { auth } from "@/infrastructure/auth/auth";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -10,15 +11,17 @@ export const metadata: Metadata = {
   description: "Sistem manajemen kinerja pegawai ASN berbasis web",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const session = await auth();
+
   return (
     <html lang="id" className={GeistSans.variable}>
       <body className="font-sans antialiased">
-        <SessionProvider>
+        <SessionProvider session={session}>
           <QueryProvider>
             <TooltipProvider>{children}</TooltipProvider>
           </QueryProvider>

@@ -43,13 +43,14 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
     const isPPK = role === "PPK";
     const isAtasan = role === "ATASAN";
     const isPegawai = role === "PEGAWAI";
+    const isAdminHR = role === "ADMIN_HR";
 
     groups.push({
       label: "Overview",
       items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }],
     });
 
-    if (isPPK || isAtasan) {
+    if (isPPK || isAtasan || isAdminHR) {
       const perencanaanItems = [];
       if (isPPK) {
         perencanaanItems.push({ href: "/iku", label: "IKU", icon: Target });
@@ -75,14 +76,14 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
       ],
     });
 
-    if (isPPK || isAtasan) {
+    if (isPPK || isAtasan || isAdminHR) {
       groups.push({
         label: "Monitoring",
         items: [{ href: "/capaian", label: "Capaian", icon: TrendingUp }],
       });
     }
 
-    if (isPPK) {
+    if (isPPK || isAdminHR) {
       groups.push({
         label: "Admin",
         items: [{ href: "/pegawai", label: "Pegawai", icon: UserCog }],
