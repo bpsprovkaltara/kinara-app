@@ -1,7 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { useForm, Controller, SubmitHandler } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  pegawaiSchema,
+  createPegawaiSchema,
+  updatePegawaiSchema,
+  type PegawaiFormValues,
+  type PegawaiFormInput,
+  type ResetPasswordInput
+} from "@/shared/validations/pegawai.validation";
+import { handlePhoneChange } from "@/shared/validations/phone.validation";
+import { FormError } from "@/presentation/components/ui/form-error";
 import {
   Plus,
   Search,
@@ -21,6 +33,8 @@ import { format } from "date-fns";
 import { AppShell } from "@/presentation/components/layout/app-shell";
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { Badge } from "@/presentation/components/ui/badge";
+import { Checkbox } from "@/presentation/components/ui/checkbox";
+import { cn } from "@/shared/utils/cn";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
 import { DatePicker } from "@/presentation/components/ui/date-picker";
@@ -91,24 +105,6 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-const initialFormState = {
-  email: "",
-  password: "",
-  nip: "",
-  nipBps: "",
-  namaLengkap: "",
-  nomorHp: "",
-  jabatan: "",
-  jenisJabatan: "",
-  golongan: "",
-  eselon: "",
-  unitKerjaId: "",
-  atasanId: "",
-  tanggalMasuk: "",
-  foto: "",
-  status: "AKTIF",
-  role: "PEGAWAI",
-};
 
 const ROLE_OPTIONS = [
   { value: "PPK", label: "PPK" },
@@ -133,7 +129,38 @@ export default function PegawaiPage() {
   const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [selectedPegawai, setSelectedPegawai] = useState<any>(null);
-  const [form, setForm] = useState(initialFormState);
+  
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useForm<PegawaiFormInput>({
+    resolver: zodResolver(pegawaiSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+      nip: "",
+      nipBps: "",
+      namaLengkap: "",
+      nomorHp: "+62",
+      jabatan: "",
+      jenisJabatan: "" as any,
+      golongan: "",
+      eselon: "",
+      unitKerjaId: "",
+      atasanId: "",
+      tanggalMasuk: "",
+      status: "AKTIF" as any,
+      role: "PEGAWAI" as any,
+      foto: "",
+    },
+  });
+
+  const watchJenisJabatan = watch("jenisJabatan");
   const [formError, setFormError] = useState("");
 
   const filters: Record<string, string> = {};
@@ -161,38 +188,53 @@ export default function PegawaiPage() {
     .size;
   const totalPages = Math.max(1, Math.ceil(totalPegawai / 20));
 
-  function handleFormChange(field: string, value: string) {
-    setForm((prev) => ({ ...prev, [field]: value }));
-    setFormError("");
-  }
 
   function openCreate() {
-    setForm({ ...initialFormState });
+    reset({
+      email: "",
+      password: "",
+      nip: "",
+      nipBps: "",
+      namaLengkap: "",
+      nomorHp: "+62",
+      jabatan: "",
+      jenisJabatan: "" as any,
+      golongan: "",
+      eselon: "",
+      unitKerjaId: "",
+      atasanId: "",
+      tanggalMasuk: "",
+      status: "AKTIF" as any,
+      role: "PEGAWAI" as any,
+      foto: "",
+    });
     setFormError("");
     setCreateOpen(true);
   }
 
   function openEdit(pegawai: any) {
     setSelectedPegawai(pegawai);
-    setForm({
-      email: "",
-      password: "",
+    reset({
+      email: pegawai.user?.email || "dummy@domain.com",
+      password: "DummyP@ssw0rd123!",
       nip: pegawai.nip,
       nipBps: pegawai.nipBps || "",
       namaLengkap: pegawai.namaLengkap,
-      nomorHp: pegawai.nomorHp || "",
+      nomorHp: pegawai.nomorHp || "+62",
       jabatan: pegawai.jabatan,
-      jenisJabatan: pegawai.jenisJabatan,
+      jenisJabatan: pegawai.jenisJabatan as any,
       golongan: pegawai.golongan,
       eselon: pegawai.eselon || "",
       unitKerjaId: pegawai.unitKerjaId,
       atasanId: pegawai.atasanId || "",
       tanggalMasuk: pegawai.tanggalMasuk
-        ? new Date(pegawai.tanggalMasuk).toISOString().split("T")[0]
+        ? (typeof pegawai.tanggalMasuk === 'string' 
+            ? pegawai.tanggalMasuk.split("T")[0] 
+            : new Date(pegawai.tanggalMasuk).toISOString().split("T")[0])
         : "",
       foto: pegawai.foto || "",
-      status: pegawai.status,
-      role: pegawai.role || "PEGAWAI",
+      status: pegawai.status as any,
+      role: (pegawai.role as any) || "PEGAWAI",
     });
     setFormError("");
     setEditOpen(true);
@@ -203,26 +245,17 @@ export default function PegawaiPage() {
     setDeleteOpen(true);
   }
 
-  async function handleCreate() {
+  const handleCreate: SubmitHandler<PegawaiFormInput> = (values) => {
     setFormError("");
+    const validatedData = createPegawaiSchema.parse(values);
     createMutation.mutate(
       {
-        unitKerjaId: form.unitKerjaId || undefined,
-        role: form.role,
-        email: form.email,
-        password: form.password,
-        nip: form.nip,
-        nipBps: form.nipBps || undefined,
-        namaLengkap: form.namaLengkap,
-        nomorHp: form.nomorHp || undefined,
-        jabatan: form.jabatan,
-        jenisJabatan: form.jenisJabatan,
-        golongan: form.golongan,
-        eselon: form.eselon || undefined,
-        atasanId: form.atasanId || undefined,
-        tanggalMasuk: form.tanggalMasuk,
-        foto: form.foto || undefined,
-        status: form.status,
+        ...validatedData,
+        nipBps: validatedData.nipBps || undefined,
+        nomorHp: validatedData.nomorHp || undefined,
+        eselon: validatedData.eselon || undefined,
+        atasanId: validatedData.atasanId || undefined,
+        foto: validatedData.foto || undefined,
       },
       {
         onSuccess: () => setCreateOpen(false),
@@ -230,27 +263,21 @@ export default function PegawaiPage() {
           setFormError(err.message || "Gagal membuat pegawai"),
       },
     );
-  }
+  };
 
-  async function handleUpdate() {
+  const handleUpdate: SubmitHandler<PegawaiFormInput> = (values) => {
     if (!selectedPegawai) return;
     setFormError("");
+    const validatedData = updatePegawaiSchema.parse(values);
     updateMutation.mutate(
       {
         id: selectedPegawai.id,
-        nipBps: form.nipBps || undefined,
-        namaLengkap: form.namaLengkap,
-        nomorHp: form.nomorHp || undefined,
-        jabatan: form.jabatan,
-        jenisJabatan: form.jenisJabatan,
-        golongan: form.golongan,
-        eselon: form.eselon || undefined,
-        unitKerjaId: form.unitKerjaId || undefined,
-        atasanId: form.atasanId || undefined,
-        tanggalMasuk: form.tanggalMasuk,
-        foto: form.foto || undefined,
-        status: form.status,
-        role: form.role,
+        ...validatedData,
+        nipBps: validatedData.nipBps || undefined,
+        nomorHp: validatedData.nomorHp || undefined,
+        eselon: validatedData.eselon || undefined,
+        atasanId: validatedData.atasanId || undefined,
+        foto: validatedData.foto || undefined,
       },
       {
         onSuccess: () => setEditOpen(false),
@@ -258,7 +285,7 @@ export default function PegawaiPage() {
           setFormError(err.message || "Gagal mengubah pegawai"),
       },
     );
-  }
+  };
 
   async function handleDelete() {
     if (!selectedPegawai) return;
@@ -283,8 +310,7 @@ export default function PegawaiPage() {
 
   function openResetPassword(pegawai: any) {
     setSelectedPegawai(pegawai);
-    setNewPassword("");
-    setFormError("");
+    generateResetPassword();
     setResetPasswordOpen(true);
   }
 
@@ -320,7 +346,8 @@ export default function PegawaiPage() {
       pwd += chars[Math.floor(Math.random() * chars.length)];
     pwd += specials[Math.floor(Math.random() * specials.length)];
     pwd += String(Math.floor(Math.random() * 10));
-    handleFormChange("password", pwd);
+    setValue("password", pwd, { shouldValidate: true });
+    setFormError("");
   }
 
   return (
@@ -622,7 +649,7 @@ export default function PegawaiPage() {
                 Buat data pegawai beserta akun pengguna.
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-2">
+            <form onSubmit={handleSubmit(handleCreate)} className="space-y-4 py-2">
               {formError && (
                 <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">
                   {formError}
@@ -633,34 +660,32 @@ export default function PegawaiPage() {
                   <Label className="text-navy-700 mb-1.5">Email</Label>
                   <Input
                     type="email"
-                    value={form.email}
-                    onChange={(e) => handleFormChange("email", e.target.value)}
+                    {...register("email")}
                     placeholder="email@domain.com"
-                    className="rounded-xl border-warm-200"
+                    className={cn("rounded-xl border-warm-200", errors.email && "border-red-400")}
                   />
+                  <FormError message={errors.email?.message} />
                 </div>
                 <div className="col-span-2">
                   <Label className="text-navy-700 mb-1.5">Password</Label>
                   <div className="flex gap-2">
                     <Input
                       type="text"
-                      value={form.password}
-                      onChange={(e) =>
-                        handleFormChange("password", e.target.value)
-                      }
-                      placeholder="Min. 8 karakter"
-                      className="rounded-xl border-warm-200 flex-1"
+                      {...register("password")}
+                      placeholder="Min. 6 karakter"
+                      className={cn("rounded-xl border-warm-200 flex-1", errors.password && "border-red-400")}
                     />
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={generatePassword}
+                      onClick={() => setValue("password", Math.random().toString(36).slice(-10))}
                       className="shrink-0"
                     >
                       Generate
                     </Button>
                   </div>
+                  <FormError message={errors.password?.message} />
                 </div>
               </div>
 
@@ -669,204 +694,238 @@ export default function PegawaiPage() {
                   <div>
                     <Label className="text-navy-700 mb-1.5">NIP</Label>
                     <Input
-                      value={form.nip}
-                      onChange={(e) => handleFormChange("nip", e.target.value)}
+                      {...register("nip")}
                       placeholder="18 digit NIP"
                       maxLength={18}
-                      className="rounded-xl border-warm-200"
+                      className={cn("rounded-xl border-warm-200", errors.nip && "border-red-400")}
                     />
+                    <FormError message={errors.nip?.message} />
                   </div>
                   <div>
                     <Label className="text-navy-700 mb-1.5">NIP BPS (Opsional)</Label>
                     <Input
-                      value={form.nipBps}
-                      onChange={(e) => handleFormChange("nipBps", e.target.value)}
+                      {...register("nipBps")}
                       placeholder="9 digit"
                       maxLength={9}
-                      className="rounded-xl border-warm-200"
+                      className={cn("rounded-xl border-warm-200", errors.nipBps && "border-red-400")}
                     />
+                    <FormError message={errors.nipBps?.message} />
                   </div>
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">Nama Lengkap</Label>
                   <Input
-                    value={form.namaLengkap}
-                    onChange={(e) =>
-                      handleFormChange("namaLengkap", e.target.value)
-                    }
+                    {...register("namaLengkap")}
                     placeholder="Nama lengkap pegawai"
-                    className="rounded-xl border-warm-200"
+                    className={cn("rounded-xl border-warm-200", errors.namaLengkap && "border-red-400")}
                   />
+                  <FormError message={errors.namaLengkap?.message} />
                 </div>
                 <div>
-                  <Label className="text-navy-700 mb-1.5">Nomor HP (Opsional)</Label>
-                  <Input
-                    value={form.nomorHp}
-                    onChange={(e) =>
-                      handleFormChange("nomorHp", e.target.value)
-                    }
-                    placeholder="+62812..."
-                    className="rounded-xl border-warm-200"
+                  <Label className="text-navy-700 mb-1.5">Nomor HP</Label>
+                  <Controller
+                    name="nomorHp"
+                    control={control}
+                    render={({ field }) => (
+                      <Input
+                        value={field.value}
+                        onChange={(e) => handlePhoneChange(e, field.onChange)}
+                        placeholder="+62812..."
+                        className={cn("rounded-xl border-warm-200", errors.nomorHp && "border-red-400")}
+                      />
+                    )}
                   />
+                  <FormError message={errors.nomorHp?.message} />
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">Jenis Jabatan</Label>
-                  <Select
-                    value={form.jenisJabatan}
-                    onValueChange={(v) => {
-                      handleFormChange("jenisJabatan", v);
-                      handleFormChange("jabatan", "");
-                      handleFormChange("golongan", "");
-                    }}
-                  >
-                    <SelectTrigger className="rounded-xl border-warm-200">
-                      <SelectValue placeholder="Pilih jenis jabatan" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {JENIS_JABATAN_OPTIONS.map((j) => (
-                        <SelectItem key={j.value} value={j.value}>
-                          {j.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    name="jenisJabatan"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={(v) => {
+                          field.onChange(v);
+                          setValue("jabatan", "");
+                          setValue("golongan", "");
+                        }}
+                      >
+                        <SelectTrigger className={cn("rounded-xl border-warm-200", errors.jenisJabatan && "border-red-400")}>
+                          <SelectValue placeholder="Pilih jenis jabatan" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {JENIS_JABATAN_OPTIONS.map((j) => (
+                            <SelectItem key={j.value} value={j.value}>
+                              {j.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={errors.jenisJabatan?.message} />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label className="text-navy-700 mb-1.5">Jabatan</Label>
-                    <Select
-                      value={form.jabatan}
-                      onValueChange={(v) => handleFormChange("jabatan", v)}
-                      disabled={!form.jenisJabatan}
-                    >
-                      <SelectTrigger className="rounded-xl border-warm-200">
-                        <SelectValue placeholder="Pilih jabatan" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {getJabatanOptions(form.jenisJabatan).map((j) => (
-                          <SelectItem key={j.value} value={j.value}>
-                            {j.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Controller
+                      name="jabatan"
+                      control={control}
+                      render={({ field }) => (
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          disabled={!watchJenisJabatan}
+                        >
+                          <SelectTrigger className={cn("rounded-xl border-warm-200", errors.jabatan && "border-red-400")}>
+                            <SelectValue placeholder="Pilih jabatan" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {getJabatanOptions(watchJenisJabatan || "").map((j) => (
+                              <SelectItem key={j.value} value={j.value}>
+                                {j.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                    <FormError message={errors.jabatan?.message} />
                   </div>
                   <div>
                     <Label className="text-navy-700 mb-1.5">Golongan</Label>
-                    <Select
-                      value={form.golongan}
-                      onValueChange={(v) => handleFormChange("golongan", v)}
-                      disabled={!form.jenisJabatan}
-                    >
-                      <SelectTrigger className="rounded-xl border-warm-200">
-                        <SelectValue placeholder="Pilih golongan" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {getGolonganOptions(form.jenisJabatan).map((g) => (
-                          <SelectItem key={g.value} value={g.value}>
-                            {g.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Controller
+                      name="golongan"
+                      control={control}
+                      render={({ field }) => (
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          disabled={!watchJenisJabatan}
+                        >
+                          <SelectTrigger className={cn("rounded-xl border-warm-200", errors.golongan && "border-red-400")}>
+                            <SelectValue placeholder="Pilih golongan" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {getGolonganOptions(watchJenisJabatan || "").map((g) => (
+                              <SelectItem key={g.value} value={g.value}>
+                                {g.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                    <FormError message={errors.golongan?.message} />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label className="text-navy-700 mb-1.5">Eselon (Opsional)</Label>
                     <Input
-                      value={form.eselon}
-                      onChange={(e) =>
-                        handleFormChange("eselon", e.target.value)
-                      }
+                      {...register("eselon")}
                       placeholder="Contoh: III"
-                      className="rounded-xl border-warm-200"
+                      className={cn("rounded-xl border-warm-200", errors.eselon && "border-red-400")}
                     />
+                    <FormError message={errors.eselon?.message} />
                   </div>
                   <div>
                     <Label className="text-navy-700 mb-1.5">Tanggal Masuk</Label>
-                    <DatePicker
-                      date={
-                        form.tanggalMasuk
-                          ? new Date(form.tanggalMasuk)
-                          : undefined
-                      }
-                      onSelect={(date) =>
-                        handleFormChange(
-                          "tanggalMasuk",
-                          date ? format(date, "yyyy-MM-dd") : "",
-                        )
-                      }
-                      className="rounded-xl border-warm-200"
+                    <Controller
+                      name="tanggalMasuk"
+                      control={control}
+                      render={({ field }) => (
+                        <DatePicker
+                          date={field.value ? new Date(field.value) : undefined}
+                          onSelect={(date) =>
+                            field.onChange(date ? format(date, "yyyy-MM-dd") : "")
+                          }
+                          className={cn("rounded-xl border-warm-200", errors.tanggalMasuk && "border-red-400")}
+                        />
+                      )}
                     />
+                    <FormError message={errors.tanggalMasuk?.message} />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label className="text-navy-700 mb-1.5">Unit Kerja</Label>
-                    <Select
-                      value={form.unitKerjaId}
-                      onValueChange={(v) => handleFormChange("unitKerjaId", v)}
-                    >
-                      <SelectTrigger className="rounded-xl border-warm-200">
-                        <SelectValue placeholder="Pilih unit kerja" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {unitKerjaList.map((uk: any) => (
-                          <SelectItem key={uk.id} value={uk.id}>
-                            {uk.code} - {uk.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Controller
+                      name="unitKerjaId"
+                      control={control}
+                      render={({ field }) => (
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <SelectTrigger className={cn("rounded-xl border-warm-200", errors.unitKerjaId && "border-red-400")}>
+                            <SelectValue placeholder="Pilih unit kerja" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {unitKerjaList.map((uk: any) => (
+                              <SelectItem key={uk.id} value={uk.id}>
+                                {uk.code} - {uk.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                    <FormError message={errors.unitKerjaId?.message} />
                   </div>
                   <div>
                     <Label className="text-navy-700 mb-1.5">Atasan (Opsional)</Label>
-                    <Select
-                      value={form.atasanId || undefined}
-                      onValueChange={(v) => handleFormChange("atasanId", v)}
-                    >
-                      <SelectTrigger className="rounded-xl border-warm-200">
-                        <SelectValue placeholder="Tidak ada atasan" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {pegawaiList
-                          .filter((p: any) => p.status === "AKTIF")
-                          .map((p: any) => (
-                            <SelectItem key={p.id} value={p.id}>
-                              {p.namaLengkap} - {p.jabatan}
-                            </SelectItem>
-                          ))}
-                      </SelectContent>
-                    </Select>
+                    <Controller
+                      name="atasanId"
+                      control={control}
+                      render={({ field }) => (
+                        <Select value={field.value || undefined} onValueChange={field.onChange}>
+                          <SelectTrigger className="rounded-xl border-warm-200">
+                            <SelectValue placeholder="Tidak ada atasan" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {pegawaiList
+                              .filter((p: any) => p.status === "AKTIF")
+                              .map((p: any) => (
+                                <SelectItem key={p.id} value={p.id}>
+                                  {p.namaLengkap} - {p.jabatan}
+                                </SelectItem>
+                              ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                    <FormError message={errors.atasanId?.message} />
                   </div>
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">Role</Label>
-                  <Select
-                    value={form.role}
-                    onValueChange={(v) => handleFormChange("role", v)}
-                  >
-                    <SelectTrigger className="rounded-xl border-warm-200">
-                      <SelectValue placeholder="Pilih role" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ROLE_OPTIONS.map((r) => (
-                        <SelectItem key={r.value} value={r.value}>
-                          {r.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    name="role"
+                    control={control}
+                    render={({ field }) => (
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger className={cn("rounded-xl border-warm-200", errors.role && "border-red-400")}>
+                          <SelectValue placeholder="Pilih role" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ROLE_OPTIONS.map((r) => (
+                            <SelectItem key={r.value} value={r.value}>
+                              {r.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={errors.role?.message} />
                 </div>
               </div>
-            </div>
+            </form>
             <DialogFooter>
               <Button variant="ghost" onClick={() => setCreateOpen(false)}>
                 Batal
               </Button>
               <Button
-                onClick={handleCreate}
+                onClick={handleSubmit(handleCreate)}
                 disabled={createMutation.isPending}
               >
                 {createMutation.isPending && (
@@ -888,7 +947,7 @@ export default function PegawaiPage() {
                 sini.
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-2">
+            <form onSubmit={handleSubmit(handleUpdate)} className="space-y-4 py-2">
               {formError && (
                 <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">
                   {formError}
@@ -902,209 +961,251 @@ export default function PegawaiPage() {
                 <div>
                   <Label className="text-navy-700 mb-1.5">NIP BPS (Opsional)</Label>
                   <Input
-                    value={form.nipBps}
-                    onChange={(e) => handleFormChange("nipBps", e.target.value)}
+                    {...register("nipBps")}
                     placeholder="9 digit"
                     maxLength={9}
-                    className="rounded-xl border-warm-200"
+                    className={cn("rounded-xl border-warm-200", errors.nipBps && "border-red-400")}
                   />
+                  <FormError message={errors.nipBps?.message} />
                 </div>
                 <div>
-                  <Label className="text-navy-700 mb-1.5">Nomor HP (Opsional)</Label>
-                  <Input
-                    value={form.nomorHp}
-                    onChange={(e) => handleFormChange("nomorHp", e.target.value)}
-                    placeholder="+62812..."
-                    className="rounded-xl border-warm-200"
+                  <Label className="text-navy-700 mb-1.5">Nomor HP</Label>
+                  <Controller
+                    name="nomorHp"
+                    control={control}
+                    render={({ field }) => (
+                      <Input
+                        value={field.value}
+                        onChange={(e) => handlePhoneChange(e, field.onChange)}
+                        placeholder="+62812..."
+                        className={cn("rounded-xl border-warm-200", errors.nomorHp && "border-red-400")}
+                      />
+                    )}
                   />
+                  <FormError message={errors.nomorHp?.message} />
                 </div>
               </div>
               <div>
                 <Label className="text-navy-700 mb-1.5">Nama Lengkap</Label>
                 <Input
-                  value={form.namaLengkap}
-                  onChange={(e) =>
-                    handleFormChange("namaLengkap", e.target.value)
-                  }
+                  {...register("namaLengkap")}
                   placeholder="Nama lengkap pegawai"
-                  className="rounded-xl border-warm-200"
+                  className={cn("rounded-xl border-warm-200", errors.namaLengkap && "border-red-400")}
                 />
+                <FormError message={errors.namaLengkap?.message} />
               </div>
               <div>
                 <Label className="text-navy-700 mb-1.5">Jenis Jabatan</Label>
-                <Select
-                  value={form.jenisJabatan}
-                  onValueChange={(v) => {
-                    handleFormChange("jenisJabatan", v);
-                    handleFormChange("jabatan", "");
-                    handleFormChange("golongan", "");
-                  }}
-                >
-                  <SelectTrigger className="rounded-xl border-warm-200">
-                    <SelectValue placeholder="Pilih jenis jabatan" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {JENIS_JABATAN_OPTIONS.map((j) => (
-                      <SelectItem key={j.value} value={j.value}>
-                        {j.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Controller
+                  name="jenisJabatan"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      value={field.value}
+                      onValueChange={(v) => {
+                        field.onChange(v);
+                        setValue("jabatan", "");
+                        setValue("golongan", "");
+                      }}
+                    >
+                      <SelectTrigger className={cn("rounded-xl border-warm-200", errors.jenisJabatan && "border-red-400")}>
+                        <SelectValue placeholder="Pilih jenis jabatan" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {JENIS_JABATAN_OPTIONS.map((j) => (
+                          <SelectItem key={j.value} value={j.value}>
+                            {j.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FormError message={errors.jenisJabatan?.message} />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="text-navy-700 mb-1.5">Jabatan</Label>
-                  <Select
-                    value={form.jabatan}
-                    onValueChange={(v) => handleFormChange("jabatan", v)}
-                    disabled={!form.jenisJabatan}
-                  >
-                    <SelectTrigger className="rounded-xl border-warm-200">
-                      <SelectValue placeholder="Pilih jabatan" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {getJabatanOptions(form.jenisJabatan).map((j) => (
-                        <SelectItem key={j.value} value={j.value}>
-                          {j.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    name="jabatan"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={!watchJenisJabatan}
+                      >
+                        <SelectTrigger className={cn("rounded-xl border-warm-200", errors.jabatan && "border-red-400")}>
+                          <SelectValue placeholder="Pilih jabatan" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {getJabatanOptions(watchJenisJabatan || "").map((j) => (
+                            <SelectItem key={j.value} value={j.value}>
+                              {j.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={errors.jabatan?.message} />
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">Golongan</Label>
-                  <Select
-                    value={form.golongan}
-                    onValueChange={(v) => handleFormChange("golongan", v)}
-                    disabled={!form.jenisJabatan}
-                  >
-                    <SelectTrigger className="rounded-xl border-warm-200">
-                      <SelectValue placeholder="Pilih golongan" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {getGolonganOptions(form.jenisJabatan).map((g) => (
-                        <SelectItem key={g.value} value={g.value}>
-                          {g.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    name="golongan"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={!watchJenisJabatan}
+                      >
+                        <SelectTrigger className={cn("rounded-xl border-warm-200", errors.golongan && "border-red-400")}>
+                          <SelectValue placeholder="Pilih golongan" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {getGolonganOptions(watchJenisJabatan || "").map((g) => (
+                            <SelectItem key={g.value} value={g.value}>
+                              {g.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={errors.golongan?.message} />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="text-navy-700 mb-1.5">Eselon (Opsional)</Label>
                   <Input
-                    value={form.eselon}
-                    onChange={(e) => handleFormChange("eselon", e.target.value)}
+                    {...register("eselon")}
                     placeholder="Contoh: III"
-                    className="rounded-xl border-warm-200"
+                    className={cn("rounded-xl border-warm-200", errors.eselon && "border-red-400")}
                   />
+                  <FormError message={errors.eselon?.message} />
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">Tanggal Masuk</Label>
-                  <DatePicker
-                    date={
-                      form.tanggalMasuk
-                        ? new Date(form.tanggalMasuk)
-                        : undefined
-                    }
-                    onSelect={(date) =>
-                      handleFormChange(
-                        "tanggalMasuk",
-                        date ? format(date, "yyyy-MM-dd") : "",
-                      )
-                    }
-                    className="rounded-xl border-warm-200"
+                  <Controller
+                    name="tanggalMasuk"
+                    control={control}
+                    render={({ field }) => (
+                      <DatePicker
+                        date={field.value ? new Date(field.value) : undefined}
+                        onSelect={(date) =>
+                          field.onChange(date ? format(date, "yyyy-MM-dd") : "")
+                        }
+                        className={cn("rounded-xl border-warm-200", errors.tanggalMasuk && "border-red-400")}
+                      />
+                    )}
                   />
+                  <FormError message={errors.tanggalMasuk?.message} />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="text-navy-700 mb-1.5">Unit Kerja</Label>
-                  <Select
-                    value={form.unitKerjaId}
-                    onValueChange={(v) => handleFormChange("unitKerjaId", v)}
-                  >
-                    <SelectTrigger className="rounded-xl border-warm-200">
-                      <SelectValue placeholder="Pilih unit kerja" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {unitKerjaList.map((uk: any) => (
-                        <SelectItem key={uk.id} value={uk.id}>
-                          {uk.code} - {uk.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    name="unitKerjaId"
+                    control={control}
+                    render={({ field }) => (
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger className={cn("rounded-xl border-warm-200", errors.unitKerjaId && "border-red-400")}>
+                          <SelectValue placeholder="Pilih unit kerja" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {unitKerjaList.map((uk: any) => (
+                            <SelectItem key={uk.id} value={uk.id}>
+                              {uk.code} - {uk.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={errors.unitKerjaId?.message} />
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">Atasan (Opsional)</Label>
-                  <Select
-                    value={form.atasanId || undefined}
-                    onValueChange={(v) => handleFormChange("atasanId", v)}
-                  >
-                    <SelectTrigger className="rounded-xl border-warm-200">
-                      <SelectValue placeholder="Tidak ada atasan" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {pegawaiList
-                        .filter((p: any) => p.status === "AKTIF" && p.id !== selectedPegawai?.id)
-                        .map((p: any) => (
-                          <SelectItem key={p.id} value={p.id}>
-                            {p.namaLengkap} - {p.jabatan}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    name="atasanId"
+                    control={control}
+                    render={({ field }) => (
+                      <Select value={field.value || undefined} onValueChange={field.onChange}>
+                        <SelectTrigger className="rounded-xl border-warm-200">
+                          <SelectValue placeholder="Tidak ada atasan" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {pegawaiList
+                            .filter((p: any) => p.status === "AKTIF" && p.id !== selectedPegawai?.id)
+                            .map((p: any) => (
+                              <SelectItem key={p.id} value={p.id}>
+                                {p.namaLengkap} - {p.jabatan}
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={errors.atasanId?.message} />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="text-navy-700 mb-1.5">Role</Label>
-                  <Select
-                    value={form.role}
-                    onValueChange={(v) => handleFormChange("role", v)}
-                  >
-                    <SelectTrigger className="rounded-xl border-warm-200">
-                      <SelectValue placeholder="Pilih role" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ROLE_OPTIONS.map((r) => (
-                        <SelectItem key={r.value} value={r.value}>
-                          {r.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    name="role"
+                    control={control}
+                    render={({ field }) => (
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger className={cn("rounded-xl border-warm-200", errors.role && "border-red-400")}>
+                          <SelectValue placeholder="Pilih role" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ROLE_OPTIONS.map((r) => (
+                            <SelectItem key={r.value} value={r.value}>
+                              {r.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={errors.role?.message} />
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">Status</Label>
-                  <Select
-                    value={form.status}
-                    onValueChange={(v) => handleFormChange("status", v)}
-                  >
-                    <SelectTrigger className="rounded-xl border-warm-200">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {STATUS_PEGAWAI_OPTIONS.map((s) => (
-                        <SelectItem key={s.value} value={s.value}>
-                          {s.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    name="status"
+                    control={control}
+                    render={({ field }) => (
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger className={cn("rounded-xl border-warm-200", errors.status && "border-red-400")}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {STATUS_PEGAWAI_OPTIONS.map((s) => (
+                            <SelectItem key={s.value} value={s.value}>
+                              {s.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={errors.status?.message} />
                 </div>
               </div>
-            </div>
+            </form>
             <DialogFooter>
               <Button variant="ghost" onClick={() => setEditOpen(false)}>
                 Batal
               </Button>
               <Button
-                onClick={handleUpdate}
+                onClick={handleSubmit(handleUpdate)}
                 disabled={updateMutation.isPending}
               >
                 {updateMutation.isPending && (

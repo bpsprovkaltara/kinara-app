@@ -6,6 +6,7 @@ interface PegawaiData {
   id: string;
   userId: string;
   unitKerjaId: string;
+  role: string;
   nip: string;
   nipBps?: string;
   namaLengkap: string;
