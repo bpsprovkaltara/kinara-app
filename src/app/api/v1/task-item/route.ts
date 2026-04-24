@@ -9,7 +9,7 @@ import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaTaskItemRepository } from "@/infrastructure/database/repositories/PrismaTaskItemRepository";
 import { CreateTaskItemUseCase } from "@/core/use-cases/task-item/CreateTaskItem";
 import { ListTaskItemUseCase } from "@/core/use-cases/task-item/ListTaskItem";
-import { CreateTaskItemSchema } from "@/shared/validations/task-item.validation";
+import { createTaskItemSchema } from "@/shared/validations/task-item.validation";
 import { auth } from "@/infrastructure/auth/auth";
 import {
   getPegawaiIdFromSession,
@@ -108,7 +108,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const validation = CreateTaskItemSchema.safeParse(body);
+    const validation = createTaskItemSchema.safeParse(body);
 
     if (!validation.success) {
       return NextResponse.json(
@@ -132,7 +132,12 @@ export async function POST(request: NextRequest) {
 
     const repository = new PrismaTaskItemRepository(prisma);
     const useCase = new CreateTaskItemUseCase(repository);
-    const result = await useCase.execute(validation.data);
+    const { startDate, dueDate, ...rest } = validation.data;
+    const result = await useCase.execute({
+      ...rest,
+      startDate: startDate ? new Date(startDate) : undefined,
+      dueDate: dueDate ? new Date(dueDate) : undefined,
+    });
 
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });

@@ -28,7 +28,7 @@ export const SatuanTargetEnum = z.enum([
   "ORANG",
 ]);
 
-export const CreateTaskItemSchema = z.object({
+export const createTaskItemSchema = z.object({
   rkAnggotaId: z.string().uuid("Invalid RK Anggota ID"),
   code: z
     .string()
@@ -44,12 +44,12 @@ export const CreateTaskItemSchema = z.object({
   satuanTarget: SatuanTargetEnum.optional(),
   buktiUrl: z.string().url("URL tidak valid").max(2000).optional().or(z.literal("")),
   buktiFilePath: z.string().max(500).optional(),
-  startDate: z.coerce.date().optional(),
-  dueDate: z.coerce.date().optional(),
+  startDate: z.string().optional(),
+  dueDate: z.string().optional(),
   sortOrder: z.number().optional(),
 });
 
-export const UpdateTaskItemSchema = z
+export const updateTaskItemSchema = z
   .object({
     code: z
       .string()
@@ -64,9 +64,9 @@ export const UpdateTaskItemSchema = z
     satuanTarget: SatuanTargetEnum.optional(),
     buktiUrl: z.string().url("URL tidak valid").max(2000).optional().or(z.literal("")),
     buktiFilePath: z.string().max(500).optional(),
-    startDate: z.coerce.date().optional(),
-    dueDate: z.coerce.date().optional(),
-    completedAt: z.coerce.date().optional(),
+    startDate: z.string().optional(),
+    dueDate: z.string().optional(),
+    completedAt: z.string().optional(),
     sortOrder: z.number().optional(),
   })
   .partial();
@@ -75,13 +75,13 @@ export const TaskItemIdSchema = z.object({
   id: z.string().uuid("Invalid task item ID"),
 });
 
-export const BulkCreateTaskItemSchema = z.object({
+export const bulkCreateTaskItemSchema = z.object({
   tasks: z
-    .array(CreateTaskItemSchema)
+    .array(createTaskItemSchema)
     .min(1, "At least one task is required")
     .max(50, "Maximum 50 tasks per bulk operation"),
 });
 
-export type CreateTaskItemInput = z.infer<typeof CreateTaskItemSchema>;
-export type UpdateTaskItemInput = z.infer<typeof UpdateTaskItemSchema>;
-export type BulkCreateTaskItemInput = z.infer<typeof BulkCreateTaskItemSchema>;
+export type CreateTaskItemInput = z.infer<typeof createTaskItemSchema>;
+export type UpdateTaskItemInput = z.infer<typeof updateTaskItemSchema>;
+export type BulkCreateTaskItemInput = z.infer<typeof bulkCreateTaskItemSchema>;

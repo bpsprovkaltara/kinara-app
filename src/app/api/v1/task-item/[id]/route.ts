@@ -10,7 +10,7 @@ import { PrismaTaskItemRepository } from '@/infrastructure/database/repositories
 import { GetTaskItemUseCase } from '@/core/use-cases/task-item/GetTaskItem';
 import { UpdateTaskItemUseCase } from '@/core/use-cases/task-item/UpdateTaskItem';
 import { DeleteTaskItemUseCase } from '@/core/use-cases/task-item/DeleteTaskItem';
-import { UpdateTaskItemSchema } from '@/shared/validations/task-item.validation';
+import { updateTaskItemSchema } from '@/shared/validations/task-item.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { evaluateTaskItemAccessPolicy } from '@/application/policies/access-task-item-policy';
@@ -87,7 +87,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
 
     const body = await request.json();
-    const validation = UpdateTaskItemSchema.safeParse(body);
+    const validation = updateTaskItemSchema.safeParse(body);
 
     if (!validation.success) {
       return NextResponse.json(
@@ -98,7 +98,16 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     const repository = new PrismaTaskItemRepository(prisma);
     const useCase = new UpdateTaskItemUseCase(repository);
-    const result = await useCase.execute({ id, data: validation.data });
+    const { startDate, dueDate, completedAt, ...rest } = validation.data;
+    const result = await useCase.execute({
+      id,
+      data: {
+        ...rest,
+        startDate: startDate ? new Date(startDate) : undefined,
+        dueDate: dueDate ? new Date(dueDate) : undefined,
+        completedAt: completedAt ? new Date(completedAt) : undefined,
+      },
+    });
 
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });

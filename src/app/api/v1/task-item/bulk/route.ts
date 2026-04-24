@@ -8,7 +8,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaTaskItemRepository } from "@/infrastructure/database/repositories/PrismaTaskItemRepository";
 import { BulkCreateTaskItemUseCase } from "@/core/use-cases/task-item/BulkCreateTaskItem";
-import { BulkCreateTaskItemSchema } from "@/shared/validations/task-item.validation";
+import { bulkCreateTaskItemSchema } from "@/shared/validations/task-item.validation";
 import { auth } from "@/infrastructure/auth/auth";
 import {
   getPegawaiIdFromSession,
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const validation = BulkCreateTaskItemSchema.safeParse(body);
+    const validation = bulkCreateTaskItemSchema.safeParse(body);
 
     if (!validation.success) {
       return NextResponse.json(
@@ -70,7 +70,12 @@ export async function POST(request: NextRequest) {
 
     const repository = new PrismaTaskItemRepository(prisma);
     const useCase = new BulkCreateTaskItemUseCase(repository);
-    const result = await useCase.execute({ tasks });
+    const parsedTasks = tasks.map(({ startDate, dueDate, ...rest }) => ({
+      ...rest,
+      startDate: startDate ? new Date(startDate) : undefined,
+      dueDate: dueDate ? new Date(dueDate) : undefined,
+    }));
+    const result = await useCase.execute({ tasks: parsedTasks });
 
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });
