@@ -8,7 +8,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
-import { ResetPasswordSchema } from "@/shared/validations/pegawai.validation";
+import { resetPasswordSchema } from "@/shared/validations/pegawai.validation";
 import { hashPassword } from "@/shared/utils/password";
 import { auth } from "@/infrastructure/auth/auth";
 
@@ -32,7 +32,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
     const body = await request.json();
-    const validation = ResetPasswordSchema.safeParse(body);
+    const validation = resetPasswordSchema.safeParse(body);
 
     if (!validation.success) {
       return NextResponse.json(

@@ -10,12 +10,12 @@ import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaPegawaiRepository } from '@/infrastructure/database/repositories/PrismaPegawaiRepository';
 import { CreatePegawaiUseCase } from '@/core/use-cases/pegawai/CreatePegawai';
 import { ListPegawaiUseCase } from '@/core/use-cases/pegawai/ListPegawai';
-import { CreatePegawaiSchema, PegawaiFilterSchema } from '@/shared/validations/pegawai.validation';
+import { createPegawaiSchema, pegawaiFilterSchema } from '@/shared/validations/pegawai.validation';
 import { auth } from '@/infrastructure/auth/auth';
 
 function hasAdminRole(session: any): boolean {
   const role = session?.user?.pegawai?.role;
-  return role === 'PPK';
+  return role === 'PPK' || role === 'ADMIN_HR';
 }
 
 function canListPegawai(session: any): boolean {
@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
       limit: searchParams.get('limit') || undefined,
     };
 
-    const validation = PegawaiFilterSchema.safeParse(filterInput);
+    const validation = pegawaiFilterSchema.safeParse(filterInput);
     if (!validation.success) {
       return NextResponse.json(
         { error: 'Invalid filters', details: validation.error.errors },
@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const validation = CreatePegawaiSchema.safeParse(body);
+    const validation = createPegawaiSchema.safeParse(body);
 
     if (!validation.success) {
       return NextResponse.json(

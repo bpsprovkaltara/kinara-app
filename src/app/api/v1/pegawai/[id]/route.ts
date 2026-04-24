@@ -11,14 +11,14 @@ import { PrismaPegawaiRepository } from '@/infrastructure/database/repositories/
 import { GetPegawaiUseCase } from '@/core/use-cases/pegawai/GetPegawai';
 import { UpdatePegawaiUseCase } from '@/core/use-cases/pegawai/UpdatePegawai';
 import { DeletePegawaiUseCase } from '@/core/use-cases/pegawai/DeletePegawai';
-import { UpdatePegawaiSchema } from '@/shared/validations/pegawai.validation';
+import { updatePegawaiSchema } from '@/shared/validations/pegawai.validation';
 import { auth } from '@/infrastructure/auth/auth';
 
 type Params = { params: Promise<{ id: string }> };
 
 function hasAdminRole(session: any): boolean {
   const role = session?.user?.pegawai?.role;
-  return role === 'PPK';
+  return role === 'PPK' || role === 'ADMIN_HR';
 }
 
 // GET /api/v1/pegawai/:id
@@ -66,7 +66,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
     const body = await request.json();
-    const validation = UpdatePegawaiSchema.safeParse(body);
+    const validation = updatePegawaiSchema.safeParse(body);
 
     if (!validation.success) {
       console.error('[API VALIDATION ERROR]', JSON.stringify(validation.error.errors, null, 2));
