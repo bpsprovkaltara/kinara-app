@@ -64,18 +64,11 @@ import {
 import { useProyekList } from "@/presentation/hooks/use-proyek";
 import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
 
-const initialFormState = {
-  proyekId: "",
-  pegawaiId: "",
-  code: "",
-  name: "",
-  description: "",
-  status: "DRAFT" as const,
-};
-
-type RKStatus = "DRAFT" | "DIAJUKAN" | "DISETUJUI" | "REVISI" | "FINAL";
-
-const statusOptions: { value: RKStatus; label: string }[] = [
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CreateRKAnggotaSchema, UpdateRKAnggotaSchema, type CreateRKAnggotaInput, type UpdateRKAnggotaInput } from "@/shared/validations/rk-anggota.validation";
+import { FormError } from "@/presentation/components/ui/form-error";
+const statusOptions = [
   { value: "DRAFT", label: "Draft" },
   { value: "DIAJUKAN", label: "Diajukan" },
   { value: "DISETUJUI", label: "Disetujui" },
@@ -85,7 +78,6 @@ const statusOptions: { value: RKStatus; label: string }[] = [
 
 export default function RKAnggotaPage() {
   const { data: session } = useSession();
-  const pegawaiId = session?.user?.pegawai?.id;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -94,16 +86,14 @@ export default function RKAnggotaPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selectedRK, setSelectedRK] = useState<any>(null);
-  const [form, setForm] = useState(initialFormState);
-  const [formError, setFormError] = useState("");
 
   // Fetch data
-  const filters: Record<string, string> = {};
-  if (proyekFilter !== "all") filters.proyekId = proyekFilter;
+  const apiFilters: Record<string, string> = {};
+  if (proyekFilter !== "all") apiFilters.proyekId = proyekFilter;
 
-  const { data: rkListData, isLoading } = useRKAnggotaList(filters);
+  const { data: rkListData, isLoading } = useRKAnggotaList(apiFilters);
   const { data: proyekListData } = useProyekList({});
-  const { data: pegawaiListData } = usePegawaiList({});
+  const { data: pegawaiListData } = usePegawaiList({ status: "AKTIF" });
   const createMutation = useCreateRKAnggota();
   const updateMutation = useUpdateRKAnggota();
   const deleteMutation = useDeleteRKAnggota();
@@ -111,6 +101,15 @@ export default function RKAnggotaPage() {
   const rkList = useMemo(() => rkListData?.data || [], [rkListData?.data]);
   const proyekList = proyekListData?.data || [];
   const pegawaiList = pegawaiListData?.data || [];
+
+  const createForm = useForm<CreateRKAnggotaInput>({
+    resolver: zodResolver(CreateRKAnggotaSchema),
+    defaultValues: { status: "DRAFT", code: "" },
+  });
+
+  const editForm = useForm<UpdateRKAnggotaInput>({
+    resolver: zodResolver(UpdateRKAnggotaSchema),
+  });
 
   // Client-side search and status filter
   const filteredRKs = useMemo(() => {
@@ -146,28 +145,19 @@ export default function RKAnggotaPage() {
     };
   }, [rkList]);
 
-  function handleFormChange(field: string, value: string) {
-    setForm((prev) => ({ ...prev, [field]: value }));
-    setFormError("");
-  }
-
   function handleCreate() {
-    setForm(initialFormState);
-    setFormError("");
+    createForm.reset();
     setCreateOpen(true);
   }
 
   function handleEdit(rk: any) {
     setSelectedRK(rk);
-    setForm({
-      proyekId: rk.proyekId || "",
-      pegawaiId: rk.pegawaiId || "",
+    editForm.reset({
       code: rk.code || "",
       name: rk.name || "",
       description: rk.description || "",
       status: rk.status || "DRAFT",
     });
-    setFormError("");
     setEditOpen(true);
   }
 
@@ -176,43 +166,42 @@ export default function RKAnggotaPage() {
     setDeleteOpen(true);
   }
 
-  async function submitCreate() {
-    if (!form.proyekId || !form.pegawaiId || !form.code || !form.name) {
-      setFormError("Proyek, Pegawai, Code, dan Name harus diisi");
-      return;
-    }
-
+  const submitCreate = createForm.handleSubmit(async (values) => {
     try {
-      await createMutation.mutateAsync(form);
+      await createMutation.mutateAsync({
+        ...values,
+        description: values.description || undefined,
+      });
       setCreateOpen(false);
-      setForm(initialFormState);
+      createForm.reset();
     } catch (error: any) {
-      setFormError(error.message || "Failed to create RK Anggota");
+      // Handled by createMutation state
     }
-  }
+  });
 
-  async function submitEdit() {
-    if (!form.code || !form.name) {
-      setFormError("Code dan Name harus diisi");
-      return;
-    }
-
+  const submitEdit = editForm.handleSubmit(async (values) => {
+    if (!selectedRK) return;
     try {
-      await updateMutation.mutateAsync({ id: selectedRK.id, ...form });
+      await updateMutation.mutateAsync({ 
+        id: selectedRK.id, 
+        ...values,
+        description: values.description || undefined,
+      });
       setEditOpen(false);
       setSelectedRK(null);
     } catch (error: any) {
-      setFormError(error.message || "Failed to update RK Anggota");
+      // Handled by updateMutation state
     }
-  }
+  });
 
   async function submitDelete() {
+    if (!selectedRK) return;
     try {
       await deleteMutation.mutateAsync(selectedRK.id);
       setDeleteOpen(false);
       setSelectedRK(null);
     } catch (error: any) {
-      setFormError(error.message || "Failed to delete RK Anggota");
+      // Handled by deleteMutation state
     }
   }
 
@@ -474,120 +463,144 @@ export default function RKAnggotaPage() {
                 Tambahkan Rencana Kinerja Anggota baru
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-4">
+            <form onSubmit={submitCreate} className="space-y-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="proyekId">
+                  <Label>
                     Proyek <span className="text-red-500">*</span>
                   </Label>
-                  <Select
-                    value={form.proyekId}
-                    onValueChange={(val) => handleFormChange("proyekId", val)}
-                  >
-                    <SelectTrigger id="proyekId">
-                      <SelectValue placeholder="Pilih Proyek" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {proyekList.map((proyek: any) => (
-                        <SelectItem key={proyek.id} value={proyek.id}>
-                          {proyek.code} - {proyek.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    name="proyekId"
+                    control={createForm.control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger className={cn(createForm.formState.errors.proyekId && "border-red-400")}>
+                          <SelectValue placeholder="Pilih Proyek" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {proyekList.map((proyek: any) => (
+                            <SelectItem key={proyek.id} value={proyek.id}>
+                              {proyek.code} - {proyek.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={createForm.formState.errors.proyekId?.message} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="pegawaiId">
+                  <Label>
                     Pegawai <span className="text-red-500">*</span>
                   </Label>
-                  <Select
-                    value={form.pegawaiId}
-                    onValueChange={(val) => handleFormChange("pegawaiId", val)}
-                  >
-                    <SelectTrigger id="pegawaiId">
-                      <SelectValue placeholder="Pilih Pegawai" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {pegawaiList.map((pegawai: any) => (
-                        <SelectItem key={pegawai.id} value={pegawai.id}>
-                          {pegawai.namaLengkap} - {pegawai.jabatan}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    name="pegawaiId"
+                    control={createForm.control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger className={cn(createForm.formState.errors.pegawaiId && "border-red-400")}>
+                          <SelectValue placeholder="Pilih Pegawai" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {pegawaiList.map((pegawai: any) => (
+                            <SelectItem key={pegawai.id} value={pegawai.id}>
+                              {pegawai.namaLengkap} - {pegawai.jabatan}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={createForm.formState.errors.pegawaiId?.message} />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="code">
-                    Code <span className="text-red-500">*</span>
+                  <Label>
+                    Code <span className="text-navy-400">(opsional)</span>
                   </Label>
                   <Input
-                    id="code"
-                    value={form.code}
-                    onChange={(e) => handleFormChange("code", e.target.value)}
-                    placeholder="RKA-001"
+                    {...createForm.register("code")}
+                    placeholder="Auto-generated (misal: RKA-01)"
+                    className={cn(createForm.formState.errors.code && "border-red-400")}
                   />
+                  <FormError message={createForm.formState.errors.code?.message} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="status">Status</Label>
-                  <Select
-                    value={form.status}
-                    onValueChange={(val) => handleFormChange("status", val)}
-                  >
-                    <SelectTrigger id="status">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {statusOptions.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label>Status</Label>
+                  <Controller
+                    name="status"
+                    control={createForm.control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {statusOptions.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={createForm.formState.errors.status?.message} />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="name">
+                <Label>
                   Nama RK <span className="text-red-500">*</span>
                 </Label>
                 <Input
-                  id="name"
-                  value={form.name}
-                  onChange={(e) => handleFormChange("name", e.target.value)}
+                  {...createForm.register("name")}
                   placeholder="Nama Rencana Kinerja"
+                  className={cn(createForm.formState.errors.name && "border-red-400")}
                 />
+                <FormError message={createForm.formState.errors.name?.message} />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="description">Deskripsi</Label>
+                <Label>Deskripsi</Label>
                 <Textarea
-                  id="description"
-                  value={form.description}
-                  onChange={(e) =>
-                    handleFormChange("description", e.target.value)
-                  }
+                  {...createForm.register("description")}
                   placeholder="Deskripsi RK (opsional)"
                   rows={3}
                 />
+                <FormError message={createForm.formState.errors.description?.message} />
               </div>
-              {formError && <p className="text-sm text-red-600">{formError}</p>}
-            </div>
-            <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => setCreateOpen(false)}
-                disabled={isSubmitting}
-              >
-                Batal
-              </Button>
-              <Button onClick={submitCreate} disabled={isSubmitting}>
-                {isSubmitting && (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                )}
-                Simpan
-              </Button>
-            </DialogFooter>
+              
+              {createMutation.isError && (
+                <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+                  Gagal membuat RK Anggota. Silakan coba lagi.
+                </p>
+              )}
+
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setCreateOpen(false)}
+                >
+                  Batal
+                </Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting && (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  )}
+                  Simpan
+                </Button>
+              </DialogFooter>
+            </form>
           </DialogContent>
         </Dialog>
 
@@ -600,75 +613,85 @@ export default function RKAnggotaPage() {
                 Ubah informasi Rencana Kinerja Anggota
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-4">
+            <form onSubmit={submitEdit} className="space-y-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="edit-code">
+                  <Label>
                     Code <span className="text-red-500">*</span>
                   </Label>
                   <Input
-                    id="edit-code"
-                    value={form.code}
-                    onChange={(e) => handleFormChange("code", e.target.value)}
+                    {...editForm.register("code")}
+                    className={cn(editForm.formState.errors.code && "border-red-400")}
                   />
+                  <FormError message={editForm.formState.errors.code?.message} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="edit-status">Status</Label>
-                  <Select
-                    value={form.status}
-                    onValueChange={(val) => handleFormChange("status", val)}
-                  >
-                    <SelectTrigger id="edit-status">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {statusOptions.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label>Status</Label>
+                  <Controller
+                    name="status"
+                    control={editForm.control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {statusOptions.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={editForm.formState.errors.status?.message} />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-name">
+                <Label>
                   Nama RK <span className="text-red-500">*</span>
                 </Label>
                 <Input
-                  id="edit-name"
-                  value={form.name}
-                  onChange={(e) => handleFormChange("name", e.target.value)}
+                  {...editForm.register("name")}
+                  className={cn(editForm.formState.errors.name && "border-red-400")}
                 />
+                <FormError message={editForm.formState.errors.name?.message} />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-description">Deskripsi</Label>
+                <Label>Deskripsi</Label>
                 <Textarea
-                  id="edit-description"
-                  value={form.description}
-                  onChange={(e) =>
-                    handleFormChange("description", e.target.value)
-                  }
+                  {...editForm.register("description")}
                   rows={3}
                 />
+                <FormError message={editForm.formState.errors.description?.message} />
               </div>
-              {formError && <p className="text-sm text-red-600">{formError}</p>}
-            </div>
-            <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => setEditOpen(false)}
-                disabled={isSubmitting}
-              >
-                Batal
-              </Button>
-              <Button onClick={submitEdit} disabled={isSubmitting}>
-                {isSubmitting && (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                )}
-                Simpan Perubahan
-              </Button>
-            </DialogFooter>
+
+              {updateMutation.isError && (
+                <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+                  Gagal mengubah RK Anggota. Silakan coba lagi.
+                </p>
+              )}
+
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEditOpen(false)}
+                >
+                  Batal
+                </Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting && (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  )}
+                  Simpan Perubahan
+                </Button>
+              </DialogFooter>
+            </form>
           </DialogContent>
         </Dialog>
 

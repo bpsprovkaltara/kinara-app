@@ -59,6 +59,10 @@ import {
 } from "@/presentation/hooks/use-iku";
 import { useTimList } from "@/presentation/hooks/use-tim";
 import { usePeriodeList } from "@/presentation/hooks/use-periode";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CreateIKUSchema, UpdateIKUSchema, type CreateIKUInput, type UpdateIKUInput } from "@/shared/validations/iku.validation";
+import { FormError } from "@/presentation/components/ui/form-error";
 
 // --- Create Dialog ---
 function CreateIKUDialog({
@@ -68,71 +72,62 @@ function CreateIKUDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [code, setCode] = useState("");
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [timId, setTimId] = useState<string>("none");
-  const [target, setTarget] = useState("");
-  const [periodeId, setPeriodeId] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
-
   const { data: timRes } = useTimList();
   const { data: periodeRes } = usePeriodeList();
   const createMutation = useCreateIKU();
 
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    setValue,
+    formState: { errors },
+  } = useForm<CreateIKUInput>({
+    resolver: zodResolver(CreateIKUSchema),
+    defaultValues: {
+      code: "",
+      name: "",
+      description: "",
+      timId: null,
+      target: 0,
+      periodeId: "",
+    },
+  });
+
   const timList = useMemo(() => timRes?.data ?? [], [timRes?.data]);
   const periodeList = useMemo(() => periodeRes?.data ?? [], [periodeRes?.data]);
 
+  const [errorMessage, setErrorMessage] = useState("");
+
   // Auto-select active period on mount
   useEffect(() => {
-    if (!periodeId && periodeList.length > 0) {
+    if (open && periodeList.length > 0) {
       const activePeriode = periodeList.find((p) => p.isActive);
       if (activePeriode) {
-        setPeriodeId(activePeriode.id);
+        setValue("periodeId", activePeriode.id);
       } else if (periodeList.length > 0) {
-        setPeriodeId(periodeList[0].id);
+        setValue("periodeId", periodeList[0].id);
       }
     }
-  }, [periodeList, periodeId]);
+  }, [periodeList, open, setValue]);
 
-  const resetForm = () => {
-    setCode("");
-    setName("");
-    setDescription("");
-    setTimId("none");
-    setTarget("");
-    setPeriodeId("");
-    setErrorMessage("");
-  };
-
-  const handleSubmit = () => {
-    if (!name.trim() || !target || !periodeId.trim()) return;
-    const targetNum = parseFloat(target);
-    if (isNaN(targetNum) || targetNum < 0 || targetNum > 100) return;
-
+  const onSubmit = (values: CreateIKUInput) => {
     setErrorMessage("");
 
     const payload = {
-      periodeId,
-      code: code.trim() || undefined,
-      name,
-      description: description || undefined,
-      timId: timId && timId !== "none" ? timId : undefined,
-      target: targetNum,
+      ...values,
+      code: values.code?.trim() || undefined,
+      timId: values.timId && values.timId !== "none" ? values.timId : undefined,
     };
 
-    console.log("[CREATE IKU] Submitting payload:", payload);
-
-    createMutation.mutate(payload, {
+    createMutation.mutate(payload as any, {
       onSuccess: () => {
-        console.log("[CREATE IKU] Success!");
-        resetForm();
+        reset();
         onOpenChange(false);
       },
       onError: (error: any) => {
-        console.error("[CREATE IKU] Error:", error);
-        const errorMsg = error?.message || "Terjadi kesalahan saat membuat IKU";
-        setErrorMessage(errorMsg);
+        setErrorMessage(error?.message || "Terjadi kesalahan saat membuat IKU");
       },
     });
   };
@@ -141,7 +136,7 @@ function CreateIKUDialog({
     <Dialog
       open={open}
       onOpenChange={(v) => {
-        if (!v) resetForm();
+        if (!v) reset();
         onOpenChange(v);
       }}
     >
@@ -158,20 +153,17 @@ function CreateIKUDialog({
             <p>{errorMessage}</p>
           </div>
         )}
-        <div className="space-y-4 py-2">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 py-2">
           <div>
             <Label className="text-navy-700 mb-1.5">
               Kode <span className="text-navy-400">(opsional)</span>
             </Label>
             <Input
               placeholder="Auto-generated (misal: IKU-01)"
-              value={code}
-              onChange={(e) => {
-                setCode(e.target.value.toUpperCase());
-                setErrorMessage("");
-              }}
-              className="rounded-xl border-warm-200"
+              {...register("code")}
+              className={cn("rounded-xl border-warm-200", errors.code && "border-red-400")}
             />
+            <FormError message={errors.code?.message} />
             <p className="text-xs text-navy-400 mt-1">
               Kosongkan untuk generate otomatis. Format: IKU-01, IKU-02, dst.
             </p>
@@ -180,53 +172,67 @@ function CreateIKUDialog({
             <Label className="text-navy-700 mb-1.5">Nama</Label>
             <Input
               placeholder="Nama indikator kinerja utama"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="rounded-xl border-warm-200"
+              {...register("name")}
+              className={cn("rounded-xl border-warm-200", errors.name && "border-red-400")}
             />
+            <FormError message={errors.name?.message} />
           </div>
           <div>
             <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
             <textarea
               rows={3}
               placeholder="Deskripsi singkat (opsional)"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              {...register("description")}
               className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
             />
+            <FormError message={errors.description?.message} />
           </div>
           <div>
             <Label className="text-navy-700 mb-1.5">
               Periode <span className="text-red-500">*</span>
             </Label>
-            <Select value={periodeId} onValueChange={setPeriodeId}>
-              <SelectTrigger className="rounded-xl border-warm-200">
-                <SelectValue placeholder="Pilih periode..." />
-              </SelectTrigger>
-              <SelectContent>
-                {periodeList.map((periode) => (
-                  <SelectItem key={periode.id} value={periode.id}>
-                    {periode.name} {periode.isActive && "(Aktif)"}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Controller
+              name="periodeId"
+              control={control}
+              render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger className={cn("rounded-xl border-warm-200", errors.periodeId && "border-red-400")}>
+                    <SelectValue placeholder="Pilih periode..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {periodeList.map((periode) => (
+                      <SelectItem key={periode.id} value={periode.id}>
+                        {periode.name} {periode.isActive && "(Aktif)"}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            <FormError message={errors.periodeId?.message} />
           </div>
           <div>
             <Label className="text-navy-700 mb-1.5">Tim (Opsional)</Label>
-            <Select value={timId} onValueChange={setTimId}>
-              <SelectTrigger className="rounded-xl border-warm-200">
-                <SelectValue placeholder="Pilih tim (opsional)..." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Tidak ada tim</SelectItem>
-                {timList.map((tim) => (
-                  <SelectItem key={tim.id} value={tim.id}>
-                    {tim.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Controller
+              name="timId"
+              control={control}
+              render={({ field }) => (
+                <Select value={field.value || "none"} onValueChange={field.onChange}>
+                  <SelectTrigger className="rounded-xl border-warm-200">
+                    <SelectValue placeholder="Pilih tim (opsional)..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Tidak ada tim</SelectItem>
+                    {timList.map((tim) => (
+                      <SelectItem key={tim.id} value={tim.id}>
+                        {tim.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            <FormError message={errors.timId?.message} />
           </div>
           <div>
             <Label className="text-navy-700 mb-1.5">Target (%)</Label>
@@ -236,27 +242,22 @@ function CreateIKUDialog({
               max="100"
               step="0.01"
               placeholder="0-100"
-              value={target}
-              onChange={(e) => setTarget(e.target.value)}
-              className="rounded-xl border-warm-200"
+              {...register("target", { valueAsNumber: true })}
+              className={cn("rounded-xl border-warm-200", errors.target && "border-red-400")}
             />
+            <FormError message={errors.target?.message} />
             <p className="text-xs text-navy-400 mt-1">
               Target pencapaian 0-100%
             </p>
           </div>
-        </div>
+        </form>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Batal
           </Button>
           <Button
-            onClick={handleSubmit}
-            disabled={
-              !name.trim() ||
-              !target ||
-              !periodeId.trim() ||
-              createMutation.isPending
-            }
+            onClick={handleSubmit(onSubmit)}
+            disabled={createMutation.isPending}
           >
             {createMutation.isPending && (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -279,42 +280,42 @@ function EditIKUDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [timId, setTimId] = useState<string>("none");
-  const [target, setTarget] = useState("");
-
   const { data: timRes } = useTimList();
   const updateMutation = useUpdateIKU();
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    formState: { errors },
+  } = useForm<UpdateIKUInput>({
+    resolver: zodResolver(UpdateIKUSchema),
+  });
 
   const timList = timRes?.data ?? [];
 
   // Sync form when item changes
   useEffect(() => {
     if (item && open) {
-      setName(item.name);
-      setDescription(item.description ?? "");
-      setTimId(item.timId ?? "none");
-      setTarget(item.target.toString());
+      reset({
+        name: item.name,
+        description: item.description ?? "",
+        timId: item.timId ?? "none" as any,
+        target: item.target,
+        code: item.code,
+      });
     }
-  }, [item, open]);
+  }, [item, open, reset]);
 
-  const handleOpenChange = (v: boolean) => {
-    onOpenChange(v);
-  };
-
-  const handleSubmit = () => {
-    if (!item || !name.trim() || !target) return;
-    const targetNum = parseFloat(target);
-    if (isNaN(targetNum) || targetNum < 0 || targetNum > 100) return;
+  const onSubmit = (values: UpdateIKUInput) => {
+    if (!item) return;
 
     updateMutation.mutate(
       {
         id: item.id,
-        name,
-        description: description || undefined,
-        timId: timId && timId !== "none" ? timId : null,
-        target: targetNum,
+        ...values,
+        timId: values.timId && values.timId !== "none" ? values.timId : null,
       },
       {
         onSuccess: () => {
@@ -325,7 +326,7 @@ function EditIKUDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg rounded-2xl">
         <DialogHeader>
           <DialogTitle>Edit IKU</DialogTitle>
@@ -333,7 +334,7 @@ function EditIKUDialog({
             Perbarui data indikator kinerja utama.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-2">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 py-2">
           {item && (
             <div className="rounded-lg bg-warm-50 px-4 py-3 text-sm text-navy-600 space-y-1">
               <p>
@@ -345,36 +346,43 @@ function EditIKUDialog({
             <Label className="text-navy-700 mb-1.5">Nama</Label>
             <Input
               placeholder="Nama indikator kinerja utama"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="rounded-xl border-warm-200"
+              {...register("name")}
+              className={cn("rounded-xl border-warm-200", errors.name && "border-red-400")}
             />
+            <FormError message={errors.name?.message} />
           </div>
           <div>
             <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
             <textarea
               rows={3}
               placeholder="Deskripsi singkat (opsional)"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              {...register("description")}
               className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
             />
+            <FormError message={errors.description?.message} />
           </div>
           <div>
             <Label className="text-navy-700 mb-1.5">Tim (Opsional)</Label>
-            <Select value={timId} onValueChange={setTimId}>
-              <SelectTrigger className="rounded-xl border-warm-200">
-                <SelectValue placeholder="Pilih tim (opsional)..." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Tidak ada tim</SelectItem>
-                {timList.map((tim) => (
-                  <SelectItem key={tim.id} value={tim.id}>
-                    {tim.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Controller
+              name="timId"
+              control={control}
+              render={({ field }) => (
+                <Select value={field.value || "none"} onValueChange={field.onChange}>
+                  <SelectTrigger className="rounded-xl border-warm-200">
+                    <SelectValue placeholder="Pilih tim (opsional)..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Tidak ada tim</SelectItem>
+                    {timList.map((tim) => (
+                      <SelectItem key={tim.id} value={tim.id}>
+                        {tim.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            <FormError message={errors.timId?.message} />
           </div>
           <div>
             <Label className="text-navy-700 mb-1.5">Target (%)</Label>
@@ -384,22 +392,22 @@ function EditIKUDialog({
               max="100"
               step="0.01"
               placeholder="0-100"
-              value={target}
-              onChange={(e) => setTarget(e.target.value)}
-              className="rounded-xl border-warm-200"
+              {...register("target", { valueAsNumber: true })}
+              className={cn("rounded-xl border-warm-200", errors.target && "border-red-400")}
             />
+            <FormError message={errors.target?.message} />
             <p className="text-xs text-navy-400 mt-1">
               Target pencapaian 0-100%
             </p>
           </div>
-        </div>
+        </form>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Batal
           </Button>
           <Button
-            onClick={handleSubmit}
-            disabled={!name.trim() || !target || updateMutation.isPending}
+            onClick={handleSubmit(onSubmit)}
+            disabled={updateMutation.isPending}
           >
             {updateMutation.isPending && (
               <Loader2 className="h-4 w-4 animate-spin" />

@@ -53,6 +53,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/ui/table";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CreateRKKetuaSchema, UpdateRKKetuaSchema, type CreateRKKetuaInput, type UpdateRKKetuaInput } from "@/shared/validations/rk-ketua.validation";
+import { FormError } from "@/presentation/components/ui/form-error";
 import {
   useRKKetuaList,
   useCreateRKKetua,
@@ -71,12 +75,6 @@ function CreateRKKetuaDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [code, setCode] = useState("");
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [ikuId, setIkuId] = useState("");
-  const [timId, setTimId] = useState("");
-
   const { data: ikuRes } = useIKUList();
   const { data: timRes } = useTimList();
   const createMutation = useCreateRKKetua();
@@ -84,32 +82,31 @@ function CreateRKKetuaDialog({
   const ikuList = ikuRes?.data ?? [];
   const timList = timRes?.data ?? [];
 
-  const resetForm = () => {
-    setCode("");
-    setName("");
-    setDescription("");
-    setIkuId("");
-    setTimId("");
-  };
+  const form = useForm<CreateRKKetuaInput>({
+    resolver: zodResolver(CreateRKKetuaSchema),
+    defaultValues: { status: "DRAFT", code: "" },
+  });
 
-  const handleSubmit = () => {
-    if (!code.trim() || !name.trim() || !ikuId || !timId) return;
+  const onSubmit = form.handleSubmit((values) => {
     createMutation.mutate(
-      { code, name, description: description || undefined, ikuId, timId, status: "DRAFT" },
+      { 
+        ...values,
+        description: values.description || undefined,
+      },
       {
         onSuccess: () => {
-          resetForm();
+          form.reset();
           onOpenChange(false);
         },
       }
     );
-  };
+  });
 
   return (
     <Dialog
       open={open}
       onOpenChange={(v) => {
-        if (!v) resetForm();
+        if (!v) form.reset();
         onOpenChange(v);
       }}
     >
@@ -120,78 +117,99 @@ function CreateRKKetuaDialog({
             Buat rencana kinerja ketua baru untuk IKU yang dipilih.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-2">
+        <form onSubmit={onSubmit} className="space-y-4 py-2">
           <div>
             <Label className="text-navy-700 mb-1.5">IKU</Label>
-            <Select value={ikuId} onValueChange={setIkuId}>
-              <SelectTrigger className="rounded-xl border-warm-200">
-                <SelectValue placeholder="Pilih IKU..." />
-              </SelectTrigger>
-              <SelectContent>
-                {ikuList.map((iku) => (
-                  <SelectItem key={iku.id} value={iku.id}>
-                    {iku.code} - {iku.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Controller
+              name="ikuId"
+              control={form.control}
+              render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger className={cn("rounded-xl border-warm-200", form.formState.errors.ikuId && "border-red-400")}>
+                    <SelectValue placeholder="Pilih IKU..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ikuList.map((iku) => (
+                      <SelectItem key={iku.id} value={iku.id}>
+                        {iku.code} - {iku.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            <FormError message={form.formState.errors.ikuId?.message} />
           </div>
           <div>
             <Label className="text-navy-700 mb-1.5">Tim</Label>
-            <Select value={timId} onValueChange={setTimId}>
-              <SelectTrigger className="rounded-xl border-warm-200">
-                <SelectValue placeholder="Pilih tim..." />
-              </SelectTrigger>
-              <SelectContent>
-                {timList.map((tim) => (
-                  <SelectItem key={tim.id} value={tim.id}>
-                    {tim.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Controller
+              name="timId"
+              control={form.control}
+              render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger className={cn("rounded-xl border-warm-200", form.formState.errors.timId && "border-red-400")}>
+                    <SelectValue placeholder="Pilih tim..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {timList.map((tim) => (
+                      <SelectItem key={tim.id} value={tim.id}>
+                        {tim.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            <FormError message={form.formState.errors.timId?.message} />
           </div>
           <div>
-            <Label className="text-navy-700 mb-1.5">Kode</Label>
+            <Label className="text-navy-700 mb-1.5">Kode <span className="text-navy-400">(opsional)</span></Label>
             <Input
-              placeholder="Contoh: RK-K-01"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              className="rounded-xl border-warm-200"
+              placeholder="Contoh: RKK-01"
+              {...form.register("code")}
+              className={cn("rounded-xl border-warm-200", form.formState.errors.code && "border-red-400")}
             />
+            <FormError message={form.formState.errors.code?.message} />
           </div>
           <div>
             <Label className="text-navy-700 mb-1.5">Nama</Label>
             <Input
               placeholder="Nama rencana kinerja ketua"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="rounded-xl border-warm-200"
+              {...form.register("name")}
+              className={cn("rounded-xl border-warm-200", form.formState.errors.name && "border-red-400")}
             />
+            <FormError message={form.formState.errors.name?.message} />
           </div>
           <div>
             <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
             <textarea
               rows={3}
               placeholder="Deskripsi singkat (opsional)"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              {...form.register("description")}
               className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
             />
+            <FormError message={form.formState.errors.description?.message} />
           </div>
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Batal
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={!code.trim() || !name.trim() || !ikuId || !timId || createMutation.isPending}
-          >
-            {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Simpan
-          </Button>
-        </DialogFooter>
+
+          {createMutation.isError && (
+            <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+              Gagal membuat RK Ketua. Silakan coba lagi.
+            </p>
+          )}
+
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              disabled={createMutation.isPending}
+            >
+              {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              Simpan
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );
@@ -207,39 +225,41 @@ function EditRKKetuaDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [status, setStatus] = useState("DRAFT");
-
   const updateMutation = useUpdateRKKetua();
+
+  const form = useForm<UpdateRKKetuaInput>({
+    resolver: zodResolver(UpdateRKKetuaSchema),
+  });
 
   // Sync form when item changes
   useEffect(() => {
     if (item && open) {
-      setName(item.name);
-      setDescription(item.description ?? "");
-      setStatus(item.status);
+      form.reset({
+        name: item.name,
+        description: item.description ?? "",
+        status: item.status as any,
+      });
     }
-  }, [item, open]);
+  }, [item, open, form]);
 
-  const handleOpenChange = (v: boolean) => {
-    onOpenChange(v);
-  };
-
-  const handleSubmit = () => {
-    if (!item || !name.trim()) return;
+  const onSubmit = form.handleSubmit((values) => {
+    if (!item) return;
     updateMutation.mutate(
-      { id: item.id, name, description: description || undefined, status },
+      { 
+        id: item.id, 
+        ...values,
+        description: values.description || undefined,
+      },
       {
         onSuccess: () => {
           onOpenChange(false);
         },
       }
     );
-  };
+  });
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg rounded-2xl">
         <DialogHeader>
           <DialogTitle>Edit RK Ketua</DialogTitle>
@@ -247,7 +267,7 @@ function EditRKKetuaDialog({
             Perbarui data rencana kinerja ketua.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-2">
+        <form onSubmit={onSubmit} className="space-y-4 py-2">
           {item && (
             <div className="rounded-lg bg-warm-50 px-4 py-3 text-sm text-navy-600 space-y-1">
               <p>
@@ -265,49 +285,63 @@ function EditRKKetuaDialog({
             <Label className="text-navy-700 mb-1.5">Nama</Label>
             <Input
               placeholder="Nama rencana kinerja ketua"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="rounded-xl border-warm-200"
+              {...form.register("name")}
+              className={cn("rounded-xl border-warm-200", form.formState.errors.name && "border-red-400")}
             />
+            <FormError message={form.formState.errors.name?.message} />
           </div>
           <div>
             <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
             <textarea
               rows={3}
               placeholder="Deskripsi singkat (opsional)"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              {...form.register("description")}
               className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
             />
+            <FormError message={form.formState.errors.description?.message} />
           </div>
           <div>
             <Label className="text-navy-700 mb-1.5">Status</Label>
-            <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger className="rounded-xl border-warm-200">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="DRAFT">Draft</SelectItem>
-                <SelectItem value="DIAJUKAN">Diajukan</SelectItem>
-                <SelectItem value="DISETUJUI">Disetujui</SelectItem>
-                <SelectItem value="REVISI">Revisi</SelectItem>
-                <SelectItem value="FINAL">Final</SelectItem>
-              </SelectContent>
-            </Select>
+            <Controller
+              name="status"
+              control={form.control}
+              render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger className="rounded-xl border-warm-200">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="DRAFT">Draft</SelectItem>
+                    <SelectItem value="DIAJUKAN">Diajukan</SelectItem>
+                    <SelectItem value="DISETUJUI">Disetujui</SelectItem>
+                    <SelectItem value="REVISI">Revisi</SelectItem>
+                    <SelectItem value="FINAL">Final</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            <FormError message={form.formState.errors.status?.message} />
           </div>
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Batal
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={!name.trim() || updateMutation.isPending}
-          >
-            {updateMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Simpan Perubahan
-          </Button>
-        </DialogFooter>
+
+          {updateMutation.isError && (
+            <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+              Gagal mengubah RK Ketua. Silakan coba lagi.
+            </p>
+          )}
+
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              disabled={updateMutation.isPending}
+            >
+              {updateMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              Simpan Perubahan
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );
