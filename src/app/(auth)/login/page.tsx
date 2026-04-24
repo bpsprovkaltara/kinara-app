@@ -9,44 +9,39 @@ import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
 import { Checkbox } from "@/presentation/components/ui/checkbox";
 import { cn } from "@/shared/utils/cn";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { loginSchema, type LoginFormValues } from "@/shared/validations/auth.validation";
+import { FormError } from "@/presentation/components/ui/form-error";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
 
-  const validate = () => {
-    const errors: Record<string, string> = {};
-    if (!email || !email.includes("@")) {
-      errors.email = "Masukkan alamat email yang valid";
-    }
-    if (!password || password.length < 6) {
-      errors.password = "Password minimal 6 karakter";
-    }
-    setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const onSubmit = async (values: LoginFormValues) => {
     setError("");
-
-    if (!validate()) return;
-
     setIsLoading(true);
 
     try {
       const result = await signIn("credentials", {
-        email,
-        password,
+        email: values.email,
+        password: values.password,
         redirect: false,
       });
-
-      console.log("Login Result:", result);
 
       if (result?.error) {
         if (result.error === "inactive_account" || result.code === "inactive_account") {
@@ -225,7 +220,7 @@ export default function LoginPage() {
           </div>
 
           {/* Login form */}
-          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
             {/* Email */}
             <div>
               <Label htmlFor="email" className="text-navy-700 mb-1.5">
@@ -236,24 +231,16 @@ export default function LoginPage() {
                 <Input
                   id="email"
                   type="email"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    setFieldErrors((prev) => ({ ...prev, email: "" }));
-                  }}
+                  {...register("email")}
                   placeholder="nama@bps.go.id"
                   autoComplete="email"
                   className={cn(
                     "pl-11 py-3 h-auto rounded-xl border-warm-200 bg-white hover:border-navy-200 transition-colors",
-                    fieldErrors.email && "border-red-400 focus-visible:ring-red-400"
+                    errors.email && "border-red-400 focus-visible:ring-red-400"
                   )}
                 />
               </div>
-              {fieldErrors.email && (
-                <p className="text-xs text-red-500 mt-1" role="alert">
-                  {fieldErrors.email}
-                </p>
-              )}
+              <FormError message={errors.email?.message} />
             </div>
 
             {/* Password */}
@@ -274,16 +261,12 @@ export default function LoginPage() {
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    setFieldErrors((prev) => ({ ...prev, password: "" }));
-                  }}
+                  {...register("password")}
                   placeholder="Masukkan password"
                   autoComplete="current-password"
                   className={cn(
                     "pl-11 pr-11 py-3 h-auto rounded-xl border-warm-200 bg-white hover:border-navy-200 transition-colors",
-                    fieldErrors.password && "border-red-400 focus-visible:ring-red-400"
+                    errors.password && "border-red-400 focus-visible:ring-red-400"
                   )}
                 />
                 <button
@@ -301,11 +284,7 @@ export default function LoginPage() {
                   )}
                 </button>
               </div>
-              {fieldErrors.password && (
-                <p className="text-xs text-red-500 mt-1" role="alert">
-                  {fieldErrors.password}
-                </p>
-              )}
+              <FormError message={errors.password?.message} />
             </div>
 
             {/* Remember me */}

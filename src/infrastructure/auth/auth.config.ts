@@ -6,7 +6,7 @@
 
 import { CredentialsSignin, type NextAuthConfig } from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
-import { LoginSchema } from '@/shared/validations/auth.validation';
+import { loginSchema } from '@/shared/validations/auth.validation';
 import { verifyPassword } from '@/shared/utils/password';
 import { prisma } from '@/infrastructure/database/prisma/client';
 
@@ -18,7 +18,7 @@ export const authConfig: NextAuthConfig = {
   providers: [
     Credentials({
       async authorize(credentials) {
-        const validatedFields = LoginSchema.safeParse(credentials);
+        const validatedFields = loginSchema.safeParse(credentials);
 
         if (!validatedFields.success) {
           return null;
