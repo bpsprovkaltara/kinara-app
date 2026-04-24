@@ -1,18 +1,20 @@
-"use client";
-
 import { useState } from "react";
-import { format } from "date-fns";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { createTaskItemSchema, type CreateTaskItemInput } from "@/shared/validations/task-item.validation";
+import { FormError } from "@/presentation/components/ui/form-error";
+import { cn } from "@/shared/utils/cn";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
   DialogDescription,
+  DialogFooter,
 } from "@/presentation/components/ui/dialog";
-import { Button } from "@/presentation/components/ui/button";
-import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
+import { Input } from "@/presentation/components/ui/input";
+import { Button } from "@/presentation/components/ui/button";
 import { Checkbox } from "@/presentation/components/ui/checkbox";
 import {
   Select,
@@ -23,11 +25,11 @@ import {
 } from "@/presentation/components/ui/select";
 import { DatePicker } from "@/presentation/components/ui/date-picker";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
-import { Loader2, ListTodo, Users2 } from "lucide-react";
 import {
   useCreateTaskItem,
   useBulkCreateTaskItem,
 } from "@/presentation/hooks/use-task-item";
+import { ListTodo, Users2, Loader2 } from "lucide-react";
 
 interface RKAnggotaItem {
   id: string;
@@ -48,17 +50,6 @@ interface AssignTaskDialogProps {
   selectedRKAnggotaId?: string;
 }
 
-type TaskStatus = "TODO" | "IN_PROGRESS" | "DONE" | "BLOCKED";
-
-const INITIAL_FORM = {
-  name: "",
-  description: "",
-  status: "TODO" as TaskStatus,
-  bobot: "",
-  startDate: undefined as Date | undefined,
-  dueDate: undefined as Date | undefined,
-};
-
 export function AssignTaskDialog({
   open,
   onOpenChange,
@@ -66,24 +57,53 @@ export function AssignTaskDialog({
   rkAnggotaList,
   selectedRKAnggotaId,
 }: AssignTaskDialogProps) {
-  const [form, setForm] = useState(INITIAL_FORM);
-  const [selectedRKIds, setSelectedRKIds] = useState<string[]>([]);
-
   const createMutation = useCreateTaskItem();
   const bulkCreateMutation = useBulkCreateTaskItem();
 
   const isPending = createMutation.isPending || bulkCreateMutation.isPending;
 
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm<CreateTaskItemInput>({
+    resolver: zodResolver(createTaskItemSchema),
+    defaultValues: {
+      name: "",
+      description: "",
+      status: "TODO",
+      rkAnggotaId: selectedRKAnggotaId || "",
+      jumlahTarget: 0,
+    },
+  });
+
+  const [selectedRKIds, setSelectedRKIds] = useState<string[]>([]);
+
   function resetForm() {
-    setForm(INITIAL_FORM);
+    reset({
+      name: "",
+      description: "",
+      status: "TODO",
+      rkAnggotaId: selectedRKAnggotaId || "",
+      jumlahTarget: 0,
+    });
     setSelectedRKIds([]);
   }
 
   function handleOpenChange(value: boolean) {
     if (!value) {
       resetForm();
-    } else if (mode === "bulk") {
-      setSelectedRKIds(rkAnggotaList.map((rk) => rk.id));
+    } else {
+      if (mode === "bulk") {
+        setSelectedRKIds(rkAnggotaList.map((rk) => rk.id));
+      }
+      if (selectedRKAnggotaId) {
+        setValue("rkAnggotaId", selectedRKAnggotaId);
+      }
     }
     onOpenChange(value);
   }
@@ -102,31 +122,18 @@ export function AssignTaskDialog({
     }
   }
 
-  async function handleSubmit() {
-    if (!form.name.trim()) return;
-
-    const taskData = {
-      name: form.name.trim(),
-      description: form.description.trim() || undefined,
-      status: form.status,
-      bobot: form.bobot ? Number(form.bobot) : undefined,
-      startDate: form.startDate
-        ? format(form.startDate, "yyyy-MM-dd")
-        : undefined,
-      dueDate: form.dueDate ? format(form.dueDate, "yyyy-MM-dd") : undefined,
-    };
-
+  const onFormSubmit = handleSubmit(async (values) => {
     try {
       if (mode === "individual" && selectedRKAnggotaId) {
         await createMutation.mutateAsync({
+          ...values,
           rkAnggotaId: selectedRKAnggotaId,
-          ...taskData,
         });
       } else if (mode === "bulk") {
         if (selectedRKIds.length === 0) return;
         const tasks = selectedRKIds.map((rkAnggotaId) => ({
+          ...values,
           rkAnggotaId,
-          ...taskData,
         }));
         await bulkCreateMutation.mutateAsync({ tasks });
       }
@@ -134,15 +141,16 @@ export function AssignTaskDialog({
     } catch {
       // Error handled by mutation state
     }
-  }
+  });
 
   const selectedRK = rkAnggotaList.find(
     (rk) => rk.id === selectedRKAnggotaId,
   );
 
   const isError = createMutation.isError || bulkCreateMutation.isError;
+  const taskName = watch("name");
   const isFormValid =
-    form.name.trim().length > 0 &&
+    taskName?.trim().length > 0 &&
     (mode === "individual"
       ? !!selectedRKAnggotaId
       : selectedRKIds.length > 0);
@@ -171,7 +179,7 @@ export function AssignTaskDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
+        <form onSubmit={onFormSubmit} className="space-y-4 py-2">
           {/* Individual mode: show target member */}
           {mode === "individual" && selectedRK && (
             <div className="flex items-center gap-3 p-3 rounded-xl bg-warm-50 border border-warm-200">
@@ -252,10 +260,10 @@ export function AssignTaskDialog({
             </Label>
             <Input
               placeholder="Contoh: Laporan Bulanan"
-              className="rounded-xl border-warm-200"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              className={cn("rounded-xl border-warm-200", errors.name && "border-red-400")}
+              {...register("name")}
             />
+            <FormError message={errors.name?.message} />
           </div>
 
           <div>
@@ -264,32 +272,35 @@ export function AssignTaskDialog({
               rows={3}
               placeholder="Deskripsi task (opsional)"
               className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
-              value={form.description}
-              onChange={(e) =>
-                setForm({ ...form, description: e.target.value })
-              }
+              {...register("description")}
             />
+            <FormError message={errors.description?.message} />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label className="text-navy-700 mb-1.5">Status</Label>
-              <Select
-                value={form.status}
-                onValueChange={(v: string) =>
-                  setForm({ ...form, status: v as TaskStatus })
-                }
-              >
-                <SelectTrigger className="rounded-xl border-warm-200">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="TODO">Todo</SelectItem>
-                  <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-                  <SelectItem value="DONE">Done</SelectItem>
-                  <SelectItem value="BLOCKED">Blocked</SelectItem>
-                </SelectContent>
-              </Select>
+              <Controller
+                name="status"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onValueChange={field.onChange}
+                  >
+                    <SelectTrigger className="rounded-xl border-warm-200">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="TODO">Todo</SelectItem>
+                      <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
+                      <SelectItem value="DONE">Done</SelectItem>
+                      <SelectItem value="BLOCKED">Blocked</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <FormError message={errors.status?.message} />
             </div>
             <div>
               <Label className="text-navy-700 mb-1.5">Bobot (%)</Label>
@@ -299,28 +310,42 @@ export function AssignTaskDialog({
                 max={100}
                 placeholder="0-100"
                 className="rounded-xl border-warm-200"
-                value={form.bobot}
-                onChange={(e) => setForm({ ...form, bobot: e.target.value })}
+                {...register("jumlahTarget")}
               />
+              <FormError message={errors.jumlahTarget?.message} />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label className="text-navy-700 mb-1.5">Tanggal Mulai</Label>
-              <DatePicker
-                date={form.startDate}
-                onSelect={(date) => setForm({ ...form, startDate: date })}
-                className="rounded-xl border-warm-200"
+              <Controller
+                name="startDate"
+                control={control}
+                render={({ field }) => (
+                  <DatePicker
+                    date={field.value as Date | undefined}
+                    onSelect={field.onChange}
+                    className="rounded-xl border-warm-200"
+                  />
+                )}
               />
+              <FormError message={errors.startDate?.message} />
             </div>
             <div>
               <Label className="text-navy-700 mb-1.5">Tanggal Selesai</Label>
-              <DatePicker
-                date={form.dueDate}
-                onSelect={(date) => setForm({ ...form, dueDate: date })}
-                className="rounded-xl border-warm-200"
+              <Controller
+                name="dueDate"
+                control={control}
+                render={({ field }) => (
+                  <DatePicker
+                    date={field.value as Date | undefined}
+                    onSelect={field.onChange}
+                    className="rounded-xl border-warm-200"
+                  />
+                )}
               />
+              <FormError message={errors.dueDate?.message} />
             </div>
           </div>
 
@@ -329,32 +354,32 @@ export function AssignTaskDialog({
               Gagal membuat task. Silakan coba lagi.
             </p>
           )}
-        </div>
 
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => handleOpenChange(false)}
-          >
-            Batal
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={isPending || !isFormValid}
-          >
-            {isPending ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Menyimpan...
-              </>
-            ) : mode === "individual" ? (
-              "Buat Task"
-            ) : (
-              `Assign ke ${selectedRKIds.length} Anggota`
-            )}
-          </Button>
-        </DialogFooter>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => handleOpenChange(false)}
+            >
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              disabled={isPending || !isFormValid}
+            >
+              {isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  Menyimpan...
+                </>
+              ) : mode === "individual" ? (
+                "Buat Task"
+              ) : (
+                `Assign ke ${selectedRKIds.length} Anggota`
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

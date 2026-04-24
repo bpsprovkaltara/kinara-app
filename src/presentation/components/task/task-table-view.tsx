@@ -38,6 +38,7 @@ import {
   TableRow,
 } from "@/presentation/components/ui/table";
 import { DatePicker } from "@/presentation/components/ui/date-picker";
+import { id } from "date-fns/locale";
 
 type TaskStatus = "TODO" | "IN_PROGRESS" | "DONE" | "BLOCKED";
 
@@ -48,13 +49,10 @@ const STATUS_OPTIONS: { value: TaskStatus; label: string; dot: string }[] = [
   { value: "DONE", label: "Done", dot: "bg-emerald-500" },
 ];
 
-function formatDate(dateStr?: string | null): string {
-  if (!dateStr) return "—";
-  return new Date(dateStr).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+function formatDate(date?: Date | string | null): string {
+  if (!date) return "—";
+  const d = typeof date === "string" ? new Date(date) : date;
+  return format(d, "d MMM yyyy", { locale: id });
 }
 
 interface TaskTableViewProps {
@@ -119,6 +117,10 @@ const JENIS_TASK_LABELS: Record<string, string> = {
   PENGAWASAN_LAPANGAN: "Pengawasan Lapangan",
 };
 
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { createTaskItemSchema, type CreateTaskItemInput } from "@/shared/validations/task-item.validation";
+
 function InlineAddRow({
   rkAnggotaList,
   onCreate,
@@ -126,53 +128,39 @@ function InlineAddRow({
   rkAnggotaList: any[];
   onCreate: (data: Record<string, unknown>) => Promise<void>;
 }) {
-  const [name, setName] = useState("");
-  const [rkAnggotaId, setRkAnggotaId] = useState(
-    rkAnggotaList.length === 1 ? rkAnggotaList[0].id : "",
-  );
-  const [jenisTask, setJenisTask] = useState("");
-  const [dueDate, setDueDate] = useState<Date | undefined>(undefined);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState("");
-  const nameRef = useRef<HTMLInputElement>(null);
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    setFocus,
+    formState: { isSubmitting, errors },
+  } = useForm<CreateTaskItemInput>({
+    resolver: zodResolver(createTaskItemSchema),
+    defaultValues: {
+      name: "",
+      rkAnggotaId: rkAnggotaList.length === 1 ? rkAnggotaList[0].id : "",
+      status: "TODO",
+    },
+  });
 
   function resetForm() {
-    setName("");
-    setRkAnggotaId(rkAnggotaList.length === 1 ? rkAnggotaList[0].id : "");
-    setJenisTask("");
-    setDueDate(undefined);
-    setError("");
-    nameRef.current?.focus();
+    reset({
+      name: "",
+      rkAnggotaId: rkAnggotaList.length === 1 ? rkAnggotaList[0].id : "",
+      status: "TODO",
+    });
+    setTimeout(() => setFocus("name"), 0);
   }
 
-  async function submit() {
-    if (!name.trim()) {
-      setError("Nama task harus diisi");
-      nameRef.current?.focus();
-      return;
-    }
-    if (!rkAnggotaId) {
-      setError("RK Anggota harus dipilih");
-      return;
-    }
-
-    setIsSubmitting(true);
-    setError("");
+  const submit = handleSubmit(async (values) => {
     try {
-      await onCreate({
-        name: name.trim(),
-        rkAnggotaId: rkAnggotaId,
-        jenisTask: jenisTask || undefined,
-        status: "TODO",
-        dueDate: dueDate ? format(dueDate, "yyyy-MM-dd") : undefined,
-      });
+      await onCreate(values as any);
       resetForm();
     } catch (err: any) {
-      setError(err.message || "Gagal membuat task");
-    } finally {
-      setIsSubmitting(false);
+      // Error handled by UI or mutation
     }
-  }
+  });
 
   const inputClass =
     "w-full text-sm text-navy-900 placeholder:text-navy-300 bg-transparent border-0 outline-none focus:ring-0 disabled:opacity-50";
@@ -183,27 +171,27 @@ function InlineAddRow({
         {/* Name input */}
         <TableCell className="px-6 py-2.5">
           <input
-            ref={nameRef}
+            {...register("name")}
             autoFocus
-            value={name}
             disabled={isSubmitting}
-            onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") submit();
               if (e.key === "Escape") resetForm();
             }}
             placeholder="Nama task baru..."
-            className={cn(inputClass, "font-medium")}
+            className={cn(inputClass, "font-medium", errors.name && "text-red-600 placeholder:text-red-300")}
           />
         </TableCell>
 
         {/* RK Anggota select */}
         <TableCell className="px-6 py-2.5">
           <select
-            value={rkAnggotaId}
+            {...register("rkAnggotaId")}
             disabled={isSubmitting}
-            onChange={(e) => setRkAnggotaId(e.target.value)}
-            className="text-xs text-navy-700 bg-white border border-warm-200 rounded-lg px-2 py-1 outline-none focus:ring-2 focus:ring-navy-400 max-w-[180px] disabled:opacity-50"
+            className={cn(
+              "text-xs text-navy-700 bg-white border border-warm-200 rounded-lg px-2 py-1 outline-none focus:ring-2 focus:ring-navy-400 max-w-[180px] disabled:opacity-50",
+              errors.rkAnggotaId && "border-red-400"
+            )}
           >
             <option value="">Pilih RK Anggota</option>
             {rkAnggotaList.map((rk: any) => (
@@ -217,9 +205,8 @@ function InlineAddRow({
         {/* Jenis Task select */}
         <TableCell className="px-6 py-2.5">
           <select
-            value={jenisTask}
+            {...register("jenisTask")}
             disabled={isSubmitting}
-            onChange={(e) => setJenisTask(e.target.value)}
             className="text-xs text-navy-700 bg-white border border-warm-200 rounded-lg px-2 py-1 outline-none focus:ring-2 focus:ring-navy-400 max-w-[180px] disabled:opacity-50"
           >
             <option value="">Pilih Jenis</option>
@@ -233,13 +220,19 @@ function InlineAddRow({
 
         {/* Due date input */}
         <TableCell className="px-6 py-2.5">
-          <DatePicker
-            date={dueDate}
-            onSelect={setDueDate}
-            formatStr="d MMM yyyy"
-            className="w-[130px] text-xs h-7 border-none shadow-none px-2 bg-transparent hover:bg-white/50 focus:bg-white transition-colors"
-            placeholder="Tenggat..."
-            disabled={isSubmitting}
+          <Controller
+            name="dueDate"
+            control={control}
+            render={({ field }) => (
+              <DatePicker
+                date={field.value as Date | undefined}
+                onSelect={field.onChange}
+                formatStr="d MMM yyyy"
+                className="w-[130px] text-xs h-7 border-none shadow-none px-2 bg-transparent hover:bg-white/50 focus:bg-white transition-colors"
+                placeholder="Tenggat..."
+                disabled={isSubmitting}
+              />
+            )}
           />
         </TableCell>
 
@@ -274,10 +267,10 @@ function InlineAddRow({
       </TableRow>
 
       {/* Error row */}
-      {error && (
+      {(errors.name || errors.rkAnggotaId) && (
         <TableRow className="bg-red-50 hover:bg-red-50">
           <TableCell colSpan={5} className="px-6 py-2 text-xs text-red-600">
-            {error}
+            {errors.name?.message || errors.rkAnggotaId?.message}
           </TableCell>
         </TableRow>
       )}

@@ -57,16 +57,8 @@ import { TaskKanbanView } from "@/presentation/components/task/task-kanban-view"
 import { TaskCalendarView } from "@/presentation/components/task/task-calendar-view";
 import { TaskGanttView } from "@/presentation/components/task/task-gantt-view";
 import { Textarea } from "@/presentation/components/ui/textarea";
-
-const initialFormState = {
-  rkAnggotaId: "",
-  code: "",
-  name: "",
-  description: "",
-  status: "TODO" as const,
-  startDate: "",
-  dueDate: "",
-};
+import { DatePicker } from "@/presentation/components/ui/date-picker";
+import { format } from "date-fns";
 
 type TaskStatus = "TODO" | "IN_PROGRESS" | "DONE" | "BLOCKED";
 type ViewMode = "table" | "kanban" | "calendar" | "gantt";
@@ -85,9 +77,12 @@ const viewModes: { value: ViewMode; label: string; icon: typeof List }[] = [
   { value: "gantt", label: "Gantt", icon: GanttChart },
 ];
 
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { createTaskItemSchema, updateTaskItemSchema, type CreateTaskItemInput, type UpdateTaskItemInput } from "@/shared/validations/task-item.validation";
+import { FormError } from "@/presentation/components/ui/form-error";
 export default function TaskPage() {
   const { data: session } = useSession();
-  const pegawaiId = session?.user?.pegawai?.id;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -97,15 +92,13 @@ export default function TaskPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<any>(null);
-  const [form, setForm] = useState(initialFormState);
-  const [formError, setFormError] = useState("");
 
   // Fetch data
-  const filters: Record<string, string> = {};
-  if (rkAnggotaFilter !== "all") filters.rkAnggotaId = rkAnggotaFilter;
-  if (statusFilter !== "all") filters.status = statusFilter;
+  const apiFilters: Record<string, string> = {};
+  if (rkAnggotaFilter !== "all") apiFilters.rkAnggotaId = rkAnggotaFilter;
+  if (statusFilter !== "all") apiFilters.status = statusFilter;
 
-  const { data: taskListData, isLoading } = useTaskItemList(filters);
+  const { data: taskListData, isLoading } = useTaskItemList(apiFilters);
   const { data: rkAnggotaListData } = useRKAnggotaList({});
   const createMutation = useCreateTaskItem();
   const updateMutation = useUpdateTaskItem();
@@ -114,6 +107,15 @@ export default function TaskPage() {
   const taskList = useMemo(() => taskListData?.data || [], [taskListData?.data]);
   const rkAnggotaList = rkAnggotaListData?.data || [];
   const totalTasks = taskListData?.total || 0;
+
+  const createForm = useForm<CreateTaskItemInput>({
+    resolver: zodResolver(createTaskItemSchema),
+    defaultValues: { status: "TODO", code: "" },
+  });
+
+  const editForm = useForm<UpdateTaskItemInput>({
+    resolver: zodResolver(updateTaskItemSchema),
+  });
 
   // Client-side search
   const filteredTasks = useMemo(() => {
@@ -164,29 +166,21 @@ export default function TaskPage() {
     [activeView],
   );
 
-  function handleFormChange(field: string, value: string) {
-    setForm((prev) => ({ ...prev, [field]: value }));
-    setFormError("");
-  }
-
   function handleCreate() {
-    setForm(initialFormState);
-    setFormError("");
+    createForm.reset();
     setCreateOpen(true);
   }
 
   function handleEdit(task: any) {
     setSelectedTask(task);
-    setForm({
-      rkAnggotaId: task.rkAnggotaId || "",
+    editForm.reset({
       code: task.code || "",
       name: task.name || "",
       description: task.description || "",
       status: task.status || "TODO",
-      startDate: task.startDate || "",
-      dueDate: task.dueDate || "",
+      startDate: task.startDate ? String(task.startDate).split("T")[0] : undefined,
+      dueDate: task.dueDate ? String(task.dueDate).split("T")[0] : undefined,
     });
-    setFormError("");
     setEditOpen(true);
   }
 
@@ -196,27 +190,27 @@ export default function TaskPage() {
   }
 
   async function handleStatusChange(taskId: string, newStatus: string) {
-    await updateMutation.mutateAsync({ id: taskId, status: newStatus as TaskStatus });
+    await updateMutation.mutateAsync({ id: taskId, status: newStatus as any });
   }
 
   async function handleDirectCreate(data: Record<string, unknown>) {
-    if (!data.rkAnggotaId || !data.name) {
-      throw new Error("RK Anggota dan Nama task harus diisi");
-    }
     await createMutation.mutateAsync({
       rkAnggotaId: data.rkAnggotaId as string,
       name: data.name as string,
-      status: (data.status as string) || "TODO",
-      jenisTask: (data.jenisTask as string) || undefined,
-      dueDate: (data.dueDate as string) || undefined,
+      status: (data.status as any) || "TODO",
+      jenisTask: (data.jenisTask as any) || undefined,
+      dueDate: (data.dueDate as any) || undefined,
     });
   }
 
-  async function handleDateChange(
+  function handleDateChange(
     taskId: string,
-    updates: { startDate?: string; dueDate?: string },
+    updates: { startDate?: any; dueDate?: any },
   ) {
-    await updateMutation.mutateAsync({ id: taskId, ...updates });
+    updateMutation.mutate({ 
+      id: taskId, 
+      ...updates,
+     });
   }
 
   async function handleQuickCreate(defaults: Record<string, unknown>) {
@@ -231,48 +225,42 @@ export default function TaskPage() {
     });
   }
 
-  async function submitCreate() {
-    if (!form.rkAnggotaId || !form.code || !form.name) {
-      setFormError("RK Anggota, Code, dan Name harus diisi");
-      return;
-    }
-
+  const submitCreate = createForm.handleSubmit(async (values) => {
     try {
       await createMutation.mutateAsync({
-        ...form,
+        ...values,
+        description: values.description || undefined,
       });
       setCreateOpen(false);
-      setForm(initialFormState);
+      createForm.reset();
     } catch (error: any) {
-      setFormError(error.message || "Failed to create task");
+      // Handled by createMutation state
     }
-  }
+  });
 
-  async function submitEdit() {
-    if (!form.code || !form.name) {
-      setFormError("Code dan Name harus diisi");
-      return;
-    }
-
+  const submitEdit = editForm.handleSubmit(async (values) => {
+    if (!selectedTask) return;
     try {
       await updateMutation.mutateAsync({
         id: selectedTask.id,
-        ...form,
+        ...values,
+        description: values.description || undefined,
       });
       setEditOpen(false);
       setSelectedTask(null);
     } catch (error: any) {
-      setFormError(error.message || "Failed to update task");
+      // Handled by updateMutation state
     }
-  }
+  });
 
   async function submitDelete() {
+    if (!selectedTask) return;
     try {
       await deleteMutation.mutateAsync(selectedTask.id);
       setDeleteOpen(false);
       setSelectedTask(null);
     } catch (error: any) {
-      setFormError(error.message || "Failed to delete task");
+      // Handled by deleteMutation state
     }
   }
 
@@ -495,45 +483,45 @@ export default function TaskPage() {
                 Tambahkan task pekerjaan baru untuk RK Anggota
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-2">
+            <form onSubmit={submitCreate} className="space-y-4 py-2">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="text-navy-700 mb-1.5">
                     RK Anggota <span className="text-red-500">*</span>
                   </Label>
-                  <Select
-                    value={form.rkAnggotaId}
-                    onValueChange={(val) =>
-                      handleFormChange("rkAnggotaId", val)
-                    }
-                  >
-                    <SelectTrigger className="rounded-xl border-warm-200">
-                      <SelectValue placeholder="Pilih RK Anggota" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {rkAnggotaList.map((rk: any) => (
-                        <SelectItem key={rk.id} value={rk.id}>
-                          {rk.code} - {rk.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    name="rkAnggotaId"
+                    control={createForm.control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger className={cn("rounded-xl border-warm-200", createForm.formState.errors.rkAnggotaId && "border-red-400")}>
+                          <SelectValue placeholder="Pilih RK Anggota" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {rkAnggotaList.map((rk: any) => (
+                            <SelectItem key={rk.id} value={rk.id}>
+                              {rk.code} - {rk.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={createForm.formState.errors.rkAnggotaId?.message} />
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">
                     Kode <span className="text-navy-400">(opsional)</span>
                   </Label>
                   <Input
-                    value={form.code}
-                    onChange={(e) =>
-                      handleFormChange("code", e.target.value.toUpperCase())
-                    }
-                    placeholder="Auto-generated (misal: T-001)"
-                    className="rounded-xl border-warm-200"
+                    {...createForm.register("code")}
+                    placeholder="Auto-generated (misal: TSK-01)"
+                    className={cn("rounded-xl border-warm-200", createForm.formState.errors.code && "border-red-400")}
                   />
-                  <p className="text-xs text-navy-400 mt-1">
-                    Kosongkan untuk generate otomatis
-                  </p>
+                  <FormError message={createForm.formState.errors.code?.message} />
                 </div>
               </div>
               <div>
@@ -541,90 +529,104 @@ export default function TaskPage() {
                   Nama Task <span className="text-red-500">*</span>
                 </Label>
                 <Input
-                  value={form.name}
-                  onChange={(e) => handleFormChange("name", e.target.value)}
+                  {...createForm.register("name")}
                   placeholder="Nama task"
-                  className="rounded-xl border-warm-200"
+                  className={cn("rounded-xl border-warm-200", createForm.formState.errors.name && "border-red-400")}
                 />
+                <FormError message={createForm.formState.errors.name?.message} />
               </div>
               <div>
                 <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
                 <Textarea
-                  value={form.description}
-                  onChange={(e) =>
-                    handleFormChange("description", e.target.value)
-                  }
+                  {...createForm.register("description")}
                   placeholder="Deskripsi task (opsional)"
                   rows={3}
                   className="rounded-xl border-warm-200"
                 />
+                <FormError message={createForm.formState.errors.description?.message} />
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <div>
                   <Label className="text-navy-700 mb-1.5">Status</Label>
-                  <Select
-                    value={form.status}
-                    onValueChange={(val) => handleFormChange("status", val)}
-                  >
-                    <SelectTrigger className="rounded-xl border-warm-200">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {statusOptions.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    name="status"
+                    control={createForm.control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger className="rounded-xl border-warm-200">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {statusOptions.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={createForm.formState.errors.status?.message} />
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">Tanggal Mulai</Label>
-                  <Input
-                    type="date"
-                    value={form.startDate}
-                    onChange={(e) =>
-                      handleFormChange("startDate", e.target.value)
-                    }
-                    className="rounded-xl border-warm-200"
+                  <Controller
+                    name="startDate"
+                    control={createForm.control}
+                    render={({ field }) => (
+                      <DatePicker
+                        date={field.value ? new Date(field.value) : undefined}
+                        onSelect={(date) => field.onChange(date ? format(date, "yyyy-MM-dd") : undefined)}
+                        className="rounded-xl border-warm-200"
+                      />
+                    )}
                   />
+                  <FormError message={createForm.formState.errors.startDate?.message} />
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">
                     Tanggal Selesai
                   </Label>
-                  <Input
-                    type="date"
-                    value={form.dueDate}
-                    onChange={(e) =>
-                      handleFormChange("dueDate", e.target.value)
-                    }
-                    className="rounded-xl border-warm-200"
+                  <Controller
+                    name="dueDate"
+                    control={createForm.control}
+                    render={({ field }) => (
+                      <DatePicker
+                        date={field.value ? new Date(field.value) : undefined}
+                        onSelect={(date) => field.onChange(date ? format(date, "yyyy-MM-dd") : undefined)}
+                        className="rounded-xl border-warm-200"
+                      />
+                    )}
                   />
+                  <FormError message={createForm.formState.errors.dueDate?.message} />
                 </div>
               </div>
 
-              {formError && (
+              {createMutation.isError && (
                 <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
-                  {formError}
+                  Gagal membuat task. Silakan coba lagi.
                 </p>
               )}
-            </div>
-            <DialogFooter>
-              <Button
-                variant="ghost"
-                onClick={() => setCreateOpen(false)}
-                disabled={isSubmitting}
-              >
-                Batal
-              </Button>
-              <Button onClick={submitCreate} disabled={isSubmitting}>
-                {isSubmitting && (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                )}
-                Simpan
-              </Button>
-            </DialogFooter>
+
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setCreateOpen(false)}
+                >
+                  Batal
+                </Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting && (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  )}
+                  Simpan
+                </Button>
+              </DialogFooter>
+            </form>
           </DialogContent>
         </Dialog>
 
@@ -637,43 +639,42 @@ export default function TaskPage() {
                 Ubah informasi task pekerjaan
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-2">
-              {selectedTask && (
-                <div className="rounded-lg bg-warm-50 px-4 py-3 text-sm text-navy-600 space-y-1">
-                  <p>
-                    <span className="font-medium">Kode:</span>{" "}
-                    {selectedTask.code}
-                  </p>
-                </div>
-              )}
+            <form onSubmit={submitEdit} className="space-y-4 py-2">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="text-navy-700 mb-1.5">
                     Kode <span className="text-red-500">*</span>
                   </Label>
                   <Input
-                    value={form.code}
-                    onChange={(e) => handleFormChange("code", e.target.value)}
-                    className="rounded-xl border-warm-200"
+                    {...editForm.register("code")}
+                    className={cn("rounded-xl border-warm-200", editForm.formState.errors.code && "border-red-400")}
                   />
+                  <FormError message={editForm.formState.errors.code?.message} />
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">Status</Label>
-                  <Select
-                    value={form.status}
-                    onValueChange={(val) => handleFormChange("status", val)}
-                  >
-                    <SelectTrigger className="rounded-xl border-warm-200">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {statusOptions.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    name="status"
+                    control={editForm.control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger className="rounded-xl border-warm-200">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {statusOptions.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={editForm.formState.errors.status?.message} />
                 </div>
               </div>
               <div>
@@ -681,70 +682,75 @@ export default function TaskPage() {
                   Nama Task <span className="text-red-500">*</span>
                 </Label>
                 <Input
-                  value={form.name}
-                  onChange={(e) => handleFormChange("name", e.target.value)}
-                  className="rounded-xl border-warm-200"
+                  {...editForm.register("name")}
+                  className={cn("rounded-xl border-warm-200", editForm.formState.errors.name && "border-red-400")}
                 />
+                <FormError message={editForm.formState.errors.name?.message} />
               </div>
               <div>
                 <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
                 <Textarea
-                  value={form.description}
-                  onChange={(e) =>
-                    handleFormChange("description", e.target.value)
-                  }
+                  {...editForm.register("description")}
                   rows={3}
                   className="rounded-xl border-warm-200"
                 />
+                <FormError message={editForm.formState.errors.description?.message} />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="text-navy-700 mb-1.5">Tanggal Mulai</Label>
-                  <Input
-                    type="date"
-                    value={form.startDate}
-                    onChange={(e) =>
-                      handleFormChange("startDate", e.target.value)
-                    }
-                    className="rounded-xl border-warm-200"
+                  <Controller
+                    name="startDate"
+                    control={editForm.control}
+                    render={({ field }) => (
+                      <DatePicker
+                        date={field.value ? new Date(field.value) : undefined}
+                        onSelect={(date) => field.onChange(date ? format(date, "yyyy-MM-dd") : undefined)}
+                        className="rounded-xl border-warm-200"
+                      />
+                    )}
                   />
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">
                     Tanggal Selesai
                   </Label>
-                  <Input
-                    type="date"
-                    value={form.dueDate}
-                    onChange={(e) =>
-                      handleFormChange("dueDate", e.target.value)
-                    }
-                    className="rounded-xl border-warm-200"
+                  <Controller
+                    name="dueDate"
+                    control={editForm.control}
+                    render={({ field }) => (
+                      <DatePicker
+                        date={field.value ? new Date(field.value) : undefined}
+                        onSelect={(date) => field.onChange(date ? format(date, "yyyy-MM-dd") : undefined)}
+                        className="rounded-xl border-warm-200"
+                      />
+                    )}
                   />
                 </div>
               </div>
 
-              {formError && (
+              {updateMutation.isError && (
                 <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
-                  {formError}
+                  Gagal mengubah task. Silakan coba lagi.
                 </p>
               )}
-            </div>
-            <DialogFooter>
-              <Button
-                variant="ghost"
-                onClick={() => setEditOpen(false)}
-                disabled={isSubmitting}
-              >
-                Batal
-              </Button>
-              <Button onClick={submitEdit} disabled={isSubmitting}>
-                {isSubmitting && (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                )}
-                Simpan Perubahan
-              </Button>
-            </DialogFooter>
+
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setEditOpen(false)}
+                >
+                  Batal
+                </Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting && (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  )}
+                  Simpan Perubahan
+                </Button>
+              </DialogFooter>
+            </form>
           </DialogContent>
         </Dialog>
 

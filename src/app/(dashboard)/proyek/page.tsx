@@ -2,9 +2,10 @@
 
 import { useState, useMemo, useCallback } from "react";
 import Link from "next/link";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { CreateProyekSchema, UpdateProyekSchema, type CreateProyekInput, type UpdateProyekInput } from "@/shared/validations/proyek.validation";
+import { FormError } from "@/presentation/components/ui/form-error";
 import {
   Search,
   Plus,
@@ -62,34 +63,8 @@ import { ProyekKanbanView } from "@/presentation/components/proyek/proyek-kanban
 import { ProyekCalendarView } from "@/presentation/components/proyek/proyek-calendar-view";
 import { ProyekGanttView } from "@/presentation/components/proyek/proyek-gantt-view";
 
-// --- Zod schemas for form validation ---
-
-const createProyekSchema = z.object({
-  code: z
-    .string()
-    .max(50)
-    .regex(/^PRY-\d{2,}$/, "Kode harus format PRY-XX (misal: PRY-01)")
-    .optional(),
-  name: z.string().min(1, "Nama proyek wajib diisi").max(500),
-  description: z.string().max(2000).optional(),
-  rkKetuaId: z.string().min(1, "RK Ketua wajib dipilih"),
-  picId: z.string().min(1, "PIC wajib dipilih"),
-  status: z.enum(["DRAFT", "BERJALAN", "SELESAI", "DIBATALKAN"]).optional(),
-  startDate: z.string().optional(),
-  endDate: z.string().optional(),
-});
-
-const updateProyekSchema = z.object({
-  name: z.string().min(1, "Nama proyek wajib diisi").max(500),
-  description: z.string().max(2000).optional(),
-  picId: z.string().min(1, "PIC wajib dipilih"),
-  status: z.enum(["DRAFT", "BERJALAN", "SELESAI", "DIBATALKAN"]),
-  startDate: z.string().optional(),
-  endDate: z.string().optional(),
-});
-
-type CreateFormValues = z.infer<typeof createProyekSchema>;
-type UpdateFormValues = z.infer<typeof updateProyekSchema>;
+type CreateFormValues = CreateProyekInput;
+type UpdateFormValues = UpdateProyekInput;
 
 type ViewMode = "table" | "kanban" | "calendar" | "gantt";
 
@@ -181,7 +156,7 @@ export default function ProyekPage() {
 
   // --- Create Form ---
   const createForm = useForm<CreateFormValues>({
-    resolver: zodResolver(createProyekSchema),
+    resolver: zodResolver(CreateProyekSchema),
     defaultValues: { status: "DRAFT" },
   });
 
@@ -190,9 +165,9 @@ export default function ProyekPage() {
       await createMutation.mutateAsync({
         ...values,
         description: values.description || undefined,
-        startDate: values.startDate || undefined,
-        endDate: values.endDate || undefined,
-      });
+        startDate: values.startDate ? format(new Date(values.startDate), "yyyy-MM-dd") : undefined,
+        endDate: values.endDate ? format(new Date(values.endDate), "yyyy-MM-dd") : undefined,
+      } as any);
       setCreateOpen(false);
       createForm.reset();
     } catch {
@@ -202,7 +177,7 @@ export default function ProyekPage() {
 
   // --- Edit Form ---
   const editForm = useForm<UpdateFormValues>({
-    resolver: zodResolver(updateProyekSchema),
+    resolver: zodResolver(UpdateProyekSchema),
   });
 
   function openEdit(proyek: Proyek) {
@@ -212,8 +187,8 @@ export default function ProyekPage() {
       description: proyek.description || "",
       picId: proyek.picId,
       status: proyek.status as UpdateFormValues["status"],
-      startDate: proyek.startDate ? proyek.startDate.split("T")[0] : "",
-      endDate: proyek.endDate ? proyek.endDate.split("T")[0] : "",
+      startDate: (proyek.startDate ? proyek.startDate.split("T")[0] : "") as any,
+      endDate: (proyek.endDate ? proyek.endDate.split("T")[0] : "") as any,
     });
     setEditOpen(true);
   }
@@ -225,9 +200,9 @@ export default function ProyekPage() {
         id: selectedProyek.id,
         ...values,
         description: values.description || undefined,
-        startDate: values.startDate || undefined,
-        endDate: values.endDate || undefined,
-      });
+        startDate: values.startDate ? format(new Date(values.startDate), "yyyy-MM-dd") : undefined,
+        endDate: values.endDate ? format(new Date(values.endDate), "yyyy-MM-dd") : undefined,
+      } as any);
       setEditOpen(false);
       setSelectedProyek(null);
     } catch {
@@ -470,18 +445,14 @@ export default function ProyekPage() {
                   </Label>
                   <Input
                     placeholder="Auto-generated (misal: PRY-01)"
-                    className="rounded-xl border-warm-200"
                     {...createForm.register("code")}
                     onChange={(e) => {
                       const value = e.target.value.toUpperCase();
                       createForm.setValue("code", value);
                     }}
+                    className={cn("rounded-xl border-warm-200", createForm.formState.errors.code && "border-red-400")}
                   />
-                  {createForm.formState.errors.code && (
-                    <p className="text-xs text-red-500 mt-1">
-                      {createForm.formState.errors.code.message}
-                    </p>
-                  )}
+                  <FormError message={createForm.formState.errors.code?.message} />
                   {!createForm.formState.errors.code && (
                     <p className="text-xs text-navy-400 mt-1">
                       Kosongkan untuk generate otomatis
@@ -490,25 +461,27 @@ export default function ProyekPage() {
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">Status</Label>
-                  <Select
-                    value={createForm.watch("status") || "DRAFT"}
-                    onValueChange={(v) =>
-                      createForm.setValue(
-                        "status",
-                        v as CreateFormValues["status"],
-                      )
-                    }
-                  >
-                    <SelectTrigger className="rounded-xl border-warm-200">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="DRAFT">Draft</SelectItem>
-                      <SelectItem value="BERJALAN">Berjalan</SelectItem>
-                      <SelectItem value="SELESAI">Selesai</SelectItem>
-                      <SelectItem value="DIBATALKAN">Dibatalkan</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    name="status"
+                    control={createForm.control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value || "DRAFT"}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger className="rounded-xl border-warm-200">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="DRAFT">Draft</SelectItem>
+                          <SelectItem value="BERJALAN">Berjalan</SelectItem>
+                          <SelectItem value="SELESAI">Selesai</SelectItem>
+                          <SelectItem value="DIBATALKAN">Dibatalkan</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={createForm.formState.errors.status?.message} />
                 </div>
               </div>
 
@@ -516,14 +489,10 @@ export default function ProyekPage() {
                 <Label className="text-navy-700 mb-1.5">Nama Proyek</Label>
                 <Input
                   placeholder="Nama proyek"
-                  className="rounded-xl border-warm-200"
                   {...createForm.register("name")}
+                  className={cn("rounded-xl border-warm-200", createForm.formState.errors.name && "border-red-400")}
                 />
-                {createForm.formState.errors.name && (
-                  <p className="text-xs text-red-500 mt-1">
-                    {createForm.formState.errors.name.message}
-                  </p>
-                )}
+                <FormError message={createForm.formState.errors.name?.message} />
               </div>
 
               <div>
@@ -531,97 +500,102 @@ export default function ProyekPage() {
                 <textarea
                   rows={3}
                   placeholder="Deskripsi singkat proyek"
-                  className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
                   {...createForm.register("description")}
+                  className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
                 />
+                <FormError message={createForm.formState.errors.description?.message} />
               </div>
 
               <div>
                 <Label className="text-navy-700 mb-1.5">RK Ketua</Label>
-                <Select
-                  value={createForm.watch("rkKetuaId") || ""}
-                  onValueChange={(v) => createForm.setValue("rkKetuaId", v)}
-                >
-                  <SelectTrigger className="rounded-xl border-warm-200">
-                    <SelectValue placeholder="Pilih RK Ketua" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {rkKetuaList.map((rk) => (
-                      <SelectItem key={rk.id} value={rk.id}>
-                        {rk.code} - {rk.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {createForm.formState.errors.rkKetuaId && (
-                  <p className="text-xs text-red-500 mt-1">
-                    {createForm.formState.errors.rkKetuaId.message}
-                  </p>
-                )}
+                <Controller
+                  name="rkKetuaId"
+                  control={createForm.control}
+                  render={({ field }) => (
+                    <Select
+                      value={field.value || ""}
+                      onValueChange={field.onChange}
+                    >
+                      <SelectTrigger className={cn("rounded-xl border-warm-200", createForm.formState.errors.rkKetuaId && "border-red-400")}>
+                        <SelectValue placeholder="Pilih RK Ketua" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {rkKetuaList.map((rk) => (
+                          <SelectItem key={rk.id} value={rk.id}>
+                            {rk.code} - {rk.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FormError message={createForm.formState.errors.rkKetuaId?.message} />
               </div>
 
               <div>
                 <Label className="text-navy-700 mb-1.5">
                   PIC (Penanggung Jawab)
                 </Label>
-                <Select
-                  value={createForm.watch("picId") || ""}
-                  onValueChange={(v) => createForm.setValue("picId", v)}
-                >
-                  <SelectTrigger className="rounded-xl border-warm-200">
-                    <SelectValue placeholder="Pilih Pegawai" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {pegawaiList.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>
-                        {p.namaLengkap} - {p.jabatan}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {createForm.formState.errors.picId && (
-                  <p className="text-xs text-red-500 mt-1">
-                    {createForm.formState.errors.picId.message}
-                  </p>
-                )}
+                <Controller
+                  name="picId"
+                  control={createForm.control}
+                  render={({ field }) => (
+                    <Select
+                      value={field.value || ""}
+                      onValueChange={field.onChange}
+                    >
+                      <SelectTrigger className={cn("rounded-xl border-warm-200", createForm.formState.errors.picId && "border-red-400")}>
+                        <SelectValue placeholder="Pilih Pegawai" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {pegawaiList.map((p) => (
+                          <SelectItem key={p.id} value={p.id}>
+                            {p.namaLengkap} - {p.jabatan}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FormError message={createForm.formState.errors.picId?.message} />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="text-navy-700 mb-1.5">Tanggal Mulai</Label>
-                  <DatePicker
-                    date={
-                      createForm.watch("startDate")
-                        ? new Date(createForm.watch("startDate")!)
-                        : undefined
-                    }
-                    onSelect={(date) =>
-                      createForm.setValue(
-                        "startDate",
-                        date ? format(date, "yyyy-MM-dd") : "",
-                      )
-                    }
-                    className="rounded-xl border-warm-200"
+                  <Controller
+                    name="startDate"
+                    control={createForm.control}
+                    render={({ field }) => (
+                      <DatePicker
+                        date={field.value ? new Date(field.value as any) : undefined}
+                        onSelect={(date) =>
+                          field.onChange(date ? format(date, "yyyy-MM-dd") : "")
+                        }
+                        className={cn("rounded-xl border-warm-200", createForm.formState.errors.startDate && "border-red-400")}
+                      />
+                    )}
                   />
+                  <FormError message={createForm.formState.errors.startDate?.message} />
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">
                     Tanggal Selesai
                   </Label>
-                  <DatePicker
-                    date={
-                      createForm.watch("endDate")
-                        ? new Date(createForm.watch("endDate")!)
-                        : undefined
-                    }
-                    onSelect={(date) =>
-                      createForm.setValue(
-                        "endDate",
-                        date ? format(date, "yyyy-MM-dd") : "",
-                      )
-                    }
-                    className="rounded-xl border-warm-200"
+                  <Controller
+                    name="endDate"
+                    control={createForm.control}
+                    render={({ field }) => (
+                      <DatePicker
+                        date={field.value ? new Date(field.value as any) : undefined}
+                        onSelect={(date) =>
+                          field.onChange(date ? format(date, "yyyy-MM-dd") : "")
+                        }
+                        className={cn("rounded-xl border-warm-200", createForm.formState.errors.endDate && "border-red-400")}
+                      />
+                    )}
                   />
+                  <FormError message={createForm.formState.errors.endDate?.message} />
                 </div>
               </div>
 
@@ -668,14 +642,10 @@ export default function ProyekPage() {
                 <Label className="text-navy-700 mb-1.5">Nama Proyek</Label>
                 <Input
                   placeholder="Nama proyek"
-                  className="rounded-xl border-warm-200"
                   {...editForm.register("name")}
+                  className={cn("rounded-xl border-warm-200", editForm.formState.errors.name && "border-red-400")}
                 />
-                {editForm.formState.errors.name && (
-                  <p className="text-xs text-red-500 mt-1">
-                    {editForm.formState.errors.name.message}
-                  </p>
-                )}
+                <FormError message={editForm.formState.errors.name?.message} />
               </div>
 
               <div>
@@ -683,90 +653,100 @@ export default function ProyekPage() {
                 <textarea
                   rows={3}
                   placeholder="Deskripsi singkat proyek"
-                  className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
                   {...editForm.register("description")}
+                  className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
                 />
+                <FormError message={editForm.formState.errors.description?.message} />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="text-navy-700 mb-1.5">Status</Label>
-                  <Select
-                    value={editForm.watch("status")}
-                    onValueChange={(v) =>
-                      editForm.setValue(
-                        "status",
-                        v as UpdateFormValues["status"],
-                      )
-                    }
-                  >
-                    <SelectTrigger className="rounded-xl border-warm-200">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="DRAFT">Draft</SelectItem>
-                      <SelectItem value="BERJALAN">Berjalan</SelectItem>
-                      <SelectItem value="SELESAI">Selesai</SelectItem>
-                      <SelectItem value="DIBATALKAN">Dibatalkan</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    name="status"
+                    control={editForm.control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value || ""}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger className="rounded-xl border-warm-200">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="DRAFT">Draft</SelectItem>
+                          <SelectItem value="BERJALAN">Berjalan</SelectItem>
+                          <SelectItem value="SELESAI">Selesai</SelectItem>
+                          <SelectItem value="DIBATALKAN">Dibatalkan</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={editForm.formState.errors.status?.message} />
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">PIC</Label>
-                  <Select
-                    value={editForm.watch("picId")}
-                    onValueChange={(v) => editForm.setValue("picId", v)}
-                  >
-                    <SelectTrigger className="rounded-xl border-warm-200">
-                      <SelectValue placeholder="Pilih Pegawai" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {pegawaiList.map((p) => (
-                        <SelectItem key={p.id} value={p.id}>
-                          {p.namaLengkap} - {p.jabatan}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    name="picId"
+                    control={editForm.control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value || ""}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger className="rounded-xl border-warm-200">
+                          <SelectValue placeholder="Pilih Pegawai" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {pegawaiList.map((p) => (
+                            <SelectItem key={p.id} value={p.id}>
+                              {p.namaLengkap} - {p.jabatan}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={editForm.formState.errors.picId?.message} />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="text-navy-700 mb-1.5">Tanggal Mulai</Label>
-                  <DatePicker
-                    date={
-                      editForm.watch("startDate")
-                        ? new Date(editForm.watch("startDate") ?? "")
-                        : undefined
-                    }
-                    onSelect={(date) =>
-                      editForm.setValue(
-                        "startDate",
-                        date ? format(date, "yyyy-MM-dd") : "",
-                      )
-                    }
-                    className="rounded-xl border-warm-200"
+                  <Controller
+                    name="startDate"
+                    control={editForm.control}
+                    render={({ field }) => (
+                      <DatePicker
+                        date={field.value ? new Date(field.value as any) : undefined}
+                        onSelect={(date) =>
+                          field.onChange(date ? format(date, "yyyy-MM-dd") : "")
+                        }
+                        className={cn("rounded-xl border-warm-200", editForm.formState.errors.startDate && "border-red-400")}
+                      />
+                    )}
                   />
+                  <FormError message={editForm.formState.errors.startDate?.message} />
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">
                     Tanggal Selesai
                   </Label>
-                  <DatePicker
-                    date={
-                      editForm.watch("endDate")
-                        ? new Date(editForm.watch("endDate") ?? "")
-                        : undefined
-                    }
-                    onSelect={(date) =>
-                      editForm.setValue(
-                        "endDate",
-                        date ? format(date, "yyyy-MM-dd") : "",
-                      )
-                    }
-                    className="rounded-xl border-warm-200"
+                  <Controller
+                    name="endDate"
+                    control={editForm.control}
+                    render={({ field }) => (
+                      <DatePicker
+                        date={field.value ? new Date(field.value as any) : undefined}
+                        onSelect={(date) =>
+                          field.onChange(date ? format(date, "yyyy-MM-dd") : "")
+                        }
+                        className={cn("rounded-xl border-warm-200", editForm.formState.errors.endDate && "border-red-400")}
+                      />
+                    )}
                   />
+                  <FormError message={editForm.formState.errors.endDate?.message} />
                 </div>
               </div>
 
