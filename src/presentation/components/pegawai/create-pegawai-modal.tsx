@@ -9,10 +9,13 @@ import {
 } from "@/shared/validations/pegawai.validation";
 import { handlePhoneChange } from "@/shared/validations/phone.validation";
 import { FormError } from "@/presentation/components/ui/form-error";
-import { Plus, Loader2 } from "lucide-react";
+import { Plus, Loader2, Calendar as CalendarIcon } from "lucide-react";
+import { format } from "date-fns";
+import { id } from "date-fns/locale";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
+import { DatePicker } from "@/presentation/components/ui/date-picker";
 import {
   Dialog,
   DialogContent,
@@ -28,7 +31,7 @@ import {
   SelectValue,
 } from "@/presentation/components/ui/select";
 import { useCreatePegawai } from "@/presentation/hooks/use-pegawai";
-import { useUnitKerjaList } from "@/presentation/hooks/use-unit-kerja";
+import { useUnitKerjaList, UnitKerjaData } from "@/presentation/hooks/use-unit-kerja";
 import {
   getJabatanOptions,
   getGolonganOptions,
@@ -334,7 +337,7 @@ export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps)
                       <SelectValue placeholder="Pilih unit kerja" />
                     </SelectTrigger>
                     <SelectContent>
-                      {unitKerjaList.map((u: any) => (
+                      {unitKerjaList.map((u: UnitKerjaData) => (
                         <SelectItem key={u.id} value={u.id}>
                           {u.name}
                         </SelectItem>
@@ -348,10 +351,18 @@ export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps)
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label className="text-navy-700 mb-1.5">Tanggal Masuk</Label>
-                <Input
-                  type="date"
-                  {...register("tanggalMasuk")}
-                  className={cn("rounded-xl border-warm-200", errors.tanggalMasuk && "border-red-400")}
+                <Controller
+                  name="tanggalMasuk"
+                  control={control}
+                  render={({ field }) => (
+                    <DatePicker
+                      date={field.value ? new Date(field.value) : undefined}
+                      onSelect={(date) =>
+                        field.onChange(date ? format(date, "yyyy-MM-dd") : "")
+                      }
+                      className={cn(errors.tanggalMasuk && "border-red-400")}
+                    />
+                  )}
                 />
                 <FormError message={errors.tanggalMasuk?.message} />
               </div>

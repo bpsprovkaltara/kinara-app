@@ -9,10 +9,13 @@ import {
 } from "@/shared/validations/pegawai.validation";
 import { handlePhoneChange } from "@/shared/validations/phone.validation";
 import { FormError } from "@/presentation/components/ui/form-error";
-import { Pencil, Loader2 } from "lucide-react";
+import { Pencil, Loader2, Calendar as CalendarIcon } from "lucide-react";
+import { format } from "date-fns";
+import { id } from "date-fns/locale";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
+import { DatePicker } from "@/presentation/components/ui/date-picker";
 import {
   Dialog,
   DialogContent,
@@ -27,8 +30,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/presentation/components/ui/select";
-import { useUpdatePegawai } from "@/presentation/hooks/use-pegawai";
-import { useUnitKerjaList } from "@/presentation/hooks/use-unit-kerja";
+import { useUpdatePegawai, PegawaiData } from "@/presentation/hooks/use-pegawai";
+import { useUnitKerjaList, UnitKerjaData } from "@/presentation/hooks/use-unit-kerja";
 import {
   getJabatanOptions,
   getGolonganOptions,
@@ -39,7 +42,7 @@ import { cn } from "@/shared/utils/cn";
 interface EditPegawaiModalProps {
   isOpen: boolean;
   onClose: () => void;
-  pegawai: any;
+  pegawai: PegawaiData | null;
 }
 
 const ROLE_OPTIONS = [
@@ -137,14 +140,11 @@ export function EditPegawaiModal({ isOpen, onClose, pegawai }: EditPegawaiModalP
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label className="text-navy-700 mb-1.5">NIP</Label>
-              <Input
-                {...register("nip")}
-                placeholder="18 digit NIP"
-                maxLength={18}
-                className={cn("rounded-xl border-warm-200", errors.nip && "border-red-400")}
-              />
-              <FormError message={errors.nip?.message} />
+              <Label className="text-navy-700 mb-1.5 font-semibold">NIP (Tidak dapat diubah)</Label>
+              <div className="bg-warm-50 border border-warm-200 rounded-xl px-3 py-2 text-sm font-mono text-navy-500">
+                {pegawai?.nip}
+              </div>
+              <input type="hidden" {...register("nip")} />
             </div>
             <div>
               <Label className="text-navy-700 mb-1.5">NIP BPS (Opsional)</Label>
@@ -302,14 +302,14 @@ export function EditPegawaiModal({ isOpen, onClose, pegawai }: EditPegawaiModalP
                 <Select value={field.value} onValueChange={field.onChange}>
                   <SelectTrigger className={cn("rounded-xl border-warm-200", errors.unitKerjaId && "border-red-400")}>
                     <SelectValue placeholder="Pilih unit kerja" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {unitKerjaList.map((u: any) => (
-                      <SelectItem key={u.id} value={u.id}>
-                        {u.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {unitKerjaList.map((u: UnitKerjaData) => (
+                        <SelectItem key={u.id} value={u.id}>
+                          {u.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
                 </Select>
               )}
             />
@@ -319,10 +319,18 @@ export function EditPegawaiModal({ isOpen, onClose, pegawai }: EditPegawaiModalP
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label className="text-navy-700 mb-1.5">Tanggal Masuk</Label>
-              <Input
-                type="date"
-                {...register("tanggalMasuk")}
-                className={cn("rounded-xl border-warm-200", errors.tanggalMasuk && "border-red-400")}
+              <Controller
+                name="tanggalMasuk"
+                control={control}
+                render={({ field }) => (
+                  <DatePicker
+                    date={field.value ? new Date(field.value) : undefined}
+                    onSelect={(date) =>
+                      field.onChange(date ? format(date, "yyyy-MM-dd") : "")
+                    }
+                    className={cn(errors.tanggalMasuk && "border-red-400")}
+                  />
+                )}
               />
               <FormError message={errors.tanggalMasuk?.message} />
             </div>

@@ -46,17 +46,20 @@ import {
 } from "@/presentation/components/ui/table";
 import {
   usePegawaiList,
+  PegawaiData,
 } from "@/presentation/hooks/use-pegawai";
 import {
   JENIS_JABATAN_OPTIONS,
   STATUS_PEGAWAI_OPTIONS,
 } from "@/shared/constants/pegawai.constants";
 
-import { CreatePegawaiModal } from "@/presentation/components/pegawai/create-pegawai-modal";
-import { EditPegawaiModal } from "@/presentation/components/pegawai/edit-pegawai-modal";
-import { DeletePegawaiModal } from "@/presentation/components/pegawai/delete-pegawai-modal";
-import { ToggleActiveModal } from "@/presentation/components/pegawai/toggle-active-modal";
-import { ResetPasswordModal } from "@/presentation/components/pegawai/reset-password-modal";
+import dynamic from "next/dynamic";
+
+const CreatePegawaiModal = dynamic(() => import("@/presentation/components/pegawai/create-pegawai-modal").then(mod => mod.CreatePegawaiModal), { ssr: false });
+const EditPegawaiModal = dynamic(() => import("@/presentation/components/pegawai/edit-pegawai-modal").then(mod => mod.EditPegawaiModal), { ssr: false });
+const DeletePegawaiModal = dynamic(() => import("@/presentation/components/pegawai/delete-pegawai-modal").then(mod => mod.DeletePegawaiModal), { ssr: false });
+const ToggleActiveModal = dynamic(() => import("@/presentation/components/pegawai/toggle-active-modal").then(mod => mod.ToggleActiveModal), { ssr: false });
+const ResetPasswordModal = dynamic(() => import("@/presentation/components/pegawai/reset-password-modal").then(mod => mod.ResetPasswordModal), { ssr: false });
 
 function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
@@ -90,7 +93,7 @@ export default function PegawaiPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [toggleActiveOpen, setToggleActiveOpen] = useState(false);
   const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
-  const [selectedPegawai, setSelectedPegawai] = useState<any>(null);
+  const [selectedPegawai, setSelectedPegawai] = useState<PegawaiData | null>(null);
 
   const filters: Record<string, string> = {};
   if (searchQuery) filters.search = searchQuery;
@@ -104,9 +107,9 @@ export default function PegawaiPage() {
   const pegawaiList = listData?.data || [];
   const totalPegawai = listData?.total || 0;
   const totalAktif = pegawaiList.filter(
-    (p: any) => p.status === "AKTIF",
+    (p: PegawaiData) => p.status === "AKTIF",
   ).length;
-  const uniqueUnitKerja = new Set(pegawaiList.map((p: any) => p.unitKerjaId))
+  const uniqueUnitKerja = new Set(pegawaiList.map((p: PegawaiData) => p.unitKerjaId))
     .size;
   const totalPages = Math.max(1, Math.ceil(totalPegawai / 20));
 
@@ -115,22 +118,22 @@ export default function PegawaiPage() {
     setCreateOpen(true);
   }
 
-  function openEdit(pegawai: any) {
+  function openEdit(pegawai: PegawaiData) {
     setSelectedPegawai(pegawai);
     setEditOpen(true);
   }
 
-  function openDelete(pegawai: any) {
+  function openDelete(pegawai: PegawaiData) {
     setSelectedPegawai(pegawai);
     setDeleteOpen(true);
   }
 
-  function openToggleActive(pegawai: any) {
+  function openToggleActive(pegawai: PegawaiData) {
     setSelectedPegawai(pegawai);
     setToggleActiveOpen(true);
   }
 
-  function openResetPassword(pegawai: any) {
+  function openResetPassword(pegawai: PegawaiData) {
     setSelectedPegawai(pegawai);
     setResetPasswordOpen(true);
   }
@@ -270,7 +273,7 @@ export default function PegawaiPage() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  pegawaiList.map((pegawai: any) => (
+                  pegawaiList.map((pegawai: PegawaiData) => (
                     <TableRow key={pegawai.id} className="hover:bg-warm-50/50">
                       <TableCell className="px-6 py-4">
                         <p className="text-sm font-mono text-navy-700">

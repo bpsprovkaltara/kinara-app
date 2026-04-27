@@ -10,12 +10,12 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/presentation/components/ui/dialog";
-import { useDeletePegawai } from "@/presentation/hooks/use-pegawai";
+import { useDeletePegawai, PegawaiData } from "@/presentation/hooks/use-pegawai";
 
 interface DeletePegawaiModalProps {
   isOpen: boolean;
   onClose: () => void;
-  pegawai: any;
+  pegawai: PegawaiData | null;
 }
 
 export function DeletePegawaiModal({ isOpen, onClose, pegawai }: DeletePegawaiModalProps) {

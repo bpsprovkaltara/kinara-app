@@ -13,12 +13,12 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/presentation/components/ui/dialog";
-import { useResetPegawaiPassword } from "@/presentation/hooks/use-pegawai";
+import { useResetPegawaiPassword, PegawaiData } from "@/presentation/hooks/use-pegawai";
 
 interface ResetPasswordModalProps {
   isOpen: boolean;
   onClose: () => void;
-  pegawai: any;
+  pegawai: PegawaiData | null;
 }
 
 export function ResetPasswordModal({ isOpen, onClose, pegawai }: ResetPasswordModalProps) {

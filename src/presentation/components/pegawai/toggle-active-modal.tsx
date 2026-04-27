@@ -10,12 +10,12 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/presentation/components/ui/dialog";
-import { useTogglePegawaiActive } from "@/presentation/hooks/use-pegawai";
+import { useTogglePegawaiActive, PegawaiData } from "@/presentation/hooks/use-pegawai";
 
 interface ToggleActiveModalProps {
   isOpen: boolean;
   onClose: () => void;
-  pegawai: any;
+  pegawai: PegawaiData | null;
 }
 
 export function ToggleActiveModal({ isOpen, onClose, pegawai }: ToggleActiveModalProps) {

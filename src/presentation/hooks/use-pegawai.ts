@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 
 // Types
-interface PegawaiData {
+export interface PegawaiData {
   id: string;
   userId: string;
   unitKerjaId: string;
