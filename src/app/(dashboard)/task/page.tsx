@@ -415,6 +415,7 @@ export default function TaskPage() {
                 </button>
               )}
             </div>
+            {/* 
             <Button
               onClick={handleCreate}
               className="whitespace-nowrap shrink-0"
@@ -422,6 +423,7 @@ export default function TaskPage() {
               <Plus className="h-4 w-4" />
               Tambah Task
             </Button>
+            */}
           </div>
         </Card>
 

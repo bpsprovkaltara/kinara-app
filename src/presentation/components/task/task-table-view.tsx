@@ -38,6 +38,13 @@ import {
   TableRow,
 } from "@/presentation/components/ui/table";
 import { DatePicker } from "@/presentation/components/ui/date-picker";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/presentation/components/ui/select";
 import { id } from "date-fns/locale";
 
 type TaskStatus = "TODO" | "IN_PROGRESS" | "DONE" | "BLOCKED";
@@ -167,9 +174,9 @@ function InlineAddRow({
 
   return (
     <>
-      <TableRow className="bg-navy-50/40 border-b-2 border-navy-200">
+      <TableRow className="bg-navy-50/50 border-b-2 border-navy-200/60 transition-colors">
         {/* Name input */}
-        <TableCell className="px-6 py-2.5">
+        <TableCell className="px-6 py-2.5 focus-within:ring-1 focus-within:ring-inset focus-within:ring-navy-200">
           <input
             {...register("name")}
             autoFocus
@@ -178,44 +185,65 @@ function InlineAddRow({
               if (e.key === "Enter") submit();
               if (e.key === "Escape") resetForm();
             }}
-            placeholder="Nama task baru..."
+            placeholder="Ketik tugas baru di sini..."
             className={cn(inputClass, "font-medium", errors.name && "text-red-600 placeholder:text-red-300")}
           />
         </TableCell>
 
         {/* RK Anggota select */}
         <TableCell className="px-6 py-2.5">
-          <select
-            {...register("rkAnggotaId")}
-            disabled={isSubmitting}
-            className={cn(
-              "text-xs text-navy-700 bg-white border border-warm-200 rounded-lg px-2 py-1 outline-none focus:ring-2 focus:ring-navy-400 max-w-[180px] disabled:opacity-50",
-              errors.rkAnggotaId && "border-red-400"
+          <Controller
+            name="rkAnggotaId"
+            control={control}
+            render={({ field }) => (
+              <Select
+                value={field.value}
+                onValueChange={field.onChange}
+                disabled={isSubmitting}
+              >
+                <SelectTrigger className={cn(
+                  "h-8 border-warm-200 rounded-lg text-xs bg-white/50 hover:bg-white transition-colors",
+                  errors.rkAnggotaId && "border-red-400"
+                )}>
+                  <SelectValue placeholder="Pilih RK..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {rkAnggotaList.map((rk: any) => (
+                    <SelectItem key={rk.id} value={rk.id} className="text-xs">
+                      <span className="font-medium mr-1.5">{rk.code}</span>
+                      <span className="text-navy-400">— {rk.name}</span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             )}
-          >
-            <option value="">Pilih RK Anggota</option>
-            {rkAnggotaList.map((rk: any) => (
-              <option key={rk.id} value={rk.id}>
-                {rk.code} — {rk.name}
-              </option>
-            ))}
-          </select>
+          />
         </TableCell>
 
         {/* Jenis Task select */}
         <TableCell className="px-6 py-2.5">
-          <select
-            {...register("jenisTask")}
-            disabled={isSubmitting}
-            className="text-xs text-navy-700 bg-white border border-warm-200 rounded-lg px-2 py-1 outline-none focus:ring-2 focus:ring-navy-400 max-w-[180px] disabled:opacity-50"
-          >
-            <option value="">Pilih Jenis</option>
-            {Object.entries(JENIS_TASK_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <Controller
+            name="jenisTask"
+            control={control}
+            render={({ field }) => (
+              <Select
+                value={field.value}
+                onValueChange={field.onChange}
+                disabled={isSubmitting}
+              >
+                <SelectTrigger className="h-8 border-warm-200 rounded-lg text-xs bg-white/50 hover:bg-white transition-colors">
+                  <SelectValue placeholder="Jenis..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(JENIS_TASK_LABELS).map(([value, label]) => (
+                    <SelectItem key={value} value={value} className="text-xs">
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
         </TableCell>
 
         {/* Due date input */}
