@@ -1,118 +1,144 @@
 # Kinara — Sistem Manajemen Kinerja ASN
 
-**Kinara** (Platform Kinerja ASN) adalah aplikasi web untuk mengelola Sasaran Kinerja Pegawai (SKP) Aparatur Sipil Negara. Dibangun dengan **Clean Architecture**, **Next.js 15**, **Prisma 6**, dan **PostgreSQL 16**.
+Kinara is a web application for managing employee performance (SKP — Sasaran Kinerja Pegawai) for Civil Servants (ASN). It implements a hierarchical performance planning and tracking system from organizational KPIs down to individual task items.
 
-## Fitur utama
+## Features
 
-- Hierarki kinerja: IKU → RK Ketua → Proyek → RK Anggota → IKI Anggota → Task Item
-- Manajemen tim (ketua, anggota, many-to-many)
-- Multi-view task: tabel, Kanban, Gantt, kalender
-- Role-based access (PPK, Admin HR, Atasan, Pegawai, Auditor)
-- Audit trail dan soft delete
+- Performance hierarchy: IKU → RK Ketua → Proyek → RK Anggota → Task Item
+- Team management with ketua/anggota roles (many-to-many)
+- Multi-view tasks: table, Kanban, Gantt, calendar
+- Role-based access control (PPK, Admin HR, Atasan, Pegawai, Auditor)
+- Audit trail on all entities, soft delete throughout
+- JWT-based authentication (30-day sessions)
 
 ## Tech stack
 
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 15.1 (App Router) + React 19 |
+| Language | TypeScript 5.7 (strict) |
+| Database | PostgreSQL 16 + Prisma 6.2 |
+| Cache | Redis 7 (provisioned, not yet active in app code) |
+| Auth | NextAuth v5 beta (JWT, Credentials provider) |
+| UI | Tailwind CSS 3.4 + shadcn/ui (Radix UI) |
+| State/data | TanStack React Query v5 + TanStack Table v8 |
+| Charts | Recharts v3 |
+| Forms | React Hook Form v7 + Zod v3 |
+| Drag/drop | dnd-kit |
+| Testing | Vitest v2 + V8 coverage |
+| Package manager | pnpm 10.30 |
+| Runtime | Node.js 22 LTS |
 
-| Layer     | Teknologi                          |
-| --------- | ---------------------------------- |
-| Framework | Next.js 15 (App Router) + React 19 |
-| Bahasa    | TypeScript 5.x                     |
-| Database  | PostgreSQL 16 + Prisma 6           |
-| Auth      | NextAuth v5 (JWT, Credentials)     |
-| UI        | Tailwind CSS 3 + shadcn/ui         |
-| Data      | TanStack React Query v5            |
-| Testing   | Vitest                             |
-
-
-## Mulai mengembangkan
-
-Paket manajer resmi: **pnpm** (lihat `packageManager` di `package.json`).
-
-**Setup lengkap** (lokal dengan/tanpa Docker, macOS & Windows, database, seed, troubleshooting): **[GUIDE.md](./GUIDE.md)**.
-
-Ringkas:
+## Quick start
 
 ```bash
+# 1. Install dependencies
 pnpm install
-cp .env.example .env   # sesuaikan DATABASE_URL & NEXTAUTH_*
-pnpm run db:generate && pnpm run db:migrate && pnpm run db:seed
+
+# 2. Copy env and fill in values
+cp .env.example .env
+
+# 3. Start infrastructure (PostgreSQL + Redis)
+docker-compose up -d
+
+# 4. Set up database
+pnpm run db:generate
+pnpm run db:migrate
+pnpm run db:seed
+
+# 5. Start dev server
 pnpm dev
 ```
 
-Buka [http://localhost:3000](http://localhost:3000). Setelah seed:
+Open [http://localhost:3000](http://localhost:3000).
 
+### Default seed accounts
 
-| Peran       | Email                                             | Password  |
-| ----------- | ------------------------------------------------- | --------- |
-| Admin (PPK) | [admin@example.com](mailto:admin@example.com)     | Admin123! |
-| Ketua tim   | [ketua@example.com](mailto:ketua@example.com)     | Test123!  |
-| Anggota     | [pegawai@example.com](mailto:pegawai@example.com) | Test123!  |
+| Role | Email | Password |
+|---|---|---|
+| PPK (admin) | admin@example.com | Admin123! |
+| Ketua tim | ketua@example.com | Test123! |
+| Anggota | pegawai@example.com | Test123! |
 
+## Environment variables
 
-## Dokumentasi
+| Variable | Required | Description |
+|---|---|---|
+| `DATABASE_URL` | Yes | PostgreSQL connection string |
+| `NEXTAUTH_SECRET` | Yes | Random secret for JWT signing — `openssl rand -base64 32` |
+| `NEXTAUTH_URL` | Yes | Canonical app URL, e.g. `http://localhost:3000` |
+| `REDIS_URL` | No | Redis connection string (reserved, not used in app code) |
+| `NEXT_PUBLIC_APP_URL` | No | Public-facing URL for client-side use |
 
+## Common commands
 
-| File                                                                   | Isi                                                                                  |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| [GUIDE.md](./GUIDE.md)                                                 | Cheat sheet: setup, perintah, testing Vitest, uji manual                             |
-| [CLAUDE.md](./CLAUDE.md)                                               | Konvensi codebase & panduan untuk asisten AI / developer                             |
-| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)                         | Sumber tunggal arsitektur: layer, alur request, authorization, status incremental v2 |
-| [docs/PRD.md](./docs/PRD.md)                                           | Product requirements (ringkas)                                                       |
-| [docs/PERFORMANCE-OPTIMIZATION.md](./docs/PERFORMANCE-OPTIMIZATION.md) | Backlog optimasi performa (todo)                                                     |
+| Command | Description |
+|---|---|
+| `pnpm dev` | Dev server on port 3000 |
+| `pnpm build` | Production build |
+| `pnpm start` | Start production server |
+| `pnpm lint` | ESLint |
+| `pnpm run type-check` | TypeScript check (no emit) |
+| `pnpm test` | Run Vitest tests |
+| `pnpm run test:ui` | Vitest browser UI |
+| `pnpm run db:generate` | Regenerate Prisma client (required after every schema change) |
+| `pnpm run db:migrate` | Run pending migrations interactively |
+| `pnpm run db:push` | Push schema without migration file (dev only) |
+| `pnpm run db:seed` | Seed with sample data |
+| `pnpm run db:studio` | Prisma Studio on port 5555 |
 
-
-## Status Arsitektur Saat Ini (Incremental V2)
-
-Implementasi saat ini sudah menjalankan pola incremental v2 untuk domain pilot:
-
-- **Composition root** untuk pilot `iku` dan `tim` berada di `src/application/composition/`.
-- **Typed error + centralized mapper** tersedia di:
-  - `src/application/errors/`
-  - `src/interface-adapters/http/`
-- **Policy authorization** untuk akses RK/Task berada di `src/application/policies/`.
-- **Shared kernel primitive** (`Result`) tersedia di `src/shared-kernel/result.ts`.
-
-Pola ini diterapkan bertahap agar tetap backward-compatible dan menghindari big-bang refactor.
-
-## Struktur repository
+## Repository structure
 
 ```
-├── prisma/           # Schema, migrations, seed
+kinara/
+├── prisma/
+│   ├── schema.prisma       # Database schema (source of truth)
+│   ├── migrations/         # Migration history
+│   └── seed.ts             # Sample data seeder
 ├── src/
-│   ├── app/          # App Router, API v1
-│   ├── core/         # Domain, use cases
-│   ├── infrastructure/
-│   ├── presentation/
-│   └── shared/
-├── tests/            # Vitest
-├── docs/             # PRD, arsitektur, backlog performa
-├── GUIDE.md
-└── CLAUDE.md
+│   ├── app/                # Next.js App Router (pages + API routes)
+│   │   ├── (auth)/         # Login page
+│   │   ├── (dashboard)/    # Protected pages
+│   │   └── api/v1/         # REST API endpoints
+│   ├── core/               # Domain layer — zero external dependencies
+│   │   ├── entities/       # Immutable domain models
+│   │   ├── repositories/   # Repository interfaces + DTOs
+│   │   └── use-cases/      # Business operations (one class per operation)
+│   ├── infrastructure/     # External dependency implementations
+│   │   ├── auth/           # NextAuth config + route middleware
+│   │   └── database/       # Prisma client singleton + repository impls
+│   ├── presentation/       # React components + TanStack Query hooks
+│   │   ├── components/     # UI components (layout, shared, task views)
+│   │   └── hooks/          # use-<domain>.ts data hooks
+│   ├── application/        # V2: composition root, typed errors, policies
+│   ├── interface-adapters/ # HTTP response helpers + error mapper
+│   ├── shared/             # Utilities, Zod schemas, API client, constants
+│   ├── shared-kernel/      # Primitive types (Result)
+│   └── types/              # TypeScript declaration augmentations
+├── tests/                  # Vitest test suite
+├── docs/                   # Extended documentation
+├── scripts/                # Utility and maintenance scripts
+├── docker-compose.yml      # PostgreSQL 16 + Redis 7
+├── Dockerfile              # Multi-stage production image (node:22-alpine)
+├── GUIDE.md                # Developer cheat sheet
+└── CLAUDE.md               # Architecture conventions
 ```
 
-## Perintah yang sering dipakai
+## Documentation
 
+| File | Contents |
+|---|---|
+| [GUIDE.md](./GUIDE.md) | Local setup, commands, testing, manual QA workflows |
+| [CLAUDE.md](./CLAUDE.md) | Architecture conventions and coding standards |
+| [docs/architecture.md](./docs/architecture.md) | System design, C4 diagram, data flow, decisions |
+| [docs/api.md](./docs/api.md) | All API endpoints with schemas and examples |
+| [docs/database.md](./docs/database.md) | ERD, table descriptions, indexing strategy |
+| [docs/deployment.md](./docs/deployment.md) | Environments, deploy and rollback procedures |
+| [docs/development.md](./docs/development.md) | Local setup (extended), debugging, common issues |
+| [docs/runbook.md](./docs/runbook.md) | Incident playbooks, monitoring, escalation |
+| [CONTRIBUTING.md](./CONTRIBUTING.md) | Branching, commit conventions, PR process |
+| [SECURITY.md](./SECURITY.md) | Vulnerability reporting, supported versions |
 
-| Perintah                                | Keterangan                                         |
-| --------------------------------------- | -------------------------------------------------- |
-| `pnpm dev`                              | Server pengembangan (port 3000)                    |
-| `pnpm run build` / `pnpm start`         | Build & production                                 |
-| `pnpm run lint` / `pnpm run type-check` | Kualitas kode                                      |
-| `pnpm test` / `pnpm run test:ui`        | Test                                               |
-| `pnpm run db:generate`                  | Generate client Prisma (wajib setelah ubah schema) |
-| `pnpm run db:migrate`                   | Migrasi database                                   |
-| `pnpm run db:seed`                      | Data contoh                                        |
-| `pnpm run db:studio`                    | Prisma Studio                                      |
-
-
-## Kontribusi
-
-1. Ikuti Clean Architecture; jangan melewati layer domain.
-2. Domain baru: Entity → repository interface → use cases → validasi Zod → Prisma → route API → hook → halaman.
-3. Tulis atau perbarui test untuk logika bisnis yang berubah.
-4. Perbarui **[GUIDE.md](./GUIDE.md)** jika ada perintah atau tata cara pengembangan baru.
-5. Perbarui **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)** jika ada perubahan pola arsitektur, layer, atau status rollout incremental.
-
-## Lisensi
+## License
 
 Private — internal use only.
