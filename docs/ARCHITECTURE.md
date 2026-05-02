@@ -1,12 +1,21 @@
-# Architecture
+# ARCHITECTURE.md — Kinara: Sistem Manajemen Kinerja ASN
 
-Technical architecture for **Kinara** — ASN Performance Management System. Single source for layer design, request flow, authorization model, and incremental V2 status.
-
-For local setup and commands see [GUIDE.md](../GUIDE.md). For API reference see [api.md](./api.md).
+> Dokumen ini adalah **single source of truth** untuk arsitektur teknis Kinara. Untuk panduan setup harian dan perintah, lihat [GUIDE.md](../GUIDE.md). Untuk ADR (Architectural Decision Records), lihat folder [docs/decisions/](./decisions/).
 
 ---
 
-## System context
+## 1. High-Level Architecture
+
+Kinara menggunakan **Clean Architecture** (Robert C. Martin) yang diadaptasi untuk ekosistem **Next.js 15 App Router**. Prinsip utama:
+
+| Prinsip | Penjelasan |
+|---------|-----------|
+| **Dependency Rule** | Dependencies hanya mengalir ke dalam. `core/` tidak tahu tentang Prisma, Next.js, atau HTTP. |
+| **Framework Independence** | Business logic di `src/core/` bersifat framework-agnostic — bisa ditest tanpa HTTP/DB. |
+| **Interface Segregation** | Setiap domain punya repository interface sendiri dengan DTO dan filter spesifik. |
+| **Single Responsibility** | Satu use case = satu operasi bisnis, satu class, satu method `execute()`. |
+
+### System Context
 
 ```mermaid
 C4Context
@@ -28,9 +37,7 @@ C4Context
     Rel(kinara, redis, "Reserved / TCP 6379")
 ```
 
----
-
-## Container diagram
+### Container Diagram
 
 ```mermaid
 C4Container
@@ -47,11 +54,7 @@ C4Container
     Rel(nextjs, redis, "TCP 6379 (future)")
 ```
 
----
-
-## Layer architecture
-
-Dependencies flow inward only. The core layer has zero external dependencies.
+### Diagram Layer
 
 ```mermaid
 graph TD
@@ -92,9 +95,289 @@ graph TD
     Repos -->|implements| Interfaces
 ```
 
+### Diagram Layer (Teks)
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  APP LAYER  (src/app/)                                          │
+│  Next.js 15 App Router — pages, layouts, API route handlers     │
+│  • (auth)/login    • (dashboard)/*/page.tsx   • api/v1/*/route  │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │ uses
+┌──────────────────────────▼──────────────────────────────────────┐
+│  INTERFACE ADAPTERS  (src/interface-adapters/)                   │
+│  HTTP mappers, error mapper, response helpers                    │
+│  • http/api-response.ts   • http/map-error-to-http.ts           │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │ uses
+┌──────────────────────────▼──────────────────────────────────────┐
+│  PRESENTATION LAYER  (src/presentation/)                         │
+│  React components, TanStack Query hooks, providers               │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │ uses
+┌──────────────────────────▼──────────────────────────────────────┐
+│  APPLICATION LAYER  (src/application/)                           │
+│  Composition roots, policies, typed errors                       │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │ implements
+┌──────────────────────────▼──────────────────────────────────────┐
+│  INFRASTRUCTURE LAYER  (src/infrastructure/)                     │
+│  Prisma repositories, NextAuth, external services                │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │ implements interfaces from
+┌──────────────────────────▼──────────────────────────────────────┐
+│  CORE LAYER  (src/core/)  ★ Zero external dependencies ★        │
+│  Entities, repository interfaces, use cases                      │
+└─────────────────────────────────────────────────────────────────┘
+```
+
 ---
 
-## Request lifecycle
+## 2. Tech Stack & Dependencies
+
+### Framework & Runtime
+
+| Teknologi | Versi | Fungsi |
+|-----------|-------|--------|
+| **Next.js** | 15.x | Full-stack framework, App Router |
+| **React** | 19.x | UI library |
+| **TypeScript** | 5.x | Type safety |
+| **Node.js** | 22.x LTS | Runtime |
+
+### Database & ORM
+
+| Teknologi | Versi | Fungsi |
+|-----------|-------|--------|
+| **PostgreSQL** | 16 | Database utama |
+| **Prisma** | 6.x | ORM & migration |
+| **Redis** | 7 | Optional caching/queue (Docker) |
+
+### Authentication
+
+| Teknologi | Versi | Fungsi |
+|-----------|-------|--------|
+| **NextAuth v5** | 5.0.0-beta | Session management, JWT |
+| **@auth/prisma-adapter** | 2.x | Prisma adapter untuk NextAuth |
+| **bcryptjs** | 2.x | Password hashing |
+
+### UI & Styling
+
+| Teknologi | Fungsi |
+|-----------|--------|
+| **Tailwind CSS 3** | Utility-first CSS |
+| **shadcn/ui** | Component library (Radix UI + CVA) |
+| **Lucide React** | Icon library |
+| **Geist** | Font (variable font) |
+| **Recharts** | Chart & data visualization |
+
+### State Management & Data Fetching
+
+| Teknologi | Versi | Fungsi |
+|-----------|-------|--------|
+| **TanStack React Query** | v5 | Server state, caching, mutations |
+| **TanStack React Table** | v8 | DataTable dengan sorting/filtering |
+| **react-hook-form** | 7.x | Form management |
+| **Zod** | 3.x | Schema validation (server + client) |
+
+### Testing
+
+| Teknologi | Fungsi |
+|-----------|--------|
+| **Vitest** | Test framework (Jest-compatible) |
+| **vitest-mock-extended** | Deep mock untuk Prisma |
+
+### Package Manager
+
+```
+pnpm@10.30.0  (wajib — lihat packageManager di package.json)
+```
+
+---
+
+## 3. Folder Structure
+
+```
+kinara-app/
+├── prisma/
+│   ├── schema.prisma          # Definisi model database & enum
+│   ├── migrations/            # Migration files (SQL)
+│   └── seed.ts                # Data awal (admin, contoh pegawai, tim, dst.)
+│
+├── src/
+│   ├── app/                   # [APP LAYER] Next.js App Router entrypoints
+│   │   ├── (auth)/            # Route group publik
+│   │   │   └── login/         # Halaman login
+│   │   ├── (dashboard)/       # Route group terproteksi (auth required)
+│   │   │   ├── layout.tsx     # Server-side auth check
+│   │   │   ├── dashboard/     # Halaman overview/statistik
+│   │   │   ├── iku/           # Halaman Indikator Kinerja Utama
+│   │   │   ├── rk-ketua/      # Halaman Rencana Kinerja Ketua
+│   │   │   ├── proyek/        # Halaman Proyek
+│   │   │   ├── rk-anggota/    # Halaman Rencana Kinerja Anggota
+│   │   │   ├── task/          # Halaman Task (Table/Kanban/Gantt/Calendar)
+│   │   │   ├── tim/           # Halaman Tim & Anggota
+│   │   │   ├── pegawai/       # Halaman Pegawai
+│   │   │   ├── rencana-kinerja/ # Overview rencana kinerja
+│   │   │   └── capaian/       # Overview capaian kinerja
+│   │   └── api/
+│   │       ├── auth/          # NextAuth handler ([...nextauth]/route.ts)
+│   │       └── v1/            # REST API endpoints per domain
+│   │           ├── iku/       # GET list, POST create
+│   │           ├── iku/[id]/  # GET detail, PATCH update, DELETE soft-delete
+│   │           ├── tim/       # (dan seterusnya untuk semua domain)
+│   │           └── ...
+│   │
+│   ├── application/           # [APPLICATION LAYER] Orchestration & cross-cutting
+│   │   ├── composition/       # Composition roots (factory per domain)
+│   │   │   ├── iku.ts         # resolveCreateIKUUseCase(), dst. (pilot V2)
+│   │   │   └── tim.ts
+│   │   ├── errors/            # Typed error hierarchy
+│   │   │   ├── AppError.ts    # Base class dengan code: AppErrorCode
+│   │   │   ├── ValidationError.ts
+│   │   │   ├── NotFoundError.ts
+│   │   │   ├── AuthorizationError.ts
+│   │   │   └── ConflictError.ts
+│   │   └── policies/          # Authorization policies
+│   │       ├── access-rk-anggota-policy.ts
+│   │       └── access-task-item-policy.ts
+│   │
+│   ├── core/                  # [CORE LAYER] ★ Pure business logic, no deps ★
+│   │   ├── entities/          # Domain entity classes (11 entities)
+│   │   │   ├── IKU.ts         # private props, validate(), update(), softDelete()
+│   │   │   ├── Pegawai.ts
+│   │   │   ├── Tim.ts
+│   │   │   ├── RKKetua.ts
+│   │   │   ├── Proyek.ts
+│   │   │   ├── RKAnggota.ts
+│   │   │   ├── TaskItem.ts
+│   │   │   └── ...
+│   │   ├── repositories/      # Repository interfaces + DTOs (11 interfaces)
+│   │   │   ├── IIKURepository.ts
+│   │   │   ├── ITimRepository.ts
+│   │   │   └── ...
+│   │   └── use-cases/         # Business operations (8 domains × ~5 use cases)
+│   │       ├── iku/           # CreateIKU, GetIKU, ListIKU, UpdateIKU, DeleteIKU
+│   │       ├── tim/
+│   │       ├── proyek/
+│   │       ├── rk-ketua/
+│   │       ├── rk-anggota/
+│   │       ├── task-item/
+│   │       ├── pegawai/
+│   │       └── unit-kerja/
+│   │
+│   ├── infrastructure/        # [INFRASTRUCTURE LAYER] External dependencies
+│   │   ├── auth/
+│   │   │   ├── auth.config.ts # NextAuth config, Credentials provider, JWT callbacks
+│   │   │   ├── auth.ts        # NextAuth instance dengan PrismaAdapter
+│   │   │   └── middleware.ts  # Route protection middleware
+│   │   └── database/
+│   │       ├── prisma/
+│   │       │   └── client.ts  # Prisma singleton (hindari connection exhaustion)
+│   │       └── repositories/  # Prisma implementations (10 repos)
+│   │           ├── PrismaIKURepository.ts
+│   │           ├── PrismaTimRepository.ts
+│   │           └── ...
+│   │
+│   ├── interface-adapters/    # [ADAPTER LAYER] Translasi antara layer
+│   │   └── http/
+│   │       ├── api-response.ts       # ok(), created(), noContent() helpers
+│   │       ├── map-error-to-http.ts  # AppError → HTTP status code
+│   │       └── with-error-mapping.ts # Handler wrapper (try/catch + mapError)
+│   │
+│   ├── presentation/          # [PRESENTATION LAYER] React UI
+│   │   ├── components/
+│   │   │   ├── ui/            # shadcn/ui primitives (Button, Card, Dialog, dst.)
+│   │   │   ├── layout/        # AppShell, Sidebar, Header, MobileSidebar
+│   │   │   ├── shared/        # DataTable, StatCard, StatusBadge, PageHeader
+│   │   │   ├── task/          # TaskTableView, TaskKanbanView, TaskGanttView
+│   │   │   ├── pegawai/       # PegawaiForm, PegawaiDetail components
+│   │   │   └── proyek/        # ProyekForm, ProyekDetail components
+│   │   ├── hooks/             # TanStack Query hooks per domain
+│   │   │   ├── use-iku.ts     # useIKUList, useIKU, useCreateIKU, dst.
+│   │   │   ├── use-tim.ts
+│   │   │   └── ...
+│   │   └── providers/
+│   │       ├── session-provider.tsx  # NextAuth SessionProvider
+│   │       └── query-provider.tsx    # TanStack QueryClientProvider
+│   │
+│   ├── shared/                # Cross-cutting concerns
+│   │   ├── validations/       # Zod schemas per domain (10 schema files)
+│   │   ├── utils/             # cn(), password helpers, check-authorization
+│   │   ├── lib/               # API client (apiGet, apiPost, apiPatch, apiDelete)
+│   │   └── constants/         # Enum → label/color mappings
+│   │
+│   ├── shared-kernel/         # Tiny cross-cutting primitives
+│   │   └── result.ts          # Result<T,E> type + ok()/err() factories
+│   │
+│   └── types/                 # Global TypeScript type declarations
+│       └── next-auth.d.ts     # Session type augmentation
+│
+├── tests/
+│   ├── setup.ts               # Global test config, env vars
+│   ├── utils/test-helpers.ts  # Factory functions & cleanup
+│   └── api/                   # Integration test files per domain
+│       ├── tim.test.ts        # ✅ 20 tests
+│       ├── proyek.test.ts     # ✅ 24 tests
+│       ├── task-item.test.ts  # ✅ 22 tests
+│       └── iku.test.ts        # ✅ 18 tests
+│
+├── docs/
+│   └── ARCHITECTURE.md        # Detail arsitektur teknis mendalam (V2 rollout)
+│
+├── docker-compose.yml         # PostgreSQL 16 + Redis 7
+├── Dockerfile                 # Production container image
+├── middleware.ts              # Re-export dari infrastructure/auth/middleware
+├── next.config.ts
+├── prisma/
+├── package.json
+└── GUIDE.md                   # Cheat sheet: setup, perintah, testing
+```
+
+---
+
+## 4. Workflow
+
+### 4.1 Authentication Flow
+
+```
+Browser → POST /api/auth/[...nextauth]
+  │
+  ├─ 1. NextAuth Credentials provider menerima { email, password }
+  │
+  ├─ 2. Validasi input dengan Zod schema (auth.validation.ts)
+  │
+  ├─ 3. Prisma query: User + Pegawai + UnitKerja
+  │
+  ├─ 4. bcryptjs.compare(password, user.password)
+  │       └── Gagal → throw Error → NextAuth return null → tampil error di UI
+  │
+  ├─ 5. JWT callback: encode {id, email, name, pegawai, role} ke token
+  │
+  ├─ 6. Session cookie disimpan di browser (httpOnly)
+  │
+  └─ 7. Redirect → /dashboard
+```
+
+**Struktur JWT Session:**
+```typescript
+session.user = {
+  id: string,
+  email: string,
+  name: string,
+  role: 'PPK' | 'ADMIN_HR' | 'ATASAN' | 'PEGAWAI' | 'AUDITOR',
+  pegawai?: {
+    id: string,
+    nip: string,
+    namaLengkap: string,
+    jabatan: string,
+    unitKerja: { id, code, name },
+  },
+}
+```
+
+---
+
+### 4.2 API Request Flow (Data Processing)
 
 ```mermaid
 sequenceDiagram
@@ -123,9 +406,134 @@ sequenceDiagram
     Route-->>Browser: 201 { success: true, data: {...} }
 ```
 
+```
+Client Browser
+  │
+  ├─ 1. React component memanggil hook (mis. useCreateIKU())
+  │       └── src/presentation/hooks/use-iku.ts
+  │
+  ├─ 2. TanStack Query mutation → apiPost('/api/v1/iku', data)
+  │       └── src/shared/lib/api-client.ts
+  │
+  ├─ 3. Next.js Middleware intercepts request
+  │       └── middleware.ts → src/infrastructure/auth/middleware.ts
+  │       ├── Ada session? Lanjut
+  │       └── Tidak ada session? → 401 JSON atau redirect /login
+  │
+  ├─ 4. API Route Handler (src/app/api/v1/iku/route.ts)
+  │       ├─ a. const session = await auth()  [auth check]
+  │       ├─ b. Zod validation: CreateIKUSchema.safeParse(body)
+  │       ├─ c. Role check: hasAdminRole(session)  [authorization]
+  │       ├─ d. resolveCreateIKUUseCase()  [composition root — V2 pilot]
+  │       └─ e. useCase.execute(validatedData)
+  │
+  ├─ 5. Use Case (src/core/use-cases/iku/CreateIKU.ts)
+  │       ├─ Business validation: codeExists() → ConflictError jika duplikat
+  │       └─ ikuRepository.create(dto) → return Result<{iku}, AppError>
+  │
+  ├─ 6. Repository (src/infrastructure/database/repositories/PrismaIKURepository.ts)
+  │       ├─ prisma.iKU.create({ data: ... })
+  │       └─ toDomain(result) → domain entity IKU
+  │
+  ├─ 7. Interface Adapter (src/interface-adapters/http/)
+  │       ├─ Success → ok(data) → 201 Created
+  │       └─ Error  → mapErrorToHttp(error) → 400/403/404/409/500
+  │
+  └─ 8. TanStack Query menerima response
+          └── invalidateQueries(['iku']) → UI re-render otomatis
+```
+
 ---
 
-## Performance hierarchy data flow
+### 4.3 Page Render Flow (SSR + Client)
+
+```
+Browser navigates → /dashboard/iku
+  │
+  ├─ 1. Next.js App Router matches (dashboard)/iku/page.tsx
+  │
+  ├─ 2. (dashboard)/layout.tsx → server-side auth check via auth()
+  │       └── Tidak authenticated? redirect('/login')
+  │
+  ├─ 3. page.tsx render (Client Component)
+  │       └── const { data } = useIKUList(filters)
+  │
+  ├─ 4. TanStack Query cek cache
+  │       ├── Cache hit → render langsung
+  │       └── Cache miss → fetch /api/v1/iku?periodeId=...
+  │
+  └─ 5. UI render DataTable + StatusBadge + CRUD dialogs
+```
+
+---
+
+### 4.4 Authorization Flow
+
+```
+Request masuk ke resource (mis. RK Anggota)
+  │
+  ├─ 1. Auth check: session = await auth()
+  │       └── Tidak ada → 401 Unauthorized
+  │
+  ├─ 2. Role check (untuk resource organisasi):
+  │       └── hasAdminRole(session) → PPK atau ADMIN_HR
+  │
+  └─ 3. Ownership/Team check (untuk resource hierarki):
+          └── evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, rkAnggotaId)
+              ├── isOwner = rkAnggota.pegawaiId === pegawaiId
+              ├── isKetua = traverse RKAnggota → Proyek → RKKetua → Tim → AnggotaTim
+              └── allowed = isOwner || isKetua
+```
+
+**Matrix Akses:**
+
+| Resource | PPK / ADMIN_HR | Ketua Tim | Anggota Tim |
+|----------|---------------|-----------|-------------|
+| IKU | CRUD | — | — |
+| RK Ketua | CRUD | CRUD | READ |
+| Proyek | CRUD | CRUD | READ |
+| RK Anggota | CRUD | CRUD (semua) | CRUD (milik sendiri) |
+| Task Item | CRUD | CRUD (semua) | CRUD (milik sendiri) |
+
+---
+
+## 5. Database Schema
+
+### 5.1 Entity Relationship Overview
+
+```
+User (1) ─────────── (1) Pegawai ────────────── (N) AnggotaTim ──── (N) Tim
+                           │                                               │
+                           │                                               │
+                           ├──── UnitKerja                               IKU (N) ←── PeriodeKinerja
+                           │                                               │
+                           └──── proyekAsPic ─── Proyek ◄── RKKetua ◄────┘
+                                                    │
+                                               RKAnggota ◄── Pegawai
+                                                    │
+                                                TaskItem
+                                                    │
+                                              ActivityLog ◄── User
+```
+
+### 5.2 Tabel Utama
+
+| Tabel | Fungsi | Relasi Kunci |
+|-------|--------|-------------|
+| `users` | Akun login | → `pegawai` (1:1) |
+| `pegawai` | Profil ASN (NIP, jabatan, golongan) | → `unit_kerja`, → `users` |
+| `unit_kerja` | Satuan kerja / divisi | ← `pegawai` (1:N) |
+| `periode_kinerja` | Periode tahun/bulan kinerja | → `iku` (1:N) |
+| `tim` | Tim kerja | ↔ `pegawai` via `anggota_tim` |
+| `anggota_tim` | Junction table Tim ↔ Pegawai | `is_ketua` flag |
+| `iku` | Indikator Kinerja Utama | → `rk_ketua` |
+| `rk_ketua` | Rencana Kinerja Ketua Tim | → `proyek` |
+| `proyek` | Proyek pelaksanaan | → `rk_anggota`, `anggota_proyek` |
+| `rk_anggota` | Rencana Kinerja tiap Anggota | → `task_items` |
+| `task_items` | Task operasional | leaf node hierarki |
+| `activity_logs` | Audit trail semua perubahan | → `users` |
+
+### 5.3 Hierarki Kinerja (Parent → Child)
 
 ```mermaid
 graph LR
@@ -146,204 +554,169 @@ graph LR
     RKA -->|"1:N"| TASK
 ```
 
+```
+PeriodeKinerja
+  └── IKU  (target: Decimal 0–100%)
+        └── RKKetua  (status: DRAFT→DIAJUKAN→DISETUJUI→FINAL)
+              └── Proyek  (status: DRAFT→BERJALAN→SELESAI→DIBATALKAN)
+                    └── RKAnggota  (status: DRAFT→DIAJUKAN→DISETUJUI→FINAL)
+                          └── TaskItem  (status: TODO→IN_PROGRESS→DONE→BLOCKED)
+```
+
+### 5.4 Enum Penting
+
+| Enum | Nilai |
+|------|-------|
+| `OrganizationRole` | PPK, ADMIN_HR, ATASAN, PEGAWAI, AUDITOR |
+| `JenisJabatan` | JPT, ADMINISTRATOR, PENGAWAS, PELAKSANA, FUNGSIONAL |
+| `StatusPegawai` | AKTIF, CUTI, PENSIUN, PINDAH, NON_AKTIF |
+| `RKStatus` | DRAFT, DIAJUKAN, DISETUJUI, REVISI, FINAL |
+| `StatusProyek` | DRAFT, BERJALAN, SELESAI, DIBATALKAN |
+| `StatusTaskItem` | TODO, IN_PROGRESS, DONE, BLOCKED |
+| `PeriodeStatus` | DRAFT, AKTIF, PENILAIAN, SELESAI, LOCKED |
+
+### 5.5 Konvensi Database
+
+| Konvensi | Detail |
+|----------|--------|
+| **Primary Key** | UUID (`@default(uuid())`) di semua tabel |
+| **Soft Delete** | `deleted_at TIMESTAMP NULL` — data tidak pernah dihapus fisik |
+| **Unique Constraint** | Mayoritas unique constraint menyertakan `deleted_at` untuk allow re-create setelah soft delete |
+| **Sort Order** | `sort_order FLOAT DEFAULT 65535` — siap untuk fractional indexing |
+| **Audit Fields** | `created_at`, `updated_at` di semua tabel; `created_by_id` di tabel master |
+| **Self-referential** | `pegawai.atasan_id → pegawai.id` (hierarki atasan-bawahan) |
+
 ---
 
-## Core layer patterns
+## 6. Domain Module Pattern
 
-### Entity
+Setiap domain baru wajib mengikuti urutan berikut:
 
-Private props, immutable updates, `toJSON()` serializer:
-
-```typescript
-export class IKU {
-  private props: IKUProps;
-
-  constructor(props: IKUProps) {
-    this.props = props;
-    this.validate();
-  }
-
-  get id(): string { return this.props.id; }
-
-  update(updates: Partial<IKUProps>): IKU {
-    return new IKU({ ...this.props, ...updates, updatedAt: new Date() });
-  }
-
-  softDelete(): IKU {
-    return new IKU({ ...this.props, deletedAt: new Date() });
-  }
-
-  toJSON() { return { ...this.props }; }
-}
 ```
+1. src/core/entities/<Entity>.ts
+   └── private props, constructor validation, getters, update(), softDelete(), toJSON()
 
-Entities: UnitKerja, Pegawai, PeriodeKinerja, Tim, AnggotaTim, IKU, RKKetua, Proyek, RKAnggota, TaskItem.
+2. src/core/repositories/I<Entity>Repository.ts
+   └── Interface + CreateDTO + UpdateDTO + Filters type
 
-### Repository interface
+3. src/core/use-cases/<domain>/
+   └── Create, Get, List, Update, Delete — masing-masing satu file/class
 
-```typescript
-export interface IIKURepository {
-  create(data: CreateIKUDTO): Promise<IKU>;
-  findById(id: string): Promise<IKU | null>;
-  findAll(filters?: IKUFilters): Promise<IKU[]>;
-  update(id: string, data: UpdateIKUDTO): Promise<IKU>;
-  softDelete(id: string): Promise<void>;
-  codeExists(periodeId: string, code: string, excludeId?: string): Promise<boolean>;
-  count(filters?: IKUFilters): Promise<number>;
-}
-```
+4. src/shared/validations/<domain>.validation.ts
+   └── Zod: Create*Schema, Update*Schema, *FilterSchema
 
-### Use case
+5. src/infrastructure/database/repositories/Prisma<Entity>Repository.ts
+   └── implements interface, private toDomain(), soft delete filter
 
-```typescript
-export class CreateIKUUseCase {
-  constructor(private ikuRepository: IIKURepository) {}
+6. src/application/composition/<domain>.ts
+   └── resolve*UseCase() factory functions (Composition Root)
 
-  async execute(request: CreateIKURequest): Promise<Result<CreateIKUResponse, AppError>> {
-    const exists = await this.ikuRepository.codeExists(request.periodeId, request.code);
-    if (exists) return Result.err(new ConflictError('Code already exists'));
+7. src/app/api/v1/<domain>/route.ts
+   └── GET (list + pagination) + POST (create) via withErrorMapping()
 
-    const iku = await this.ikuRepository.create(request);
-    return Result.ok({ iku });
-  }
-}
-```
+8. src/app/api/v1/<domain>/[id]/route.ts
+   └── GET (detail) + PATCH (update) + DELETE (soft delete)
 
-### V2 route handler (required for all new endpoints)
+9. src/presentation/hooks/use-<domain>.ts
+   └── useList, useDetail, useCreate, useUpdate, useDelete (React Query)
 
-```typescript
-export async function POST(request: NextRequest) {
-  return withErrorMapping(async () => {
-    const session = await auth();
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-    if (!hasAdminRole(session)) throw new AuthorizationError('Forbidden');
-
-    const body = await request.json();
-    const validation = CreateIKUSchema.safeParse(body);
-    if (!validation.success) throw new ValidationError('Validation failed', validation.error.errors);
-
-    const useCase = resolveCreateIKUUseCase();
-    const result = await useCase.execute(validation.data);
-    if (!result.ok) throw result.error;
-
-    return created(result.value.iku.toJSON());
-  });
-}
+10. src/app/(dashboard)/<domain>/page.tsx
+    └── DataTable + CRUD dialogs + filters
 ```
 
 ---
 
-## Authorization model
+## 7. Infrastructure Services
 
-### Roles
+### Docker Compose
 
-| Role | Description |
-|---|---|
-| `PPK` | Full access — IKU CRUD, approve penilaian, manage periods |
-| `ADMIN_HR` | Manage employees, export reports |
-| `ATASAN` | Approve RK, review subordinates |
-| `PEGAWAI` | Own tasks and RK Anggota |
-| `AUDITOR` | Read-only, audit trail |
-
-### Resource matrix
-
-| Resource | PPK / ADMIN_HR | Ketua Tim | Anggota Tim |
-|---|---|---|---|
-| IKU | CRUD | — | — |
-| RK Ketua | CRUD | CRUD | READ |
-| Proyek | CRUD | CRUD | READ |
-| RK Anggota | CRUD | CRUD (all members) | CRUD (own) |
-| Task Item | CRUD | CRUD (all members) | CRUD (own) |
-
-### Hierarchy traversal
-
-`canAccessRKAnggota(prisma, pegawaiId, rkAnggotaId)` walks:
-
-```
-TaskItem → RKAnggota → Proyek → RKKetua → Tim → AnggotaTim
+```yaml
+services:
+  postgres:   # PostgreSQL 16 Alpine — localhost:5432
+  redis:      # Redis 7 Alpine — localhost:6379 (opsional untuk dev)
 ```
 
-Checks `isOwner (pegawaiId === resource.pegawaiId) || isKetua (AnggotaTim.isKetua === true)`.
+### Environment Variables
 
-Location: `src/shared/utils/check-authorization.ts` (V2 pilot migrating to `src/application/policies/`).
+| Variable | Deskripsi | Contoh |
+|----------|-----------|--------|
+| `DATABASE_URL` | PostgreSQL connection string | `postgresql://postgres:postgres@localhost:5432/kinara?schema=public` |
+| `NEXTAUTH_SECRET` | JWT signing secret (min 32 char) | `openssl rand -base64 32` |
+| `NEXTAUTH_URL` | Base URL aplikasi | `http://localhost:3000` |
+| `REDIS_URL` | Redis connection (opsional) | `redis://localhost:6379/0` |
+| `UPLOAD_DIR` | Direktori upload file | `./uploads` |
+| `NODE_ENV` | Environment mode | `development` / `production` |
 
 ---
 
-## Session data shape
+## 8. Status Implementasi Incremental V2
 
-```typescript
-session.user = {
-  id: string,
-  email: string,
-  name: string,
-  pegawai?: {
-    id: string,
-    nip: string,
-    namaLengkap: string,
-    jabatan: string,
-    role: 'PPK' | 'ADMIN_HR' | 'ATASAN' | 'PEGAWAI' | 'AUDITOR',
-    unitKerja: { id: string, code: string, name: string },
-  },
-}
-```
+Evolusi arsitektur V2 sudah berjalan bertahap. Status saat ini:
 
-JWT strategy, 30-day expiry, signed with `NEXTAUTH_SECRET`.
+| Komponen | Status | Lokasi |
+|----------|--------|--------|
+| Typed error hierarchy | ✅ Done | `src/application/errors/` |
+| HTTP error mapper | ✅ Done | `src/interface-adapters/http/map-error-to-http.ts` |
+| Response helpers | ✅ Done | `src/interface-adapters/http/api-response.ts` |
+| Composition root `iku` | ✅ Pilot | `src/application/composition/iku.ts` |
+| Composition root `tim` | ✅ Pilot | `src/application/composition/tim.ts` |
+| Policy authorization | ✅ Pilot | `src/application/policies/` |
+| Result<T,E> primitive | ✅ Done | `src/shared-kernel/result.ts` |
+| Domain `iku`, `tim` routes refactored | ✅ Pilot | thin handlers, no direct `new Repository()` |
+| Sisa domain (non-pilot) | ⏳ Pending | Masih pola lama — jadwal bertahap |
+
+> [!NOTE]
+> Endpoint non-pilot masih menggunakan pola lama (`new PrismaRepository(prisma)` di dalam route handler). `src/shared/utils/check-authorization.ts` dipertahankan sebagai compatibility layer sementara.
 
 ---
 
-## API response format
+## 9. API Response Format
+
+### Success
 
 ```json
-{ "success": true, "data": [...], "total": 42 }
-{ "success": true, "data": { "id": "..." } }
-{ "error": "Validation failed", "code": "VALIDATION_ERROR", "details": [...] }
+{ "success": true, "data": [ ... ], "total": 42 }
 ```
 
-HTTP status codes: 200 list/get, 201 create, 204 delete, 400 validation, 401 unauthenticated, 403 forbidden, 404 not found, 409 conflict, 500 internal.
+### Error (V2 Typed)
+
+```json
+{ "error": "IKU code already exists", "code": "CONFLICT", "details": null }
+```
+
+### HTTP Status Mapping
+
+| AppError Code | HTTP Status |
+|---------------|-------------|
+| `VALIDATION_ERROR` | 400 |
+| `AUTHORIZATION_ERROR` | 403 |
+| `NOT_FOUND` | 404 |
+| `CONFLICT` | 409 |
+| `APPLICATION_ERROR` | 500 |
 
 ---
 
-## Incremental V2 status
+## 10. Testing
 
-V2 adds composition, typed errors, and centralized HTTP mapping — applied incrementally by domain to avoid regressions.
+```
+tests/
+├── setup.ts               # Global: env vars, mock Prisma context
+├── utils/test-helpers.ts  # createTestHierarchy(), cleanupTestData()
+└── api/
+    ├── tim.test.ts        # ✅ 20 tests — Tim CRUD + Anggota
+    ├── proyek.test.ts     # ✅ 24 tests — Proyek CRUD + Workflow
+    ├── task-item.test.ts  # ✅ 22 tests — TaskItem CRUD + Workflow
+    └── iku.test.ts        # ✅ 18 tests — IKU CRUD
+```
 
-| Addition | Location | Status |
-|---|---|---|
-| Composition root | `src/application/composition/iku.ts`, `tim.ts` | Pilot: `iku`, `tim` |
-| Typed errors | `src/application/errors/` | Done |
-| HTTP error mapper | `src/interface-adapters/http/map-error-to-http.ts` | Done |
-| Route wrapper | `src/interface-adapters/http/with-error-mapping.ts` | Done |
-| Response helpers | `src/interface-adapters/http/api-response.ts` | Done |
-| Result primitive | `src/shared-kernel/result.ts` | Done |
-| Access policies | `src/application/policies/` | Pilot: rk-anggota, task-item |
+**Strategi**: Use Case Testing langsung ke database test (`kinara_test`) menggunakan Prisma nyata — keseimbangan antara unit test murni dan E2E test.
 
-Non-pilot routes still use the older inline pattern. Migrate when next touched.
+```bash
+pnpm test                           # semua test
+pnpm test tests/api/iku.test.ts     # satu domain
+pnpm test -- --coverage             # dengan coverage report
+```
 
 ---
 
-## Design decisions
-
-See [`docs/decisions/`](./decisions/) for full ADRs.
-
-### Clean Architecture over Next.js conventions
-
-Domain logic in `src/core/` with zero framework imports. Business rules testable without HTTP or a database.
-
-**Trade-off:** More files and indirection than a typical Next.js app. Justified by regulatory auditability requirements and long support lifetimes common in government systems.
-
-### UUID primary keys
-
-Prevents sequential ID enumeration. Consistent across all tables.
-
-### Soft delete everywhere
-
-`deletedAt DateTime?` on every domain table. Unique constraints include `deletedAt` so a natural key can be reused after soft-delete. Supports audit trail reconstruction.
-
-### JWT sessions, not DB sessions
-
-No DB round-trip on every authenticated request. **Known gap:** user deactivation takes effect at next login, not instantly.
-
-### `sortOrder` fractional indexing
-
-`sortOrder Float @default(65535)` on all orderable entities. Drag-and-drop reorder via midpoint computation — no full-table renumber.
+*Terakhir diperbarui: April 2026 | Versi arsitektur: Incremental V2 (Pilot)*
