@@ -38,6 +38,8 @@ export interface UnitKerjaFilters {
   name?: string;
   code?: string;
   includeDeleted?: boolean;
+  page?: number;
+  limit?: number;
 }
 
 export interface IUnitKerjaRepository {

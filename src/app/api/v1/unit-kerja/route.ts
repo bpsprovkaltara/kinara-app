@@ -10,6 +10,7 @@ import { PrismaUnitKerjaRepository } from '@/infrastructure/database/repositorie
 import { CreateUnitKerjaUseCase } from '@/core/use-cases/unit-kerja/CreateUnitKerja';
 import { CreateUnitKerjaSchema } from '@/shared/validations/unit-kerja.validation';
 import { auth } from '@/infrastructure/auth/auth';
+import { getCachedUnitKerja } from '@/application/services/cached-data-service';
 
 // GET /api/v1/unit-kerja - List unit kerja
 export async function GET(request: NextRequest) {
@@ -21,30 +22,10 @@ export async function GET(request: NextRequest) {
 
     const searchParams = request.nextUrl.searchParams;
     const search = searchParams.get('search') || undefined;
+    const page = parseInt(searchParams.get('page') || '1', 10);
+    const limit = parseInt(searchParams.get('limit') || '20', 10);
 
-    const where: Record<string, unknown> = { deletedAt: null };
-    if (search) {
-      where.OR = [
-        { name: { contains: search, mode: 'insensitive' } },
-        { code: { contains: search, mode: 'insensitive' } },
-      ];
-    }
-
-    const [data, total] = await Promise.all([
-      prisma.unitKerja.findMany({
-        where,
-        include: {
-          kepala: {
-            select: { id: true, name: true },
-          },
-          _count: {
-            select: { pegawai: true },
-          },
-        },
-        orderBy: [{ sortOrder: 'asc' }, { code: 'asc' }],
-      }),
-      prisma.unitKerja.count({ where }),
-    ]);
+    const { data, total } = await getCachedUnitKerja({ name: search, page, limit });
 
     return NextResponse.json({ success: true, data, total });
   } catch (error) {

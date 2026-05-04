@@ -58,9 +58,34 @@ export class PrismaProyekRepository implements IProyekRepository {
     if (filters.picId) where.picId = filters.picId;
     if (!filters.includeDeleted) where.deletedAt = null;
 
+    const page = filters.page || 1;
+    const limit = filters.limit || 20;
+
     const results = await this.prisma.proyek.findMany({
       where,
       orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+      include: {
+        rkKetua: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            tim: { select: { id: true, name: true } },
+          },
+        },
+        pic: {
+          select: {
+            id: true,
+            namaLengkap: true,
+            jabatan: true,
+          },
+        },
+        _count: {
+          select: { rkAnggota: true },
+        },
+      },
     });
     return results.map((r) => this.toDomain(r));
   }

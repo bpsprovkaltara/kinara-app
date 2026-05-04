@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaRKAnggotaRepository } from '@/infrastructure/database/repositories/PrismaRKAnggotaRepository';
 import { CreateRKAnggotaUseCase } from '@/core/use-cases/rk-anggota/CreateRKAnggota';
+import { ListRKAnggotaUseCase } from '@/core/use-cases/rk-anggota/ListRKAnggota';
 import { CreateRKAnggotaSchema } from '@/shared/validations/rk-anggota.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { getPegawaiIdFromSession, canAccessRKAnggota } from '@/shared/utils/check-authorization';
@@ -28,6 +29,8 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const proyekId = searchParams.get('proyekId') || undefined;
     const pegawaiId = searchParams.get('pegawaiId') || undefined;
+    const page = parseInt(searchParams.get('page') || '1', 10);
+    const limit = parseInt(searchParams.get('limit') || '20', 10);
 
     // Authorization: Check access to the Proyek if proyekId is provided
     if (proyekId) {
@@ -58,33 +61,20 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Query with pegawai relation for display purposes
-    const where: Record<string, unknown> = { deletedAt: null };
-    if (proyekId) where.proyekId = proyekId;
-    if (pegawaiId) where.pegawaiId = pegawaiId;
+    const repository = new PrismaRKAnggotaRepository(prisma);
+    const useCase = new ListRKAnggotaUseCase(repository);
+    const result = await useCase.execute({
+      filters: { proyekId, pegawaiId, page, limit },
+    });
 
-    const [data, total] = await Promise.all([
-      prisma.rKAnggota.findMany({
-        where,
-        include: {
-          pegawai: {
-            select: {
-              id: true,
-              namaLengkap: true,
-              nip: true,
-              jabatan: true,
-            },
-          },
-        },
-        orderBy: { createdAt: 'desc' },
-      }),
-      prisma.rKAnggota.count({ where }),
-    ]);
+    if (!result.success) {
+      return NextResponse.json({ error: result.error }, { status: 400 });
+    }
 
     return NextResponse.json({
       success: true,
-      data,
-      total,
+      data: result.data.map((item) => item.toJSON()),
+      total: result.total,
     });
   } catch (error) {
     console.error('Error fetching RK Anggota:', error);

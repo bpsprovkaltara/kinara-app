@@ -97,6 +97,17 @@ export function useBulkCreateTaskItem() {
   });
 }
 
+export function useBulkUpdateTaskItem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { ids: string[]; status?: string; action: "UPDATE_STATUS" | "DELETE" }) =>
+      apiPost<{ success: boolean; message: string }>("/task-item/bulk-update", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.lists() });
+    },
+  });
+}
+
 export function useDeleteTaskItem() {
   const queryClient = useQueryClient();
   return useMutation({

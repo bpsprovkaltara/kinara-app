@@ -9,6 +9,8 @@ export interface CreateAnggotaProyekDTO {
 export interface AnggotaProyekFilters {
   proyekId: string;
   includeDeleted?: boolean;
+  page?: number;
+  limit?: number;
 }
 
 export interface IAnggotaProyekRepository {

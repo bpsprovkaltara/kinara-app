@@ -23,6 +23,8 @@ export interface UpdateTimDTO {
 export interface TimFilters {
   name?: string;
   includeDeleted?: boolean;
+  page?: number;
+  limit?: number;
 }
 
 export interface ITimRepository {

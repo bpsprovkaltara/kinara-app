@@ -20,6 +20,8 @@ export interface UpdateAnggotaTimDTO {
 export interface AnggotaTimFilters {
   timId: string;
   includeDeleted?: boolean;
+  page?: number;
+  limit?: number;
 }
 
 export interface IAnggotaTimRepository {

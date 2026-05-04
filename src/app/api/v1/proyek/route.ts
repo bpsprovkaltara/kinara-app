@@ -24,42 +24,14 @@ export async function GET(request: NextRequest) {
     const picId = searchParams.get('picId') || undefined;
     const search = searchParams.get('search') || undefined;
 
-    const where: Record<string, unknown> = { deletedAt: null };
-    if (rkKetuaId) where.rkKetuaId = rkKetuaId;
-    if (picId) where.picId = picId;
-    if (search) {
-      where.OR = [
-        { name: { contains: search, mode: 'insensitive' } },
-        { code: { contains: search, mode: 'insensitive' } },
-      ];
-    }
+    const page = parseInt(searchParams.get('page') || '1', 10);
+    const limit = parseInt(searchParams.get('limit') || '20', 10);
 
+    const repository = new PrismaProyekRepository(prisma);
+    const filters = { rkKetuaId, picId, page, limit };
     const [data, total] = await Promise.all([
-      prisma.proyek.findMany({
-        where,
-        include: {
-          rkKetua: {
-            select: {
-              id: true,
-              code: true,
-              name: true,
-              tim: { select: { id: true, name: true } },
-            },
-          },
-          pic: {
-            select: {
-              id: true,
-              namaLengkap: true,
-              jabatan: true,
-            },
-          },
-          _count: {
-            select: { rkAnggota: true },
-          },
-        },
-        orderBy: { createdAt: 'desc' },
-      }),
-      prisma.proyek.count({ where }),
+      repository.findAll(filters),
+      repository.count(filters),
     ]);
 
     return NextResponse.json({ success: true, data, total });

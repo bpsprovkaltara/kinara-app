@@ -32,17 +32,20 @@ export const createTaskItemSchema = z.object({
   rkAnggotaId: z.string().uuid("Invalid RK Anggota ID"),
   code: z
     .string()
-    .min(1, "Code is required")
     .max(50, "Code is too long")
-    .regex(/^TSK-\d{2,}$/, "Code must match format TSK-XX (e.g., TSK-01)")
-    .optional(),
+    .refine(
+      (val) => val === "" || /^TSK-\d{2,}$/.test(val),
+      "Code must match format TSK-XX (e.g., TSK-01)"
+    )
+    .optional()
+    .transform((val) => (val === "" ? undefined : val)),
   name: z.string().min(1, "Name is required").max(500, "Name is too long"),
   description: z.string().max(2000, "Description is too long").optional(),
   status: TaskItemStatusEnum.optional().default("TODO"),
   jenisTask: JenisTaskItemEnum.optional(),
   jumlahTarget: z.coerce.number().min(0).optional(),
   satuanTarget: SatuanTargetEnum.optional(),
-  buktiUrl: z.string().url("URL tidak valid").max(2000).optional().or(z.literal("")),
+  buktiUrl: z.string().url("URL tidak valid").max(2000).optional().or(z.literal("")).transform((val) => (val === "" ? undefined : val)),
   buktiFilePath: z.string().max(500).optional(),
   startDate: z.string().optional(),
   dueDate: z.string().optional(),
@@ -53,16 +56,19 @@ export const updateTaskItemSchema = z
   .object({
     code: z
       .string()
-      .min(1, "Code is required")
       .max(50, "Code is too long")
-      .regex(/^TSK-\d{2,}$/, "Code must match format TSK-XX (e.g., TSK-01)"),
+      .refine(
+        (val) => !val || /^TSK-\d{2,}$/.test(val),
+        "Code must match format TSK-XX (e.g., TSK-01)"
+      )
+      .optional(),
     name: z.string().min(1, "Name is required").max(500, "Name is too long"),
     description: z.string().max(2000, "Description is too long").optional(),
     status: TaskItemStatusEnum,
     jenisTask: JenisTaskItemEnum.optional(),
     jumlahTarget: z.coerce.number().min(0).optional(),
     satuanTarget: SatuanTargetEnum.optional(),
-    buktiUrl: z.string().url("URL tidak valid").max(2000).optional().or(z.literal("")),
+    buktiUrl: z.string().url("URL tidak valid").max(2000).optional().or(z.literal("")).transform((val) => (val === "" ? undefined : val)),
     buktiFilePath: z.string().max(500).optional(),
     startDate: z.string().optional(),
     dueDate: z.string().optional(),

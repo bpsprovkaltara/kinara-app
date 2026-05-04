@@ -32,6 +32,9 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
       deletedAt: data.deletedAt,
+      proyek: data.proyek ?? undefined,
+      pegawai: data.pegawai ?? undefined,
+      _count: data._count ?? undefined,
     });
   }
 
@@ -48,6 +51,15 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
         status: (data.status || 'DRAFT') as RKStatus,
         sortOrder: data.sortOrder,
       },
+      include: {
+        proyek: {
+          select: { id: true, code: true, name: true },
+        },
+        pegawai: {
+          select: { id: true, namaLengkap: true, nip: true },
+        },
+        _count: { select: { taskItems: true } },
+      },
     });
 
     return this.toDomain(result);
@@ -56,6 +68,15 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
   async findById(id: string): Promise<RKAnggota | null> {
     const result = await this.prisma.rKAnggota.findUnique({
       where: { id },
+      include: {
+        proyek: {
+          select: { id: true, code: true, name: true },
+        },
+        pegawai: {
+          select: { id: true, namaLengkap: true, nip: true },
+        },
+        _count: { select: { taskItems: true } },
+      },
     });
 
     return result ? this.toDomain(result) : null;
@@ -76,10 +97,24 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
       where.deletedAt = null;
     }
 
+    const page = filters.page || 1;
+    const limit = filters.limit || 20;
+
     const results = await this.prisma.rKAnggota.findMany({
       where,
       orderBy: {
         createdAt: 'desc',
+      },
+      skip: (page - 1) * limit,
+      take: limit,
+      include: {
+        proyek: {
+          select: { id: true, code: true, name: true },
+        },
+        pegawai: {
+          select: { id: true, namaLengkap: true, nip: true },
+        },
+        _count: { select: { taskItems: true } },
       },
     });
 
@@ -98,6 +133,15 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
     const result = await this.prisma.rKAnggota.update({
       where: { id },
       data: updateData,
+      include: {
+        proyek: {
+          select: { id: true, code: true, name: true },
+        },
+        pegawai: {
+          select: { id: true, namaLengkap: true, nip: true },
+        },
+        _count: { select: { taskItems: true } },
+      },
     });
 
     return this.toDomain(result);

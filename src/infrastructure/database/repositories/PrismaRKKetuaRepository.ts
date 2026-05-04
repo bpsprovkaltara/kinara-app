@@ -23,6 +23,9 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
       deletedAt: data.deletedAt,
+      iku: data.iku ?? undefined,
+      tim: data.tim ?? undefined,
+      _count: data._count ?? undefined,
     });
   }
 
@@ -39,12 +42,28 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
         status: (data.status || 'DRAFT') as RKStatus,
         sortOrder: data.sortOrder,
       },
+      include: {
+        iku: { select: { id: true, code: true, name: true } },
+        tim: {
+          select: { id: true, name: true },
+        },
+        _count: { select: { proyek: true } },
+      },
     });
     return this.toDomain(result);
   }
 
   async findById(id: string): Promise<RKKetua | null> {
-    const result = await this.prisma.rKKetua.findUnique({ where: { id } });
+    const result = await this.prisma.rKKetua.findUnique({
+      where: { id },
+      include: {
+        iku: { select: { id: true, code: true, name: true } },
+        tim: {
+          select: { id: true, name: true },
+        },
+        _count: { select: { proyek: true } },
+      },
+    });
     return result ? this.toDomain(result) : null;
   }
 
@@ -54,9 +73,21 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
     if (filters.timId) where.timId = filters.timId;
     if (!filters.includeDeleted) where.deletedAt = null;
 
+    const page = filters.page || 1;
+    const limit = filters.limit || 20;
+
     const results = await this.prisma.rKKetua.findMany({
       where,
       orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+      include: {
+        iku: { select: { id: true, code: true, name: true } },
+        tim: {
+          select: { id: true, name: true },
+        },
+        _count: { select: { proyek: true } },
+      },
     });
     return results.map((r) => this.toDomain(r));
   }
@@ -73,6 +104,13 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
     const result = await this.prisma.rKKetua.update({
       where: { id },
       data: updateData,
+      include: {
+        iku: { select: { id: true, code: true, name: true } },
+        tim: {
+          select: { id: true, name: true },
+        },
+        _count: { select: { proyek: true } },
+      },
     });
     return this.toDomain(result);
   }

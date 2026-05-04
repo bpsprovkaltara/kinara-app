@@ -15,6 +15,7 @@ import {
 } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { cn } from "@/shared/utils/cn";
+import { TaskEmptyState } from "./task-empty-state";
 
 const STATUS_COLORS: Record<string, string> = {
   TODO: "bg-navy-300",
@@ -218,9 +219,7 @@ export function TaskGanttView({
 
   if (tasks.length === 0) {
     return (
-      <div className="text-center py-16 text-sm text-navy-400 bg-white rounded-xl border border-warm-200">
-        Tidak ada task ditemukan
-      </div>
+      <TaskEmptyState />
     );
   }
 
@@ -255,7 +254,7 @@ export function TaskGanttView({
         <div className="flex-1 overflow-x-auto" ref={scrollRef}>
           <div style={{ width: totalWidth, minWidth: "100%" }}>
             {/* Timeline header */}
-            <div className="h-[52px] flex border-b border-warm-100 relative">
+            <div className="h-[52px] flex border-b border-warm-100 relative sticky top-0 z-10 bg-white">
               {days.map((day, idx) => {
                 const isWeekendDay = isWeekend(day);
                 const isTodayDay = isToday(day);

@@ -28,6 +28,8 @@ export interface PeriodeKinerjaFilters {
   status?: PeriodeStatus;
   isActive?: boolean;
   includeDeleted?: boolean;
+  page?: number;
+  limit?: number;
 }
 
 export interface IPeriodeKinerjaRepository {
