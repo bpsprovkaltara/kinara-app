@@ -17,6 +17,7 @@ import { id as localeId } from "date-fns/locale";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { Button } from "@/presentation/components/ui/button";
+import { TaskEmptyState } from "./task-empty-state";
 
 const STATUS_COLORS: Record<string, string> = {
   TODO: "bg-navy-300",
@@ -97,6 +98,10 @@ export function TaskCalendarView({
         <div className="h-6 w-6 animate-spin rounded-full border-2 border-navy-300 border-t-navy-600" />
       </div>
     );
+  }
+
+  if (tasks.length === 0) {
+    return <TaskEmptyState />;
   }
 
   return (

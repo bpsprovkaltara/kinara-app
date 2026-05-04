@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import {
   Plus,
   Search,
@@ -49,6 +49,7 @@ import {
   useCreateTaskItem,
   useUpdateTaskItem,
   useDeleteTaskItem,
+  useBulkUpdateTaskItem,
 } from "@/presentation/hooks/use-task-item";
 import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
 
@@ -56,6 +57,7 @@ import { TaskTableView } from "@/presentation/components/task/task-table-view";
 import { TaskKanbanView } from "@/presentation/components/task/task-kanban-view";
 import { TaskCalendarView } from "@/presentation/components/task/task-calendar-view";
 import { TaskGanttView } from "@/presentation/components/task/task-gantt-view";
+import { TaskErrorBoundary } from "@/presentation/components/task/task-error-boundary";
 import { Textarea } from "@/presentation/components/ui/textarea";
 import { DatePicker } from "@/presentation/components/ui/date-picker";
 import { format } from "date-fns";
@@ -93,6 +95,29 @@ export default function TaskPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<any>(null);
 
+  // Persistence: Load from localStorage
+  useEffect(() => {
+    const saved = localStorage.getItem("task-view-preferences");
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.statusFilter) setStatusFilter(parsed.statusFilter);
+        if (parsed.rkAnggotaFilter) setRkAnggotaFilter(parsed.rkAnggotaFilter);
+        if (parsed.activeView) setActiveView(parsed.activeView);
+      } catch (e) {
+        console.error("Failed to parse task-view-preferences", e);
+      }
+    }
+  }, []);
+
+  // Persistence: Save to localStorage
+  useEffect(() => {
+    localStorage.setItem(
+      "task-view-preferences",
+      JSON.stringify({ statusFilter, rkAnggotaFilter, activeView })
+    );
+  }, [statusFilter, rkAnggotaFilter, activeView]);
+
   // Fetch data
   const apiFilters: Record<string, string> = {};
   if (rkAnggotaFilter !== "all") apiFilters.rkAnggotaId = rkAnggotaFilter;
@@ -103,6 +128,7 @@ export default function TaskPage() {
   const createMutation = useCreateTaskItem();
   const updateMutation = useUpdateTaskItem();
   const deleteMutation = useDeleteTaskItem();
+  const bulkUpdateMutation = useBulkUpdateTaskItem();
 
   const taskList = useMemo(() => taskListData?.data || [], [taskListData?.data]);
   const rkAnggotaList = rkAnggotaListData?.data || [];
@@ -180,6 +206,9 @@ export default function TaskPage() {
       status: task.status || "TODO",
       startDate: task.startDate ? String(task.startDate).split("T")[0] : undefined,
       dueDate: task.dueDate ? String(task.dueDate).split("T")[0] : undefined,
+      jumlahTarget: task.jumlahTarget ? Number(task.jumlahTarget) : undefined,
+      satuanTarget: task.satuanTarget || undefined,
+      buktiUrl: task.buktiUrl || "",
     });
     setEditOpen(true);
   }
@@ -199,7 +228,9 @@ export default function TaskPage() {
       name: data.name as string,
       status: (data.status as any) || "TODO",
       jenisTask: (data.jenisTask as any) || undefined,
-      dueDate: (data.dueDate as any) || undefined,
+      jumlahTarget: data.jumlahTarget ? Number(data.jumlahTarget) : undefined,
+      satuanTarget: (data.satuanTarget as any) || undefined,
+      dueDate: (data.dueDate as string) || undefined,
     });
   }
 
@@ -211,6 +242,14 @@ export default function TaskPage() {
       id: taskId, 
       ...updates,
      });
+  }
+
+  async function handleBulkUpdateStatus(ids: string[], status: string) {
+    await bulkUpdateMutation.mutateAsync({ ids, status, action: "UPDATE_STATUS" });
+  }
+
+  async function handleBulkDelete(ids: string[]) {
+    await bulkUpdateMutation.mutateAsync({ ids, action: "DELETE" });
   }
 
   async function handleQuickCreate(defaults: Record<string, unknown>) {
@@ -427,54 +466,58 @@ export default function TaskPage() {
           </div>
         </Card>
 
-        {/* Views */}
-        {activeView === "table" && (
-          <TaskTableView
-            tasks={filteredTasks}
-            rkAnggotaList={rkAnggotaList}
-            isLoading={isLoading}
-            total={totalTasks}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            onStatusChange={handleStatusChange}
-            onCreate={handleDirectCreate}
-          />
-        )}
+        {/* Views with Error Boundary */}
+        <TaskErrorBoundary>
+          {activeView === "table" && (
+            <TaskTableView
+              tasks={filteredTasks}
+              rkAnggotaList={rkAnggotaList}
+              isLoading={isLoading}
+              total={totalTasks}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+              onStatusChange={handleStatusChange}
+              onCreate={handleDirectCreate}
+              onBulkUpdateStatus={handleBulkUpdateStatus}
+              onBulkDelete={handleBulkDelete}
+            />
+          )}
 
-        {activeView === "kanban" && (
-          <TaskKanbanView
-            tasks={filteredTasks}
-            rkAnggotaList={rkAnggotaList}
-            isLoading={isLoading}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            onStatusChange={handleStatusChange}
-            onQuickCreate={handleQuickCreate}
-          />
-        )}
+          {activeView === "kanban" && (
+            <TaskKanbanView
+              tasks={filteredTasks}
+              rkAnggotaList={rkAnggotaList}
+              isLoading={isLoading}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+              onStatusChange={handleStatusChange}
+              onQuickCreate={handleQuickCreate}
+            />
+          )}
 
-        {activeView === "calendar" && (
-          <TaskCalendarView
-            tasks={filteredTasks}
-            rkAnggotaList={rkAnggotaList}
-            isLoading={isLoading}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            onDateChange={handleDateChange}
-            onQuickCreate={handleQuickCreate}
-          />
-        )}
+          {activeView === "calendar" && (
+            <TaskCalendarView
+              tasks={filteredTasks}
+              rkAnggotaList={rkAnggotaList}
+              isLoading={isLoading}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+              onDateChange={handleDateChange}
+              onQuickCreate={handleQuickCreate}
+            />
+          )}
 
-        {activeView === "gantt" && (
-          <TaskGanttView
-            tasks={filteredTasks}
-            rkAnggotaList={rkAnggotaList}
-            isLoading={isLoading}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            onDateChange={handleDateChange}
-          />
-        )}
+          {activeView === "gantt" && (
+            <TaskGanttView
+              tasks={filteredTasks}
+              rkAnggotaList={rkAnggotaList}
+              isLoading={isLoading}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+              onDateChange={handleDateChange}
+            />
+          )}
+        </TaskErrorBoundary>
 
         {/* Create Dialog */}
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
@@ -606,6 +649,52 @@ export default function TaskPage() {
                   <FormError message={createForm.formState.errors.dueDate?.message} />
                 </div>
               </div>
+              
+              <div className="border-t border-warm-100 pt-4 mt-2">
+                <Label className="text-navy-900 font-semibold text-xs uppercase tracking-wider mb-3 block">
+                  Realisasi Target & Bukti
+                </Label>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-navy-700 mb-1.5 text-xs">Jumlah Target</Label>
+                    <Input
+                      type="number"
+                      {...createForm.register("jumlahTarget")}
+                      placeholder="0"
+                      className="rounded-xl border-warm-200"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-navy-700 mb-1.5 text-xs">Satuan</Label>
+                    <Controller
+                      name="satuanTarget"
+                      control={createForm.control}
+                      render={({ field }) => (
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <SelectTrigger className="rounded-xl border-warm-200">
+                            <SelectValue placeholder="Pilih satuan" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="DOKUMEN">Dokumen</SelectItem>
+                            <SelectItem value="KEGIATAN">Kegiatan</SelectItem>
+                            <SelectItem value="LAPORAN">Laporan</SelectItem>
+                            <SelectItem value="ORANG">Orang</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <Label className="text-navy-700 mb-1.5 text-xs">URL Bukti Dukung (Link Drive/Laporan)</Label>
+                  <Input
+                    {...createForm.register("buktiUrl")}
+                    placeholder="https://..."
+                    className="rounded-xl border-warm-200"
+                  />
+                  <FormError message={createForm.formState.errors.buktiUrl?.message} />
+                </div>
+              </div>
 
               {createMutation.isError && (
                 <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
@@ -728,6 +817,52 @@ export default function TaskPage() {
                       />
                     )}
                   />
+                </div>
+              </div>
+
+              <div className="border-t border-warm-100 pt-4 mt-2">
+                <Label className="text-navy-900 font-semibold text-xs uppercase tracking-wider mb-3 block">
+                  Realisasi Target & Bukti
+                </Label>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-navy-700 mb-1.5 text-xs">Jumlah Target</Label>
+                    <Input
+                      type="number"
+                      {...editForm.register("jumlahTarget")}
+                      placeholder="0"
+                      className="rounded-xl border-warm-200"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-navy-700 mb-1.5 text-xs">Satuan</Label>
+                    <Controller
+                      name="satuanTarget"
+                      control={editForm.control}
+                      render={({ field }) => (
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <SelectTrigger className="rounded-xl border-warm-200">
+                            <SelectValue placeholder="Pilih satuan" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="DOKUMEN">Dokumen</SelectItem>
+                            <SelectItem value="KEGIATAN">Kegiatan</SelectItem>
+                            <SelectItem value="LAPORAN">Laporan</SelectItem>
+                            <SelectItem value="ORANG">Orang</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <Label className="text-navy-700 mb-1.5 text-xs">URL Bukti Dukung (Link Drive/Laporan)</Label>
+                  <Input
+                    {...editForm.register("buktiUrl")}
+                    placeholder="https://..."
+                    className="rounded-xl border-warm-200"
+                  />
+                  <FormError message={editForm.formState.errors.buktiUrl?.message} />
                 </div>
               </div>
 
