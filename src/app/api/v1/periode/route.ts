@@ -6,7 +6,9 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/infrastructure/database/prisma/client";
+import { PrismaPeriodeKinerjaRepository } from "@/infrastructure/database/repositories/PrismaPeriodeKinerjaRepository";
 import { auth } from "@/infrastructure/auth/auth";
+import { getCachedPeriodeKinerja } from "@/application/services/cached-data-service";
 
 // GET /api/v1/periode - List PeriodeKinerja
 export async function GET(request: NextRequest) {
@@ -18,34 +20,17 @@ export async function GET(request: NextRequest) {
 
     const searchParams = request.nextUrl.searchParams;
     const isActive = searchParams.get("isActive");
+    const page = parseInt(searchParams.get('page') || '1', 10);
+    const limit = parseInt(searchParams.get('limit') || '20', 10);
 
-    const where: any = {
-      deletedAt: null,
+    const repository = new PrismaPeriodeKinerjaRepository(prisma);
+    const filters = {
+      isActive: isActive === 'true' ? true : isActive === 'false' ? false : undefined,
+      page,
+      limit,
     };
 
-    if (isActive === "true") {
-      where.isActive = true;
-    }
-
-    const [periods, total] = await Promise.all([
-      prisma.periodeKinerja.findMany({
-        where,
-        orderBy: [{ isActive: "desc" }, { year: "desc" }],
-        select: {
-          id: true,
-          name: true,
-          year: true,
-          jenis: true,
-          status: true,
-          isActive: true,
-          startDate: true,
-          endDate: true,
-          createdAt: true,
-          updatedAt: true,
-        },
-      }),
-      prisma.periodeKinerja.count({ where }),
-    ]);
+    const { data: periods, total } = await getCachedPeriodeKinerja(filters);
 
     return NextResponse.json({
       success: true,

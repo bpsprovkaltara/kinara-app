@@ -23,44 +23,22 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const ikuId = searchParams.get('ikuId') || undefined;
     const timId = searchParams.get('timId') || undefined;
+    const page = parseInt(searchParams.get('page') || '1', 10);
+    const limit = parseInt(searchParams.get('limit') || '20', 10);
 
     const repository = new PrismaRKKetuaRepository(prisma);
     const useCase = new ListRKKetuaUseCase(repository);
     const result = await useCase.execute({
-      filters: { ikuId, timId },
+      filters: { ikuId, timId, page, limit },
     });
 
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
 
-    // Enrich with IKI-JPT and Tim names for display
-    const ids = result.data.map((item) => item.id);
-    const enriched = ids.length > 0
-      ? await prisma.rKKetua.findMany({
-          where: { id: { in: ids } },
-          select: {
-            id: true,
-            iku: { select: { code: true, name: true } },
-            tim: { select: { name: true } },
-            _count: { select: { proyek: true } },
-          },
-        })
-      : [];
-    const enrichMap = new Map(enriched.map((e) => [e.id, e]));
-
     return NextResponse.json({
       success: true,
-      data: result.data.map((item) => {
-        const json = item.toJSON();
-        const extra = enrichMap.get(item.id);
-        return {
-          ...json,
-          iku: extra?.iku ? { code: extra.iku.code, name: extra.iku.name } : null,
-          tim: extra?.tim ? { name: extra.tim.name } : null,
-          _count: extra?._count ?? { proyek: 0 },
-        };
-      }),
+      data: result.data.map((item) => item.toJSON()),
       total: result.total,
     });
   } catch (error) {

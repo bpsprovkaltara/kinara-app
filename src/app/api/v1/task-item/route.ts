@@ -41,6 +41,8 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const rkAnggotaId = searchParams.get("rkAnggotaId") || undefined;
     const status = searchParams.get("status") || undefined;
+    const page = parseInt(searchParams.get("page") || "1", 10);
+    const limit = parseInt(searchParams.get("limit") || "20", 10);
 
     const isAdmin = hasAdminRole(session);
 
@@ -70,7 +72,7 @@ export async function GET(request: NextRequest) {
     const repository = new PrismaTaskItemRepository(prisma);
     const useCase = new ListTaskItemUseCase(repository);
     const result = await useCase.execute({
-      filters: { rkAnggotaId, status },
+      filters: { rkAnggotaId, status, page, limit },
     });
 
     if (!result.success) {

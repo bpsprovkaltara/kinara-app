@@ -27,6 +27,8 @@ export interface ProyekFilters {
   rkKetuaId?: string;
   picId?: string;
   includeDeleted?: boolean;
+  page?: number;
+  limit?: number;
 }
 
 export interface IProyekRepository {

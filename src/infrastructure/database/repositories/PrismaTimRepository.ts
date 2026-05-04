@@ -82,6 +82,9 @@ export class PrismaTimRepository implements ITimRepository {
       where.deletedAt = null;
     }
 
+    const page = filters.page || 1;
+    const limit = filters.limit || 20;
+
     const results = await this.prisma.tim.findMany({
       where,
       include: {
@@ -106,6 +109,8 @@ export class PrismaTimRepository implements ITimRepository {
       orderBy: {
         createdAt: 'desc',
       },
+      skip: (page - 1) * limit,
+      take: limit,
     });
 
     return results.map((r) => this.toDomain(r));

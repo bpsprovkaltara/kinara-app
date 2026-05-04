@@ -79,9 +79,22 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
       where.deletedAt = null;
     }
 
+    const page = filters.page || 1;
+    const limit = filters.limit || 20;
+
     const data = await this.prisma.unitKerja.findMany({
       where,
       orderBy: [{ sortOrder: 'asc' }, { code: 'asc' }],
+      skip: (page - 1) * limit,
+      take: limit,
+      include: {
+        kepala: {
+          select: { id: true, name: true },
+        },
+        _count: {
+          select: { pegawai: true },
+        },
+      },
     });
 
     return data.map((d) => this.toDomain(d));

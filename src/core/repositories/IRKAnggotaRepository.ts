@@ -29,6 +29,8 @@ export interface RKAnggotaFilters {
   proyekId?: string;
   pegawaiId?: string;
   includeDeleted?: boolean;
+  page?: number;
+  limit?: number;
 }
 
 export interface IRKAnggotaRepository {

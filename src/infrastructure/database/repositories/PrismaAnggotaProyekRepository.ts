@@ -56,9 +56,14 @@ export class PrismaAnggotaProyekRepository
     if (filters.proyekId) where.proyekId = filters.proyekId;
     if (!filters.includeDeleted) where.deletedAt = null;
 
+    const page = filters.page || 1;
+    const limit = filters.limit || 20;
+
     const results = await this.prisma.anggotaProyek.findMany({
       where,
       orderBy: { createdAt: "desc" },
+      skip: (page - 1) * limit,
+      take: limit,
     });
     return results.map((r) => this.toDomain(r));
   }

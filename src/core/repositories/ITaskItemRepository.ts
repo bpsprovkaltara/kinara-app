@@ -43,6 +43,8 @@ export interface TaskItemFilters {
   rkAnggotaId?: string;
   status?: string;
   includeDeleted?: boolean;
+  page?: number;
+  limit?: number;
 }
 
 export interface ITaskItemRepository {
