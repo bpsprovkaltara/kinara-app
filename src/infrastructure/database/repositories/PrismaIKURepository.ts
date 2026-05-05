@@ -29,6 +29,8 @@ export class PrismaIKURepository implements IIKURepository {
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
       deletedAt: data.deletedAt ?? undefined,
+      tim: data.tim ?? undefined,
+      _count: data._count ?? undefined,
     });
   }
 
@@ -52,6 +54,13 @@ export class PrismaIKURepository implements IIKURepository {
   async findById(id: string): Promise<IKU | null> {
     const result = await this.prisma.iKU.findUnique({
       where: { id },
+      include: {
+        tim: {
+          select: { id: true, name: true },
+          where: { deletedAt: null },
+        },
+        _count: { select: { rkKetua: true } },
+      },
     });
     return result ? this.toDomain(result) : null;
   }
@@ -84,6 +93,13 @@ export class PrismaIKURepository implements IIKURepository {
       orderBy: { sortOrder: 'asc' },
       skip: (page - 1) * limit,
       take: limit,
+      include: {
+        tim: {
+          select: { id: true, name: true },
+          where: { deletedAt: null },
+        },
+        _count: { select: { rkKetua: true } },
+      },
     });
 
     return results.map((r) => this.toDomain(r));
@@ -102,6 +118,13 @@ export class PrismaIKURepository implements IIKURepository {
     const result = await this.prisma.iKU.update({
       where: { id },
       data: updateData,
+      include: {
+        tim: {
+          select: { id: true, name: true },
+          where: { deletedAt: null },
+        },
+        _count: { select: { rkKetua: true } },
+      },
     });
 
     return this.toDomain(result);

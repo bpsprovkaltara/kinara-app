@@ -17,6 +17,9 @@ export interface RKKetuaProps {
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date;
+  iku?: { id: string; code: string; name: string };
+  tim?: { id: string; name: string };
+  _count?: { proyek?: number };
 }
 
 export class RKKetua {
@@ -116,7 +119,11 @@ export class RKKetua {
     });
   }
 
-  toJSON(): RKKetuaProps {
+  toJSON(): RKKetuaProps & { 
+    iku?: { id: string; code: string; name: string }; 
+    tim?: { id: string; name: string }; 
+    _count?: { proyek?: number } 
+  } {
     return { ...this.props };
   }
 }

@@ -10,6 +10,9 @@ export interface RKAnggotaProps {
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date;
+  proyek?: { id: string; code: string; name: string };
+  pegawai?: { id: string; namaLengkap: string; nip: string };
+  _count?: { taskItems?: number };
 }
 
 export class RKAnggota {
@@ -91,7 +94,11 @@ export class RKAnggota {
     });
   }
 
-  toJSON(): RKAnggotaProps {
+  toJSON(): RKAnggotaProps & { 
+    proyek?: { id: string; code: string; name: string }; 
+    pegawai?: { id: string; namaLengkap: string; nip: string }; 
+    _count?: { taskItems?: number } 
+  } {
     return { ...this.props };
   }
 }
