@@ -64,6 +64,7 @@ import {
   useDeleteRKKetua,
   type RKKetua,
 } from "@/presentation/hooks/use-rk-ketua";
+import { Combobox } from "@/presentation/components/ui/combobox";
 import { useIKUList } from "@/presentation/hooks/use-iku";
 import { useTimList } from "@/presentation/hooks/use-tim";
 
@@ -81,6 +82,19 @@ function CreateRKKetuaDialog({
 
   const ikuList = ikuRes?.data ?? [];
   const timList = timRes?.data ?? [];
+
+  const ikuOptions = useMemo(() => 
+    ikuList.map((iku: any) => ({
+      value: iku.id,
+      label: iku.code,
+      description: iku.name
+    })), [ikuList]);
+
+  const timOptions = useMemo(() => 
+    timList.map((tim: any) => ({
+      value: tim.id,
+      label: tim.name
+    })), [timList]);
 
   const form = useForm<CreateRKKetuaInput>({
     resolver: zodResolver(CreateRKKetuaSchema),
@@ -124,18 +138,14 @@ function CreateRKKetuaDialog({
               name="ikuId"
               control={form.control}
               render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger className={cn("rounded-xl border-warm-200", form.formState.errors.ikuId && "border-red-400")}>
-                    <SelectValue placeholder="Pilih IKU..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ikuList.map((iku) => (
-                      <SelectItem key={iku.id} value={iku.id}>
-                        {iku.code} - {iku.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Combobox
+                  options={ikuOptions}
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  placeholder="Pilih IKU..."
+                  searchPlaceholder="Cari kode/nama IKU..."
+                  className={cn("rounded-xl border-warm-200", form.formState.errors.ikuId && "border-red-400")}
+                />
               )}
             />
             <FormError message={form.formState.errors.ikuId?.message} />
@@ -146,18 +156,14 @@ function CreateRKKetuaDialog({
               name="timId"
               control={form.control}
               render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger className={cn("rounded-xl border-warm-200", form.formState.errors.timId && "border-red-400")}>
-                    <SelectValue placeholder="Pilih tim..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {timList.map((tim) => (
-                      <SelectItem key={tim.id} value={tim.id}>
-                        {tim.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Combobox
+                  options={timOptions}
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  placeholder="Pilih tim..."
+                  searchPlaceholder="Cari nama tim..."
+                  className={cn("rounded-xl border-warm-200", form.formState.errors.timId && "border-red-400")}
+                />
               )}
             />
             <FormError message={form.formState.errors.timId?.message} />
@@ -409,6 +415,7 @@ export default function RKKetuaPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterIkuId, setFilterIkuId] = useState<string>("all");
   const [filterTimId, setFilterTimId] = useState<string>("all");
+  const updateMutation = useUpdateRKKetua();
 
   // Build API filters from selected dropdowns
   const apiFilters = useMemo(() => {
@@ -648,6 +655,25 @@ export default function RKKetuaPage() {
                       <TableCell className="px-6 py-4">
                         <TooltipProvider delayDuration={300}>
                           <div className="flex items-center gap-1">
+                            {(rk.status === "DRAFT" || rk.status === "REVISI") && (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-8 w-8 text-purple-600 hover:text-purple-700 hover:bg-purple-50"
+                                    onClick={() => {
+                                      if (confirm(`Ajukan RK "${rk.name}"?`)) {
+                                        updateMutation.mutate({ id: rk.id, status: "DIAJUKAN" as any });
+                                      }
+                                    }}
+                                  >
+                                    <Send className="h-3.5 w-3.5" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Ajukan RK</TooltipContent>
+                              </Tooltip>
+                            )}
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button variant="ghost" size="icon" className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50" onClick={() => setEditItem(rk)}>

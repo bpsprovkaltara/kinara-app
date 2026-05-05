@@ -12,7 +12,11 @@ import {
   CheckCircle2,
   FileEdit,
   X,
+  ExternalLink,
+  Send,
+  ChevronsUpDown,
 } from "lucide-react";
+import { Combobox } from "@/presentation/components/ui/combobox";
 import { cn } from "@/shared/utils/cn";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -101,6 +105,20 @@ export default function RKAnggotaPage() {
   const rkList = useMemo(() => rkListData?.data || [], [rkListData?.data]);
   const proyekList = proyekListData?.data || [];
   const pegawaiList = pegawaiListData?.data || [];
+
+  const proyekOptions = useMemo(() => 
+    proyekList.map((p: any) => ({
+      value: p.id,
+      label: p.code,
+      description: p.name
+    })), [proyekList]);
+
+  const pegawaiOptions = useMemo(() => 
+    pegawaiList.map((p: any) => ({
+      value: p.id,
+      label: p.namaLengkap,
+      description: p.jabatan
+    })), [pegawaiList]);
 
   const createForm = useForm<CreateRKAnggotaInput>({
     resolver: zodResolver(CreateRKAnggotaSchema),
@@ -407,6 +425,25 @@ export default function RKAnggotaPage() {
                         <TableCell className="px-6 py-4">
                           <TooltipProvider delayDuration={300}>
                             <div className="flex items-center gap-1">
+                              {(rk.status === "DRAFT" || rk.status === "REVISI") && (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button 
+                                      variant="ghost" 
+                                      size="icon" 
+                                      className="h-8 w-8 text-purple-600 hover:text-purple-700 hover:bg-purple-50"
+                                      onClick={() => {
+                                        if (confirm(`Ajukan RK "${rk.name}"?`)) {
+                                          updateMutation.mutate({ id: rk.id, status: "DIAJUKAN" as any });
+                                        }
+                                      }}
+                                    >
+                                      <Send className="h-3.5 w-3.5" /> 
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>Ajukan RK</TooltipContent>
+                                </Tooltip>
+                              )}
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <Button
@@ -473,21 +510,14 @@ export default function RKAnggotaPage() {
                     name="proyekId"
                     control={createForm.control}
                     render={({ field }) => (
-                      <Select
+                      <Combobox
+                        options={proyekOptions}
                         value={field.value}
                         onValueChange={field.onChange}
-                      >
-                        <SelectTrigger className={cn(createForm.formState.errors.proyekId && "border-red-400")}>
-                          <SelectValue placeholder="Pilih Proyek" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {proyekList.map((proyek: any) => (
-                            <SelectItem key={proyek.id} value={proyek.id}>
-                              {proyek.code} - {proyek.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        placeholder="Pilih Proyek"
+                        searchPlaceholder="Cari kode/nama proyek..."
+                        className={cn(createForm.formState.errors.proyekId && "border-red-400")}
+                      />
                     )}
                   />
                   <FormError message={createForm.formState.errors.proyekId?.message} />
@@ -500,21 +530,14 @@ export default function RKAnggotaPage() {
                     name="pegawaiId"
                     control={createForm.control}
                     render={({ field }) => (
-                      <Select
+                      <Combobox
+                        options={pegawaiOptions}
                         value={field.value}
                         onValueChange={field.onChange}
-                      >
-                        <SelectTrigger className={cn(createForm.formState.errors.pegawaiId && "border-red-400")}>
-                          <SelectValue placeholder="Pilih Pegawai" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {pegawaiList.map((pegawai: any) => (
-                            <SelectItem key={pegawai.id} value={pegawai.id}>
-                              {pegawai.namaLengkap} - {pegawai.jabatan}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        placeholder="Pilih Pegawai"
+                        searchPlaceholder="Cari nama/jabatan..."
+                        className={cn(createForm.formState.errors.pegawaiId && "border-red-400")}
+                      />
                     )}
                   />
                   <FormError message={createForm.formState.errors.pegawaiId?.message} />

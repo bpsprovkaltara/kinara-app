@@ -17,6 +17,8 @@ export interface IKUProps {
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date;
+  tim?: { id: string; name: string };
+  _count?: { rkKetua?: number };
 }
 
 export class IKU {
@@ -87,7 +89,7 @@ export class IKU {
     });
   }
 
-  toJSON(): IKUProps {
+  toJSON(): IKUProps & { tim?: { id: string; name: string }; _count?: { rkKetua?: number } } {
     return { ...this.props };
   }
 }
