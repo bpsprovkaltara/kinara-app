@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { format } from "date-fns";
+import { id as localeId } from "date-fns/locale";
 import {
   DndContext,
   DragEndEvent,
@@ -12,7 +14,17 @@ import {
 } from "@dnd-kit/core";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2, Target } from "lucide-react";
+
+function formatDate(date?: string | Date | null): string {
+  if (!date) return "";
+  try {
+    const d = typeof date === "string" ? new Date(date) : date;
+    return format(d, "d MMM yyyy", { locale: localeId });
+  } catch {
+    return "";
+  }
+}
 import { cn } from "@/shared/utils/cn";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
@@ -134,13 +146,22 @@ function KanbanCard({
           </p>
         )}
         {task.jenisTask && (
-          <div className="mb-2">
+          <div className="flex flex-wrap items-center gap-1.5 mb-2">
             <Badge
               variant="outline"
               className="bg-violet-50 text-violet-700 border-violet-200 rounded-full text-[10px] font-medium"
             >
               {JENIS_TASK_LABELS[task.jenisTask] || task.jenisTask}
             </Badge>
+            {task.jumlahTarget && (
+              <Badge
+                variant="outline"
+                className="bg-navy-50 text-navy-700 border-navy-200 rounded-full text-[10px] font-medium flex items-center gap-1"
+              >
+                <Target className="h-2.5 w-2.5" />
+                {Number(task.jumlahTarget)} {task.satuanTarget || ""}
+              </Badge>
+            )}
           </div>
         )}
         <div className="flex items-center justify-between">
@@ -156,7 +177,7 @@ function KanbanCard({
                   : "text-navy-400",
               )}
             >
-              {task.dueDate}
+              {formatDate(task.dueDate)}
             </span>
           )}
         </div>

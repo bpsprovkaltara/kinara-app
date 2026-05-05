@@ -58,6 +58,7 @@ import { TaskKanbanView } from "@/presentation/components/task/task-kanban-view"
 import { TaskCalendarView } from "@/presentation/components/task/task-calendar-view";
 import { TaskGanttView } from "@/presentation/components/task/task-gantt-view";
 import { TaskErrorBoundary } from "@/presentation/components/task/task-error-boundary";
+import { Combobox } from "@/presentation/components/ui/combobox";
 import { Textarea } from "@/presentation/components/ui/textarea";
 import { DatePicker } from "@/presentation/components/ui/date-picker";
 import { format } from "date-fns";
@@ -142,6 +143,13 @@ export default function TaskPage() {
   const editForm = useForm<UpdateTaskItemInput>({
     resolver: zodResolver(updateTaskItemSchema),
   });
+
+  const rkOptions = useMemo(() => 
+    rkAnggotaList.map((rk: any) => ({
+      value: rk.id,
+      label: rk.code,
+      description: rk.name
+    })), [rkAnggotaList]);
 
   // Client-side search
   const filteredTasks = useMemo(() => {
@@ -538,21 +546,14 @@ export default function TaskPage() {
                     name="rkAnggotaId"
                     control={createForm.control}
                     render={({ field }) => (
-                      <Select
+                      <Combobox
+                        options={rkOptions}
                         value={field.value}
                         onValueChange={field.onChange}
-                      >
-                        <SelectTrigger className={cn("rounded-xl border-warm-200", createForm.formState.errors.rkAnggotaId && "border-red-400")}>
-                          <SelectValue placeholder="Pilih RK Anggota" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {rkAnggotaList.map((rk: any) => (
-                            <SelectItem key={rk.id} value={rk.id}>
-                              {rk.code} - {rk.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        placeholder="Pilih RK Anggota"
+                        searchPlaceholder="Cari kode/nama RK..."
+                        className={cn("rounded-xl border-warm-200", createForm.formState.errors.rkAnggotaId && "border-red-400")}
+                      />
                     )}
                   />
                   <FormError message={createForm.formState.errors.rkAnggotaId?.message} />

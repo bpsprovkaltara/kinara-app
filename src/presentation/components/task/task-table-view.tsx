@@ -1,7 +1,7 @@
 
 import { format } from "date-fns";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   Check,
   ChevronDown,
@@ -45,6 +45,7 @@ import {
   SelectValue,
 } from "@/presentation/components/ui/select";
 import { Checkbox } from "@/presentation/components/ui/checkbox";
+import { Combobox } from "@/presentation/components/ui/combobox";
 import { id } from "date-fns/locale";
 import { 
   TASK_STATUS_OPTIONS, 
@@ -91,11 +92,11 @@ function StatusCell({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          className="group flex items-center gap-1 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-400 focus-visible:ring-offset-1"
-          title="Ubah status"
+          className="group flex items-center gap-1 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-400 focus-visible:ring-offset-1 transition-all hover:bg-navy-50 pr-1"
+          title="Klik untuk mengubah status"
         >
           <StatusBadge status={current} />
-          <ChevronDown className="h-3 w-3 text-navy-300 opacity-0 group-hover:opacity-100 transition-opacity -ml-0.5" />
+          <ChevronDown className="h-3 w-3 text-navy-400 opacity-40 group-hover:opacity-100 transition-opacity -ml-0.5" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-40">
@@ -166,10 +167,68 @@ function InlineAddRow({
   const inputClass =
     "w-full text-sm text-navy-900 placeholder:text-navy-300 bg-transparent border-0 outline-none focus:ring-0 disabled:opacity-50";
 
+  const rkOptions = useMemo(() => 
+    rkAnggotaList.map((rk: any) => ({
+      value: rk.id,
+      label: rk.code,
+      description: rk.name
+    })), [rkAnggotaList]);
+
   return (
     <>
-      <TableRow className="bg-navy-50/50 border-b-2 border-navy-200/60 transition-colors">
-        <TableCell className="w-10 px-4" /><TableCell className="px-6 py-2.5 focus-within:ring-1 focus-within:ring-inset focus-within:ring-navy-200"><input {...register("name")} autoFocus disabled={isSubmitting} onKeyDown={(e) => { if (e.key === "Enter") submit(); if (e.key === "Escape") resetForm(); }} placeholder="Ketik tugas baru di sini..." className={cn(inputClass, "font-medium", errors.name && "text-red-600 placeholder:text-red-300")} /></TableCell><TableCell className="px-6 py-2.5"><Controller name="rkAnggotaId" control={control} render={({ field }) => ( <Select value={field.value} onValueChange={field.onChange} disabled={isSubmitting} > <SelectTrigger className={cn( "h-8 border-warm-200 rounded-lg text-xs bg-white/50 hover:bg-white transition-colors", errors.rkAnggotaId && "border-red-400" )}> <SelectValue placeholder="Pilih RK..." /> </SelectTrigger> <SelectContent> {rkAnggotaList.map((rk: any) => ( <SelectItem key={rk.id} value={rk.id} className="text-xs"> <span className="font-medium mr-1.5">{rk.code}</span> <span className="text-navy-400">— {rk.name}</span> </SelectItem> ))} </SelectContent> </Select> )} /></TableCell><TableCell className="px-6 py-2.5"><Controller name="jenisTask" control={control} render={({ field }) => ( <Select value={field.value} onValueChange={field.onChange} disabled={isSubmitting} > <SelectTrigger className="h-8 border-warm-200 rounded-lg text-xs bg-white/50 hover:bg-white transition-colors"> <SelectValue placeholder="Jenis..." /> </SelectTrigger> <SelectContent> {Object.entries(JENIS_TASK_LABELS).map(([value, label]) => ( <SelectItem key={value} value={value} className="text-xs"> {label} </SelectItem> ))} </SelectContent> </Select> )} /></TableCell><TableCell className="px-6 py-2.5"><div className="flex items-center gap-1"><input type="number" {...register("jumlahTarget")} placeholder="Qty" className="w-12 text-xs bg-white/50 border border-warm-200 rounded px-1.5 py-1 outline-none transition-colors hover:bg-white focus:bg-white" /><Controller name="satuanTarget" control={control} render={({ field }) => ( <Select value={field.value} onValueChange={field.onChange} disabled={isSubmitting} > <SelectTrigger className="h-7 w-20 border-warm-200 rounded text-[10px] bg-white/50 hover:bg-white"> <SelectValue placeholder="Unit" /> </SelectTrigger> <SelectContent> {SATUAN_TARGET_OPTIONS.map((opt) => ( <SelectItem key={opt.value} value={opt.value} className="text-[10px]"> {opt.label} </SelectItem> ))} </SelectContent> </Select> )} /></div></TableCell><TableCell className="px-6 py-2.5"><Controller name="dueDate" control={control} render={({ field }) => ( <DatePicker date={field.value ? new Date(field.value) : undefined} onSelect={(date) => field.onChange(date ? format(date, "yyyy-MM-dd") : undefined)} formatStr="d MMM yyyy" className="w-[130px] text-xs h-7 border-none shadow-none px-2 bg-transparent hover:bg-white/50 focus:bg-white transition-colors" placeholder="Tenggat..." disabled={isSubmitting} /> )} /></TableCell><TableCell className="px-4 py-2.5"><div className="flex items-center gap-1"><Button size="icon" className="h-7 w-7 bg-navy-800 hover:bg-navy-700" disabled={isSubmitting} onClick={submit} title="Simpan (Enter)" > {isSubmitting ? ( <Loader2 className="h-3.5 w-3.5 animate-spin" /> ) : ( <Check className="h-3.5 w-3.5" /> )} </Button><Button variant="ghost" size="icon" className="h-7 w-7" disabled={isSubmitting} onClick={resetForm} title="Reset (Esc)" > <X className="h-3.5 w-3.5 text-navy-400" /> </Button></div></TableCell>
+      <TableRow className="bg-white border-b border-warm-100 hover:bg-transparent">
+        <TableCell className="w-12 px-4" />
+        <TableCell className="px-4 py-2 focus-within:ring-0">
+          <input 
+            {...register("name")} 
+            autoFocus 
+            disabled={isSubmitting} 
+            onKeyDown={(e) => { 
+              if (e.key === "Enter") submit(); 
+              if (e.key === "Escape") resetForm(); 
+            }} 
+            placeholder="Ketik tugas baru di sini..." 
+            className={cn(inputClass, "font-medium", errors.name && "text-red-600 placeholder:text-red-300")} 
+          />
+        </TableCell>
+        <TableCell className="px-6 py-2.5">
+          <Controller 
+            name="rkAnggotaId" 
+            control={control} 
+            render={({ field }) => (
+              <Combobox
+                options={rkOptions}
+                value={field.value}
+                onValueChange={field.onChange}
+                disabled={isSubmitting}
+                placeholder="Pilih RK..."
+                searchPlaceholder="Cari kode/nama RK..."
+                className={cn(
+                  "h-8 border-warm-200 rounded-lg text-xs bg-white/50 hover:bg-white transition-colors",
+                  errors.rkAnggotaId && "border-red-400"
+                )}
+              />
+            )}
+          />
+        </TableCell>
+        <TableCell className="px-6 py-2.5">
+          <Controller name="jenisTask" control={control} render={({ field }) => ( <Select value={field.value} onValueChange={field.onChange} disabled={isSubmitting} > <SelectTrigger className="h-8 border-warm-200 rounded-lg text-xs bg-white/50 hover:bg-white transition-colors"> <SelectValue placeholder="Jenis..." /> </SelectTrigger> <SelectContent> {Object.entries(JENIS_TASK_LABELS).map(([value, label]) => ( <SelectItem key={value} value={value} className="text-xs"> {label} </SelectItem> ))} </SelectContent> </Select> )} />
+        </TableCell>
+        <TableCell className="px-6 py-2.5">
+          <div className="flex items-center gap-1">
+            <input type="number" {...register("jumlahTarget")} placeholder="Qty" className="w-12 text-xs bg-white/50 border border-warm-200 rounded px-1.5 py-1 outline-none transition-colors hover:bg-white focus:bg-white" />
+            <Controller name="satuanTarget" control={control} render={({ field }) => ( <Select value={field.value} onValueChange={field.onChange} disabled={isSubmitting} > <SelectTrigger className="h-7 w-20 border-warm-200 rounded text-[10px] bg-white/50 hover:bg-white"> <SelectValue placeholder="Unit" /> </SelectTrigger> <SelectContent> {SATUAN_TARGET_OPTIONS.map((opt) => ( <SelectItem key={opt.value} value={opt.value} className="text-[10px]"> {opt.label} </SelectItem> ))} </SelectContent> </Select> )} />
+          </div>
+        </TableCell>
+        <TableCell className="px-6 py-2.5">
+          <Controller name="dueDate" control={control} render={({ field }) => ( <DatePicker date={field.value ? new Date(field.value) : undefined} onSelect={(date) => field.onChange(date ? format(date, "yyyy-MM-dd") : undefined)} formatStr="d MMM yyyy" className="w-[130px] text-xs h-7 border-none shadow-none px-2 bg-transparent hover:bg-white/50 focus:bg-white transition-colors" placeholder="Tenggat..." disabled={isSubmitting} /> )} />
+        </TableCell>
+        <TableCell className="px-4 py-2 text-right">
+          <div className="flex items-center gap-1">
+            <Button size="icon" className="h-7 w-7 bg-navy-800 hover:bg-navy-700" disabled={isSubmitting} onClick={submit} title="Simpan (Enter)" > {isSubmitting ? ( <Loader2 className="h-3.5 w-3.5 animate-spin" /> ) : ( <Check className="h-3.5 w-3.5" /> )} </Button>
+            <Button variant="ghost" size="icon" className="h-7 w-7" disabled={isSubmitting} onClick={resetForm} title="Reset (Esc)" > <X className="h-3.5 w-3.5 text-navy-400" /> </Button>
+          </div>
+        </TableCell>
       </TableRow>
 
       {/* Error row */}
@@ -300,7 +359,21 @@ export function TaskTableView({
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow className="bg-warm-50 hover:bg-warm-50"><TableHead className="w-10 px-4"><Checkbox checked={allSelected || (someSelected ? "indeterminate" : false)} onCheckedChange={toggleAll} className="border-navy-200 data-[state=checked]:bg-navy-800 data-[state=checked]:border-navy-800" /></TableHead><TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">Nama Task</TableHead><TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">RK Anggota</TableHead><TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-32">Jenis Task</TableHead><TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-36">Target</TableHead><TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-32">Tenggat</TableHead><TableHead className="px-4 w-20" /></TableRow>
+            <TableRow className="bg-transparent hover:bg-transparent border-b border-warm-200">
+              <TableHead className="w-12 px-4 text-center">
+                <Checkbox 
+                  checked={allSelected || (someSelected ? "indeterminate" : false)} 
+                  onCheckedChange={toggleAll} 
+                  className="border-warm-300 data-[state=checked]:bg-navy-800 data-[state=checked]:border-navy-800" 
+                />
+              </TableHead>
+              <TableHead className="text-navy-400 text-[11px] uppercase tracking-wider font-semibold px-4">Nama Task</TableHead>
+              <TableHead className="text-navy-400 text-[11px] uppercase tracking-wider font-semibold px-4">RK Anggota</TableHead>
+              <TableHead className="text-navy-400 text-[11px] uppercase tracking-wider font-semibold px-4 w-32">Jenis</TableHead>
+              <TableHead className="text-navy-400 text-[11px] uppercase tracking-wider font-semibold px-4 w-28">Target</TableHead>
+              <TableHead className="text-navy-400 text-[11px] uppercase tracking-wider font-semibold px-4 w-32">Tenggat</TableHead>
+              <TableHead className="w-20" />
+            </TableRow>
           </TableHeader>
           <TableBody>
             {/* Inline add row — always visible */}
@@ -314,15 +387,126 @@ export function TaskTableView({
                 (rk: any) => rk.id === task.rkAnggotaId,
               );
               const isSelected = selectedIds.includes(task.id);
+              const isDone = task.status === "DONE";
 
               return (
                 <TableRow 
                   key={task.id} 
                   className={cn(
-                    "hover:bg-warm-50/50 group",
-                    isSelected && "bg-navy-50/50 hover:bg-navy-50"
+                    "hover:bg-warm-50/50 group border-b border-warm-100/50",
+                    isSelected && "bg-navy-50/50 hover:bg-navy-50",
+                    isDone && "bg-warm-50/30"
                   )}
-                ><TableCell className="w-10 px-4"><Checkbox checked={isSelected} onCheckedChange={() => toggleOne(task.id)} className="border-navy-200 data-[state=checked]:bg-navy-800 data-[state=checked]:border-navy-800" /></TableCell><TableCell className="px-6 py-3.5"><div><button className="text-left font-medium text-navy-900 hover:underline decoration-navy-300 underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-400 rounded" onClick={() => onEdit(task)} >{task.name}</button><div className="flex items-center gap-2 mt-0.5"><StatusCell task={task} onStatusChange={onStatusChange} /></div>{task.buktiUrl && ( <a href={task.buktiUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[10px] text-navy-400 hover:text-navy-600 mt-1 transition-colors" onClick={(e) => e.stopPropagation()} > <ExternalLink className="h-2.5 w-2.5" /> Lihat Bukti </a> )}</div></TableCell><TableCell className="px-6 py-3.5">{rkAnggota ? ( <div><p className="text-sm font-medium text-navy-700">{rkAnggota.code}</p><p className="text-xs text-navy-400 line-clamp-1">{rkAnggota.name}</p></div> ) : ( <span className="text-xs text-navy-400">—</span> )}</TableCell><TableCell className="px-6 py-3.5">{task.jenisTask ? ( <Badge variant="outline" className="bg-violet-50 text-violet-700 border-violet-200 rounded-full text-xs font-medium whitespace-nowrap" > {JENIS_TASK_LABELS[task.jenisTask] || task.jenisTask} </Badge> ) : ( <span className="text-xs text-navy-400">—</span> )}</TableCell><TableCell className="px-6 py-3.5">{task.jumlahTarget ? ( <div className="flex flex-col"><span className="text-sm font-semibold text-navy-900">{Number(task.jumlahTarget)}</span><span className="text-[10px] text-navy-400 uppercase tracking-tighter">{SATUAN_TARGET_LABELS[task.satuanTarget] || task.satuanTarget || "ITEM"}</span></div> ) : ( <span className="text-xs text-navy-300">—</span> )}</TableCell><TableCell className="px-6 py-3.5"><span className="text-sm text-navy-600">{formatDate(task.dueDate)}</span></TableCell><TableCell className="px-6 py-3.5"><TooltipProvider delayDuration={300}><div className="flex items-center gap-1"><Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50" onClick={() => onEdit(task)} ><Pencil className="h-3.5 w-3.5 text-navy-400" /></Button></TooltipTrigger><TooltipContent>Edit</TooltipContent></Tooltip><Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-red-50" onClick={() => onDelete(task)} ><Trash2 className="h-3.5 w-3.5 text-red-400" /></Button></TooltipTrigger><TooltipContent>Hapus</TooltipContent></Tooltip></div></TooltipProvider></TableCell></TableRow>
+                >
+                  <TableCell className="w-12 px-4 text-center">
+                    <div className="flex items-center justify-center">
+                      <Checkbox 
+                        checked={isSelected} 
+                        onCheckedChange={() => toggleOne(task.id)} 
+                        className={cn(
+                          "transition-all border-warm-300 data-[state=checked]:bg-navy-800 data-[state=checked]:border-navy-800",
+                          !isSelected && "opacity-20 group-hover:opacity-100"
+                        )} 
+                      />
+                    </div>
+                  </TableCell>
+                  
+                  <TableCell className="px-4 py-3">
+                    <div className="flex-1 min-w-0">
+                        <button 
+                          className={cn(
+                            "text-left font-semibold text-navy-900 transition-all focus-visible:outline-none hover:text-navy-700",
+                            isDone && "line-through text-navy-300 opacity-60 font-medium"
+                          )} 
+                          onClick={() => onEdit(task)} 
+                          title="Klik untuk melihat/edit detail"
+                        >
+                          {task.name}
+                        </button>
+                        
+                        <div className={cn("flex items-center gap-2 mt-1", isDone && "opacity-50")}>
+                          <StatusCell task={task} onStatusChange={onStatusChange} />
+                          {task.buktiUrl && ( 
+                            <a 
+                              href={task.buktiUrl} 
+                              target="_blank" 
+                              rel="noopener noreferrer" 
+                              className="inline-flex items-center gap-1 text-[10px] text-navy-400 hover:text-navy-600 transition-colors" 
+                            > 
+                              <ExternalLink className="h-2.5 w-2.5" /> 
+                              Bukti
+                            </a> 
+                          )}
+                        </div>
+                      </div>
+                  </TableCell>
+
+                  <TableCell className={cn("px-4 py-3 transition-opacity", isDone && "opacity-40")}>
+                    {rkAnggota ? ( 
+                      <div className="max-w-[150px]">
+                        <p className="text-xs font-semibold text-navy-700 truncate">{rkAnggota.code}</p>
+                        <p className="text-[10px] text-navy-400 line-clamp-1">{rkAnggota.name}</p>
+                      </div> 
+                    ) : ( 
+                      <span className="text-[10px] text-navy-300">—</span> 
+                    )}
+                  </TableCell>
+
+                  <TableCell className={cn("px-4 py-3 transition-opacity", isDone && "opacity-40")}>
+                    {task.jenisTask ? ( 
+                      <Badge 
+                        variant="outline" 
+                        className="bg-white text-navy-600 border-warm-200 rounded-md text-[10px] font-medium h-5 px-1.5" 
+                      > 
+                        {JENIS_TASK_LABELS[task.jenisTask] || task.jenisTask} 
+                      </Badge> 
+                    ) : ( 
+                      <span className="text-xs text-navy-300">—</span> 
+                    )}
+                  </TableCell>
+
+                  <TableCell className={cn("px-4 py-3 transition-opacity", isDone && "opacity-40")}>
+                    {task.jumlahTarget ? ( 
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-sm font-semibold text-navy-900">{Number(task.jumlahTarget)}</span>
+                        <span className="text-[9px] text-navy-400 font-medium uppercase tracking-wider">
+                          {SATUAN_TARGET_LABELS[task.satuanTarget] || task.satuanTarget || "ITEM"}
+                        </span>
+                      </div> 
+                    ) : ( 
+                      <span className="text-xs text-navy-300">—</span> 
+                    )}
+                  </TableCell>
+
+                  <TableCell className={cn("px-4 py-3 transition-opacity", isDone && "opacity-40")}>
+                    <span className="text-xs text-navy-600 whitespace-nowrap">
+                      {formatDate(task.dueDate)}
+                    </span>
+                  </TableCell>
+
+                  <TableCell className="px-4 py-3 text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-8 w-8 text-navy-400 hover:text-navy-700 hover:bg-warm-100 opacity-40 group-hover:opacity-100 transition-opacity" 
+                        onClick={() => onEdit(task)}
+                        title="Edit Tugas"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-8 w-8 text-navy-400 hover:text-red-600 hover:bg-red-50 opacity-40 group-hover:opacity-100 transition-opacity" 
+                        onClick={() => onDelete(task)}
+                        title="Hapus Tugas"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
               );
             })}
 
