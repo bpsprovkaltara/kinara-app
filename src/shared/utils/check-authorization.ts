@@ -150,8 +150,8 @@ export async function getAccessibleRKAnggotaIds(
   prisma: PrismaClient,
   pegawaiId: string,
 ): Promise<string[]> {
-  // Get all tim memberships where user is member or ketua
-  const timMemberships = await prisma.anggotaTim.findMany({
+  // Get all tim memberships
+  const memberships = await prisma.anggotaTim.findMany({
     where: {
       pegawaiId,
       deletedAt: null,
@@ -162,44 +162,27 @@ export async function getAccessibleRKAnggotaIds(
     },
   });
 
-  const timIds = timMemberships.map((m) => m.timId);
-  const isKetuaAnyTim = timMemberships.some((m) => m.isKetua);
-
-  if (timIds.length === 0) {
+  if (memberships.length === 0) {
     return [];
   }
 
-  // If Ketua Tim, get all RK Anggota from team members
-  if (isKetuaAnyTim) {
-    const rkAnggotaList = await prisma.rKAnggota.findMany({
+  const accessibleIds: string[] = [];
+
+  for (const m of memberships) {
+    const teamRks = await prisma.rKAnggota.findMany({
       where: {
         proyek: {
           rkKetua: {
-            timId: {
-              in: timIds,
-            },
+            timId: m.timId,
           },
         },
         deletedAt: null,
       },
-      select: {
-        id: true,
-      },
+      select: { id: true },
     });
-
-    return rkAnggotaList.map((r: any) => r.id);
+    accessibleIds.push(...teamRks.map((r: any) => r.id));
   }
 
-  // If regular member, only get own RK Anggota
-  const rkAnggotaList = await prisma.rKAnggota.findMany({
-    where: {
-      pegawaiId,
-      deletedAt: null,
-    },
-    select: {
-      id: true,
-    },
-  });
-
-  return rkAnggotaList.map((r) => r.id);
+ 
+  return [...new Set(accessibleIds)];
 }

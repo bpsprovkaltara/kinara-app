@@ -129,6 +129,18 @@ export default function RKAnggotaPage() {
     resolver: zodResolver(UpdateRKAnggotaSchema),
   });
 
+  const canApprove = useMemo(() => {
+    const role = (session?.user as any)?.pegawai?.role;
+    return role === "ADMIN_HR" || role === "PPK" || role === "ATASAN";
+  }, [session]);
+
+  const filteredStatusOptions = useMemo(() => {
+    if (canApprove) return statusOptions;
+    return statusOptions.filter(
+      (opt) => opt.value === "DRAFT" || opt.value === "DIAJUKAN"
+    );
+  }, [canApprove]);
+
   // Client-side search and status filter
   const filteredRKs = useMemo(() => {
     let result = rkList;
@@ -397,22 +409,22 @@ export default function RKAnggotaPage() {
                           </div>
                         </TableCell>
                         <TableCell className="px-6 py-4">
-                          {proyek ? (
+                          {(rk.proyek || proyek) ? (
                             <div className="max-w-[200px]">
-                              <p className="text-sm text-navy-700 truncate">{proyek.name}</p>
-                              <p className="text-xs text-navy-400">{proyek.code}</p>
+                              <p className="text-sm text-navy-700 truncate">{(rk.proyek || proyek).name}</p>
+                              <p className="text-xs text-navy-400">{(rk.proyek || proyek).code}</p>
                             </div>
                           ) : (
                             <span className="text-xs text-navy-400">-</span>
                           )}
                         </TableCell>
                         <TableCell className="px-6 py-4">
-                          {pegawai ? (
+                          {(rk.pegawai || pegawai) ? (
                             <div className="flex items-center gap-2">
-                              <AvatarInitials name={pegawai.namaLengkap} size="sm" />
+                              <AvatarInitials name={(rk.pegawai || pegawai).namaLengkap} size="sm" />
                               <div className="text-sm">
-                                <p className="font-medium text-navy-900">{pegawai.namaLengkap}</p>
-                                <p className="text-xs text-navy-400">{pegawai.jabatan}</p>
+                                <p className="font-medium text-navy-900">{(rk.pegawai || pegawai).namaLengkap}</p>
+                                <p className="text-xs text-navy-400">{(rk.pegawai || pegawai).nip || (rk.pegawai || pegawai).jabatan}</p>
                               </div>
                             </div>
                           ) : (
@@ -569,7 +581,7 @@ export default function RKAnggotaPage() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {statusOptions.map((opt) => (
+                          {filteredStatusOptions.map((opt) => (
                             <SelectItem key={opt.value} value={opt.value}>
                               {opt.label}
                             </SelectItem>
@@ -662,7 +674,7 @@ export default function RKAnggotaPage() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {statusOptions.map((opt) => (
+                          {filteredStatusOptions.map((opt) => (
                             <SelectItem key={opt.value} value={opt.value}>
                               {opt.label}
                             </SelectItem>

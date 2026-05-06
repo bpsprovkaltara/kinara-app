@@ -51,6 +51,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
 
     const { id } = await params;
+    const pegawaiId = (session.user as any)?.pegawai?.id;
+    const isAdmin = (session.user as any)?.pegawai?.role === 'ADMIN_HR' || (session.user as any)?.pegawai?.role === 'PPK';
+
     const body = await request.json();
     const validation = UpdateRKKetuaSchema.safeParse(body);
 
@@ -61,9 +64,46 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       );
     }
 
+    const rkKetua = await prisma.rKKetua.findUnique({
+      where: { id },
+      include: {
+        tim: {
+          include: {
+            anggota: {
+              where: { pegawaiId, isKetua: true, deletedAt: null }
+            }
+          }
+        }
+      }
+    });
+
+    if (!rkKetua) {
+      return NextResponse.json({ error: 'RK Ketua not found' }, { status: 404 });
+    }
+
+    const isOwner = rkKetua.tim.anggota.length > 0;
+    
+    if (!isAdmin && !isOwner) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    const updateData = { ...validation.data };
+    const requestedStatus = updateData.status;
+
+    if (requestedStatus === 'DISETUJUI') {
+      if (!isAdmin) {
+        return NextResponse.json(
+          { error: 'Hanya Admin yang dapat menyetujui rencana kinerja ketua' },
+          { status: 403 }
+        );
+      }
+    } else if (isOwner && !isAdmin) {
+      updateData.status = 'DIAJUKAN';
+    }
+
     const repository = new PrismaRKKetuaRepository(prisma);
     const useCase = new UpdateRKKetuaUseCase(repository);
-    const result = await useCase.execute({ id, data: validation.data });
+    const result = await useCase.execute({ id, data: updateData });
 
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });

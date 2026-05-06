@@ -16,9 +16,6 @@ import { RKAnggota } from '@/core/entities/RKAnggota';
 export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
   constructor(private prisma: PrismaClient) {}
 
-  /**
-   * Convert Prisma model to Domain Entity
-   */
   private toDomain(data: any): RKAnggota {
     return new RKAnggota({
       id: data.id,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import { useSession } from "next-auth/react";
 import {
   Plus,
   Search,
@@ -67,6 +68,14 @@ import {
 import { Combobox } from "@/presentation/components/ui/combobox";
 import { useIKUList } from "@/presentation/hooks/use-iku";
 import { useTimList } from "@/presentation/hooks/use-tim";
+
+const statusOptions = [
+  { value: "DRAFT", label: "Draft" },
+  { value: "DIAJUKAN", label: "Diajukan" },
+  { value: "DISETUJUI", label: "Disetujui" },
+  { value: "REVISI", label: "Revisi" },
+  { value: "FINAL", label: "Final" },
+];
 
 // --- Create Dialog ---
 function CreateRKKetuaDialog({
@@ -232,6 +241,19 @@ function EditRKKetuaDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const updateMutation = useUpdateRKKetua();
+  const { data: session } = useSession();
+
+  const canApprove = useMemo(() => {
+    const role = (session?.user as any)?.pegawai?.role;
+    return role === "ADMIN_HR" || role === "PPK" || role === "ATASAN";
+  }, [session]);
+
+  const filteredStatusOptions = useMemo(() => {
+    if (canApprove) return statusOptions;
+    return statusOptions.filter(
+      (opt) => opt.value === "DRAFT" || opt.value === "DIAJUKAN"
+    );
+  }, [canApprove]);
 
   const form = useForm<UpdateRKKetuaInput>({
     resolver: zodResolver(UpdateRKKetuaSchema),
@@ -317,11 +339,11 @@ function EditRKKetuaDialog({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="DRAFT">Draft</SelectItem>
-                    <SelectItem value="DIAJUKAN">Diajukan</SelectItem>
-                    <SelectItem value="DISETUJUI">Disetujui</SelectItem>
-                    <SelectItem value="REVISI">Revisi</SelectItem>
-                    <SelectItem value="FINAL">Final</SelectItem>
+                    {filteredStatusOptions.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               )}

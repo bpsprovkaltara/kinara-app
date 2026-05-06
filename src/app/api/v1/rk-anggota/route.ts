@@ -63,8 +63,18 @@ export async function GET(request: NextRequest) {
 
     const repository = new PrismaRKAnggotaRepository(prisma);
     const useCase = new ListRKAnggotaUseCase(repository);
+
+    const role = (session.user as any)?.pegawai?.role || "PEGAWAI";
+    const isManager = ['PPK', 'ADMIN_HR', 'ATASAN'].includes(role);
+    
+    let effectivePegawaiId = pegawaiId;
+    
+    if (!isManager) {
+      effectivePegawaiId = currentPegawaiId;
+    }
+
     const result = await useCase.execute({
-      filters: { proyekId, pegawaiId, page, limit },
+      filters: { proyekId, pegawaiId: effectivePegawaiId, page, limit },
     });
 
     if (!result.success) {

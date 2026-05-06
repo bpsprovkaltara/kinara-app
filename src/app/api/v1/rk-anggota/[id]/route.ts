@@ -87,9 +87,26 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       );
     }
 
+    const updateData = { ...validation.data };
+
+    const isKetua = decision.context?.isKetua;
+    const isOwner = decision.context?.isOwner;
+    const requestedStatus = updateData.status;
+
+    if (requestedStatus === 'DISETUJUI') {
+      if (!isKetua) {
+        return NextResponse.json(
+          { error: 'Hanya Ketua Tim yang dapat menyetujui rencana kinerja' },
+          { status: 403 }
+        );
+      }
+    } else if (isOwner && !isKetua) {
+      updateData.status = 'DIAJUKAN';
+    }
+
     const repository = new PrismaRKAnggotaRepository(prisma);
     const useCase = new UpdateRKAnggotaUseCase(repository);
-    const result = await useCase.execute({ id, data: validation.data });
+    const result = await useCase.execute({ id, data: updateData });
 
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });
