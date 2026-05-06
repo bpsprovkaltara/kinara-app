@@ -70,6 +70,7 @@ interface TaskTableViewProps {
   rkAnggotaList: any[];
   isLoading: boolean;
   total?: number;
+  viewScope?: "personal" | "team";
   onEdit: (task: any) => void;
   onDelete: (task: any) => void;
   onStatusChange: (taskId: string, newStatus: string) => void;
@@ -123,9 +124,11 @@ function StatusCell({
 // --- Inline Quick-Add Row ---
 function InlineAddRow({
   rkAnggotaList,
+  viewScope = "personal",
   onCreate,
 }: {
   rkAnggotaList: any[];
+  viewScope?: "personal" | "team";
   onCreate: (data: Record<string, unknown>) => Promise<void>;
 }) {
   const {
@@ -171,7 +174,7 @@ function InlineAddRow({
     rkAnggotaList.map((rk: any) => ({
       value: rk.id,
       label: rk.code,
-      description: rk.name
+      description: `${rk.name}${rk.pegawai?.namaLengkap ? ` (${rk.pegawai.namaLengkap})` : ""}`
     })), [rkAnggotaList]);
 
   return (
@@ -211,6 +214,7 @@ function InlineAddRow({
             )}
           />
         </TableCell>
+        {viewScope === "team" && <TableCell className="px-6 py-2.5" />}
         <TableCell className="px-6 py-2.5">
           <Controller name="jenisTask" control={control} render={({ field }) => ( <Select value={field.value} onValueChange={field.onChange} disabled={isSubmitting} > <SelectTrigger className="h-8 border-warm-200 rounded-lg text-xs bg-white/50 hover:bg-white transition-colors"> <SelectValue placeholder="Jenis..." /> </SelectTrigger> <SelectContent> {Object.entries(JENIS_TASK_LABELS).map(([value, label]) => ( <SelectItem key={value} value={value} className="text-xs"> {label} </SelectItem> ))} </SelectContent> </Select> )} />
         </TableCell>
@@ -233,7 +237,7 @@ function InlineAddRow({
 
       {/* Error row */}
       {(errors.name || errors.rkAnggotaId) && (
-        <TableRow className="bg-red-50 hover:bg-red-50"><TableCell colSpan={7} className="px-6 py-2 text-xs text-red-600">{errors.name?.message || errors.rkAnggotaId?.message}</TableCell></TableRow>
+        <TableRow className="bg-red-50 hover:bg-red-50"><TableCell colSpan={viewScope === "team" ? 8 : 7} className="px-6 py-2 text-xs text-red-600">{errors.name?.message || errors.rkAnggotaId?.message}</TableCell></TableRow>
       )}
     </>
   );
@@ -244,6 +248,7 @@ export function TaskTableView({
   rkAnggotaList,
   isLoading,
   total,
+  viewScope = "personal",
   onEdit,
   onDelete,
   onStatusChange,
@@ -369,6 +374,9 @@ export function TaskTableView({
               </TableHead>
               <TableHead className="text-navy-400 text-[11px] uppercase tracking-wider font-semibold px-4">Nama Task</TableHead>
               <TableHead className="text-navy-400 text-[11px] uppercase tracking-wider font-semibold px-4">RK Anggota</TableHead>
+              {viewScope === "team" && (
+                <TableHead className="text-navy-400 text-[11px] uppercase tracking-wider font-semibold px-4">Pelaksana</TableHead>
+              )}
               <TableHead className="text-navy-400 text-[11px] uppercase tracking-wider font-semibold px-4 w-32">Jenis</TableHead>
               <TableHead className="text-navy-400 text-[11px] uppercase tracking-wider font-semibold px-4 w-28">Target</TableHead>
               <TableHead className="text-navy-400 text-[11px] uppercase tracking-wider font-semibold px-4 w-32">Tenggat</TableHead>
@@ -379,6 +387,7 @@ export function TaskTableView({
             {/* Inline add row — always visible */}
             <InlineAddRow
               rkAnggotaList={rkAnggotaList}
+              viewScope={viewScope}
               onCreate={onCreate}
             />
 
@@ -451,6 +460,24 @@ export function TaskTableView({
                       <span className="text-[10px] text-navy-300">—</span> 
                     )}
                   </TableCell>
+
+                  {viewScope === "team" && (
+                    <TableCell className={cn("px-4 py-3 transition-opacity", isDone && "opacity-40")}>
+                      <div className="flex items-center gap-2">
+                        <div className="h-7 w-7 rounded-full bg-navy-100 flex items-center justify-center text-[10px] font-bold text-navy-700 uppercase">
+                          {task.rkAnggota?.pegawai?.namaLengkap?.substring(0, 2) || "??"}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-medium text-navy-900 truncate">
+                            {task.rkAnggota?.pegawai?.namaLengkap || "Tidak Diketahui"}
+                          </p>
+                          <p className="text-[9px] text-navy-400 truncate">
+                            {task.rkAnggota?.pegawai?.nip || "-"}
+                          </p>
+                        </div>
+                      </div>
+                    </TableCell>
+                  )}
 
                   <TableCell className={cn("px-4 py-3 transition-opacity", isDone && "opacity-40")}>
                     {task.jenisTask ? ( 

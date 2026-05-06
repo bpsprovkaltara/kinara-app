@@ -109,6 +109,22 @@ export class PrismaTaskItemRepository implements ITaskItemRepository {
 
     if (filters.rkAnggotaId) {
       where.rkAnggotaId = filters.rkAnggotaId;
+    } else if (filters.rkAnggotaIds && filters.rkAnggotaIds.length > 0) {
+      where.rkAnggotaId = { in: filters.rkAnggotaIds };
+    }
+
+    if (filters.pegawaiId || filters.timId) {
+      where.rkAnggota = {};
+      if (filters.pegawaiId) {
+        where.rkAnggota.pegawaiId = filters.pegawaiId;
+      }
+      if (filters.timId) {
+        where.rkAnggota.proyek = {
+          rkKetua: {
+            timId: filters.timId
+          }
+        };
+      }
     }
 
     if (filters.status) {
@@ -124,6 +140,15 @@ export class PrismaTaskItemRepository implements ITaskItemRepository {
 
     const results = await this.prisma.taskItem.findMany({
       where,
+      include: {
+        rkAnggota: {
+          include: {
+            pegawai: {
+              select: { id: true, namaLengkap: true, nip: true }
+            }
+          }
+        }
+      },
       orderBy: {
         createdAt: "desc",
       },
@@ -217,6 +242,22 @@ export class PrismaTaskItemRepository implements ITaskItemRepository {
 
     if (filters.rkAnggotaId) {
       where.rkAnggotaId = filters.rkAnggotaId;
+    } else if (filters.rkAnggotaIds && filters.rkAnggotaIds.length > 0) {
+      where.rkAnggotaId = { in: filters.rkAnggotaIds };
+    }
+
+    if (filters.pegawaiId || filters.timId) {
+      where.rkAnggota = {};
+      if (filters.pegawaiId) {
+        where.rkAnggota.pegawaiId = filters.pegawaiId;
+      }
+      if (filters.timId) {
+        where.rkAnggota.proyek = {
+          rkKetua: {
+            timId: filters.timId
+          }
+        };
+      }
     }
 
     if (filters.status) {

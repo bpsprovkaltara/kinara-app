@@ -17,6 +17,15 @@ export interface TaskItemProps {
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date;
+  rkAnggota?: {
+    id: string;
+    name: string;
+    pegawai?: {
+      id: string;
+      namaLengkap: string;
+      nip: string;
+    };
+  };
 }
 
 export class TaskItem {

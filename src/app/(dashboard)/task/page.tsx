@@ -14,6 +14,8 @@ import {
   Calendar,
   GanttChart,
   X,
+  User,
+  Users,
 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { cn } from "@/shared/utils/cn";
@@ -52,6 +54,7 @@ import {
   useBulkUpdateTaskItem,
 } from "@/presentation/hooks/use-task-item";
 import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
+import { useTimList } from "@/presentation/hooks/use-tim";
 
 import { TaskTableView } from "@/presentation/components/task/task-table-view";
 import { TaskKanbanView } from "@/presentation/components/task/task-kanban-view";
@@ -91,6 +94,9 @@ export default function TaskPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [rkAnggotaFilter, setRkAnggotaFilter] = useState<string>("all");
   const [activeView, setActiveView] = useState<ViewMode>("table");
+  const [viewScope, setViewScope] = useState<"personal" | "team">("personal");
+  const [timFilter, setTimFilter] = useState<string>("all");
+  
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -104,7 +110,9 @@ export default function TaskPage() {
         const parsed = JSON.parse(saved);
         if (parsed.statusFilter) setStatusFilter(parsed.statusFilter);
         if (parsed.rkAnggotaFilter) setRkAnggotaFilter(parsed.rkAnggotaFilter);
-        if (parsed.activeView) setActiveView(parsed.activeView);
+        if (parsed.activeView) setActiveView(parsed.activeView || "table");
+        if (parsed.viewScope) setViewScope(parsed.viewScope || "personal");
+        if (parsed.timFilter) setTimFilter(parsed.timFilter || "all");
       } catch (e) {
         console.error("Failed to parse task-view-preferences", e);
       }
@@ -115,17 +123,38 @@ export default function TaskPage() {
   useEffect(() => {
     localStorage.setItem(
       "task-view-preferences",
-      JSON.stringify({ statusFilter, rkAnggotaFilter, activeView })
+      JSON.stringify({ statusFilter, rkAnggotaFilter, activeView, viewScope, timFilter })
     );
-  }, [statusFilter, rkAnggotaFilter, activeView]);
+  }, [statusFilter, rkAnggotaFilter, activeView, viewScope, timFilter]);
 
-  // Fetch data
+  const currentPegawaiId = (session?.user as any)?.pegawai?.id;
+  const userRole = (session?.user as any)?.pegawai?.role;
+  const isManager = userRole === "ADMIN_HR" || userRole === "PPK" || userRole === "ATASAN";
+
   const apiFilters: Record<string, string> = {};
-  if (rkAnggotaFilter !== "all") apiFilters.rkAnggotaId = rkAnggotaFilter;
   if (statusFilter !== "all") apiFilters.status = statusFilter;
 
+  if (viewScope === "personal") {
+    if (rkAnggotaFilter !== "all") {
+      apiFilters.rkAnggotaId = rkAnggotaFilter;
+    } else if (currentPegawaiId) {
+
+      apiFilters.pegawaiId = currentPegawaiId; 
+    }
+  } else {
+ 
+    if (timFilter !== "all") {
+      apiFilters.timId = timFilter;
+    }
+  }
+
   const { data: taskListData, isLoading } = useTaskItemList(apiFilters);
-  const { data: rkAnggotaListData } = useRKAnggotaList({});
+  const { data: timListData } = useTimList();
+  
+
+  const rkListParams = !isManager && currentPegawaiId ? { pegawaiId: currentPegawaiId } : {};
+  const { data: rkAnggotaListData } = useRKAnggotaList(rkListParams);
+
   const createMutation = useCreateTaskItem();
   const updateMutation = useUpdateTaskItem();
   const deleteMutation = useDeleteTaskItem();
@@ -133,6 +162,7 @@ export default function TaskPage() {
 
   const taskList = useMemo(() => taskListData?.data || [], [taskListData?.data]);
   const rkAnggotaList = rkAnggotaListData?.data || [];
+  const timList = timListData?.data || [];
   const totalTasks = taskListData?.total || 0;
 
   const createForm = useForm<CreateTaskItemInput>({
@@ -148,7 +178,7 @@ export default function TaskPage() {
     rkAnggotaList.map((rk: any) => ({
       value: rk.id,
       label: rk.code,
-      description: rk.name
+      description: `${rk.name}${rk.pegawai?.namaLengkap ? ` (${rk.pegawai.namaLengkap})` : ""}`
     })), [rkAnggotaList]);
 
   // Client-side search
@@ -317,8 +347,35 @@ export default function TaskPage() {
     deleteMutation.isPending;
 
   return (
-    <AppShell title="Task Saya" description="Kelola task pekerjaan Anda">
+    <AppShell title={viewScope === "personal" ? "Task Saya" : "Monitoring Task Tim"} description={viewScope === "personal" ? "Kelola task pekerjaan Anda" : "Pantau progres pekerjaan tim Anda"}>
       <div className="space-y-6">
+        <div className="flex items-center gap-2 p-1 bg-warm-100/50 rounded-xl w-fit border border-warm-200 backdrop-blur-sm">
+           <button 
+             onClick={() => setViewScope("personal")}
+             className={cn(
+               "flex items-center gap-2 px-5 py-2 text-sm font-medium rounded-lg transition-all",
+               viewScope === "personal" 
+                 ? "bg-white text-navy-900 shadow-sm ring-1 ring-warm-200" 
+                 : "text-navy-400 hover:text-navy-600 hover:bg-warm-100"
+             )}
+           >
+             <User className="h-4 w-4" />
+             Tugas Saya
+           </button>
+           <button 
+             onClick={() => setViewScope("team")}
+             className={cn(
+               "flex items-center gap-2 px-5 py-2 text-sm font-medium rounded-lg transition-all",
+               viewScope === "team" 
+                 ? "bg-white text-navy-900 shadow-sm ring-1 ring-warm-200" 
+                 : "text-navy-400 hover:text-navy-600 hover:bg-warm-100"
+             )}
+           >
+             <Users className="h-4 w-4" />
+             Tugas Tim
+           </button>
+        </div>
+
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
@@ -414,52 +471,78 @@ export default function TaskPage() {
               />
             </div>
             <div className="flex flex-wrap items-center gap-2 flex-1">
-              <Select
-                value={rkAnggotaFilter}
-                onValueChange={setRkAnggotaFilter}
-              >
-                <SelectTrigger className={cn(
-                  "w-full sm:w-[180px] h-9 border-warm-200 rounded-lg transition-colors",
-                  rkAnggotaFilter !== "all" && "border-navy-400 bg-navy-50"
-                )}>
-                  <SelectValue placeholder="Semua RK Anggota" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Semua RK Anggota</SelectItem>
-                  {rkAnggotaList.map((rk: any) => (
-                    <SelectItem key={rk.id} value={rk.id}>
-                      {rk.code} - {rk.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className={cn(
-                  "w-full sm:w-[150px] h-9 border-warm-200 rounded-lg transition-colors",
-                  statusFilter !== "all" && "border-navy-400 bg-navy-50"
-                )}>
-                  <SelectValue placeholder="Semua Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Semua Status</SelectItem>
-                  {statusOptions.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {(rkAnggotaFilter !== "all" || statusFilter !== "all") && (
-                <button
-                  onClick={() => {
-                    setRkAnggotaFilter("all");
-                    setStatusFilter("all");
-                  }}
-                  className="inline-flex items-center gap-1 text-xs text-navy-400 hover:text-red-500 transition-colors whitespace-nowrap"
-                >
-                  <X className="h-3 w-3" />
-                  Reset filter
-                </button>
+              {viewScope === "team" && (
+                <Select value={timFilter} onValueChange={setTimFilter}>
+                  <SelectTrigger className={cn(
+                    "w-full sm:w-[200px] h-9 border-warm-200 rounded-lg transition-colors",
+                    timFilter !== "all" && "border-navy-400 bg-navy-50"
+                  )}>
+                    <div className="flex items-center gap-2">
+                      <Users className="h-3.5 w-3.5 text-navy-400" />
+                      <SelectValue placeholder="Pilih Tim" />
+                    </div>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Semua Tim Saya</SelectItem>
+                    {timList.map((tim: any) => (
+                      <SelectItem key={tim.id} value={tim.id}>{tim.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+              
+              {viewScope === "personal" && (
+                <>
+                  <Select
+                    value={rkAnggotaFilter}
+                    onValueChange={setRkAnggotaFilter}
+                  >
+                    <SelectTrigger className={cn(
+                      "w-full sm:w-[180px] h-9 border-warm-200 rounded-lg transition-colors",
+                      rkAnggotaFilter !== "all" && "border-navy-400 bg-navy-50"
+                    )}>
+                      <SelectValue placeholder="Semua RK Anggota" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Semua RK Anggota</SelectItem>
+                      {rkAnggotaList.map((rk: any) => (
+                        <SelectItem key={rk.id} value={rk.id}>
+                          {rk.code} - {rk.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className={cn(
+                      "w-full sm:w-[150px] h-9 border-warm-200 rounded-lg transition-colors",
+                      statusFilter !== "all" && "border-navy-400 bg-navy-50"
+                    )}>
+                      <SelectValue placeholder="Semua Status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Semua Status</SelectItem>
+                      {statusOptions.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  {(rkAnggotaFilter !== "all" || statusFilter !== "all") && (
+                    <button
+                      onClick={() => {
+                        setRkAnggotaFilter("all");
+                        setStatusFilter("all");
+                      }}
+                      className="inline-flex items-center gap-1 text-xs text-navy-400 hover:text-red-500 transition-colors whitespace-nowrap"
+                    >
+                      <X className="h-3 w-3" />
+                      Reset filter
+                    </button>
+                  )}
+                </>
               )}
             </div>
             {/* 

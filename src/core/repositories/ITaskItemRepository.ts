@@ -41,6 +41,9 @@ export interface UpdateTaskItemDTO {
 
 export interface TaskItemFilters {
   rkAnggotaId?: string;
+  rkAnggotaIds?: string[]; 
+  timId?: string; 
+  pegawaiId?: string;
   status?: string;
   includeDeleted?: boolean;
   page?: number;
