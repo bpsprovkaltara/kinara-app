@@ -78,7 +78,7 @@ const timKeys = {
 
 // --- Query Hooks ---
 
-export function useTimList(filters: TimFilters = {}) {
+export function useTimList(filters: TimFilters = {}, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: timKeys.list(filters),
     queryFn: () => {
@@ -86,14 +86,15 @@ export function useTimList(filters: TimFilters = {}) {
       if (filters.search) params.search = filters.search;
       return apiGet<Tim[]>("/tim", params);
     },
+    enabled: options.enabled,
   });
 }
 
-export function useTim(id: string) {
+export function useTim(id: string, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: timKeys.detail(id),
     queryFn: () => apiGet<Tim>(`/tim/${id}`),
-    enabled: !!id,
+    enabled: !!id && (options.enabled ?? true),
   });
 }
 

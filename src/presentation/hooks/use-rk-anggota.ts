@@ -32,18 +32,19 @@ const keys = {
   detail: (id: string) => [...keys.details(), id] as const,
 };
 
-export function useRKAnggotaList(filters: RKAnggotaFilters = {}) {
+export function useRKAnggotaList(filters: RKAnggotaFilters = {}, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: keys.list(filters),
     queryFn: () => apiGet<RKAnggota[]>("/rk-anggota", filters as Record<string, string>),
+    enabled: options.enabled,
   });
 }
 
-export function useRKAnggota(id: string) {
+export function useRKAnggota(id: string, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: keys.detail(id),
     queryFn: () => apiGet<RKAnggota>(`/rk-anggota/${id}`),
-    enabled: !!id,
+    enabled: !!id && (options.enabled ?? true),
   });
 }
 

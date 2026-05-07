@@ -32,19 +32,20 @@ const keys = {
   detail: (id: string) => [...keys.details(), id] as const,
 };
 
-export function useTaskItemList(filters: TaskItemFilters = {}) {
+export function useTaskItemList(filters: TaskItemFilters = {}, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: keys.list(filters),
     queryFn: () =>
       apiGet<TaskItem[]>("/task-item", filters as Record<string, string>),
+    enabled: options.enabled,
   });
 }
 
-export function useTaskItem(id: string) {
+export function useTaskItem(id: string, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: keys.detail(id),
     queryFn: () => apiGet<TaskItem>(`/task-item/${id}`),
-    enabled: !!id,
+    enabled: !!id && (options.enabled ?? true),
   });
 }
 
