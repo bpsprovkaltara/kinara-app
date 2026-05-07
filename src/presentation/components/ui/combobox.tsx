@@ -34,6 +34,7 @@ interface ComboboxProps {
   emptyText?: string;
   className?: string;
   disabled?: boolean;
+  leftIcon?: React.ReactNode;
 }
 
 export function Combobox({
@@ -45,6 +46,7 @@ export function Combobox({
   emptyText = "Tidak ada hasil.",
   className,
   disabled = false,
+  leftIcon,
 }: ComboboxProps) {
   const [open, setOpen] = React.useState(false);
 
@@ -57,19 +59,24 @@ export function Combobox({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
-          variant="outline"
           role="combobox"
           aria-expanded={open}
           disabled={disabled}
-          className={cn("w-full justify-between font-normal", className)}
+          className={cn(
+            "flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 text-slate-950 font-medium hover:bg-white hover:border-slate-400 transition-colors",
+            className
+          )}
         >
-          <span className="truncate">
-            {selectedOption ? selectedOption.label : placeholder}
-          </span>
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          <div className="flex items-center gap-2 truncate">
+            {leftIcon}
+            <span className="truncate">
+              {selectedOption ? selectedOption.label : placeholder}
+            </span>
+          </div>
+          <ChevronsUpDown className="h-4 w-4 opacity-100 text-slate-900" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-full p-0" align="start">
+      <PopoverContent className="w-[var(--radix-popover-trigger-width)] max-w-[400px] p-0 z-[100] pointer-events-auto shadow-xl border border-slate-300 rounded-lg overflow-hidden" align="start">
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList>
@@ -78,24 +85,25 @@ export function Combobox({
               {options.map((option) => (
                 <CommandItem
                   key={option.value}
-                  value={option.label} 
+                  value={option.value} 
+                  keywords={[option.label, option.description || ""]}
                   onSelect={() => {
                     onValueChange(option.value);
                     setOpen(false);
                   }}
-                  className="flex flex-col items-start"
+                  className="flex flex-col items-start cursor-pointer pointer-events-auto opacity-100 aria-selected:opacity-100 data-[disabled]:opacity-50 py-3 px-4"
                 >
-                  <div className="flex items-center w-full">
+                  <div className="flex items-center w-full mb-1">
                     <Check
                       className={cn(
-                        "mr-2 h-4 w-4 shrink-0",
+                        "mr-2 h-4 w-4 shrink-0 text-black stroke-[3px]",
                         value === option.value ? "opacity-100" : "opacity-0"
                       )}
                     />
-                    <span className="font-medium">{option.label}</span>
+                    <span className="font-medium text-black text-base">{option.label}</span>
                   </div>
                   {option.description && (
-                    <span className="ml-6 text-xs text-muted-foreground line-clamp-1">
+                    <span className="ml-6 text-xs text-slate-700 font-normal">
                       {option.description}
                     </span>
                   )}
