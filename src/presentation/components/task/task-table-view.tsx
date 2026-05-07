@@ -300,10 +300,15 @@ export function TaskTableView({
 
   if (isLoading) {
     return (
-      <div className="bg-white border border-warm-200 rounded-xl p-12">
-        <div className="flex flex-col items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-navy-400 mb-3" />
-          <p className="text-sm text-navy-500">Memuat data task...</p>
+      <div className="bg-white border border-warm-200 rounded-xl p-24 shadow-sm">
+        <div className="flex flex-col items-center justify-center space-y-4">
+          <div className="relative">
+            <div className="h-12 w-12 rounded-full border-4 border-navy-50 border-t-navy-600 animate-spin" />
+          </div>
+          <div className="flex flex-col items-center gap-1">
+            <p className="text-sm font-semibold text-navy-900">Menyiapkan Data Task</p>
+            <p className="text-xs text-navy-400">Mohon tunggu sebentar...</p>
+          </div>
         </div>
       </div>
     );
