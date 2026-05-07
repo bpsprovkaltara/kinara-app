@@ -70,11 +70,11 @@ import { useIKUList } from "@/presentation/hooks/use-iku";
 import { useTimList } from "@/presentation/hooks/use-tim";
 
 const statusOptions = [
-  { value: "DRAFT", label: "Draft" },
-  { value: "DIAJUKAN", label: "Diajukan" },
-  { value: "DISETUJUI", label: "Disetujui" },
-  { value: "REVISI", label: "Revisi" },
-  { value: "FINAL", label: "Final" },
+  { value: "DRAFT", label: "Draft", color: "bg-slate-400" },
+  { value: "DIAJUKAN", label: "Diajukan", color: "bg-purple-500" },
+  { value: "DISETUJUI", label: "Disetujui", color: "bg-emerald-500" },
+  { value: "REVISI", label: "Revisi", color: "bg-orange-500" },
+  { value: "FINAL", label: "Final", color: "bg-blue-500" },
 ];
 
 // --- Create Dialog ---
@@ -341,7 +341,10 @@ function EditRKKetuaDialog({
                   <SelectContent>
                     {filteredStatusOptions.map((opt) => (
                       <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
+                        <div className="flex items-center gap-2">
+                          <div className={cn("h-2 w-2 rounded-full", opt.color)} />
+                          <span>{opt.label}</span>
+                        </div>
                       </SelectItem>
                     ))}
                   </SelectContent>

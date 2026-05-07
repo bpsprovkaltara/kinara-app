@@ -73,11 +73,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CreateRKAnggotaSchema, UpdateRKAnggotaSchema, type CreateRKAnggotaInput, type UpdateRKAnggotaInput } from "@/shared/validations/rk-anggota.validation";
 import { FormError } from "@/presentation/components/ui/form-error";
 const statusOptions = [
-  { value: "DRAFT", label: "Draft" },
-  { value: "DIAJUKAN", label: "Diajukan" },
-  { value: "DISETUJUI", label: "Disetujui" },
-  { value: "REVISI", label: "Revisi" },
-  { value: "FINAL", label: "Final" },
+  { value: "DRAFT", label: "Draft", color: "bg-slate-400" },
+  { value: "DIAJUKAN", label: "Diajukan", color: "bg-purple-500" },
+  { value: "DISETUJUI", label: "Disetujui", color: "bg-emerald-500" },
+  { value: "REVISI", label: "Revisi", color: "bg-orange-500" },
+  { value: "FINAL", label: "Final", color: "bg-blue-500" },
 ];
 
 export default function RKAnggotaPage() {
@@ -176,7 +176,12 @@ export default function RKAnggotaPage() {
   }, [rkList]);
 
   function handleCreate() {
-    createForm.reset();
+    const defaultPegawaiId = (session?.user as any)?.pegawai?.id;
+    createForm.reset({ 
+      status: "DRAFT", 
+      code: "",
+      pegawaiId: defaultPegawaiId 
+    });
     setCreateOpen(true);
   }
 
@@ -203,7 +208,11 @@ export default function RKAnggotaPage() {
         description: values.description || undefined,
       });
       setCreateOpen(false);
-      createForm.reset();
+      createForm.reset({
+        status: "DRAFT",
+        code: "",
+        pegawaiId: (session?.user as any)?.pegawai?.id
+      });
     } catch (error: any) {
       // Handled by createMutation state
     }
@@ -298,7 +307,10 @@ export default function RKAnggotaPage() {
                 <SelectItem value="all">Semua Status</SelectItem>
                 {statusOptions.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
+                    <div className="flex items-center gap-2">
+                      <div className={cn("h-2 w-2 rounded-full", opt.color)} />
+                      <span>{opt.label}</span>
+                    </div>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -514,7 +526,7 @@ export default function RKAnggotaPage() {
             </DialogHeader>
             <form onSubmit={submitCreate} className="space-y-4 py-4">
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+                <div className={cn("space-y-2", !canApprove && "col-span-2")}>
                   <Label>
                     Proyek <span className="text-red-500">*</span>
                   </Label>
@@ -534,26 +546,28 @@ export default function RKAnggotaPage() {
                   />
                   <FormError message={createForm.formState.errors.proyekId?.message} />
                 </div>
-                <div className="space-y-2">
-                  <Label>
-                    Pegawai <span className="text-red-500">*</span>
-                  </Label>
-                  <Controller
-                    name="pegawaiId"
-                    control={createForm.control}
-                    render={({ field }) => (
-                      <Combobox
-                        options={pegawaiOptions}
-                        value={field.value}
-                        onValueChange={field.onChange}
-                        placeholder="Pilih Pegawai"
-                        searchPlaceholder="Cari nama/jabatan..."
-                        className={cn(createForm.formState.errors.pegawaiId && "border-red-400")}
-                      />
-                    )}
-                  />
-                  <FormError message={createForm.formState.errors.pegawaiId?.message} />
-                </div>
+                {canApprove && (
+                  <div className="space-y-2">
+                    <Label>
+                      Pegawai <span className="text-red-500">*</span>
+                    </Label>
+                    <Controller
+                      name="pegawaiId"
+                      control={createForm.control}
+                      render={({ field }) => (
+                        <Combobox
+                          options={pegawaiOptions}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          placeholder="Pilih Pegawai"
+                          searchPlaceholder="Cari nama/jabatan..."
+                          className={cn(createForm.formState.errors.pegawaiId && "border-red-400")}
+                        />
+                      )}
+                    />
+                    <FormError message={createForm.formState.errors.pegawaiId?.message} />
+                  </div>
+                )}
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -676,7 +690,10 @@ export default function RKAnggotaPage() {
                         <SelectContent>
                           {filteredStatusOptions.map((opt) => (
                             <SelectItem key={opt.value} value={opt.value}>
-                              {opt.label}
+                              <div className="flex items-center gap-2">
+                                <div className={cn("h-2 w-2 rounded-full", opt.color)} />
+                                <span>{opt.label}</span>
+                              </div>
                             </SelectItem>
                           ))}
                         </SelectContent>

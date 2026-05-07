@@ -69,11 +69,11 @@ import { format } from "date-fns";
 type TaskStatus = "TODO" | "IN_PROGRESS" | "DONE" | "BLOCKED";
 type ViewMode = "table" | "kanban" | "calendar" | "gantt";
 
-const statusOptions: { value: TaskStatus; label: string }[] = [
-  { value: "TODO", label: "Todo" },
-  { value: "IN_PROGRESS", label: "In Progress" },
-  { value: "DONE", label: "Done" },
-  { value: "BLOCKED", label: "Blocked" },
+const statusOptions: { value: TaskStatus; label: string; color: string }[] = [
+  { value: "TODO", label: "Todo", color: "bg-slate-400" },
+  { value: "IN_PROGRESS", label: "In Progress", color: "bg-blue-500" },
+  { value: "DONE", label: "Done", color: "bg-emerald-500" },
+  { value: "BLOCKED", label: "Blocked", color: "bg-red-500" },
 ];
 
 const viewModes: { value: ViewMode; label: string; icon: typeof List }[] = [
@@ -88,7 +88,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { createTaskItemSchema, updateTaskItemSchema, type CreateTaskItemInput, type UpdateTaskItemInput } from "@/shared/validations/task-item.validation";
 import { FormError } from "@/presentation/components/ui/form-error";
 export default function TaskPage() {
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -131,29 +131,34 @@ export default function TaskPage() {
   const userRole = (session?.user as any)?.pegawai?.role;
   const isManager = userRole === "ADMIN_HR" || userRole === "PPK" || userRole === "ATASAN";
 
-  const apiFilters: Record<string, string> = {};
-  if (statusFilter !== "all") apiFilters.status = statusFilter;
+  const apiFilters = useMemo(() => {
+    const filters: Record<string, string> = {};
+    if (statusFilter !== "all") filters.status = statusFilter;
 
-  if (viewScope === "personal") {
-    if (rkAnggotaFilter !== "all") {
-      apiFilters.rkAnggotaId = rkAnggotaFilter;
-    } else if (currentPegawaiId) {
-
-      apiFilters.pegawaiId = currentPegawaiId; 
+    if (viewScope === "personal") {
+      if (rkAnggotaFilter !== "all") {
+        filters.rkAnggotaId = rkAnggotaFilter;
+      } else if (currentPegawaiId) {
+        filters.pegawaiId = currentPegawaiId; 
+      }
+    } else {
+      if (timFilter !== "all") {
+        filters.timId = timFilter;
+      }
     }
-  } else {
- 
-    if (timFilter !== "all") {
-      apiFilters.timId = timFilter;
-    }
-  }
+    return filters;
+  }, [statusFilter, viewScope, rkAnggotaFilter, currentPegawaiId, timFilter]);
 
-  const { data: taskListData, isLoading } = useTaskItemList(apiFilters);
-  const { data: timListData } = useTimList();
+  const { data: taskListData, isLoading: isTaskLoading, error: taskError } = useTaskItemList(apiFilters, { enabled: sessionStatus === "authenticated" });
+  const { data: timListData, isLoading: isTimLoading } = useTimList({}, { enabled: sessionStatus === "authenticated" });
   
+  const rkListParams = useMemo(() => 
+    !isManager && currentPegawaiId ? { pegawaiId: currentPegawaiId } : {}
+  , [isManager, currentPegawaiId]);
+  
+  const { data: rkAnggotaListData, isLoading: isRkLoading } = useRKAnggotaList(rkListParams, { enabled: sessionStatus === "authenticated" });
 
-  const rkListParams = !isManager && currentPegawaiId ? { pegawaiId: currentPegawaiId } : {};
-  const { data: rkAnggotaListData } = useRKAnggotaList(rkListParams);
+  const isLoading = isTaskLoading || isTimLoading || isRkLoading || sessionStatus === "loading";
 
   const createMutation = useCreateTaskItem();
   const updateMutation = useUpdateTaskItem();
@@ -161,8 +166,8 @@ export default function TaskPage() {
   const bulkUpdateMutation = useBulkUpdateTaskItem();
 
   const taskList = useMemo(() => taskListData?.data || [], [taskListData?.data]);
-  const rkAnggotaList = rkAnggotaListData?.data || [];
-  const timList = timListData?.data || [];
+  const rkAnggotaList = useMemo(() => rkAnggotaListData?.data || [], [rkAnggotaListData?.data]);
+  const timList = useMemo(() => timListData?.data || [], [timListData?.data]);
   const totalTasks = taskListData?.total || 0;
 
   const createForm = useForm<CreateTaskItemInput>({
@@ -180,6 +185,16 @@ export default function TaskPage() {
       label: rk.code,
       description: `${rk.name}${rk.pegawai?.namaLengkap ? ` (${rk.pegawai.namaLengkap})` : ""}`
     })), [rkAnggotaList]);
+
+  const rkFilterOptions = useMemo(() => [
+    { value: "all", label: "Semua RK Anggota" },
+    ...rkOptions
+  ], [rkOptions]);
+
+  const timFilterOptions = useMemo(() => [
+    { value: "all", label: "Semua Tim Saya" },
+    ...timList.map((tim: any) => ({ value: tim.id, label: tim.name }))
+  ], [timList]);
 
   // Client-side search
   const filteredTasks = useMemo(() => {
@@ -472,46 +487,34 @@ export default function TaskPage() {
             </div>
             <div className="flex flex-wrap items-center gap-2 flex-1">
               {viewScope === "team" && (
-                <Select value={timFilter} onValueChange={setTimFilter}>
-                  <SelectTrigger className={cn(
-                    "w-full sm:w-[200px] h-9 border-warm-200 rounded-lg transition-colors",
+                <Combobox
+                  options={timFilterOptions}
+                  value={timFilter}
+                  onValueChange={setTimFilter}
+                  placeholder="Pilih Tim"
+                  searchPlaceholder="Cari nama tim..."
+                  leftIcon={<Users className="h-3.5 w-3.5 text-navy-400" />}
+                  className={cn(
+                    "w-full sm:w-[220px] h-9 border-warm-200 rounded-lg transition-colors",
                     timFilter !== "all" && "border-navy-400 bg-navy-50"
-                  )}>
-                    <div className="flex items-center gap-2">
-                      <Users className="h-3.5 w-3.5 text-navy-400" />
-                      <SelectValue placeholder="Pilih Tim" />
-                    </div>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Semua Tim Saya</SelectItem>
-                    {timList.map((tim: any) => (
-                      <SelectItem key={tim.id} value={tim.id}>{tim.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  )}
+                />
               )}
               
               {viewScope === "personal" && (
                 <>
-                  <Select
+                  <Combobox
+                    options={rkFilterOptions}
                     value={rkAnggotaFilter}
                     onValueChange={setRkAnggotaFilter}
-                  >
-                    <SelectTrigger className={cn(
-                      "w-full sm:w-[180px] h-9 border-warm-200 rounded-lg transition-colors",
+                    placeholder="Semua RK Anggota"
+                    searchPlaceholder="Cari kode/nama RK..."
+                    leftIcon={<User className="h-3.5 w-3.5 text-navy-400" />}
+                    className={cn(
+                      "w-full sm:w-[220px] h-9 border-warm-200 rounded-lg transition-colors",
                       rkAnggotaFilter !== "all" && "border-navy-400 bg-navy-50"
-                    )}>
-                      <SelectValue placeholder="Semua RK Anggota" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Semua RK Anggota</SelectItem>
-                      {rkAnggotaList.map((rk: any) => (
-                        <SelectItem key={rk.id} value={rk.id}>
-                          {rk.code} - {rk.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    )}
+                  />
 
                   <Select value={statusFilter} onValueChange={setStatusFilter}>
                     <SelectTrigger className={cn(
@@ -524,7 +527,10 @@ export default function TaskPage() {
                       <SelectItem value="all">Semua Status</SelectItem>
                       {statusOptions.map((opt) => (
                         <SelectItem key={opt.value} value={opt.value}>
-                          {opt.label}
+                          <div className="flex items-center gap-2">
+                            <div className={cn("h-2 w-2 rounded-full", opt.color)} />
+                            <span>{opt.label}</span>
+                          </div>
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -545,17 +551,24 @@ export default function TaskPage() {
                 </>
               )}
             </div>
-            {/* 
             <Button
               onClick={handleCreate}
-              className="whitespace-nowrap shrink-0"
+              className="whitespace-nowrap shrink-0 bg-navy-800 hover:bg-navy-700 text-white shadow-sm transition-all active:scale-95 gap-2"
             >
               <Plus className="h-4 w-4" />
               Tambah Task
             </Button>
-            */}
           </div>
         </Card>
+
+        {taskError && (
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6 flex items-center gap-3">
+            <AlertCircle className="h-5 w-5" />
+            <div className="text-sm font-medium">
+              Gagal memuat data task: {(taskError as any)?.message || "Terjadi kesalahan sistem"}
+            </div>
+          </div>
+        )}
 
         {/* Views with Error Boundary */}
         <TaskErrorBoundary>
@@ -691,7 +704,10 @@ export default function TaskPage() {
                         <SelectContent>
                           {statusOptions.map((opt) => (
                             <SelectItem key={opt.value} value={opt.value}>
-                              {opt.label}
+                              <div className="flex items-center gap-2">
+                                <div className={cn("h-2 w-2 rounded-full", opt.color)} />
+                                <span>{opt.label}</span>
+                              </div>
                             </SelectItem>
                           ))}
                         </SelectContent>
