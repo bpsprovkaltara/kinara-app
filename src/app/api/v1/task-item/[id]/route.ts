@@ -17,7 +17,7 @@ import { evaluateTaskItemAccessPolicy } from '@/application/policies/access-task
 
 function hasAdminRole(session: any): boolean {
   const role = session?.user?.pegawai?.role;
-  return role === "PPK" || role === "ADMIN_HR" || role === "ADMIN";
+  return role === "PPK" || role === "ADMIN_HR";
 }
 
 type Params = { params: Promise<{ id: string }> };

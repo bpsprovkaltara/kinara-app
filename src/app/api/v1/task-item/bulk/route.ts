@@ -17,7 +17,7 @@ import {
 
 function hasAdminRole(session: any): boolean {
   const role = session?.user?.pegawai?.role;
-  return role === "PPK" || role === "ADMIN_HR" || role === "ADMIN";
+  return role === "PPK" || role === "ADMIN_HR";
 }
 
 // POST /api/v1/task-item/bulk - Bulk create task items

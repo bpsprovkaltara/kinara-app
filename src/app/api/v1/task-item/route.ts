@@ -19,7 +19,7 @@ import {
 
 function hasAdminRole(session: any): boolean {
   const role = session?.user?.pegawai?.role;
-  return role === "PPK" || role === "ADMIN_HR" || role === "ADMIN";
+  return role === "PPK" || role === "ADMIN_HR";
 }
 
 // GET /api/v1/task-item - List all task items
