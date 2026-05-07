@@ -3,6 +3,9 @@ import { CreateTimUseCase } from "@/core/use-cases/tim/CreateTim";
 import { ListTimUseCase } from "@/core/use-cases/tim/ListTim";
 
 describe("Tim use case Result contract", () => {
+  const ikuRepoOK = { findById: async (id: string) => ({ id }) } as any;
+  const pegawaiRepoOK = { findById: async (id: string) => ({ id }) } as any;
+
   it("CreateTim returns ok result on success", async () => {
     const repo = {
       create: async () => ({
@@ -10,10 +13,11 @@ describe("Tim use case Result contract", () => {
       }),
     } as any;
 
-    const useCase = new CreateTimUseCase(repo);
+    const useCase = new CreateTimUseCase(repo, ikuRepoOK, pegawaiRepoOK);
     const result = await useCase.execute({
       name: "Tim A",
-      ikuIds: [],
+      ikuIds: ["iku-1"],
+      ketuaPegawaiId: "peg-1",
     });
 
     expect(result.ok).toBe(true);
@@ -27,10 +31,11 @@ describe("Tim use case Result contract", () => {
       },
     } as any;
 
-    const useCase = new CreateTimUseCase(repo);
+    const useCase = new CreateTimUseCase(repo, ikuRepoOK, pegawaiRepoOK);
     const result = await useCase.execute({
       name: "Tim A",
-      ikuIds: [],
+      ikuIds: ["iku-1"],
+      ketuaPegawaiId: "peg-1",
     });
 
     expect(result.ok).toBe(false);

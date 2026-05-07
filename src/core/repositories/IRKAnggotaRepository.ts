@@ -9,7 +9,7 @@ import { RKAnggota } from '../entities/RKAnggota';
 
 export interface CreateRKAnggotaDTO {
   proyekId: string;
-  pegawaiId: string;
+  pegawaiIds: string[];
   code?: string;
   name: string;
   description?: string;
@@ -27,7 +27,7 @@ export interface UpdateRKAnggotaDTO {
 
 export interface RKAnggotaFilters {
   proyekId?: string;
-  pegawaiId?: string;
+  anggotaPegawaiId?: string;
   includeDeleted?: boolean;
   page?: number;
   limit?: number;

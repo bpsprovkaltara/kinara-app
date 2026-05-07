@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
 
     const searchParams = request.nextUrl.searchParams;
     const proyekId = searchParams.get('proyekId') || undefined;
-    const pegawaiId = searchParams.get('pegawaiId') || undefined;
+    const anggotaPegawaiId = searchParams.get('pegawaiId') || undefined;
     const page = parseInt(searchParams.get('page') || '1', 10);
     const limit = parseInt(searchParams.get('limit') || '20', 10);
 
@@ -63,18 +63,8 @@ export async function GET(request: NextRequest) {
 
     const repository = new PrismaRKAnggotaRepository(prisma);
     const useCase = new ListRKAnggotaUseCase(repository);
-
-    const role = (session.user as any)?.pegawai?.role || "PEGAWAI";
-    const isManager = ['PPK', 'ADMIN_HR', 'ATASAN'].includes(role);
-    
-    let effectivePegawaiId = pegawaiId;
-    
-    if (!isManager) {
-      effectivePegawaiId = currentPegawaiId;
-    }
-
     const result = await useCase.execute({
-      filters: { proyekId, pegawaiId: effectivePegawaiId, page, limit },
+      filters: { proyekId, anggotaPegawaiId, page, limit },
     });
 
     if (!result.success) {
@@ -119,7 +109,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Authorization: Check access to the parent Proyek
-    const { proyekId, pegawaiId } = validation.data;
+    const { proyekId, pegawaiIds } = validation.data;
     const proyek = await prisma.proyek.findUnique({
       where: { id: proyekId },
       select: {
@@ -147,10 +137,10 @@ export async function POST(request: NextRequest) {
 
     const teamMembership = proyek.rkKetua?.tim?.anggota?.[0];
     const isKetua = teamMembership?.isKetua ?? false;
-    const isOwner = pegawaiId === currentPegawaiId;
+    const isSelfOnly = pegawaiIds.length === 1 && pegawaiIds[0] === currentPegawaiId;
 
-    // User must be Ketua Tim OR creating for themselves
-    if (!isKetua && !isOwner) {
+    // Hanya Ketua Tim yang boleh assign anggota lain. Anggota biasa hanya bisa create untuk dirinya sendiri.
+    if (!isKetua && !isSelfOnly) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

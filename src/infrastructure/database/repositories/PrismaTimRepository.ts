@@ -30,15 +30,46 @@ export class PrismaTimRepository implements ITimRepository {
   }
 
   async create(data: CreateTimDTO): Promise<Tim> {
-    const result = await this.prisma.tim.create({
-      data: {
-        name: data.name,
-        description: data.description,
-        isActive: data.isActive ?? true,
-        iku: {
-          connect: data.ikuIds.map((id) => ({ id })),
+    const result = await this.prisma.$transaction(async (tx) => {
+      const tim = await tx.tim.create({
+        data: {
+          name: data.name,
+          description: data.description,
+          isActive: data.isActive ?? true,
+          iku: {
+            connect: data.ikuIds.map((id) => ({ id })),
+          },
+          anggota: {
+            create: {
+              pegawaiId: data.ketuaPegawaiId,
+              isKetua: true,
+            },
+          },
         },
-      },
+        include: {
+          anggota: {
+            where: { deletedAt: null },
+            include: {
+              pegawai: {
+                select: {
+                  id: true,
+                  namaLengkap: true,
+                  nip: true,
+                  jabatan: true,
+                  status: true,
+                },
+              },
+            },
+          },
+        },
+      });
+
+      await tx.pegawai.update({
+        where: { id: data.ketuaPegawaiId },
+        data: { role: 'ATASAN' },
+      });
+
+      return tim;
     });
 
     return this.toDomain(result);

@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { evaluateRKAnggotaAccessPolicy } from "@/application/policies/access-rk-anggota-policy";
 
 describe("evaluateRKAnggotaAccessPolicy", () => {
-  it("allows owner", async () => {
+  it("allows owner (anggota M2M match)", async () => {
     const prisma = {
       rKAnggota: {
         findUnique: async () => ({
-          pegawaiId: "pegawai-owner",
+          anggota: [{ id: "a-1" }],
           proyek: { rkKetua: { tim: { anggota: [] } } },
         }),
       },
@@ -26,7 +26,7 @@ describe("evaluateRKAnggotaAccessPolicy", () => {
     const prisma = {
       rKAnggota: {
         findUnique: async () => ({
-          pegawaiId: "pegawai-member",
+          anggota: [],
           proyek: { rkKetua: { tim: { anggota: [{ id: "ang-1" }] } } },
         }),
       },
@@ -46,7 +46,7 @@ describe("evaluateRKAnggotaAccessPolicy", () => {
     const prisma = {
       rKAnggota: {
         findUnique: async () => ({
-          pegawaiId: "pegawai-member",
+          anggota: [],
           proyek: { rkKetua: { tim: { anggota: [] } } },
         }),
       },

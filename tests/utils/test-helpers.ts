@@ -189,7 +189,10 @@ export const createTestHierarchy = async (prisma: PrismaClient) => {
  */
 export const cleanupTestData = async (prisma: PrismaClient) => {
   await prisma.$transaction([
-    prisma.taskItem.deleteMany(),
+    prisma.aktivitas.deleteMany(),
+    prisma.kegiatanRKAnggota.deleteMany(),
+    prisma.kegiatan.deleteMany(),
+    prisma.anggotaRKAnggota.deleteMany(),
     prisma.rKAnggota.deleteMany(),
     prisma.proyek.deleteMany(),
     prisma.rKKetua.deleteMany(),

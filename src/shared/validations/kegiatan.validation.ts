@@ -1,0 +1,37 @@
+import { z } from 'zod';
+
+export const CreateKegiatanSchema = z.object({
+  proyekId: z.string().uuid('Invalid proyek ID'),
+  code: z
+    .string()
+    .min(1)
+    .max(50)
+    .regex(/^KEG-\d{2,}$/, 'Code harus berformat KEG-XX')
+    .optional(),
+  name: z.string().min(1, 'Name is required').max(500),
+  description: z.string().max(2000).optional(),
+  startDate: z.coerce.date().nullable().optional(),
+  endDate: z.coerce.date().nullable().optional(),
+  sortOrder: z.number().optional(),
+});
+
+export const UpdateKegiatanSchema = z.object({
+  code: z.string().regex(/^KEG-\d{2,}$/).optional(),
+  name: z.string().min(1).max(500).optional(),
+  description: z.string().max(2000).nullable().optional(),
+  startDate: z.coerce.date().nullable().optional(),
+  endDate: z.coerce.date().nullable().optional(),
+  sortOrder: z.number().optional(),
+});
+
+export const AssignRKAnggotaSchema = z.object({
+  rkAnggotaIds: z.array(z.string().uuid()).min(1, 'Minimal 1 RK Anggota'),
+});
+
+export const KegiatanIdSchema = z.object({
+  id: z.string().uuid(),
+});
+
+export type CreateKegiatanInput = z.infer<typeof CreateKegiatanSchema>;
+export type UpdateKegiatanInput = z.infer<typeof UpdateKegiatanSchema>;
+export type AssignRKAnggotaInput = z.infer<typeof AssignRKAnggotaSchema>;

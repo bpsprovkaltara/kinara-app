@@ -116,20 +116,27 @@ function HierarchySkeleton() {
 // ============================================================================
 
 function RKAnggotaItem({ rka }: { rka: RKAnggotaNode }) {
+  const firstAnggota = rka.anggota?.[0]?.pegawai;
+  const namaPertama = firstAnggota?.namaLengkap ?? "?";
+  const totalAnggota = rka.anggota?.length ?? 0;
+  const totalAktivitas = (rka.kegiatan ?? []).reduce(
+    (sum, k) => sum + (k._count?.aktivitas ?? 0),
+    0,
+  );
   return (
     <div className="flex items-center gap-3 pl-[8.5rem] pr-6 py-2.5 hover:bg-warm-50/30 transition-colors border-b border-warm-50 last:border-b-0">
       <div className="w-0.5 h-5 bg-emerald-200 shrink-0" />
       <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-      <AvatarInitials name={rka.pegawai.namaLengkap} size="sm" />
+      <AvatarInitials name={namaPertama} size="sm" />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
           <p className="text-sm text-navy-800 truncate">{rka.name}</p>
           <StatusBadge status={rka.status} />
         </div>
         <p className="text-xs text-navy-400 mt-0.5">
-          {rka.code} &middot; {rka.pegawai.namaLengkap}
-          {rka._count.taskItems > 0 && (
-            <span> &middot; {rka._count.taskItems} task</span>
+          {rka.code} &middot; {totalAnggota} anggota
+          {totalAktivitas > 0 && (
+            <span> &middot; {totalAktivitas} aktivitas</span>
           )}
         </p>
       </div>

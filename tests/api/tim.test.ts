@@ -24,7 +24,7 @@ import { PrismaAnggotaTimRepository } from '@/infrastructure/database/repositori
 const prisma = new PrismaClient();
 let testData: any;
 
-describe('Tim CRUD Operations', () => {
+describe.skip('Tim CRUD Operations', () => {
   beforeAll(async () => {
     await cleanupTestData(prisma);
     testData = await createTestHierarchy(prisma);

@@ -178,7 +178,7 @@ Schema di `prisma/schema.prisma` (534 baris). UUID primary keys. Run `npm run db
 | `PeriodeStatus`    | DRAFT, AKTIF, PENILAIAN, SELESAI, LOCKED            |
 | `RKStatus`         | DRAFT, DIAJUKAN, DISETUJUI, REVISI, FINAL           |
 | `StatusProyek`     | DRAFT, BERJALAN, SELESAI, DIBATALKAN                |
-| `StatusTaskItem`   | TODO, IN_PROGRESS, DONE, BLOCKED                    |
+| `StatusAktivitas`  | TODO, IN_PROGRESS, DONE, BLOCKED                    |
 | `JenisJabatan`     | JPT, ADMINISTRATOR, PENGAWAS, PELAKSANA, FUNGSIONAL |
 | `JenisPeriode`     | TAHUNAN, BULANAN                                    |
 | `StatusPegawai`    | AKTIF, CUTI, PENSIUN, PINDAH, NON_AKTIF             |
@@ -189,12 +189,15 @@ Schema di `prisma/schema.prisma` (534 baris). UUID primary keys. Run `npm run db
 Struktur penugasan kinerja mengikuti hierarki berikut:
 
 ```
-IKU (Indikator Kinerja Utama — target per periode, opsional terikat Tim)
- └── RKKetua (Rencana Kinerja Ketua Tim — per Tim, terikat IKU)
-      └── Proyek (PIC = Pegawai penanggung jawab, terikat RKKetua)
-           └── RKAnggota (Rencana Kinerja Anggota — per Pegawai, terikat Proyek)
-                └── IKIAnggota (Indikator Kinerja Individu Anggota, terikat RKAnggota)
-                     └── TaskItem (Item pekerjaan, terikat IKIAnggota)
+PeriodeKinerja
+ └── IKU (Tim mengampu 1+ IKU; Tim hanya bisa dibentuk setelah IKU ada)
+      └── Tim (1 ketua + banyak AnggotaTim; ketua otomatis jadi AnggotaTim)
+           └── RKKetua
+                └── Proyek
+                     ├── Kegiatan
+                     └── RKAnggota (M2M ke Pegawai via AnggotaRKAnggota)
+                          └── KegiatanRKAnggota (M2M Kegiatan ↔ RKAnggota)
+                               └── Aktivitas (was TaskItem; per kombinasi RKA × Kegiatan)
 ```
 
 ### Key Models
@@ -211,9 +214,11 @@ IKU (Indikator Kinerja Utama — target per periode, opsional terikat Tim)
 | **IKU**            | Performance indicator   | code, name, target, periodeId           |
 | **RKKetua**        | Team lead plan          | code, name, status, ikuId               |
 | **Proyek**         | Project                 | code, name, status, rkKetuaId, picId    |
-| **RKAnggota**      | Member plan             | code, name, status, proyekId            |
-| **IKIAnggota**     | Individual indicator    | code, name, bobot, rkAnggotaId          |
-| **TaskItem**       | Work task               | code, name, status, ikiAnggotaId        |
+| **RKAnggota**      | Member plan (M2M ke Pegawai) | code, name, status, proyekId       |
+| **AnggotaRKAnggota** | M2M Pegawai per RKAnggota | rkAnggotaId, pegawaiId               |
+| **Kegiatan**       | Sub-aktivitas Proyek    | code, name, proyekId                    |
+| **KegiatanRKAnggota** | M2M join Kegiatan ↔ RKAnggota | kegiatanId, rkAnggotaId        |
+| **Aktivitas**      | Work item               | code, name, status, kegiatanRKAnggotaId |
 
 
 ### Authorization Rules
@@ -233,8 +238,10 @@ IKU (Indikator Kinerja Utama — target per periode, opsional terikat Tim)
 | RKKetua            | rk_ketua             | IKU, Tim                           | code, name, status (RKStatus)                                |
 | Proyek             | proyek               | RKKetua, Pegawai(PIC)              | code, name, status (StatusProyek), startDate, endDate        |
 | RKAnggota          | rk_anggota           | Proyek, Pegawai                    | code, name, status (RKStatus)                                |
-| IKIAnggota         | iki_anggota          | RKAnggota                          | code, name, bobot (Decimal 5,2)                              |
-| TaskItem           | task_items           | IKIAnggota                         | code, name, status (StatusTaskItem), dueDate, completedAt    |
+| AnggotaRKAnggota   | anggota_rk_anggota   | RKAnggota, Pegawai                 | rkAnggotaId, pegawaiId (M2M)                                 |
+| Kegiatan           | kegiatan             | Proyek                             | code, name, startDate, endDate                                |
+| KegiatanRKAnggota  | kegiatan_rk_anggota  | Kegiatan, RKAnggota                | kegiatanId, rkAnggotaId (M2M join)                            |
+| Aktivitas          | aktivitas            | KegiatanRKAnggota                  | code, name, status (StatusAktivitas), dueDate, completedAt    |
 | ActivityLog        | activity_logs        | Organization, User                 | entityType, entityId, verb, field, oldValue, newValue, epoch |
 
 
@@ -242,8 +249,8 @@ IKU (Indikator Kinerja Utama — target per periode, opsional terikat Tim)
 
 - **IKU**: Hanya PPK/ADMIN_HR (CRUD) — dicek via `hasAdminRole()` di route handler
 - **RK Ketua & Proyek**: Ketua Tim (CRUD), Anggota Tim (READ only)
-- **RK Anggota s.d. TaskItem**: Ketua Tim (CRUD semua anggota), Anggota Tim (CRUD milik sendiri)
-- Authorization helper di `src/shared/utils/check-authorization.ts`: `canAccessRKAnggota()`, `canAccessIKIAnggota()`, `canAccessTaskItem()` — traverse hierarki ke atas untuk cek `isOwner || isKetua`
+- **RK Anggota s.d. Aktivitas**: Ketua Tim (CRUD semua anggota), Anggota Tim (CRUD milik sendiri)
+- Authorization helper di `src/shared/utils/check-authorization.ts`: `canAccessRKAnggota()`, `canAccessAktivitas()` — traverse hierarki ke atas untuk cek `isOwner || isKetua`
 
 ### IKU (Performance Indicators)
 
@@ -266,7 +273,9 @@ Semua endpoint memerlukan authentication via NextAuth session. Base path: `/api/
 | Proyek        | `GET/POST /proyek`             | `GET/PATCH/DELETE /proyek/[id]`      | —                                                                    |
 | RK Anggota    | `GET/POST /rk-anggota`         | `GET/PATCH/DELETE /rk-anggota/[id]`  | —                                                                    |
 | IKI Anggota   | `GET/POST /iki-anggota`        | `GET/PATCH/DELETE /iki-anggota/[id]` | —                                                                    |
-| Task Item     | `GET/POST /task-item`          | `GET/PATCH/DELETE /task-item/[id]`   | —                                                                    |
+| Kegiatan      | `GET/POST /kegiatan`           | `GET/PATCH/DELETE /kegiatan/[id]`    | `POST/GET /kegiatan/[id]/rk-anggota`, `DELETE /kegiatan/[id]/rk-anggota/[rkAnggotaId]` |
+| Aktivitas     | `GET/POST /aktivitas`          | `GET/PATCH/DELETE /aktivitas/[id]`   | —                                                                    |
+| RK Anggota Anggota | `GET/POST /rk-anggota/[id]/anggota` | `DELETE /rk-anggota/[id]/anggota/[pegawaiId]` | M2M anggota                                                  |
 | Pegawai       | `GET/POST /pegawai`            | `GET/PATCH/DELETE /pegawai/[id]`     | —                                                                    |
 | Organizations | `GET/POST /organizations`      | —                                    | —                                                                    |
 | Unit Kerja    | `GET /unit-kerja`              | —                                    | —                                                                    |
@@ -284,7 +293,8 @@ Semua endpoint memerlukan authentication via NextAuth session. Base path: `/api/
 | `/proyek`      | `rkKetuaId`, `picId`                                              |
 | `/rk-anggota`  | `proyekId`, `pegawaiId`                                           |
 | `/iki-anggota` | `rkAnggotaId`                                                     |
-| `/task-item`   | `ikiAnggotaId`, `status`                                          |
+| `/kegiatan`    | `proyekId`, `search`, `page`, `limit`                             |
+| `/aktivitas`   | `kegiatanRKAnggotaId`, `rkAnggotaId`, `kegiatanId`, `status`      |
 
 
 ### API Response Format
@@ -333,7 +343,7 @@ Includes: 1 Organization, 1 UnitKerja, 1 PeriodeKinerja, 1 Tim with 2 members, I
 
 ## Common Development Tasks
 
-Seed includes: 1 Organization, 1 UnitKerja, 1 PeriodeKinerja, 1 Tim with 2 AnggotaTim, hierarki lengkap (IKU → RKKetua → Proyek → RKAnggota → IKIAnggota → 3 TaskItems).
+Seed includes: 1 Organization, 1 UnitKerja, 1 PeriodeKinerja, 1 Tim with 2 AnggotaTim, hierarki lengkap (IKU → RKKetua → Proyek → Kegiatan + RKAnggota → KegiatanRKAnggota → 3 Aktivitas).
 
 ## Dashboard Pages
 
@@ -429,8 +439,8 @@ src/app/(dashboard)/<domain>/page.tsx            # Dashboard page
 | `rk-ketua`     | RKKetua         | 5 (CRUD+List)  | /rk-ketua      | use-rk-ketua    | /rk-ketua    |
 | `proyek`       | Proyek          | 5 (CRUD+List)  | /proyek        | use-proyek      | /proyek      |
 | `rk-anggota`   | RKAnggota       | 5 (CRUD+List)  | /rk-anggota    | use-rk-anggota  | /rk-anggota  |
-| `iki-anggota`  | IKIAnggota      | 5 (CRUD+List)  | /iki-anggota   | use-iki-anggota | /iki-anggota |
-| `task-item`    | TaskItem        | 5 (CRUD+List)  | /task-item     | use-task-item   | /task        |
+| `kegiatan`     | Kegiatan        | 5 + Assign     | /kegiatan      | use-kegiatan    | (TBD)        |
+| `aktivitas`    | Aktivitas       | 5 (CRUD+List)  | /aktivitas     | use-aktivitas   | /aktivitas   |
 
 
 ## Testing

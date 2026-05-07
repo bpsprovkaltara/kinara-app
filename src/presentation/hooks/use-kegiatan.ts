@@ -1,0 +1,128 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
+
+interface Kegiatan {
+  id: string;
+  proyekId: string;
+  code: string;
+  name: string;
+  description?: string;
+  startDate?: string;
+  endDate?: string;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+  proyek?: { id: string; code: string; name: string };
+  rkAnggotaCount?: number;
+}
+
+interface KegiatanFilters {
+  proyekId?: string;
+  search?: string;
+  page?: number;
+  limit?: number;
+}
+
+const keys = {
+  all: ["kegiatan"] as const,
+  lists: () => [...keys.all, "list"] as const,
+  list: (filters: KegiatanFilters) => [...keys.lists(), filters] as const,
+  details: () => [...keys.all, "detail"] as const,
+  detail: (id: string) => [...keys.details(), id] as const,
+  rkAnggota: (id: string) => [...keys.all, "rk-anggota", id] as const,
+};
+
+interface KegiatanRKAnggotaJoin {
+  id: string;
+  kegiatanId: string;
+  rkAnggotaId: string;
+}
+
+export function useKegiatanList(filters: KegiatanFilters = {}) {
+  return useQuery({
+    queryKey: keys.list(filters),
+    queryFn: () =>
+      apiGet<Kegiatan[]>("/kegiatan", filters as Record<string, any>),
+  });
+}
+
+export function useKegiatan(id: string) {
+  return useQuery({
+    queryKey: keys.detail(id),
+    queryFn: () => apiGet<Kegiatan>(`/kegiatan/${id}`),
+    enabled: !!id,
+  });
+}
+
+export function useCreateKegiatan() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: Partial<Kegiatan>) =>
+      apiPost<Kegiatan>("/kegiatan", data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.lists() }),
+  });
+}
+
+export function useUpdateKegiatan() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...data }: Partial<Kegiatan> & { id: string }) =>
+      apiPatch<Kegiatan>(`/kegiatan/${id}`, data),
+    onSuccess: (_, v) => {
+      queryClient.invalidateQueries({ queryKey: keys.lists() });
+      queryClient.invalidateQueries({ queryKey: keys.detail(v.id) });
+    },
+  });
+}
+
+export function useDeleteKegiatan() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiDelete(`/kegiatan/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.lists() }),
+  });
+}
+
+export function useKegiatanRKAnggotaList(kegiatanId: string) {
+  return useQuery({
+    queryKey: keys.rkAnggota(kegiatanId),
+    queryFn: () =>
+      apiGet<KegiatanRKAnggotaJoin[]>(`/kegiatan/${kegiatanId}/rk-anggota`),
+    enabled: !!kegiatanId,
+  });
+}
+
+export function useAssignRKAnggota() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      kegiatanId,
+      rkAnggotaIds,
+    }: {
+      kegiatanId: string;
+      rkAnggotaIds: string[];
+    }) =>
+      apiPost<KegiatanRKAnggotaJoin[]>(`/kegiatan/${kegiatanId}/rk-anggota`, {
+        rkAnggotaIds,
+      }),
+    onSuccess: (_, v) => {
+      queryClient.invalidateQueries({ queryKey: keys.rkAnggota(v.kegiatanId) });
+    },
+  });
+}
+
+export function useUnassignRKAnggota() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      kegiatanId,
+      rkAnggotaId,
+    }: {
+      kegiatanId: string;
+      rkAnggotaId: string;
+    }) => apiDelete(`/kegiatan/${kegiatanId}/rk-anggota/${rkAnggotaId}`),
+    onSuccess: (_, v) => {
+      queryClient.invalidateQueries({ queryKey: keys.rkAnggota(v.kegiatanId) });
+    },
+  });
+}

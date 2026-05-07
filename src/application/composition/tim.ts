@@ -1,5 +1,7 @@
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaTimRepository } from "@/infrastructure/database/repositories/PrismaTimRepository";
+import { PrismaIKURepository } from "@/infrastructure/database/repositories/PrismaIKURepository";
+import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
 import { CreateTimUseCase } from "@/core/use-cases/tim/CreateTim";
 import { ListTimUseCase } from "@/core/use-cases/tim/ListTim";
 import { GetTimUseCase } from "@/core/use-cases/tim/GetTim";
@@ -11,7 +13,11 @@ function buildRepository() {
 }
 
 export function resolveCreateTimUseCase() {
-  return new CreateTimUseCase(buildRepository());
+  return new CreateTimUseCase(
+    buildRepository(),
+    new PrismaIKURepository(prisma),
+    new PrismaPegawaiRepository(prisma),
+  );
 }
 
 export function resolveListTimUseCase() {

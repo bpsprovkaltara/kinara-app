@@ -1,7 +1,16 @@
+export interface AnggotaRKAnggotaSummary {
+  id: string;
+  pegawaiId: string;
+  pegawai?: {
+    id: string;
+    namaLengkap: string;
+    nip: string;
+  };
+}
+
 export interface RKAnggotaProps {
   id: string;
   proyekId: string;
-  pegawaiId: string;
   code: string;
   name: string;
   description?: string;
@@ -10,9 +19,7 @@ export interface RKAnggotaProps {
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date;
-  proyek?: { id: string; code: string; name: string };
-  pegawai?: { id: string; namaLengkap: string; nip: string };
-  _count?: { taskItems?: number };
+  anggota?: AnggotaRKAnggotaSummary[];
 }
 
 export class RKAnggota {
@@ -38,9 +45,6 @@ export class RKAnggota {
   get proyekId(): string {
     return this.props.proyekId;
   }
-  get pegawaiId(): string {
-    return this.props.pegawaiId;
-  }
   get code(): string {
     return this.props.code;
   }
@@ -64,6 +68,9 @@ export class RKAnggota {
   }
   get deletedAt(): Date | undefined {
     return this.props.deletedAt;
+  }
+  get anggota(): AnggotaRKAnggotaSummary[] {
+    return this.props.anggota ?? [];
   }
 
   get isDeleted(): boolean {
@@ -94,11 +101,7 @@ export class RKAnggota {
     });
   }
 
-  toJSON(): RKAnggotaProps & { 
-    proyek?: { id: string; code: string; name: string }; 
-    pegawai?: { id: string; namaLengkap: string; nip: string }; 
-    _count?: { taskItems?: number } 
-  } {
+  toJSON(): RKAnggotaProps {
     return { ...this.props };
   }
 }

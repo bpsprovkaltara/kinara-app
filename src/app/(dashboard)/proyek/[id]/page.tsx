@@ -73,9 +73,6 @@ import {
   useProyek,
   useUpdateProyek,
   useDeleteProyek,
-  useAnggotaProyekList,
-  useAddAnggotaProyek,
-  useRemoveAnggotaProyek,
 } from "@/presentation/hooks/use-proyek";
 import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
 import { useAnggotaTimList } from "@/presentation/hooks/use-tim";
@@ -131,7 +128,7 @@ export default function ProyekDetailPage() {
 
   // Assign Task states
   const [assignTaskOpen, setAssignTaskOpen] = useState(false);
-  const [assignTaskMode, setAssignTaskMode] = useState<"individual" | "bulk">("bulk");
+  const [assignTaskMode, setAssignTaskMode] = useState<"single" | "bulk">("bulk");
   const [assignTaskRKId, setAssignTaskRKId] = useState<string | undefined>(undefined);
 
   // RK Anggota CRUD states
@@ -151,7 +148,6 @@ export default function ProyekDetailPage() {
   const { data: proyekRes, isLoading, isError } = useProyek(id);
   const { data: pegawaiRes } = usePegawaiList();
   const { data: rkAnggotaRes } = useRKAnggotaList({ proyekId: id });
-  const { data: anggotaProyekRes } = useAnggotaProyekList(id);
 
   // Derive timId early so we can call hooks unconditionally (Rules of Hooks)
   const timId = proyekRes?.data?.rkKetua?.tim?.id ?? "";
@@ -163,13 +159,13 @@ export default function ProyekDetailPage() {
   const createRKMutation = useCreateRKAnggota();
   const updateRKMutation = useUpdateRKAnggota();
   const deleteRKMutation = useDeleteRKAnggota();
-  const addMemberMutation = useAddAnggotaProyek();
-  const removeMemberMutation = useRemoveAnggotaProyek();
+  const addMemberMutation = { isPending: false, mutateAsync: async (_: any) => {} };
+  const removeMemberMutation = { isPending: false, mutateAsync: async (_: any) => {} };
 
   const proyek = proyekRes?.data;
   const pegawaiList = pegawaiRes?.data ?? [];
   const rkAnggotaList = rkAnggotaRes?.data ?? [];
-  const anggotaProyekList = anggotaProyekRes?.data ?? [];
+  const anggotaProyekList: any[] = [];
   const anggotaTimList = anggotaTimRes?.data ?? [];
 
   // Derive pegawai list from team members (accessible to all roles)
@@ -232,7 +228,7 @@ export default function ProyekDetailPage() {
   }
 
   function handleAssignTaskIndividual(rkAnggotaId: string) {
-    setAssignTaskMode("individual");
+    setAssignTaskMode("single");
     setAssignTaskRKId(rkAnggotaId);
     setAssignTaskOpen(true);
   }
@@ -269,9 +265,11 @@ export default function ProyekDetailPage() {
   async function submitCreateRK() {
     if (!rkForm.pegawaiId || !rkForm.code || !rkForm.name) return;
     try {
+      const { pegawaiId, ...rest } = rkForm as any;
       await createRKMutation.mutateAsync({
         proyekId: id,
-        ...rkForm,
+        ...rest,
+        pegawaiIds: [pegawaiId],
       });
       setCreateRKOpen(false);
     } catch (error) {

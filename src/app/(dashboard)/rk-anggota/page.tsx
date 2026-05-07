@@ -12,11 +12,7 @@ import {
   CheckCircle2,
   FileEdit,
   X,
-  ExternalLink,
-  Send,
-  ChevronsUpDown,
 } from "lucide-react";
-import { Combobox } from "@/presentation/components/ui/combobox";
 import { cn } from "@/shared/utils/cn";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -73,11 +69,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CreateRKAnggotaSchema, UpdateRKAnggotaSchema, type CreateRKAnggotaInput, type UpdateRKAnggotaInput } from "@/shared/validations/rk-anggota.validation";
 import { FormError } from "@/presentation/components/ui/form-error";
 const statusOptions = [
-  { value: "DRAFT", label: "Draft", color: "bg-slate-400" },
-  { value: "DIAJUKAN", label: "Diajukan", color: "bg-purple-500" },
-  { value: "DISETUJUI", label: "Disetujui", color: "bg-emerald-500" },
-  { value: "REVISI", label: "Revisi", color: "bg-orange-500" },
-  { value: "FINAL", label: "Final", color: "bg-blue-500" },
+  { value: "DRAFT", label: "Draft" },
+  { value: "DIAJUKAN", label: "Diajukan" },
+  { value: "DISETUJUI", label: "Disetujui" },
+  { value: "REVISI", label: "Revisi" },
+  { value: "FINAL", label: "Final" },
 ];
 
 export default function RKAnggotaPage() {
@@ -106,20 +102,6 @@ export default function RKAnggotaPage() {
   const proyekList = proyekListData?.data || [];
   const pegawaiList = pegawaiListData?.data || [];
 
-  const proyekOptions = useMemo(() => 
-    proyekList.map((p: any) => ({
-      value: p.id,
-      label: p.code,
-      description: p.name
-    })), [proyekList]);
-
-  const pegawaiOptions = useMemo(() => 
-    pegawaiList.map((p: any) => ({
-      value: p.id,
-      label: p.namaLengkap,
-      description: p.jabatan
-    })), [pegawaiList]);
-
   const createForm = useForm<CreateRKAnggotaInput>({
     resolver: zodResolver(CreateRKAnggotaSchema),
     defaultValues: { status: "DRAFT", code: "" },
@@ -128,18 +110,6 @@ export default function RKAnggotaPage() {
   const editForm = useForm<UpdateRKAnggotaInput>({
     resolver: zodResolver(UpdateRKAnggotaSchema),
   });
-
-  const canApprove = useMemo(() => {
-    const role = (session?.user as any)?.pegawai?.role;
-    return role === "ADMIN_HR" || role === "PPK" || role === "ATASAN";
-  }, [session]);
-
-  const filteredStatusOptions = useMemo(() => {
-    if (canApprove) return statusOptions;
-    return statusOptions.filter(
-      (opt) => opt.value === "DRAFT" || opt.value === "DIAJUKAN"
-    );
-  }, [canApprove]);
 
   // Client-side search and status filter
   const filteredRKs = useMemo(() => {
@@ -176,12 +146,7 @@ export default function RKAnggotaPage() {
   }, [rkList]);
 
   function handleCreate() {
-    const defaultPegawaiId = (session?.user as any)?.pegawai?.id;
-    createForm.reset({ 
-      status: "DRAFT", 
-      code: "",
-      pegawaiId: defaultPegawaiId 
-    });
+    createForm.reset();
     setCreateOpen(true);
   }
 
@@ -208,11 +173,7 @@ export default function RKAnggotaPage() {
         description: values.description || undefined,
       });
       setCreateOpen(false);
-      createForm.reset({
-        status: "DRAFT",
-        code: "",
-        pegawaiId: (session?.user as any)?.pegawai?.id
-      });
+      createForm.reset();
     } catch (error: any) {
       // Handled by createMutation state
     }
@@ -307,10 +268,7 @@ export default function RKAnggotaPage() {
                 <SelectItem value="all">Semua Status</SelectItem>
                 {statusOptions.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
-                    <div className="flex items-center gap-2">
-                      <div className={cn("h-2 w-2 rounded-full", opt.color)} />
-                      <span>{opt.label}</span>
-                    </div>
+                    {opt.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -400,8 +358,10 @@ export default function RKAnggotaPage() {
                     const proyek = proyekList.find(
                       (p: any) => p.id === rk.proyekId,
                     );
+                    const firstAnggotaPegawaiId =
+                      Array.isArray(rk.anggota) && rk.anggota[0]?.pegawaiId;
                     const pegawai = pegawaiList.find(
-                      (p: any) => p.id === rk.pegawaiId,
+                      (p: any) => p.id === firstAnggotaPegawaiId,
                     );
                     return (
                       <TableRow key={rk.id} className="hover:bg-warm-50/50">
@@ -421,22 +381,22 @@ export default function RKAnggotaPage() {
                           </div>
                         </TableCell>
                         <TableCell className="px-6 py-4">
-                          {(rk.proyek || proyek) ? (
+                          {proyek ? (
                             <div className="max-w-[200px]">
-                              <p className="text-sm text-navy-700 truncate">{(rk.proyek || proyek).name}</p>
-                              <p className="text-xs text-navy-400">{(rk.proyek || proyek).code}</p>
+                              <p className="text-sm text-navy-700 truncate">{proyek.name}</p>
+                              <p className="text-xs text-navy-400">{proyek.code}</p>
                             </div>
                           ) : (
                             <span className="text-xs text-navy-400">-</span>
                           )}
                         </TableCell>
                         <TableCell className="px-6 py-4">
-                          {(rk.pegawai || pegawai) ? (
+                          {pegawai ? (
                             <div className="flex items-center gap-2">
-                              <AvatarInitials name={(rk.pegawai || pegawai).namaLengkap} size="sm" />
+                              <AvatarInitials name={pegawai.namaLengkap} size="sm" />
                               <div className="text-sm">
-                                <p className="font-medium text-navy-900">{(rk.pegawai || pegawai).namaLengkap}</p>
-                                <p className="text-xs text-navy-400">{(rk.pegawai || pegawai).nip || (rk.pegawai || pegawai).jabatan}</p>
+                                <p className="font-medium text-navy-900">{pegawai.namaLengkap}</p>
+                                <p className="text-xs text-navy-400">{pegawai.jabatan}</p>
                               </div>
                             </div>
                           ) : (
@@ -449,25 +409,6 @@ export default function RKAnggotaPage() {
                         <TableCell className="px-6 py-4">
                           <TooltipProvider delayDuration={300}>
                             <div className="flex items-center gap-1">
-                              {(rk.status === "DRAFT" || rk.status === "REVISI") && (
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button 
-                                      variant="ghost" 
-                                      size="icon" 
-                                      className="h-8 w-8 text-purple-600 hover:text-purple-700 hover:bg-purple-50"
-                                      onClick={() => {
-                                        if (confirm(`Ajukan RK "${rk.name}"?`)) {
-                                          updateMutation.mutate({ id: rk.id, status: "DIAJUKAN" as any });
-                                        }
-                                      }}
-                                    >
-                                      <Send className="h-3.5 w-3.5" /> 
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>Ajukan RK</TooltipContent>
-                                </Tooltip>
-                              )}
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <Button
@@ -526,7 +467,7 @@ export default function RKAnggotaPage() {
             </DialogHeader>
             <form onSubmit={submitCreate} className="space-y-4 py-4">
               <div className="grid grid-cols-2 gap-4">
-                <div className={cn("space-y-2", !canApprove && "col-span-2")}>
+                <div className="space-y-2">
                   <Label>
                     Proyek <span className="text-red-500">*</span>
                   </Label>
@@ -534,40 +475,52 @@ export default function RKAnggotaPage() {
                     name="proyekId"
                     control={createForm.control}
                     render={({ field }) => (
-                      <Combobox
-                        options={proyekOptions}
+                      <Select
                         value={field.value}
                         onValueChange={field.onChange}
-                        placeholder="Pilih Proyek"
-                        searchPlaceholder="Cari kode/nama proyek..."
-                        className={cn(createForm.formState.errors.proyekId && "border-red-400")}
-                      />
+                      >
+                        <SelectTrigger className={cn(createForm.formState.errors.proyekId && "border-red-400")}>
+                          <SelectValue placeholder="Pilih Proyek" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {proyekList.map((proyek: any) => (
+                            <SelectItem key={proyek.id} value={proyek.id}>
+                              {proyek.code} - {proyek.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     )}
                   />
                   <FormError message={createForm.formState.errors.proyekId?.message} />
                 </div>
-                {canApprove && (
-                  <div className="space-y-2">
-                    <Label>
-                      Pegawai <span className="text-red-500">*</span>
-                    </Label>
-                    <Controller
-                      name="pegawaiId"
-                      control={createForm.control}
-                      render={({ field }) => (
-                        <Combobox
-                          options={pegawaiOptions}
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          placeholder="Pilih Pegawai"
-                          searchPlaceholder="Cari nama/jabatan..."
-                          className={cn(createForm.formState.errors.pegawaiId && "border-red-400")}
-                        />
-                      )}
-                    />
-                    <FormError message={createForm.formState.errors.pegawaiId?.message} />
-                  </div>
-                )}
+                <div className="space-y-2">
+                  <Label>
+                    Pegawai <span className="text-red-500">*</span>
+                  </Label>
+                  <Controller
+                    name="pegawaiIds"
+                    control={createForm.control}
+                    render={({ field }) => (
+                      <Select
+                        value={Array.isArray(field.value) ? field.value[0] ?? "" : ""}
+                        onValueChange={(v) => field.onChange([v])}
+                      >
+                        <SelectTrigger className={cn(createForm.formState.errors.pegawaiIds && "border-red-400")}>
+                          <SelectValue placeholder="Pilih Pegawai" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {pegawaiList.map((pegawai: any) => (
+                            <SelectItem key={pegawai.id} value={pegawai.id}>
+                              {pegawai.namaLengkap} - {pegawai.jabatan}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FormError message={createForm.formState.errors.pegawaiIds?.message as string | undefined} />
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -595,7 +548,7 @@ export default function RKAnggotaPage() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {filteredStatusOptions.map((opt) => (
+                          {statusOptions.map((opt) => (
                             <SelectItem key={opt.value} value={opt.value}>
                               {opt.label}
                             </SelectItem>
@@ -688,12 +641,9 @@ export default function RKAnggotaPage() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {filteredStatusOptions.map((opt) => (
+                          {statusOptions.map((opt) => (
                             <SelectItem key={opt.value} value={opt.value}>
-                              <div className="flex items-center gap-2">
-                                <div className={cn("h-2 w-2 rounded-full", opt.color)} />
-                                <span>{opt.label}</span>
-                              </div>
+                              {opt.label}
                             </SelectItem>
                           ))}
                         </SelectContent>

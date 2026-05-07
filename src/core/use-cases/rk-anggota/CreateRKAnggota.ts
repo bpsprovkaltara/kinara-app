@@ -3,7 +3,7 @@ import { IRKAnggotaRepository, CreateRKAnggotaDTO } from '../../repositories/IRK
 
 export interface CreateRKAnggotaRequest {
   proyekId: string;
-  pegawaiId: string;
+  pegawaiIds: string[];
   code?: string;
   name: string;
   description?: string;

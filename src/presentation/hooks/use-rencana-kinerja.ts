@@ -21,10 +21,8 @@ export interface RKAnggotaNode {
   name: string;
   status: string;
   description?: string | null;
-  pegawai: RKPegawai;
-  _count: {
-    taskItems: number;
-  };
+  anggota: { pegawai: RKPegawai }[];
+  kegiatan: { _count: { aktivitas: number } }[];
 }
 
 export interface RKProyekNode {

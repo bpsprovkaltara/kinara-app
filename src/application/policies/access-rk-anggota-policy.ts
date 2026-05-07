@@ -14,7 +14,10 @@ export async function evaluateRKAnggotaAccessPolicy(
   const rkAnggota = await prisma.rKAnggota.findUnique({
     where: { id: rkAnggotaId },
     select: {
-      pegawaiId: true,
+      anggota: {
+        where: { pegawaiId, deletedAt: null },
+        select: { id: true },
+      },
       proyek: {
         select: {
           rkKetua: {
@@ -38,7 +41,7 @@ export async function evaluateRKAnggotaAccessPolicy(
     return { allowed: false, reason: "RK Anggota not found" };
   }
 
-  const isOwner = rkAnggota.pegawaiId === pegawaiId;
+  const isOwner = rkAnggota.anggota.length > 0;
   const isKetua = (rkAnggota.proyek?.rkKetua?.tim?.anggota.length ?? 0) > 0;
 
   return {

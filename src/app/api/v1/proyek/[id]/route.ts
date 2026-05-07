@@ -53,7 +53,7 @@ export async function GET(request: NextRequest, { params }: Params) {
           },
         },
         _count: {
-          select: { rkAnggota: true, anggotaProyek: true },
+          select: { rkAnggota: true, kegiatan: true },
         },
       },
     });

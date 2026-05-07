@@ -1,0 +1,501 @@
+[
+    {
+        "timkerjaid": "61088",
+        "namatim": "Tim Kalimantan Utara",
+        "leveltim": 1,
+        "pegawaiid": "119403",
+        "niplama": "340016185",
+        "nipbaru": "197712082000121002",
+        "nama": "Dr. Mustaqim SST., SE., M.Si.",
+        "anggota": [
+            {
+                "pegawaiid": "119403",
+                "nipbaru": "197712082000121002",
+                "niplama": "340016185",
+                "nama": "Dr. Mustaqim SST., SE., M.Si.",
+                "jabatanid": "42",
+                "jabatan": "Kepala BPS Provinsi",
+                "isketua": 1,
+                "rencanakinerja": [
+                    {
+                        "id": "396872",
+                        "rencanakinerja": "Persentase Publikasi/Laporan Statistik Kependudukan Dan Ketenagakerjaan Yang Berkualitas",
+                        "rkketuaid": "396872"
+                    },
+                    {
+                        "id": "396873",
+                        "rencanakinerja": "Persentase Publikasi/Laporan Statistik Sumber Daya Hayati yang Berkualitas",
+                        "rkketuaid": "396873"
+                    },
+                    {
+                        "id": "396874",
+                        "rencanakinerja": "Persentase Publikasi/Laporan Statistik Industri Yang Berkualitas",
+                        "rkketuaid": "396874"
+                    },
+                    {
+                        "id": "396875",
+                        "rencanakinerja": "Persentase Publikasi/Laporan Statistik Distribusi Yang Berkualitas",
+                        "rkketuaid": "396875"
+                    },
+                    {
+                        "id": "396876",
+                        "rencanakinerja": "Persentase Publikasi/Laporan Statistik Harga Yang Berkualitas",
+                        "rkketuaid": "396876"
+                    },
+                    {
+                        "id": "396877",
+                        "rencanakinerja": "Persentase Publikasi/Laporan Statistik Jasa yang Berkualitas",
+                        "rkketuaid": "396877"
+                    },
+                    {
+                        "id": "396878",
+                        "rencanakinerja": "Persentase Publikasi/Laporan Neraca Produksi Yang Berkualitas",
+                        "rkketuaid": "396878"
+                    },
+                    {
+                        "id": "396879",
+                        "rencanakinerja": "Persentase Publikasi/Laporan Neraca Pengeluaran Yang Berkualitas",
+                        "rkketuaid": "396879"
+                    },
+                    {
+                        "id": "396880",
+                        "rencanakinerja": "Persentase Publikasi/Laporan Analisis Statistik dan Neraca Satelit yang Berkualitas",
+                        "rkketuaid": "396880"
+                    },
+                    {
+                        "id": "396881",
+                        "rencanakinerja": "Indeks Keberhasilan Penyediaan Indikator Sasaran Visi Indonesia Emas dan 45 Indikator Utama Pembangunan",
+                        "rkketuaid": "396881"
+                    },
+                    {
+                        "id": "396882",
+                        "rencanakinerja": "Persentase Kumulatif Desa Yang Berpredikat Desa Cinta Statistik",
+                        "rkketuaid": "396882"
+                    },
+                    {
+                        "id": "396883",
+                        "rencanakinerja": "Tingkat Penyelenggaraan Pembinaan Statistik Sektoral sesuaiÂ standar",
+                        "rkketuaid": "396883"
+                    },
+                    {
+                        "id": "396884",
+                        "rencanakinerja": "Persentase Kegiatan Edukasi dan Promosi Statistik yang terselenggara dengan baik",
+                        "rkketuaid": "396884"
+                    },
+                    {
+                        "id": "396885",
+                        "rencanakinerja": "Indeks Pelayanan Publik - Penilaian Mandiri",
+                        "rkketuaid": "396885"
+                    },
+                    {
+                        "id": "396886",
+                        "rencanakinerja": "Nilai SAKIP oleh Inspektorat",
+                        "rkketuaid": "396886"
+                    },
+                    {
+                        "id": "396887",
+                        "rencanakinerja": "Indeks Implementasi Berakhlak ",
+                        "rkketuaid": "396887"
+                    },
+                    {
+                        "id": "396888",
+                        "rencanakinerja": "Tingkat Keberhasilan Pembangunan Zona Integritas",
+                        "rkketuaid": "396888"
+                    },
+                    {
+                        "id": "396889",
+                        "rencanakinerja": "Persentase Publikasi/Laporan Statistik Sumber Daya Mineral dan Konstruksi yang Berkualitas",
+                        "rkketuaid": "396889"
+                    },
+                    {
+                        "id": "396890",
+                        "rencanakinerja": "Persentase Publikasi/Laporan Statistik Kesejahteraan Rakyat Yang Berkualitas",
+                        "rkketuaid": "396890"
+                    },
+                    {
+                        "id": "396891",
+                        "rencanakinerja": "Persentase Publikasi/Laporan Statistik Ketahanan Sosial Yang Berkualitas",
+                        "rkketuaid": "396891"
+                    }
+                ]
+            },
+            {
+                "pegawaiid": "52563",
+                "nipbaru": "197909052000121005",
+                "niplama": "340016201",
+                "nama": "Muryanto SST., M.Si.",
+                "jabatanid": "44",
+                "jabatan": "Kepala Bagian Umum",
+                "isketua": 0,
+                "rencanakinerja": [
+                    {
+                        "id": "2912574",
+                        "rencanakinerja": "Terwujudnya dukungan manajemen layanan administrasi keuangan dan barang milik negara (BMN) yang akuntabel",
+                        "rkketuaid": "396886"
+                    },
+                    {
+                        "id": "2912583",
+                        "rencanakinerja": "Terwujudnya dukungan manajemen layanan perencanaan, monitoring dan evaluasi anggaran",
+                        "rkketuaid": "396886"
+                    },
+                    {
+                        "id": "2912592",
+                        "rencanakinerja": "Terwujudnya dukungan manajemen layanan umum, arsip dan pengadaan barang dan jasa",
+                        "rkketuaid": "396886"
+                    },
+                    {
+                        "id": "2912595",
+                        "rencanakinerja": "Terwujudnya dukungan manajemen layanan kehumasan yang berkualitas",
+                        "rkketuaid": "396886"
+                    },
+                    {
+                        "id": "2912657",
+                        "rencanakinerja": "Terwujudnya implementasi ZI ",
+                        "rkketuaid": "396888"
+                    },
+                    {
+                        "id": "2912663",
+                        "rencanakinerja": "Terwujudnya dukungan manajemen layanan sumber daya manusia (SDM) dan kepegawaian",
+                        "rkketuaid": "396886"
+                    }
+                ]
+            },
+            {
+                "pegawaiid": "17726",
+                "nipbaru": "199704232021042001",
+                "niplama": "340060048",
+                "nama": "Dewi Herjayanti S.Tr.Stat.",
+                "jabatanid": "50",
+                "jabatan": "Statistisi Ahli Pertama",
+                "isketua": 0
+            },
+            {
+                "pegawaiid": "78311",
+                "nipbaru": "199508282019011002",
+                "niplama": "340059044",
+                "nama": "Zulfa Mufakkir Habibi S.Tr.Stat.",
+                "jabatanid": "50",
+                "jabatan": "Statistisi Ahli Pertama",
+                "isketua": 0
+            },
+            {
+                "pegawaiid": "79520",
+                "nipbaru": "199301252016021001",
+                "niplama": "340057282",
+                "nama": "Andika Veriyanto SST",
+                "jabatanid": "51",
+                "jabatan": "Statistisi Ahli Muda",
+                "isketua": 0,
+                "rencanakinerja": [
+                    {
+                        "id": "2912647",
+                        "rencanakinerja": "Terlaksananya implementasi nilai Ber-AKHLAK ",
+                        "rkketuaid": "396887"
+                    }
+                ]
+            },
+            {
+                "pegawaiid": "74033",
+                "nipbaru": "199210072014121001",
+                "niplama": "340057020",
+                "nama": "Dede Kurniyawan SST, M.Si.",
+                "jabatanid": "51",
+                "jabatan": "Statistisi Ahli Muda",
+                "isketua": 0,
+                "rencanakinerja": [
+                    {
+                        "id": "2912477",
+                        "rencanakinerja": "Tersedianya data dan insight statistik  distribusi yang berkualitas",
+                        "rkketuaid": "396875"
+                    },
+                    {
+                        "id": "2912869",
+                        "rencanakinerja": "Terlaksananya kegiatan Sensus Ekonomi 2026 yang berkualitas",
+                        "rkketuaid": "396875"
+                    },
+                    {
+                        "id": "2912486",
+                        "rencanakinerja": "Tersedianya data dan insight statistik harga yang berkualitas",
+                        "rkketuaid": "396876"
+                    },
+                    {
+                        "id": "2912494",
+                        "rencanakinerja": "Tersedianya data dan insight statistik jasa yang berkualitas",
+                        "rkketuaid": "396877"
+                    },
+                    {
+                        "id": "2912549",
+                        "rencanakinerja": "Terwujudnya penguatan penyelenggaraan pembinaan statistik sektoral kementerian/lembaga/pemerintah daerah",
+                        "rkketuaid": "396883"
+                    }
+                ]
+            },
+            {
+                "pegawaiid": "1563",
+                "nipbaru": "199208092014121001",
+                "niplama": "340057134",
+                "nama": "Mohamad Syahrul Muharom SST",
+                "jabatanid": "51",
+                "jabatan": "Statistisi Ahli Muda",
+                "isketua": 0,
+                "rencanakinerja": [
+                    {
+                        "id": "2912864",
+                        "rencanakinerja": "Terwujudnya dukungan manajemen layanan strategis pimpinan",
+                        "rkketuaid": "396886"
+                    }
+                ]
+            },
+            {
+                "pegawaiid": "1796",
+                "nipbaru": "199306282016022002",
+                "niplama": "340057561",
+                "nama": "Risna Yuliani SST",
+                "jabatanid": "51",
+                "jabatan": "Statistisi Ahli Muda",
+                "isketua": 0,
+                "rencanakinerja": [
+                    {
+                        "id": "2912469",
+                        "rencanakinerja": "Tersedianya data dan insight statistik sumber daya hayati yang berkualitas",
+                        "rkketuaid": "396873"
+                    },
+                    {
+                        "id": "2912473",
+                        "rencanakinerja": "Tersedianya data dan insight statistik industri yang berkualitas",
+                        "rkketuaid": "396874"
+                    },
+                    {
+                        "id": "2912660",
+                        "rencanakinerja": "Tersedianya data dan insight statistik sumber daya mineral dan konstruksi yang berkualitas",
+                        "rkketuaid": "396889"
+                    }
+                ]
+            },
+            {
+                "pegawaiid": "2104",
+                "nipbaru": "198707152012112001",
+                "niplama": "340055747",
+                "nama": "Chairunnisa Julfadlina SST",
+                "jabatanid": "51",
+                "jabatan": "Statistisi Ahli Muda",
+                "isketua": 0,
+                "rencanakinerja": [
+                    {
+                        "id": "2912410",
+                        "rencanakinerja": "Tersedianya data dan insight statistik kependudukan dan ketenagakerjaan  yang berkualitas",
+                        "rkketuaid": "396872"
+                    },
+                    {
+                        "id": "2912538",
+                        "rencanakinerja": "Terwujudnya kapasitas tata kelola pemerintah desa untuk menghasilkan statistik berkualitas",
+                        "rkketuaid": "396882"
+                    },
+                    {
+                        "id": "2912443",
+                        "rencanakinerja": "Tersedianya data statistik kesejahteraan rakyat yang berkualitas ",
+                        "rkketuaid": "396890"
+                    },
+                    {
+                        "id": "2912453",
+                        "rencanakinerja": "Tersedianya data dan insight statistik ketahanan sosial yang berkualitas",
+                        "rkketuaid": "396891"
+                    }
+                ]
+            },
+            {
+                "pegawaiid": "32597",
+                "nipbaru": "197506231994012001",
+                "niplama": "340014075",
+                "nama": "Yuni Satriyani SE, MAP",
+                "jabatanid": "52",
+                "jabatan": "Statistisi Ahli Madya",
+                "isketua": 0,
+                "rencanakinerja": [
+                    {
+                        "id": "2912691",
+                        "rencanakinerja": "Terwujudnya penjaminan kualitas dan manajemen resiko Statistik Kependudukan dan Ketenagakerjaan yang berkualitas  ",
+                        "rkketuaid": "396872"
+                    },
+                    {
+                        "id": "2912696",
+                        "rencanakinerja": "Terwujudnya penjaminan kualitas dan manajemen resiko Statistik Sumber Daya Hayati  yang berkualitas  ",
+                        "rkketuaid": "396873"
+                    },
+                    {
+                        "id": "2912703",
+                        "rencanakinerja": "Terwujudnya penjaminan kualitas dan manajemen resiko Statistik Industri yang berkualitas  ",
+                        "rkketuaid": "396874"
+                    },
+                    {
+                        "id": "2912714",
+                        "rencanakinerja": "Terwujudnya penjaminan kualitas dan manajemen resiko Statistik distribusi yang berkualitas  ",
+                        "rkketuaid": "396875"
+                    },
+                    {
+                        "id": "2912721",
+                        "rencanakinerja": "Terwujudnya penjaminan kualitas dan manajemen resiko Statistik Harga yang berkualitas  ",
+                        "rkketuaid": "396876"
+                    },
+                    {
+                        "id": "2912735",
+                        "rencanakinerja": "Terwujudnya penjaminan kualitas dan manajemen resiko Statistik Jasa yang berkualitas  ",
+                        "rkketuaid": "396877"
+                    },
+                    {
+                        "id": "2912881",
+                        "rencanakinerja": "Terlaksananya evaluasi penyelenggaraan pembinaan statistik sektoral",
+                        "rkketuaid": "396883"
+                    },
+                    {
+                        "id": "2912608",
+                        "rencanakinerja": "Terwujudnya dukungan manajemen resiko yang berkualitas",
+                        "rkketuaid": "396886"
+                    },
+                    {
+                        "id": "2912623",
+                        "rencanakinerja": "Terwujudnya tata kelola Sistem Pengendalian Instansi Pemerintah (SPIP) yang berkualitas",
+                        "rkketuaid": "396886"
+                    },
+                    {
+                        "id": "2912766",
+                        "rencanakinerja": "Terwujudnya penjaminan kualitas dan manajemen resiko Statistik Sumber Daya Mineral dan Konstruksi yang berkualitas  ",
+                        "rkketuaid": "396889"
+                    },
+                    {
+                        "id": "2912770",
+                        "rencanakinerja": "Terwujudnya penjaminan kualitas dan manajemen resiko Statistik Kesejahteraan Rakyat yang berkualitas  ",
+                        "rkketuaid": "396890"
+                    },
+                    {
+                        "id": "2912777",
+                        "rencanakinerja": "Terwujudnya penjaminan kualitas dan manajemen resiko Statistik Ketahanan Sosial yang berkualitas  ",
+                        "rkketuaid": "396891"
+                    },
+                    {
+                        "id": "2949041",
+                        "rencanakinerja": "Penyusunan laporan SPIP (Sistem Pengendalian Internal Pemerintah) tepat waktu",
+                        "rkketuaid": "396887"
+                    },
+                    {
+                        "id": "2949053",
+                        "rencanakinerja": "Evaluasi Pelaksanaan Sistem Pengendalian Internal Pemerintah (SPIP) ",
+                        "rkketuaid": "396887"
+                    }
+                ]
+            },
+            {
+                "pegawaiid": "33194",
+                "nipbaru": "197112311994011002",
+                "niplama": "340014076",
+                "nama": "Mat Bandri SE, MHP",
+                "jabatanid": "52",
+                "jabatan": "Statistisi Ahli Madya",
+                "isketua": 0,
+                "rencanakinerja": [
+                    {
+                        "id": "2912499",
+                        "rencanakinerja": "Tersedianya data dan insight neraca produksi yang berkualitas",
+                        "rkketuaid": "396878"
+                    },
+                    {
+                        "id": "2912514",
+                        "rencanakinerja": "Tersedianya data dan insight neraca pengeluaran yang berkualitas",
+                        "rkketuaid": "396879"
+                    },
+                    {
+                        "id": "2912518",
+                        "rencanakinerja": "Tersedianya data dan insight analisis statistik dan neraca satelit yang berkualitas",
+                        "rkketuaid": "396880"
+                    },
+                    {
+                        "id": "2917530",
+                        "rencanakinerja": "Penyelesaian administrasi kegiatan Neraca Wilayah dan Analisis Statistik",
+                        "rkketuaid": "396880"
+                    },
+                    {
+                        "id": "2919670",
+                        "rencanakinerja": "Focus Group Discussion (FGD) Pertumbuhan Ekonomi Triwulan",
+                        "rkketuaid": "396880"
+                    },
+                    {
+                        "id": "2912523",
+                        "rencanakinerja": "Tersedianya data 5 sasaran visi Indonesia Emas dan 45 Indikator Utama Pembangunan",
+                        "rkketuaid": "396881"
+                    }
+                ]
+            },
+            {
+                "pegawaiid": "70805",
+                "nipbaru": "199307102016022001",
+                "niplama": "340057292",
+                "nama": "Annisa Yuli Pratiwi SST, M.T.",
+                "jabatanid": "59",
+                "jabatan": "Pranata Komputer Ahli Muda",
+                "isketua": 0,
+                "rencanakinerja": [
+                    {
+                        "id": "2912555",
+                        "rencanakinerja": "Terwujudnya layanan edukasi dan promosi statistik yang prima",
+                        "rkketuaid": "396884"
+                    },
+                    {
+                        "id": "2912558",
+                        "rencanakinerja": "Terselenggaranya Pelayanan Statistik Terpadu yang optimal",
+                        "rkketuaid": "396885"
+                    },
+                    {
+                        "id": "2969234",
+                        "rencanakinerja": "Terselenggaranya Survei Kebutuhan Data yang optimal",
+                        "rkketuaid": "396885"
+                    },
+                    {
+                        "id": "2969235",
+                        "rencanakinerja": "Tersedianya publikasi Provinsi Kalimantan Utara dalam Angka yang tepat waktu",
+                        "rkketuaid": "396885"
+                    },
+                    {
+                        "id": "2969237",
+                        "rencanakinerja": "Tersedianya publikasi Kondisi Sosial Ekonomi dan Indikator Penting Provinsi Kalimantan Utara yang tepat waktu",
+                        "rkketuaid": "396885"
+                    },
+                    {
+                        "id": "2969239",
+                        "rencanakinerja": "Terselenggaranya pengolahan data statistik yang optimal",
+                        "rkketuaid": "396885"
+                    },
+                    {
+                        "id": "2969240",
+                        "rencanakinerja": "Terselenggaranya Layanan TI yang optimal",
+                        "rkketuaid": "396885"
+                    },
+                    {
+                        "id": "2969243",
+                        "rencanakinerja": "Tersedianya publikasi Provinsi Kalimantan Utara dalam Infografis yang tepat waktu",
+                        "rkketuaid": "396885"
+                    },
+                    {
+                        "id": "2983036",
+                        "rencanakinerja": "Tercapainya nilai Indeks Pelayanan Publik (IPP) sebesar 4,86",
+                        "rkketuaid": "396885"
+                    },
+                    {
+                        "id": "2983266",
+                        "rencanakinerja": "Terlaksananya Audit Surveillance I ISO 9001:2015 PST BPS Provinsi Kalimantan Utara",
+                        "rkketuaid": "396885"
+                    },
+                    {
+                        "id": "2996618",
+                        "rencanakinerja": "Terselenggaranya penghimpunan metadata statistik yang optimal",
+                        "rkketuaid": "396885"
+                    },
+                    {
+                        "id": "3333102",
+                        "rencanakinerja": "Tersedianya inovasi untuk pelayanan publik BPS Provinsi Kalimantan Utara yang optimal",
+                        "rkketuaid": "396885"
+                    }
+                ]
+            }
+        ]
+    }
+]

@@ -10,7 +10,7 @@ export const RKStatusEnum = z.enum(['DRAFT', 'DIAJUKAN', 'DISETUJUI', 'REVISI', 
 
 export const CreateRKAnggotaSchema = z.object({
   proyekId: z.string().uuid('Invalid proyek ID'),
-  pegawaiId: z.string().uuid('Invalid pegawai ID'),
+  pegawaiIds: z.array(z.string().uuid('Invalid pegawai ID')).min(1, 'Minimal 1 anggota'),
   code: z
     .string()
     .min(1, 'Code is required')
@@ -39,5 +39,10 @@ export const RKAnggotaIdSchema = z.object({
   id: z.string().uuid('Invalid RK Anggota ID'),
 });
 
+export const AddAnggotaRKAnggotaSchema = z.object({
+  pegawaiIds: z.array(z.string().uuid('Invalid pegawai ID')).min(1, 'Minimal 1 anggota'),
+});
+
 export type CreateRKAnggotaInput = z.infer<typeof CreateRKAnggotaSchema>;
 export type UpdateRKAnggotaInput = z.infer<typeof UpdateRKAnggotaSchema>;
+export type AddAnggotaRKAnggotaInput = z.infer<typeof AddAnggotaRKAnggotaSchema>;

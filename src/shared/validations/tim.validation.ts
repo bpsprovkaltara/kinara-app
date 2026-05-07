@@ -11,9 +11,15 @@ export const CreateTimSchema = z.object({
   description: z.string().max(1000, 'Description is too long').optional(),
   isActive: z.boolean().optional().default(true),
   ikuIds: z.array(z.string().uuid('Invalid IKU ID')).min(1, 'Minimal pilih 1 IKU'),
+  ketuaPegawaiId: z.string().uuid('Invalid ketua pegawai ID'),
 });
 
-export const UpdateTimSchema = CreateTimSchema.partial();
+export const UpdateTimSchema = z.object({
+  name: z.string().min(1).max(255).optional(),
+  description: z.string().max(1000).optional(),
+  isActive: z.boolean().optional(),
+  ikuIds: z.array(z.string().uuid()).optional(),
+});
 
 export const AddAnggotaTimSchema = z.object({
   pegawaiId: z.string().uuid('Invalid pegawai ID'),

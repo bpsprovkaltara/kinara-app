@@ -12,6 +12,7 @@ export interface CreateTimDTO {
   description?: string;
   isActive?: boolean;
   ikuIds: string[];
+  ketuaPegawaiId: string;
 }
 
 export interface UpdateTimDTO {

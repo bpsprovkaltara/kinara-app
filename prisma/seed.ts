@@ -298,7 +298,7 @@ async function main() {
 
   console.log("✅ Proyek:", proyek.code);
 
-  // Create RK Anggota
+  // Create RK Anggota (M2M anggota)
   let rkAnggota = await prisma.rKAnggota.findFirst({
     where: { code: "RK-A-01", proyekId: proyek.id, deletedAt: null },
   });
@@ -306,29 +306,66 @@ async function main() {
     rkAnggota = await prisma.rKAnggota.create({
       data: {
         proyekId: proyek.id,
-        pegawaiId: anggotaPegawai.id,
         code: "RK-A-01",
         name: "Penyusunan Modul Pelatihan",
         description: "Menyusun modul pelatihan metode pembelajaran inovatif",
         status: "DISETUJUI",
         sortOrder: 1,
+        anggota: {
+          create: [{ pegawaiId: anggotaPegawai.id }],
+        },
       },
     });
   }
 
   console.log("✅ RK Anggota:", rkAnggota.code);
 
-  // Create Task Items
-  const existingTask = await prisma.taskItem.findFirst({
-    where: { code: "TASK-01", rkAnggotaId: rkAnggota.id, deletedAt: null },
+  // Create Kegiatan
+  let kegiatan = await prisma.kegiatan.findFirst({
+    where: { code: "KEG-01", proyekId: proyek.id, deletedAt: null },
   });
+  if (!kegiatan) {
+    kegiatan = await prisma.kegiatan.create({
+      data: {
+        proyekId: proyek.id,
+        code: "KEG-01",
+        name: "Penyusunan Modul Inti",
+        description: "Kegiatan utama menyusun modul pelatihan",
+        sortOrder: 1,
+      },
+    });
+  }
+  console.log("✅ Kegiatan:", kegiatan.code);
 
-  if (!existingTask) {
-    await prisma.taskItem.createMany({
+  // Assign RKAnggota ke Kegiatan (M2M join)
+  let kraJoin = await prisma.kegiatanRKAnggota.findFirst({
+    where: {
+      kegiatanId: kegiatan.id,
+      rkAnggotaId: rkAnggota.id,
+      deletedAt: null,
+    },
+  });
+  if (!kraJoin) {
+    kraJoin = await prisma.kegiatanRKAnggota.create({
+      data: { kegiatanId: kegiatan.id, rkAnggotaId: rkAnggota.id },
+    });
+  }
+  console.log("✅ KegiatanRKAnggota join:", kraJoin.id);
+
+  // Create Aktivitas (was TaskItem)
+  const existingAktivitas = await prisma.aktivitas.findFirst({
+    where: {
+      code: "AKT-01",
+      kegiatanRKAnggotaId: kraJoin.id,
+      deletedAt: null,
+    },
+  });
+  if (!existingAktivitas) {
+    await prisma.aktivitas.createMany({
       data: [
         {
-          rkAnggotaId: rkAnggota.id,
-          code: "TASK-01",
+          kegiatanRKAnggotaId: kraJoin.id,
+          code: "AKT-01",
           name: "Draft Modul Matematika",
           description: "Membuat draft modul pelatihan matematika inovatif",
           status: "DONE",
@@ -338,8 +375,8 @@ async function main() {
           sortOrder: 1,
         },
         {
-          rkAnggotaId: rkAnggota.id,
-          code: "TASK-02",
+          kegiatanRKAnggotaId: kraJoin.id,
+          code: "AKT-02",
           name: "Draft Modul Bahasa Indonesia",
           description: "Membuat draft modul pelatihan bahasa Indonesia inovatif",
           status: "IN_PROGRESS",
@@ -348,8 +385,8 @@ async function main() {
           sortOrder: 2,
         },
         {
-          rkAnggotaId: rkAnggota.id,
-          code: "TASK-03",
+          kegiatanRKAnggotaId: kraJoin.id,
+          code: "AKT-03",
           name: "Draft Modul IPA",
           description: "Membuat draft modul pelatihan IPA inovatif",
           status: "TODO",
@@ -359,9 +396,9 @@ async function main() {
         },
       ],
     });
-    console.log("✅ Task Items created (3 tasks)");
+    console.log("✅ Aktivitas created (3)");
   } else {
-    console.log("✅ Task Items already exist");
+    console.log("✅ Aktivitas already exist");
   }
 
   console.log("\n✨ Database seeding completed successfully!");

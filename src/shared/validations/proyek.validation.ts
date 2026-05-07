@@ -38,11 +38,5 @@ export const ProyekIdSchema = z.object({
   id: z.string().uuid('Invalid proyek ID'),
 });
 
-export const AddAnggotaProyekSchema = z.object({
-  pegawaiId: z.string().uuid('Invalid pegawai ID'),
-  role: z.enum(['PIC', 'MEMBER']).optional().default('MEMBER'),
-});
-
 export type CreateProyekInput = z.infer<typeof CreateProyekSchema>;
 export type UpdateProyekInput = z.infer<typeof UpdateProyekSchema>;
-export type AddAnggotaProyekInput = z.infer<typeof AddAnggotaProyekSchema>;

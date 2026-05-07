@@ -101,17 +101,25 @@ export async function GET(request: NextRequest) {
                     name: true,
                     status: true,
                     description: true,
-                    pegawai: {
+                    anggota: {
+                      where: { deletedAt: null },
                       select: {
-                        id: true,
-                        namaLengkap: true,
-                        jabatan: true,
+                        pegawai: {
+                          select: {
+                            id: true,
+                            namaLengkap: true,
+                            jabatan: true,
+                          },
+                        },
                       },
                     },
-                    _count: {
+                    kegiatan: {
+                      where: { deletedAt: null },
                       select: {
-                        taskItems: {
-                          where: { deletedAt: null },
+                        _count: {
+                          select: {
+                            aktivitas: { where: { deletedAt: null } },
+                          },
                         },
                       },
                     },

@@ -2,21 +2,18 @@
  * Authorization Utility Functions
  *
  * Provides helper functions for checking authorization for RK Anggota
- * and Task Item resources.
+ * and Aktivitas resources.
  */
 
 import { PrismaClient } from "@prisma/client";
 import { evaluateRKAnggotaAccessPolicy } from "@/application/policies/access-rk-anggota-policy";
-import { evaluateTaskItemAccessPolicy } from "@/application/policies/access-task-item-policy";
+import { evaluateAktivitasAccessPolicy } from "@/application/policies/access-aktivitas-policy";
 
 /**
  * @deprecated Gunakan policy di `src/application/policies/*`.
  * File ini dipertahankan sementara untuk kompatibilitas endpoint legacy.
  */
 
-/**
- * Get pegawaiId from NextAuth session
- */
 export function getPegawaiIdFromSession(session: any): string | null {
   if (!session?.user?.pegawai?.id) {
     return null;
@@ -24,29 +21,17 @@ export function getPegawaiIdFromSession(session: any): string | null {
   return session.user.pegawai.id;
 }
 
-/**
- * Check if a pegawai is Ketua Tim for a specific team
- */
 export async function isKetuaTim(
   prisma: PrismaClient,
   pegawaiId: string,
   timId: string,
 ): Promise<boolean> {
   const membership = await prisma.anggotaTim.findFirst({
-    where: {
-      timId,
-      pegawaiId,
-      isKetua: true,
-      deletedAt: null,
-    },
+    where: { timId, pegawaiId, isKetua: true, deletedAt: null },
   });
-
   return membership !== null;
 }
 
-/**
- * Get timId from RK Anggota by traversing up the hierarchy
- */
 export async function getTimIdFromRKAnggota(
   prisma: PrismaClient,
   rkAnggotaId: string,
@@ -56,36 +41,28 @@ export async function getTimIdFromRKAnggota(
     select: {
       proyek: {
         select: {
-          rkKetua: {
-            select: {
-              timId: true,
-            },
-          },
+          rkKetua: { select: { timId: true } },
         },
       },
     },
   });
-
   return rkAnggota?.proyek?.rkKetua?.timId ?? null;
 }
 
-/**
- * Get timId from Task Item by traversing up the hierarchy
- */
-export async function getTimIdFromTaskItem(
+export async function getTimIdFromAktivitas(
   prisma: PrismaClient,
-  taskItemId: string,
+  aktivitasId: string,
 ): Promise<string | null> {
-  const taskItem = await prisma.taskItem.findUnique({
-    where: { id: taskItemId },
+  const aktivitas = await prisma.aktivitas.findUnique({
+    where: { id: aktivitasId },
     select: {
-      rkAnggota: {
+      kegiatanRKAnggota: {
         select: {
-          proyek: {
+          rkAnggota: {
             select: {
-              rkKetua: {
+              proyek: {
                 select: {
-                  timId: true,
+                  rkKetua: { select: { timId: true } },
                 },
               },
             },
@@ -94,27 +71,15 @@ export async function getTimIdFromTaskItem(
       },
     },
   });
-
-  return taskItem?.rkAnggota?.proyek?.rkKetua?.timId ?? null;
+  return aktivitas?.kegiatanRKAnggota?.rkAnggota?.proyek?.rkKetua?.timId ?? null;
 }
 
-/**
- * Check if a pegawai can access a specific RK Anggota
- * Returns:
- * - canAccess: true if isOwner OR isKetua
- * - isOwner: true if pegawaiId matches RK Anggota's pegawaiId
- * - isKetua: true if pegawai is Ketua Tim of the team this RK Anggota belongs to
- */
 export async function canAccessRKAnggota(
   prisma: PrismaClient,
   pegawaiId: string,
   rkAnggotaId: string,
 ): Promise<{ canAccess: boolean; isOwner: boolean; isKetua: boolean }> {
-  const decision = await evaluateRKAnggotaAccessPolicy(
-    prisma,
-    pegawaiId,
-    rkAnggotaId,
-  );
+  const decision = await evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, rkAnggotaId);
   return {
     canAccess: decision.allowed,
     isOwner: decision.context?.isOwner ?? false,
@@ -122,19 +87,12 @@ export async function canAccessRKAnggota(
   };
 }
 
-/**
- * Check if a pegawai can access a specific Task Item
- * Returns:
- * - canAccess: true if isOwner OR isKetua
- * - isOwner: true if pegawaiId matches Task Item's owner (via RK Anggota)
- * - isKetua: true if pegawai is Ketua Tim of the team this Task Item belongs to
- */
-export async function canAccessTaskItem(
+export async function canAccessAktivitas(
   prisma: PrismaClient,
   pegawaiId: string,
-  taskItemId: string,
+  aktivitasId: string,
 ): Promise<{ canAccess: boolean; isOwner: boolean; isKetua: boolean }> {
-  const decision = await evaluateTaskItemAccessPolicy(prisma, pegawaiId, taskItemId);
+  const decision = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, aktivitasId);
   return {
     canAccess: decision.allowed,
     isOwner: decision.context?.isOwner ?? false,
@@ -143,46 +101,43 @@ export async function canAccessTaskItem(
 }
 
 /**
- * Get all accessible RK Anggota IDs for a pegawai
- * Returns IDs of RK Anggota that the pegawai owns or can access as Ketua Tim
+ * Get all accessible RK Anggota IDs for a pegawai.
+ * - Ketua Tim: semua RKA dari proyek di tim yg dia ketuai.
+ * - Anggota biasa: RKA yg menyertakan pegawai sbg anggota M2M.
  */
 export async function getAccessibleRKAnggotaIds(
   prisma: PrismaClient,
   pegawaiId: string,
 ): Promise<string[]> {
-  // Get all tim memberships
-  const memberships = await prisma.anggotaTim.findMany({
-    where: {
-      pegawaiId,
-      deletedAt: null,
-    },
-    select: {
-      timId: true,
-      isKetua: true,
-    },
+  const timMemberships = await prisma.anggotaTim.findMany({
+    where: { pegawaiId, deletedAt: null },
+    select: { timId: true, isKetua: true },
   });
 
-  if (memberships.length === 0) {
+  const timIds = timMemberships.map((m) => m.timId);
+  const isKetuaAnyTim = timMemberships.some((m) => m.isKetua);
+
+  if (timIds.length === 0) {
     return [];
   }
 
-  const accessibleIds: string[] = [];
-
-  for (const m of memberships) {
-    const teamRks = await prisma.rKAnggota.findMany({
+  if (isKetuaAnyTim) {
+    const list = await prisma.rKAnggota.findMany({
       where: {
-        proyek: {
-          rkKetua: {
-            timId: m.timId,
-          },
-        },
+        proyek: { rkKetua: { timId: { in: timIds } } },
         deletedAt: null,
       },
       select: { id: true },
     });
-    accessibleIds.push(...teamRks.map((r: any) => r.id));
+    return list.map((r) => r.id);
   }
 
- 
-  return [...new Set(accessibleIds)];
+  const list = await prisma.rKAnggota.findMany({
+    where: {
+      anggota: { some: { pegawaiId, deletedAt: null } },
+      deletedAt: null,
+    },
+    select: { id: true },
+  });
+  return list.map((r) => r.id);
 }

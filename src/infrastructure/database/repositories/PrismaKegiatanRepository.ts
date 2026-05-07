@@ -1,0 +1,146 @@
+import { PrismaClient } from '@prisma/client';
+import {
+  IKegiatanRepository,
+  CreateKegiatanDTO,
+  UpdateKegiatanDTO,
+  KegiatanFilters,
+} from '@/core/repositories/IKegiatanRepository';
+import { Kegiatan } from '@/core/entities/Kegiatan';
+
+const includeShape = {
+  proyek: { select: { id: true, code: true, name: true } },
+  _count: { select: { rkAnggota: { where: { deletedAt: null } } } },
+} as const;
+
+export class PrismaKegiatanRepository implements IKegiatanRepository {
+  constructor(private prisma: PrismaClient) {}
+
+  private toDomain(data: any): Kegiatan {
+    return new Kegiatan({
+      id: data.id,
+      proyekId: data.proyekId,
+      code: data.code,
+      name: data.name,
+      description: data.description,
+      startDate: data.startDate,
+      endDate: data.endDate,
+      sortOrder: data.sortOrder,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+      deletedAt: data.deletedAt,
+      proyek: data.proyek
+        ? { id: data.proyek.id, code: data.proyek.code, name: data.proyek.name }
+        : undefined,
+      rkAnggotaCount: data._count?.rkAnggota,
+    });
+  }
+
+  async create(data: CreateKegiatanDTO): Promise<Kegiatan> {
+    const code = data.code || (await this.generateNextCode(data.proyekId));
+    const result = await this.prisma.kegiatan.create({
+      data: {
+        proyekId: data.proyekId,
+        code,
+        name: data.name,
+        description: data.description,
+        startDate: data.startDate ?? undefined,
+        endDate: data.endDate ?? undefined,
+        sortOrder: data.sortOrder,
+      },
+      include: includeShape,
+    });
+    return this.toDomain(result);
+  }
+
+  async findById(id: string): Promise<Kegiatan | null> {
+    const result = await this.prisma.kegiatan.findUnique({
+      where: { id },
+      include: includeShape,
+    });
+    return result ? this.toDomain(result) : null;
+  }
+
+  async findAll(filters: KegiatanFilters = {}): Promise<Kegiatan[]> {
+    const where: any = {};
+    if (filters.proyekId) where.proyekId = filters.proyekId;
+    if (filters.search) where.name = { contains: filters.search, mode: 'insensitive' };
+    if (!filters.includeDeleted) where.deletedAt = null;
+
+    const page = filters.page || 1;
+    const limit = filters.limit || 20;
+
+    const rows = await this.prisma.kegiatan.findMany({
+      where,
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
+      skip: (page - 1) * limit,
+      take: limit,
+      include: includeShape,
+    });
+    return rows.map((r) => this.toDomain(r));
+  }
+
+  async update(id: string, data: UpdateKegiatanDTO): Promise<Kegiatan> {
+    const updateData: any = {};
+    if (data.code !== undefined) updateData.code = data.code;
+    if (data.name !== undefined) updateData.name = data.name;
+    if (data.description !== undefined) updateData.description = data.description;
+    if (data.startDate !== undefined) updateData.startDate = data.startDate;
+    if (data.endDate !== undefined) updateData.endDate = data.endDate;
+    if (data.sortOrder !== undefined) updateData.sortOrder = data.sortOrder;
+
+    const result = await this.prisma.kegiatan.update({
+      where: { id },
+      data: updateData,
+      include: includeShape,
+    });
+    return this.toDomain(result);
+  }
+
+  async softDelete(id: string): Promise<void> {
+    await this.prisma.kegiatan.update({
+      where: { id },
+      data: { deletedAt: new Date() },
+    });
+  }
+
+  async restore(id: string): Promise<Kegiatan> {
+    const result = await this.prisma.kegiatan.update({
+      where: { id },
+      data: { deletedAt: null },
+      include: includeShape,
+    });
+    return this.toDomain(result);
+  }
+
+  async codeExists(proyekId: string, code: string, excludeId?: string): Promise<boolean> {
+    const where: any = { proyekId, code, deletedAt: null };
+    if (excludeId) where.id = { not: excludeId };
+    const count = await this.prisma.kegiatan.count({ where });
+    return count > 0;
+  }
+
+  async generateNextCode(proyekId: string): Promise<string> {
+    const prefix = 'KEG';
+    const existing = await this.prisma.kegiatan.findMany({
+      where: { proyekId, deletedAt: null, code: { startsWith: prefix + '-' } },
+      select: { code: true },
+    });
+    let max = 0;
+    for (const r of existing) {
+      const m = r.code.match(/^KEG-(\d+)$/);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (n > max) max = n;
+      }
+    }
+    return `${prefix}-${(max + 1).toString().padStart(2, '0')}`;
+  }
+
+  async count(filters: KegiatanFilters = {}): Promise<number> {
+    const where: any = {};
+    if (filters.proyekId) where.proyekId = filters.proyekId;
+    if (filters.search) where.name = { contains: filters.search, mode: 'insensitive' };
+    if (!filters.includeDeleted) where.deletedAt = null;
+    return this.prisma.kegiatan.count({ where });
+  }
+}
