@@ -235,19 +235,30 @@ export function TaskGanttView({
               Task
             </span>
           </div>
-          {tasksWithDates.map(({ task }) => (
-            <div
-              key={task.id}
-              className="h-[44px] flex items-center px-4 border-b border-warm-100 hover:bg-warm-50 cursor-pointer"
-              onClick={() => onEdit(task)}
-            >
-              <div className="min-w-0 flex-1">
-                <p className="text-sm text-navy-900 font-medium truncate">
-                  {task.name}
-                </p>
-              </div>
-            </div>
-          ))}
+              {tasksWithDates.map(({ task }) => (
+                <div
+                  key={task.id}
+                  className="h-[44px] flex items-center px-4 border-b border-warm-100 hover:bg-warm-50 cursor-pointer transition-colors group"
+                  onClick={() => onEdit(task)}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[13px] text-navy-900 font-semibold truncate group-hover:text-navy-700">
+                        {task.name}
+                      </p>
+                      {task.rkAnggota?.pegawai && (
+                        <div className="h-5 w-5 rounded-full bg-navy-100 flex items-center justify-center text-[8px] font-bold text-navy-700 shrink-0 ring-1 ring-white">
+                          {task.rkAnggota.pegawai.namaLengkap?.substring(0, 2)}
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-[10px] text-navy-400 truncate flex items-center gap-1">
+                      <span className="font-medium text-navy-600">{task.rkAnggota?.code || task.code}</span>
+                      {task.rkAnggota?.name && <span className="opacity-60">· {task.rkAnggota.name}</span>}
+                    </p>
+                  </div>
+                </div>
+              ))}
         </div>
 
         {/* Right: gantt bars (scrollable) */}
