@@ -45,9 +45,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       id,
       data: {
         ...rest,
-        startDate: startDate ? new Date(startDate) : undefined,
-        dueDate: dueDate ? new Date(dueDate) : undefined,
-        completedAt: completedAt ? new Date(completedAt) : undefined,
+        startDate: startDate === null ? null : startDate ? new Date(startDate) : undefined,
+        dueDate: dueDate === null ? null : dueDate ? new Date(dueDate) : undefined,
+        completedAt: completedAt === null ? null : completedAt ? new Date(completedAt) : undefined,
       },
     });
     if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });

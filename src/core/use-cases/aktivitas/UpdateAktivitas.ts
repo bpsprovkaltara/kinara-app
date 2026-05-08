@@ -24,6 +24,17 @@ export class UpdateAktivitasUseCase {
         const dup = await this.repo.codeExists(existing.kegiatanRKAnggotaId, req.data.code, req.id);
         if (dup) return { success: false, error: 'Kode aktivitas sudah dipakai' };
       }
+
+      // Auto-manage completedAt based on status transitions
+      const newStatus = req.data.status ?? existing.status;
+      if (req.data.completedAt === undefined) {
+        if (newStatus === 'DONE' && !existing.completedAt) {
+          req.data.completedAt = new Date();
+        } else if (newStatus !== 'DONE' && existing.completedAt) {
+          req.data.completedAt = null;
+        }
+      }
+
       const aktivitas = await this.repo.update(req.id, req.data);
       return { success: true, aktivitas };
     } catch (error) {

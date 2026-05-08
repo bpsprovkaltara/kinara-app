@@ -21,14 +21,14 @@ export interface UpdateAktivitasDTO {
   name?: string;
   description?: string;
   status?: string;
-  jenisAktivitas?: string;
-  jumlahTarget?: number;
-  satuanTarget?: string;
+  jenisAktivitas?: string | null;
+  jumlahTarget?: number | null;
+  satuanTarget?: string | null;
   buktiUrl?: string;
   buktiFilePath?: string;
-  startDate?: Date;
-  dueDate?: Date;
-  completedAt?: Date;
+  startDate?: Date | null;
+  dueDate?: Date | null;
+  completedAt?: Date | null;
   sortOrder?: number;
 }
 

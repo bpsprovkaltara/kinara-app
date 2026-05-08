@@ -49,9 +49,12 @@ export const updateAktivitasSchema = z
     name: z.string().min(1).max(500),
     description: z.string().max(2000).optional(),
     status: AktivitasStatusEnum,
-    jenisAktivitas: JenisAktivitasEnum.optional(),
-    jumlahTarget: z.coerce.number().min(0).optional(),
-    satuanTarget: SatuanTargetEnum.optional(),
+    jenisAktivitas: JenisAktivitasEnum.nullable().optional(),
+    jumlahTarget: z.preprocess(
+      (v) => (v === '' || v === undefined ? undefined : v === null ? null : Number(v)),
+      z.number().min(0).nullable().optional(),
+    ),
+    satuanTarget: SatuanTargetEnum.nullable().optional(),
     buktiUrl: z
       .string()
       .url('URL tidak valid')
@@ -60,9 +63,21 @@ export const updateAktivitasSchema = z
       .or(z.literal(''))
       .transform((v) => (v === '' ? undefined : v)),
     buktiFilePath: z.string().max(500).optional(),
-    startDate: z.string().optional(),
-    dueDate: z.string().optional(),
-    completedAt: z.string().optional(),
+    startDate: z
+      .string()
+      .optional()
+      .nullable()
+      .transform((v) => (v === '' ? null : (v ?? undefined))),
+    dueDate: z
+      .string()
+      .optional()
+      .nullable()
+      .transform((v) => (v === '' ? null : (v ?? undefined))),
+    completedAt: z
+      .string()
+      .optional()
+      .nullable()
+      .transform((v) => (v === '' ? null : (v ?? undefined))),
     sortOrder: z.number().optional(),
   })
   .partial();

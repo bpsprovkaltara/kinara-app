@@ -119,9 +119,11 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     if (data.name !== undefined) updateData.name = data.name;
     if (data.description !== undefined) updateData.description = data.description;
     if (data.status !== undefined) updateData.status = data.status as StatusAktivitas;
-    if (data.jenisAktivitas !== undefined) updateData.jenisAktivitas = data.jenisAktivitas as JenisAktivitas;
+    if (data.jenisAktivitas !== undefined)
+      updateData.jenisAktivitas = data.jenisAktivitas as JenisAktivitas | null;
     if (data.jumlahTarget !== undefined) updateData.jumlahTarget = data.jumlahTarget;
-    if (data.satuanTarget !== undefined) updateData.satuanTarget = data.satuanTarget as SatuanTarget;
+    if (data.satuanTarget !== undefined)
+      updateData.satuanTarget = data.satuanTarget as SatuanTarget | null;
     if (data.buktiUrl !== undefined) updateData.buktiUrl = data.buktiUrl || null;
     if (data.buktiFilePath !== undefined) updateData.buktiFilePath = data.buktiFilePath || null;
     if (data.startDate !== undefined) updateData.startDate = data.startDate;
