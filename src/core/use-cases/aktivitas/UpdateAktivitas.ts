@@ -27,15 +27,16 @@ export class UpdateAktivitasUseCase {
 
       // Auto-manage completedAt based on status transitions
       const newStatus = req.data.status ?? existing.status;
-      if (req.data.completedAt === undefined) {
+      let completedAt = req.data.completedAt;
+      if (completedAt === undefined) {
         if (newStatus === 'DONE' && !existing.completedAt) {
-          req.data.completedAt = new Date();
+          completedAt = new Date();
         } else if (newStatus !== 'DONE' && existing.completedAt) {
-          req.data.completedAt = null;
+          completedAt = null;
         }
       }
 
-      const aktivitas = await this.repo.update(req.id, req.data);
+      const aktivitas = await this.repo.update(req.id, { ...req.data, completedAt });
       return { success: true, aktivitas };
     } catch (error) {
       return {
