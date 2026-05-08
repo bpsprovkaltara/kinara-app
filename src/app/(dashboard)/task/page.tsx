@@ -709,7 +709,7 @@ export default function TaskPage() {
                     type="number"
                     min={0}
                     {...editForm.register("jumlahTarget", {
-                      setValueAs: (v) => (v === '' ? null : v === undefined ? undefined : Number(v)),
+                      setValueAs: (v: string) => (v === '' ? null : Number(v)),
                     })}
                     placeholder="0"
                   />
