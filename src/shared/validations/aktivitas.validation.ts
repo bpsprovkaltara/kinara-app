@@ -67,17 +67,17 @@ export const updateAktivitasSchema = z
       .string()
       .optional()
       .nullable()
-      .transform((v) => (v === '' ? null : (v ?? undefined))),
+      .transform((v): string | null | undefined => (v === '' || v === null ? null : v)),
     dueDate: z
       .string()
       .optional()
       .nullable()
-      .transform((v) => (v === '' ? null : (v ?? undefined))),
+      .transform((v): string | null | undefined => (v === '' || v === null ? null : v)),
     completedAt: z
       .string()
       .optional()
       .nullable()
-      .transform((v) => (v === '' ? null : (v ?? undefined))),
+      .transform((v): string | null | undefined => (v === '' || v === null ? null : v)),
     sortOrder: z.number().optional(),
   })
   .partial();
