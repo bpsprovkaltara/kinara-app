@@ -12,7 +12,9 @@ import {
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
+import { useEffect } from "react";
 import { cn } from "@/shared/utils/cn";
+import { MultiSelectCombobox } from "@/presentation/components/shared/multi-select-combobox";
 import { AppShell } from "@/presentation/components/layout/app-shell";
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
@@ -48,8 +50,12 @@ import {
   useCreateKegiatan,
   useUpdateKegiatan,
   useDeleteKegiatan,
+  useAssignRKAnggota,
+  useUnassignRKAnggota,
+  useKegiatanRKAnggotaList,
 } from "@/presentation/hooks/use-kegiatan";
 import { useProyekList } from "@/presentation/hooks/use-proyek";
+import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
 
 const EMPTY_FORM = {
   proyekId: "",
@@ -68,6 +74,7 @@ export default function KegiatanPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selected, setSelected] = useState<any>(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [selectedRKAnggotaIds, setSelectedRKAnggotaIds] = useState<string[]>([]);
 
   const apiFilters: Record<string, string> = {};
   if (proyekFilter !== "all") apiFilters.proyekId = proyekFilter;
@@ -78,14 +85,31 @@ export default function KegiatanPage() {
   const createMutation = useCreateKegiatan();
   const updateMutation = useUpdateKegiatan();
   const deleteMutation = useDeleteKegiatan();
+  const assignRKAnggotaMutation = useAssignRKAnggota();
+  const unassignRKAnggotaMutation = useUnassignRKAnggota();
 
   const kegiatanList = useMemo(() => kegiatanRes?.data ?? [], [kegiatanRes?.data]);
   const proyekList = proyekRes?.data ?? [];
+
+  const { data: rkAnggotaRes } = useRKAnggotaList(
+    { proyekId: form.proyekId },
+    { enabled: !!form.proyekId }
+  );
+  const rkAnggotaList = useMemo(() => rkAnggotaRes?.data ?? [], [rkAnggotaRes?.data]);
+
+  const { data: currentRKAnggotaJoinRes, isLoading: isLoadingRKAnggota } = useKegiatanRKAnggotaList(selected?.id ?? "");
+
+  useEffect(() => {
+    if (editOpen && currentRKAnggotaJoinRes?.data) {
+      setSelectedRKAnggotaIds(currentRKAnggotaJoinRes.data.map((j: any) => j.rkAnggotaId));
+    }
+  }, [editOpen, currentRKAnggotaJoinRes?.data]);
 
   const hasFilter = proyekFilter !== "all";
 
   function openCreate() {
     setForm({ ...EMPTY_FORM, proyekId: proyekFilter !== "all" ? proyekFilter : "" });
+    setSelectedRKAnggotaIds([]);
     setCreateOpen(true);
   }
 
@@ -109,15 +133,24 @@ export default function KegiatanPage() {
   async function handleCreate() {
     if (!form.proyekId || !form.name) return;
     try {
-      await createMutation.mutateAsync({
+      const res = await createMutation.mutateAsync({
         proyekId: form.proyekId,
         name: form.name,
         description: form.description || undefined,
         startDate: form.startDate || undefined,
         endDate: form.endDate || undefined,
       } as any);
+      
+      if (res?.data?.id && selectedRKAnggotaIds.length > 0) {
+        await assignRKAnggotaMutation.mutateAsync({
+          kegiatanId: res.data.id,
+          rkAnggotaIds: selectedRKAnggotaIds,
+        });
+      }
+      
       setCreateOpen(false);
       setForm(EMPTY_FORM);
+      setSelectedRKAnggotaIds([]);
     } catch {}
   }
 
@@ -131,6 +164,27 @@ export default function KegiatanPage() {
         startDate: form.startDate || undefined,
         endDate: form.endDate || undefined,
       } as any);
+
+      const currentIds = currentRKAnggotaJoinRes?.data?.map((j: any) => j.rkAnggotaId) ?? [];
+      const newIds = selectedRKAnggotaIds;
+      
+      const toAdd = newIds.filter(id => !currentIds.includes(id));
+      const toRemove = currentIds.filter(id => !newIds.includes(id));
+      
+      if (toAdd.length > 0) {
+        await assignRKAnggotaMutation.mutateAsync({
+          kegiatanId: selected.id,
+          rkAnggotaIds: toAdd,
+        });
+      }
+      
+      for (const rkAnggotaId of toRemove) {
+        await unassignRKAnggotaMutation.mutateAsync({
+          kegiatanId: selected.id,
+          rkAnggotaId,
+        });
+      }
+
       setEditOpen(false);
     } catch {}
   }
@@ -409,6 +463,23 @@ export default function KegiatanPage() {
                 </SelectContent>
               </Select>
             </div>
+            {form.proyekId && (
+              <div>
+                <Label>RK Anggota</Label>
+                <MultiSelectCombobox
+                  className="mt-1"
+                  options={rkAnggotaList.map((r: any) => ({
+                    value: r.id,
+                    label: `${r.code} — ${r.name}`,
+                  }))}
+                  value={selectedRKAnggotaIds}
+                  onChange={setSelectedRKAnggotaIds}
+                  placeholder="Pilih RK Anggota (opsional)"
+                  searchPlaceholder="Cari RK Anggota..."
+                  emptyText="Tidak ada RK Anggota ditemukan"
+                />
+              </div>
+            )}
             <div>
               <Label>Nama Kegiatan <span className="text-red-500">*</span></Label>
               <Input
@@ -477,6 +548,27 @@ export default function KegiatanPage() {
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
               />
             </div>
+            {form.proyekId && (
+              <div>
+                <Label>RK Anggota</Label>
+                {isLoadingRKAnggota ? (
+                  <div className="text-xs text-navy-400 mt-1">Memuat RK Anggota...</div>
+                ) : (
+                  <MultiSelectCombobox
+                    className="mt-1"
+                    options={rkAnggotaList.map((r: any) => ({
+                      value: r.id,
+                      label: `${r.code} — ${r.name}`,
+                    }))}
+                    value={selectedRKAnggotaIds}
+                    onChange={setSelectedRKAnggotaIds}
+                    placeholder="Pilih RK Anggota (opsional)"
+                    searchPlaceholder="Cari RK Anggota..."
+                    emptyText="Tidak ada RK Anggota ditemukan"
+                  />
+                )}
+              </div>
+            )}
             <div>
               <Label>Deskripsi</Label>
               <textarea

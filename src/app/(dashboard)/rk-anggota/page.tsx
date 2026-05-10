@@ -63,6 +63,7 @@ import {
 } from "@/presentation/hooks/use-rk-anggota";
 import { useProyekList } from "@/presentation/hooks/use-proyek";
 import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
+import { MultiSelectCombobox } from "@/presentation/components/shared/multi-select-combobox";
 
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -104,7 +105,7 @@ export default function RKAnggotaPage() {
 
   const createForm = useForm<CreateRKAnggotaInput>({
     resolver: zodResolver(CreateRKAnggotaSchema),
-    defaultValues: { status: "DRAFT", code: "" },
+    defaultValues: { status: "DRAFT", code: "", pegawaiIds: [] },
   });
 
   const editForm = useForm<UpdateRKAnggotaInput>({
@@ -502,21 +503,17 @@ export default function RKAnggotaPage() {
                     name="pegawaiIds"
                     control={createForm.control}
                     render={({ field }) => (
-                      <Select
-                        value={Array.isArray(field.value) ? field.value[0] ?? "" : ""}
-                        onValueChange={(v) => field.onChange([v])}
-                      >
-                        <SelectTrigger className={cn(createForm.formState.errors.pegawaiIds && "border-red-400")}>
-                          <SelectValue placeholder="Pilih Pegawai" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {pegawaiList.map((pegawai: any) => (
-                            <SelectItem key={pegawai.id} value={pegawai.id}>
-                              {pegawai.namaLengkap} - {pegawai.jabatan}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <MultiSelectCombobox
+                        options={pegawaiList.map((p: any) => ({
+                          value: p.id,
+                          label: p.namaLengkap,
+                          description: p.jabatan,
+                        }))}
+                        value={Array.isArray(field.value) ? field.value : []}
+                        onChange={(val) => field.onChange(val)}
+                        placeholder="Pilih Pegawai (bisa lebih dari satu)"
+                        className={cn(createForm.formState.errors.pegawaiIds && "border-red-400")}
+                      />
                     )}
                   />
                   <FormError message={createForm.formState.errors.pegawaiIds?.message as string | undefined} />

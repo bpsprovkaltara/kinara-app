@@ -32,8 +32,16 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get('page') || '1', 10);
     const limit = parseInt(searchParams.get('limit') || '20', 10);
 
-    // Authorization: Check access to the Proyek if proyekId is provided
-    if (proyekId) {
+    // Cek apakah user adalah admin (PPK / ADMIN_HR) — admin bypass semua cek akses
+    const ADMIN_ROLES = ['PPK', 'ADMIN_HR'];
+    const currentPegawai = await prisma.pegawai.findUnique({
+      where: { id: currentPegawaiId },
+      select: { role: true },
+    });
+    const isAdmin = ADMIN_ROLES.includes(currentPegawai?.role ?? '');
+
+    // Authorization: Check access to the Proyek if proyekId is provided (skip for admin)
+    if (proyekId && !isAdmin) {
       const proyek = await prisma.proyek.findUnique({
         where: { id: proyekId },
         select: {
@@ -98,6 +106,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
     }
 
+    // Cek apakah user adalah admin — admin bypass semua cek akses
+    const ADMIN_ROLES = ['PPK', 'ADMIN_HR'];
+    const currentPegawai = await prisma.pegawai.findUnique({
+      where: { id: currentPegawaiId },
+      select: { role: true },
+    });
+    const isAdminUser = ADMIN_ROLES.includes(currentPegawai?.role ?? '');
+
     const body = await request.json();
     const validation = CreateRKAnggotaSchema.safeParse(body);
 
@@ -110,38 +126,64 @@ export async function POST(request: NextRequest) {
 
     // Authorization: Check access to the parent Proyek
     const { proyekId, pegawaiIds } = validation.data;
-    const proyek = await prisma.proyek.findUnique({
-      where: { id: proyekId },
-      select: {
-        rkKetua: {
+
+    if (!isAdminUser) {
+      // isSelfOnly: user hanya mendaftarkan dirinya sendiri
+      const isSelfOnly = pegawaiIds.length === 1 && pegawaiIds[0] === currentPegawaiId;
+
+      if (!isSelfOnly) {
+        // Jika bukan self-only, hanya Ketua Tim yang boleh assign anggota lain
+        const proyek = await prisma.proyek.findUnique({
+          where: { id: proyekId },
           select: {
-            timId: true,
-            tim: {
+            rkKetua: {
               select: {
-                anggota: {
-                  where: {
-                    pegawaiId: currentPegawaiId,
-                    deletedAt: null,
+                tim: {
+                  select: {
+                    anggota: {
+                      where: {
+                        pegawaiId: currentPegawaiId,
+                        isKetua: true,
+                        deletedAt: null,
+                      },
+                    },
                   },
                 },
               },
             },
           },
-        },
-      },
-    });
+        });
 
-    if (!proyek) {
-      return NextResponse.json({ error: 'Proyek not found' }, { status: 404 });
-    }
+        if (!proyek) {
+          return NextResponse.json({ error: 'Proyek not found' }, { status: 404 });
+        }
 
-    const teamMembership = proyek.rkKetua?.tim?.anggota?.[0];
-    const isKetua = teamMembership?.isKetua ?? false;
-    const isSelfOnly = pegawaiIds.length === 1 && pegawaiIds[0] === currentPegawaiId;
-
-    // Hanya Ketua Tim yang boleh assign anggota lain. Anggota biasa hanya bisa create untuk dirinya sendiri.
-    if (!isKetua && !isSelfOnly) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        const isKetua = (proyek.rkKetua?.tim?.anggota?.length ?? 0) > 0;
+        if (!isKetua) {
+          return NextResponse.json(
+            { error: 'Forbidden: Hanya Ketua Tim yang dapat mendaftarkan anggota lain' },
+            { status: 403 }
+          );
+        }
+      } else {
+        // Self-create: pastikan proyek memang ada
+        const proyekExists = await prisma.proyek.findUnique({
+          where: { id: proyekId },
+          select: { id: true },
+        });
+        if (!proyekExists) {
+          return NextResponse.json({ error: 'Proyek not found' }, { status: 404 });
+        }
+      }
+    } else {
+      // Admin: hanya pastikan proyek ada
+      const proyekExists = await prisma.proyek.findUnique({
+        where: { id: proyekId },
+        select: { id: true },
+      });
+      if (!proyekExists) {
+        return NextResponse.json({ error: 'Proyek not found' }, { status: 404 });
+      }
     }
 
     const repository = new PrismaRKAnggotaRepository(prisma);

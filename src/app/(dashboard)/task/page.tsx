@@ -165,6 +165,44 @@ export default function TaskPage() {
   const aktivitasList = useMemo(() => aktivitasRes?.data ?? [], [aktivitasRes?.data]);
   const kegiatanList = kegiatanRes?.data ?? [];
 
+  const { data: filterRKAnggotaJoinRes } = useKegiatanRKAnggotaList(
+    kegiatanFilter !== "all" ? kegiatanFilter : ""
+  );
+  const filterRKAnggotaJoinList = filterRKAnggotaJoinRes?.data ?? [];
+
+  const { data: filterRKAnggotaRes } = useRKAnggotaList(
+    {},
+    { enabled: filterRKAnggotaJoinList.length > 0 }
+  );
+  const filterRKAnggotaList = filterRKAnggotaRes?.data ?? [];
+
+  const inlineRKAnggotaOptions = useMemo(() => {
+    return filterRKAnggotaJoinList.map((j: any) => {
+      const rka = filterRKAnggotaList.find((r: any) => r.id === j.rkAnggotaId);
+      return {
+        value: j.id,
+        label: rka ? `${rka.code} — ${rka.name}` : j.id,
+      };
+    });
+  }, [filterRKAnggotaJoinList, filterRKAnggotaList]);
+
+  const inlineCreateProps =
+    kegiatanFilter !== "all" && inlineRKAnggotaOptions.length > 0
+      ? {
+          rkAnggotaOptions: inlineRKAnggotaOptions,
+          isSubmitting: createMutation.isPending,
+          onSubmit: async (data: { name: string; kegiatanRKAnggotaId: string; status: string }) => {
+            try {
+              await createMutation.mutateAsync({
+                name: data.name,
+                kegiatanRKAnggotaId: data.kegiatanRKAnggotaId,
+                status: data.status as any,
+              });
+            } catch {}
+          },
+        }
+      : undefined;
+
   const filteredList = useMemo(() => {
     if (!searchQuery) return aktivitasList;
     const q = searchQuery.toLowerCase();
@@ -407,6 +445,7 @@ export default function TaskPage() {
             onDelete={handleDelete}
             onStatusChange={handleStatusChange}
             onCreateClick={() => openCreate()}
+            inlineCreateProps={inlineCreateProps}
           />
         )}
         {viewMode === "kanban" && (

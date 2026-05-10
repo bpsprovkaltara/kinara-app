@@ -3,14 +3,31 @@ import { PrismaClient } from "@prisma/client";
 export type AccessDecision = {
   allowed: boolean;
   reason?: string;
-  context?: { isOwner: boolean; isKetua: boolean };
+  context?: { isOwner: boolean; isKetua: boolean; isAdmin: boolean };
 };
+
+/** Role yang memiliki akses penuh (bypass ownership check) */
+const ADMIN_ROLES = ["PPK", "ADMIN_HR"];
 
 export async function evaluateAktivitasAccessPolicy(
   prisma: PrismaClient,
   pegawaiId: string,
   aktivitasId: string,
 ): Promise<AccessDecision> {
+  // Cek apakah user adalah admin (PPK / ADMIN_HR)
+  const pegawai = await prisma.pegawai.findUnique({
+    where: { id: pegawaiId },
+    select: { role: true },
+  });
+
+  const isAdmin = ADMIN_ROLES.includes(pegawai?.role ?? "");
+  if (isAdmin) {
+    return {
+      allowed: true,
+      context: { isOwner: true, isKetua: true, isAdmin: true },
+    };
+  }
+
   const aktivitas = await prisma.aktivitas.findUnique({
     where: { id: aktivitasId },
     select: {
@@ -56,6 +73,6 @@ export async function evaluateAktivitasAccessPolicy(
   return {
     allowed: isOwner || isKetua,
     reason: isOwner || isKetua ? undefined : "Forbidden",
-    context: { isOwner, isKetua },
+    context: { isOwner, isKetua, isAdmin: false },
   };
 }

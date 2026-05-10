@@ -16,11 +16,19 @@ import {
   FileEdit,
   TrendingUp,
   ClipboardList,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { cn } from "@/shared/utils/cn";
 import { ScrollArea } from "@/presentation/components/ui/scroll-area";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/presentation/components/ui/tooltip";
 
 // Helper function to build navigation based on roles
 function buildNavGroups(role: string | undefined) {
@@ -106,12 +114,31 @@ export function Sidebar() {
         .toUpperCase()
     : "??";
 
+  const [isExpanded, setIsExpanded] = useState(true);
+
+  useEffect(() => {
+    const stored = localStorage.getItem("sidebarExpanded");
+    if (stored !== null) {
+      setIsExpanded(stored === "true");
+    }
+  }, []);
+
+  const toggleSidebar = () => {
+    const nextState = !isExpanded;
+    setIsExpanded(nextState);
+    localStorage.setItem("sidebarExpanded", String(nextState));
+  };
+
   return (
-    <aside className="hidden lg:flex w-[260px] bg-navy-950 flex-col shrink-0 h-screen sticky top-0">
+    <TooltipProvider delayDuration={0}>
+    <aside className={cn(
+      "hidden lg:flex bg-navy-950 flex-col shrink-0 h-screen sticky top-0 transition-all duration-300 z-20",
+      isExpanded ? "w-[260px]" : "w-[80px]"
+    )}>
       {/* Logo */}
-      <div className="p-6 pb-4">
+      <div className={cn("p-6 pb-4 flex items-center", isExpanded ? "justify-between" : "justify-center")}>
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-amber-600 flex items-center justify-center">
+          <div className="w-9 h-9 shrink-0 rounded-lg bg-amber-600 flex items-center justify-center">
             <svg
               width="20"
               height="20"
@@ -127,24 +154,52 @@ export function Sidebar() {
               />
             </svg>
           </div>
-          <div>
-            <span className="text-white font-bold text-lg tracking-tight">
-              Kinara
-            </span>
-            <p className="text-navy-400 text-[11px] leading-tight">
-              Capaian Kinerja Pegawai
-            </p>
-          </div>
+          {isExpanded && (
+            <div className="overflow-hidden whitespace-nowrap">
+              <span className="text-white font-bold text-lg tracking-tight">
+                Kinara
+              </span>
+              <p className="text-navy-400 text-[11px] leading-tight">
+                Capaian Kinerja Pegawai
+              </p>
+            </div>
+          )}
         </div>
+        {isExpanded && (
+          <button
+            onClick={toggleSidebar}
+            className="p-1.5 rounded-lg hover:bg-navy-900/60 text-navy-400 hover:text-white transition-colors"
+          >
+            <PanelLeftClose className="h-5 w-5" />
+          </button>
+        )}
       </div>
+      {!isExpanded && (
+        <div className="flex justify-center pb-4">
+          <button
+            onClick={toggleSidebar}
+            className="p-1.5 rounded-lg hover:bg-navy-900/60 text-navy-400 hover:text-white transition-colors"
+          >
+            <PanelLeftOpen className="h-5 w-5" />
+          </button>
+        </div>
+      )}
 
       {/* Unit Kerja Info */}
       <div className="px-4 mb-4">
-        <div className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-navy-900/60 text-sm text-navy-200">
+        <div
+          className={cn(
+            "w-full flex items-center gap-2 py-2 rounded-lg bg-navy-900/60 text-sm text-navy-200 transition-all",
+            isExpanded ? "px-3" : "justify-center px-0"
+          )}
+          title={!isExpanded ? session?.user?.pegawai?.unitKerja?.name || "Unit Kerja" : undefined}
+        >
           <Building2 className="h-4 w-4 text-navy-400 shrink-0" />
-          <span className="truncate">
-            {session?.user?.pegawai?.unitKerja?.name || "Unit Kerja"}
-          </span>
+          {isExpanded && (
+            <span className="truncate">
+              {session?.user?.pegawai?.unitKerja?.name || "Unit Kerja"}
+            </span>
+          )}
         </div>
       </div>
 
@@ -153,34 +208,54 @@ export function Sidebar() {
         <nav className="space-y-6" aria-label="Menu utama">
           {navGroups.map((group) => (
             <div key={group.label}>
-              <p className="px-3 mb-1 text-[11px] font-semibold uppercase tracking-wider text-navy-600">
-                {group.label}
-              </p>
-              {group.items.map((item) => {
-                const isActive =
-                  pathname === item.href ||
-                  (item.href !== "/dashboard" &&
-                    pathname.startsWith(item.href));
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cn(
-                      "relative flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors",
-                      isActive
-                        ? "text-white bg-white/10"
-                        : "text-navy-300 hover:text-navy-100 hover:bg-white/[0.06]",
-                    )}
-                    aria-current={isActive ? "page" : undefined}
-                  >
-                    {isActive && (
-                      <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-amber-600" />
-                    )}
-                    <item.icon className="h-[18px] w-[18px] shrink-0" />
-                    {item.label}
-                  </Link>
-                );
-              })}
+              {isExpanded ? (
+                <p className="px-3 mb-1 text-[11px] font-semibold uppercase tracking-wider text-navy-600">
+                  {group.label}
+                </p>
+              ) : (
+                <div className="h-4" />
+              )}
+              <div className="space-y-1">
+                {group.items.map((item) => {
+                  const isActive =
+                    pathname === item.href ||
+                    (item.href !== "/dashboard" &&
+                      pathname.startsWith(item.href));
+                  
+                  const linkContent = (
+                    <Link
+                      href={item.href}
+                      className={cn(
+                        "relative flex items-center gap-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                        isExpanded ? "px-4" : "justify-center px-0",
+                        isActive
+                          ? "text-white bg-white/10"
+                          : "text-navy-300 hover:text-navy-100 hover:bg-white/[0.06]"
+                      )}
+                      aria-current={isActive ? "page" : undefined}
+                    >
+                      {isActive && (
+                        <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-amber-600" />
+                      )}
+                      <item.icon className="h-[18px] w-[18px] shrink-0" />
+                      {isExpanded && <span>{item.label}</span>}
+                    </Link>
+                  );
+
+                  if (!isExpanded) {
+                    return (
+                      <Tooltip key={item.href}>
+                        <TooltipTrigger asChild>{linkContent}</TooltipTrigger>
+                        <TooltipContent side="right" className="bg-navy-800 text-white border-navy-700">
+                          {item.label}
+                        </TooltipContent>
+                      </Tooltip>
+                    );
+                  }
+
+                  return <div key={item.href}>{linkContent}</div>;
+                })}
+              </div>
             </div>
           ))}
         </nav>
@@ -188,27 +263,36 @@ export function Sidebar() {
 
       {/* User */}
       <div className="p-4 border-t border-navy-900">
-        <div className="flex items-center gap-3 px-2 py-2">
-          <div className="w-8 h-8 rounded-full bg-amber-600/20 flex items-center justify-center text-amber-500 text-sm font-semibold">
+        <div
+          className={cn(
+            "flex items-center gap-3 py-2",
+            isExpanded ? "px-2" : "flex-col px-0 justify-center"
+          )}
+        >
+          <div className="w-8 h-8 shrink-0 rounded-full bg-amber-600/20 flex items-center justify-center text-amber-500 text-sm font-semibold">
             {initials}
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-navy-100 truncate">
-              {session?.user?.name || "Loading..."}
-            </p>
-            <p className="text-[11px] text-navy-500 truncate">
-              {session?.user?.pegawai?.jabatan || ""}
-            </p>
-          </div>
+          {isExpanded && (
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-navy-100 truncate">
+                {session?.user?.name || "Loading..."}
+              </p>
+              <p className="text-[11px] text-navy-500 truncate">
+                {session?.user?.pegawai?.jabatan || ""}
+              </p>
+            </div>
+          )}
           <button
             onClick={() => signOut({ callbackUrl: "/login" })}
-            className="p-1.5 rounded-lg hover:bg-navy-900/60 text-navy-500 hover:text-navy-300 transition-colors"
+            className="p-1.5 shrink-0 rounded-lg hover:bg-navy-900/60 text-navy-500 hover:text-navy-300 transition-colors"
             aria-label="Keluar"
+            title={!isExpanded ? "Keluar" : undefined}
           >
             <LogOut className="h-4 w-4" />
           </button>
         </div>
       </div>
     </aside>
+    </TooltipProvider>
   );
 }

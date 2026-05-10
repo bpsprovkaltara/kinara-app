@@ -24,8 +24,17 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/presentation/components/ui/tooltip";
-import { ChevronDown, Loader2, Pencil, Target, Trash2 } from "lucide-react";
+import { ChevronDown, Loader2, Pencil, Target, Trash2, Plus, Save, X } from "lucide-react";
 import { TaskEmptyState } from "./task-empty-state";
+import { useState } from "react";
+import { Input } from "@/presentation/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/presentation/components/ui/select";
 
 type AktivitasStatus = "TODO" | "IN_PROGRESS" | "DONE" | "BLOCKED";
 
@@ -95,6 +104,12 @@ function StatusCell({
   );
 }
 
+export interface InlineCreateProps {
+  rkAnggotaOptions: { value: string; label: string }[];
+  onSubmit: (data: { name: string; kegiatanRKAnggotaId: string; status: string }) => Promise<void>;
+  isSubmitting: boolean;
+}
+
 export interface TaskTableViewProps {
   tasks: any[];
   isLoading: boolean;
@@ -102,6 +117,89 @@ export interface TaskTableViewProps {
   onDelete: (task: any) => void;
   onStatusChange: (taskId: string, newStatus: string) => void;
   onCreateClick?: () => void;
+  inlineCreateProps?: InlineCreateProps;
+}
+
+function InlineAddRow({ rkAnggotaOptions, onSubmit, isSubmitting }: InlineCreateProps) {
+  const [name, setName] = useState("");
+  const [kegiatanRKAnggotaId, setKegiatanRKAnggotaId] = useState<string>(
+    rkAnggotaOptions.length === 1 ? rkAnggotaOptions[0].value : ""
+  );
+  const [status, setStatus] = useState<string>("TODO");
+
+  const handleSubmit = async () => {
+    if (!name.trim() || !kegiatanRKAnggotaId) return;
+    await onSubmit({ name: name.trim(), kegiatanRKAnggotaId, status });
+    setName("");
+    // Keep the selected RK Anggota for rapid entry
+  };
+
+  return (
+    <TableRow className="bg-blue-50/30 hover:bg-blue-50/50">
+      <TableCell className="px-6 py-4">
+        <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-blue-100 text-blue-700 text-xs font-bold whitespace-nowrap">
+          BARU
+        </span>
+      </TableCell>
+      <TableCell className="px-6 py-2">
+        <Input
+          placeholder="Ketik nama aktivitas..."
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className="h-8 text-sm"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") handleSubmit();
+          }}
+          disabled={isSubmitting}
+        />
+        <div className="mt-2">
+          <Select value={kegiatanRKAnggotaId} onValueChange={setKegiatanRKAnggotaId} disabled={isSubmitting}>
+            <SelectTrigger className="h-7 text-xs w-full bg-white">
+              <SelectValue placeholder="Pilih RK Anggota" />
+            </SelectTrigger>
+            <SelectContent>
+              {rkAnggotaOptions.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </TableCell>
+      <TableCell className="px-6 py-2">
+        <Select value={status} onValueChange={setStatus} disabled={isSubmitting}>
+          <SelectTrigger className="h-8 text-xs w-[130px] bg-white">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {STATUS_OPTIONS.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </TableCell>
+      <TableCell className="px-6 py-2">
+        <span className="text-xs text-navy-400">—</span>
+      </TableCell>
+      <TableCell className="px-6 py-2">
+        <span className="text-xs text-navy-400">—</span>
+      </TableCell>
+      <TableCell className="px-6 py-2">
+        <Button
+          size="sm"
+          onClick={handleSubmit}
+          disabled={!name.trim() || !kegiatanRKAnggotaId || isSubmitting}
+          className="h-8 w-full"
+        >
+          {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5 mr-1" />}
+          Simpan
+        </Button>
+      </TableCell>
+    </TableRow>
+  );
 }
 
 export function TaskTableView({
@@ -111,6 +209,7 @@ export function TaskTableView({
   onDelete,
   onStatusChange,
   onCreateClick,
+  inlineCreateProps,
 }: TaskTableViewProps) {
   if (isLoading) {
     return (
@@ -248,6 +347,7 @@ export function TaskTableView({
                 </TableCell>
               </TableRow>
             ))}
+            {inlineCreateProps && <InlineAddRow {...inlineCreateProps} />}
           </TableBody>
         </Table>
       </div>
