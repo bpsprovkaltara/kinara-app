@@ -145,13 +145,13 @@ function KanbanCard({
             {task.description}
           </p>
         )}
-        {task.jenisTask && (
+        {task.jenisAktivitas && (
           <div className="flex flex-wrap items-center gap-1.5 mb-2">
             <Badge
               variant="outline"
               className="bg-violet-50 text-violet-700 border-violet-200 rounded-full text-[10px] font-medium"
             >
-              {JENIS_TASK_LABELS[task.jenisTask] || task.jenisTask}
+              {JENIS_TASK_LABELS[task.jenisAktivitas] || task.jenisAktivitas}
             </Badge>
             {task.jumlahTarget && (
               <Badge

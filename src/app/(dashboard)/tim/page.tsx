@@ -64,6 +64,7 @@ import {
   DialogDescription,
 } from "@/presentation/components/ui/dialog";
 import { cn } from "@/shared/utils/cn";
+import { Combobox } from "@/presentation/components/ui/combobox";
 import {
   useTimList,
   useCreateTim,
@@ -185,7 +186,7 @@ export default function TimManagementPage() {
   // Forms
   const createForm = useForm<CreateFormValues>({
     resolver: zodResolver(CreateTimSchema),
-    defaultValues: { isActive: true, ikuIds: [] },
+    defaultValues: { isActive: true, ikuIds: [], ketuaPegawaiId: "" },
   });
 
   const editForm = useForm<UpdateFormValues>({
@@ -209,6 +210,7 @@ export default function TimManagementPage() {
         description: data.description || undefined,
         isActive: data.isActive,
         ikuIds: data.ikuIds,
+        ketuaPegawaiId: data.ketuaPegawaiId,
       });
 
       const newTimId = response?.data?.id;
@@ -640,6 +642,30 @@ export default function TimManagementPage() {
                     className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
                   />
                   <FormError message={createForm.formState.errors.description?.message} />
+                </div>
+                <div>
+                  <Label className="text-navy-700 mb-1.5">
+                    Ketua Tim <span className="text-red-500">*</span>
+                  </Label>
+                  <Controller
+                    name="ketuaPegawaiId"
+                    control={createForm.control}
+                    render={({ field }) => (
+                      <Combobox
+                        options={(pegawaiRes.data?.data ?? []).map((p: any) => ({
+                          value: p.id,
+                          label: p.namaLengkap,
+                          description: p.jabatan,
+                        }))}
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        placeholder="Pilih ketua tim"
+                        searchPlaceholder="Cari nama/jabatan..."
+                        className={cn(createForm.formState.errors.ketuaPegawaiId && "border-red-400")}
+                      />
+                    )}
+                  />
+                  <FormError message={createForm.formState.errors.ketuaPegawaiId?.message} />
                 </div>
                 <div>
                   <Label className="text-navy-700 mb-1.5">

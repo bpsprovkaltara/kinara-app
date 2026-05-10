@@ -53,6 +53,7 @@ export interface CreateTimInput {
   description?: string;
   isActive?: boolean;
   ikuIds: string[];
+  ketuaPegawaiId: string;
 }
 
 export interface UpdateTimInput {

@@ -15,6 +15,7 @@ import {
   UserCog,
   FileEdit,
   TrendingUp,
+  ClipboardList,
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { cn } from "@/shared/utils/cn";
@@ -66,7 +67,8 @@ function buildNavGroups(role: string | undefined) {
     label: "Pelaksanaan",
     items: [
       { href: "/rk-anggota", label: "RK Anggota", icon: FileEdit },
-      { href: "/task", label: "Task Saya", icon: ListTodo },
+      { href: "/kegiatan", label: "Kegiatan", icon: ClipboardList },
+      { href: "/task", label: "Aktivitas Saya", icon: ListTodo },
     ],
   });
 

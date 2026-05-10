@@ -71,7 +71,7 @@ graph TD
     subgraph APPMOD["Application — src/application/"]
         Composition["composition/ — dependency wiring (V2 pilot)"]
         Errors["errors/ — typed AppError subclasses"]
-        Policies["policies/ — access-rk-anggota, access-task-item"]
+        Policies["policies/ — access-rk-anggota, access-aktivitas"]
     end
 
     subgraph INFRA["Infrastructure — src/infrastructure/"]
@@ -225,12 +225,17 @@ kinara-app/
 │   │           ├── iku/       # GET list, POST create
 │   │           ├── iku/[id]/  # GET detail, PATCH update, DELETE soft-delete
 │   │           ├── tim/       # (dan seterusnya untuk semua domain)
+│   │           ├── kegiatan/
+│   │           ├── kegiatan/[id]/rk-anggota/   # assign/unassign RKAnggota
+│   │           ├── aktivitas/
+│   │           ├── rk-anggota/[id]/anggota/    # M2M pegawai management
 │   │           └── ...
 │   │
 │   ├── application/           # [APPLICATION LAYER] Orchestration & cross-cutting
 │   │   ├── composition/       # Composition roots (factory per domain)
 │   │   │   ├── iku.ts         # resolveCreateIKUUseCase(), dst. (pilot V2)
-│   │   │   └── tim.ts
+│   │   │   ├── tim.ts
+│   │   │   └── kegiatan.ts
 │   │   ├── errors/            # Typed error hierarchy
 │   │   │   ├── AppError.ts    # Base class dengan code: AppErrorCode
 │   │   │   ├── ValidationError.ts
@@ -239,29 +244,33 @@ kinara-app/
 │   │   │   └── ConflictError.ts
 │   │   └── policies/          # Authorization policies
 │   │       ├── access-rk-anggota-policy.ts
-│   │       └── access-task-item-policy.ts
+│   │       └── access-aktivitas-policy.ts
 │   │
 │   ├── core/                  # [CORE LAYER] ★ Pure business logic, no deps ★
-│   │   ├── entities/          # Domain entity classes (11 entities)
+│   │   ├── entities/          # Domain entity classes (13 entities)
 │   │   │   ├── IKU.ts         # private props, validate(), update(), softDelete()
 │   │   │   ├── Pegawai.ts
 │   │   │   ├── Tim.ts
 │   │   │   ├── RKKetua.ts
 │   │   │   ├── Proyek.ts
 │   │   │   ├── RKAnggota.ts
-│   │   │   ├── TaskItem.ts
+│   │   │   ├── AnggotaRKAnggota.ts  # M2M Pegawai per RKAnggota
+│   │   │   ├── Kegiatan.ts
+│   │   │   ├── KegiatanRKAnggota.ts # M2M join Kegiatan ↔ RKAnggota
+│   │   │   ├── Aktivitas.ts         # Work item (was TaskItem)
 │   │   │   └── ...
-│   │   ├── repositories/      # Repository interfaces + DTOs (11 interfaces)
+│   │   ├── repositories/      # Repository interfaces + DTOs (13 interfaces)
 │   │   │   ├── IIKURepository.ts
 │   │   │   ├── ITimRepository.ts
 │   │   │   └── ...
-│   │   └── use-cases/         # Business operations (8 domains × ~5 use cases)
+│   │   └── use-cases/         # Business operations (9 domains × ~5 use cases)
 │   │       ├── iku/           # CreateIKU, GetIKU, ListIKU, UpdateIKU, DeleteIKU
 │   │       ├── tim/
 │   │       ├── proyek/
 │   │       ├── rk-ketua/
 │   │       ├── rk-anggota/
-│   │       ├── task-item/
+│   │       ├── kegiatan/      # + AssignRKAnggota, UnassignRKAnggota
+│   │       ├── aktivitas/     # + BulkCreateAktivitas
 │   │       ├── pegawai/
 │   │       └── unit-kerja/
 │   │
@@ -273,9 +282,13 @@ kinara-app/
 │   │   └── database/
 │   │       ├── prisma/
 │   │       │   └── client.ts  # Prisma singleton (hindari connection exhaustion)
-│   │       └── repositories/  # Prisma implementations (10 repos)
+│   │       └── repositories/  # Prisma implementations (13 repos)
 │   │           ├── PrismaIKURepository.ts
 │   │           ├── PrismaTimRepository.ts
+│   │           ├── PrismaKegiatanRepository.ts
+│   │           ├── PrismaAktivitasRepository.ts
+│   │           ├── PrismaAnggotaRKAnggotaRepository.ts
+│   │           ├── PrismaKegiatanRKAnggotaRepository.ts
 │   │           └── ...
 │   │
 │   ├── interface-adapters/    # [ADAPTER LAYER] Translasi antara layer
@@ -293,15 +306,17 @@ kinara-app/
 │   │   │   ├── pegawai/       # PegawaiForm, PegawaiDetail components
 │   │   │   └── proyek/        # ProyekForm, ProyekDetail components
 │   │   ├── hooks/             # TanStack Query hooks per domain
-│   │   │   ├── use-iku.ts     # useIKUList, useIKU, useCreateIKU, dst.
+│   │   │   ├── use-iku.ts        # useIKUList, useIKU, useCreateIKU, dst.
 │   │   │   ├── use-tim.ts
+│   │   │   ├── use-kegiatan.ts
+│   │   │   ├── use-aktivitas.ts
 │   │   │   └── ...
 │   │   └── providers/
 │   │       ├── session-provider.tsx  # NextAuth SessionProvider
 │   │       └── query-provider.tsx    # TanStack QueryClientProvider
 │   │
 │   ├── shared/                # Cross-cutting concerns
-│   │   ├── validations/       # Zod schemas per domain (10 schema files)
+│   │   ├── validations/       # Zod schemas per domain (12 schema files)
 │   │   ├── utils/             # cn(), password helpers, check-authorization
 │   │   ├── lib/               # API client (apiGet, apiPost, apiPatch, apiDelete)
 │   │   └── constants/         # Enum → label/color mappings
@@ -315,11 +330,12 @@ kinara-app/
 ├── tests/
 │   ├── setup.ts               # Global test config, env vars
 │   ├── utils/test-helpers.ts  # Factory functions & cleanup
-│   └── api/                   # Integration test files per domain
-│       ├── tim.test.ts        # ✅ 20 tests
-│       ├── proyek.test.ts     # ✅ 24 tests
-│       ├── task-item.test.ts  # ✅ 22 tests
-│       └── iku.test.ts        # ✅ 18 tests
+│   ├── api/                   # Integration test files per domain
+│   │   ├── tim.test.ts        # ✅ 20 tests
+│   │   └── proyek.test.ts     # ✅ 24 tests
+│   └── unit/
+│       ├── application/policies/
+│       └── core/use-cases/
 │
 ├── docs/
 │   └── ARCHITECTURE.md        # Detail arsitektur teknis mendalam (V2 rollout)
@@ -479,10 +495,13 @@ Request masuk ke resource (mis. RK Anggota)
   │       └── hasAdminRole(session) → PPK atau ADMIN_HR
   │
   └─ 3. Ownership/Team check (untuk resource hierarki):
-          └── evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, rkAnggotaId)
-              ├── isOwner = rkAnggota.pegawaiId === pegawaiId
-              ├── isKetua = traverse RKAnggota → Proyek → RKKetua → Tim → AnggotaTim
-              └── allowed = isOwner || isKetua
+          ├── evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, rkAnggotaId)
+          │   ├── isOwner = pegawaiId ∈ AnggotaRKAnggota (M2M)
+          │   ├── isKetua = traverse RKAnggota → Proyek → RKKetua → Tim → AnggotaTim
+          │   └── allowed = isOwner || isKetua
+          └── evaluateAktivitasAccessPolicy(prisma, pegawaiId, aktivitasId)
+              ├── traverse Aktivitas → KegiatanRKAnggota → RKAnggota
+              └── delegate to evaluateRKAnggotaAccessPolicy
 ```
 
 **Matrix Akses:**
@@ -493,7 +512,8 @@ Request masuk ke resource (mis. RK Anggota)
 | RK Ketua | CRUD | CRUD | READ |
 | Proyek | CRUD | CRUD | READ |
 | RK Anggota | CRUD | CRUD (semua) | CRUD (milik sendiri) |
-| Task Item | CRUD | CRUD (semua) | CRUD (milik sendiri) |
+| Kegiatan | CRUD | CRUD (semua) | READ |
+| Aktivitas | CRUD | CRUD (semua) | CRUD (milik sendiri) |
 
 ---
 
@@ -509,9 +529,12 @@ User (1) ─────────── (1) Pegawai ────────�
                            │                                               │
                            └──── proyekAsPic ─── Proyek ◄── RKKetua ◄────┘
                                                     │
-                                               RKAnggota ◄── Pegawai
+                                    ┌───────────────┴──────────────────┐
+                                 Kegiatan                          RKAnggota ↔ Pegawai (M2M via AnggotaRKAnggota)
+                                    │                                   │
+                                    └──── KegiatanRKAnggota ────────────┘
                                                     │
-                                                TaskItem
+                                                Aktivitas
                                                     │
                                               ActivityLog ◄── User
 ```
@@ -528,9 +551,12 @@ User (1) ─────────── (1) Pegawai ────────�
 | `anggota_tim` | Junction table Tim ↔ Pegawai | `is_ketua` flag |
 | `iku` | Indikator Kinerja Utama | → `rk_ketua` |
 | `rk_ketua` | Rencana Kinerja Ketua Tim | → `proyek` |
-| `proyek` | Proyek pelaksanaan | → `rk_anggota`, `anggota_proyek` |
-| `rk_anggota` | Rencana Kinerja tiap Anggota | → `task_items` |
-| `task_items` | Task operasional | leaf node hierarki |
+| `proyek` | Proyek pelaksanaan | → `rk_anggota`, `kegiatan` |
+| `rk_anggota` | Rencana Kinerja tiap Anggota | ↔ `pegawai` via `anggota_rk_anggota` |
+| `anggota_rk_anggota` | Junction table RKAnggota ↔ Pegawai | M2M penugasan |
+| `kegiatan` | Sub-aktivitas dalam Proyek | → `kegiatan_rk_anggota` |
+| `kegiatan_rk_anggota` | Junction table Kegiatan ↔ RKAnggota | → `aktivitas` |
+| `aktivitas` | Work item operasional | leaf node hierarki |
 | `activity_logs` | Audit trail semua perubahan | → `users` |
 
 ### 5.3 Hierarki Kinerja (Parent → Child)
@@ -542,16 +568,23 @@ graph LR
     IKU["IKU\n(code, target Decimal 5.2)"]
     RKK["RKKetua\n(code, status RKStatus)"]
     PRY["Proyek\n(code, status, startDate, endDate)"]
-    RKA["RKAnggota\n(code, status, pegawaiId)"]
-    TASK["TaskItem\n(code, status, dueDate, completedAt)"]
+    KGT["Kegiatan\n(code, name, startDate, endDate)"]
+    RKA["RKAnggota\n(code, status)"]
+    ARKA["AnggotaRKAnggota\n(M2M Pegawai)"]
+    KRKA["KegiatanRKAnggota\n(M2M join)"]
+    AKT["Aktivitas\n(code, status, dueDate, completedAt)"]
 
     PK -->|"1:N"| IKU
     TIM -.->|optional| IKU
     IKU -->|"1:N"| RKK
     TIM -->|"1:N"| RKK
     RKK -->|"1:N"| PRY
+    PRY -->|"1:N"| KGT
     PRY -->|"1:N"| RKA
-    RKA -->|"1:N"| TASK
+    RKA -->|"M2M"| ARKA
+    KGT -->|"M2M"| KRKA
+    RKA -->|"M2M"| KRKA
+    KRKA -->|"1:N"| AKT
 ```
 
 ```
@@ -559,8 +592,11 @@ PeriodeKinerja
   └── IKU  (target: Decimal 0–100%)
         └── RKKetua  (status: DRAFT→DIAJUKAN→DISETUJUI→FINAL)
               └── Proyek  (status: DRAFT→BERJALAN→SELESAI→DIBATALKAN)
+                    ├── Kegiatan
                     └── RKAnggota  (status: DRAFT→DIAJUKAN→DISETUJUI→FINAL)
-                          └── TaskItem  (status: TODO→IN_PROGRESS→DONE→BLOCKED)
+                         ↔ Pegawai (M2M via AnggotaRKAnggota)
+                              └── KegiatanRKAnggota  (M2M Kegiatan ↔ RKAnggota)
+                                    └── Aktivitas  (status: TODO→IN_PROGRESS→DONE→BLOCKED)
 ```
 
 ### 5.4 Enum Penting
@@ -572,7 +608,9 @@ PeriodeKinerja
 | `StatusPegawai` | AKTIF, CUTI, PENSIUN, PINDAH, NON_AKTIF |
 | `RKStatus` | DRAFT, DIAJUKAN, DISETUJUI, REVISI, FINAL |
 | `StatusProyek` | DRAFT, BERJALAN, SELESAI, DIBATALKAN |
-| `StatusTaskItem` | TODO, IN_PROGRESS, DONE, BLOCKED |
+| `StatusAktivitas` | TODO, IN_PROGRESS, DONE, BLOCKED |
+| `JenisAktivitas` | LAPORAN, PRESENTASI, RAPAT_KOORDINASI, DOKUMEN_ADMINISTRASI, PENGAWASAN_LAPANGAN |
+| `SatuanTarget` | DOKUMEN, KEGIATAN, LAPORAN, ORANG |
 | `PeriodeStatus` | DRAFT, AKTIF, PENILAIAN, SELESAI, LOCKED |
 
 ### 5.5 Konvensi Database
@@ -660,9 +698,12 @@ Evolusi arsitektur V2 sudah berjalan bertahap. Status saat ini:
 | Response helpers | ✅ Done | `src/interface-adapters/http/api-response.ts` |
 | Composition root `iku` | ✅ Pilot | `src/application/composition/iku.ts` |
 | Composition root `tim` | ✅ Pilot | `src/application/composition/tim.ts` |
-| Policy authorization | ✅ Pilot | `src/application/policies/` |
+| Composition root `kegiatan` | ✅ Pilot | `src/application/composition/kegiatan.ts` |
+| Policy `access-rk-anggota` | ✅ Done | `src/application/policies/access-rk-anggota-policy.ts` |
+| Policy `access-aktivitas` | ✅ Done | `src/application/policies/access-aktivitas-policy.ts` |
 | Result<T,E> primitive | ✅ Done | `src/shared-kernel/result.ts` |
 | Domain `iku`, `tim` routes refactored | ✅ Pilot | thin handlers, no direct `new Repository()` |
+| Domain `kegiatan`, `aktivitas` | ✅ Done | new architecture, full V2 pattern |
 | Sisa domain (non-pilot) | ⏳ Pending | Masih pola lama — jadwal bertahap |
 
 > [!NOTE]
@@ -702,11 +743,16 @@ Evolusi arsitektur V2 sudah berjalan bertahap. Status saat ini:
 tests/
 ├── setup.ts               # Global: env vars, mock Prisma context
 ├── utils/test-helpers.ts  # createTestHierarchy(), cleanupTestData()
-└── api/
-    ├── tim.test.ts        # ✅ 20 tests — Tim CRUD + Anggota
-    ├── proyek.test.ts     # ✅ 24 tests — Proyek CRUD + Workflow
-    ├── task-item.test.ts  # ✅ 22 tests — TaskItem CRUD + Workflow
-    └── iku.test.ts        # ✅ 18 tests — IKU CRUD
+├── api/
+│   ├── tim.test.ts        # ✅ 20 tests — Tim CRUD + Anggota
+│   └── proyek.test.ts     # ✅ 24 tests — Proyek CRUD + Workflow
+└── unit/
+    ├── application/policies/
+    │   └── access-rk-anggota-policy.test.ts
+    ├── core/use-cases/
+    │   ├── iku-result-contract.test.ts
+    │   └── tim-result-contract.test.ts
+    └── interface-adapters/
 ```
 
 **Strategi**: Use Case Testing langsung ke database test (`kinara_test`) menggunakan Prisma nyata — keseimbangan antara unit test murni dan E2E test.
@@ -719,4 +765,4 @@ pnpm test -- --coverage             # dengan coverage report
 
 ---
 
-*Terakhir diperbarui: April 2026 | Versi arsitektur: Incremental V2 (Pilot)*
+*Terakhir diperbarui: Mei 2026 | Versi arsitektur: Incremental V2 (Active)*
