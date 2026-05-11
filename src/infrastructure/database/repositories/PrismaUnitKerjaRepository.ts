@@ -4,7 +4,7 @@
  * Implements the IUnitKerjaRepository interface using Prisma.
  */
 
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import {
   IUnitKerjaRepository,
   CreateUnitKerjaDTO,

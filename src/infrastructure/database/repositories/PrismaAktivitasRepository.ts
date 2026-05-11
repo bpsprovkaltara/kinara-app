@@ -1,4 +1,4 @@
-import { PrismaClient, StatusAktivitas, JenisAktivitas, SatuanTarget } from '@prisma/client';
+import { PrismaClient, StatusAktivitas, JenisAktivitas, SatuanTarget } from '@/infrastructure/database/prisma/generated-client';
 import {
   IAktivitasRepository,
   CreateAktivitasDTO,
@@ -30,6 +30,19 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
       deletedAt: data.deletedAt,
+      kegiatanRKAnggota: data.kegiatanRKAnggota
+        ? {
+            id: data.kegiatanRKAnggota.id,
+            rkAnggota: {
+              id: data.kegiatanRKAnggota.rkAnggota.id,
+              code: data.kegiatanRKAnggota.rkAnggota.code,
+              name: data.kegiatanRKAnggota.rkAnggota.name,
+              anggota: data.kegiatanRKAnggota.rkAnggota.anggota.map((a: any) => ({
+                pegawai: a.pegawai,
+              })),
+            },
+          }
+        : undefined,
     });
   }
 
@@ -81,11 +94,28 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
       }
       return created;
     });
-    return results.map((r) => this.toDomain(r));
+    return results.map((r: any) => this.toDomain(r));
   }
 
   async findById(id: string): Promise<Aktivitas | null> {
-    const r = await this.prisma.aktivitas.findUnique({ where: { id } });
+    const r = await this.prisma.aktivitas.findUnique({
+      where: { id },
+      include: {
+        kegiatanRKAnggota: {
+          include: {
+            rkAnggota: {
+              include: {
+                anggota: {
+                  include: {
+                    pegawai: { select: { id: true, namaLengkap: true, nip: true } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
     return r ? this.toDomain(r) : null;
   }
 
@@ -106,11 +136,26 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
 
     const results = await this.prisma.aktivitas.findMany({
       where,
+      include: {
+        kegiatanRKAnggota: {
+          include: {
+            rkAnggota: {
+              include: {
+                anggota: {
+                  include: {
+                    pegawai: { select: { id: true, namaLengkap: true, nip: true } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       orderBy: { createdAt: 'desc' },
       skip: (page - 1) * limit,
       take: limit,
     });
-    return results.map((r) => this.toDomain(r));
+    return results.map((r: any) => this.toDomain(r));
   }
 
   async update(id: string, data: UpdateAktivitasDTO): Promise<Aktivitas> {

@@ -26,6 +26,7 @@ export interface UpdateProyekDTO {
 export interface ProyekFilters {
   rkKetuaId?: string;
   picId?: string;
+  status?: string;
   includeDeleted?: boolean;
   page?: number;
   limit?: number;

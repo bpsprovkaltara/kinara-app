@@ -5,7 +5,7 @@
  * Create is transactional: creates User + Pegawai.
  */
 
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import {
   IPegawaiRepository,
   CreatePegawaiDTO,

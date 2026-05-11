@@ -1,4 +1,4 @@
-import { PrismaClient, StatusProyek } from '@prisma/client';
+import { PrismaClient, StatusProyek } from '@/infrastructure/database/prisma/generated-client';
 import {
   IProyekRepository,
   CreateProyekDTO,

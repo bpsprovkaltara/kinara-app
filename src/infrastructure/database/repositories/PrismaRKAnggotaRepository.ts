@@ -2,7 +2,7 @@
  * Prisma Implementation: RKAnggotaRepository
  */
 
-import { PrismaClient, RKStatus } from '@prisma/client';
+import { PrismaClient, RKStatus } from '@/infrastructure/database/prisma/generated-client';
 import {
   IRKAnggotaRepository,
   CreateRKAnggotaDTO,

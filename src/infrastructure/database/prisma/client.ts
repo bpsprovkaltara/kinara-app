@@ -105,7 +105,7 @@
  * ```
  */
 
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from './generated-client';
 
 /**
  * Global Type Extension

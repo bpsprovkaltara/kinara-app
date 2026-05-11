@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import {
   IKegiatanRepository,
   CreateKegiatanDTO,
@@ -43,8 +43,8 @@ export class PrismaKegiatanRepository implements IKegiatanRepository {
         code,
         name: data.name,
         description: data.description,
-        startDate: data.startDate ?? undefined,
-        endDate: data.endDate ?? undefined,
+        startDate: data.startDate !== undefined ? data.startDate : null,
+        endDate: data.endDate !== undefined ? data.endDate : null,
         sortOrder: data.sortOrder,
       },
       include: includeShape,

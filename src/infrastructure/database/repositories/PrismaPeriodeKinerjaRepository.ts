@@ -1,4 +1,4 @@
-import { PrismaClient, PeriodeStatus, JenisPeriode } from '@prisma/client';
+import { PrismaClient, PeriodeStatus, JenisPeriode } from '@/infrastructure/database/prisma/generated-client';
 import {
   IPeriodeKinerjaRepository,
   CreatePeriodeKinerjaDTO,
