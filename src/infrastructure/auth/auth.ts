@@ -10,6 +10,6 @@ import { authConfig } from './auth.config';
 import { prisma } from '@/infrastructure/database/prisma/client';
 
 export const { auth, handlers, signIn, signOut } = NextAuth({
-  adapter: PrismaAdapter(prisma),
+  adapter: PrismaAdapter(prisma as any),
   ...authConfig,
 });

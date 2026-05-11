@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 
 export type AccessDecision = {
   allowed: boolean;
@@ -67,6 +67,69 @@ export async function evaluateAktivitasAccessPolicy(
   }
 
   const rkAnggota = aktivitas.kegiatanRKAnggota?.rkAnggota;
+  const isOwner = (rkAnggota?.anggota?.length ?? 0) > 0;
+  const isKetua = (rkAnggota?.proyek?.rkKetua?.tim?.anggota?.length ?? 0) > 0;
+
+  return {
+    allowed: isOwner || isKetua,
+    reason: isOwner || isKetua ? undefined : "Forbidden",
+    context: { isOwner, isKetua, isAdmin: false },
+  };
+}
+
+export async function evaluateCreateAktivitasAccess(
+  prisma: PrismaClient,
+  pegawaiId: string,
+  kegiatanRKAnggotaId: string,
+): Promise<AccessDecision> {
+  const pegawai = await prisma.pegawai.findUnique({
+    where: { id: pegawaiId },
+    select: { role: true },
+  });
+
+  const isAdmin = ADMIN_ROLES.includes(pegawai?.role ?? "");
+  if (isAdmin) {
+    return {
+      allowed: true,
+      context: { isOwner: true, isKetua: true, isAdmin: true },
+    };
+  }
+
+  const join = await prisma.kegiatanRKAnggota.findUnique({
+    where: { id: kegiatanRKAnggotaId },
+    select: {
+      rkAnggota: {
+        select: {
+          anggota: {
+            where: { pegawaiId, deletedAt: null },
+            select: { id: true },
+          },
+          proyek: {
+            select: {
+              rkKetua: {
+                select: {
+                  tim: {
+                    select: {
+                      anggota: {
+                        where: { pegawaiId, isKetua: true, deletedAt: null },
+                        select: { id: true },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!join) {
+    return { allowed: false, reason: "KegiatanRKAnggota not found" };
+  }
+
+  const rkAnggota = join.rkAnggota;
   const isOwner = (rkAnggota?.anggota?.length ?? 0) > 0;
   const isKetua = (rkAnggota?.proyek?.rkKetua?.tim?.anggota?.length ?? 0) > 0;
 

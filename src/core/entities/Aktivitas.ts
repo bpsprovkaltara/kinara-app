@@ -17,6 +17,17 @@ export interface AktivitasProps {
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date;
+  kegiatanRKAnggota?: {
+    id: string;
+    rkAnggota: {
+      id: string;
+      code: string;
+      name: string;
+      anggota: Array<{
+        pegawai: { id: string; namaLengkap: string; nip: string };
+      }>;
+    };
+  };
 }
 
 export class Aktivitas {
@@ -93,6 +104,9 @@ export class Aktivitas {
   get isDeleted() {
     return this.props.deletedAt !== undefined && this.props.deletedAt !== null;
   }
+  get kegiatanRKAnggota() {
+    return this.props.kegiatanRKAnggota;
+  }
 
   update(updates: Partial<Omit<AktivitasProps, 'id' | 'createdAt'>>): Aktivitas {
     return new Aktivitas({ ...this.props, ...updates, updatedAt: new Date() });
@@ -109,6 +123,6 @@ export class Aktivitas {
   }
 
   toJSON(): AktivitasProps {
-    return { ...this.props };
+    return JSON.parse(JSON.stringify(this.props));
   }
 }

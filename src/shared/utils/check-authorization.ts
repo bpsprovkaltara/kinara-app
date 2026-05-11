@@ -5,7 +5,7 @@
  * and Aktivitas resources.
  */
 
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { evaluateRKAnggotaAccessPolicy } from "@/application/policies/access-rk-anggota-policy";
 import { evaluateAktivitasAccessPolicy } from "@/application/policies/access-aktivitas-policy";
 

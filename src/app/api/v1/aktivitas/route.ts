@@ -65,6 +65,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const { evaluateCreateAktivitasAccess } = await import('@/application/policies/access-aktivitas-policy');
+    const decision = await evaluateCreateAktivitasAccess(prisma, pegawaiId, v.data.kegiatanRKAnggotaId);
+    if (!decision.allowed) {
+      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
+    }
+
     const repository = new PrismaAktivitasRepository(prisma);
     const useCase = new CreateAktivitasUseCase(repository);
     const { startDate, dueDate, ...rest } = v.data;

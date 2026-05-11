@@ -14,6 +14,14 @@ export async function GET(_request: NextRequest, { params }: Params) {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id } = await params;
+    const pegawaiId = (session.user as any)?.pegawai?.id;
+
+    const { evaluateAktivitasAccessPolicy } = await import('@/application/policies/access-aktivitas-policy');
+    const decision = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
+    if (!decision.allowed) {
+      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
+    }
+
     const repo = new PrismaAktivitasRepository(prisma);
     const useCase = new GetAktivitasUseCase(repo);
     const result = await useCase.execute({ id });
@@ -30,6 +38,14 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id } = await params;
+    const pegawaiId = (session.user as any)?.pegawai?.id;
+
+    const { evaluateAktivitasAccessPolicy } = await import('@/application/policies/access-aktivitas-policy');
+    const decision = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
+    if (!decision.allowed) {
+      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
+    }
+
     const body = await request.json();
     const v = updateAktivitasSchema.safeParse(body);
     if (!v.success) {
@@ -63,6 +79,14 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id } = await params;
+    const pegawaiId = (session.user as any)?.pegawai?.id;
+
+    const { evaluateAktivitasAccessPolicy } = await import('@/application/policies/access-aktivitas-policy');
+    const decision = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
+    if (!decision.allowed) {
+      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
+    }
+
     const repo = new PrismaAktivitasRepository(prisma);
     const useCase = new DeleteAktivitasUseCase(repo);
     const result = await useCase.execute({ id });
