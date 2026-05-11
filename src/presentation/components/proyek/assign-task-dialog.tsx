@@ -1,11 +1,27 @@
 "use client";
 
-/**
- * AssignTaskDialog (stub)
- *
- * UI dialog assign Aktivitas dirombak setelah refactor Kegiatan + Aktivitas.
- * Stub ini menjaga import tetap valid sembari UI baru di-rebuild.
- */
+import { useState, useMemo } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/presentation/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/presentation/components/ui/select";
+import { Button } from "@/presentation/components/ui/button";
+import { Label } from "@/presentation/components/ui/label";
+import { Badge } from "@/presentation/components/ui/badge";
+import { Loader2, X, UserPlus, Check } from "lucide-react";
+import { useKegiatanList, useAssignRKAnggota } from "@/presentation/hooks/use-kegiatan";
+import { useParams } from "next/navigation";
 
 interface AssignTaskDialogProps {
   open: boolean;
@@ -15,6 +31,137 @@ interface AssignTaskDialogProps {
   selectedRKAnggotaId?: string;
 }
 
-export function AssignTaskDialog(_props: AssignTaskDialogProps) {
-  return null;
+export function AssignTaskDialog({
+  open,
+  onOpenChange,
+  mode,
+  rkAnggotaList,
+  selectedRKAnggotaId,
+}: AssignTaskDialogProps) {
+  const params = useParams();
+  const proyekId = params.id as string;
+
+  const { data: kegiatanRes, isLoading: isLoadingKegiatan } = useKegiatanList({ proyekId });
+  const kegiatanList = kegiatanRes?.data ?? [];
+
+  const assignMutation = useAssignRKAnggota();
+
+  const [selectedKegiatanId, setSelectedKegiatanId] = useState<string>("");
+  const [selectedRKAIds, setSelectedRKAIds] = useState<string[]>([]);
+
+  // Initialize selectedRKAIds if in single mode
+  useMemo(() => {
+    if (open && mode === "single" && selectedRKAnggotaId) {
+      setSelectedRKAIds([selectedRKAnggotaId]);
+    } else if (open && mode === "bulk") {
+      setSelectedRKAIds([]);
+    }
+  }, [open, mode, selectedRKAnggotaId]);
+
+  const handleToggleRKA = (id: string) => {
+    if (mode === "single") return;
+    setSelectedRKAIds((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
+    );
+  };
+
+  const handleAssign = async () => {
+    if (!selectedKegiatanId || selectedRKAIds.length === 0) return;
+    try {
+      await assignMutation.mutateAsync({
+        kegiatanId: selectedKegiatanId,
+        rkAnggotaIds: selectedRKAIds,
+      });
+      onOpenChange(false);
+      setSelectedKegiatanId("");
+      setSelectedRKAIds([]);
+    } catch (error) {
+      console.error("Failed to assign:", error);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md rounded-2xl">
+        <DialogHeader>
+          <DialogTitle>Tugaskan ke Kegiatan</DialogTitle>
+          <DialogDescription>
+            Hubungkan Rencana Kinerja Anggota dengan Kegiatan yang sesuai.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4 py-2">
+          <div className="space-y-2">
+            <Label>Pilih Kegiatan <span className="text-red-500">*</span></Label>
+            <Select value={selectedKegiatanId} onValueChange={setSelectedKegiatanId}>
+              <SelectTrigger className="rounded-xl border-warm-200">
+                <SelectValue placeholder={isLoadingKegiatan ? "Memuat kegiatan..." : "Pilih Kegiatan"} />
+              </SelectTrigger>
+              <SelectContent>
+                {kegiatanList.map((k: any) => (
+                  <SelectItem key={k.id} value={k.id}>
+                    {k.code} — {k.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label>
+              {mode === "bulk" ? "Pilih RK Anggota" : "RK Anggota Terpilih"} <span className="text-red-500">*</span>
+            </Label>
+            <div className="border border-warm-200 rounded-xl p-2 max-h-48 overflow-y-auto space-y-1">
+              {rkAnggotaList.length === 0 ? (
+                <p className="text-xs text-navy-400 text-center py-4">Belum ada RK Anggota di proyek ini.</p>
+              ) : (
+                rkAnggotaList.map((rka) => {
+                  const isSelected = selectedRKAIds.includes(rka.id);
+                  const isDisabled = mode === "single" && rka.id !== selectedRKAnggotaId;
+                  
+                  if (isDisabled) return null;
+
+                  return (
+                    <div
+                      key={rka.id}
+                      onClick={() => !isDisabled && handleToggleRKA(rka.id)}
+                      className={`
+                        flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer transition-colors
+                        ${isSelected ? "bg-navy-50 text-navy-900" : "hover:bg-warm-50 text-navy-700"}
+                        ${isDisabled ? "opacity-50 cursor-not-allowed" : ""}
+                      `}
+                    >
+                      <div className="flex flex-col">
+                        <span className="text-sm font-medium">{rka.name}</span>
+                        <span className="text-[10px] text-navy-400">{rka.code}</span>
+                      </div>
+                      {isSelected && <Check className="h-4 w-4 text-navy-600" />}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            Batal
+          </Button>
+          <Button
+            onClick={handleAssign}
+            disabled={!selectedKegiatanId || selectedRKAIds.length === 0 || assignMutation.isPending}
+            className="rounded-xl"
+          >
+            {assignMutation.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <UserPlus className="h-4 w-4 mr-2" />
+            )}
+            Tugaskan
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }

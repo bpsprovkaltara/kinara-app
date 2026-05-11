@@ -106,7 +106,13 @@ function KanbanCard({
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({ id: task.id, data: { task } });
 
-  const rkAnggota = rkAnggotaList.find((rk: any) => rk.id === task.rkAnggotaId);
+  const rkAnggota = useMemo(() => {
+    return rkAnggotaList.find(
+      (rk: any) => rk.id === task.kegiatanRKAnggota?.rkAnggotaId,
+    );
+  }, [rkAnggotaList, task.kegiatanRKAnggota?.rkAnggotaId]);
+
+  const pelaksana = task.kegiatanRKAnggota?.rkAnggota?.anggota?.[0]?.pegawai;
 
   const style = transform
     ? { transform: CSS.Translate.toString(transform) }
@@ -127,19 +133,26 @@ function KanbanCard({
     >
       {/* Drag handle area covers whole card except action buttons */}
       <div {...listeners}>
-        <p
-          className={cn(
-            "text-sm font-medium mb-1 cursor-pointer hover:underline",
-            isDone ? "text-navy-500 line-through" : "text-navy-900",
+        <div className="flex items-start justify-between gap-2 mb-1">
+          <p
+            className={cn(
+              "text-sm font-medium cursor-pointer hover:underline flex-1",
+              isDone ? "text-navy-500 line-through" : "text-navy-900",
+            )}
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit(task);
+            }}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            {task.name}
+          </p>
+          {pelaksana && (
+            <div className="h-5 w-5 rounded-full bg-navy-100 flex items-center justify-center text-[8px] font-bold text-navy-700 shrink-0 ring-1 ring-white" title={pelaksana.namaLengkap}>
+              {pelaksana.namaLengkap?.substring(0, 2)}
+            </div>
           )}
-          onClick={(e) => {
-            e.stopPropagation();
-            onEdit(task);
-          }}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          {task.name}
-        </p>
+        </div>
         {task.description && !isDone && (
           <p className="text-[11px] text-navy-400 mb-2 line-clamp-2">
             {task.description}
@@ -165,7 +178,7 @@ function KanbanCard({
           </div>
         )}
         <div className="flex items-center justify-between">
-          <span className="text-[11px] text-navy-400">
+          <span className="text-[11px] text-navy-400 font-medium">
             {rkAnggota?.code || task.code}
           </span>
           {task.dueDate && (

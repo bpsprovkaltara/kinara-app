@@ -106,7 +106,14 @@ function StatusCell({
 
 export interface InlineCreateProps {
   rkAnggotaOptions: { value: string; label: string }[];
-  onSubmit: (data: { name: string; kegiatanRKAnggotaId: string; status: string }) => Promise<void>;
+  onSubmit: (data: {
+    name: string;
+    kegiatanRKAnggotaId: string;
+    status: string;
+    jenisAktivitas?: string;
+    jumlahTarget?: number;
+    satuanTarget?: string;
+  }) => Promise<void>;
   isSubmitting: boolean;
 }
 
@@ -126,12 +133,21 @@ function InlineAddRow({ rkAnggotaOptions, onSubmit, isSubmitting }: InlineCreate
     rkAnggotaOptions.length === 1 ? rkAnggotaOptions[0].value : ""
   );
   const [status, setStatus] = useState<string>("TODO");
+  const [jenisAktivitas, setJenisAktivitas] = useState<string>("DOKUMEN_ADMINISTRASI");
+  const [jumlahTarget, setJumlahTarget] = useState<string>("1");
+  const [satuanTarget, setSatuanTarget] = useState<string>("Dokumen");
 
   const handleSubmit = async () => {
     if (!name.trim() || !kegiatanRKAnggotaId) return;
-    await onSubmit({ name: name.trim(), kegiatanRKAnggotaId, status });
+    await onSubmit({
+      name: name.trim(),
+      kegiatanRKAnggotaId,
+      status,
+      jenisAktivitas,
+      jumlahTarget: parseFloat(jumlahTarget) || 0,
+      satuanTarget,
+    });
     setName("");
-    // Keep the selected RK Anggota for rapid entry
   };
 
   return (
@@ -168,21 +184,49 @@ function InlineAddRow({ rkAnggotaOptions, onSubmit, isSubmitting }: InlineCreate
         </div>
       </TableCell>
       <TableCell className="px-6 py-2">
-        <Select value={status} onValueChange={setStatus} disabled={isSubmitting}>
-          <SelectTrigger className="h-8 text-xs w-[130px] bg-white">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {STATUS_OPTIONS.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value} className="text-xs">
-                {opt.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex flex-col gap-1.5">
+          <Select value={status} onValueChange={setStatus} disabled={isSubmitting}>
+            <SelectTrigger className="h-7 text-xs w-full bg-white border-warm-200">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={jenisAktivitas} onValueChange={setJenisAktivitas} disabled={isSubmitting}>
+            <SelectTrigger className="h-7 text-xs w-full bg-white border-warm-200">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(JENIS_LABELS).map(([val, lab]) => (
+                <SelectItem key={val} value={val} className="text-xs">
+                  {lab}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </TableCell>
       <TableCell className="px-6 py-2">
-        <span className="text-xs text-navy-400">—</span>
+        <div className="flex flex-col gap-1.5">
+          <Input
+            type="number"
+            value={jumlahTarget}
+            onChange={(e) => setJumlahTarget(e.target.value)}
+            className="h-7 text-xs bg-white"
+            placeholder="Target"
+          />
+          <Input
+            value={satuanTarget}
+            onChange={(e) => setSatuanTarget(e.target.value)}
+            className="h-7 text-xs bg-white"
+            placeholder="Satuan"
+          />
+        </div>
       </TableCell>
       <TableCell className="px-6 py-2">
         <span className="text-xs text-navy-400">—</span>
@@ -245,8 +289,8 @@ export function TaskTableView({
               <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-36">
                 Status
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-36">
-                Jenis
+              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-44">
+                Pelaksana
               </TableHead>
               <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-28">
                 Tenggat
@@ -290,16 +334,18 @@ export function TaskTableView({
                   <StatusCell task={task} onStatusChange={onStatusChange} />
                 </TableCell>
                 <TableCell className="px-6 py-4">
-                  {task.jenisAktivitas ? (
-                    <Badge
-                      variant="outline"
-                      className="bg-violet-50 text-violet-700 border-violet-200 rounded-full text-[10px]"
-                    >
-                      {JENIS_LABELS[task.jenisAktivitas] ?? task.jenisAktivitas}
-                    </Badge>
-                  ) : (
-                    <span className="text-xs text-navy-400">—</span>
-                  )}
+                  <div className="flex flex-col gap-1">
+                    {task.kegiatanRKAnggota?.rkAnggota?.anggota?.map((ang: any) => (
+                      <div key={ang.pegawai.id} className="flex flex-col">
+                        <span className="text-xs font-medium text-navy-800">
+                          {ang.pegawai.namaLengkap}
+                        </span>
+                        <span className="text-[10px] text-navy-400">
+                          {ang.pegawai.nip}
+                        </span>
+                      </div>
+                    )) || <span className="text-xs text-navy-400">—</span>}
+                  </div>
                 </TableCell>
                 <TableCell className="px-6 py-4">
                   <span

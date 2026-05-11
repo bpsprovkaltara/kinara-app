@@ -191,12 +191,22 @@ export default function TaskPage() {
       ? {
           rkAnggotaOptions: inlineRKAnggotaOptions,
           isSubmitting: createMutation.isPending,
-          onSubmit: async (data: { name: string; kegiatanRKAnggotaId: string; status: string }) => {
+          onSubmit: async (data: {
+            name: string;
+            kegiatanRKAnggotaId: string;
+            status: string;
+            jenisAktivitas?: string;
+            jumlahTarget?: number;
+            satuanTarget?: string;
+          }) => {
             try {
               await createMutation.mutateAsync({
                 name: data.name,
                 kegiatanRKAnggotaId: data.kegiatanRKAnggotaId,
                 status: data.status as any,
+                jenisAktivitas: data.jenisAktivitas as any,
+                jumlahTarget: data.jumlahTarget,
+                satuanTarget: data.satuanTarget,
               });
             } catch {}
           },
@@ -451,7 +461,7 @@ export default function TaskPage() {
         {viewMode === "kanban" && (
           <TaskKanbanView
             tasks={filteredList}
-            rkAnggotaList={[]}
+            rkAnggotaList={filterRKAnggotaList}
             isLoading={isLoading}
             onEdit={handleEdit}
             onDelete={handleDelete}
@@ -462,7 +472,7 @@ export default function TaskPage() {
         {viewMode === "gantt" && (
           <TaskGanttView
             tasks={filteredList}
-            rkAnggotaList={[]}
+            rkAnggotaList={filterRKAnggotaList}
             isLoading={isLoading}
             onEdit={handleEdit}
             onDelete={handleDelete}
@@ -472,7 +482,7 @@ export default function TaskPage() {
         {viewMode === "calendar" && (
           <TaskCalendarView
             tasks={filteredList}
-            rkAnggotaList={[]}
+            rkAnggotaList={filterRKAnggotaList}
             isLoading={isLoading}
             onEdit={handleEdit}
             onDelete={handleDelete}
@@ -523,7 +533,7 @@ export default function TaskPage() {
                   <Controller
                     name="kegiatanRKAnggotaId"
                     control={createForm.control}
-                    render={({ field }) => (
+                    render={({ field }: { field: any }) => (
                       <KegiatanRKASelector
                         kegiatanId={selectedKegiatanId}
                         value={field.value}
@@ -566,7 +576,7 @@ export default function TaskPage() {
                   <Controller
                     name="status"
                     control={createForm.control}
-                    render={({ field }) => (
+                    render={({ field }: { field: any }) => (
                       <Select value={field.value} onValueChange={field.onChange}>
                         <SelectTrigger>
                           <SelectValue />
@@ -594,18 +604,18 @@ export default function TaskPage() {
                   <Controller
                     name="jenisAktivitas"
                     control={createForm.control}
-                    render={({ field }) => (
+                    render={({ field }: { field: any }) => (
                       <Select
-                        value={field.value ?? ""}
+                        value={field.value ?? "none"}
                         onValueChange={(v) =>
-                          field.onChange(v === "" ? undefined : v)
+                          field.onChange(v === "none" ? undefined : v)
                         }
                       >
                         <SelectTrigger>
                           <SelectValue placeholder="— Pilih —" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">— Tidak ada —</SelectItem>
+                          <SelectItem value="none">— Tidak ada —</SelectItem>
                           {JENIS_OPTIONS.map((o) => (
                             <SelectItem key={o.value} value={o.value}>
                               {o.label}
@@ -685,7 +695,7 @@ export default function TaskPage() {
                   <Controller
                     name="status"
                     control={editForm.control}
-                    render={({ field }) => (
+                    render={({ field }: { field: any }) => (
                       <Select value={field.value} onValueChange={field.onChange}>
                         <SelectTrigger>
                           <SelectValue />
@@ -706,18 +716,18 @@ export default function TaskPage() {
                   <Controller
                     name="jenisAktivitas"
                     control={editForm.control}
-                    render={({ field }) => (
+                    render={({ field }: { field: any }) => (
                       <Select
-                        value={field.value ?? ""}
+                        value={field.value ?? "none"}
                         onValueChange={(v) =>
-                          field.onChange(v === "" ? null : v)
+                          field.onChange(v === "none" ? null : v)
                         }
                       >
                         <SelectTrigger>
                           <SelectValue placeholder="— Pilih —" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">— Tidak ada —</SelectItem>
+                          <SelectItem value="none">— Tidak ada —</SelectItem>
                           {JENIS_OPTIONS.map((o) => (
                             <SelectItem key={o.value} value={o.value}>
                               {o.label}
@@ -758,18 +768,18 @@ export default function TaskPage() {
                   <Controller
                     name="satuanTarget"
                     control={editForm.control}
-                    render={({ field }) => (
+                    render={({ field }: { field: any }) => (
                       <Select
-                        value={field.value ?? ""}
+                        value={field.value ?? "none"}
                         onValueChange={(v) =>
-                          field.onChange(v === "" ? null : v)
+                          field.onChange(v === "none" ? null : v)
                         }
                       >
                         <SelectTrigger>
                           <SelectValue placeholder="— Pilih —" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">— Tidak ada —</SelectItem>
+                          <SelectItem value="none">— Tidak ada —</SelectItem>
                           {["DOKUMEN", "KEGIATAN", "LAPORAN", "ORANG"].map((s) => (
                             <SelectItem key={s} value={s}>
                               {s.charAt(0) + s.slice(1).toLowerCase()}

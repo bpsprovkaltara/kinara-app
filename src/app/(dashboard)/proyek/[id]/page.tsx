@@ -248,7 +248,8 @@ function KegiatanExpandedRow({
                 <TableRow className="bg-warm-50 hover:bg-warm-50">
                   <TableHead className="text-navy-400 text-xs px-4 py-2">Aktivitas</TableHead>
                   <TableHead className="text-navy-400 text-xs px-4 py-2">Status</TableHead>
-                  <TableHead className="text-navy-400 text-xs px-4 py-2">RKA</TableHead>
+                  <TableHead className="text-navy-400 text-xs px-4 py-2">Pelaksana</TableHead>
+                  <TableHead className="text-navy-400 text-xs px-4 py-2">Target</TableHead>
                   <TableHead className="text-navy-400 text-xs px-4 py-2">Tenggat</TableHead>
                   <TableHead className="text-navy-400 text-xs px-4 py-2 text-right">Aksi</TableHead>
                 </TableRow>
@@ -269,7 +270,10 @@ function KegiatanExpandedRow({
                         </span>
                       </TableCell>
                       <TableCell className="px-4 py-2.5 text-xs text-navy-600">
-                        {rka?.name ?? "-"}
+                        {akt.kegiatanRKAnggota?.rkAnggota?.anggota?.[0]?.pegawai?.namaLengkap ?? rka?.name ?? "-"}
+                      </TableCell>
+                      <TableCell className="px-4 py-2.5 text-xs text-navy-600">
+                        {akt.jumlahTarget ? `${Number(akt.jumlahTarget)} ${akt.satuanTarget ?? ""}` : "-"}
                       </TableCell>
                       <TableCell className="px-4 py-2.5 text-xs text-navy-500">
                         {akt.dueDate ? new Date(akt.dueDate).toLocaleDateString("id-ID") : "-"}
@@ -375,16 +379,17 @@ function KegiatanExpandedRow({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Status</Label>
-                <Select value={aktForm.status} onValueChange={(v) => setAktForm((f) => ({ ...f, status: v }))}>
+                <Label>Jenis Aktivitas</Label>
+                <Select value={aktForm.jenisAktivitas} onValueChange={(v) => setAktForm((f) => ({ ...f, jenisAktivitas: v }))}>
                   <SelectTrigger className="rounded-xl border-warm-200 mt-1">
-                    <SelectValue />
+                    <SelectValue placeholder="Pilih Jenis" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="TODO">Todo</SelectItem>
-                    <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-                    <SelectItem value="DONE">Done</SelectItem>
-                    <SelectItem value="BLOCKED">Blocked</SelectItem>
+                    <SelectItem value="LAPORAN">Laporan</SelectItem>
+                    <SelectItem value="PRESENTASI">Presentasi</SelectItem>
+                    <SelectItem value="RAPAT_KOORDINASI">Rapat / Koordinasi</SelectItem>
+                    <SelectItem value="DOKUMEN_ADMINISTRASI">Dokumen / Administrasi</SelectItem>
+                    <SelectItem value="PENGAWASAN_LAPANGAN">Pengawasan Lapangan</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -622,8 +627,8 @@ export default function ProyekDetailPage() {
         code: kegiatanForm.code || undefined,
         name: kegiatanForm.name,
         description: kegiatanForm.description || undefined,
-        startDate: kegiatanForm.startDate || undefined,
-        endDate: kegiatanForm.endDate || undefined,
+        startDate: kegiatanForm.startDate || null,
+        endDate: kegiatanForm.endDate || null,
       } as any);
       setKegiatanCreateOpen(false);
       setKegiatanForm({ code: "", name: "", description: "", startDate: "", endDate: "" });
@@ -637,8 +642,8 @@ export default function ProyekDetailPage() {
         id: selectedKegiatan.id,
         name: kegiatanForm.name,
         description: kegiatanForm.description || undefined,
-        startDate: kegiatanForm.startDate || undefined,
-        endDate: kegiatanForm.endDate || undefined,
+        startDate: kegiatanForm.startDate || null,
+        endDate: kegiatanForm.endDate || null,
       } as any);
       setKegiatanEditOpen(false);
     } catch {}
@@ -1287,7 +1292,7 @@ export default function ProyekDetailPage() {
                       <SelectValue placeholder="Pilih Pegawai" />
                     </SelectTrigger>
                     <SelectContent>
-                      {picPegawaiList.map((p) => (
+                      {picPegawaiList.map((p: any) => (
                         <SelectItem key={p.id} value={p.id}>
                           {p.namaLengkap} - {p.jabatan}
                         </SelectItem>
@@ -1423,7 +1428,7 @@ export default function ProyekDetailPage() {
                     <SelectValue placeholder="Pilih Pegawai" />
                   </SelectTrigger>
                   <SelectContent>
-                    {teamPegawaiList.map((p) => (
+                    {teamPegawaiList.map((p: any) => (
                       <SelectItem key={p.id} value={p.id}>
                         {p.namaLengkap} - {p.jabatan}
                       </SelectItem>
