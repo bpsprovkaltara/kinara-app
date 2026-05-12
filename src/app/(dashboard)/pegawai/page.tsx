@@ -17,7 +17,7 @@ import {
   ToggleLeft,
   ToggleRight,
 } from "lucide-react";
-import { AppShell } from "@/presentation/components/layout/app-shell";
+
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
@@ -139,7 +139,7 @@ export default function PegawaiPage() {
   }
 
   return (
-    <AppShell title="Pegawai" description="Database pegawai organisasi">
+    <>
       <div className="space-y-6">
         {/* Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -457,6 +457,6 @@ export default function PegawaiPage() {
         onClose={() => setResetPasswordOpen(false)} 
         pegawai={selectedPegawai}
       />
-    </AppShell>
+    </>
   );
 }

@@ -16,7 +16,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
-import { AppShell } from "@/presentation/components/layout/app-shell";
+
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
@@ -323,7 +323,7 @@ export default function TaskPage() {
   const hasFilter = statusFilter !== "all" || kegiatanFilter !== "all";
 
   return (
-    <AppShell title="Aktivitas" description="Kelola aktivitas kerja Anda">
+    <>
       <div className="space-y-6">
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -850,6 +850,6 @@ export default function TaskPage() {
           </DialogContent>
         </Dialog>
       </div>
-    </AppShell>
+    </>
   );
 }

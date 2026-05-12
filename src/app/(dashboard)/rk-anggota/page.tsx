@@ -16,7 +16,7 @@ import {
 import { cn } from "@/shared/utils/cn";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
-import { AppShell } from "@/presentation/components/layout/app-shell";
+
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
@@ -212,7 +212,7 @@ export default function RKAnggotaPage() {
     deleteMutation.isPending;
 
   return (
-    <AppShell title="RK Anggota" description="Kelola Rencana Kinerja Anggota">
+    <>
       <div className="space-y-6">
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -727,6 +727,6 @@ export default function RKAnggotaPage() {
           </DialogContent>
         </Dialog>
       </div>
-    </AppShell>
+    </>
   );
 }

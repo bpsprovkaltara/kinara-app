@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { AppShell } from "@/presentation/components/layout/app-shell";
+
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
@@ -741,19 +741,19 @@ export default function ProyekDetailPage() {
   // --- Loading ---
   if (isLoading) {
     return (
-      <AppShell title="Detail Proyek" description="">
+      <>
         <div className="flex flex-col items-center justify-center py-24">
           <Loader2 className="h-8 w-8 animate-spin text-navy-400 mb-3" />
           <p className="text-sm text-navy-500">Memuat data proyek...</p>
         </div>
-      </AppShell>
+      </>
     );
   }
 
   // --- Error ---
   if (isError || !proyek) {
     return (
-      <AppShell title="Detail Proyek" description="">
+      <>
         <div className="flex flex-col items-center justify-center py-24">
           <AlertTriangle className="h-8 w-8 text-red-400 mb-3" />
           <p className="text-sm text-red-600 mb-4">Proyek tidak ditemukan</p>
@@ -764,7 +764,7 @@ export default function ProyekDetailPage() {
             </Link>
           </Button>
         </div>
-      </AppShell>
+      </>
     );
   }
 
@@ -810,7 +810,7 @@ export default function ProyekDetailPage() {
   }
 
   return (
-    <AppShell title="Detail Proyek" description="">
+    <>
       <div className="space-y-6">
         {/* Breadcrumb */}
         <Breadcrumb>
@@ -1752,6 +1752,6 @@ export default function ProyekDetailPage() {
           </DialogContent>
         </Dialog>
       </div>
-    </AppShell>
+    </>
   );
 }

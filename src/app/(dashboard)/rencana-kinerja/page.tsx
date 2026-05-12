@@ -11,7 +11,7 @@ import {
   Loader2,
   ListTree,
 } from "lucide-react";
-import { AppShell } from "@/presentation/components/layout/app-shell";
+
 import { ProgressBar } from "@/presentation/components/shared/progress-bar";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
@@ -416,10 +416,7 @@ export default function RencanaKinerjaPage() {
   const isLoading = loadingPeriode || loadingHierarchy;
 
   return (
-    <AppShell
-      title="Rencana Kinerja"
-      description="Hierarki rencana kinerja dari IKU hingga RK Anggota"
-    >
+    <>
       <div className="space-y-5">
         {/* Toolbar */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 justify-between">
@@ -509,6 +506,6 @@ export default function RencanaKinerjaPage() {
           </>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }

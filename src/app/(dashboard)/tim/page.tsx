@@ -20,7 +20,7 @@ import {
   X,
   CheckCircle2,
 } from "lucide-react";
-import { AppShell } from "@/presentation/components/layout/app-shell";
+
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { AvatarGroup } from "@/presentation/components/shared/avatar-group";
@@ -355,10 +355,7 @@ export default function TimManagementPage() {
   }
 
   return (
-    <AppShell
-      title="Manajemen Tim"
-      description="Kelola tim dan anggota untuk koordinasi rencana kinerja"
-    >
+    <>
       {/* Stats Overview */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
         <StatCard
@@ -1072,6 +1069,6 @@ export default function TimManagementPage() {
           </div>
         </DialogContent>
       </Dialog>
-    </AppShell>
+    </>
   );
 }

@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
-import { AppShell } from "@/presentation/components/layout/app-shell";
+
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
@@ -484,7 +484,7 @@ export default function RKKetuaPage() {
   }, [rkKetuaList]);
 
   return (
-    <AppShell title="RK Ketua" description="Rencana Kinerja Ketua Tim">
+    <>
       <div className="space-y-6">
         {/* Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -752,6 +752,6 @@ export default function RKKetuaPage() {
           }}
         />
       </div>
-    </AppShell>
+    </>
   );
 }

@@ -15,7 +15,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { cn } from "@/shared/utils/cn";
 import { MultiSelectCombobox } from "@/presentation/components/shared/multi-select-combobox";
-import { AppShell } from "@/presentation/components/layout/app-shell";
+
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { Button } from "@/presentation/components/ui/button";
@@ -198,7 +198,7 @@ export default function KegiatanPage() {
   }
 
   return (
-    <AppShell title="Kegiatan" description="Daftar kegiatan proyek">
+    <>
       <div className="space-y-6">
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -634,6 +634,6 @@ export default function KegiatanPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </AppShell>
+    </>
   );
 }

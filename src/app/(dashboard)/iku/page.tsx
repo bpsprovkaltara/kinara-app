@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
-import { AppShell } from "@/presentation/components/layout/app-shell";
+
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { Badge } from "@/presentation/components/ui/badge";
@@ -532,7 +532,7 @@ export default function IKUPage() {
   }, [ikuList]);
 
   return (
-    <AppShell title="IKU" description="Indikator Kinerja Utama">
+    <>
       <div className="space-y-6">
         {/* Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -775,6 +775,6 @@ export default function IKUPage() {
           }}
         />
       </div>
-    </AppShell>
+    </>
   );
 }

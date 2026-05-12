@@ -1,6 +1,6 @@
 import { auth } from "@/infrastructure/auth/auth";
 import { redirect } from "next/navigation";
-import { AppShell } from "@/presentation/components/layout/app-shell";
+
 import { PPKDashboard } from "@/presentation/components/dashboard/PPKDashboard";
 import { AdminHRDashboard } from "@/presentation/components/dashboard/AdminHRDashboard";
 import { AtasanDashboard } from "@/presentation/components/dashboard/AtasanDashboard";
@@ -27,11 +27,8 @@ export default async function DashboardPage() {
   }
 
   return (
-    <AppShell 
-      title="Dashboard" 
-      description="Ringkasan capaian kinerja periode berjalan"
-    >
+    <>
       {renderDashboard()}
-    </AppShell>
+    </>
   );
 }

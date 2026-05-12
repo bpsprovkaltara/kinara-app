@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { AppShell } from "@/presentation/components/layout/app-shell";
+
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import { Card, CardContent } from "@/presentation/components/ui/card";
@@ -259,19 +259,19 @@ export default function PegawaiDetailPage() {
   // --- Loading ---
   if (isLoading) {
     return (
-      <AppShell title="Detail Pegawai" description="">
+      <>
         <div className="flex flex-col items-center justify-center py-24">
           <Loader2 className="h-8 w-8 animate-spin text-navy-400 mb-3" />
           <p className="text-sm text-navy-500">Memuat data pegawai...</p>
         </div>
-      </AppShell>
+      </>
     );
   }
 
   // --- Error ---
   if (isError || !pegawai) {
     return (
-      <AppShell title="Detail Pegawai" description="">
+      <>
         <div className="flex flex-col items-center justify-center py-24">
           <AlertTriangle className="h-8 w-8 text-red-400 mb-3" />
           <p className="text-sm text-red-600 mb-4">Pegawai tidak ditemukan</p>
@@ -282,12 +282,12 @@ export default function PegawaiDetailPage() {
             </Link>
           </Button>
         </div>
-      </AppShell>
+      </>
     );
   }
 
   return (
-    <AppShell title="Detail Pegawai" description="">
+    <>
       <div className="space-y-6">
         {/* Breadcrumb */}
         <Breadcrumb>
@@ -896,6 +896,6 @@ export default function PegawaiDetailPage() {
           </DialogContent>
         </Dialog>
       </div>
-    </AppShell>
+    </>
   );
 }
