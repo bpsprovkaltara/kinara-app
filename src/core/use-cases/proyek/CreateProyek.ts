@@ -37,6 +37,14 @@ export class CreateProyekUseCase {
           };
         }
       }
+
+      if (request.startDate && request.endDate && request.startDate > request.endDate) {
+        return {
+          success: false,
+          error: 'Start date must be before end date',
+        };
+      }
+
       const proyek = await this.proyekRepository.create(request);
       return { success: true, proyek };
     } catch (error) {

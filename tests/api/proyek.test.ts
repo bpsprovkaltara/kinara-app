@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import {
   createTestHierarchy,
   createTestPegawai,
@@ -21,7 +21,7 @@ import { PrismaProyekRepository } from '@/infrastructure/database/repositories/P
 const prisma = new PrismaClient();
 let testData: any;
 
-describe.skip('Proyek CRUD Operations', () => {
+describe('Proyek CRUD Operations', () => {
   beforeAll(async () => {
     await cleanupTestData(prisma);
     testData = await createTestHierarchy(prisma);
@@ -161,7 +161,7 @@ describe.skip('Proyek CRUD Operations', () => {
       });
 
       expect(result.success).toBe(true);
-      result.data.forEach((proyek) => {
+      result.data.forEach((proyek: any) => {
         expect(proyek.picId).toBe(testData.pegawai.id);
       });
     });
@@ -178,7 +178,7 @@ describe.skip('Proyek CRUD Operations', () => {
       });
 
       expect(result.success).toBe(true);
-      result.data.forEach((proyek) => {
+      result.data.forEach((proyek: any) => {
         expect(proyek.status).toBe('BERJALAN');
       });
     });
@@ -189,7 +189,7 @@ describe.skip('Proyek CRUD Operations', () => {
       const repository = new PrismaProyekRepository(prisma);
       const useCase = new GetProyekUseCase(repository);
 
-      const result = await useCase.execute(testData.proyek.id);
+      const result = await useCase.execute({ id: testData.proyek.id });
 
       expect(result.success).toBe(true);
       expect(result.proyek).toBeDefined();
@@ -201,7 +201,7 @@ describe.skip('Proyek CRUD Operations', () => {
       const repository = new PrismaProyekRepository(prisma);
       const useCase = new GetProyekUseCase(repository);
 
-      const result = await useCase.execute('non-existent-id');
+      const result = await useCase.execute({ id: 'non-existent-id' });
 
       expect(result.success).toBe(false);
       expect(result.error).toContain('not found');
@@ -226,8 +226,9 @@ describe.skip('Proyek CRUD Operations', () => {
 
       // Update to BERJALAN
       const updateUseCase = new UpdateProyekUseCase(repository);
-      const result = await updateUseCase.execute(created.proyek!.id, {
-        status: 'BERJALAN',
+      const result = await updateUseCase.execute({
+        id: created.proyek!.id,
+        data: { status: 'BERJALAN' },
       });
 
       expect(result.success).toBe(true);
@@ -249,9 +250,12 @@ describe.skip('Proyek CRUD Operations', () => {
       });
 
       const updateUseCase = new UpdateProyekUseCase(repository);
-      const result = await updateUseCase.execute(created.proyek!.id, {
-        name: 'Updated Name',
-        description: 'Updated description',
+      const result = await updateUseCase.execute({
+        id: created.proyek!.id,
+        data: {
+          name: 'Updated Name',
+          description: 'Updated description',
+        },
       });
 
       expect(result.success).toBe(true);
@@ -276,8 +280,11 @@ describe.skip('Proyek CRUD Operations', () => {
       const newEndDate = new Date('2026-06-30');
 
       const updateUseCase = new UpdateProyekUseCase(repository);
-      const result = await updateUseCase.execute(created.proyek!.id, {
-        endDate: newEndDate,
+      const result = await updateUseCase.execute({
+        id: created.proyek!.id,
+        data: {
+          endDate: newEndDate,
+        },
       });
 
       expect(result.success).toBe(true);
@@ -290,7 +297,7 @@ describe.skip('Proyek CRUD Operations', () => {
       const repository = new PrismaProyekRepository(prisma);
 
       // Create another pegawai
-      const newPegawai = await createTestPegawai(prisma, testData.user.id, {
+      const newPegawai = await createTestPegawai(prisma, undefined, {
         unitKerjaId: testData.unitKerja.id,
         nip: '199999999999999997',
         namaLengkap: 'New PIC',
@@ -311,8 +318,9 @@ describe.skip('Proyek CRUD Operations', () => {
       });
 
       const updateUseCase = new UpdateProyekUseCase(repository);
-      const result = await updateUseCase.execute(created.proyek!.id, {
-        picId: newPegawai.id,
+      const result = await updateUseCase.execute({
+        id: created.proyek!.id,
+        data: { picId: newPegawai.id },
       });
 
       expect(result.success).toBe(true);
@@ -336,13 +344,13 @@ describe.skip('Proyek CRUD Operations', () => {
       });
 
       const deleteUseCase = new DeleteProyekUseCase(repository);
-      const result = await deleteUseCase.execute(created.proyek!.id);
+      const result = await deleteUseCase.execute({ id: created.proyek!.id });
 
       expect(result.success).toBe(true);
 
       // Verify soft delete
       const getUseCase = new GetProyekUseCase(repository);
-      const getResult = await getUseCase.execute(created.proyek!.id);
+      const getResult = await getUseCase.execute({ id: created.proyek!.id });
 
       expect(getResult.success).toBe(false);
       expect(getResult.error).toContain('not found');
@@ -366,15 +374,19 @@ describe.skip('Proyek CRUD Operations', () => {
       await prisma.rKAnggota.create({
         data: {
           proyekId: created.proyek!.id,
-          pegawaiId: testData.pegawai.id,
           code: 'RKA-CASCADE',
           name: 'Cascade RK',
           status: 'DRAFT',
+          anggota: {
+            create: {
+              pegawaiId: testData.pegawai.id,
+            },
+          },
         },
       });
 
       const deleteUseCase = new DeleteProyekUseCase(repository);
-      const result = await deleteUseCase.execute(created.proyek!.id);
+      const result = await deleteUseCase.execute({ id: created.proyek!.id });
 
       expect(result.success).toBe(true);
 
@@ -407,16 +419,18 @@ describe.skip('Proyek CRUD Operations', () => {
       expect(created.proyek?.status).toBe('DRAFT');
 
       // Move to BERJALAN
-      const berjalan = await updateUseCase.execute(created.proyek!.id, {
-        status: 'BERJALAN',
+      const berjalan = await updateUseCase.execute({
+        id: created.proyek!.id,
+        data: { status: 'BERJALAN' },
       });
 
       expect(berjalan.success).toBe(true);
       expect(berjalan.proyek?.status).toBe('BERJALAN');
 
       // Mark as SELESAI
-      const selesai = await updateUseCase.execute(created.proyek!.id, {
-        status: 'SELESAI',
+      const selesai = await updateUseCase.execute({
+        id: created.proyek!.id,
+        data: { status: 'SELESAI' },
       });
 
       expect(selesai.success).toBe(true);
@@ -438,8 +452,9 @@ describe.skip('Proyek CRUD Operations', () => {
         endDate: new Date('2026-12-31'),
       });
 
-      const cancelled = await updateUseCase.execute(created.proyek!.id, {
-        status: 'DIBATALKAN',
+      const cancelled = await updateUseCase.execute({
+        id: created.proyek!.id,
+        data: { status: 'DIBATALKAN' },
       });
 
       expect(cancelled.success).toBe(true);

@@ -4,6 +4,9 @@ import { evaluateRKAnggotaAccessPolicy } from "@/application/policies/access-rk-
 describe("evaluateRKAnggotaAccessPolicy", () => {
   it("allows owner (anggota M2M match)", async () => {
     const prisma = {
+      pegawai: {
+        findUnique: async () => ({ role: "PEGAWAI" }),
+      },
       rKAnggota: {
         findUnique: async () => ({
           anggota: [{ id: "a-1" }],
@@ -24,6 +27,9 @@ describe("evaluateRKAnggotaAccessPolicy", () => {
 
   it("allows ketua tim", async () => {
     const prisma = {
+      pegawai: {
+        findUnique: async () => ({ role: "PEGAWAI" }),
+      },
       rKAnggota: {
         findUnique: async () => ({
           anggota: [],
@@ -44,6 +50,9 @@ describe("evaluateRKAnggotaAccessPolicy", () => {
 
   it("denies non owner and non ketua", async () => {
     const prisma = {
+      pegawai: {
+        findUnique: async () => ({ role: "PEGAWAI" }),
+      },
       rKAnggota: {
         findUnique: async () => ({
           anggota: [],
@@ -64,6 +73,9 @@ describe("evaluateRKAnggotaAccessPolicy", () => {
 
   it("denies missing resource", async () => {
     const prisma = {
+      pegawai: {
+        findUnique: async () => ({ role: "PEGAWAI" }),
+      },
       rKAnggota: {
         findUnique: async () => null,
       },

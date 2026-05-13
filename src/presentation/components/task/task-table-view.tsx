@@ -26,7 +26,7 @@ import {
 } from "@/presentation/components/ui/tooltip";
 import { ChevronDown, Loader2, Pencil, Target, Trash2, Plus, Save, X } from "lucide-react";
 import { TaskEmptyState } from "./task-empty-state";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Input } from "@/presentation/components/ui/input";
 import {
   Select,
@@ -132,6 +132,13 @@ function InlineAddRow({ rkAnggotaOptions, onSubmit, isSubmitting }: InlineCreate
   const [kegiatanRKAnggotaId, setKegiatanRKAnggotaId] = useState<string>(
     rkAnggotaOptions.length === 1 ? rkAnggotaOptions[0].value : ""
   );
+
+  // Auto-select if options change to a single item
+  useEffect(() => {
+    if (rkAnggotaOptions.length === 1 && !kegiatanRKAnggotaId) {
+      setKegiatanRKAnggotaId(rkAnggotaOptions[0].value);
+    }
+  }, [rkAnggotaOptions, kegiatanRKAnggotaId]);
   const [status, setStatus] = useState<string>("TODO");
   const [jenisAktivitas, setJenisAktivitas] = useState<string>("DOKUMEN_ADMINISTRASI");
   const [jumlahTarget, setJumlahTarget] = useState<string>("1");

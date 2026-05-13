@@ -89,8 +89,8 @@ function CreateRKKetuaDialog({
   const { data: timRes } = useTimList();
   const createMutation = useCreateRKKetua();
 
-  const ikuList = ikuRes?.data ?? [];
-  const timList = timRes?.data ?? [];
+  const ikuList = useMemo(() => ikuRes?.data ?? [], [ikuRes?.data]);
+  const timList = useMemo(() => timRes?.data ?? [], [timRes?.data]);
 
   const ikuOptions = useMemo(() => 
     ikuList.map((iku: any) => ({
@@ -566,15 +566,6 @@ export default function RKKetuaPage() {
                 ))}
               </SelectContent>
             </Select>
-            {(filterIkuId !== "all" || filterTimId !== "all") && (
-              <button
-                onClick={() => { setFilterIkuId("all"); setFilterTimId("all"); }}
-                className="inline-flex items-center gap-1 text-xs text-navy-400 hover:text-red-500 transition-colors whitespace-nowrap"
-              >
-                <X className="h-3 w-3" />
-                Reset filter
-              </button>
-            )}
           </div>
           <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
             <Plus className="h-4 w-4" />

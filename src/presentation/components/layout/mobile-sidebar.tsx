@@ -15,6 +15,7 @@ import {
   LogOut,
   FileEdit,
   UserCog,
+  ClipboardList,
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { cn } from "@/shared/utils/cn";
@@ -72,7 +73,8 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
       label: "Pelaksanaan",
       items: [
         { href: "/rk-anggota", label: "RK Anggota", icon: FileEdit },
-        { href: "/task", label: "Task Saya", icon: ListTodo },
+        { href: "/kegiatan", label: "Kegiatan", icon: ClipboardList },
+        { href: "/task", label: "Aktivitas Saya", icon: ListTodo },
       ],
     });
 

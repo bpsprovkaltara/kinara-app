@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import {
   createTestHierarchy,
   createTestPegawai,
@@ -20,11 +20,13 @@ import { AddAnggotaTimUseCase } from '@/core/use-cases/tim/AddAnggotaTim';
 import { RemoveAnggotaTimUseCase } from '@/core/use-cases/tim/RemoveAnggotaTim';
 import { PrismaTimRepository } from '@/infrastructure/database/repositories/PrismaTimRepository';
 import { PrismaAnggotaTimRepository } from '@/infrastructure/database/repositories/PrismaAnggotaTimRepository';
+import { PrismaPegawaiRepository } from '@/infrastructure/database/repositories/PrismaPegawaiRepository';
+import { PrismaIKURepository } from '@/infrastructure/database/repositories/PrismaIKURepository';
 
 const prisma = new PrismaClient();
 let testData: any;
 
-describe.skip('Tim CRUD Operations', () => {
+describe('Tim CRUD Operations', () => {
   beforeAll(async () => {
     await cleanupTestData(prisma);
     testData = await createTestHierarchy(prisma);
@@ -38,12 +40,16 @@ describe.skip('Tim CRUD Operations', () => {
   describe('CREATE - Tim', () => {
     it('should create a new tim successfully', async () => {
       const repository = new PrismaTimRepository(prisma);
-      const useCase = new CreateTimUseCase(repository);
+      const ikuRepo = new PrismaIKURepository(prisma);
+      const pegawaiRepo = new PrismaPegawaiRepository(prisma);
+      const useCase = new CreateTimUseCase(repository, ikuRepo, pegawaiRepo);
 
       const result = await useCase.execute({
         name: 'Tim Pengembangan Aplikasi',
         description: 'Tim untuk mengembangkan aplikasi internal',
         isActive: true,
+        ikuIds: [testData.iku.id],
+        ketuaPegawaiId: testData.pegawai.id,
       });
 
       expect(result.success).toBe(true);
@@ -54,11 +60,15 @@ describe.skip('Tim CRUD Operations', () => {
 
     it('should create tim without description', async () => {
       const repository = new PrismaTimRepository(prisma);
-      const useCase = new CreateTimUseCase(repository);
+      const ikuRepo = new PrismaIKURepository(prisma);
+      const pegawaiRepo = new PrismaPegawaiRepository(prisma);
+      const useCase = new CreateTimUseCase(repository, ikuRepo, pegawaiRepo);
 
       const result = await useCase.execute({
         name: 'Tim Minimal',
         isActive: true,
+        ikuIds: [testData.iku.id],
+        ketuaPegawaiId: testData.pegawai.id,
       });
 
       expect(result.success).toBe(true);
@@ -67,11 +77,15 @@ describe.skip('Tim CRUD Operations', () => {
 
     it('should create inactive tim', async () => {
       const repository = new PrismaTimRepository(prisma);
-      const useCase = new CreateTimUseCase(repository);
+      const ikuRepo = new PrismaIKURepository(prisma);
+      const pegawaiRepo = new PrismaPegawaiRepository(prisma);
+      const useCase = new CreateTimUseCase(repository, ikuRepo, pegawaiRepo);
 
       const result = await useCase.execute({
         name: 'Tim Inactive',
         isActive: false,
+        ikuIds: [testData.iku.id],
+        ketuaPegawaiId: testData.pegawai.id,
       });
 
       expect(result.success).toBe(true);
@@ -111,7 +125,7 @@ describe.skip('Tim CRUD Operations', () => {
       const repository = new PrismaTimRepository(prisma);
       const useCase = new GetTimUseCase(repository);
 
-      const result = await useCase.execute(testData.tim.id);
+      const result = await useCase.execute({ id: testData.tim.id });
 
       expect(result.success).toBe(true);
       expect(result.tim).toBeDefined();
@@ -122,7 +136,7 @@ describe.skip('Tim CRUD Operations', () => {
       const repository = new PrismaTimRepository(prisma);
       const useCase = new GetTimUseCase(repository);
 
-      const result = await useCase.execute('non-existent-id');
+      const result = await useCase.execute({ id: 'non-existent-id' });
 
       expect(result.success).toBe(false);
       expect(result.error).toContain('not found');
@@ -134,9 +148,12 @@ describe.skip('Tim CRUD Operations', () => {
       const repository = new PrismaTimRepository(prisma);
       const updateUseCase = new UpdateTimUseCase(repository);
 
-      const result = await updateUseCase.execute(testData.tim.id, {
-        name: 'Updated Tim Name',
-        description: 'Updated description',
+      const result = await updateUseCase.execute({
+        id: testData.tim.id,
+        data: {
+          name: 'Updated Tim Name',
+          description: 'Updated description',
+        },
       });
 
       expect(result.success).toBe(true);
@@ -148,24 +165,32 @@ describe.skip('Tim CRUD Operations', () => {
       const repository = new PrismaTimRepository(prisma);
 
       // Create tim
-      const createUseCase = new CreateTimUseCase(repository);
+      const createUseCase = new CreateTimUseCase(
+        repository,
+        new PrismaIKURepository(prisma),
+        new PrismaPegawaiRepository(prisma)
+      );
       const created = await createUseCase.execute({
         name: 'Tim Toggle',
         isActive: true,
+        ikuIds: [testData.iku.id],
+        ketuaPegawaiId: testData.pegawai.id,
       });
 
       // Deactivate
       const updateUseCase = new UpdateTimUseCase(repository);
-      const deactivated = await updateUseCase.execute(created.tim!.id, {
-        isActive: false,
+      const deactivated = await updateUseCase.execute({
+        id: created.tim!.id,
+        data: { isActive: false },
       });
 
       expect(deactivated.success).toBe(true);
       expect(deactivated.tim?.isActive).toBe(false);
 
       // Activate again
-      const activated = await updateUseCase.execute(created.tim!.id, {
-        isActive: true,
+      const activated = await updateUseCase.execute({
+        id: created.tim!.id,
+        data: { isActive: true },
       });
 
       expect(activated.success).toBe(true);
@@ -178,21 +203,27 @@ describe.skip('Tim CRUD Operations', () => {
       const repository = new PrismaTimRepository(prisma);
 
       // Create tim
-      const createUseCase = new CreateTimUseCase(repository);
+      const createUseCase = new CreateTimUseCase(
+        repository,
+        new PrismaIKURepository(prisma),
+        new PrismaPegawaiRepository(prisma)
+      );
       const created = await createUseCase.execute({
         name: 'Tim to Delete',
         isActive: true,
+        ikuIds: [testData.iku.id],
+        ketuaPegawaiId: testData.pegawai.id,
       });
 
       // Delete
       const deleteUseCase = new DeleteTimUseCase(repository);
-      const result = await deleteUseCase.execute(created.tim!.id);
+      const result = await deleteUseCase.execute({ id: created.tim!.id });
 
       expect(result.success).toBe(true);
 
       // Verify soft delete
       const getUseCase = new GetTimUseCase(repository);
-      const getResult = await getUseCase.execute(created.tim!.id);
+      const getResult = await getUseCase.execute({ id: created.tim!.id });
 
       expect(getResult.success).toBe(false);
     });
@@ -205,15 +236,19 @@ describe.skip('Tim CRUD Operations', () => {
     beforeAll(async () => {
       // Create new tim
       const timRepo = new PrismaTimRepository(prisma);
-      const createTimUseCase = new CreateTimUseCase(timRepo);
+      const ikuRepo = new PrismaIKURepository(prisma);
+      const pegawaiRepo = new PrismaPegawaiRepository(prisma);
+      const createTimUseCase = new CreateTimUseCase(timRepo, ikuRepo, pegawaiRepo);
       const timResult = await createTimUseCase.execute({
         name: 'Tim for Member Test',
         isActive: true,
+        ikuIds: [testData.iku.id],
+        ketuaPegawaiId: testData.pegawai.id,
       });
       newTim = timResult.tim;
 
       // Create new pegawai
-      newPegawai = await createTestPegawai(prisma, testData.user.id, {
+      newPegawai = await createTestPegawai(prisma, undefined, {
         unitKerjaId: testData.unitKerja.id,
         nip: '199999999999999998',
         namaLengkap: 'Pegawai Member Test',
@@ -225,7 +260,8 @@ describe.skip('Tim CRUD Operations', () => {
 
     it('should add member to tim', async () => {
       const repository = new PrismaAnggotaTimRepository(prisma);
-      const useCase = new AddAnggotaTimUseCase(repository);
+      const pegawaiRepo = new PrismaPegawaiRepository(prisma);
+      const useCase = new AddAnggotaTimUseCase(repository, pegawaiRepo);
 
       const result = await useCase.execute({
         timId: newTim.id,
@@ -242,11 +278,18 @@ describe.skip('Tim CRUD Operations', () => {
 
     it('should add ketua to tim', async () => {
       const repository = new PrismaAnggotaTimRepository(prisma);
-      const useCase = new AddAnggotaTimUseCase(repository);
+      const pegawaiRepo = new PrismaPegawaiRepository(prisma);
+      const useCase = new AddAnggotaTimUseCase(repository, pegawaiRepo);
+
+      const anotherPegawai = await createTestPegawai(prisma, undefined, {
+        unitKerjaId: testData.unitKerja.id,
+        nip: `19${Date.now().toString().padStart(16, "0")}`,
+        namaLengkap: 'Another Pegawai',
+      });
 
       const result = await useCase.execute({
         timId: newTim.id,
-        pegawaiId: testData.pegawai.id,
+        pegawaiId: anotherPegawai.id,
         isKetua: true,
       });
 
@@ -256,7 +299,8 @@ describe.skip('Tim CRUD Operations', () => {
 
     it('should prevent adding duplicate member', async () => {
       const repository = new PrismaAnggotaTimRepository(prisma);
-      const useCase = new AddAnggotaTimUseCase(repository);
+      const pegawaiRepo = new PrismaPegawaiRepository(prisma);
+      const useCase = new AddAnggotaTimUseCase(repository, pegawaiRepo);
 
       // First add
       await useCase.execute({
@@ -278,19 +322,25 @@ describe.skip('Tim CRUD Operations', () => {
 
     it('should remove member from tim', async () => {
       const addRepo = new PrismaAnggotaTimRepository(prisma);
-      const addUseCase = new AddAnggotaTimUseCase(addRepo);
+      const addUseCase = new AddAnggotaTimUseCase(addRepo, new PrismaPegawaiRepository(prisma));
+
+      const memberToRemove = await createTestPegawai(prisma, undefined, {
+        unitKerjaId: testData.unitKerja.id,
+        nip: `19${Date.now().toString().padStart(16, "0")}`,
+        namaLengkap: 'Member to Remove',
+      });
 
       // Add member first
       const added = await addUseCase.execute({
         timId: newTim.id,
-        pegawaiId: newPegawai.id,
+        pegawaiId: memberToRemove.id,
         isKetua: false,
       });
 
       // Remove member
       const removeRepo = new PrismaAnggotaTimRepository(prisma);
       const removeUseCase = new RemoveAnggotaTimUseCase(removeRepo);
-      const result = await removeUseCase.execute(added.anggotaTim!.id);
+      const result = await removeUseCase.execute({ id: added.anggotaTim!.id });
 
       expect(result.success).toBe(true);
 

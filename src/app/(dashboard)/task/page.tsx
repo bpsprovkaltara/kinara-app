@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Plus,
   Search,
@@ -98,9 +98,15 @@ function KegiatanRKASelector({
   error?: string;
 }) {
   const { data: joinData, isLoading } = useKegiatanRKAnggotaList(kegiatanId);
-  const joinList = joinData?.data ?? [];
+  const joinList = useMemo(() => joinData?.data ?? [], [joinData?.data]);
   const { data: rkaData } = useRKAnggotaList({}, { enabled: joinList.length > 0 });
   const rkaList = rkaData?.data ?? [];
+
+  useEffect(() => {
+    if (!isLoading && joinList.length === 1 && !value) {
+      onChange(joinList[0].id);
+    }
+  }, [isLoading, joinList, value, onChange]);
 
   if (isLoading) {
     return (
@@ -157,24 +163,24 @@ export default function TaskPage() {
   if (kegiatanFilter !== "all") apiFilters.kegiatanId = kegiatanFilter;
 
   const { data: aktivitasRes, isLoading } = useAktivitasList(apiFilters);
-  const { data: kegiatanRes } = useKegiatanList({});
+  const { data: kegiatanRes } = useKegiatanList();
+  const kegiatanList = useMemo(() => kegiatanRes?.data ?? [], [kegiatanRes?.data]);
   const createMutation = useCreateAktivitas();
   const updateMutation = useUpdateAktivitas();
   const deleteMutation = useDeleteAktivitas();
 
   const aktivitasList = useMemo(() => aktivitasRes?.data ?? [], [aktivitasRes?.data]);
-  const kegiatanList = kegiatanRes?.data ?? [];
 
   const { data: filterRKAnggotaJoinRes } = useKegiatanRKAnggotaList(
     kegiatanFilter !== "all" ? kegiatanFilter : ""
   );
-  const filterRKAnggotaJoinList = filterRKAnggotaJoinRes?.data ?? [];
+  const filterRKAnggotaJoinList = useMemo(() => filterRKAnggotaJoinRes?.data ?? [], [filterRKAnggotaJoinRes?.data]);
 
   const { data: filterRKAnggotaRes } = useRKAnggotaList(
     {},
     { enabled: filterRKAnggotaJoinList.length > 0 }
   );
-  const filterRKAnggotaList = filterRKAnggotaRes?.data ?? [];
+  const filterRKAnggotaList = useMemo(() => filterRKAnggotaRes?.data ?? [], [filterRKAnggotaRes?.data]);
 
   const inlineRKAnggotaOptions = useMemo(() => {
     return filterRKAnggotaJoinList.map((j: any) => {
@@ -216,13 +222,20 @@ export default function TaskPage() {
   const filteredList = useMemo(() => {
     if (!searchQuery) return aktivitasList;
     const q = searchQuery.toLowerCase();
-    return aktivitasList.filter(
-      (a: any) =>
+    return aktivitasList.filter((a: any) => {
+      const hasMatchInAktivitas =
         a.name.toLowerCase().includes(q) ||
         a.code?.toLowerCase().includes(q) ||
-        a.description?.toLowerCase().includes(q),
-    );
-  }, [aktivitasList, searchQuery]);
+        a.description?.toLowerCase().includes(q);
+
+      const kegiatan = kegiatanList.find((k: any) => k.id === a.kegiatanId);
+      const hasMatchInKegiatan =
+        kegiatan?.name.toLowerCase().includes(q) ||
+        kegiatan?.code.toLowerCase().includes(q);
+
+      return hasMatchInAktivitas || hasMatchInKegiatan;
+    });
+  }, [aktivitasList, searchQuery, kegiatanList]);
 
   const stats = useMemo(() => {
     const all = aktivitasList;

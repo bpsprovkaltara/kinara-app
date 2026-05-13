@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 
 export type AccessDecision = {
   allowed: boolean;

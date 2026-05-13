@@ -6,7 +6,7 @@
 
 import { beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import { mockDeep, mockReset, DeepMockProxy } from 'vitest-mock-extended';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 
 // Mock Prisma Client
 export type MockPrismaContext = {
@@ -19,7 +19,12 @@ export const createMockPrismaContext = (): MockPrismaContext => {
   };
 };
 
-// Global test utilities
+declare global {
+  var testUserId: string;
+  var testOrgId: string;
+  var testPegawaiId: string;
+}
+
 global.testUserId = 'test-user-id';
 global.testOrgId = 'test-org-id';
 global.testPegawaiId = 'test-pegawai-id';
@@ -44,4 +49,4 @@ afterEach(() => {
 
 // Environment variables for testing
 process.env.NEXTAUTH_SECRET = 'test-secret';
-process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/test';
+// process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/test';

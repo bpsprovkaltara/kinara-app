@@ -56,6 +56,7 @@ export class PrismaProyekRepository implements IProyekRepository {
     const where: any = {};
     if (filters.rkKetuaId) where.rkKetuaId = filters.rkKetuaId;
     if (filters.picId) where.picId = filters.picId;
+    if (filters.status) where.status = filters.status;
     if (!filters.includeDeleted) where.deletedAt = null;
 
     const page = filters.page || 1;
@@ -110,10 +111,16 @@ export class PrismaProyekRepository implements IProyekRepository {
   }
 
   async softDelete(id: string): Promise<void> {
-    await this.prisma.proyek.update({
-      where: { id },
-      data: { deletedAt: new Date() },
-    });
+    await this.prisma.$transaction([
+      this.prisma.proyek.update({
+        where: { id },
+        data: { deletedAt: new Date() },
+      }),
+      this.prisma.rKAnggota.updateMany({
+        where: { proyekId: id, deletedAt: null },
+        data: { deletedAt: new Date() },
+      }),
+    ]);
   }
 
   async restore(id: string): Promise<Proyek> {

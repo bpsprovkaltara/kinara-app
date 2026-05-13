@@ -1,4 +1,4 @@
-import { ListTodo, Plus } from "lucide-react";
+import { ListTodo, Plus, X } from "lucide-react";
 import { Button } from "@/presentation/components/ui/button";
 import { cn } from "@/shared/utils/cn";
 
@@ -6,6 +6,7 @@ interface TaskEmptyStateProps {
   title?: string;
   description?: string;
   onCreateClick?: () => void;
+  onReset?: () => void;
   className?: string;
 }
 

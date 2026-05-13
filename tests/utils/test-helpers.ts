@@ -4,7 +4,7 @@
  * Utilities for creating test data and mocks.
  */
 
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { hash } from "bcryptjs";
 
 /**
@@ -15,7 +15,7 @@ export const createTestUser = async (prisma: PrismaClient, overrides = {}) => {
 
   return prisma.user.create({
     data: {
-      email: "test@example.com",
+      email: `test-${Date.now()}-${Math.floor(Math.random() * 1000)}@example.com`,
       name: "Test User",
       password: hashedPassword,
       isActive: true,
@@ -45,9 +45,15 @@ export const createTestUnitKerja = async (
  */
 export const createTestPegawai = async (
   prisma: PrismaClient,
-  userId: string,
+  userId?: string,
   overrides: Record<string, any> = {},
 ) => {
+  let currentUserId = userId;
+  if (!currentUserId) {
+    const user = await createTestUser(prisma);
+    currentUserId = user.id;
+  }
+
   let unitKerjaId = overrides.unitKerjaId;
   if (!unitKerjaId) {
     const unitKerja = await createTestUnitKerja(prisma);
@@ -58,12 +64,12 @@ export const createTestPegawai = async (
 
   return prisma.pegawai.create({
     data: {
-      userId,
+      userId: currentUserId,
       unitKerjaId,
       role: "PEGAWAI",
-      nip: "199999999999999999",
+      nip: `19${Date.now().toString().padStart(16, "0")}`,
       namaLengkap: "Test Pegawai",
-      email: "test-pegawai@example.com",
+      email: `test-pegawai-${Date.now()}@example.com`,
       jabatan: "Kepala",
       jenisJabatan: "JPT",
       golongan: "IV/a",

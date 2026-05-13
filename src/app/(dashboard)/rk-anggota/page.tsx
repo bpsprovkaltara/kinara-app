@@ -11,6 +11,7 @@ import {
   Users2,
   CheckCircle2,
   FileEdit,
+  Send,
   X,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
@@ -119,12 +120,24 @@ export default function RKAnggotaPage() {
     // Search filter
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
-      result = result.filter(
-        (rk: any) =>
+      result = result.filter((rk: any) => {
+        const hasMatchInRK =
           rk.name.toLowerCase().includes(query) ||
           rk.code.toLowerCase().includes(query) ||
-          rk.description?.toLowerCase().includes(query),
-      );
+          rk.description?.toLowerCase().includes(query);
+
+        const proyek = proyekList.find((p: any) => p.id === rk.proyekId);
+        const hasMatchInProyek =
+          proyek?.name.toLowerCase().includes(query) ||
+          proyek?.code.toLowerCase().includes(query);
+
+        const hasMatchInAnggota = Array.isArray(rk.anggota) && rk.anggota.some((a: any) => {
+          const pegawai = pegawaiList.find((p: any) => p.id === a.pegawaiId);
+          return pegawai?.namaLengkap.toLowerCase().includes(query);
+        });
+
+        return hasMatchInRK || hasMatchInProyek || hasMatchInAnggota;
+      });
     }
 
     // Status filter
@@ -290,15 +303,6 @@ export default function RKAnggotaPage() {
                 ))}
               </SelectContent>
             </Select>
-            {(statusFilter !== "all" || proyekFilter !== "all") && (
-              <button
-                onClick={() => { setStatusFilter("all"); setProyekFilter("all"); }}
-                className="inline-flex items-center gap-1 text-xs text-navy-400 hover:text-red-500 transition-colors whitespace-nowrap"
-              >
-                <X className="h-3 w-3" />
-                Reset filter
-              </button>
-            )}
           </div>
           <Button onClick={handleCreate} className="w-full sm:w-auto">
             <Plus className="h-4 w-4" />
@@ -396,7 +400,14 @@ export default function RKAnggotaPage() {
                             <div className="flex items-center gap-2">
                               <AvatarInitials name={pegawai.namaLengkap} size="sm" />
                               <div className="text-sm">
-                                <p className="font-medium text-navy-900">{pegawai.namaLengkap}</p>
+                                <p className="font-medium text-navy-900">
+                                  {pegawai.namaLengkap}
+                                  {Array.isArray(rk.anggota) && rk.anggota.length > 1 && (
+                                    <span className="ml-1.5 text-[10px] text-navy-400 font-normal">
+                                      +{rk.anggota.length - 1} lainnya
+                                    </span>
+                                  )}
+                                </p>
                                 <p className="text-xs text-navy-400">{pegawai.jabatan}</p>
                               </div>
                             </div>
