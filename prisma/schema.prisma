@@ -94,7 +94,7 @@ model Pegawai {
   golongan         String
   eselon           String?
   atasanId         String?            @map("atasan_id")
-  tanggalMasuk    DateTime           @map("tanggal_masuk") @db.Date
+  tanggalMasuk     DateTime           @map("tanggal_masuk") @db.Date
   status           StatusPegawai      @default(AKTIF)
   foto             String?
   createdAt        DateTime           @default(now()) @map("created_at")
@@ -104,8 +104,8 @@ model Pegawai {
   nipBps           String?            @unique @map("nip_bps")
   nomorHp          String?            @map("nomor_hp")
   role             OrganizationRole   @default(PEGAWAI)
-  anggotaTim       AnggotaTim[]
   anggotaRKAnggota AnggotaRKAnggota[]
+  anggotaTim       AnggotaTim[]
   atasan           Pegawai?           @relation("PegawaiHierarchy", fields: [atasanId], references: [id])
   bawahan          Pegawai[]          @relation("PegawaiHierarchy")
   unitKerja        UnitKerja          @relation(fields: [unitKerjaId], references: [id])
@@ -219,10 +219,10 @@ model Proyek {
   updatedAt   DateTime     @updatedAt @map("updated_at")
   deletedAt   DateTime?    @map("deleted_at")
   rkKetuaId   String       @map("rk_ketua_id")
+  kegiatan    Kegiatan[]
   pic         Pegawai      @relation(fields: [picId], references: [id])
   rkKetua     RKKetua      @relation(fields: [rkKetuaId], references: [id], onDelete: Cascade)
   rkAnggota   RKAnggota[]
-  kegiatan    Kegiatan[]
 
   @@unique([rkKetuaId, code, deletedAt])
   @@map("proyek")
@@ -239,9 +239,9 @@ model RKAnggota {
   createdAt   DateTime            @default(now()) @map("created_at")
   updatedAt   DateTime            @updatedAt @map("updated_at")
   deletedAt   DateTime?           @map("deleted_at")
-  proyek      Proyek              @relation(fields: [proyekId], references: [id], onDelete: Cascade)
   anggota     AnggotaRKAnggota[]
   kegiatan    KegiatanRKAnggota[]
+  proyek      Proyek              @relation(fields: [proyekId], references: [id], onDelete: Cascade)
 
   @@unique([proyekId, code, deletedAt])
   @@map("rk_anggota")
@@ -254,8 +254,8 @@ model AnggotaRKAnggota {
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
-  rkAnggota   RKAnggota @relation(fields: [rkAnggotaId], references: [id], onDelete: Cascade)
   pegawai     Pegawai   @relation(fields: [pegawaiId], references: [id])
+  rkAnggota   RKAnggota @relation(fields: [rkAnggotaId], references: [id], onDelete: Cascade)
 
   @@unique([rkAnggotaId, pegawaiId, deletedAt])
   @@map("anggota_rk_anggota")
@@ -287,9 +287,9 @@ model KegiatanRKAnggota {
   createdAt   DateTime    @default(now()) @map("created_at")
   updatedAt   DateTime    @updatedAt @map("updated_at")
   deletedAt   DateTime?   @map("deleted_at")
+  aktivitas   Aktivitas[]
   kegiatan    Kegiatan    @relation(fields: [kegiatanId], references: [id], onDelete: Cascade)
   rkAnggota   RKAnggota   @relation(fields: [rkAnggotaId], references: [id], onDelete: Cascade)
-  aktivitas   Aktivitas[]
 
   @@unique([kegiatanId, rkAnggotaId, deletedAt])
   @@map("kegiatan_rk_anggota")
