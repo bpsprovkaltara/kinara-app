@@ -140,7 +140,7 @@ function CreateIKUDialog({
         onOpenChange(v);
       }}
     >
-      <DialogContent className="sm:max-w-lg rounded-2xl">
+      <DialogContent className="sm:max-w-lg rounded-2xl p-4 sm:p-6 overflow-y-auto max-h-[90vh]">
         <DialogHeader>
           <DialogTitle>Tambah IKU Baru</DialogTitle>
           <DialogDescription>
@@ -189,7 +189,7 @@ function CreateIKUDialog({
           </div>
           <div>
             <Label className="text-navy-700 mb-1.5">
-              Periode <span className="text-red-500">*</span>
+              Tahun / Periode <span className="text-red-500">*</span>
             </Label>
             <Controller
               name="periodeId"
@@ -327,7 +327,7 @@ function EditIKUDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg rounded-2xl">
+      <DialogContent className="sm:max-w-lg rounded-2xl p-4 sm:p-6 overflow-y-auto max-h-[90vh]">
         <DialogHeader>
           <DialogTitle>Edit IKU</DialogTitle>
           <DialogDescription>
@@ -489,13 +489,30 @@ export default function IKUPage() {
   const [deleteItem, setDeleteItem] = useState<IKU | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterTimId, setFilterTimId] = useState<string>("all");
+  const [filterPeriodeId, setFilterPeriodeId] = useState<string>("all");
+
+  const { data: periodeResPage } = usePeriodeList();
+  const periodeListPage = useMemo(() => periodeResPage?.data ?? [], [periodeResPage?.data]);
+
+  // Set default active period for filter
+  useEffect(() => {
+    if (filterPeriodeId === "all" && periodeListPage.length > 0) {
+      const activePeriode = periodeListPage.find((p) => p.isActive);
+      if (activePeriode) {
+        setFilterPeriodeId(activePeriode.id);
+      } else {
+        setFilterPeriodeId(periodeListPage[0].id);
+      }
+    }
+  }, [periodeListPage, filterPeriodeId]);
 
   // Build API filters from selected dropdowns
   const apiFilters = useMemo(() => {
     const filters: Record<string, string | undefined> = {};
     if (filterTimId !== "all") filters.timId = filterTimId;
+    if (filterPeriodeId !== "all") filters.periodeId = filterPeriodeId;
     return filters;
-  }, [filterTimId]);
+  }, [filterTimId, filterPeriodeId]);
 
   const { data: ikuRes, isLoading } = useIKUList(apiFilters);
   const { data: timRes } = useTimList();
@@ -582,6 +599,23 @@ export default function IKUPage() {
                 className="pl-9 w-full sm:w-64 border-warm-200 rounded-lg"
               />
             </div>
+            <Select value={filterPeriodeId} onValueChange={setFilterPeriodeId}>
+              <SelectTrigger className={cn(
+                "w-full sm:w-[180px] border-warm-200 rounded-lg transition-colors",
+                filterPeriodeId !== "all" && "border-navy-400 bg-navy-50"
+              )}>
+                <SelectValue placeholder="Semua Tahun" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Tahun</SelectItem>
+                {periodeListPage.map((periode) => (
+                  <SelectItem key={periode.id} value={periode.id}>
+                    {periode.name} {periode.isActive && "(Aktif)"}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
             <Select value={filterTimId} onValueChange={setFilterTimId}>
               <SelectTrigger className={cn(
                 "w-full sm:w-[180px] border-warm-200 rounded-lg transition-colors",
@@ -598,15 +632,6 @@ export default function IKUPage() {
                 ))}
               </SelectContent>
             </Select>
-            {filterTimId !== "all" && (
-              <button
-                onClick={() => setFilterTimId("all")}
-                className="inline-flex items-center gap-1 text-xs text-navy-400 hover:text-red-500 transition-colors whitespace-nowrap"
-              >
-                <X className="h-3 w-3" />
-                Reset filter
-              </button>
-            )}
           </div>
           <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
             <Plus className="h-4 w-4" />

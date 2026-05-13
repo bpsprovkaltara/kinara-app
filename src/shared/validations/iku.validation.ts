@@ -11,13 +11,12 @@ export const CreateIKUSchema = z.object({
   timId: z.string().uuid("Invalid tim ID").nullish(),
   code: z
     .string()
-    .min(1, "Code is required")
     .max(50, "Code must be at most 50 characters")
-    .regex(
-      /^IKU-\d{2,}$/,
-      "Code must match format IKU-XX (e.g., IKU-01)",
-    )
-    .optional(),
+    .optional()
+    .or(z.literal(""))
+    .refine((val) => !val || /^IKU-\d{2,}$/.test(val), {
+      message: "Code must match format IKU-XX (e.g., IKU-01)",
+    }),
   name: z
     .string()
     .min(1, "Name is required")
@@ -38,12 +37,12 @@ export const UpdateIKUSchema = z
     timId: z.string().uuid("Invalid tim ID").nullable(),
     code: z
       .string()
-      .min(1, "Code is required")
       .max(50, "Code must be at most 50 characters")
-      .regex(
-        /^IKU-\d{2,}$/,
-        "Code must match format IKU-XX (e.g., IKU-01)",
-      ),
+      .optional()
+      .or(z.literal(""))
+      .refine((val) => !val || /^IKU-\d{2,}$/.test(val), {
+        message: "Code must match format IKU-XX (e.g., IKU-01)",
+      }),
     name: z
       .string()
       .min(1, "Name is required")
