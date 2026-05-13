@@ -7,6 +7,7 @@ export interface TimProps {
   updatedAt: Date;
   deletedAt?: Date;
   anggota?: any[];
+  iku?: { id: string; code: string; name: string }[];
 }
 
 export class Tim {

@@ -26,6 +26,7 @@ export class PrismaTimRepository implements ITimRepository {
       updatedAt: data.updatedAt,
       deletedAt: data.deletedAt,
       anggota: data.anggota,
+      iku: data.iku,
     });
   }
 
@@ -93,6 +94,9 @@ export class PrismaTimRepository implements ITimRepository {
             },
           },
         },
+        iku: {
+          select: { id: true, code: true, name: true }
+        }
       },
     });
 
@@ -136,6 +140,9 @@ export class PrismaTimRepository implements ITimRepository {
             },
           },
         },
+        iku: {
+          select: { id: true, code: true, name: true }
+        }
       },
       orderBy: {
         createdAt: 'desc',
@@ -148,13 +155,21 @@ export class PrismaTimRepository implements ITimRepository {
   }
 
   async update(id: string, data: UpdateTimDTO): Promise<Tim> {
+    const updateData: any = {
+      name: data.name,
+      description: data.description,
+      isActive: data.isActive,
+    };
+
+    if (data.ikuIds !== undefined) {
+      updateData.iku = {
+        set: data.ikuIds.map(id => ({ id }))
+      };
+    }
+
     const result = await this.prisma.tim.update({
       where: { id },
-      data: {
-        name: data.name,
-        description: data.description,
-        isActive: data.isActive,
-      },
+      data: updateData,
       include: {
         anggota: {
           where: { deletedAt: null },
@@ -170,6 +185,9 @@ export class PrismaTimRepository implements ITimRepository {
             },
           },
         },
+        iku: {
+          select: { id: true, code: true, name: true }
+        }
       },
     });
 

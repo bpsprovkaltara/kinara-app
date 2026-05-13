@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CreateTimSchema, UpdateTimSchema, type CreateTimInput, type UpdateTimInput } from "@/shared/validations/tim.validation";
@@ -99,6 +99,8 @@ export default function TimManagementPage() {
   const [createStep, setCreateStep] = useState<1 | 2>(1);
   const [memberSearchQuery, setMemberSearchQuery] = useState("");
   const [selectedNewMembers, setSelectedNewMembers] = useState<{ pegawai: any; isKetua: boolean }[]>([]);
+  const [successToast, setSuccessToast] = useState<{ message: string; visible: boolean }>({ message: "", visible: false });
+  const isSubmittingRef = useRef(false);
 
   // Queries
   const timRes = useTimList({});
@@ -143,20 +145,35 @@ export default function TimManagementPage() {
     return result;
   }, [timList, search, filterStatus]);
 
+  // Forms
+  const createForm = useForm<CreateFormValues>({
+    resolver: zodResolver(CreateTimSchema),
+    defaultValues: { isActive: true, ikuIds: [], ketuaPegawaiId: "" },
+  });
+
+  const editForm = useForm<UpdateFormValues>({
+    resolver: zodResolver(UpdateTimSchema),
+  });
+
   const availablePegawai = useMemo(() => {
     return pegawaiList.filter((p: any) => p.status === "AKTIF");
   }, [pegawaiList]);
 
+  const selectedKetuaId = createForm.watch("ketuaPegawaiId");
+
   const filteredNewPegawai = useMemo(() => {
-    if (!memberSearchQuery) return availablePegawai;
+    // Filter out the selected ketua from the available list for Step 2
+    const baseList = availablePegawai.filter(p => p.id !== selectedKetuaId);
+    
+    if (!memberSearchQuery) return baseList;
     const q = memberSearchQuery.toLowerCase();
-    return availablePegawai.filter(
+    return baseList.filter(
       (p: any) =>
         p.namaLengkap.toLowerCase().includes(q) ||
         p.nip.toLowerCase().includes(q) ||
         p.jabatan.toLowerCase().includes(q)
     );
-  }, [availablePegawai, memberSearchQuery]);
+  }, [availablePegawai, memberSearchQuery, selectedKetuaId]);
 
   const toggleNewMember = (pegawai: any) => {
     setSelectedNewMembers((prev) => {
@@ -183,16 +200,6 @@ export default function TimManagementPage() {
     return { total, active, totalAnggota, totalRK };
   }, [timList]);
 
-  // Forms
-  const createForm = useForm<CreateFormValues>({
-    resolver: zodResolver(CreateTimSchema),
-    defaultValues: { isActive: true, ikuIds: [], ketuaPegawaiId: "" },
-  });
-
-  const editForm = useForm<UpdateFormValues>({
-    resolver: zodResolver(UpdateTimSchema),
-  });
-
   // Handlers
   const handleCreateStep1Submit = async () => {
     const isValid = await createForm.trigger();
@@ -202,9 +209,14 @@ export default function TimManagementPage() {
   };
 
   const handleCreateFinalSubmit = async () => {
-    const data = createForm.getValues();
-    try {
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
 
+    const data = createForm.getValues();
+
+    // Step 1: Create the tim — if this fails, keep modal open so user can retry
+    let newTimId: string | undefined;
+    try {
       const response = await createMutation.mutateAsync({
         name: data.name,
         description: data.description || undefined,
@@ -212,28 +224,46 @@ export default function TimManagementPage() {
         ikuIds: data.ikuIds,
         ketuaPegawaiId: data.ketuaPegawaiId,
       });
+      newTimId = response?.data?.id;
+    } catch {
+      // createMutation error is already shown by the mutation's onError
+      isSubmittingRef.current = false;
+      return; // Keep modal open so user knows something went wrong
+    }
 
-      const newTimId = response?.data?.id;
+    // Step 2: Close the modal immediately — tim is already saved!
+    setCreateOpen(false);
+    setCreateStep(1);
+    createForm.reset();
+    setMemberSearchQuery("");
 
-      if (newTimId && selectedNewMembers.length > 0) {
-        for (const m of selectedNewMembers) {
+    // Step 3: Add additional members (excluding ketuaPegawaiId to avoid duplicate)
+    if (newTimId && selectedNewMembers.length > 0) {
+      const membersToAdd = selectedNewMembers.filter(
+        (m) => m.pegawai.id !== data.ketuaPegawaiId
+      );
+      for (const m of membersToAdd) {
+        try {
           await addAnggotaMutation.mutateAsync({
             timId: newTimId,
             pegawaiId: m.pegawai.id,
             isKetua: m.isKetua,
           });
+        } catch {
+          // Silently skip members that fail (e.g., already added)
         }
       }
-
-      setCreateOpen(false);
-      setCreateStep(1);
-      createForm.reset();
-      setSelectedNewMembers([]);
-      setMemberSearchQuery("");
-      await timRes.refetch();
-    } catch {
-      // Error handled by mutation
     }
+
+    setSelectedNewMembers([]);
+    await timRes.refetch();
+
+    setSuccessToast({ message: "Tim berhasil disimpan!", visible: true });
+    setTimeout(() => {
+      setSuccessToast((prev) => ({ ...prev, visible: false }));
+    }, 3000);
+    
+    isSubmittingRef.current = false;
   };
 
   function openEdit(tim: Tim) {
@@ -242,6 +272,7 @@ export default function TimManagementPage() {
       name: tim.name,
       description: tim.description ?? "",
       isActive: tim.isActive,
+      ikuIds: tim.iku?.map((i) => i.id) || [],
     });
     setEditOpen(true);
   }
@@ -254,6 +285,7 @@ export default function TimManagementPage() {
         name: data.name,
         description: data.description || undefined,
         isActive: data.isActive,
+        ikuIds: data.ikuIds,
       });
       setEditOpen(false);
     } catch {
@@ -272,6 +304,11 @@ export default function TimManagementPage() {
       await deleteMutation.mutateAsync(selectedTim.id);
       setDeleteOpen(false);
       setSelectedTimId(null);
+      
+      setSuccessToast({ message: "Tim berhasil dihapus!", visible: true });
+      setTimeout(() => {
+        setSuccessToast((prev) => ({ ...prev, visible: false }));
+      }, 3000);
     } catch {
       // Error handled by mutation
     }
@@ -362,7 +399,6 @@ export default function TimManagementPage() {
           title="Total Tim"
           value={stats.total}
           icon={Users2}
-          trend={stats.active > 0 ? { value: `${stats.active} aktif`, positive: true } : undefined}
           iconColor="navy"
         />
         <StatCard
@@ -519,12 +555,16 @@ export default function TimManagementPage() {
                       </TableCell>
                       <TableCell className="px-6 py-3.5">
                         {tim.anggota && tim.anggota.length > 0 ? (
-                          <div className="flex items-center gap-2">
+                          <button 
+                            onClick={() => openManageMembers(tim)}
+                            className="flex items-center gap-2 hover:bg-navy-50 p-1.5 -ml-1.5 rounded-lg transition-colors group cursor-pointer"
+                            title="Kelola Anggota"
+                          >
                             <AvatarGroup names={memberNames} max={3} size="sm" />
-                            <span className="text-xs text-navy-500 font-medium">
+                            <span className="text-xs text-navy-500 font-medium group-hover:text-navy-700">
                               {tim.anggota.length}
                             </span>
-                          </div>
+                          </button>
                         ) : (
                           <span className="text-xs text-navy-400">0</span>
                         )}
@@ -552,6 +592,19 @@ export default function TimManagementPage() {
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent>Edit</TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
+                                  onClick={() => openManageMembers(tim)}
+                                >
+                                  <Users2 className="h-3.5 w-3.5 text-navy-400" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>Kelola Anggota</TooltipContent>
                             </Tooltip>
                             <Tooltip>
                               <TooltipTrigger asChild>
@@ -909,6 +962,50 @@ export default function TimManagementPage() {
               />
               <FormError message={editForm.formState.errors.description?.message} />
             </div>
+            <div>
+              <Label className="text-navy-700 mb-1.5">
+                Pilih IKU <span className="text-red-500">*</span>
+              </Label>
+              <Controller
+                name="ikuIds"
+                control={editForm.control}
+                render={({ field }) => (
+                  <div className={cn("max-h-48 overflow-y-auto border border-warm-200 rounded-xl p-3 space-y-2", editForm.formState.errors.ikuIds && "border-red-400")}>
+                    {ikuList.length === 0 ? (
+                      <p className="text-sm text-navy-400 text-center py-4">
+                        Belum ada IKU. Silakan buat IKU terlebih dahulu.
+                      </p>
+                    ) : (
+                      ikuList.map((iku) => (
+                        <div key={iku.id} className="flex items-start gap-3">
+                          <Checkbox
+                            id={`edit-iku-${iku.id}`}
+                            checked={field.value?.includes(iku.id)}
+                            onCheckedChange={(checked) => {
+                              const current = field.value || [];
+                              if (checked) {
+                                field.onChange([...current, iku.id]);
+                              } else {
+                                field.onChange(
+                                  current.filter((id: string) => id !== iku.id)
+                                );
+                              }
+                            }}
+                          />
+                          <Label
+                            htmlFor={`edit-iku-${iku.id}`}
+                            className="text-sm text-navy-700 font-normal cursor-pointer flex-1"
+                          >
+                            <span className="font-medium">{iku.code}</span> - {iku.name}
+                          </Label>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              />
+              <FormError message={editForm.formState.errors.ikuIds?.message} />
+            </div>
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-3">
                 <Controller
@@ -1069,6 +1166,22 @@ export default function TimManagementPage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Success Toast Notification */}
+      {successToast.visible && (
+        <div className="fixed top-4 right-4 z-[100] animate-in fade-in slide-in-from-top-4 duration-300">
+          <div className="bg-emerald-500 text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-3">
+            <CheckCircle2 className="w-5 h-5" />
+            <p className="text-sm font-medium">{successToast.message}</p>
+            <button 
+              onClick={() => setSuccessToast(prev => ({ ...prev, visible: false }))}
+              className="ml-2 text-white/80 hover:text-white transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 }

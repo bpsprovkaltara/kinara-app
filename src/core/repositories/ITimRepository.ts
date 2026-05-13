@@ -19,6 +19,7 @@ export interface UpdateTimDTO {
   name?: string;
   description?: string;
   isActive?: boolean;
+  ikuIds?: string[];
 }
 
 export interface TimFilters {

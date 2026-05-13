@@ -30,6 +30,7 @@ export interface Tim {
   // Relations from enriched API
   anggota?: TimAnggotaPreview[];
   rkKetua?: RKKetuaPreview[];
+  iku?: { id: string; code: string; name: string }[];
   _count?: { rkKetua: number };
 }
 
@@ -60,6 +61,7 @@ export interface UpdateTimInput {
   name?: string;
   description?: string;
   isActive?: boolean;
+  ikuIds?: string[];
 }
 
 export interface TimFilters {
