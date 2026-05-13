@@ -4,7 +4,7 @@
  * Seeds the database with sample data for testing.
  */
 
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();

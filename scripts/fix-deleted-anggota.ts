@@ -8,7 +8,7 @@
  *      pnpm exec tsx scripts/fix-deleted-anggota.ts [restore|delete]
  */
 
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 
 const prisma = new PrismaClient();
 
