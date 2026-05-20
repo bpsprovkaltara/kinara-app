@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Sidebar } from "./sidebar";
 import { Header } from "./header";
 import { MobileSidebar } from "./mobile-sidebar";
+import { GlobalSearchDialog } from "./global-search-dialog";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -69,6 +70,7 @@ export function AppShell({ children }: AppShellProps) {
         open={mobileSidebarOpen}
         onOpenChange={setMobileSidebarOpen}
       />
+      <GlobalSearchDialog />
 
       <div className="flex-1 flex flex-col min-w-0">
         <Header
