@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/presentation/components/ui/select";
 import { Button } from "@/presentation/components/ui/button";
+import { useDashboardMetrics } from "@/presentation/hooks/use-dashboard";
 import {
   RingkasanCapaianSection,
   IkiJptProgressSection,
@@ -27,6 +28,9 @@ interface Props {
 }
 
 export function PPKDashboard({ session: _ }: Props) {
+  const { data } = useDashboardMetrics();
+  const stats = data?.data?.stats;
+
   return (
     <div className="space-y-8">
       {/* KPI Cards — org-wide */}
@@ -34,15 +38,14 @@ export function PPKDashboard({ session: _ }: Props) {
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <StatCard
             title="Indikator Kinerja Individu JPT"
-            value={12}
+            value={stats?.totalIku ?? 0}
             icon={Target}
             iconBgColor="bg-navy-50"
             iconColor="text-navy-700"
-            trend={{ value: "2 baru", positive: true }}
           />
           <StatCard
             title="Capaian rata-rata IKI JPT"
-            value="78.5%"
+            value={stats?.avgIkuProgress ?? "0%"}
             icon={TrendingUp}
             iconBgColor="bg-amber-50"
             iconColor="text-amber-700"
@@ -50,19 +53,19 @@ export function PPKDashboard({ session: _ }: Props) {
           />
           <StatCard
             title="Total proyek"
-            value={15}
+            value={stats?.totalProyek ?? 0}
             icon={FolderKanban}
             iconBgColor="bg-sky-50"
             iconColor="text-sky-700"
-            subtitle="8 berjalan"
+            subtitle={stats?.proyekBerjalan ?? "0 berjalan"}
           />
           <StatCard
             title="Task diselesaikan"
-            value="42 / 63"
+            value={stats?.totalTask ?? "0 / 0"}
             icon={CheckCircle2}
             iconBgColor="bg-emerald-50"
             iconColor="text-emerald-700"
-            subtitle="67%"
+            subtitle={stats?.taskPercentage ?? "0%"}
           />
         </div>
       </section>
@@ -80,7 +83,7 @@ export function PPKDashboard({ session: _ }: Props) {
             <SelectItem value="ti">Tim Infrastruktur TI</SelectItem>
           </SelectContent>
         </Select>
-        <Button variant="outline" className="border-warm-200">
+        <Button variant="outline" className="border-warm-200" onClick={() => window.print()}>
           <Download className="h-4 w-4" />
           Export
         </Button>

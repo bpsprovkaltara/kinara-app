@@ -3,6 +3,7 @@
 import type { Session } from "next-auth";
 import { Users, UserCheck, Users2, UserPlus } from "lucide-react";
 import { StatCard } from "@/presentation/components/shared/stat-card";
+import { useDashboardMetrics } from "@/presentation/hooks/use-dashboard";
 import { TimSayaSection, LeaderboardSection } from "./dashboard-sections";
 
 interface Props {
@@ -10,6 +11,9 @@ interface Props {
 }
 
 export function AdminHRDashboard({ session: _ }: Props) {
+  const { data } = useDashboardMetrics();
+  const stats = data?.data?.stats;
+
   return (
     <div className="space-y-8">
       {/* KPI Cards — HR */}
@@ -17,7 +21,7 @@ export function AdminHRDashboard({ session: _ }: Props) {
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <StatCard
             title="Total Pegawai"
-            value={45}
+            value={stats?.totalPegawai ?? 0}
             icon={Users}
             iconBgColor="bg-navy-50"
             iconColor="text-navy-700"
@@ -25,15 +29,15 @@ export function AdminHRDashboard({ session: _ }: Props) {
           />
           <StatCard
             title="Pegawai Aktif"
-            value={38}
+            value={stats?.activePegawai ?? 0}
             icon={UserCheck}
             iconBgColor="bg-emerald-50"
             iconColor="text-emerald-700"
-            subtitle="84% aktif"
+            subtitle={stats?.activePegawaiPercentage ?? "0% aktif"}
           />
           <StatCard
             title="Total Tim"
-            value={8}
+            value={stats?.totalTim ?? 0}
             icon={Users2}
             iconBgColor="bg-sky-50"
             iconColor="text-sky-700"
@@ -41,7 +45,7 @@ export function AdminHRDashboard({ session: _ }: Props) {
           />
           <StatCard
             title="Anggota Terlibat"
-            value={32}
+            value={stats?.involvedPegawai ?? 0}
             icon={UserPlus}
             iconBgColor="bg-amber-50"
             iconColor="text-amber-700"
