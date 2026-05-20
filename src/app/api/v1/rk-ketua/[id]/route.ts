@@ -109,6 +109,44 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
 
+    // Trigger Notifications
+    if (updateData.status && updateData.status !== rkKetua.status) {
+      const { createNotification } = await import('@/application/services/notification-service');
+      if (updateData.status === 'DIAJUKAN') {
+        // Notify Admins
+        const admins = await prisma.pegawai.findMany({
+          where: { role: { in: ['PPK', 'ADMIN_HR', 'ATASAN'] }, deletedAt: null },
+          select: { userId: true }
+        });
+        for (const admin of admins) {
+          if (admin.userId) {
+            await createNotification(
+              admin.userId,
+              'Rencana Kinerja Ketua Diajukan',
+              `Rencana Kinerja Ketua "${rkKetua.name}" (${rkKetua.code}) telah diajukan dan memerlukan review.`,
+              '/rk-ketua'
+            ).catch(err => console.error(err));
+          }
+        }
+      } else if (updateData.status === 'DISETUJUI' || updateData.status === 'REVISI') {
+        // Notify Owner (Ketua Tim)
+        const ketua = await prisma.anggotaTim.findFirst({
+          where: { timId: rkKetua.timId, isKetua: true, deletedAt: null },
+          select: { pegawai: { select: { userId: true } } }
+        });
+        const ownerUserId = ketua?.pegawai?.userId;
+        if (ownerUserId) {
+          const statusText = updateData.status === 'DISETUJUI' ? 'disetujui' : 'memerlukan revisi';
+          await createNotification(
+            ownerUserId,
+            `Rencana Kinerja Ketua ${updateData.status === 'DISETUJUI' ? 'Disetujui' : 'Perlu Revisi'}`,
+            `Rencana Kinerja Ketua "${rkKetua.name}" (${rkKetua.code}) telah ${statusText}.`,
+            '/rk-ketua'
+          ).catch(err => console.error(err));
+        }
+      }
+    }
+
     return NextResponse.json({ success: true, data: result.rkKetua?.toJSON() });
   } catch (error) {
     console.error('Error updating RK Ketua:', error);

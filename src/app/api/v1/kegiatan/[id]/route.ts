@@ -6,6 +6,9 @@ import {
   resolveGetKegiatanUseCase,
   resolveUpdateKegiatanUseCase,
 } from '@/application/composition/kegiatan';
+import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
+import { evaluateKegiatanEditAccessPolicy } from '@/application/policies/access-kegiatan-policy';
+import { prisma } from '@/infrastructure/database/prisma/client';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -37,6 +40,17 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         { status: 400 },
       );
     }
+
+    const pegawaiId = getPegawaiIdFromSession(session);
+    if (!pegawaiId) {
+      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
+    }
+
+    const decision = await evaluateKegiatanEditAccessPolicy(prisma, pegawaiId, id);
+    if (!decision.allowed) {
+      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
+    }
+
     const useCase = resolveUpdateKegiatanUseCase();
     const result = await useCase.execute({ id, data: v.data });
     if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
@@ -52,6 +66,17 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id } = await params;
+
+    const pegawaiId = getPegawaiIdFromSession(session);
+    if (!pegawaiId) {
+      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
+    }
+
+    const decision = await evaluateKegiatanEditAccessPolicy(prisma, pegawaiId, id);
+    if (!decision.allowed) {
+      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
+    }
+
     const useCase = resolveDeleteKegiatanUseCase();
     const result = await useCase.execute({ id });
     if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });

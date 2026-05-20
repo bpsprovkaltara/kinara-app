@@ -104,12 +104,72 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       updateData.status = 'DIAJUKAN';
     }
 
+    const rkAnggota = await prisma.rKAnggota.findUnique({
+      where: { id },
+      include: {
+        proyek: {
+          include: {
+            rkKetua: {
+              include: {
+                tim: {
+                  include: {
+                    anggota: {
+                      where: { isKetua: true, deletedAt: null },
+                      include: { pegawai: true }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+
+    if (!rkAnggota) {
+      return NextResponse.json({ error: 'RK Anggota not found' }, { status: 404 });
+    }
+
     const repository = new PrismaRKAnggotaRepository(prisma);
     const useCase = new UpdateRKAnggotaUseCase(repository);
     const result = await useCase.execute({ id, data: updateData });
 
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });
+    }
+
+    // Trigger Notifications
+    if (updateData.status && updateData.status !== rkAnggota.status) {
+      const { createNotification } = await import('@/application/services/notification-service');
+      if (updateData.status === 'DIAJUKAN') {
+        // Notify the Ketua Tim of the parent Project's team
+        const ketuaTimUserId = rkAnggota.proyek?.rkKetua?.tim?.anggota?.[0]?.pegawai?.userId;
+        if (ketuaTimUserId) {
+          await createNotification(
+            ketuaTimUserId,
+            'Rencana Kinerja Anggota Diajukan',
+            `Rencana Kinerja Anggota "${rkAnggota.name}" (${rkAnggota.code}) telah diajukan dan memerlukan review.`,
+            '/rk-anggota'
+          ).catch(err => console.error(err));
+        }
+      } else if (updateData.status === 'DISETUJUI' || updateData.status === 'REVISI') {
+        // Notify all pegawai assigned to this RK Anggota
+        const members = await prisma.anggotaRKAnggota.findMany({
+          where: { rkAnggotaId: id, deletedAt: null },
+          include: { pegawai: true }
+        });
+        const statusText = updateData.status === 'DISETUJUI' ? 'disetujui' : 'memerlukan revisi';
+        for (const member of members) {
+          if (member.pegawai?.userId) {
+            await createNotification(
+              member.pegawai.userId,
+              `Rencana Kinerja Anggota ${updateData.status === 'DISETUJUI' ? 'Disetujui' : 'Perlu Revisi'}`,
+              `Rencana Kinerja Anggota "${rkAnggota.name}" (${rkAnggota.code}) telah ${statusText}.`,
+              '/rk-anggota'
+            ).catch(err => console.error(err));
+          }
+        }
+      }
     }
 
     return NextResponse.json({ success: true, data: result.rkAnggota?.toJSON() });

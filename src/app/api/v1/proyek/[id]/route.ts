@@ -11,6 +11,8 @@ import { UpdateProyekUseCase } from '@/core/use-cases/proyek/UpdateProyek';
 import { DeleteProyekUseCase } from '@/core/use-cases/proyek/DeleteProyek';
 import { UpdateProyekSchema } from '@/shared/validations/proyek.validation';
 import { auth } from '@/infrastructure/auth/auth';
+import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
+import { evaluateProyekEditAccessPolicy } from '@/application/policies/access-proyek-policy';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -80,6 +82,11 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const pegawaiId = getPegawaiIdFromSession(session);
+    if (!pegawaiId) {
+      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
+    }
+
     const { id } = await params;
     const body = await request.json();
     const validation = UpdateProyekSchema.safeParse(body);
@@ -91,12 +98,66 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       );
     }
 
+    const decision = await evaluateProyekEditAccessPolicy(prisma, pegawaiId, id);
+    if (!decision.allowed) {
+      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
+    }
+
+    const proyek = await prisma.proyek.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        status: true,
+        name: true,
+        code: true,
+        pic: { select: { userId: true } },
+      }
+    });
+
+    if (!proyek) {
+      return NextResponse.json({ error: 'Proyek not found' }, { status: 404 });
+    }
+
     const repository = new PrismaProyekRepository(prisma);
     const useCase = new UpdateProyekUseCase(repository);
     const result = await useCase.execute({ id, data: validation.data });
 
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });
+    }
+
+    // Trigger Notifications
+    if (validation.data.status && validation.data.status !== proyek.status) {
+      const { createNotification } = await import('@/application/services/notification-service');
+      const statusText = validation.data.status === 'SELESAI' ? 'selesai' : validation.data.status.toLowerCase();
+      
+      // Notify the PIC
+      if (proyek.pic?.userId) {
+        await createNotification(
+          proyek.pic.userId,
+          `Status Proyek Diperbarui: ${validation.data.status}`,
+          `Proyek "${proyek.name}" (${proyek.code}) kini berstatus ${statusText}.`,
+          '/proyek'
+        ).catch(err => console.error(err));
+      }
+
+      // If status is SELESAI, notify all pegawai in RK Anggota under this project
+      if (validation.data.status === 'SELESAI') {
+        const members = await prisma.anggotaRKAnggota.findMany({
+          where: { rkAnggota: { proyekId: id }, deletedAt: null },
+          include: { pegawai: true }
+        });
+        for (const member of members) {
+          if (member.pegawai?.userId && member.pegawai.userId !== proyek.pic?.userId) {
+            await createNotification(
+              member.pegawai.userId,
+              'Proyek Selesai',
+              `Proyek "${proyek.name}" (${proyek.code}) di mana Anda terlibat telah selesai.`,
+              '/proyek'
+            ).catch(err => console.error(err));
+          }
+        }
+      }
     }
 
     return NextResponse.json({ success: true, data: result.proyek?.toJSON() });
@@ -117,7 +178,18 @@ export async function DELETE(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const pegawaiId = getPegawaiIdFromSession(session);
+    if (!pegawaiId) {
+      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
+    }
+
     const { id } = await params;
+
+    const decision = await evaluateProyekEditAccessPolicy(prisma, pegawaiId, id);
+    if (!decision.allowed) {
+      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
+    }
+
     const repository = new PrismaProyekRepository(prisma);
     const useCase = new DeleteProyekUseCase(repository);
     const result = await useCase.execute({ id });

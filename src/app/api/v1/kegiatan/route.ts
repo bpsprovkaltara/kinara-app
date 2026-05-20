@@ -5,6 +5,9 @@ import {
   resolveCreateKegiatanUseCase,
   resolveListKegiatanUseCase,
 } from '@/application/composition/kegiatan';
+import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
+import { evaluateKegiatanAccessPolicy } from '@/application/policies/access-kegiatan-policy';
+import { prisma } from '@/infrastructure/database/prisma/client';
 
 export async function GET(request: NextRequest) {
   try {
@@ -44,6 +47,16 @@ export async function POST(request: NextRequest) {
         { error: 'Validation failed', details: v.error.errors },
         { status: 400 },
       );
+    }
+
+    const pegawaiId = getPegawaiIdFromSession(session);
+    if (!pegawaiId) {
+      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
+    }
+
+    const decision = await evaluateKegiatanAccessPolicy(prisma, pegawaiId, v.data.proyekId);
+    if (!decision.allowed) {
+      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
     }
 
     const useCase = resolveCreateKegiatanUseCase();

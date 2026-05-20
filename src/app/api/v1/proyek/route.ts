@@ -10,6 +10,8 @@ import { PrismaProyekRepository } from '@/infrastructure/database/repositories/P
 import { CreateProyekUseCase } from '@/core/use-cases/proyek/CreateProyek';
 import { CreateProyekSchema } from '@/shared/validations/proyek.validation';
 import { auth } from '@/infrastructure/auth/auth';
+import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
+import { evaluateProyekAccessPolicy } from '@/application/policies/access-proyek-policy';
 
 // GET /api/v1/proyek - List all proyek with relations
 export async function GET(request: NextRequest) {
@@ -52,6 +54,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const pegawaiId = getPegawaiIdFromSession(session);
+    if (!pegawaiId) {
+      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
+    }
+
     const body = await request.json();
     const validation = CreateProyekSchema.safeParse(body);
 
@@ -62,12 +69,34 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const decision = await evaluateProyekAccessPolicy(prisma, pegawaiId, validation.data.rkKetuaId);
+    if (!decision.allowed) {
+      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
+    }
+
     const repository = new PrismaProyekRepository(prisma);
     const useCase = new CreateProyekUseCase(repository);
     const result = await useCase.execute(validation.data);
 
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });
+    }
+
+    // Trigger Notification
+    if (result.proyek) {
+      const picPegawai = await prisma.pegawai.findUnique({
+        where: { id: validation.data.picId },
+        select: { userId: true }
+      });
+      if (picPegawai?.userId) {
+        const { createNotification } = await import('@/application/services/notification-service');
+        await createNotification(
+          picPegawai.userId,
+          'Ditugaskan Sebagai PIC Proyek',
+          `Anda ditugaskan sebagai PIC untuk proyek baru: "${result.proyek.name}" (${result.proyek.code}).`,
+          '/proyek'
+        ).catch(err => console.error(err));
+      }
     }
 
     return NextResponse.json(
