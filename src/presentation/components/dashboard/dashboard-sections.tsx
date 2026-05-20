@@ -1,12 +1,16 @@
 "use client";
 
+import { useState, useMemo } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
+import { Loader2 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { Card, CardContent } from "@/presentation/components/ui/card";
 import { ProgressBar } from "@/presentation/components/shared/progress-bar";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import { Button } from "@/presentation/components/ui/button";
+import { useDashboardMetrics } from "@/presentation/hooks/use-dashboard";
 import {
   Select,
   SelectContent,
@@ -22,18 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/ui/table";
-import {
-  getHeatColor,
-  ikiJptProgress,
-  overviewScores,
-  recentTasks,
-  teams,
-  projects,
-  ikuAchievements,
-  heatmapData,
-  leaderboard,
-  taskStatusStyles,
-} from "./dashboard-data";
+import { getHeatColor, taskStatusStyles } from "./dashboard-data";
 
 // ── Circular Progress ──────────────────────────────────────────────────────────
 
@@ -78,6 +71,18 @@ export function CircularProgress({
 // ── Ringkasan Capaian (circular progress cards) ────────────────────────────────
 
 export function RingkasanCapaianSection() {
+  const { data, isLoading } = useDashboardMetrics();
+
+  if (isLoading) {
+    return (
+      <Card className="border-warm-200 p-8 flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
+      </Card>
+    );
+  }
+
+  const scores = data?.data?.overviewScores || [];
+
   return (
     <Card className="border-warm-200">
       <CardContent className="p-6">
@@ -85,7 +90,7 @@ export function RingkasanCapaianSection() {
           Ringkasan Capaian
         </h3>
         <div className="flex items-center justify-center gap-8 sm:gap-12 flex-wrap">
-          {overviewScores.map((s) => (
+          {scores.map((s) => (
             <CircularProgress key={s.label} value={s.value} label={s.label} color={s.color} />
           ))}
         </div>
@@ -97,6 +102,22 @@ export function RingkasanCapaianSection() {
 // ── Capaian IKI JPT (progress list) ───────────────────────────────────────────
 
 export function IkiJptProgressSection() {
+  const { data, isLoading } = useDashboardMetrics();
+  const { data: session } = useSession();
+
+  const role = session?.user?.pegawai?.role;
+  const canSeeAll = role === "PPK" || role === "ADMIN_HR";
+
+  if (isLoading) {
+    return (
+      <Card className="border-warm-200 p-8 flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
+      </Card>
+    );
+  }
+
+  const ikiProgress = data?.data?.ikiJptProgress || [];
+
   return (
     <Card className="border-warm-200">
       <div className="flex items-center justify-between px-6 py-4 border-b border-warm-100">
@@ -104,23 +125,25 @@ export function IkiJptProgressSection() {
           <h2 className="text-base font-semibold text-navy-900">Capaian IKI JPT</h2>
           <p className="text-sm text-navy-500 mt-0.5">Progress per indikator kinerja individu JPT</p>
         </div>
-        <Link
-          href="/iki-jpt"
-          className="text-sm text-navy-600 hover:text-navy-800 font-medium transition-colors"
-        >
-          Lihat semua
-        </Link>
+        {canSeeAll && (
+          <Link
+            href="/iku"
+            className="text-sm text-navy-600 hover:text-navy-800 font-medium transition-colors"
+          >
+            Lihat semua
+          </Link>
+        )}
       </div>
       <div className="divide-y divide-warm-100">
-        {ikiJptProgress.map((iku) => (
-          <div key={iku.code} className="px-6 py-4 hover:bg-warm-50/50 transition-colors">
+        {ikiProgress.map((iku) => (
+          <div key={iku.id || iku.code} className="px-6 py-4 hover:bg-warm-50/50 transition-colors">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-3 min-w-0">
-                <span className="shrink-0 w-8 h-8 rounded-lg bg-navy-800 text-white text-xs font-bold flex items-center justify-center">
+                <span className="shrink-0 h-8 px-3 rounded-lg bg-navy-800 text-white text-xs font-bold flex items-center justify-center whitespace-nowrap">
                   {iku.code}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-navy-900 truncate">{iku.name}</p>
+                  <p className="text-sm font-medium text-navy-900 truncate" title={iku.name}>{iku.name}</p>
                   <p className="text-xs text-navy-400 mt-0.5">
                     {iku.rkKetua} RK Ketua &middot; Target {iku.target}%
                   </p>
@@ -148,16 +171,29 @@ export function IkiJptProgressSection() {
 
 // ── Tim Saya ──────────────────────────────────────────────────────────────────
 
-export function TimSayaSection({ count = teams.length }: { count?: number }) {
+export function TimSayaSection({ count }: { count?: number }) {
+  const { data, isLoading } = useDashboardMetrics();
+
+  if (isLoading) {
+    return (
+      <Card className="border-warm-200 p-8 flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
+      </Card>
+    );
+  }
+
+  const teams = data?.data?.teams || [];
+  const displayCount = count !== undefined ? count : teams.length;
+
   return (
     <Card className="border-warm-200">
       <div className="flex items-center justify-between px-5 py-4 border-b border-warm-100">
         <h2 className="text-base font-semibold text-navy-900">Tim Saya</h2>
-        <span className="text-xs text-navy-400 font-medium">{count} tim</span>
+        <span className="text-xs text-navy-400 font-medium">{displayCount} tim</span>
       </div>
       <div className="divide-y divide-warm-100">
         {teams.map((team) => (
-          <div key={team.name} className="px-5 py-3.5 hover:bg-warm-50/50 transition-colors">
+          <div key={team.id || team.name} className="px-5 py-3.5 hover:bg-warm-50/50 transition-colors">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div
@@ -174,7 +210,7 @@ export function TimSayaSection({ count = teams.length }: { count?: number }) {
               </div>
               <div className="flex -space-x-1.5">
                 {team.avatars.map((name) => (
-                  <div key={name} className="ring-2 ring-white rounded-full">
+                  <div key={`${team.id || team.name}-${name}`} className="ring-2 ring-white rounded-full">
                     <AvatarInitials name={name} size="sm" />
                   </div>
                 ))}
@@ -195,6 +231,18 @@ export function TimSayaSection({ count = teams.length }: { count?: number }) {
 // ── Task Terbaru ──────────────────────────────────────────────────────────────
 
 export function TaskTerbaruSection() {
+  const { data, isLoading } = useDashboardMetrics();
+
+  if (isLoading) {
+    return (
+      <Card className="border-warm-200 p-8 flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
+      </Card>
+    );
+  }
+
+  const recentTasks = data?.data?.recentTasks || [];
+
   return (
     <Card className="border-warm-200">
       <div className="flex items-center justify-between px-5 py-4 border-b border-warm-100">
@@ -210,7 +258,7 @@ export function TaskTerbaruSection() {
         {recentTasks.map((task) => {
           const style = taskStatusStyles[task.status];
           return (
-            <div key={task.name} className="px-5 py-3.5 hover:bg-warm-50/50 transition-colors">
+            <div key={task.id || task.name} className="px-5 py-3.5 hover:bg-warm-50/50 transition-colors">
               <div className="flex items-start gap-3">
                 <div
                   className={`mt-0.5 w-5 h-5 rounded border-2 ${style.border} flex items-center justify-center shrink-0`}
@@ -223,7 +271,7 @@ export function TaskTerbaruSection() {
                         strokeWidth="1.5"
                         strokeLinecap="round"
                         strokeLinejoin="round"
-                      />
+                        />
                     </svg>
                   )}
                   {style.dot && <div className="w-2 h-2 rounded-full bg-red-500" />}
@@ -261,16 +309,31 @@ export function TaskTerbaruSection() {
 // ── Capaian per IKI JPT (bar chart) ──────────────────────────────────────────
 
 export function CapaianIkiBarSection() {
+  const { data, isLoading } = useDashboardMetrics();
+
+  if (isLoading) {
+    return (
+      <Card className="border-warm-200 p-8 flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
+      </Card>
+    );
+  }
+
+  const achievements = data?.data?.ikuAchievements || [];
+
   return (
     <Card className="border-warm-200">
       <CardContent className="p-6">
         <h3 className="text-base font-semibold text-navy-900 mb-4">Capaian per IKI JPT</h3>
         <div className="space-y-3">
-          {ikuAchievements.map((iku) => (
+          {achievements.map((iku) => (
             <div key={iku.code}>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-medium text-navy-700 truncate max-w-[200px]">
-                  {iku.name}
+                <span
+                  className="text-xs font-medium text-navy-700 truncate max-w-[450px]"
+                  title={iku.code ? `${iku.code} - ${iku.name}` : iku.name}
+                >
+                  {iku.code ? `${iku.code} - ` : ""}{iku.name}
                 </span>
                 <span
                   className={cn(
@@ -309,6 +372,18 @@ export function CapaianIkiBarSection() {
 // ── Target Aspek Heatmap ──────────────────────────────────────────────────────
 
 export function TargetAspekHeatmapSection() {
+  const { data, isLoading } = useDashboardMetrics();
+
+  if (isLoading) {
+    return (
+      <Card className="border-warm-200 p-8 flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
+      </Card>
+    );
+  }
+
+  const heatmap = data?.data?.heatmapData || [];
+
   return (
     <Card className="border-warm-200">
       <CardContent className="p-6">
@@ -325,7 +400,7 @@ export function TargetAspekHeatmapSection() {
               </tr>
             </thead>
             <tbody>
-              {heatmapData.map((row) => (
+              {heatmap.map((row) => (
                 <tr key={row.iku}>
                   <td className="text-xs font-medium text-navy-700 py-1 pr-3">{row.iku}</td>
                   {[row.kuantitas, row.kualitas, row.waktu, row.biaya].map((val, i) => (
@@ -371,6 +446,30 @@ export function TargetAspekHeatmapSection() {
 // ── Leaderboard ───────────────────────────────────────────────────────────────
 
 export function LeaderboardSection() {
+  const { data, isLoading } = useDashboardMetrics();
+  const [sortBy, setSortBy] = useState("achievement");
+
+  const leaderboardList = data?.data?.leaderboard || [];
+
+  const sortedLeaderboard = useMemo(() => {
+    const list = [...leaderboardList];
+    if (sortBy === "achievement") {
+      return list.sort((a, b) => b.achievement - a.achievement);
+    } else if (sortBy === "task") {
+      const getTasks = (str: string) => parseInt(str.split("/")[0]) || 0;
+      return list.sort((a, b) => getTasks(b.taskCompletion) - getTasks(a.taskCompletion));
+    }
+    return list;
+  }, [leaderboardList, sortBy]);
+
+  if (isLoading) {
+    return (
+      <Card className="border-warm-200 p-8 flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
+      </Card>
+    );
+  }
+
   return (
     <Card className="border-warm-200">
       <div className="px-6 py-4 border-b border-warm-100 flex items-center justify-between">
@@ -378,7 +477,7 @@ export function LeaderboardSection() {
           <h3 className="text-base font-semibold text-navy-900">Peringkat Pegawai</h3>
           <p className="text-sm text-navy-500 mt-0.5">Berdasarkan capaian kinerja individu</p>
         </div>
-        <Select defaultValue="achievement">
+        <Select value={sortBy} onValueChange={setSortBy}>
           <SelectTrigger className="w-[180px] border-warm-200">
             <SelectValue />
           </SelectTrigger>
@@ -415,7 +514,7 @@ export function LeaderboardSection() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {leaderboard.map((person) => (
+          {sortedLeaderboard.map((person) => (
             <TableRow key={person.rank} className="hover:bg-warm-50/50">
               <TableCell className="px-6 py-3.5">
                 <span
@@ -461,6 +560,18 @@ export function LeaderboardSection() {
 // ── Proyek Aktif ──────────────────────────────────────────────────────────────
 
 export function ProyekAktifSection({ showAddButton = false }: { showAddButton?: boolean }) {
+  const { data, isLoading } = useDashboardMetrics();
+
+  if (isLoading) {
+    return (
+      <Card className="border-warm-200 p-8 flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
+      </Card>
+    );
+  }
+
+  const activeProjects = data?.data?.projects || [];
+
   return (
     <Card className="border-warm-200">
       <div className="flex items-center justify-between px-6 py-4 border-b border-warm-100">
@@ -470,10 +581,14 @@ export function ProyekAktifSection({ showAddButton = false }: { showAddButton?: 
         </div>
         {showAddButton && (
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" className="border-warm-200">
-              Filter
-            </Button>
-            <Button size="sm">Tambah Proyek</Button>
+            <Link href="/proyek">
+              <Button variant="outline" size="sm" className="border-warm-200">
+                Filter
+              </Button>
+            </Link>
+            <Link href="/proyek">
+              <Button size="sm">Tambah Proyek</Button>
+            </Link>
           </div>
         )}
       </div>
@@ -499,8 +614,8 @@ export function ProyekAktifSection({ showAddButton = false }: { showAddButton?: 
             </TableRow>
           </TableHeader>
           <TableBody>
-            {projects.map((project) => (
-              <TableRow key={project.code} className="hover:bg-warm-50/50">
+            {activeProjects.map((project) => (
+              <TableRow key={project.id || project.code} className="hover:bg-warm-50/50">
                 <TableCell className="px-6 py-3.5">
                   <div>
                     <p className="font-medium text-navy-900">{project.name}</p>
