@@ -263,7 +263,7 @@ export default function TaskPage() {
       kegiatanRKAnggotaId: "",
       name: (defaults.name as string) ?? "",
     });
-    setSelectedKegiatanId("");
+    setSelectedKegiatanId(kegiatanFilter !== "all" ? kegiatanFilter : "");
     setCreateOpen(true);
   }
 
