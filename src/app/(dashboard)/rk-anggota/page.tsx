@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Plus,
   Search,
@@ -64,6 +64,7 @@ import {
 } from "@/presentation/hooks/use-rk-anggota";
 import { useProyekList } from "@/presentation/hooks/use-proyek";
 import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
+import { useAnggotaTimList } from "@/presentation/hooks/use-tim";
 import { MultiSelectCombobox } from "@/presentation/components/shared/multi-select-combobox";
 
 import { useForm, Controller } from "react-hook-form";
@@ -113,6 +114,66 @@ export default function RKAnggotaPage() {
     resolver: zodResolver(UpdateRKAnggotaSchema),
   });
 
+  const userRole = session?.user?.pegawai?.role || "";
+  const isAdmin = ["PPK", "ADMIN_HR", "ATASAN"].includes(userRole);
+
+  const createProyekId = createForm.watch("proyekId");
+  const createProyek = useMemo(() => proyekList.find((p: any) => p.id === createProyekId), [proyekList, createProyekId]);
+  const createTimId = createProyek?.rkKetua?.tim?.id || "";
+  const { data: createAnggotaRes } = useAnggotaTimList(createTimId);
+  const createAnggotaList = createAnggotaRes?.data ?? [];
+
+  const createPegawaiList = useMemo(() => {
+    if (!createTimId) return [];
+    return createAnggotaList.map((a: any) => ({
+      id: a.pegawai?.id || a.pegawaiId,
+      namaLengkap: a.pegawai?.namaLengkap || "?",
+      jabatan: a.pegawai?.jabatan || "",
+    }));
+  }, [createTimId, createAnggotaList]);
+
+  // Reset pegawaiIds in create form if the selected IDs are no longer in the filtered list
+  useEffect(() => {
+    const currentPegawaiIds = createForm.getValues("pegawaiIds") || [];
+    const validIds = currentPegawaiIds.filter(id => createPegawaiList.some(p => p.id === id));
+    if (validIds.length !== currentPegawaiIds.length) {
+      createForm.setValue("pegawaiIds", validIds);
+    }
+  }, [createPegawaiList, createForm]);
+
+  const isCreateKetua = useMemo(() => {
+    return createAnggotaList.some(
+      (a: any) => a.pegawaiId === session?.user?.pegawai?.id && a.isKetua === true
+    );
+  }, [createAnggotaList, session?.user?.pegawai?.id]);
+
+  const canApproveCreate = isAdmin || isCreateKetua;
+
+  const createStatusOptions = useMemo(() => {
+    if (canApproveCreate) return statusOptions;
+    return statusOptions.filter((opt) => opt.value !== "DISETUJUI" && opt.value !== "REVISI");
+  }, [canApproveCreate]);
+
+  // --- Edit Form Watching and Filtered Pegawai List ---
+  const editProyekId = selectedRK?.proyekId || "";
+  const editProyek = useMemo(() => proyekList.find((p: any) => p.id === editProyekId), [proyekList, editProyekId]);
+  const editTimId = editProyek?.rkKetua?.tim?.id || "";
+  const { data: editAnggotaRes } = useAnggotaTimList(editTimId);
+  const editAnggotaList = editAnggotaRes?.data ?? [];
+
+  const isEditKetua = useMemo(() => {
+    return editAnggotaList.some(
+      (a: any) => a.pegawaiId === session?.user?.pegawai?.id && a.isKetua === true
+    );
+  }, [editAnggotaList, session?.user?.pegawai?.id]);
+
+  const canApproveEdit = isAdmin || isEditKetua;
+
+  const editStatusOptions = useMemo(() => {
+    if (canApproveEdit) return statusOptions;
+    return statusOptions.filter((opt) => opt.value !== "DISETUJUI" && opt.value !== "REVISI");
+  }, [canApproveEdit]);
+
   // Client-side search and status filter
   const filteredRKs = useMemo(() => {
     let result = rkList;
@@ -160,7 +221,13 @@ export default function RKAnggotaPage() {
   }, [rkList]);
 
   function handleCreate() {
-    createForm.reset();
+    createForm.reset({
+      status: "DRAFT",
+      code: "",
+      proyekId: proyekFilter !== "all" ? proyekFilter : "",
+      // @ts-ignore - session.user.pegawai usually exists in this project's next-auth config
+      pegawaiIds: session?.user?.pegawai?.id ? [session.user.pegawai.id] : (session?.user?.id ? [session.user.id] : []),
+    });
     setCreateOpen(true);
   }
 
@@ -327,7 +394,7 @@ export default function RKAnggotaPage() {
                   : "Buat rencana kinerja anggota pertama untuk memulai."
               }
               action={
-                searchQuery === "" && statusFilter === "all" && proyekFilter === "all" ? (
+                !searchQuery ? (
                   <Button size="sm" onClick={handleCreate}>
                     <Plus className="h-4 w-4" />
                     Tambah RK Anggota
@@ -515,14 +582,15 @@ export default function RKAnggotaPage() {
                     control={createForm.control}
                     render={({ field }) => (
                       <MultiSelectCombobox
-                        options={pegawaiList.map((p: any) => ({
+                        options={createPegawaiList.map((p: any) => ({
                           value: p.id,
                           label: p.namaLengkap,
                           description: p.jabatan,
                         }))}
                         value={Array.isArray(field.value) ? field.value : []}
                         onChange={(val) => field.onChange(val)}
-                        placeholder="Pilih Pegawai (bisa lebih dari satu)"
+                        placeholder={createProyekId ? "Pilih Pegawai (bisa lebih dari satu)" : "Pilih Proyek terlebih dahulu"}
+                        disabled={!createProyekId}
                         className={cn(createForm.formState.errors.pegawaiIds && "border-red-400")}
                       />
                     )}
@@ -556,7 +624,7 @@ export default function RKAnggotaPage() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {statusOptions.map((opt) => (
+                          {createStatusOptions.map((opt) => (
                             <SelectItem key={opt.value} value={opt.value}>
                               {opt.label}
                             </SelectItem>
@@ -649,7 +717,7 @@ export default function RKAnggotaPage() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {statusOptions.map((opt) => (
+                          {editStatusOptions.map((opt) => (
                             <SelectItem key={opt.value} value={opt.value}>
                               {opt.label}
                             </SelectItem>
