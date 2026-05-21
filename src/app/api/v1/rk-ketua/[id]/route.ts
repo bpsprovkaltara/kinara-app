@@ -109,11 +109,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
 
-    // Trigger Notifications
     if (updateData.status && updateData.status !== rkKetua.status) {
       const { createNotification } = await import('@/application/services/notification-service');
       if (updateData.status === 'DIAJUKAN') {
-        // Notify Admins
         const admins = await prisma.pegawai.findMany({
           where: { role: { in: ['PPK', 'ADMIN_HR', 'ATASAN'] }, deletedAt: null },
           select: { userId: true }
@@ -129,7 +127,6 @@ export async function PATCH(request: NextRequest, { params }: Params) {
           }
         }
       } else if (updateData.status === 'DISETUJUI' || updateData.status === 'REVISI') {
-        // Notify Owner (Ketua Tim)
         const ketua = await prisma.anggotaTim.findFirst({
           where: { timId: rkKetua.timId, isKetua: true, deletedAt: null },
           select: { pegawai: { select: { userId: true } } }

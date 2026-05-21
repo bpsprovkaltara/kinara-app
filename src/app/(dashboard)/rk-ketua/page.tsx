@@ -110,6 +110,26 @@ function CreateRKKetuaDialog({
     defaultValues: { status: "DRAFT", code: "" },
   });
 
+  const selectedIkuId = form.watch("ikuId");
+
+  const filteredTimOptions = useMemo(() => {
+    if (!selectedIkuId) return timOptions;
+    const selectedIku = ikuList.find((iku: any) => iku.id === selectedIkuId);
+    if (!selectedIku?.timId) return timOptions;
+    return timOptions.filter((tim) => tim.value === selectedIku.timId);
+  }, [selectedIkuId, timOptions, ikuList]);
+
+  useEffect(() => {
+    if (selectedIkuId) {
+      const selectedIku = ikuList.find((iku: any) => iku.id === selectedIkuId);
+      if (selectedIku?.timId) {
+        form.setValue("timId", selectedIku.timId);
+      } else {
+        form.setValue("timId", "");
+      }
+    }
+  }, [selectedIkuId, ikuList, form]);
+
   const onSubmit = form.handleSubmit((values) => {
     createMutation.mutate(
       { 
@@ -142,7 +162,7 @@ function CreateRKKetuaDialog({
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4 py-2">
           <div>
-            <Label className="text-navy-700 mb-1.5">IKU</Label>
+            <Label className="text-navy-700 mb-1.5">IKU <span className="text-red-500">*</span></Label>
             <Controller
               name="ikuId"
               control={form.control}
@@ -160,13 +180,13 @@ function CreateRKKetuaDialog({
             <FormError message={form.formState.errors.ikuId?.message} />
           </div>
           <div>
-            <Label className="text-navy-700 mb-1.5">Tim</Label>
+            <Label className="text-navy-700 mb-1.5">Tim <span className="text-red-500">*</span></Label>
             <Controller
               name="timId"
               control={form.control}
               render={({ field }) => (
                 <Combobox
-                  options={timOptions}
+                  options={filteredTimOptions}
                   value={field.value}
                   onValueChange={field.onChange}
                   placeholder="Pilih tim..."
@@ -187,7 +207,7 @@ function CreateRKKetuaDialog({
             <FormError message={form.formState.errors.code?.message} />
           </div>
           <div>
-            <Label className="text-navy-700 mb-1.5">Nama</Label>
+            <Label className="text-navy-700 mb-1.5">Nama <span className="text-red-500">*</span></Label>
             <Input
               placeholder="Nama rencana kinerja ketua"
               {...form.register("name")}
@@ -310,7 +330,7 @@ function EditRKKetuaDialog({
             </div>
           )}
           <div>
-            <Label className="text-navy-700 mb-1.5">Nama</Label>
+            <Label className="text-navy-700 mb-1.5">Nama <span className="text-red-500">*</span></Label>
             <Input
               placeholder="Nama rencana kinerja ketua"
               {...form.register("name")}
@@ -692,7 +712,7 @@ export default function RKKetuaPage() {
                             )}
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50" onClick={() => setEditItem(rk)}>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 opacity-85 hover:opacity-100 hover:bg-navy-50" onClick={() => setEditItem(rk)}>
                                   <Pencil className="h-3.5 w-3.5 text-navy-400" />
                                 </Button>
                               </TooltipTrigger>
@@ -700,7 +720,7 @@ export default function RKKetuaPage() {
                             </Tooltip>
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-red-50" onClick={() => setDeleteItem(rk)}>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 opacity-85 hover:opacity-100 hover:bg-red-50" onClick={() => setDeleteItem(rk)}>
                                   <Trash2 className="h-3.5 w-3.5 text-red-400" />
                                 </Button>
                               </TooltipTrigger>
