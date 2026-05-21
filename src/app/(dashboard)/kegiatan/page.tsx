@@ -105,6 +105,12 @@ export default function KegiatanPage() {
     }
   }, [editOpen, currentRKAnggotaJoinRes?.data]);
 
+  useEffect(() => {
+    if (createOpen && rkAnggotaList.length === 1 && selectedRKAnggotaIds.length === 0) {
+      setSelectedRKAnggotaIds([rkAnggotaList[0].id]);
+    }
+  }, [createOpen, rkAnggotaList, selectedRKAnggotaIds.length]);
+
   const hasFilter = proyekFilter !== "all";
 
   function openCreate() {
@@ -450,7 +456,10 @@ export default function KegiatanPage() {
           <div className="space-y-3 py-2">
             <div>
               <Label>Proyek <span className="text-red-500">*</span></Label>
-              <Select value={form.proyekId} onValueChange={(v) => setForm((f) => ({ ...f, proyekId: v }))}>
+              <Select value={form.proyekId} onValueChange={(v) => {
+                setForm((f) => ({ ...f, proyekId: v }));
+                setSelectedRKAnggotaIds([]);
+              }}>
                 <SelectTrigger className="rounded-xl border-warm-200 mt-1">
                   <SelectValue placeholder="Pilih proyek" />
                 </SelectTrigger>
