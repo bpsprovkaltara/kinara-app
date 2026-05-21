@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import Link from "next/link";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -57,6 +57,7 @@ import {
 } from "@/presentation/hooks/use-proyek";
 import { useRKKetuaList } from "@/presentation/hooks/use-rk-ketua";
 import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
+import { useAnggotaTimList } from "@/presentation/hooks/use-tim";
 
 import { ProyekTableView } from "@/presentation/components/proyek/proyek-table-view";
 import { ProyekKanbanView } from "@/presentation/components/proyek/proyek-kanban-view";
@@ -86,6 +87,15 @@ export default function ProyekPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selectedProyek, setSelectedProyek] = useState<Proyek | null>(null);
 
+  const createForm = useForm<CreateFormValues>({
+    resolver: zodResolver(CreateProyekSchema),
+    defaultValues: { status: "DRAFT" },
+  });
+
+  const editForm = useForm<UpdateFormValues>({
+    resolver: zodResolver(UpdateProyekSchema),
+  });
+
   // Queries
   const { data: proyekRes, isLoading, isError } = useProyekList();
   const { data: rkKetuaRes } = useRKKetuaList();
@@ -100,6 +110,44 @@ export default function ProyekPage() {
   const proyekList = useMemo(() => proyekRes?.data ?? [], [proyekRes?.data]);
   const rkKetuaList = rkKetuaRes?.data ?? [];
   const pegawaiList = pegawaiRes?.data ?? [];
+
+  // --- Create Form Dynamic PIC List ---
+  const createRkKetuaId = createForm.watch("rkKetuaId");
+  const createRkKetua = useMemo(() => rkKetuaList.find((r) => r.id === createRkKetuaId), [rkKetuaList, createRkKetuaId]);
+  const createTimId = createRkKetua?.timId || "";
+  const { data: createAnggotaRes } = useAnggotaTimList(createTimId);
+  const createAnggotaList = createAnggotaRes?.data ?? [];
+
+  const createPicList = useMemo(() => {
+    if (!createTimId) return [];
+    return createAnggotaList.map((a: any) => ({
+      id: a.pegawai?.id || a.pegawaiId,
+      namaLengkap: a.pegawai?.namaLengkap || "?",
+      jabatan: a.pegawai?.jabatan || "",
+    }));
+  }, [createTimId, createAnggotaList]);
+
+  // Reset picId when filtered list changes and current picId is no longer valid
+  useEffect(() => {
+    const currentPicId = createForm.getValues("picId");
+    if (currentPicId && !createPicList.some((p) => p.id === currentPicId)) {
+      createForm.setValue("picId", "");
+    }
+  }, [createPicList, createForm]);
+
+  // --- Edit Form Dynamic PIC List ---
+  const editTimId = selectedProyek?.rkKetua?.tim?.id || "";
+  const { data: editAnggotaRes } = useAnggotaTimList(editTimId);
+  const editAnggotaList = editAnggotaRes?.data ?? [];
+
+  const editPicList = useMemo(() => {
+    if (!editTimId) return pegawaiList;
+    return editAnggotaList.map((a: any) => ({
+      id: a.pegawai?.id || a.pegawaiId,
+      namaLengkap: a.pegawai?.namaLengkap || "?",
+      jabatan: a.pegawai?.jabatan || "",
+    }));
+  }, [editTimId, editAnggotaList, pegawaiList]);
 
   // Client-side search + status filter
   const filteredData = useMemo(() => {
@@ -154,12 +202,6 @@ export default function ProyekPage() {
     [activeView],
   );
 
-  // --- Create Form ---
-  const createForm = useForm<CreateFormValues>({
-    resolver: zodResolver(CreateProyekSchema),
-    defaultValues: { status: "DRAFT" },
-  });
-
   const handleCreate = createForm.handleSubmit(async (values) => {
     try {
       await createMutation.mutateAsync({
@@ -173,11 +215,6 @@ export default function ProyekPage() {
     } catch {
       // Error handled by mutation state
     }
-  });
-
-  // --- Edit Form ---
-  const editForm = useForm<UpdateFormValues>({
-    resolver: zodResolver(UpdateProyekSchema),
   });
 
   function openEdit(proyek: Proyek) {
@@ -543,12 +580,13 @@ export default function ProyekPage() {
                     <Select
                       value={field.value || ""}
                       onValueChange={field.onChange}
+                      disabled={!createRkKetuaId}
                     >
                       <SelectTrigger className={cn("rounded-xl border-warm-200", createForm.formState.errors.picId && "border-red-400")}>
-                        <SelectValue placeholder="Pilih Pegawai" />
+                        <SelectValue placeholder={createRkKetuaId ? "Pilih Pegawai" : "Pilih RK Ketua terlebih dahulu"} />
                       </SelectTrigger>
                       <SelectContent>
-                        {pegawaiList.map((p) => (
+                        {createPicList.map((p) => (
                           <SelectItem key={p.id} value={p.id}>
                             {p.namaLengkap} - {p.jabatan}
                           </SelectItem>
@@ -698,7 +736,7 @@ export default function ProyekPage() {
                           <SelectValue placeholder="Pilih Pegawai" />
                         </SelectTrigger>
                         <SelectContent>
-                          {pegawaiList.map((p) => (
+                          {editPicList.map((p) => (
                             <SelectItem key={p.id} value={p.id}>
                               {p.namaLengkap} - {p.jabatan}
                             </SelectItem>
