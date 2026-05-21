@@ -97,7 +97,12 @@ export class Proyek {
     });
   }
 
-  toJSON(): ProyekProps {
-    return { ...this.props };
+  toJSON(): ProyekProps & { rkKetua?: any; pic?: any; _count?: any } {
+    return {
+      ...this.props,
+      rkKetua: (this as any).rkKetua,
+      pic: (this as any).pic,
+      _count: (this as any)._count,
+    };
   }
 }

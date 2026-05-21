@@ -11,7 +11,7 @@ export class PrismaProyekRepository implements IProyekRepository {
   constructor(private prisma: PrismaClient) {}
 
   private toDomain(data: any): Proyek {
-    return new Proyek({
+    const domain = new Proyek({
       id: data.id,
       rkKetuaId: data.rkKetuaId,
       picId: data.picId,
@@ -26,6 +26,10 @@ export class PrismaProyekRepository implements IProyekRepository {
       updatedAt: data.updatedAt,
       deletedAt: data.deletedAt,
     });
+    if (data.rkKetua) (domain as any).rkKetua = data.rkKetua;
+    if (data.pic) (domain as any).pic = data.pic;
+    if (data._count) (domain as any)._count = data._count;
+    return domain;
   }
 
   async create(data: CreateProyekDTO): Promise<Proyek> {
