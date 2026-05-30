@@ -1,11 +1,17 @@
 import { Aktivitas } from '../entities/Aktivitas';
 
 export interface CreateAktivitasDTO {
-  kegiatanRKAnggotaId: string;
+  rkAnggotaId: string;
+  kegiatanId?: string | null;
+  siklusId?: string | null;
+  kategoriPekerjaanId?: string | null;
   code?: string;
   name: string;
   description?: string;
   status?: string;
+  origin?: string;
+  approvalStatus?: string | null;
+  tipePeriode?: string;
   jenisAktivitas?: string;
   jumlahTarget?: number;
   satuanTarget?: string;
@@ -21,6 +27,15 @@ export interface UpdateAktivitasDTO {
   name?: string;
   description?: string;
   status?: string;
+  siklusId?: string | null;
+  kategoriPekerjaanId?: string | null;
+  approvalStatus?: string | null;
+  approvedById?: string | null;
+  approvedAt?: Date | null;
+  rejectionReason?: string | null;
+  carryOverFromId?: string | null;
+  carryOverCount?: number;
+  originalDueDate?: Date | null;
   jenisAktivitas?: string | null;
   jumlahTarget?: number | null;
   satuanTarget?: string | null;
@@ -30,13 +45,16 @@ export interface UpdateAktivitasDTO {
   dueDate?: Date | null;
   completedAt?: Date | null;
   sortOrder?: number;
+  kegiatanId?: string | null;
 }
 
 export interface AktivitasFilters {
-  kegiatanRKAnggotaId?: string;
   rkAnggotaId?: string;
   kegiatanId?: string;
+  siklusId?: string;
   status?: string;
+  approvalStatus?: string;
+  origin?: string;
   includeDeleted?: boolean;
   page?: number;
   limit?: number;
@@ -50,11 +68,15 @@ export interface IAktivitasRepository {
   softDelete(id: string): Promise<void>;
   restore(id: string): Promise<Aktivitas>;
   codeExists(
-    kegiatanRKAnggotaId: string,
+    rkAnggotaId: string,
+    kegiatanId: string | null | undefined,
     code: string,
     excludeId?: string,
   ): Promise<boolean>;
-  generateNextCode(kegiatanRKAnggotaId: string): Promise<string>;
+  generateNextCode(rkAnggotaId: string, kegiatanId?: string | null): Promise<string>;
+  assertKegiatanProyekMatch(rkAnggotaId: string, kegiatanId: string): Promise<boolean>;
   createMany(data: CreateAktivitasDTO[]): Promise<Aktivitas[]>;
   count(filters?: AktivitasFilters): Promise<number>;
+  findIncompleteBySiklus(siklusId: string): Promise<Aktivitas[]>;
+  carryOverToSiklus(aktivitasIds: string[], targetSiklusId: string): Promise<number>;
 }

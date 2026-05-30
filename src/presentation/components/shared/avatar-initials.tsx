@@ -12,15 +12,17 @@ const colors = [
 ];
 
 function getColorFromName(name: string): string {
+  const safe = name?.trim() || "?";
   let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  for (let i = 0; i < safe.length; i++) {
+    hash = safe.charCodeAt(i) + ((hash << 5) - hash);
   }
   return colors[Math.abs(hash) % colors.length];
 }
 
 function getInitials(name: string): string {
-  return name
+  const safe = name?.trim() || "?";
+  return safe
     .split(" ")
     .map((n) => n[0])
     .join("")
@@ -29,16 +31,17 @@ function getInitials(name: string): string {
 }
 
 interface AvatarInitialsProps {
-  name: string;
+  name?: string | null;
   size?: "sm" | "md" | "lg";
   className?: string;
 }
 
 export function AvatarInitials({
-  name,
+  name = "",
   size = "md",
   className,
 }: AvatarInitialsProps) {
+  const displayName = name?.trim() || "?";
   const sizeClass = {
     sm: "w-7 h-7 text-[10px]",
     md: "w-8 h-8 text-xs",
@@ -50,12 +53,12 @@ export function AvatarInitials({
       className={cn(
         "rounded-full flex items-center justify-center font-semibold shrink-0",
         sizeClass,
-        getColorFromName(name),
+        getColorFromName(displayName),
         className
       )}
-      title={name}
+      title={displayName}
     >
-      {getInitials(name)}
+      {getInitials(displayName)}
     </div>
   );
 }

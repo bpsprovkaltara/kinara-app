@@ -21,7 +21,7 @@ export class UpdateAktivitasUseCase {
         return { success: false, error: 'Aktivitas tidak ditemukan' };
       }
       if (req.data.code && req.data.code !== existing.code) {
-        const dup = await this.repo.codeExists(existing.kegiatanRKAnggotaId, req.data.code, req.id);
+        const dup = await this.repo.codeExists(existing.rkAnggotaId, existing.kegiatanId, req.data.code, req.id);
         if (dup) return { success: false, error: 'Kode aktivitas sudah dipakai' };
       }
 

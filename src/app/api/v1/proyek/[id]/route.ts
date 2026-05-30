@@ -47,12 +47,18 @@ export async function GET(request: NextRequest, { params }: Params) {
             iku: { select: { id: true, code: true, name: true } },
           },
         },
-        pic: {
-          select: {
-            id: true,
-            namaLengkap: true,
-            jabatan: true,
+        pics: {
+          include: {
+            pegawai: {
+              select: {
+                id: true,
+                userId: true,
+                namaLengkap: true,
+                jabatan: true,
+              },
+            },
           },
+          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
         },
         _count: {
           select: { rkAnggota: true, kegiatan: true },
@@ -64,7 +70,14 @@ export async function GET(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Proyek not found' }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, data });
+    const primaryPic = data.pics?.find((p) => p.isPrimary) ?? data.pics?.[0];
+    return NextResponse.json({
+      success: true,
+      data: {
+        ...data,
+        pic: primaryPic?.pegawai ?? null,
+      },
+    });
   } catch (error) {
     console.error('Error fetching proyek:', error);
     return NextResponse.json(
@@ -110,7 +123,11 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         status: true,
         name: true,
         code: true,
-        pic: { select: { userId: true } },
+        pics: {
+          where: { isPrimary: true },
+          take: 1,
+          select: { pegawai: { select: { userId: true } } },
+        },
       }
     });
 
@@ -132,9 +149,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       const statusText = validation.data.status === 'SELESAI' ? 'selesai' : validation.data.status.toLowerCase();
       
       // Notify the PIC
-      if (proyek.pic?.userId) {
+      if (proyek.pics?.[0]?.pegawai?.userId) {
         await createNotification(
-          proyek.pic.userId,
+          proyek.pics[0].pegawai.userId,
           `Status Proyek Diperbarui: ${validation.data.status}`,
           `Proyek "${proyek.name}" (${proyek.code}) kini berstatus ${statusText}.`,
           '/proyek'
@@ -148,7 +165,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
           include: { pegawai: true }
         });
         for (const member of members) {
-          if (member.pegawai?.userId && member.pegawai.userId !== proyek.pic?.userId) {
+          if (member.pegawai?.userId && member.pegawai.userId !== proyek.pics?.[0]?.pegawai?.userId) {
             await createNotification(
               member.pegawai.userId,
               'Proyek Selesai',

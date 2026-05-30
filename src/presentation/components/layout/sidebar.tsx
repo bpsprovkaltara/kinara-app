@@ -16,6 +16,7 @@ import {
   FileEdit,
   TrendingUp,
   ClipboardList,
+  Paperclip,
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
@@ -76,6 +77,7 @@ function buildNavGroups(role: string | undefined) {
     items: [
       { href: "/rk-anggota", label: "RK Anggota", icon: FileEdit },
       { href: "/kegiatan", label: "Kegiatan", icon: ClipboardList },
+      { href: "/bahan", label: "Bahan", icon: Paperclip },
       { href: "/task", label: "Aktivitas Saya", icon: ListTodo },
     ],
   });

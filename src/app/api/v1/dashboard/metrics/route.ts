@@ -31,14 +31,17 @@ export async function GET(request: NextRequest) {
     const projectsRaw = await prisma.proyek.findMany({
       where: isPegawaiOnly ? {
         OR: [
-          { picId: pegawaiId },
+          { pics: { some: { pegawaiId } } },
           { rkAnggota: { some: { anggota: { some: { pegawaiId } } } } },
           { rkKetua: { tim: { anggota: { some: { pegawaiId } } } } }
         ],
         deletedAt: null
       } : { deletedAt: null },
       include: {
-        pic: true,
+        pics: {
+        include: { pegawai: true },
+        orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+      },
         rkKetua: {
           include: {
             tim: true,
@@ -48,15 +51,14 @@ export async function GET(request: NextRequest) {
         rkAnggota: {
           where: { deletedAt: null },
           include: {
-            kegiatan: {
-              where: { deletedAt: null },
-              include: {
-                aktivitas: {
-                  where: { deletedAt: null }
-                }
-              }
-            }
-          }
+            aktivitas: { where: { deletedAt: null } },
+          },
+        },
+        kegiatan: {
+          where: { deletedAt: null },
+          include: {
+            aktivitas: { where: { deletedAt: null } },
+          },
         }
       }
     });
@@ -64,11 +66,13 @@ export async function GET(request: NextRequest) {
     const processedProjects = projectsRaw.map((p) => {
       // Collect all activities for this project
       const activities: any[] = [];
+      const seen = new Set<string>();
       p.rkAnggota.forEach((rka) => {
-        rka.kegiatan.forEach((k) => {
-          k.aktivitas.forEach((a) => {
+        rka.aktivitas.forEach((a) => {
+          if (!seen.has(a.id)) {
+            seen.add(a.id);
             activities.push(a);
-          });
+          }
         });
       });
 
@@ -81,7 +85,9 @@ export async function GET(request: NextRequest) {
         name: p.name,
         code: p.code,
         team: p.rkKetua?.tim?.name || "Tanpa Tim",
-        pic: p.pic?.namaLengkap || "Tanpa PIC",
+        pic:
+          (p.pics?.find((x) => x.isPrimary) ?? p.pics?.[0])?.pegawai?.namaLengkap ||
+          "Tanpa PIC",
         status: p.status,
         progress,
         deadline: p.endDate ? new Date(p.endDate).toLocaleDateString("id-ID", {
@@ -198,28 +204,20 @@ export async function GET(request: NextRequest) {
     // 5. Fetch Recent Activities (Tasks)
     const recentTasksRaw = await prisma.aktivitas.findMany({
       where: isPegawaiOnly ? {
-        kegiatanRKAnggota: {
-          rkAnggota: {
-            anggota: {
-              some: { pegawaiId }
-            }
-          }
+        rkAnggota: {
+          anggota: { some: { pegawaiId } },
         },
-        deletedAt: null
+        deletedAt: null,
       } : { deletedAt: null },
       orderBy: { updatedAt: "desc" },
       take: 4,
       include: {
-        kegiatanRKAnggota: {
+        rkAnggota: {
           include: {
-            rkAnggota: {
-              include: {
-                proyek: true
-              }
-            }
-          }
-        }
-      }
+            proyek: { select: { id: true, name: true, code: true } },
+          },
+        },
+      },
     });
 
     const recentTasks = recentTasksRaw.map((a) => {
@@ -247,17 +245,10 @@ export async function GET(request: NextRequest) {
           include: {
             rkAnggota: {
               include: {
-                kegiatan: {
-                  where: { deletedAt: null },
-                  include: {
-                    aktivitas: {
-                      where: { deletedAt: null }
-                    }
-                  }
-                }
-              }
-            }
-          }
+                aktivitas: { where: { deletedAt: null } },
+              },
+            },
+          },
         },
         anggotaTim: {
           where: { deletedAt: null },
@@ -272,10 +263,8 @@ export async function GET(request: NextRequest) {
       // Find all activities linked to this pegawai
       const activities: any[] = [];
       p.anggotaRKAnggota.forEach((ark) => {
-        ark.rkAnggota.kegiatan.forEach((k) => {
-          k.aktivitas.forEach((a) => {
-            activities.push(a);
-          });
+        ark.rkAnggota.aktivitas.forEach((a) => {
+          activities.push(a);
         });
       });
 
@@ -351,7 +340,7 @@ export async function GET(request: NextRequest) {
     const unitProyekCount = unitKerjaId ? await prisma.proyek.count({
       where: {
         OR: [
-          { pic: { unitKerjaId } },
+          { pics: { some: { pegawai: { unitKerjaId } } } },
           { rkKetua: { tim: { anggota: { some: { pegawai: { unitKerjaId } } } } } }
         ],
         deletedAt: null
@@ -361,7 +350,7 @@ export async function GET(request: NextRequest) {
     const unitProyekBerjalan = unitKerjaId ? await prisma.proyek.count({
       where: {
         OR: [
-          { pic: { unitKerjaId } },
+          { pics: { some: { pegawai: { unitKerjaId } } } },
           { rkKetua: { tim: { anggota: { some: { pegawai: { unitKerjaId } } } } } }
         ],
         status: "BERJALAN",
@@ -371,18 +360,16 @@ export async function GET(request: NextRequest) {
 
     const unitActivities = unitKerjaId ? await prisma.aktivitas.findMany({
       where: {
-        kegiatanRKAnggota: {
-          rkAnggota: {
-            proyek: {
-              OR: [
-                { pic: { unitKerjaId } },
-                { rkKetua: { tim: { anggota: { some: { pegawai: { unitKerjaId } } } } } }
-              ]
-            }
-          }
+        rkAnggota: {
+          proyek: {
+            OR: [
+              { pics: { some: { pegawai: { unitKerjaId } } } },
+              { rkKetua: { tim: { anggota: { some: { pegawai: { unitKerjaId } } } } } },
+            ],
+          },
         },
-        deletedAt: null
-      }
+        deletedAt: null,
+      },
     }) : [];
 
     const unitTaskTotal = unitActivities.length;

@@ -624,6 +624,51 @@ PeriodeKinerja
 | **Audit Fields** | `created_at`, `updated_at` di semua tabel; `created_by_id` di tabel master |
 | **Self-referential** | `pegawai.atasan_id → pegawai.id` (hierarki atasan-bawahan) |
 
+
+### 5.6 Master Data, Bahan Library, dan Integrasi KIPAPP
+
+#### Master data
+
+| Model | Peran | API |
+|-------|-------|-----|
+| `Wilayah` | Hierarki PROVINSI / KABUPATEN / KOTA (multi-wilayah) | CRUD `/api/v1/wilayah` |
+| `Jabatan` | Referensi jabatan KIPAPP + `Pegawai.jabatanId` | CRUD `/api/v1/jabatan` |
+| `Bahan` | Library materi per `UnitKerja` | CRUD `/api/v1/bahan` |
+
+Mutasi Wilayah/Jabatan dibatasi **PPK** dan **ADMIN_HR**. Seed awal: Kaltara + mapping jabatan KIPAPP.
+
+#### Bahan library
+
+- Satu `Bahan` milik satu `UnitKerja`; dapat dilampirkan ke banyak **Proyek** (`proyek_bahan`) dan **Kegiatan** (`kegiatan_bahan`).
+- Aktivitas tidak memiliki Bahan langsung.
+- UI: `/bahan`, tab Bahan di detail proyek, tab Bahan di edit kegiatan.
+
+#### KIPAPP ingest (Plan A — manual)
+
+Staging ringan: `kipapp_raw_payload` + `kipapp_import_batch`. Pipeline:
+
+1. `POST /api/v1/integrations/kipapp/import` — terima JSON, simpan raw, transform.
+2. Scope `tim_matriks` → Wilayah, UnitKerja, Tim, Pegawai, IKU, RKKetua, …
+3. Scope `proyek` → Proyek, ProyekPIC, RKAnggota, Kegiatan, …
+4. `POST .../raw-payloads/[id]/reprocess` — replay transform tanpa duplikasi entity (idempotensi hash).
+
+#### Aktivitas dual-path (M3)
+
+`Aktivitas` wajib punya `rkAnggotaId`; `kegiatanId` opsional. Jika `kegiatanId` terisi, use case memvalidasi `Kegiatan.proyekId === RKAnggota.proyekId` (gagal → error validasi). Tabel `kegiatan_rk_anggota` dihapus; relasi Kegiatan↔RKAnggota **derived** dari baris `aktivitas`.
+
+#### Proyek multi-PIC
+
+`Proyek.picId` diganti `proyek_pic` (many-to-many + flag `isPrimary`). API proyek memetakan field `pic` dari PIC primary untuk kompatibilitas UI lama.
+
+### 5.7 Future work
+
+| Item | Rencana | Referensi |
+|------|---------|-----------|
+| Admin UI KIPAPP | Upload JSON, daftar batch, replay | `docs/plan/2026-05-22-kipapp-structural-integration.md` Task 8 |
+| Sync mechanism | `KipappHttpClient`, auth, scheduler di atas pipeline ingest | `docs/plan/2026-05-22-kipapp-sync-mechanism.md` |
+| Halaman `/wilayah`, `/jabatan` | CRUD UI admin (API sudah ada) | Plan A §11 acceptance |
+| Cleanup `KegiatanRKAnggota` | Hapus entity/hook compat setelah UI migrasi ke derived join | Lihat penjelasan di PR / chat |
+
 ---
 
 ## 6. Domain Module Pattern
@@ -704,6 +749,7 @@ Evolusi arsitektur V2 sudah berjalan bertahap. Status saat ini:
 | Result<T,E> primitive | ✅ Done | `src/shared-kernel/result.ts` |
 | Domain `iku`, `tim` routes refactored | ✅ Pilot | thin handlers, no direct `new Repository()` |
 | Domain `kegiatan`, `aktivitas` | ✅ Done | new architecture, full V2 pattern |
+| `wilayah`, `jabatan`, `bahan`, KIPAPP ingest | ✅ Done | CRUD master + import manual |
 | Sisa domain (non-pilot) | ⏳ Pending | Masih pola lama — jadwal bertahap |
 
 > [!NOTE]
@@ -765,4 +811,4 @@ pnpm test -- --coverage             # dengan coverage report
 
 ---
 
-*Terakhir diperbarui: Mei 2026 | Versi arsitektur: Incremental V2 (Active)*
+*Terakhir diperbarui: Mei 2026 | Versi arsitektur: Incremental V2 + KIPAPP structural (Plan A partial)*

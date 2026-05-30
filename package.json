@@ -14,7 +14,8 @@
     "db:studio": "prisma studio",
     "db:fix-deleted-anggota": "tsx scripts/fix-deleted-anggota.ts",
     "test:setup": "bash scripts/test-setup.sh",
-    "test": "vitest",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "type-check": "tsc --noEmit"
   },

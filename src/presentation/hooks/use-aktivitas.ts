@@ -3,11 +3,16 @@ import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 
 interface Aktivitas {
   id: string;
-  kegiatanRKAnggotaId: string;
+  rkAnggotaId: string;
   code: string;
   name: string;
   description?: string;
   status: string;
+  origin?: string;
+  approvalStatus?: string | null;
+  siklusId?: string | null;
+  kategoriPekerjaanId?: string | null;
+  tipePeriode?: string;
   jenisAktivitas?: string | null;
   jumlahTarget?: number | null;
   satuanTarget?: string | null;
@@ -22,7 +27,6 @@ interface Aktivitas {
 }
 
 interface AktivitasFilters {
-  kegiatanRKAnggotaId?: string;
   rkAnggotaId?: string;
   kegiatanId?: string;
   status?: string;
@@ -83,6 +87,88 @@ export function useDeleteAktivitas() {
     mutationFn: (id: string) => apiDelete(`/aktivitas/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: keys.lists() });
+    },
+  });
+}
+
+export function useProposeAktivitas() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: Record<string, unknown>) =>
+      apiPost<Aktivitas>('/aktivitas/propose', data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.lists() }),
+  });
+}
+
+export function useSubmitAktivitasReview() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiPost(`/aktivitas/${id}/submit-review`, {}),
+    onSuccess: (_, id) => {
+      queryClient.invalidateQueries({ queryKey: keys.lists() });
+      queryClient.invalidateQueries({ queryKey: keys.detail(id) });
+    },
+  });
+}
+
+export function useAktivitasLampiran(aktivitasId: string) {
+  return useQuery({
+    queryKey: ['aktivitas-lampiran', aktivitasId],
+    queryFn: () =>
+      apiGet<unknown[]>(`/aktivitas/${aktivitasId}/lampiran`),
+    enabled: !!aktivitasId,
+  });
+}
+
+export function useApproveAktivitasProposal() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, siklusId }: { id: string; siklusId?: string }) =>
+      apiPost<Aktivitas>(`/aktivitas/${id}/approve-proposal`, { siklusId }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.lists() }),
+  });
+}
+
+export function useRejectAktivitasProposal() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, rejectionReason }: { id: string; rejectionReason: string }) =>
+      apiPost(`/aktivitas/${id}/reject-proposal`, { rejectionReason }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.lists() }),
+  });
+}
+
+export function useVerifyAktivitas() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiPost<Aktivitas>(`/aktivitas/${id}/verify`, {}),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.lists() }),
+  });
+}
+
+export function useCreateAktivitasLampiran(aktivitasId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: {
+      jenisBukti: string;
+      fileUrl?: string;
+      linkUrl?: string;
+      keterangan?: string;
+    }) => apiPost(`/aktivitas/${aktivitasId}/lampiran`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['aktivitas-lampiran', aktivitasId] });
+      queryClient.invalidateQueries({ queryKey: keys.lists() });
+    },
+  });
+}
+
+export function useApproveAktivitasLampiran(aktivitasId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (lampiranId: string) =>
+      apiPost(`/aktivitas/${aktivitasId}/lampiran/${lampiranId}/approve`, {}),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['aktivitas-lampiran', aktivitasId] });
     },
   });
 }

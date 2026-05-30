@@ -36,12 +36,20 @@ import {
   SelectValue,
 } from "@/presentation/components/ui/select";
 
-type AktivitasStatus = "TODO" | "IN_PROGRESS" | "DONE" | "BLOCKED";
+type AktivitasStatus =
+  | "TODO"
+  | "IN_PROGRESS"
+  | "REVIEW"
+  | "REVISI"
+  | "DONE"
+  | "BLOCKED";
 
 const STATUS_OPTIONS: { value: AktivitasStatus; label: string; dot: string }[] =
   [
     { value: "TODO", label: "To Do", dot: "bg-navy-300" },
     { value: "IN_PROGRESS", label: "In Progress", dot: "bg-amber-400" },
+    { value: "REVIEW", label: "Review", dot: "bg-violet-400" },
+    { value: "REVISI", label: "Revisi", dot: "bg-orange-400" },
     { value: "DONE", label: "Selesai", dot: "bg-emerald-500" },
     { value: "BLOCKED", label: "Blocked", dot: "bg-red-400" },
   ];
@@ -108,7 +116,7 @@ export interface InlineCreateProps {
   rkAnggotaOptions: { value: string; label: string }[];
   onSubmit: (data: {
     name: string;
-    kegiatanRKAnggotaId: string;
+    rkAnggotaId: string;
     status: string;
     jenisAktivitas?: string;
     jumlahTarget?: number;
@@ -129,26 +137,26 @@ export interface TaskTableViewProps {
 
 function InlineAddRow({ rkAnggotaOptions, onSubmit, isSubmitting }: InlineCreateProps) {
   const [name, setName] = useState("");
-  const [kegiatanRKAnggotaId, setKegiatanRKAnggotaId] = useState<string>(
+  const [rkAnggotaId, setRkAnggotaId] = useState<string>(
     rkAnggotaOptions.length === 1 ? rkAnggotaOptions[0].value : ""
   );
 
   // Auto-select if options change to a single item
   useEffect(() => {
-    if (rkAnggotaOptions.length === 1 && !kegiatanRKAnggotaId) {
-      setKegiatanRKAnggotaId(rkAnggotaOptions[0].value);
+    if (rkAnggotaOptions.length === 1 && !rkAnggotaId) {
+      setRkAnggotaId(rkAnggotaOptions[0].value);
     }
-  }, [rkAnggotaOptions, kegiatanRKAnggotaId]);
+  }, [rkAnggotaOptions, rkAnggotaId]);
   const [status, setStatus] = useState<string>("TODO");
   const [jenisAktivitas, setJenisAktivitas] = useState<string>("DOKUMEN_ADMINISTRASI");
   const [jumlahTarget, setJumlahTarget] = useState<string>("1");
   const [satuanTarget, setSatuanTarget] = useState<string>("Dokumen");
 
   const handleSubmit = async () => {
-    if (!name.trim() || !kegiatanRKAnggotaId) return;
+    if (!name.trim() || !rkAnggotaId) return;
     await onSubmit({
       name: name.trim(),
-      kegiatanRKAnggotaId,
+      rkAnggotaId,
       status,
       jenisAktivitas,
       jumlahTarget: parseFloat(jumlahTarget) || 0,
@@ -176,7 +184,7 @@ function InlineAddRow({ rkAnggotaOptions, onSubmit, isSubmitting }: InlineCreate
           disabled={isSubmitting}
         />
         <div className="mt-2">
-          <Select value={kegiatanRKAnggotaId} onValueChange={setKegiatanRKAnggotaId} disabled={isSubmitting}>
+          <Select value={rkAnggotaId} onValueChange={setRkAnggotaId} disabled={isSubmitting}>
             <SelectTrigger className="h-7 text-xs w-full bg-white">
               <SelectValue placeholder="Pilih RK Anggota" />
             </SelectTrigger>
@@ -242,7 +250,7 @@ function InlineAddRow({ rkAnggotaOptions, onSubmit, isSubmitting }: InlineCreate
         <Button
           size="sm"
           onClick={handleSubmit}
-          disabled={!name.trim() || !kegiatanRKAnggotaId || isSubmitting}
+          disabled={!name.trim() || !rkAnggotaId || isSubmitting}
           className="h-8 w-full"
         >
           {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5 mr-1" />}
@@ -342,7 +350,7 @@ export function TaskTableView({
                 </TableCell>
                 <TableCell className="px-6 py-4">
                   <div className="flex flex-col gap-1">
-                    {task.kegiatanRKAnggota?.rkAnggota?.anggota?.map((ang: any) => (
+                    {task.rkAnggota?.rkAnggota?.anggota?.map((ang: any) => (
                       <div key={ang.pegawai.id} className="flex flex-col">
                         <span className="text-xs font-medium text-navy-800">
                           {ang.pegawai.namaLengkap}

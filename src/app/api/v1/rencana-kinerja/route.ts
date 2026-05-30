@@ -85,11 +85,17 @@ export async function GET(request: NextRequest) {
                 description: true,
                 startDate: true,
                 endDate: true,
-                pic: {
+                pics: {
+                  where: { isPrimary: true },
+                  take: 1,
                   select: {
-                    id: true,
-                    namaLengkap: true,
-                    jabatan: true,
+                    pegawai: {
+                      select: {
+                        id: true,
+                        namaLengkap: true,
+                        jabatan: true,
+                      },
+                    },
                   },
                 },
                 rkAnggota: {
@@ -113,15 +119,9 @@ export async function GET(request: NextRequest) {
                         },
                       },
                     },
-                    kegiatan: {
+                    aktivitas: {
                       where: { deletedAt: null },
-                      select: {
-                        _count: {
-                          select: {
-                            aktivitas: { where: { deletedAt: null } },
-                          },
-                        },
-                      },
+                      select: { id: true },
                     },
                   },
                 },

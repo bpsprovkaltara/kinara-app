@@ -41,20 +41,20 @@ async function main() {
       take: 5,
       orderBy: { createdAt: 'desc' },
       include: {
-        kegiatanRKAnggota: {
+        rkAnggota: {
           include: {
-            rkAnggota: true,
-            kegiatan: true
-          }
-        }
+            proyek: { select: { name: true } },
+          },
+        },
+        kegiatan: { select: { name: true } }
       }
     });
     console.table(recentAktivitas.map((a: any) => ({
       id: a.id.slice(0, 8),
       name: a.name,
       status: a.status,
-      kegiatan: a.kegiatanRKAnggota?.kegiatan?.name,
-      rk_anggota: a.kegiatanRKAnggota?.rkAnggota?.name
+      kegiatan: a.kegiatan?.name,
+      rk_anggota: a.rkAnggota?.name
     })));
   } catch (e) {
     console.log('Error fetching aktivitas:', (e as Error).message);

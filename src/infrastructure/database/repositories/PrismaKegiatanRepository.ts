@@ -9,7 +9,7 @@ import { Kegiatan } from '@/core/entities/Kegiatan';
 
 const includeShape = {
   proyek: { select: { id: true, code: true, name: true } },
-  _count: { select: { rkAnggota: { where: { deletedAt: null } } } },
+  _count: { select: { aktivitas: { where: { deletedAt: null } } } },
 } as const;
 
 export class PrismaKegiatanRepository implements IKegiatanRepository {
@@ -22,6 +22,10 @@ export class PrismaKegiatanRepository implements IKegiatanRepository {
       code: data.code,
       name: data.name,
       description: data.description,
+      lokasi: data.lokasi,
+      output: data.output,
+      metode: data.metode,
+      catatan: data.catatan,
       startDate: data.startDate,
       endDate: data.endDate,
       sortOrder: data.sortOrder,
@@ -31,7 +35,7 @@ export class PrismaKegiatanRepository implements IKegiatanRepository {
       proyek: data.proyek
         ? { id: data.proyek.id, code: data.proyek.code, name: data.proyek.name }
         : undefined,
-      rkAnggotaCount: data._count?.rkAnggota,
+      rkAnggotaCount: data._count?.aktivitas,
     });
   }
 
@@ -43,6 +47,10 @@ export class PrismaKegiatanRepository implements IKegiatanRepository {
         code,
         name: data.name,
         description: data.description,
+        lokasi: data.lokasi,
+        output: data.output,
+        metode: data.metode,
+        catatan: data.catatan,
         startDate: data.startDate !== undefined ? data.startDate : null,
         endDate: data.endDate !== undefined ? data.endDate : null,
         sortOrder: data.sortOrder,
@@ -84,6 +92,10 @@ export class PrismaKegiatanRepository implements IKegiatanRepository {
     if (data.code !== undefined) updateData.code = data.code;
     if (data.name !== undefined) updateData.name = data.name;
     if (data.description !== undefined) updateData.description = data.description;
+    if (data.lokasi !== undefined) updateData.lokasi = data.lokasi;
+    if (data.output !== undefined) updateData.output = data.output;
+    if (data.metode !== undefined) updateData.metode = data.metode;
+    if (data.catatan !== undefined) updateData.catatan = data.catatan;
     if (data.startDate !== undefined) updateData.startDate = data.startDate;
     if (data.endDate !== undefined) updateData.endDate = data.endDate;
     if (data.sortOrder !== undefined) updateData.sortOrder = data.sortOrder;

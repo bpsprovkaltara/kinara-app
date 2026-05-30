@@ -1,6 +1,5 @@
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaKegiatanRepository } from '@/infrastructure/database/repositories/PrismaKegiatanRepository';
-import { PrismaKegiatanRKAnggotaRepository } from '@/infrastructure/database/repositories/PrismaKegiatanRKAnggotaRepository';
 import { CreateKegiatanUseCase } from '@/core/use-cases/kegiatan/CreateKegiatan';
 import { GetKegiatanUseCase } from '@/core/use-cases/kegiatan/GetKegiatan';
 import { ListKegiatanUseCase } from '@/core/use-cases/kegiatan/ListKegiatan';
@@ -12,9 +11,16 @@ import { UnassignRKAnggotaUseCase } from '@/core/use-cases/kegiatan/UnassignRKAn
 function buildRepo() {
   return new PrismaKegiatanRepository(prisma);
 }
-function buildJoinRepo() {
-  return new PrismaKegiatanRKAnggotaRepository(prisma);
-}
+
+/** Join table removed; assign/unassign are compatibility no-ops. */
+const noopJoinRepo = {
+  assign: async () => [],
+  unassign: async () => {},
+  listByKegiatan: async () => [],
+  listByRKAnggota: async () => [],
+  findById: async () => null,
+  findByPair: async () => null,
+};
 
 export function resolveCreateKegiatanUseCase() {
   return new CreateKegiatanUseCase(buildRepo());
@@ -32,8 +38,8 @@ export function resolveDeleteKegiatanUseCase() {
   return new DeleteKegiatanUseCase(buildRepo());
 }
 export function resolveAssignRKAnggotaUseCase() {
-  return new AssignRKAnggotaUseCase(buildJoinRepo());
+  return new AssignRKAnggotaUseCase(noopJoinRepo as any);
 }
 export function resolveUnassignRKAnggotaUseCase() {
-  return new UnassignRKAnggotaUseCase(buildJoinRepo());
+  return new UnassignRKAnggotaUseCase(noopJoinRepo as any);
 }

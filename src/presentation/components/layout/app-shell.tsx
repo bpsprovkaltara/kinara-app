@@ -58,6 +58,9 @@ export function AppShell({ children }: AppShellProps) {
       title = "Detail Pegawai";
       description = "Informasi detail profil dan kinerja pegawai";
     }
+  } else if (pathname.startsWith('/bahan')) {
+    title = "Library Bahan";
+    description = "Materi referensi unit kerja";
   } else if (pathname.startsWith('/capaian')) {
     title = "Capaian Kinerja";
     description = "Pantau dan evaluasi capaian kinerja organisasi dan pegawai";

@@ -626,8 +626,8 @@ export function ProyekAktifSection({ showAddButton = false }: { showAddButton?: 
                 </TableCell>
                 <TableCell className="px-6 py-3.5">
                   <div className="flex items-center gap-2">
-                    <AvatarInitials name={project.pic} size="sm" />
-                    <span className="text-navy-700">{project.pic}</span>
+                    <AvatarInitials name={project.pic ?? "Tanpa PIC"} size="sm" />
+                    <span className="text-navy-700">{project.pic ?? "Tanpa PIC"}</span>
                   </div>
                 </TableCell>
                 <TableCell className="px-6 py-3.5">

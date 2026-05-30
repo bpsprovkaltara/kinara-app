@@ -1,4 +1,12 @@
-import { PrismaClient, StatusAktivitas, JenisAktivitas, SatuanTarget } from '@/infrastructure/database/prisma/generated-client';
+import {
+  PrismaClient,
+  StatusAktivitas,
+  JenisAktivitas,
+  SatuanTarget,
+  OriginAktivitas,
+  ApprovalStatus,
+  TipePeriode,
+} from '@/infrastructure/database/prisma/generated-client';
 import {
   IAktivitasRepository,
   CreateAktivitasDTO,
@@ -7,13 +15,36 @@ import {
 } from '@/core/repositories/IAktivitasRepository';
 import { Aktivitas } from '@/core/entities/Aktivitas';
 
+const aktivitasInclude = {
+  rkAnggota: {
+    include: {
+      anggota: {
+        include: {
+          pegawai: { select: { id: true, namaLengkap: true, nip: true } },
+        },
+      },
+    },
+  },
+  kegiatan: {
+    select: { id: true, code: true, name: true, proyekId: true },
+  },
+} as const;
+
 export class PrismaAktivitasRepository implements IAktivitasRepository {
   constructor(private prisma: PrismaClient) {}
 
   private toDomain(data: any): Aktivitas {
     return new Aktivitas({
       id: data.id,
-      kegiatanRKAnggotaId: data.kegiatanRKAnggotaId,
+      rkAnggotaId: data.rkAnggotaId,
+      kegiatanId: data.kegiatanId,
+      siklusId: data.siklusId,
+      kategoriPekerjaanId: data.kategoriPekerjaanId,
+      origin: data.origin,
+      approvalStatus: data.approvalStatus,
+      tipePeriode: data.tipePeriode,
+      carryOverCount: data.carryOverCount,
+      originalDueDate: data.originalDueDate,
       code: data.code,
       name: data.name,
       description: data.description,
@@ -30,31 +61,55 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
       deletedAt: data.deletedAt,
-      kegiatanRKAnggota: data.kegiatanRKAnggota
+      rkAnggota: data.rkAnggota
         ? {
-            id: data.kegiatanRKAnggota.id,
-            rkAnggota: {
-              id: data.kegiatanRKAnggota.rkAnggota.id,
-              code: data.kegiatanRKAnggota.rkAnggota.code,
-              name: data.kegiatanRKAnggota.rkAnggota.name,
-              anggota: data.kegiatanRKAnggota.rkAnggota.anggota.map((a: any) => ({
-                pegawai: a.pegawai,
-              })),
-            },
+            id: data.rkAnggota.id,
+            code: data.rkAnggota.code,
+            name: data.rkAnggota.name,
+            proyekId: data.rkAnggota.proyekId,
+            anggota: data.rkAnggota.anggota.map((a: any) => ({
+              pegawai: a.pegawai,
+            })),
           }
         : undefined,
+      kegiatan: data.kegiatan ?? undefined,
     });
   }
 
+  async assertKegiatanProyekMatch(
+    rkAnggotaId: string,
+    kegiatanId: string,
+  ): Promise<boolean> {
+    const [rk, kegiatan] = await Promise.all([
+      this.prisma.rKAnggota.findFirst({
+        where: { id: rkAnggotaId, deletedAt: null },
+        select: { proyekId: true },
+      }),
+      this.prisma.kegiatan.findFirst({
+        where: { id: kegiatanId, deletedAt: null },
+        select: { proyekId: true },
+      }),
+    ]);
+    if (!rk || !kegiatan) return false;
+    return rk.proyekId === kegiatan.proyekId;
+  }
+
   async create(data: CreateAktivitasDTO): Promise<Aktivitas> {
-    const code = data.code || (await this.generateNextCode(data.kegiatanRKAnggotaId));
+    const code =
+      data.code || (await this.generateNextCode(data.rkAnggotaId, data.kegiatanId));
     const result = await this.prisma.aktivitas.create({
       data: {
-        kegiatanRKAnggotaId: data.kegiatanRKAnggotaId,
+        rkAnggotaId: data.rkAnggotaId,
+        kegiatanId: data.kegiatanId ?? null,
+        siklusId: data.siklusId ?? null,
+        kategoriPekerjaanId: data.kategoriPekerjaanId ?? null,
         code,
         name: data.name,
         description: data.description,
         status: (data.status || 'TODO') as StatusAktivitas,
+        origin: (data.origin || 'TOP_DOWN') as OriginAktivitas,
+        approvalStatus: data.approvalStatus as ApprovalStatus | undefined,
+        tipePeriode: (data.tipePeriode || 'PERIODIK') as TipePeriode,
         jenisAktivitas: data.jenisAktivitas as JenisAktivitas | undefined,
         jumlahTarget: data.jumlahTarget,
         satuanTarget: data.satuanTarget as SatuanTarget | undefined,
@@ -64,6 +119,7 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
         dueDate: data.dueDate,
         sortOrder: data.sortOrder,
       },
+      include: aktivitasInclude,
     });
     return this.toDomain(result);
   }
@@ -72,10 +128,13 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     const results = await this.prisma.$transaction(async (tx) => {
       const created: any[] = [];
       for (const item of data) {
-        const code = item.code || (await this.generateNextCode(item.kegiatanRKAnggotaId));
+        const code =
+          item.code ||
+          (await this.generateNextCodeForTx(tx, item.rkAnggotaId, item.kegiatanId));
         const r = await tx.aktivitas.create({
           data: {
-            kegiatanRKAnggotaId: item.kegiatanRKAnggotaId,
+            rkAnggotaId: item.rkAnggotaId,
+            kegiatanId: item.kegiatanId ?? null,
             code,
             name: item.name,
             description: item.description,
@@ -89,6 +148,7 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
             dueDate: item.dueDate,
             sortOrder: item.sortOrder,
           },
+          include: aktivitasInclude,
         });
         created.push(r);
       }
@@ -97,38 +157,48 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     return results.map((r: any) => this.toDomain(r));
   }
 
+  private async generateNextCodeForTx(
+    tx: Parameters<Parameters<PrismaClient['$transaction']>[0]>[0],
+    rkAnggotaId: string,
+    kegiatanId?: string | null,
+  ): Promise<string> {
+    const prefix = 'AKT';
+    const existing = await tx.aktivitas.findMany({
+      where: {
+        rkAnggotaId,
+        kegiatanId: kegiatanId ?? null,
+        deletedAt: null,
+        code: { startsWith: `${prefix}-` },
+      },
+      select: { code: true },
+    });
+    let max = 0;
+    for (const r of existing) {
+      const m = r.code.match(/^AKT-(\d+)$/);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (n > max) max = n;
+      }
+    }
+    return `${prefix}-${(max + 1).toString().padStart(2, '0')}`;
+  }
+
   async findById(id: string): Promise<Aktivitas | null> {
     const r = await this.prisma.aktivitas.findUnique({
       where: { id },
-      include: {
-        kegiatanRKAnggota: {
-          include: {
-            rkAnggota: {
-              include: {
-                anggota: {
-                  include: {
-                    pegawai: { select: { id: true, namaLengkap: true, nip: true } }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
+      include: aktivitasInclude,
     });
     return r ? this.toDomain(r) : null;
   }
 
   async findAll(filters: AktivitasFilters = {}): Promise<Aktivitas[]> {
     const where: any = {};
-    if (filters.kegiatanRKAnggotaId) where.kegiatanRKAnggotaId = filters.kegiatanRKAnggotaId;
-    if (filters.rkAnggotaId) {
-      where.kegiatanRKAnggota = { rkAnggotaId: filters.rkAnggotaId };
-    }
-    if (filters.kegiatanId) {
-      where.kegiatanRKAnggota = { ...(where.kegiatanRKAnggota || {}), kegiatanId: filters.kegiatanId };
-    }
+    if (filters.rkAnggotaId) where.rkAnggotaId = filters.rkAnggotaId;
+    if (filters.kegiatanId) where.kegiatanId = filters.kegiatanId;
+    if (filters.siklusId) where.siklusId = filters.siklusId;
     if (filters.status) where.status = filters.status;
+    if (filters.approvalStatus) where.approvalStatus = filters.approvalStatus;
+    if (filters.origin) where.origin = filters.origin;
     if (!filters.includeDeleted) where.deletedAt = null;
 
     const page = filters.page || 1;
@@ -136,21 +206,7 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
 
     const results = await this.prisma.aktivitas.findMany({
       where,
-      include: {
-        kegiatanRKAnggota: {
-          include: {
-            rkAnggota: {
-              include: {
-                anggota: {
-                  include: {
-                    pegawai: { select: { id: true, namaLengkap: true, nip: true } }
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
+      include: aktivitasInclude,
       orderBy: { createdAt: 'desc' },
       skip: (page - 1) * limit,
       take: limit,
@@ -175,10 +231,21 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     if (data.dueDate !== undefined) updateData.dueDate = data.dueDate;
     if (data.completedAt !== undefined) updateData.completedAt = data.completedAt;
     if (data.sortOrder !== undefined) updateData.sortOrder = data.sortOrder;
+    if (data.kegiatanId !== undefined) updateData.kegiatanId = data.kegiatanId;
+    if (data.siklusId !== undefined) updateData.siklusId = data.siklusId;
+    if (data.kategoriPekerjaanId !== undefined) updateData.kategoriPekerjaanId = data.kategoriPekerjaanId;
+    if (data.approvalStatus !== undefined) updateData.approvalStatus = data.approvalStatus as ApprovalStatus | null;
+    if (data.approvedById !== undefined) updateData.approvedById = data.approvedById;
+    if (data.approvedAt !== undefined) updateData.approvedAt = data.approvedAt;
+    if (data.rejectionReason !== undefined) updateData.rejectionReason = data.rejectionReason;
+    if (data.carryOverFromId !== undefined) updateData.carryOverFromId = data.carryOverFromId;
+    if (data.carryOverCount !== undefined) updateData.carryOverCount = data.carryOverCount;
+    if (data.originalDueDate !== undefined) updateData.originalDueDate = data.originalDueDate;
 
     const r = await this.prisma.aktivitas.update({
       where: { id },
       data: updateData,
+      include: aktivitasInclude,
     });
     return this.toDomain(r);
   }
@@ -194,25 +261,40 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     const r = await this.prisma.aktivitas.update({
       where: { id },
       data: { deletedAt: null },
+      include: aktivitasInclude,
     });
     return this.toDomain(r);
   }
 
   async codeExists(
-    kegiatanRKAnggotaId: string,
+    rkAnggotaId: string,
+    kegiatanId: string | null | undefined,
     code: string,
     excludeId?: string,
   ): Promise<boolean> {
-    const where: any = { kegiatanRKAnggotaId, code, deletedAt: null };
+    const where: any = {
+      rkAnggotaId,
+      kegiatanId: kegiatanId ?? null,
+      code,
+      deletedAt: null,
+    };
     if (excludeId) where.id = { not: excludeId };
     const count = await this.prisma.aktivitas.count({ where });
     return count > 0;
   }
 
-  async generateNextCode(kegiatanRKAnggotaId: string): Promise<string> {
+  async generateNextCode(
+    rkAnggotaId: string,
+    kegiatanId?: string | null,
+  ): Promise<string> {
     const prefix = 'AKT';
     const existing = await this.prisma.aktivitas.findMany({
-      where: { kegiatanRKAnggotaId, deletedAt: null, code: { startsWith: prefix + '-' } },
+      where: {
+        rkAnggotaId,
+        kegiatanId: kegiatanId ?? null,
+        deletedAt: null,
+        code: { startsWith: `${prefix}-` },
+      },
       select: { code: true },
     });
     let max = 0;
@@ -228,13 +310,49 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
 
   async count(filters: AktivitasFilters = {}): Promise<number> {
     const where: any = {};
-    if (filters.kegiatanRKAnggotaId) where.kegiatanRKAnggotaId = filters.kegiatanRKAnggotaId;
-    if (filters.rkAnggotaId) where.kegiatanRKAnggota = { rkAnggotaId: filters.rkAnggotaId };
-    if (filters.kegiatanId) {
-      where.kegiatanRKAnggota = { ...(where.kegiatanRKAnggota || {}), kegiatanId: filters.kegiatanId };
-    }
+    if (filters.rkAnggotaId) where.rkAnggotaId = filters.rkAnggotaId;
+    if (filters.kegiatanId) where.kegiatanId = filters.kegiatanId;
+    if (filters.siklusId) where.siklusId = filters.siklusId;
     if (filters.status) where.status = filters.status;
+    if (filters.approvalStatus) where.approvalStatus = filters.approvalStatus;
+    if (filters.origin) where.origin = filters.origin;
     if (!filters.includeDeleted) where.deletedAt = null;
     return this.prisma.aktivitas.count({ where });
+  }
+
+  async findIncompleteBySiklus(siklusId: string): Promise<Aktivitas[]> {
+    const rows = await this.prisma.aktivitas.findMany({
+      where: {
+        siklusId,
+        deletedAt: null,
+        tipePeriode: 'PERIODIK',
+        status: { notIn: ['DONE'] },
+      },
+      include: aktivitasInclude,
+    });
+    return rows.map((r) => this.toDomain(r));
+  }
+
+  async carryOverToSiklus(aktivitasIds: string[], targetSiklusId: string): Promise<number> {
+    const result = await this.prisma.aktivitas.updateMany({
+      where: { id: { in: aktivitasIds }, deletedAt: null },
+      data: { siklusId: targetSiklusId },
+    });
+    for (const id of aktivitasIds) {
+      const current = await this.prisma.aktivitas.findUnique({
+        where: { id },
+        select: { carryOverCount: true, originalDueDate: true, dueDate: true },
+      });
+      if (!current) continue;
+      await this.prisma.aktivitas.update({
+        where: { id },
+        data: {
+          carryOverCount: (current.carryOverCount ?? 0) + 1,
+          originalDueDate: current.originalDueDate ?? current.dueDate,
+          status: 'TODO',
+        },
+      });
+    }
+    return result.count;
   }
 }

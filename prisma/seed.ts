@@ -6,6 +6,9 @@
 
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import bcrypt from "bcryptjs";
+import { seedJabatanKipapp } from "./seeds/jabatan-kipapp-mapping";
+import { seedKategoriPekerjaan } from "./seeds/kategori-pekerjaan";
+import { seedWilayahKaltara } from "./seeds/wilayah-kaltara";
 
 const prisma = new PrismaClient();
 
@@ -16,7 +19,7 @@ async function main() {
   const adminPassword = await bcrypt.hash("Admin123!", 10);
   const admin = await prisma.user.upsert({
     where: { email: "admin@example.com" },
-    update: {},
+    update: { password: adminPassword, isActive: true, deletedAt: null },
     create: {
       email: "admin@example.com",
       password: adminPassword,
@@ -80,7 +83,7 @@ async function main() {
   // Ketua Tim user
   const ketuaUser = await prisma.user.upsert({
     where: { email: "ketua@example.com" },
-    update: {},
+    update: { password: testPassword, isActive: true, deletedAt: null },
     create: {
       email: "ketua@example.com",
       password: testPassword,
@@ -116,7 +119,7 @@ async function main() {
   // Anggota Tim user
   const anggotaUser = await prisma.user.upsert({
     where: { email: "pegawai@example.com" },
-    update: {},
+    update: { password: testPassword, isActive: true, deletedAt: null },
     create: {
       email: "pegawai@example.com",
       password: testPassword,
@@ -256,6 +259,15 @@ async function main() {
 
   console.log("✅ IKU:", iku.code, "&", iku2.code);
 
+  await seedWilayahKaltara(prisma);
+  console.log("✅ Wilayah Kaltara seeded");
+
+  await seedJabatanKipapp(prisma);
+
+  await seedKategoriPekerjaan(prisma);
+  console.log("✅ Kategori pekerjaan BPS seeded (14)");
+  console.log("✅ Jabatan KIPAPP mapping seeded");
+
   // Create RK Ketua
   let rkKetua = await prisma.rKKetua.findFirst({
     where: { code: "RKK-01", ikuId: iku.id, deletedAt: null },
@@ -284,7 +296,6 @@ async function main() {
     proyek = await prisma.proyek.create({
       data: {
         rkKetuaId: rkKetua.id,
-        picId: ketuaPegawai.id,
         code: "PRJ-01",
         name: "Pelatihan Guru Batch 1",
         description: "Pelatihan batch pertama untuk 50 guru SD",
@@ -292,6 +303,22 @@ async function main() {
         startDate: new Date("2026-02-01"),
         endDate: new Date("2026-06-30"),
         sortOrder: 1,
+        pics: {
+          create: [{ pegawaiId: ketuaPegawai.id, isPrimary: true, peran: "Ketua Tim" }],
+        },
+      },
+    });
+  } else {
+    await prisma.proyekPIC.upsert({
+      where: {
+        proyekId_pegawaiId: { proyekId: proyek.id, pegawaiId: ketuaPegawai.id },
+      },
+      update: { isPrimary: true },
+      create: {
+        proyekId: proyek.id,
+        pegawaiId: ketuaPegawai.id,
+        isPrimary: true,
+        peran: "Ketua Tim",
       },
     });
   }
@@ -337,26 +364,12 @@ async function main() {
   }
   console.log("✅ Kegiatan:", kegiatan.code);
 
-  // Assign RKAnggota ke Kegiatan (M2M join)
-  let kraJoin = await prisma.kegiatanRKAnggota.findFirst({
-    where: {
-      kegiatanId: kegiatan.id,
-      rkAnggotaId: rkAnggota.id,
-      deletedAt: null,
-    },
-  });
-  if (!kraJoin) {
-    kraJoin = await prisma.kegiatanRKAnggota.create({
-      data: { kegiatanId: kegiatan.id, rkAnggotaId: rkAnggota.id },
-    });
-  }
-  console.log("✅ KegiatanRKAnggota join:", kraJoin.id);
-
-  // Create Aktivitas (was TaskItem)
+  // Create Aktivitas (dual-path: rkAnggotaId required, kegiatanId optional)
   const existingAktivitas = await prisma.aktivitas.findFirst({
     where: {
       code: "AKT-01",
-      kegiatanRKAnggotaId: kraJoin.id,
+      rkAnggotaId: rkAnggota.id,
+      kegiatanId: kegiatan.id,
       deletedAt: null,
     },
   });
@@ -364,7 +377,8 @@ async function main() {
     await prisma.aktivitas.createMany({
       data: [
         {
-          kegiatanRKAnggotaId: kraJoin.id,
+          rkAnggotaId: rkAnggota.id,
+          kegiatanId: kegiatan.id,
           code: "AKT-01",
           name: "Draft Modul Matematika",
           description: "Membuat draft modul pelatihan matematika inovatif",
@@ -375,7 +389,8 @@ async function main() {
           sortOrder: 1,
         },
         {
-          kegiatanRKAnggotaId: kraJoin.id,
+          rkAnggotaId: rkAnggota.id,
+          kegiatanId: kegiatan.id,
           code: "AKT-02",
           name: "Draft Modul Bahasa Indonesia",
           description: "Membuat draft modul pelatihan bahasa Indonesia inovatif",
@@ -385,7 +400,8 @@ async function main() {
           sortOrder: 2,
         },
         {
-          kegiatanRKAnggotaId: kraJoin.id,
+          rkAnggotaId: rkAnggota.id,
+          kegiatanId: kegiatan.id,
           code: "AKT-03",
           name: "Draft Modul IPA",
           description: "Membuat draft modul pelatihan IPA inovatif",

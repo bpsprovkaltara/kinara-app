@@ -108,11 +108,11 @@ function KanbanCard({
 
   const rkAnggota = useMemo(() => {
     return rkAnggotaList.find(
-      (rk: any) => rk.id === task.kegiatanRKAnggota?.rkAnggotaId,
+      (rk: any) => rk.id === task.rkAnggota?.rkAnggotaId,
     );
-  }, [rkAnggotaList, task.kegiatanRKAnggota?.rkAnggotaId]);
+  }, [rkAnggotaList, task.rkAnggota?.rkAnggotaId]);
 
-  const pelaksana = task.kegiatanRKAnggota?.rkAnggota?.anggota?.[0]?.pegawai;
+  const pelaksana = task.rkAnggota?.rkAnggota?.anggota?.[0]?.pegawai;
 
   const style = transform
     ? { transform: CSS.Translate.toString(transform) }

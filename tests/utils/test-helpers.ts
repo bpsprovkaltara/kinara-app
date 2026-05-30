@@ -168,14 +168,17 @@ export const createTestHierarchy = async (prisma: PrismaClient) => {
   const proyek = await prisma.proyek.create({
     data: {
       rkKetuaId: rkKetua.id,
-      picId: pegawai.id,
       code: "PRJ-TEST-01",
       name: "Test Proyek",
       description: "Test project description",
       status: "DRAFT",
       startDate: new Date("2026-01-01"),
       endDate: new Date("2026-12-31"),
+      pics: {
+        create: { pegawaiId: pegawai.id, isPrimary: true },
+      },
     },
+    include: { pics: true },
   });
 
   return {
@@ -195,17 +198,24 @@ export const createTestHierarchy = async (prisma: PrismaClient) => {
  */
 export const cleanupTestData = async (prisma: PrismaClient) => {
   await prisma.$transaction([
+    prisma.aktivitasLampiran.deleteMany(),
     prisma.aktivitas.deleteMany(),
-    prisma.kegiatanRKAnggota.deleteMany(),
+    prisma.siklusPenugasan.deleteMany(),
+    prisma.proyekBahan.deleteMany(),
+    prisma.kegiatanBahan.deleteMany(),
     prisma.kegiatan.deleteMany(),
     prisma.anggotaRKAnggota.deleteMany(),
     prisma.rKAnggota.deleteMany(),
+    prisma.proyekPIC.deleteMany(),
     prisma.proyek.deleteMany(),
     prisma.rKKetua.deleteMany(),
     prisma.iKU.deleteMany(),
     prisma.periodeKinerja.deleteMany(),
     prisma.anggotaTim.deleteMany(),
     prisma.tim.deleteMany(),
+    prisma.bahan.deleteMany(),
+    prisma.jabatan.deleteMany(),
+    prisma.wilayah.deleteMany(),
     prisma.pegawai.deleteMany(),
     prisma.unitKerja.deleteMany(),
     prisma.user.deleteMany(),

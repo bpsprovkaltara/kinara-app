@@ -238,8 +238,8 @@ export function TaskGanttView({
             </span>
           </div>
               {tasksWithDates.map(({ task }) => {
-                const rka = rkAnggotaList.find((r: any) => r.id === task.kegiatanRKAnggota?.rkAnggotaId);
-                const pelaksana = task.kegiatanRKAnggota?.rkAnggota?.anggota?.[0]?.pegawai;
+                const rka = rkAnggotaList.find((r: any) => r.id === task.rkAnggota?.rkAnggotaId);
+                const pelaksana = task.rkAnggota?.rkAnggota?.anggota?.[0]?.pegawai;
 
                 return (
                   <div

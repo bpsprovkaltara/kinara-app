@@ -1,0 +1,134 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
+
+export interface BahanData {
+  id: string;
+  unitKerjaId: string;
+  jenis: string;
+  judul: string;
+  deskripsi?: string | null;
+  url?: string | null;
+  filePath?: string | null;
+  mimeType?: string | null;
+  sizeBytes?: number | null;
+  tags: string[];
+  createdAt: string;
+  updatedAt: string;
+  unitKerja?: { id: string; code: string; name: string };
+}
+
+export interface BahanLinkData {
+  id: string;
+  bahanId: string;
+  catatan?: string | null;
+  addedAt: string;
+  bahan: BahanData;
+}
+
+export interface BahanFilters {
+  unitKerjaId?: string;
+  jenis?: string;
+  search?: string;
+  page?: number;
+  limit?: number;
+}
+
+const keys = {
+  all: ["bahan"] as const,
+  lists: () => [...keys.all, "list"] as const,
+  list: (filters: BahanFilters) => [...keys.lists(), filters] as const,
+  proyek: (proyekId: string) => [...keys.all, "proyek", proyekId] as const,
+  kegiatan: (kegiatanId: string) => [...keys.all, "kegiatan", kegiatanId] as const,
+};
+
+export function useBahanList(filters: BahanFilters = {}) {
+  return useQuery({
+    queryKey: keys.list(filters),
+    queryFn: () => apiGet<BahanData[]>("/bahan", filters as Record<string, string | undefined>),
+  });
+}
+
+export function useCreateBahan() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: Partial<BahanData> & { unitKerjaId: string; jenis: string; judul: string }) =>
+      apiPost<BahanData>("/bahan", data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.lists() }),
+  });
+}
+
+export function useUpdateBahan() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      ...data
+    }: {
+      id: string;
+      jenis?: string;
+      judul?: string;
+      deskripsi?: string | null;
+      url?: string | null;
+      tags?: string[];
+    }) => apiPatch<BahanData>(`/bahan/${id}`, data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.lists() }),
+  });
+}
+
+export function useDeleteBahan() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiDelete(`/bahan/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.lists() }),
+  });
+}
+
+export function useProyekBahanList(proyekId: string) {
+  return useQuery({
+    queryKey: keys.proyek(proyekId),
+    queryFn: () => apiGet<BahanLinkData[]>(`/proyek/${proyekId}/bahan`),
+    enabled: !!proyekId,
+  });
+}
+
+export function useAttachProyekBahan(proyekId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { bahanId: string; catatan?: string }) =>
+      apiPost<BahanLinkData>(`/proyek/${proyekId}/bahan`, data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.proyek(proyekId) }),
+  });
+}
+
+export function useDetachProyekBahan(proyekId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (bahanId: string) => apiDelete(`/proyek/${proyekId}/bahan/${bahanId}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.proyek(proyekId) }),
+  });
+}
+
+export function useKegiatanBahanList(kegiatanId: string) {
+  return useQuery({
+    queryKey: keys.kegiatan(kegiatanId),
+    queryFn: () => apiGet<BahanLinkData[]>(`/kegiatan/${kegiatanId}/bahan`),
+    enabled: !!kegiatanId,
+  });
+}
+
+export function useAttachKegiatanBahan(kegiatanId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { bahanId: string; catatan?: string }) =>
+      apiPost<BahanLinkData>(`/kegiatan/${kegiatanId}/bahan`, data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.kegiatan(kegiatanId) }),
+  });
+}
+
+export function useDetachKegiatanBahan(kegiatanId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (bahanId: string) => apiDelete(`/kegiatan/${kegiatanId}/bahan/${bahanId}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.kegiatan(kegiatanId) }),
+  });
+}

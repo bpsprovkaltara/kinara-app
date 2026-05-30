@@ -1,0 +1,79 @@
+export interface SiklusPenugasanProps {
+  id: string;
+  timId: string;
+  periodeKinerjaId?: string | null;
+  jenis: string;
+  startDate: Date;
+  endDate: Date;
+  status: string;
+  releaseDeadline?: Date | null;
+  releasedAt?: Date | null;
+  releasedById?: string | null;
+  catatanPenutupan?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt?: Date | null;
+  tim?: { id: string; name: string };
+  aktivitasCount?: number;
+}
+
+export class SiklusPenugasan {
+  private props: SiklusPenugasanProps;
+
+  constructor(props: SiklusPenugasanProps) {
+    this.props = props;
+    if (!props.timId) throw new Error('Tim ID wajib diisi');
+    if (props.endDate < props.startDate) {
+      throw new Error('Tanggal akhir siklus harus setelah tanggal mulai');
+    }
+  }
+
+  get id() { return this.props.id; }
+  get timId() { return this.props.timId; }
+  get jenis() { return this.props.jenis; }
+  get status() { return this.props.status; }
+  get startDate() { return this.props.startDate; }
+  get endDate() { return this.props.endDate; }
+
+  canRelease(): boolean {
+    return this.props.status === 'DRAFT';
+  }
+
+  canClose(): boolean {
+    return this.props.status === 'DIRILIS' || this.props.status === 'BERJALAN';
+  }
+
+  release(releasedById: string): SiklusPenugasan {
+    if (!this.canRelease()) throw new Error('Siklus tidak dapat dirilis pada status ini');
+    return new SiklusPenugasan({
+      ...this.props,
+      status: 'DIRILIS',
+      releasedAt: new Date(),
+      releasedById,
+      updatedAt: new Date(),
+    });
+  }
+
+  close(catatanPenutupan?: string): SiklusPenugasan {
+    if (!this.canClose()) throw new Error('Siklus tidak dapat ditutup pada status ini');
+    return new SiklusPenugasan({
+      ...this.props,
+      status: 'DITUTUP',
+      catatanPenutupan: catatanPenutupan ?? this.props.catatanPenutupan,
+      updatedAt: new Date(),
+    });
+  }
+
+  toJSON() {
+    return {
+      ...this.props,
+      startDate: this.props.startDate.toISOString().slice(0, 10),
+      endDate: this.props.endDate.toISOString().slice(0, 10),
+      releaseDeadline: this.props.releaseDeadline?.toISOString() ?? null,
+      releasedAt: this.props.releasedAt?.toISOString() ?? null,
+      createdAt: this.props.createdAt.toISOString(),
+      updatedAt: this.props.updatedAt.toISOString(),
+      deletedAt: this.props.deletedAt?.toISOString() ?? null,
+    };
+  }
+}

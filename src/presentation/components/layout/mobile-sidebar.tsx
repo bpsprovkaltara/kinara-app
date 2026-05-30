@@ -16,6 +16,7 @@ import {
   FileEdit,
   UserCog,
   ClipboardList,
+  Paperclip,
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { cn } from "@/shared/utils/cn";
@@ -74,6 +75,7 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
       items: [
         { href: "/rk-anggota", label: "RK Anggota", icon: FileEdit },
         { href: "/kegiatan", label: "Kegiatan", icon: ClipboardList },
+      { href: "/bahan", label: "Bahan", icon: Paperclip },
         { href: "/task", label: "Aktivitas Saya", icon: ListTodo },
       ],
     });

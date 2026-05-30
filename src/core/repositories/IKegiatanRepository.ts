@@ -5,6 +5,10 @@ export interface CreateKegiatanDTO {
   code?: string;
   name: string;
   description?: string;
+  lokasi?: string;
+  output?: string;
+  metode?: string;
+  catatan?: string;
   startDate?: Date | null;
   endDate?: Date | null;
   sortOrder?: number;
@@ -14,6 +18,10 @@ export interface UpdateKegiatanDTO {
   code?: string;
   name?: string;
   description?: string | null;
+  lokasi?: string | null;
+  output?: string | null;
+  metode?: string | null;
+  catatan?: string | null;
   startDate?: Date | null;
   endDate?: Date | null;
   sortOrder?: number;

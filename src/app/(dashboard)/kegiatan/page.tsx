@@ -10,6 +10,7 @@ import {
   Plus,
   Pencil,
   Trash2,
+  Paperclip,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
@@ -46,6 +47,13 @@ import {
   DialogDescription,
 } from "@/presentation/components/ui/dialog";
 import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/presentation/components/ui/tabs";
+import { KegiatanBahanPanel } from "@/presentation/components/kegiatan/kegiatan-bahan-panel";
+import {
   useKegiatanList,
   useCreateKegiatan,
   useUpdateKegiatan,
@@ -75,6 +83,7 @@ export default function KegiatanPage() {
   const [selected, setSelected] = useState<any>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [selectedRKAnggotaIds, setSelectedRKAnggotaIds] = useState<string[]>([]);
+  const [editTab, setEditTab] = useState<"data" | "bahan">("data");
 
   const apiFilters: Record<string, string> = {};
   if (proyekFilter !== "all") apiFilters.proyekId = proyekFilter;
@@ -120,6 +129,7 @@ export default function KegiatanPage() {
   }
 
   function openEdit(k: any) {
+    setEditTab("data");
     setSelected(k);
     setForm({
       proyekId: k.proyekId,
@@ -544,11 +554,19 @@ export default function KegiatanPage() {
 
       {/* Edit Dialog */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="sm:max-w-md rounded-2xl">
+        <DialogContent className="sm:max-w-lg rounded-2xl">
           <DialogHeader>
             <DialogTitle>Edit Kegiatan</DialogTitle>
           </DialogHeader>
-          <div className="space-y-3 py-2">
+          <Tabs value={editTab} onValueChange={(v) => setEditTab(v as "data" | "bahan")}>
+            <TabsList className="mb-3">
+              <TabsTrigger value="data">Data</TabsTrigger>
+              <TabsTrigger value="bahan">
+                <Paperclip className="h-3.5 w-3.5 mr-1" />
+                Bahan
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="data" className="space-y-3 py-0">
             <div>
               <Label>Nama Kegiatan <span className="text-red-500">*</span></Label>
               <Input
@@ -607,7 +625,12 @@ export default function KegiatanPage() {
                 />
               </div>
             </div>
-          </div>
+            </TabsContent>
+            <TabsContent value="bahan">
+              {selected?.id ? <KegiatanBahanPanel kegiatanId={selected.id} /> : null}
+            </TabsContent>
+          </Tabs>
+          {editTab === "data" ? (
           <DialogFooter>
             <Button variant="ghost" onClick={() => setEditOpen(false)}>Batal</Button>
             <Button
@@ -618,6 +641,11 @@ export default function KegiatanPage() {
               Simpan
             </Button>
           </DialogFooter>
+          ) : (
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setEditOpen(false)}>Tutup</Button>
+          </DialogFooter>
+          )}
         </DialogContent>
       </Dialog>
 

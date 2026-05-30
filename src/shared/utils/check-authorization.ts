@@ -56,22 +56,18 @@ export async function getTimIdFromAktivitas(
   const aktivitas = await prisma.aktivitas.findUnique({
     where: { id: aktivitasId },
     select: {
-      kegiatanRKAnggota: {
+      rkAnggota: {
         select: {
-          rkAnggota: {
+          proyek: {
             select: {
-              proyek: {
-                select: {
-                  rkKetua: { select: { timId: true } },
-                },
-              },
+              rkKetua: { select: { timId: true } },
             },
           },
         },
       },
     },
   });
-  return aktivitas?.kegiatanRKAnggota?.rkAnggota?.proyek?.rkKetua?.timId ?? null;
+  return aktivitas?.rkAnggota?.proyek?.rkKetua?.timId ?? null;
 }
 
 export async function canAccessRKAnggota(

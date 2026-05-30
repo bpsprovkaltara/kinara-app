@@ -70,6 +70,7 @@ import {
   ChevronRight,
   ClipboardList,
   Activity,
+  Paperclip,
 } from "lucide-react";
 import { format } from "date-fns";
 import { DatePicker } from "@/presentation/components/ui/date-picker";
@@ -101,6 +102,7 @@ import {
   useDeleteAktivitas,
 } from "@/presentation/hooks/use-aktivitas";
 import { AssignTaskDialog } from "@/presentation/components/proyek/assign-task-dialog";
+import { ProyekBahanPanel } from "@/presentation/components/proyek/proyek-bahan-panel";
 
 // --- Kegiatan expanded sub-component ---
 function KegiatanExpandedRow({
@@ -125,7 +127,7 @@ function KegiatanExpandedRow({
   const [deleteAktivitasOpen, setDeleteAktivitasOpen] = useState(false);
   const [selectedAkt, setSelectedAkt] = useState<any>(null);
   const [aktForm, setAktForm] = useState({
-    kegiatanRKAnggotaId: "",
+    rkAnggotaId: "",
     name: "",
     status: "TODO",
     dueDate: "",
@@ -139,17 +141,17 @@ function KegiatanExpandedRow({
   );
 
   async function handleAddAktivitas() {
-    if (!aktForm.kegiatanRKAnggotaId || !aktForm.name) return;
+    if (!aktForm.rkAnggotaId || !aktForm.name) return;
     try {
       await createAktivitasMutation.mutateAsync({
-        kegiatanRKAnggotaId: aktForm.kegiatanRKAnggotaId,
+        rkAnggotaId: aktForm.rkAnggotaId,
         name: aktForm.name,
         status: aktForm.status as any,
         dueDate: aktForm.dueDate || undefined,
         jenisAktivitas: (aktForm.jenisAktivitas as any) || undefined,
       });
       setAddAktivitasOpen(false);
-      setAktForm({ kegiatanRKAnggotaId: "", name: "", status: "TODO", dueDate: "", jenisAktivitas: "" });
+      setAktForm({ rkAnggotaId: "", name: "", status: "TODO", dueDate: "", jenisAktivitas: "" });
     } catch {}
   }
 
@@ -231,7 +233,7 @@ function KegiatanExpandedRow({
               variant="outline"
               className="h-7 text-xs"
               onClick={() => {
-                setAktForm({ kegiatanRKAnggotaId: krgaList[0]?.id ?? "", name: "", status: "TODO", dueDate: "", jenisAktivitas: "" });
+                setAktForm({ rkAnggotaId: krgaList[0]?.rkAnggotaId ?? krgaList[0]?.id ?? "", name: "", status: "TODO", dueDate: "", jenisAktivitas: "" });
                 setAddAktivitasOpen(true);
               }}
             >
@@ -256,7 +258,7 @@ function KegiatanExpandedRow({
               </TableHeader>
               <TableBody>
                 {aktivitasList.map((akt: any) => {
-                  const krga = krgaList.find((k: any) => k.id === akt.kegiatanRKAnggotaId);
+                  const krga = krgaList.find((k: any) => (k.rkAnggotaId ?? k.id) === akt.rkAnggotaId);
                   const rka = rkAnggotaList.find((r) => r.id === krga?.rkAnggotaId);
                   return (
                     <TableRow key={akt.id} className="hover:bg-warm-50/50">
@@ -270,7 +272,7 @@ function KegiatanExpandedRow({
                         </span>
                       </TableCell>
                       <TableCell className="px-4 py-2.5 text-xs text-navy-600">
-                        {akt.kegiatanRKAnggota?.rkAnggota?.anggota?.[0]?.pegawai?.namaLengkap ?? rka?.name ?? "-"}
+                        {akt.rkAnggota?.rkAnggota?.anggota?.[0]?.pegawai?.namaLengkap ?? rka?.name ?? "-"}
                       </TableCell>
                       <TableCell className="px-4 py-2.5 text-xs text-navy-600">
                         {akt.jumlahTarget ? `${Number(akt.jumlahTarget)} ${akt.satuanTarget ?? ""}` : "-"}
@@ -284,7 +286,7 @@ function KegiatanExpandedRow({
                           onClick={() => {
                             setSelectedAkt(akt);
                             setAktForm({
-                              kegiatanRKAnggotaId: akt.kegiatanRKAnggotaId,
+                              rkAnggotaId: akt.rkAnggotaId,
                               name: akt.name,
                               status: akt.status,
                               dueDate: akt.dueDate ? akt.dueDate.split("T")[0] : "",
@@ -352,7 +354,7 @@ function KegiatanExpandedRow({
           <div className="space-y-3 py-2">
             <div>
               <Label>RK Anggota <span className="text-red-500">*</span></Label>
-              <Select value={aktForm.kegiatanRKAnggotaId} onValueChange={(v) => setAktForm((f) => ({ ...f, kegiatanRKAnggotaId: v }))}>
+              <Select value={aktForm.rkAnggotaId} onValueChange={(v) => setAktForm((f) => ({ ...f, rkAnggotaId: v }))}>
                 <SelectTrigger className="rounded-xl border-warm-200 mt-1">
                   <SelectValue placeholder="Pilih RK Anggota" />
                 </SelectTrigger>
@@ -401,7 +403,7 @@ function KegiatanExpandedRow({
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setAddAktivitasOpen(false)}>Batal</Button>
-            <Button onClick={handleAddAktivitas} disabled={!aktForm.name || !aktForm.kegiatanRKAnggotaId || createAktivitasMutation.isPending}>
+            <Button onClick={handleAddAktivitas} disabled={!aktForm.name || !aktForm.rkAnggotaId || createAktivitasMutation.isPending}>
               {createAktivitasMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               Tambah
             </Button>
@@ -535,7 +537,7 @@ export default function ProyekDetailPage() {
   const [kegiatanDeleteOpen, setKegiatanDeleteOpen] = useState(false);
   const [selectedKegiatan, setSelectedKegiatan] = useState<any>(null);
   const [expandedKegiatanId, setExpandedKegiatanId] = useState<string | null>(null);
-  const [kegiatanForm, setKegiatanForm] = useState({ code: "", name: "", description: "", startDate: "", endDate: "" });
+  const [kegiatanForm, setKegiatanForm] = useState({ code: "", name: "", description: "", lokasi: "", output: "", metode: "", catatan: "", startDate: "", endDate: "" });
 
   // Queries
   const { data: proyekRes, isLoading, isError } = useProyek(id);
@@ -631,7 +633,7 @@ export default function ProyekDetailPage() {
         endDate: kegiatanForm.endDate || null,
       } as any);
       setKegiatanCreateOpen(false);
-      setKegiatanForm({ code: "", name: "", description: "", startDate: "", endDate: "" });
+      setKegiatanForm({ code: "", name: "", description: "", lokasi: "", output: "", metode: "", catatan: "", startDate: "", endDate: "" });
     } catch {}
   }
 
@@ -924,6 +926,10 @@ export default function ProyekDetailPage() {
               <ClipboardList className="h-3.5 w-3.5 mr-1.5" />
               Kegiatan
             </TabsTrigger>
+            <TabsTrigger value="bahan">
+              <Paperclip className="h-3.5 w-3.5 mr-1.5" />
+              Bahan
+            </TabsTrigger>
           </TabsList>
 
           {/* Anggota Proyek Tab */}
@@ -1142,7 +1148,7 @@ export default function ProyekDetailPage() {
           {/* Kegiatan Tab */}
           <TabsContent value="kegiatan" className="space-y-4">
             <div className="flex justify-end">
-              <Button onClick={() => { setKegiatanForm({ code: "", name: "", description: "", startDate: "", endDate: "" }); setKegiatanCreateOpen(true); }} size="sm">
+              <Button onClick={() => { setKegiatanForm({ code: "", name: "", description: "", lokasi: "", output: "", metode: "", catatan: "", startDate: "", endDate: "" }); setKegiatanCreateOpen(true); }} size="sm">
                 <FileText className="h-4 w-4 mr-2" />
                 Tambah Kegiatan
               </Button>
@@ -1193,6 +1199,10 @@ export default function ProyekDetailPage() {
                                   code: keg.code ?? "",
                                   name: keg.name,
                                   description: keg.description ?? "",
+                                  lokasi: keg.lokasi ?? "",
+                                  output: keg.output ?? "",
+                                  metode: keg.metode ?? "",
+                                  catatan: keg.catatan ?? "",
                                   startDate: keg.startDate ? keg.startDate.split("T")[0] : "",
                                   endDate: keg.endDate ? keg.endDate.split("T")[0] : "",
                                 });
@@ -1221,6 +1231,10 @@ export default function ProyekDetailPage() {
                 </Table>
               </Card>
             )}
+          </TabsContent>
+
+          <TabsContent value="bahan" className="space-y-4">
+            <ProyekBahanPanel proyekId={id} />
           </TabsContent>
 
         </Tabs>
@@ -1678,6 +1692,25 @@ export default function ProyekDetailPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
+                  <Label>Lokasi</Label>
+                  <Input className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.lokasi} onChange={(e) => setKegiatanForm((f) => ({ ...f, lokasi: e.target.value }))} />
+                </div>
+                <div>
+                  <Label>Output</Label>
+                  <Input className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.output} onChange={(e) => setKegiatanForm((f) => ({ ...f, output: e.target.value }))} />
+                </div>
+              </div>
+              <div>
+                <Label>Metode</Label>
+                <Input className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.metode} onChange={(e) => setKegiatanForm((f) => ({ ...f, metode: e.target.value }))} />
+              </div>
+              <div>
+                <Label>Catatan</Label>
+                <textarea rows={2} className="w-full px-4 py-2.5 mt-1 rounded-xl border border-warm-200 text-sm outline-none resize-none" value={kegiatanForm.catatan} onChange={(e) => setKegiatanForm((f) => ({ ...f, catatan: e.target.value }))} />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
                   <Label>Mulai</Label>
                   <Input type="date" className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.startDate} onChange={(e) => setKegiatanForm((f) => ({ ...f, startDate: e.target.value }))} />
                 </div>
@@ -1712,6 +1745,25 @@ export default function ProyekDetailPage() {
                 <Label>Deskripsi</Label>
                 <textarea rows={2} className="w-full px-4 py-2.5 mt-1 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 outline-none resize-none focus:border-ring focus:ring-1 focus:ring-ring transition-all" value={kegiatanForm.description} onChange={(e) => setKegiatanForm((f) => ({ ...f, description: e.target.value }))} />
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Lokasi</Label>
+                  <Input className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.lokasi} onChange={(e) => setKegiatanForm((f) => ({ ...f, lokasi: e.target.value }))} />
+                </div>
+                <div>
+                  <Label>Output</Label>
+                  <Input className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.output} onChange={(e) => setKegiatanForm((f) => ({ ...f, output: e.target.value }))} />
+                </div>
+              </div>
+              <div>
+                <Label>Metode</Label>
+                <Input className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.metode} onChange={(e) => setKegiatanForm((f) => ({ ...f, metode: e.target.value }))} />
+              </div>
+              <div>
+                <Label>Catatan</Label>
+                <textarea rows={2} className="w-full px-4 py-2.5 mt-1 rounded-xl border border-warm-200 text-sm outline-none resize-none" value={kegiatanForm.catatan} onChange={(e) => setKegiatanForm((f) => ({ ...f, catatan: e.target.value }))} />
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label>Mulai</Label>

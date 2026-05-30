@@ -1,49 +1,86 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
-import { PrismaKegiatanRKAnggotaRepository } from '@/infrastructure/database/repositories/PrismaKegiatanRKAnggotaRepository';
 import { auth } from '@/infrastructure/auth/auth';
-import { AssignRKAnggotaSchema } from '@/shared/validations/kegiatan.validation';
-import { resolveAssignRKAnggotaUseCase } from '@/application/composition/kegiatan';
 
 type Params = { params: Promise<{ id: string }> };
 
+/** Legacy path: returns RK Anggota for the kegiatan\'s proyek (join table removed). */
 export async function GET(_request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const { id } = await params;
-    const repo = new PrismaKegiatanRKAnggotaRepository(prisma);
-    const data = await repo.listByKegiatan(id);
-    return NextResponse.json({ success: true, data: data.map((d) => d.toJSON()) });
+    const { id: kegiatanId } = await params;
+
+    const kegiatan = await prisma.kegiatan.findFirst({
+      where: { id: kegiatanId, deletedAt: null },
+      select: { proyekId: true },
+    });
+    if (!kegiatan) {
+      return NextResponse.json({ error: 'Kegiatan not found' }, { status: 404 });
+    }
+
+    const rkAnggotaList = await prisma.rKAnggota.findMany({
+      where: { proyekId: kegiatan.proyekId, deletedAt: null },
+      include: {
+        anggota: {
+          where: { deletedAt: null },
+          include: {
+            pegawai: { select: { id: true, namaLengkap: true, nip: true } },
+          },
+        },
+      },
+      orderBy: { code: 'asc' },
+    });
+
+    const data = rkAnggotaList.map((rka) => ({
+      id: rka.id,
+      kegiatanId,
+      rkAnggotaId: rka.id,
+      rkAnggota: rka,
+    }));
+
+    return NextResponse.json({ success: true, data });
   } catch (error) {
     console.error('Error listing kegiatan rk-anggota:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
+/** Assign is a no-op: RK Anggota belong to proyek, not kegiatan join. */
 export async function POST(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const { id } = await params;
-    const body = await request.json();
-    const v = AssignRKAnggotaSchema.safeParse(body);
-    if (!v.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: v.error.errors },
-        { status: 400 },
-      );
-    }
-    const useCase = resolveAssignRKAnggotaUseCase();
-    const result = await useCase.execute({
-      kegiatanId: id,
-      rkAnggotaIds: v.data.rkAnggotaIds,
+    const { id: kegiatanId } = await params;
+
+    const kegiatan = await prisma.kegiatan.findFirst({
+      where: { id: kegiatanId, deletedAt: null },
+      select: { proyekId: true },
     });
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
-    return NextResponse.json(
-      { success: true, data: result.data?.map((d) => d.toJSON()) },
-      { status: 201 },
-    );
+    if (!kegiatan) {
+      return NextResponse.json({ error: 'Kegiatan not found' }, { status: 404 });
+    }
+
+    const rkAnggotaList = await prisma.rKAnggota.findMany({
+      where: { proyekId: kegiatan.proyekId, deletedAt: null },
+      include: {
+        anggota: {
+          where: { deletedAt: null },
+          include: {
+            pegawai: { select: { id: true, namaLengkap: true, nip: true } },
+          },
+        },
+      },
+    });
+
+    const data = rkAnggotaList.map((rka) => ({
+      id: rka.id,
+      kegiatanId,
+      rkAnggotaId: rka.id,
+      rkAnggota: rka,
+    }));
+
+    return NextResponse.json({ success: true, data }, { status: 200 });
   } catch (error) {
     console.error('Error assigning rk-anggota to kegiatan:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

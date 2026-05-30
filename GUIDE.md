@@ -252,6 +252,60 @@ Lalu cek apakah tabel seperti `users`, `organizations`, `tim`, `iku`, dan relasi
 | `pnpm run db:studio`  | Prisma Studio (biasanya port 5555) |
 
 
+### Master data, Bahan, dan KIPAPP
+
+#### API Wilayah & Jabatan (CRUD)
+
+| Resource | List/Create | Detail |
+|----------|-------------|--------|
+| Wilayah | `GET/POST /api/v1/wilayah` | `GET/PATCH/DELETE /api/v1/wilayah/[id]` |
+| Jabatan | `GET/POST /api/v1/jabatan` | `GET/PATCH/DELETE /api/v1/jabatan/[id]` |
+
+- **GET**: semua user terautentikasi.
+- **POST/PATCH/DELETE**: role **PPK** atau **ADMIN_HR** (`hasAdminRole`).
+
+Filter Wilayah: `jenis`, `parentId`, `search`, `page`, `limit`.  
+Filter Jabatan: `search`, `jenisJabatan`, `isActive`, `page`, `limit`.
+
+#### Library Bahan
+
+| Endpoint | Fungsi |
+|----------|--------|
+| `GET/POST /api/v1/bahan` | Library per `unitKerjaId` |
+| `GET/PATCH/DELETE /api/v1/bahan/[id]` | Kelola entri library |
+| `GET/POST /api/v1/proyek/[id]/bahan` | Lampirkan ke proyek |
+| `DELETE .../bahan/[bahanId]` | Lepas dari proyek |
+| `GET/POST /api/v1/kegiatan/[id]/bahan` | Lampirkan ke kegiatan |
+
+UI: `/bahan` (library), tab **Bahan** di detail proyek, tab **Bahan** di dialog edit kegiatan (`/kegiatan`).
+
+#### Import KIPAPP (manual, API)
+
+```bash
+# Import tim matriks (fixture contoh)
+curl -X POST http://localhost:3000/api/v1/integrations/kipapp/import \
+  -H "Content-Type: application/json" \
+  -H "Cookie: <session>" \
+  -d '{"scope":"tim_matriks","payload":<JSON>}'
+
+# Daftar batch
+curl http://localhost:3000/api/v1/integrations/kipapp/batches
+
+# Replay transform dari raw payload
+curl -X POST http://localhost:3000/api/v1/integrations/kipapp/raw-payloads/<id>/reprocess
+```
+
+Scope yang didukung: `tim_matriks`, `proyek`. Idempotensi via hash payload (`kipapp_raw_payload.payload_hash`).
+
+Setelah `pnpm run db:seed`, master Wilayah Kaltara dan mapping Jabatan KIPAPP terisi otomatis (`prisma/seeds/wilayah-kaltara.ts`, `jabatan-kipapp-mapping.ts`).
+
+#### Future work (belum diimplementasikan)
+
+- UI **`/admin/kipapp`** — upload JSON, riwayat batch, replay dari browser.
+- **Sync mechanism (Plan B)** — fetch otomatis dari API KIPAPP + scheduler; lihat `docs/plan/2026-05-22-kipapp-sync-mechanism.md`.
+
+---
+
 ### Arsitektur V2
 
 Ringkasan praktis di bawah melengkapi narasi di **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)** (sumber tunggal untuk struktur layer dan status rollout).

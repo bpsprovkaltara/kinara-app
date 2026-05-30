@@ -22,7 +22,6 @@ export async function GET(request: NextRequest) {
     }
 
     const sp = request.nextUrl.searchParams;
-    const kegiatanRKAnggotaId = sp.get('kegiatanRKAnggotaId') || undefined;
     const rkAnggotaId = sp.get('rkAnggotaId') || undefined;
     const kegiatanId = sp.get('kegiatanId') || undefined;
     const status = sp.get('status') || undefined;
@@ -32,7 +31,7 @@ export async function GET(request: NextRequest) {
     const repository = new PrismaAktivitasRepository(prisma);
     const useCase = new ListAktivitasUseCase(repository);
     const result = await useCase.execute({
-      filters: { kegiatanRKAnggotaId, rkAnggotaId, kegiatanId, status, page, limit },
+      filters: { rkAnggotaId, kegiatanId, status, page, limit },
     });
     if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
 
@@ -66,7 +65,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { evaluateCreateAktivitasAccess } = await import('@/application/policies/access-aktivitas-policy');
-    const decision = await evaluateCreateAktivitasAccess(prisma, pegawaiId, v.data.kegiatanRKAnggotaId);
+    const decision = await evaluateCreateAktivitasAccess(prisma, pegawaiId, v.data.rkAnggotaId);
     if (!decision.allowed) {
       return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
     }

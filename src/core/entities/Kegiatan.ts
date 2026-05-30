@@ -4,6 +4,10 @@ export interface KegiatanProps {
   code: string;
   name: string;
   description?: string | null;
+  lokasi?: string | null;
+  output?: string | null;
+  metode?: string | null;
+  catatan?: string | null;
   startDate?: Date | null;
   endDate?: Date | null;
   sortOrder: number;
@@ -46,6 +50,10 @@ export class Kegiatan {
   get description() {
     return this.props.description ?? undefined;
   }
+  get lokasi() { return this.props.lokasi ?? undefined; }
+  get output() { return this.props.output ?? undefined; }
+  get metode() { return this.props.metode ?? undefined; }
+  get catatan() { return this.props.catatan ?? undefined; }
   get startDate() {
     return this.props.startDate ?? undefined;
   }

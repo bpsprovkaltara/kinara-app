@@ -6,15 +6,55 @@ export type AccessDecision = {
   context?: { isOwner: boolean; isKetua: boolean; isAdmin: boolean };
 };
 
-/** Role yang memiliki akses penuh (bypass ownership check) */
 const ADMIN_ROLES = ["PPK", "ADMIN_HR"];
+
+const rkAnggotaAccessSelect = {
+  anggota: {
+    where: { deletedAt: null },
+    select: { pegawaiId: true },
+  },
+  proyek: {
+    select: {
+      rkKetua: {
+        select: {
+          tim: {
+            select: {
+              anggota: {
+                where: { deletedAt: null },
+                select: { pegawaiId: true, isKetua: true },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+} as const;
+
+function evaluateRkAnggotaAccess(
+  rkAnggota: {
+    anggota: { pegawaiId: string }[];
+    proyek: {
+      rkKetua: {
+        tim: { anggota: { pegawaiId: string; isKetua: boolean }[] };
+      };
+    };
+  } | null | undefined,
+  pegawaiId: string,
+): { isOwner: boolean; isKetua: boolean } {
+  if (!rkAnggota) return { isOwner: false, isKetua: false };
+  const isOwner = rkAnggota.anggota.some((a) => a.pegawaiId === pegawaiId);
+  const isKetua = rkAnggota.proyek.rkKetua.tim.anggota.some(
+    (a) => a.pegawaiId === pegawaiId && a.isKetua,
+  );
+  return { isOwner, isKetua };
+}
 
 export async function evaluateAktivitasAccessPolicy(
   prisma: PrismaClient,
   pegawaiId: string,
   aktivitasId: string,
 ): Promise<AccessDecision> {
-  // Cek apakah user adalah admin (PPK / ADMIN_HR)
   const pegawai = await prisma.pegawai.findUnique({
     where: { id: pegawaiId },
     select: { role: true },
@@ -31,34 +71,7 @@ export async function evaluateAktivitasAccessPolicy(
   const aktivitas = await prisma.aktivitas.findUnique({
     where: { id: aktivitasId },
     select: {
-      kegiatanRKAnggota: {
-        select: {
-          rkAnggota: {
-            select: {
-              anggota: {
-                where: { pegawaiId, deletedAt: null },
-                select: { id: true },
-              },
-              proyek: {
-                select: {
-                  rkKetua: {
-                    select: {
-                      tim: {
-                        select: {
-                          anggota: {
-                            where: { pegawaiId, isKetua: true, deletedAt: null },
-                            select: { id: true },
-                          },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
+      rkAnggota: { select: rkAnggotaAccessSelect },
     },
   });
 
@@ -66,9 +79,7 @@ export async function evaluateAktivitasAccessPolicy(
     return { allowed: false, reason: "Aktivitas not found" };
   }
 
-  const rkAnggota = aktivitas.kegiatanRKAnggota?.rkAnggota;
-  const isOwner = (rkAnggota?.anggota?.length ?? 0) > 0;
-  const isKetua = (rkAnggota?.proyek?.rkKetua?.tim?.anggota?.length ?? 0) > 0;
+  const { isOwner, isKetua } = evaluateRkAnggotaAccess(aktivitas.rkAnggota, pegawaiId);
 
   return {
     allowed: isOwner || isKetua,
@@ -80,7 +91,7 @@ export async function evaluateAktivitasAccessPolicy(
 export async function evaluateCreateAktivitasAccess(
   prisma: PrismaClient,
   pegawaiId: string,
-  kegiatanRKAnggotaId: string,
+  rkAnggotaId: string,
 ): Promise<AccessDecision> {
   const pegawai = await prisma.pegawai.findUnique({
     where: { id: pegawaiId },
@@ -95,43 +106,16 @@ export async function evaluateCreateAktivitasAccess(
     };
   }
 
-  const join = await prisma.kegiatanRKAnggota.findUnique({
-    where: { id: kegiatanRKAnggotaId },
-    select: {
-      rkAnggota: {
-        select: {
-          anggota: {
-            where: { pegawaiId, deletedAt: null },
-            select: { id: true },
-          },
-          proyek: {
-            select: {
-              rkKetua: {
-                select: {
-                  tim: {
-                    select: {
-                      anggota: {
-                        where: { pegawaiId, isKetua: true, deletedAt: null },
-                        select: { id: true },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
+  const rkAnggota = await prisma.rKAnggota.findUnique({
+    where: { id: rkAnggotaId },
+    select: rkAnggotaAccessSelect,
   });
 
-  if (!join) {
-    return { allowed: false, reason: "KegiatanRKAnggota not found" };
+  if (!rkAnggota) {
+    return { allowed: false, reason: "RK Anggota not found" };
   }
 
-  const rkAnggota = join.rkAnggota;
-  const isOwner = (rkAnggota?.anggota?.length ?? 0) > 0;
-  const isKetua = (rkAnggota?.proyek?.rkKetua?.tim?.anggota?.length ?? 0) > 0;
+  const { isOwner, isKetua } = evaluateRkAnggotaAccess(rkAnggota, pegawaiId);
 
   return {
     allowed: isOwner || isKetua,

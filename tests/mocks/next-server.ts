@@ -1,0 +1,45 @@
+/**
+ * Minimal next/server stub for Vitest route-handler tests
+ */
+export class NextRequest {
+  url: string;
+  method: string;
+  headers: Headers;
+  private bodyText?: string;
+
+  constructor(
+    url: string,
+    init?: { method?: string; body?: string; headers?: Record<string, string> },
+  ) {
+    this.url = url;
+    this.method = init?.method ?? 'GET';
+    this.headers = new Headers(init?.headers);
+    this.bodyText = init?.body;
+  }
+
+  get nextUrl() {
+    return new URL(this.url);
+  }
+
+  async json() {
+    return JSON.parse(this.bodyText ?? '{}');
+  }
+}
+
+export class NextResponse {
+  status: number;
+  private payload: unknown;
+
+  constructor(body: unknown, init?: { status?: number }) {
+    this.payload = body;
+    this.status = init?.status ?? 200;
+  }
+
+  static json(body: unknown, init?: { status?: number }) {
+    return new NextResponse(body, init);
+  }
+
+  async json() {
+    return this.payload;
+  }
+}

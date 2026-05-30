@@ -17,8 +17,24 @@ export class CreateAktivitasUseCase {
 
   async execute(req: CreateAktivitasRequest): Promise<CreateAktivitasResponse> {
     try {
+      if (req.kegiatanId) {
+        const match = await this.repo.assertKegiatanProyekMatch(
+          req.rkAnggotaId,
+          req.kegiatanId,
+        );
+        if (!match) {
+          return {
+            success: false,
+            error: 'Kegiatan harus berada di proyek yang sama dengan RK Anggota',
+          };
+        }
+      }
       if (req.code) {
-        const exists = await this.repo.codeExists(req.kegiatanRKAnggotaId, req.code);
+        const exists = await this.repo.codeExists(
+          req.rkAnggotaId,
+          req.kegiatanId,
+          req.code,
+        );
         if (exists) {
           return { success: false, error: 'Kode aktivitas sudah dipakai' };
         }

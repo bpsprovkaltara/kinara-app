@@ -7,6 +7,10 @@ interface Kegiatan {
   code: string;
   name: string;
   description?: string;
+  lokasi?: string;
+  output?: string;
+  metode?: string;
+  catatan?: string;
   startDate?: string;
   endDate?: string;
   sortOrder: number;

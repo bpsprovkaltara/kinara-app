@@ -1,0 +1,65 @@
+import { Bahan } from '../entities/Bahan';
+
+export interface CreateBahanDTO {
+  unitKerjaId: string;
+  jenis: string;
+  judul: string;
+  deskripsi?: string;
+  url?: string;
+  filePath?: string;
+  mimeType?: string;
+  sizeBytes?: bigint;
+  tags?: string[];
+  createdById?: string;
+}
+
+export interface UpdateBahanDTO {
+  jenis?: string;
+  judul?: string;
+  deskripsi?: string | null;
+  url?: string | null;
+  filePath?: string | null;
+  mimeType?: string | null;
+  sizeBytes?: bigint | null;
+  tags?: string[];
+}
+
+export interface BahanFilters {
+  unitKerjaId?: string;
+  jenis?: string;
+  search?: string;
+  includeDeleted?: boolean;
+  page?: number;
+  limit?: number;
+}
+
+export interface AttachBahanDTO {
+  bahanId: string;
+  catatan?: string;
+  addedById?: string;
+}
+
+export interface BahanLinkRow {
+  id: string;
+  bahanId: string;
+  catatan?: string | null;
+  addedAt: Date;
+  bahan: ReturnType<Bahan['toJSON']>;
+}
+
+export interface IBahanRepository {
+  create(data: CreateBahanDTO): Promise<Bahan>;
+  findById(id: string): Promise<Bahan | null>;
+  findAll(filters?: BahanFilters): Promise<Bahan[]>;
+  update(id: string, data: UpdateBahanDTO): Promise<Bahan>;
+  softDelete(id: string): Promise<void>;
+  count(filters?: BahanFilters): Promise<number>;
+
+  attachToProyek(proyekId: string, data: AttachBahanDTO): Promise<BahanLinkRow>;
+  listByProyek(proyekId: string): Promise<BahanLinkRow[]>;
+  detachFromProyek(proyekId: string, bahanId: string): Promise<void>;
+
+  attachToKegiatan(kegiatanId: string, data: AttachBahanDTO): Promise<BahanLinkRow>;
+  listByKegiatan(kegiatanId: string): Promise<BahanLinkRow[]>;
+  detachFromKegiatan(kegiatanId: string, bahanId: string): Promise<void>;
+}

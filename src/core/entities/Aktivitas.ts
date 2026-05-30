@@ -1,10 +1,22 @@
 export interface AktivitasProps {
   id: string;
-  kegiatanRKAnggotaId: string;
+  rkAnggotaId: string;
+  kegiatanId?: string | null;
+  siklusId?: string | null;
+  kategoriPekerjaanId?: string | null;
   code: string;
   name: string;
   description?: string;
   status: string;
+  origin?: string;
+  approvalStatus?: string | null;
+  approvedById?: string | null;
+  approvedAt?: Date | null;
+  rejectionReason?: string | null;
+  tipePeriode?: string;
+  carryOverFromId?: string | null;
+  carryOverCount?: number;
+  originalDueDate?: Date | null;
   jenisAktivitas?: string;
   jumlahTarget?: number;
   satuanTarget?: string;
@@ -17,16 +29,20 @@ export interface AktivitasProps {
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date;
-  kegiatanRKAnggota?: {
+  rkAnggota?: {
     id: string;
-    rkAnggota: {
-      id: string;
-      code: string;
-      name: string;
-      anggota: Array<{
-        pegawai: { id: string; namaLengkap: string; nip: string };
-      }>;
-    };
+    code: string;
+    name: string;
+    proyekId?: string;
+    anggota: Array<{
+      pegawai: { id: string; namaLengkap: string; nip: string };
+    }>;
+  };
+  kegiatan?: {
+    id: string;
+    code: string;
+    name: string;
+    proyekId: string;
   };
 }
 
@@ -50,8 +66,40 @@ export class Aktivitas {
   get id() {
     return this.props.id;
   }
-  get kegiatanRKAnggotaId() {
-    return this.props.kegiatanRKAnggotaId;
+  get rkAnggotaId() {
+    return this.props.rkAnggotaId;
+  }
+  get kegiatanId() {
+    return this.props.kegiatanId;
+  }
+  get siklusId() {
+    return this.props.siklusId;
+  }
+  get origin() {
+    return this.props.origin ?? 'TOP_DOWN';
+  }
+  get approvalStatus() {
+    return this.props.approvalStatus;
+  }
+  get tipePeriode() {
+    return this.props.tipePeriode ?? 'PERIODIK';
+  }
+  get carryOverCount() {
+    return this.props.carryOverCount ?? 0;
+  }
+  get kategoriPekerjaanId() {
+    return this.props.kategoriPekerjaanId;
+  }
+
+  isActiveTask(): boolean {
+    if (this.props.origin === 'BOTTOM_UP') {
+      return this.props.approvalStatus === 'DISETUJUI';
+    }
+    return true;
+  }
+
+  canSubmitForReview(): boolean {
+    return ['IN_PROGRESS', 'REVISI'].includes(this.props.status) && this.isActiveTask();
   }
   get code() {
     return this.props.code;
@@ -104,8 +152,11 @@ export class Aktivitas {
   get isDeleted() {
     return this.props.deletedAt !== undefined && this.props.deletedAt !== null;
   }
-  get kegiatanRKAnggota() {
-    return this.props.kegiatanRKAnggota;
+  get rkAnggota() {
+    return this.props.rkAnggota;
+  }
+  get kegiatan() {
+    return this.props.kegiatan;
   }
 
   update(updates: Partial<Omit<AktivitasProps, 'id' | 'createdAt'>>): Aktivitas {

@@ -9,6 +9,11 @@ import type { NextRequest } from 'next/server';
 import { auth } from './auth';
 
 export async function authMiddleware(request: NextRequest) {
+  // Let NextAuth handle its own routes without middleware session checks
+  if (request.nextUrl.pathname.startsWith('/api/auth')) {
+    return NextResponse.next();
+  }
+
   const session = await auth();
 
   const isAuthPage = request.nextUrl.pathname.startsWith('/login');
@@ -36,6 +41,6 @@ export async function authMiddleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico).*)',
+    '/((?!api/auth|_next/static|_next/image|favicon.ico).*)',
   ],
 };

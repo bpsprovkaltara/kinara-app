@@ -61,6 +61,7 @@ import { TaskTableView } from "@/presentation/components/task/task-table-view";
 import { TaskKanbanView } from "@/presentation/components/task/task-kanban-view";
 import { TaskGanttView } from "@/presentation/components/task/task-gantt-view";
 import { TaskCalendarView } from "@/presentation/components/task/task-calendar-view";
+import { TaskPenugasanPanel } from "@/presentation/components/task/task-penugasan-panel";
 
 type ViewMode = "table" | "kanban" | "gantt" | "calendar";
 
@@ -74,6 +75,8 @@ const VIEW_TABS: { mode: ViewMode; icon: React.ElementType; label: string }[] = 
 const STATUS_OPTIONS = [
   { value: "TODO", label: "To Do" },
   { value: "IN_PROGRESS", label: "In Progress" },
+  { value: "REVIEW", label: "Review" },
+  { value: "REVISI", label: "Revisi" },
   { value: "DONE", label: "Selesai" },
   { value: "BLOCKED", label: "Blocked" },
 ];
@@ -104,7 +107,7 @@ function KegiatanRKASelector({
 
   useEffect(() => {
     if (!isLoading && joinList.length === 1 && !value) {
-      onChange(joinList[0].id);
+      onChange(joinList[0].rkAnggotaId ?? joinList[0].id);
     }
   }, [isLoading, joinList, value, onChange]);
 
@@ -133,7 +136,7 @@ function KegiatanRKASelector({
           {joinList.map((j: any) => {
             const rka = rkaList.find((r: any) => r.id === j.rkAnggotaId);
             return (
-              <SelectItem key={j.id} value={j.id}>
+              <SelectItem key={j.id} value={j.rkAnggotaId ?? j.id}>
                 {rka ? `${rka.code} — ${rka.name}` : j.id}
               </SelectItem>
             );
@@ -186,7 +189,7 @@ export default function TaskPage() {
     return filterRKAnggotaJoinList.map((j: any) => {
       const rka = filterRKAnggotaList.find((r: any) => r.id === j.rkAnggotaId);
       return {
-        value: j.id,
+        value: j.rkAnggotaId ?? j.id,
         label: rka ? `${rka.code} — ${rka.name}` : j.id,
       };
     });
@@ -199,7 +202,7 @@ export default function TaskPage() {
           isSubmitting: createMutation.isPending,
           onSubmit: async (data: {
             name: string;
-            kegiatanRKAnggotaId: string;
+            rkAnggotaId: string;
             status: string;
             jenisAktivitas?: string;
             jumlahTarget?: number;
@@ -208,7 +211,7 @@ export default function TaskPage() {
             try {
               await createMutation.mutateAsync({
                 name: data.name,
-                kegiatanRKAnggotaId: data.kegiatanRKAnggotaId,
+                rkAnggotaId: data.rkAnggotaId,
                 status: data.status as any,
                 jenisAktivitas: data.jenisAktivitas as any,
                 jumlahTarget: data.jumlahTarget,
@@ -249,7 +252,7 @@ export default function TaskPage() {
 
   const createForm = useForm<CreateAktivitasInput>({
     resolver: zodResolver(createAktivitasSchema),
-    defaultValues: { status: "TODO", kegiatanRKAnggotaId: "", name: "" },
+    defaultValues: { status: "TODO", rkAnggotaId: "", name: "" },
   });
 
   const editForm = useForm<UpdateAktivitasInput>({
@@ -260,7 +263,7 @@ export default function TaskPage() {
     setCreateDefaults(defaults);
     createForm.reset({
       status: (defaults.status as any) ?? "TODO",
-      kegiatanRKAnggotaId: "",
+      rkAnggotaId: "",
       name: (defaults.name as string) ?? "",
     });
     setSelectedKegiatanId(kegiatanFilter !== "all" ? kegiatanFilter : "");
@@ -369,6 +372,8 @@ export default function TaskPage() {
             iconBgColor="bg-red-50"
           />
         </div>
+
+        <TaskPenugasanPanel aktivitasList={aktivitasList} />
 
         {/* Toolbar */}
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
@@ -522,7 +527,7 @@ export default function TaskPage() {
                   value={selectedKegiatanId}
                   onValueChange={(v) => {
                     setSelectedKegiatanId(v);
-                    createForm.setValue("kegiatanRKAnggotaId", "");
+                    createForm.setValue("rkAnggotaId", "");
                   }}
                 >
                   <SelectTrigger>
@@ -544,7 +549,7 @@ export default function TaskPage() {
                     RK Anggota <span className="text-red-500">*</span>
                   </Label>
                   <Controller
-                    name="kegiatanRKAnggotaId"
+                    name="rkAnggotaId"
                     control={createForm.control}
                     render={({ field }: { field: any }) => (
                       <KegiatanRKASelector
@@ -552,7 +557,7 @@ export default function TaskPage() {
                         value={field.value}
                         onChange={field.onChange}
                         error={
-                          createForm.formState.errors.kegiatanRKAnggotaId?.message
+                          createForm.formState.errors.rkAnggotaId?.message
                         }
                       />
                     )}
