@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: assign-task-dialog.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { useState, useMemo } from "react";
 import {
   Dialog,
@@ -31,6 +37,7 @@ interface AssignTaskDialogProps {
   selectedRKAnggotaId?: string;
 }
 
+/** Komponen: AssignTaskDialog. */
 export function AssignTaskDialog({
   open,
   onOpenChange,

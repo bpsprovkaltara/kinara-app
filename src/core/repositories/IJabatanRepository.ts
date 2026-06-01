@@ -1,3 +1,8 @@
+/**
+ * Modul: Repository: IJabatanRepository.ts
+ * Tanggung jawab: Kontrak akses data Jabatan Repository (implementasi di infrastructure).
+ */
+
 import { Jabatan } from '../entities/Jabatan';
 
 export interface CreateJabatanDTO {

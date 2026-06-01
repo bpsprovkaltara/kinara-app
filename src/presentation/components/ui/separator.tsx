@@ -1,5 +1,11 @@
 "use client"
 
+
+/**
+ * Modul: UI primitif: separator.tsx
+ * Tanggung jawab: Komponen dasar shadcn/ui (Radix + Tailwind).
+ */
+
 import * as React from "react"
 import * as SeparatorPrimitive from "@radix-ui/react-separator"
 

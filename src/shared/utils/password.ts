@@ -8,14 +8,17 @@ import bcrypt from 'bcryptjs';
 
 const SALT_ROUNDS = 10;
 
+/** Util: hashPassword. */
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, SALT_ROUNDS);
 }
 
+/** Util: verifyPassword. */
 export async function verifyPassword(password: string, hashedPassword: string): Promise<boolean> {
   return bcrypt.compare(password, hashedPassword);
 }
 
+/** Util: validatePasswordStrength. */
 export function validatePasswordStrength(password: string): {
   isValid: boolean;
   errors: string[];

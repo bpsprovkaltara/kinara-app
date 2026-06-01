@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Halaman: /rk-ketua
+ * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
+ */
+
 import { useState, useMemo, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import {

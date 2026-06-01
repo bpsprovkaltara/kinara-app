@@ -15,9 +15,11 @@ export interface DeletePegawaiResponse {
   error?: string;
 }
 
+/** Use case: DeletePegawaiUseCase. */
 export class DeletePegawaiUseCase {
   constructor(private pegawaiRepository: IPegawaiRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: DeletePegawaiRequest): Promise<DeletePegawaiResponse> {
     try {
       const pegawai = await this.pegawaiRepository.findById(request.id);

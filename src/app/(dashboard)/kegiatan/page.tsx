@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Halaman: /kegiatan
+ * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
+ */
+
 import { useState, useMemo } from "react";
 import {
   Search,

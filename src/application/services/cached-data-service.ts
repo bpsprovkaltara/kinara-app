@@ -1,3 +1,8 @@
+/**
+ * Modul: cached-data-service.ts
+ * Tanggung jawab: Modul sumber application/services/cached-data-service.ts.
+ */
+
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaUnitKerjaRepository } from '@/infrastructure/database/repositories/PrismaUnitKerjaRepository';
 import { PrismaPeriodeKinerjaRepository } from '@/infrastructure/database/repositories/PrismaPeriodeKinerjaRepository';

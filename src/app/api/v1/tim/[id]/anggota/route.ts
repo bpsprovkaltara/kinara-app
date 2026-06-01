@@ -16,6 +16,7 @@ import { isKetuaTim } from '@/shared/utils/check-authorization';
 type Params = { params: Promise<{ id: string }> };
 
 // GET /api/v1/tim/:id/anggota - List anggota tim with pegawai details
+/** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -61,6 +62,7 @@ export async function GET(request: NextRequest, { params }: Params) {
 }
 
 // POST /api/v1/tim/:id/anggota - Add anggota to tim
+/** POST — Membuat resource. */
 export async function POST(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();

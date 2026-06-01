@@ -1,3 +1,8 @@
+/**
+ * Modul: API: /api/v1/kegiatan/[id]/bahan/[bahanId]
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
@@ -7,6 +12,7 @@ import { evaluateKegiatanAccessPolicy } from '@/application/policies/access-kegi
 
 type Params = { params: Promise<{ id: string; bahanId: string }> };
 
+/** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(_req: NextRequest, { params }: Params) {
   try {
     const session = await auth();

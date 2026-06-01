@@ -1,3 +1,8 @@
+/**
+ * Modul: Komponen: status-badge.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { cn } from "@/shared/utils/cn";
 import { Badge } from "@/presentation/components/ui/badge";
 
@@ -15,6 +20,7 @@ type StatusType =
   | "DIBATALKAN"
   | "TODO"
   | "IN_PROGRESS"
+  | "REVIEW"
   | "DONE"
   | "BLOCKED";
 
@@ -71,6 +77,10 @@ const statusConfig: Record<StatusType, { label: string; className: string }> = {
     label: "In Progress",
     className: "bg-blue-100 text-blue-700 border-transparent",
   },
+  REVIEW: {
+    label: "Review",
+    className: "bg-violet-50 text-violet-700 border-violet-200",
+  },
   DONE: {
     label: "Done",
     className: "bg-emerald-100 text-emerald-700 border-transparent",
@@ -86,6 +96,7 @@ interface StatusBadgeProps {
   className?: string;
 }
 
+/** Komponen: StatusBadge. */
 export function StatusBadge({ status, className }: StatusBadgeProps) {
   const config = statusConfig[status as StatusType] || {
     label: status,

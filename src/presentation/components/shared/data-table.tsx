@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: data-table.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import {
   type ColumnDef,
   flexRender,
@@ -28,6 +34,7 @@ interface DataTableProps<TData, TValue> {
   showPagination?: boolean;
 }
 
+/** Komponen: DataTable. */
 export function DataTable<TData, TValue>({
   columns,
   data,

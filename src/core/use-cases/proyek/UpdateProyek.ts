@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: UpdateProyek
+ * Tanggung jawab: Operasi bisnis Update Proyek pada domain proyek.
+ */
+
 import { Proyek } from '../../entities/Proyek';
 import { IProyekRepository, UpdateProyekDTO } from '../../repositories/IProyekRepository';
 
@@ -12,9 +17,11 @@ export interface UpdateProyekResponse {
   error?: string;
 }
 
+/** Use case: UpdateProyekUseCase. */
 export class UpdateProyekUseCase {
   constructor(private proyekRepository: IProyekRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: UpdateProyekRequest): Promise<UpdateProyekResponse> {
     try {
       const existing = await this.proyekRepository.findById(request.id);

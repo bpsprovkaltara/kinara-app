@@ -1,3 +1,8 @@
+/**
+ * Modul: Hook: use-kategori-pekerjaan.ts
+ * Tanggung jawab: Data fetching/mutasi TanStack Query untuk kategori pekerjaan.
+ */
+
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/shared/lib/api-client';
 
@@ -13,6 +18,7 @@ export interface KategoriPekerjaanDTO {
   isActive: boolean;
 }
 
+/** Hook React Query: useKategoriPekerjaan. */
 export function useKategoriPekerjaan(search?: string) {
   return useQuery({
     queryKey: ['kategori-pekerjaan', search],

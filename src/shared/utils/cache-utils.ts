@@ -1,3 +1,8 @@
+/**
+ * Modul: Util: cache-utils.ts
+ * Tanggung jawab: Helper bersama lintas layer.
+ */
+
 import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
 

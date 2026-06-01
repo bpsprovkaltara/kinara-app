@@ -1,3 +1,8 @@
+/**
+ * Modul: Komponen: stat-card.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { type LucideIcon } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { Card, CardContent } from "@/presentation/components/ui/card";
@@ -16,6 +21,7 @@ interface StatCardProps {
   className?: string;
 }
 
+/** Komponen: StatCard. */
 export function StatCard({
   title,
   value,

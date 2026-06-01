@@ -15,13 +15,47 @@ const prisma = new PrismaClient();
 async function main() {
   console.log("🌱 Starting database seed...");
 
-  // Create admin user
-  const adminPassword = await bcrypt.hash("Admin123!", 10);
-  const admin = await prisma.user.upsert({
+  const ADMIN_EMAIL = "admin@kinara.dev";
+  const KETUA_EMAIL = "ketua@kinara.dev";
+  const ANGGOTA_EMAIL = "anggota@kinara.dev";
+  const ADMIN_PASSWORD = "Admin123!";
+  const KETUA_PASSWORD = "Ketua123!";
+  const ANGGOTA_PASSWORD = "Anggota123!";
+
+  // Keep seed idempotent when credential format changes.
+  await prisma.user.updateMany({
     where: { email: "admin@example.com" },
+    data: { email: ADMIN_EMAIL },
+  });
+  await prisma.user.updateMany({
+    where: { email: "ketua@example.com" },
+    data: { email: KETUA_EMAIL },
+  });
+  await prisma.user.updateMany({
+    where: { email: "pegawai@example.com" },
+    data: { email: ANGGOTA_EMAIL },
+  });
+
+  await prisma.pegawai.updateMany({
+    where: { email: "admin@example.com" },
+    data: { email: ADMIN_EMAIL },
+  });
+  await prisma.pegawai.updateMany({
+    where: { email: "ketua@example.com" },
+    data: { email: KETUA_EMAIL },
+  });
+  await prisma.pegawai.updateMany({
+    where: { email: "pegawai@example.com" },
+    data: { email: ANGGOTA_EMAIL },
+  });
+
+  // Create admin user
+  const adminPassword = await bcrypt.hash(ADMIN_PASSWORD, 10);
+  const admin = await prisma.user.upsert({
+    where: { email: ADMIN_EMAIL },
     update: { password: adminPassword, isActive: true, deletedAt: null },
     create: {
-      email: "admin@example.com",
+      email: ADMIN_EMAIL,
       password: adminPassword,
       name: "Administrator",
       isActive: true,
@@ -65,7 +99,7 @@ async function main() {
       nip: "199001012020121001",
       nipBps: "199001012",
       namaLengkap: "Dr. Ahmad Sudrajat, M.Pd",
-      email: "admin@example.com",
+      email: ADMIN_EMAIL,
       nomorHp: "081234567890",
       jabatan: "Kepala Dinas",
       jenisJabatan: "JPT",
@@ -78,15 +112,16 @@ async function main() {
   console.log("✅ Pegawai profile created for admin (PPK)");
 
   // Create sample test users
-  const testPassword = await bcrypt.hash("Test123!", 10);
+  const ketuaPassword = await bcrypt.hash(KETUA_PASSWORD, 10);
+  const anggotaPassword = await bcrypt.hash(ANGGOTA_PASSWORD, 10);
 
   // Ketua Tim user
   const ketuaUser = await prisma.user.upsert({
-    where: { email: "ketua@example.com" },
-    update: { password: testPassword, isActive: true, deletedAt: null },
+    where: { email: KETUA_EMAIL },
+    update: { password: ketuaPassword, isActive: true, deletedAt: null },
     create: {
-      email: "ketua@example.com",
-      password: testPassword,
+      email: KETUA_EMAIL,
+      password: ketuaPassword,
       name: "Siti Rahayu",
       isActive: true,
       emailVerified: new Date(),
@@ -103,7 +138,7 @@ async function main() {
       nip: "199103202021032001",
       nipBps: "199103202",
       namaLengkap: "Siti Rahayu, S.T., M.T.",
-      email: "ketua@example.com",
+      email: KETUA_EMAIL,
       nomorHp: "081234567891",
       jabatan: "Koordinator Statistik",
       jenisJabatan: "FUNGSIONAL",
@@ -118,11 +153,11 @@ async function main() {
 
   // Anggota Tim user
   const anggotaUser = await prisma.user.upsert({
-    where: { email: "pegawai@example.com" },
-    update: { password: testPassword, isActive: true, deletedAt: null },
+    where: { email: ANGGOTA_EMAIL },
+    update: { password: anggotaPassword, isActive: true, deletedAt: null },
     create: {
-      email: "pegawai@example.com",
-      password: testPassword,
+      email: ANGGOTA_EMAIL,
+      password: anggotaPassword,
       name: "Budi Santoso",
       isActive: true,
       emailVerified: new Date(),
@@ -139,7 +174,7 @@ async function main() {
       nip: "199205152022031002",
       nipBps: "199205152",
       namaLengkap: "Budi Santoso, S.Pd",
-      email: "pegawai@example.com",
+      email: ANGGOTA_EMAIL,
       nomorHp: "081234567892",
       jabatan: "Staf Kurikulum",
       jenisJabatan: "PELAKSANA",
@@ -419,9 +454,9 @@ async function main() {
 
   console.log("\n✨ Database seeding completed successfully!");
   console.log("\n📝 Sample Login Credentials:");
-  console.log("   Admin (PPK): admin@example.com / Admin123!");
-  console.log("   Ketua Tim: ketua@example.com / Test123!");
-  console.log("   Anggota Tim: pegawai@example.com / Test123!");
+  console.log(`   Admin (PPK): ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`);
+  console.log(`   Ketua Tim: ${KETUA_EMAIL} / ${KETUA_PASSWORD}`);
+  console.log(`   Anggota Tim: ${ANGGOTA_EMAIL} / ${ANGGOTA_PASSWORD}`);
 }
 
 main()

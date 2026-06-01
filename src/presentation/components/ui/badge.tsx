@@ -1,3 +1,8 @@
+/**
+ * Modul: UI primitif: badge.tsx
+ * Tanggung jawab: Komponen dasar shadcn/ui (Radix + Tailwind).
+ */
+
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 

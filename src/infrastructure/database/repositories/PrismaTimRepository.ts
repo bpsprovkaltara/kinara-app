@@ -113,6 +113,16 @@ export class PrismaTimRepository implements ITimRepository {
       };
     }
 
+    if (filters.unitKerjaId) {
+      where.unitKerjaId = filters.unitKerjaId;
+    }
+
+    if (filters.anggotaPegawaiId) {
+      where.anggota = {
+        some: { pegawaiId: filters.anggotaPegawaiId, deletedAt: null },
+      };
+    }
+
     if (!filters.includeDeleted) {
       where.deletedAt = null;
     }
@@ -237,6 +247,16 @@ export class PrismaTimRepository implements ITimRepository {
       where.name = {
         contains: filters.name,
         mode: 'insensitive',
+      };
+    }
+
+    if (filters.unitKerjaId) {
+      where.unitKerjaId = filters.unitKerjaId;
+    }
+
+    if (filters.anggotaPegawaiId) {
+      where.anggota = {
+        some: { pegawaiId: filters.anggotaPegawaiId, deletedAt: null },
       };
     }
 

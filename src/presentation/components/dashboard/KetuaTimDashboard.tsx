@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: KetuaTimDashboard.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import type { Session } from "next-auth";
 import { Users2, FileText, FolderKanban, CheckCircle2 } from "lucide-react";
 import { StatCard } from "@/presentation/components/shared/stat-card";
@@ -15,6 +21,7 @@ interface Props {
   session: Session;
 }
 
+/** Komponen: KetuaTimDashboard. */
 export function KetuaTimDashboard({ session: _ }: Props) {
   const { data } = useDashboardMetrics();
   const stats = data?.data?.stats;

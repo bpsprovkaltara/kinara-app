@@ -1,3 +1,8 @@
+/**
+ * Modul: Komponen: task-empty-state.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { ListTodo, Plus, X } from "lucide-react";
 import { Button } from "@/presentation/components/ui/button";
 import { cn } from "@/shared/utils/cn";
@@ -10,6 +15,7 @@ interface TaskEmptyStateProps {
   className?: string;
 }
 
+/** Komponen: TaskEmptyState. */
 export function TaskEmptyState({
   title = "Belum ada task",
   description = "Mulai kelola pekerjaan Anda dengan menambahkan task baru.",

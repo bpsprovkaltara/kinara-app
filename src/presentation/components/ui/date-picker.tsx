@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: UI primitif: date-picker.tsx
+ * Tanggung jawab: Komponen dasar shadcn/ui (Radix + Tailwind).
+ */
+
 import * as React from "react";
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
@@ -23,6 +29,7 @@ interface DatePickerProps {
     formatStr?: string;
 }
 
+/** Komponen: DatePicker. */
 export function DatePicker({
     date,
     onSelect,

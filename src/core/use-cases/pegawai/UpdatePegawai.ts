@@ -21,9 +21,11 @@ export interface UpdatePegawaiResponse {
   error?: string;
 }
 
+/** Use case: UpdatePegawaiUseCase. */
 export class UpdatePegawaiUseCase {
   constructor(private pegawaiRepository: IPegawaiRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: UpdatePegawaiRequest): Promise<UpdatePegawaiResponse> {
     try {
       const existing = await this.pegawaiRepository.findById(request.id);

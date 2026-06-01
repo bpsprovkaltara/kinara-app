@@ -97,6 +97,16 @@ const config: Config = {
       fontFamily: {
         sans: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
       },
+      keyframes: {
+        "pulse-once": {
+          "0%, 100%": { transform: "scale(1)", boxShadow: "0 0 0 0 rgba(217, 119, 6, 0.5)" },
+          "40%": { transform: "scale(1.15)", boxShadow: "0 0 0 6px rgba(217, 119, 6, 0)" },
+          "60%": { transform: "scale(1.1)", boxShadow: "0 0 0 0 rgba(217, 119, 6, 0)" },
+        },
+      },
+      animation: {
+        "pulse-once": "pulse-once 1.2s ease-out 0.8s 1",
+      },
     },
   },
   plugins: [require("tailwindcss-animate")],

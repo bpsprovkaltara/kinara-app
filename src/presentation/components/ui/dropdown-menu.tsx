@@ -1,5 +1,11 @@
 "use client"
 
+
+/**
+ * Modul: UI primitif: dropdown-menu.tsx
+ * Tanggung jawab: Komponen dasar shadcn/ui (Radix + Tailwind).
+ */
+
 import * as React from "react"
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu"
 import { Check, ChevronRight, Circle } from "lucide-react"

@@ -1,5 +1,11 @@
 "use client"
 
+
+/**
+ * Modul: UI primitif: label.tsx
+ * Tanggung jawab: Komponen dasar shadcn/ui (Radix + Tailwind).
+ */
+
 import * as React from "react"
 import * as LabelPrimitive from "@radix-ui/react-label"
 import { cva, type VariantProps } from "class-variance-authority"

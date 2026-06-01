@@ -5,14 +5,26 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { CreateTimSchema } from '@/shared/validations/tim.validation';
+import { CreateTimSchema, TimListQuerySchema } from '@/shared/validations/tim.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { resolveCreateTimUseCase, resolveListTimUseCase } from '@/application/composition/tim';
 import { created, ok } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
+import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
+
+function getScopedTimFilters(session: any) {
+  const role = session?.user?.pegawai?.role;
+  if (role === 'PPK' || role === 'ADMIN_HR') return {};
+  if (role === 'ATASAN') {
+    return { unitKerjaId: session?.user?.pegawai?.unitKerja?.id ?? '__no_unit_kerja__' };
+  }
+  return { anggotaPegawaiId: getPegawaiIdFromSession(session) ?? '__no_pegawai__' };
+}
 
 // GET /api/v1/tim - List all tim with relations
+/** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth();
@@ -20,16 +32,23 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const searchParams = request.nextUrl.searchParams;
-    const search = searchParams.get('search') || undefined;
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = parseInt(searchParams.get('limit') || '20', 10);
+    const query = TimListQuerySchema.safeParse({
+      search: request.nextUrl.searchParams.get('search') || undefined,
+      page: request.nextUrl.searchParams.get('page') || undefined,
+      limit: request.nextUrl.searchParams.get('limit') || undefined,
+    });
+    if (!query.success) {
+      throw new ValidationError('Invalid filters', query.error.errors);
+    }
+
+    const { search, page, limit } = query.data;
     const useCase = resolveListTimUseCase();
     const result = await useCase.execute({
       filters: {
         name: search,
         page,
         limit,
+        ...getScopedTimFilters(session),
       },
     });
 
@@ -45,6 +64,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/v1/tim - Create new tim
+/** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth();
@@ -65,6 +85,8 @@ export async function POST(request: NextRequest) {
     if (!result.ok) {
       throw result.error;
     }
+
+    await invalidatePlanningViews();
 
     return created(result.value.tim.toJSON());
   });

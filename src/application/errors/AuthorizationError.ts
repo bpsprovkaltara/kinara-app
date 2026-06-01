@@ -1,3 +1,8 @@
+/**
+ * Modul: Error: AuthorizationError.ts
+ * Tanggung jawab: Error terketik application layer.
+ */
+
 import { AppError } from "./AppError";
 
 export class AuthorizationError extends AppError {

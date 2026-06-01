@@ -1,21 +1,19 @@
+/**
+ * Modul: API: /api/v1/upload
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth/auth";
 import { writeFile, mkdir } from "fs/promises";
 import { join, extname } from "path";
 import { randomUUID } from "crypto";
+import {
+  UPLOAD_ALLOWED_MIME_TYPES,
+  UPLOAD_MAX_SIZE_BYTES,
+} from "@/shared/constants/upload.constants";
 
-const ALLOWED_MIME_TYPES = [
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.ms-excel",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "image/png",
-  "image/jpeg",
-];
-
-const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
-
+/** POST — Membuat resource. */
 export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session) {
@@ -29,14 +27,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "File tidak ditemukan" }, { status: 400 });
   }
 
-  if (!ALLOWED_MIME_TYPES.includes(file.type)) {
+  if (!UPLOAD_ALLOWED_MIME_TYPES.includes(file.type as (typeof UPLOAD_ALLOWED_MIME_TYPES)[number])) {
     return NextResponse.json(
-      { error: "Format file tidak didukung. Gunakan PDF, Word, Excel, PNG, atau JPEG." },
+      { error: "Format file tidak didukung. Gunakan PDF, Word, Excel, PNG, JPEG, atau MP4." },
       { status: 400 }
     );
   }
 
-  if (file.size > MAX_SIZE_BYTES) {
+  if (file.size > UPLOAD_MAX_SIZE_BYTES) {
     return NextResponse.json(
       { error: "Ukuran file maksimal 10MB." },
       { status: 400 }
@@ -57,5 +55,7 @@ export async function POST(req: NextRequest) {
     success: true,
     filePath: fileName,
     fileName: file.name,
+    mimeType: file.type,
+    sizeBytes: file.size,
   });
 }

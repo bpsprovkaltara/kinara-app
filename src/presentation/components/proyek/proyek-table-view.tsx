@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: proyek-table-view.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import Link from "next/link";
 import {
   Check,
@@ -17,6 +23,7 @@ import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
+import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -60,6 +67,9 @@ interface ProyekTableViewProps {
   proyekList: any[];
   isLoading: boolean;
   total?: number;
+  page?: number;
+  totalPages?: number;
+  onPageChange?: (page: number) => void;
   onEdit: (proyek: any) => void;
   onDelete: (proyek: any) => void;
   onStatusChange: (proyekId: string, newStatus: string) => void;
@@ -108,10 +118,14 @@ function StatusCell({
   );
 }
 
+/** Komponen: ProyekTableView. */
 export function ProyekTableView({
   proyekList,
   isLoading,
   total,
+  page = 1,
+  totalPages = 1,
+  onPageChange,
   onEdit,
   onDelete,
   onStatusChange,
@@ -275,11 +289,15 @@ export function ProyekTableView({
         </Table>
       </div>
 
-      <div className="flex items-center justify-between px-6 py-3 border-t border-warm-100">
-        <p className="text-xs text-navy-400">
-          Menampilkan {proyekList.length}
-          {total != null ? ` dari ${total}` : ""} proyek
-        </p>
+      <div className="border-t border-warm-100">
+        <ListPagination
+          currentCount={proyekList.length}
+          itemLabel="proyek"
+          page={page}
+          total={total ?? proyekList.length}
+          totalPages={totalPages}
+          onPageChange={onPageChange ?? (() => undefined)}
+        />
       </div>
     </Card>
   );

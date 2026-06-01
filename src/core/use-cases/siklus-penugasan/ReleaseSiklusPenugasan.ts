@@ -1,7 +1,14 @@
+/**
+ * Modul: Use case: ReleaseSiklusPenugasan
+ * Tanggung jawab: Operasi bisnis Release Siklus Penugasan pada domain siklus-penugasan.
+ */
+
 import { ISiklusPenugasanRepository } from '@/core/repositories/ISiklusPenugasanRepository';
 
+/** Use case: ReleaseSiklusPenugasanUseCase. */
 export class ReleaseSiklusPenugasanUseCase {
   constructor(private repo: ISiklusPenugasanRepository) {}
+  /** Menjalankan logika use case. */
   async execute(siklusId: string, releasedById: string) {
     try {
       const siklus = await this.repo.findById(siklusId);

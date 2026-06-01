@@ -1,3 +1,8 @@
+/**
+ * Modul: Validasi: aktivitas-lampiran.validation.ts
+ * Tanggung jawab: Schema Zod input API untuk aktivitas lampiran (validasi).
+ */
+
 import { z } from 'zod';
 import { JenisBahan } from '@/infrastructure/database/prisma/generated-client';
 

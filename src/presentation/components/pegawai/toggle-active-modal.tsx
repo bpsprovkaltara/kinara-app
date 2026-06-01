@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: toggle-active-modal.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { Loader2 } from "lucide-react";
 import { Button } from "@/presentation/components/ui/button";
 import {
@@ -18,6 +24,7 @@ interface ToggleActiveModalProps {
   pegawai: PegawaiData | null;
 }
 
+/** Komponen: ToggleActiveModal. */
 export function ToggleActiveModal({ isOpen, onClose, pegawai }: ToggleActiveModalProps) {
   const toggleActiveMutation = useTogglePegawaiActive();
   const isActive = pegawai?.user?.isActive !== false;

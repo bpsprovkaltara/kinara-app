@@ -1,3 +1,8 @@
+/**
+ * Modul: Validasi: aktivitas.validation.ts
+ * Tanggung jawab: Schema Zod input API untuk aktivitas (validasi).
+ */
+
 import { z } from 'zod';
 
 export const AktivitasStatusEnum = z.enum([
@@ -96,6 +101,20 @@ export const AktivitasIdSchema = z.object({
   id: z.string().uuid('Invalid aktivitas ID'),
 });
 
+export const AktivitasListQuerySchema = z.object({
+  rkAnggotaId: z.string().uuid('Invalid RK Anggota ID').optional(),
+  kegiatanId: z.string().uuid('Invalid Kegiatan ID').optional(),
+  status: AktivitasStatusEnum.optional(),
+  page: z.coerce.number().int().min(1, 'Page must be greater than 0').optional().default(1),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1, 'Limit must be greater than 0')
+    .max(100, 'Limit must not exceed 100')
+    .optional()
+    .default(20),
+});
+
 export const bulkCreateAktivitasSchema = z.object({
   tasks: z
     .array(createAktivitasSchema)
@@ -106,3 +125,4 @@ export const bulkCreateAktivitasSchema = z.object({
 export type CreateAktivitasInput = z.infer<typeof createAktivitasSchema>;
 export type UpdateAktivitasInput = z.infer<typeof updateAktivitasSchema>;
 export type BulkCreateAktivitasInput = z.infer<typeof bulkCreateAktivitasSchema>;
+export type AktivitasListQueryInput = z.infer<typeof AktivitasListQuerySchema>;

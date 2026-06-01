@@ -66,9 +66,9 @@ export const IKUIdSchema = z.object({
 export const IKUFilterSchema = z.object({
   periodeId: z.string().uuid().optional(),
   timId: z.string().uuid().optional(),
-  search: z.string().optional(),
-  page: z.coerce.number().int().min(1).optional(),
-  limit: z.coerce.number().int().min(1).max(100).optional(),
+  search: z.string().trim().min(1).max(100).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
 export type CreateIKUInput = z.infer<typeof CreateIKUSchema>;

@@ -13,10 +13,13 @@ import { UpdateProyekSchema } from '@/shared/validations/proyek.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { evaluateProyekEditAccessPolicy } from '@/application/policies/access-proyek-policy';
+import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
+import { buildProyekListScope } from '@/shared/utils/api-list-scope';
 
 type Params = { params: Promise<{ id: string }> };
 
 // GET /api/v1/proyek/:id - with relations
+/** GET — Detail satu resource. */
 export async function GET(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -26,8 +29,10 @@ export async function GET(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
 
-    const data = await prisma.proyek.findUnique({
-      where: { id },
+    const data = await prisma.proyek.findFirst({
+      where: {
+        AND: [{ id, deletedAt: null }, buildProyekListScope(session)],
+      },
       include: {
         rkKetua: {
           select: {
@@ -66,7 +71,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       },
     });
 
-    if (!data || data.deletedAt) {
+    if (!data) {
       return NextResponse.json({ error: 'Proyek not found' }, { status: 404 });
     }
 
@@ -88,6 +93,7 @@ export async function GET(request: NextRequest, { params }: Params) {
 }
 
 // PATCH /api/v1/proyek/:id
+/** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -177,6 +183,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       }
     }
 
+    await invalidatePlanningViews();
+
     return NextResponse.json({ success: true, data: result.proyek?.toJSON() });
   } catch (error) {
     console.error('Error updating proyek:', error);
@@ -188,6 +196,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 }
 
 // DELETE /api/v1/proyek/:id
+/** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -214,6 +223,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
+
+    await invalidatePlanningViews();
 
     return NextResponse.json({ success: true });
   } catch (error) {

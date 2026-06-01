@@ -17,9 +17,11 @@ export interface GetPegawaiResponse {
   error?: string;
 }
 
+/** Use case: GetPegawaiUseCase. */
 export class GetPegawaiUseCase {
   constructor(private pegawaiRepository: IPegawaiRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: GetPegawaiRequest): Promise<GetPegawaiResponse> {
     try {
       const pegawai = await this.pegawaiRepository.findById(request.id);

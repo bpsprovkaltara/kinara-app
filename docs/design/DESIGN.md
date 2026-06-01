@@ -1,257 +1,679 @@
 # Kinara Design System
 
-## Overview
+This file is intended as a portable design-system brief for coding agents. Use it to recreate the Kinara UI language in another React/Next.js project without needing the full original repository.
 
-Kinara is a performance management system (Sistem Manajemen Kinerja ASN) for civil servants. The visual language is professional, calm, and information-dense — suited for a data-heavy government tool that users interact with daily. The palette pairs a deep navy for authority and structure with warm amber for action and attention. A warm off-white background replaces cold white to reduce screen fatigue during long sessions.
+## Agent Brief
 
-The system is built on shadcn/ui (New York style) over Tailwind CSS 3, with a custom token layer expressed as CSS custom properties in `src/app/globals.css`. Components are Radix UI primitives styled with CVA (class-variance-authority) and the `cn` utility. All component source lives in `src/presentation/components/ui/` and is fully owned by the project.
+Build a calm, dense, professional government productivity interface for performance planning and task management. The UI should feel operational rather than promotional: compact headers, clear tables, restrained cards, obvious navigation, and minimal decoration.
 
----
+Use Tailwind CSS, shadcn/ui New York style, Radix UI primitives, Lucide icons, Geist Sans, and CSS variables for semantic color tokens. Prefer reusable components over page-specific styling. Preserve the visual identity: deep navy structure, warm off-white workspace, amber accents, white cards, compact typography, and low-shadow surfaces.
 
-## Colors
+Do not create a marketing landing page when implementing an app screen. The first screen should be the actual dashboard or work surface.
 
-### Brand Palette
+## Source Files In The Original Project
 
-| Token | Value | Usage |
-|-------|-------|-------|
-| `navy-950` | `#091e33` | Sidebar background |
-| `navy-900` | `#0f2b46` | Sidebar active/hover fills |
+- Token CSS: `src/app/globals.css`
+- Tailwind mapping: `tailwind.config.ts`
+- Primitive components: `src/presentation/components/ui/`
+- Shared components: `src/presentation/components/shared/`
+- Utility class merger: `src/shared/utils/cn.ts`
+- Layout shell: `src/presentation/components/layout/`
+- Icons: `lucide-react`
+- Font: `geist/font/sans`
+
+## Design Personality
+
+Kinara is designed for an information-dense ASN performance management system. Users repeatedly scan plans, teams, indicators, assignments, and task statuses. The interface should optimize for daily operational use.
+
+The personality:
+
+- Professional and institutional.
+- Quiet, structured, and utilitarian.
+- Information-dense without looking cramped.
+- Warm enough for long sessions.
+- Clear hierarchy through spacing, borders, and color, not decoration.
+- Minimal animation and minimal shadow.
+
+Avoid:
+
+- Oversized hero sections.
+- Decorative gradients, blobs, or abstract illustrations.
+- Marketing-style cards for every section.
+- Large rounded pills for ordinary controls.
+- Purple-blue dominant palettes.
+- Excessive dark/slate screens outside the sidebar.
+- Text that explains the UI instead of letting controls speak for themselves.
+
+## Technology Stack
+
+Recommended package set:
+
+```bash
+pnpm add class-variance-authority clsx tailwind-merge lucide-react tailwindcss-animate geist
+pnpm add @radix-ui/react-avatar @radix-ui/react-checkbox @radix-ui/react-collapsible
+pnpm add @radix-ui/react-dialog @radix-ui/react-dropdown-menu @radix-ui/react-label
+pnpm add @radix-ui/react-popover @radix-ui/react-progress @radix-ui/react-scroll-area
+pnpm add @radix-ui/react-select @radix-ui/react-separator @radix-ui/react-slot
+pnpm add @radix-ui/react-tabs @radix-ui/react-tooltip
+```
+
+Optional, only if bringing the corresponding components:
+
+```bash
+pnpm add @tanstack/react-table @tanstack/react-query date-fns cmdk recharts
+```
+
+## Tailwind Setup
+
+Use Tailwind CSS 3 with class-based dark mode.
+
+```ts
+import type { Config } from "tailwindcss";
+
+const config: Config = {
+  darkMode: ["class"],
+  content: [
+    "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        background: "hsl(var(--background))",
+        foreground: "hsl(var(--foreground))",
+        card: {
+          DEFAULT: "hsl(var(--card))",
+          foreground: "hsl(var(--card-foreground))",
+        },
+        popover: {
+          DEFAULT: "hsl(var(--popover))",
+          foreground: "hsl(var(--popover-foreground))",
+        },
+        primary: {
+          DEFAULT: "hsl(var(--primary))",
+          foreground: "hsl(var(--primary-foreground))",
+        },
+        secondary: {
+          DEFAULT: "hsl(var(--secondary))",
+          foreground: "hsl(var(--secondary-foreground))",
+        },
+        muted: {
+          DEFAULT: "hsl(var(--muted))",
+          foreground: "hsl(var(--muted-foreground))",
+        },
+        accent: {
+          DEFAULT: "hsl(var(--accent))",
+          foreground: "hsl(var(--accent-foreground))",
+        },
+        destructive: {
+          DEFAULT: "hsl(var(--destructive))",
+          foreground: "hsl(var(--destructive-foreground))",
+        },
+        border: "hsl(var(--border))",
+        input: "hsl(var(--input))",
+        ring: "hsl(var(--ring))",
+        chart: {
+          "1": "hsl(var(--chart-1))",
+          "2": "hsl(var(--chart-2))",
+          "3": "hsl(var(--chart-3))",
+          "4": "hsl(var(--chart-4))",
+          "5": "hsl(var(--chart-5))",
+        },
+        sidebar: {
+          DEFAULT: "hsl(var(--sidebar-background))",
+          foreground: "hsl(var(--sidebar-foreground))",
+          accent: "hsl(var(--sidebar-accent))",
+          "accent-foreground": "hsl(var(--sidebar-accent-foreground))",
+          border: "hsl(var(--sidebar-border))",
+          ring: "hsl(var(--sidebar-ring))",
+        },
+        navy: {
+          50: "#f0f4f8",
+          100: "#d9e2ec",
+          200: "#bcccdc",
+          300: "#9fb3c8",
+          400: "#829ab1",
+          500: "#627d98",
+          600: "#486581",
+          700: "#334e68",
+          800: "#1e3a5f",
+          900: "#0f2b46",
+          950: "#091e33",
+        },
+        amber: {
+          50: "#fffbeb",
+          100: "#fef3c7",
+          200: "#fde68a",
+          300: "#fcd34d",
+          400: "#fbbf24",
+          500: "#f59e0b",
+          600: "#d97706",
+          700: "#b45309",
+          800: "#92400e",
+          900: "#78350f",
+        },
+        warm: {
+          50: "#faf8f5",
+          100: "#f5f0ea",
+          200: "#ebe4da",
+        },
+      },
+      borderRadius: {
+        lg: "var(--radius)",
+        md: "calc(var(--radius) - 2px)",
+        sm: "calc(var(--radius) - 4px)",
+      },
+      fontFamily: {
+        sans: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
+      },
+      keyframes: {
+        "pulse-once": {
+          "0%, 100%": {
+            transform: "scale(1)",
+            boxShadow: "0 0 0 0 rgba(217, 119, 6, 0.5)",
+          },
+          "40%": {
+            transform: "scale(1.15)",
+            boxShadow: "0 0 0 6px rgba(217, 119, 6, 0)",
+          },
+          "60%": {
+            transform: "scale(1.1)",
+            boxShadow: "0 0 0 0 rgba(217, 119, 6, 0)",
+          },
+        },
+      },
+      animation: {
+        "pulse-once": "pulse-once 1.2s ease-out 0.8s 1",
+      },
+    },
+  },
+  plugins: [require("tailwindcss-animate")],
+};
+
+export default config;
+```
+
+## CSS Token Layer
+
+Use raw HSL channel values in custom properties. Tailwind wraps them with `hsl(var(--token))`, which preserves opacity modifiers like `bg-primary/90`.
+
+```css
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 30 33% 97%;
+    --foreground: 210 50% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 210 50% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 210 50% 10%;
+    --primary: 211 58% 24%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 30 20% 93%;
+    --secondary-foreground: 211 58% 24%;
+    --muted: 30 20% 93%;
+    --muted-foreground: 210 15% 45%;
+    --accent: 38 92% 50%;
+    --accent-foreground: 211 58% 10%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 30 20% 88%;
+    --input: 30 20% 88%;
+    --ring: 211 58% 24%;
+    --radius: 0.5rem;
+    --chart-1: 211 58% 24%;
+    --chart-2: 38 92% 50%;
+    --chart-3: 173 58% 39%;
+    --chart-4: 12 76% 61%;
+    --chart-5: 197 37% 24%;
+    --sidebar-background: 210 54% 10%;
+    --sidebar-foreground: 210 20% 85%;
+    --sidebar-accent: 210 40% 18%;
+    --sidebar-accent-foreground: 210 20% 95%;
+    --sidebar-border: 210 40% 18%;
+    --sidebar-ring: 38 92% 50%;
+  }
+
+  .dark {
+    --background: 210 54% 6%;
+    --foreground: 210 20% 95%;
+    --card: 210 54% 8%;
+    --card-foreground: 210 20% 95%;
+    --popover: 210 54% 8%;
+    --popover-foreground: 210 20% 95%;
+    --primary: 211 70% 55%;
+    --primary-foreground: 210 54% 6%;
+    --secondary: 210 30% 15%;
+    --secondary-foreground: 210 20% 95%;
+    --muted: 210 30% 15%;
+    --muted-foreground: 210 15% 55%;
+    --accent: 38 92% 50%;
+    --accent-foreground: 210 54% 6%;
+    --destructive: 0 62% 30%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 210 30% 18%;
+    --input: 210 30% 18%;
+    --ring: 211 70% 55%;
+    --chart-1: 211 70% 55%;
+    --chart-2: 38 92% 55%;
+    --chart-3: 173 58% 45%;
+    --chart-4: 12 76% 55%;
+    --chart-5: 280 65% 60%;
+    --sidebar-background: 210 54% 5%;
+    --sidebar-foreground: 210 20% 85%;
+    --sidebar-accent: 210 40% 12%;
+    --sidebar-accent-foreground: 210 20% 95%;
+    --sidebar-border: 210 40% 12%;
+    --sidebar-ring: 38 92% 50%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+```
+
+## Brand Palette
+
+| Token | Hex | Usage |
+| --- | --- | --- |
+| `navy-950` | `#091e33` | Darkest navigation background |
+| `navy-900` | `#0f2b46` | Sidebar hover and active fills |
 | `navy-800` | `#1e3a5f` | Primary semantic color |
-| `navy-700` | `#334e68` | Strong text on light backgrounds |
+| `navy-700` | `#334e68` | Strong labels on light surfaces |
 | `navy-600` | `#486581` | Sidebar group labels |
-| `navy-500` | `#627d98` | Muted body text, labels, icons |
-| `navy-400` | `#829ab1` | Caption text, placeholder icons |
-| `navy-300` | `#9fb3c8` | Inactive sidebar nav items |
-| `navy-200` | `#bcccdc` | Draft/TODO badge borders |
-| `navy-100` | `#d9e2ec` | Draft/TODO badge backgrounds |
-| `navy-50`  | `#f0f4f8` | Icon container backgrounds |
-| `amber-600` | `#d97706` | Logo background, active nav indicator bar |
-| `amber-500` | `#f59e0b` | Accent semantic color, notification dot, sidebar focus ring |
-| `amber-400` | `#fbbf24` | Warm highlights |
-| `warm-200` | `#ebe4da` | Progress bar track, dividers |
-| `warm-100` | `#f5f0ea` | Empty state icon container |
-| `warm-50`  | `#faf8f5` | Page background (semantic `--background`) |
+| `navy-500` | `#627d98` | Muted body text, icons |
+| `navy-400` | `#829ab1` | Captions, secondary icons |
+| `navy-300` | `#9fb3c8` | Inactive nav text |
+| `navy-200` | `#bcccdc` | Draft borders |
+| `navy-100` | `#d9e2ec` | Draft backgrounds |
+| `navy-50` | `#f0f4f8` | Icon container backgrounds |
+| `amber-600` | `#d97706` | Logo fill and active indicators |
+| `amber-500` | `#f59e0b` | Main accent, focus signal |
+| `amber-400` | `#fbbf24` | Warm highlight |
+| `warm-200` | `#ebe4da` | Dividers, progress tracks |
+| `warm-100` | `#f5f0ea` | Empty-state icon background |
+| `warm-50` | `#faf8f5` | Page background |
 
-### Semantic Color Map (Light Mode)
+## Semantic Tokens
 
-| Semantic Token | HSL | Resolved | Usage |
-|----------------|-----|----------|-------|
-| `--background` | `hsl(30 33% 97%)` | `#faf8f5` | App background |
-| `--foreground` | `hsl(210 50% 10%)` | `#0d1f33` | Body text |
-| `--card` | `hsl(0 0% 100%)` | `#ffffff` | Card surfaces |
-| `--primary` | `hsl(211 58% 24%)` | `#1e3a5f` | Primary buttons, links, focus rings |
-| `--primary-foreground` | `hsl(210 40% 98%)` | `#f5f8fd` | Text on primary fills |
-| `--secondary` | `hsl(30 20% 93%)` | `#ede9e3` | Secondary button fills |
-| `--muted` | `hsl(30 20% 93%)` | `#ede9e3` | Subtle fills (tabs list) |
-| `--muted-foreground` | `hsl(210 15% 45%)` | `#627d98` | Subdued text |
-| `--accent` | `hsl(38 92% 50%)` | `#f59e0b` | Ghost button hover, accent elements |
-| `--destructive` | `hsl(0 84% 60%)` | `#ef4444` | Danger actions |
-| `--border` | `hsl(30 20% 88%)` | `#ddd6cc` | Component borders |
-| `--input` | `hsl(30 20% 88%)` | `#ddd6cc` | Input borders |
-| `--ring` | `hsl(211 58% 24%)` | `#1e3a5f` | Focus rings |
-| `--radius` | `0.5rem` | — | Base border radius |
-
-### Status Badge Colors
-
-Status badges use Tailwind semantic utility classes rather than custom tokens, maintaining clear distinction from the brand palette.
-
-| Status | Tailwind Classes | Meaning |
-|--------|-----------------|---------|
-| DRAFT / TODO | `bg-navy-100 text-navy-700 border-navy-200` | Inactive/not started |
-| AKTIF / DISETUJUI / DONE | `bg-emerald-50 text-emerald-700 border-emerald-200` | Active/approved/complete |
-| PENILAIAN | `bg-amber-50 text-amber-700 border-amber-200` | Under evaluation |
-| SELESAI / FINAL / IN_PROGRESS | `bg-blue-50 text-blue-700 border-blue-200` | In-progress/finished |
-| LOCKED | `bg-gray-100 text-gray-700 border-gray-200` | Frozen/immutable |
-| DIAJUKAN | `bg-purple-50 text-purple-700 border-purple-200` | Submitted for review |
-| REVISI | `bg-orange-50 text-orange-700 border-orange-200` | Needs revision |
-| BERJALAN | `bg-sky-50 text-sky-700 border-sky-200` | Actively running |
-| DIBATALKAN / BLOCKED | `bg-red-50 text-red-700 border-red-200` | Cancelled/blocked |
-
-### Chart Colors
-
-| Token | HSL | Resolved |
-|-------|-----|----------|
-| `--chart-1` | `hsl(211 58% 24%)` | Deep navy (primary series) |
-| `--chart-2` | `hsl(38 92% 50%)` | Amber (secondary series) |
-| `--chart-3` | `hsl(173 58% 39%)` | Teal |
-| `--chart-4` | `hsl(12 76% 61%)` | Coral |
-| `--chart-5` | `hsl(197 37% 24%)` | Dark teal |
-
----
+| Token | Light usage | Dark usage |
+| --- | --- | --- |
+| `background` | App workspace | App workspace |
+| `foreground` | Main text | Main text |
+| `card` | White surface | Dark raised surface |
+| `primary` | Main action/nav color | Bright primary action |
+| `secondary` | Secondary button fill | Muted secondary fill |
+| `muted` | Subtle fills, tab list | Subtle dark fills |
+| `accent` | Hover/focus accents | Hover/focus accents |
+| `destructive` | Delete/danger action | Delete/danger action |
+| `border` | Card/input borders | Card/input borders |
+| `ring` | Focus-visible ring | Focus-visible ring |
+| `sidebar-*` | Dark navigation tokens | Dark navigation tokens |
+| `chart-1..5` | Recharts or data-viz series | Recharts or data-viz series |
 
 ## Typography
 
-**Font family**: Geist Sans — loaded via `geist/font/sans` as a CSS variable `--font-geist-sans`, applied globally with `font-sans antialiased` on `<body>`.
+Use Geist Sans globally. In Next.js:
 
-### Scale in Use
+```tsx
+import { GeistSans } from "geist/font/sans";
 
-| Role | Size | Weight | Color | Usage |
-|------|------|--------|-------|-------|
-| Page Title | `text-xl` / 1.25rem | 600 semibold | navy-900 | Header `<h1>` (page name) |
-| Section Title | `text-lg` / 1.125rem | 600 semibold | navy-900 | PageHeader component title |
-| Card Value | `text-2xl` / 1.5rem | 700 bold | navy-900 | StatCard primary value |
-| Label | `text-sm` / 0.875rem | 500 medium | navy-500 | StatCard title, column headers |
-| Body | `text-sm` / 0.875rem | 400 normal | foreground | Table cells, form values, descriptions |
-| Caption | `text-xs` / 0.75rem | 400 normal | navy-400 | Subtitles, timestamps |
-| Overline | `text-[11px]` / 0.6875rem | 600 semibold | navy-600 | Sidebar group labels — `uppercase tracking-wider` |
-| Badge | `text-[11px]` / 0.6875rem | 500 medium | status-specific | StatusBadge labels |
-| KBD hint | `text-[11px]` / 0.6875rem | 400 normal | navy-400 | Keyboard shortcut `/` hint in header search |
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="id" className={GeistSans.variable}>
+      <body className="font-sans antialiased">{children}</body>
+    </html>
+  );
+}
+```
 
-**Notable patterns:**
-- `tracking-tight` on the brand logotype ("Kinara") in the sidebar
-- `tabular-nums` on ProgressBar percentage values for stable alignment
-- `line-clamp-1` on sidebar unit kerja name and select trigger values to prevent overflow
+Typography scale:
 
----
+| Role | Tailwind | Weight | Usage |
+| --- | --- | --- | --- |
+| Page title | `text-xl` | `font-semibold` | Main page heading |
+| Section title | `text-lg` | `font-semibold` | Card/section heading |
+| Card value | `text-2xl` | `font-bold` | Dashboard metrics |
+| Body | `text-sm` | `font-normal` | Tables, forms, descriptions |
+| Label | `text-sm` | `font-medium` | Inputs, stat labels |
+| Caption | `text-xs` | `font-normal` | Subtitles, dates, metadata |
+| Overline | `text-[11px] uppercase tracking-wider` | `font-semibold` | Sidebar section labels |
+| Badge | `text-[11px]` | `font-medium` | Compact status indicators |
 
-## Spacing
+Rules:
 
-Base unit: **4px** (Tailwind default). No custom spacing tokens are defined — the standard scale is used consistently throughout.
+- Use `text-sm` as the default UI text size.
+- Use `text-xl` for page titles, not oversized hero typography.
+- Use `tabular-nums` for percentages, counts, and time-like values.
+- Avoid negative letter spacing except Tailwind's built-in `tracking-tight` on very short brand text.
 
-| Scale | px | Common usage |
-|-------|----|-------------|
-| `1.5` | 6px | Badge padding-y, nav indicator vertical inset |
-| `2` | 8px | Small gaps between icon and text |
-| `2.5` | 10px | Button padding-y |
-| `3` | 12px | Sidebar item left padding, small component gaps |
-| `4` | 16px | Sidebar item right padding, general component gap |
-| `5` | 20px | Card content padding (`p-5`) |
-| `6` | 24px | Page main padding mobile (`px-6 py-6`) |
-| `8` | 32px | Page main padding desktop (`px-8 py-8`) |
-| `9` | 36px | Default button height, input height |
-| `10` | 40px | StatCard icon container size |
+## Spacing And Layout
 
-### Layout Dimensions
+The design uses the standard Tailwind 4px scale.
 
-| Dimension | Value |
-|-----------|-------|
-| Sidebar width | 260px |
-| Header height | 64px (`h-16`) |
-| Main padding-x mobile | 24px (`px-6`) |
-| Main padding-x desktop | 32px (`px-8`) |
-| Main padding-y mobile | 24px (`py-6`) |
-| Main padding-y desktop | 32px (`py-8`) |
+| Token | px | Usage |
+| --- | ---: | --- |
+| `gap-2` | 8 | Icon/text gaps |
+| `gap-3` | 12 | Compact control groups |
+| `gap-4` | 16 | Default horizontal/vertical group gap |
+| `p-5` | 20 | Dense card content |
+| `p-6` | 24 | Default card/dialog content |
+| `px-6 py-6` | 24 | Mobile main padding |
+| `px-8 py-8` | 32 | Desktop main padding |
+| `h-9` | 36 | Default buttons and inputs |
+| `h-10 w-10` | 40 | Stat icon containers |
+| `h-16` | 64 | App header |
 
----
+Layout dimensions:
 
-## Border Radius
+| Item | Value |
+| --- | --- |
+| Sidebar width | `260px` |
+| Header height | `64px` / `h-16` |
+| Main mobile padding | `px-6 py-6` |
+| Main desktop padding | `px-8 py-8` |
+| Card radius | `rounded-xl` |
+| Control radius | `rounded-md` |
 
-`--radius` is `0.5rem`. Tailwind extensions derive sm and md values from this variable.
+## Radius And Elevation
 
-| Token | Value | Usage |
-|-------|-------|-------|
-| `rounded-sm` | 0.25rem | Subtle rounding (select items) |
-| `rounded-md` | 0.375rem | Buttons, inputs, select triggers, popovers |
-| `rounded-lg` | 0.5rem | Icon containers, sidebar items, tabs list |
-| `rounded-xl` | 0.75rem | Cards |
-| `rounded-full` | 9999px | Badges/pills, avatars, progress bar track and fill |
+Base radius is `--radius: 0.5rem`.
 
----
+| Tailwind | Value | Usage |
+| --- | --- | --- |
+| `rounded-sm` | `0.25rem` | Checkbox/select item details |
+| `rounded-md` | `0.375rem` | Buttons, inputs, triggers, popovers |
+| `rounded-lg` | `0.5rem` | Icon containers, tabs list, sidebar items |
+| `rounded-xl` | `0.75rem` | Cards |
+| `rounded-full` | full | Badges, avatars, progress bars |
 
-## Shadows
+Elevation:
 
-Shadows are minimal — used only to establish visual layer separation.
+- Use `shadow-sm` for resting cards and inputs.
+- Use `shadow-md` only for hover/elevated overlays.
+- Do not use colored shadows or heavy glass effects.
+- Prefer borders plus background contrast over shadows.
 
-| Token | Usage |
-|-------|-------|
-| `shadow-sm` | Card default state, inputs, secondary/outline buttons |
-| `shadow` | Default button variant |
-| `shadow-md` | Card hover state (`hover:shadow-md`), popovers, dropdowns |
+## Component Architecture
 
----
+Use shadcn/ui New York style as the primitive layer. Components should be copied into the project and owned locally.
 
-## Breakpoints
+Required utility:
 
-| Name | Min-width | Behavior change |
-|------|-----------|----------------|
-| `sm` | 640px | Header search bar appears; PageHeader switches to row layout |
-| `md` | 768px | Standard tablet |
-| `lg` | 1024px | Sidebar becomes visible; padding increases |
-| `xl` | 1280px | Wide desktop |
-| `2xl` | 1536px | Extra-wide desktop |
+```ts
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
 
----
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+```
 
-## Components
+Recommended folder structure:
 
-### Layout
+```text
+src/
+  app/
+    globals.css
+  components/
+    ui/
+      button.tsx
+      card.tsx
+      input.tsx
+      select.tsx
+      dialog.tsx
+      dropdown-menu.tsx
+      popover.tsx
+      tabs.tsx
+      table.tsx
+      tooltip.tsx
+    shared/
+      page-header.tsx
+      stat-card.tsx
+      status-badge.tsx
+      empty-state.tsx
+      progress-bar.tsx
+      avatar-initials.tsx
+      avatar-group.tsx
+      list-pagination.tsx
+      data-table.tsx
+  lib/
+    cn.ts
+```
 
-| Component | Description |
-|-----------|-------------|
-| `AppShell` | Root layout: sidebar + header + `<main>`. Background `bg-warm-50`. |
-| `Sidebar` | Dark nav (`bg-navy-950`), 260px wide, sticky, hidden below lg. |
-| `Header` | Sticky top bar, `h-16`, glassmorphism (`backdrop-blur-md bg-warm-50/80`). |
-| `MobileSidebar` | Sheet overlay for mobile nav, same content as Sidebar. |
+## Primitive Components
 
-### UI Primitives (shadcn/ui — New York style)
+Use these shadcn/Radix primitives as the baseline.
 
-| Component | Variants | Border Radius |
-|-----------|---------|---------------|
-| Button | `default`, `destructive`, `outline`, `secondary`, `ghost`, `link` | `rounded-md` |
-| Badge | `default`, `secondary`, `destructive`, `outline` | `rounded-md` |
-| Card | — | `rounded-xl` |
-| Input | — | `rounded-md` |
-| Select | — | `rounded-md` (trigger) |
-| Tabs | — | `rounded-lg` (list), `rounded-md` (trigger active) |
-| Dialog | — | `rounded-lg` |
-| Sheet | — | `rounded-lg` |
-| Skeleton | — | `rounded-md` |
-| Progress | — | `rounded-full` |
-| Tooltip | — | `rounded-md` |
-| Checkbox | — | `rounded-sm` |
-| Avatar | — | `rounded-full` |
-| Calendar | — | `rounded-md` |
-| DatePicker | — | wraps Calendar in Popover |
+| Component | Notes |
+| --- | --- |
+| `Button` | Variants: `default`, `destructive`, `outline`, `secondary`, `ghost`, `link`; sizes: `default`, `sm`, `lg`, `icon` |
+| `Badge` | Use outline badges for status labels |
+| `Card` | `rounded-xl border bg-card shadow-sm`; avoid nested cards |
+| `Input` | `h-9 rounded-md border-input bg-transparent` |
+| `Select` | `h-9 rounded-md`; line clamp trigger text |
+| `Dialog` | Use for destructive confirmations and focused forms |
+| `Sheet` | Use for mobile sidebar and side panels |
+| `Tabs` | Use for view modes and dense page sections |
+| `Table` | Use for data-heavy lists |
+| `Tooltip` | Required for icon-only buttons |
+| `Skeleton` | Use for loading list/card states |
+| `Progress` | Rounded full progress bars |
 
-### Shared / Custom Components
+Button baseline:
 
-| Component | Key Props | Notes |
-|-----------|-----------|-------|
-| `StatCard` | `title`, `value`, `icon`, `iconColor`, `iconBgColor`, `trend` | `text-2xl font-bold` value; trend uses emerald/red |
-| `StatusBadge` | `status` (domain enum string) | `rounded-full text-[11px]`; maps all domain status values |
-| `ProgressBar` | `value`, `max`, `size` (`sm`/`md`/`lg`), `color` | Auto-colors: ≥80% emerald, ≥50% amber, <50% red |
-| `PageHeader` | `title`, `description`, `children` | Responsive row/column layout |
-| `EmptyState` | `icon`, `title`, `description`, `action` | Icon in `w-12 h-12 rounded-full bg-warm-100` |
-| `AvatarInitials` | `name`, `size` (`sm`/`md`/`lg`) | Hash-deterministic color from 8-color pool |
-| `AvatarGroup` | wraps multiple AvatarInitials | Overlapping avatar stack |
-| `DataTable` | TanStack Table wrapper | Used across all list pages |
+```tsx
+const buttonBase =
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
+```
 
-### Task Views
+## Shared Components
 
-| Component | Layout |
-|-----------|--------|
-| `TaskTableView` | Standard table |
-| `TaskKanbanView` | Columns by `StatusTaskItem` |
-| `TaskGanttView` | Timeline bars by `dueDate` |
-| `TaskCalendarView` | Calendar grid |
+These components are portable and should be extracted first:
 
----
+| Component | Purpose | Visual rules |
+| --- | --- | --- |
+| `PageHeader` | Page title + description + actions | Compact, responsive row on desktop |
+| `StatCard` | Dashboard metric card | `p-5`, `border-warm-200`, icon in `h-10 w-10 rounded-lg` |
+| `StatusBadge` | Status label | `rounded-full text-[11px] px-2.5 py-0.5` |
+| `ProgressBar` | Completion/progress | Track `warm-200`, fill by status/threshold |
+| `EmptyState` | Empty list placeholder | Icon circle `bg-warm-100`, concise copy |
+| `AvatarInitials` | User avatar fallback | Deterministic color from name |
+| `AvatarGroup` | Compact people stack | Overlap avatars with borders |
+| `DataTable` | TanStack table wrapper | Dense rows, sticky-ish header if needed |
+| `ListPagination` | Pagination controls | Compact buttons, visible page metadata |
 
-## Design Decisions
+Domain-specific components can be ported later:
 
-### Navy + Amber palette
-Navy conveys institutional authority. At navy-950, the sidebar creates strong spatial separation from the content area. Amber is the complementary accent: warm, high-contrast against navy, and reserved exclusively for interactive focal points (active nav indicator, notification dot, logo background, focus ring). Two brand colors prevents visual noise in a complex, information-dense UI.
+- Member management dialogs.
+- Project/task panels.
+- Task kanban/gantt/calendar views.
+- Any component that names ASN, pegawai, tim, proyek, RK, IKU, or aktivitas.
 
-### Warm off-white background (`warm-50: #faf8f5`)
-Cold white at high brightness causes eye strain in long sessions. The warm-50 background reads as neutral while being perceptibly softer. It also creates natural card lift: white cards (`#fff`) float above the background without heavy shadows.
+## Status Colors
 
-### Dark sidebar, light content
-Strong contrast between the dark sidebar and light main content provides immediate spatial orientation — "navigation is dark, content is light." This pattern is universal in productivity SaaS and works naturally with role-based nav rendering.
+Use these mappings for badge-like statuses. Keep status badges compact and readable.
 
-### CSS custom properties via raw HSL channels
-Semantic colors are stored as raw HSL channel values (e.g. `--primary: 211 58% 24%`) rather than full `hsl()` declarations. This enables Tailwind opacity modifiers like `bg-primary/90` to work correctly — Tailwind wraps the variable with `hsl(... / <alpha>)` at compile time.
+| Status | Label | Classes |
+| --- | --- | --- |
+| `DRAFT` | Draft | `bg-navy-100 text-navy-700 border-navy-200` |
+| `AKTIF` | Aktif | `bg-emerald-50 text-emerald-700 border-emerald-200` |
+| `PENILAIAN` | Penilaian | `bg-amber-50 text-amber-700 border-amber-200` |
+| `SELESAI` | Selesai | `bg-blue-50 text-blue-700 border-blue-200` |
+| `LOCKED` | Locked | `bg-gray-100 text-gray-700 border-gray-200` |
+| `DIAJUKAN` | Diajukan | `bg-purple-50 text-purple-700 border-purple-200` |
+| `DISETUJUI` | Disetujui | `bg-emerald-50 text-emerald-700 border-emerald-200` |
+| `REVISI` | Revisi | `bg-orange-50 text-orange-700 border-orange-200` |
+| `FINAL` | Final | `bg-blue-50 text-blue-700 border-blue-200` |
+| `BERJALAN` | Berjalan | `bg-sky-50 text-sky-700 border-sky-200` |
+| `DIBATALKAN` | Dibatalkan | `bg-red-50 text-red-700 border-red-200` |
+| `TODO` | To-do | `bg-gray-100 text-gray-600 border-transparent` |
+| `IN_PROGRESS` | In Progress | `bg-blue-100 text-blue-700 border-transparent` |
+| `REVIEW` | Review | `bg-violet-50 text-violet-700 border-violet-200` |
+| `DONE` | Done | `bg-emerald-100 text-emerald-700 border-transparent` |
+| `BLOCKED` | Blocked | `bg-red-50 text-red-700 border-red-200` |
 
-### `--radius: 0.5rem` base
-0.5rem produces a professional, moderately rounded look — less "bubbly" than common UI kits that use 0.75rem. Appropriate for a government tool. Pills and avatars use `rounded-full` for semantic distinction from rectangular form controls.
+Fallback:
 
-### Minimal shadow usage
-Only two effective elevation levels: `shadow-sm` (resting) and `shadow-md` (hover/elevated). No decorative colored shadows. The interface stays visually quiet so data takes center stage.
+```tsx
+"bg-gray-100 text-gray-700 border-gray-200"
+```
 
-### Geist Sans
-Geist Sans ships as a Next.js-compatible font package (`geist/font/sans`), is self-hosted with no network dependency, and has excellent tabular numerics — critical for performance indicators, progress percentages, and data tables throughout the app.
+## Application Layout
 
-### shadcn/ui New York style
-"New York" style uses smaller radii, denser padding, and a more refined look versus the "Default" style. Components are copied into the project (`src/presentation/components/ui/`) and fully owned — no CDN dependency, full customizability.
+Use a shell layout:
 
-### Animation philosophy
-Animations are functional, not decorative. `transition-colors` on interactive elements provides feedback without distraction. The progress bar uses `duration-500` because its value change represents meaningful task completion state. Overlays use `animate-in`/`animate-out` from `tailwindcss-animate` for the polished entrance/exit users expect from modals and dropdowns.
+```text
+AppShell
+  Sidebar desktop, 260px wide, hidden below lg
+  Header, sticky, height 64px
+  Main content, warm background, responsive padding
+```
+
+Sidebar:
+
+- Background: `bg-navy-950`.
+- Foreground: `text-sidebar-foreground`.
+- Active item: `bg-navy-900 text-white`.
+- Inactive item: `text-navy-300 hover:bg-navy-900/70 hover:text-white`.
+- Active indicator: narrow amber bar using `bg-amber-500` or `bg-amber-600`.
+- Group labels: `text-[11px] uppercase tracking-wider text-navy-600 font-semibold`.
+
+Header:
+
+- Height: `h-16`.
+- Background: `bg-warm-50/80 backdrop-blur-md`.
+- Border bottom: `border-warm-200`.
+- Keep title compact: `text-xl font-semibold text-navy-900`.
+- Use icon buttons for menus and tools.
+
+Main:
+
+- Background: `bg-warm-50`.
+- Mobile padding: `px-6 py-6`.
+- Desktop padding: `lg:px-8 lg:py-8`.
+- Use constrained content only when necessary; dashboards can use full available width.
+
+## Data-Dense Screen Patterns
+
+List pages:
+
+- Header row with title, description, primary action.
+- Filters directly under header or within toolbar, not hidden in decorative cards.
+- Table or compact grid as primary content.
+- Server-side pagination for large resources.
+- Empty state only when list is truly empty.
+
+Dashboard:
+
+- Top row of `StatCard` metrics.
+- Use charts sparingly; tables and task lists are more important.
+- Prioritize scanability over visual flourish.
+
+Forms:
+
+- Use `Label`, `Input`, `Select`, `Textarea`, and visible validation errors.
+- Keep submit actions right-aligned in dialogs.
+- Use destructive confirmation dialogs for delete actions.
+- Use `disabled` states while submitting.
+
+Task views:
+
+- Table for precision.
+- Kanban for status flow.
+- Calendar for due dates.
+- Gantt/timeline for scheduling.
+- View-switch controls should be tabs or segmented icon+text buttons.
+
+## Interaction Rules
+
+- Icon-only buttons must have tooltips or accessible labels.
+- Use Lucide icons for common actions.
+- Use `transition-colors`; avoid complex motion.
+- Use `animate-in`/`animate-out` from `tailwindcss-animate` for overlays.
+- Keep hover states subtle: background shift, border shift, or `shadow-md` on cards.
+- Do not animate layout-critical table rows in ways that cause content shifts.
+- Preserve stable dimensions for toolbars, icon buttons, cards, and table cells.
+
+## Accessibility Rules
+
+- All interactive controls need visible focus states through `focus-visible:ring-1 focus-visible:ring-ring`.
+- Do not rely only on color for status; badges must include readable text.
+- Keep text contrast high on warm backgrounds.
+- Use semantic buttons and labels.
+- Dialogs, dropdowns, select, tabs, tooltip, and popover should use Radix primitives.
+- Long labels in controls should line-clamp or truncate safely.
+
+## Responsive Rules
+
+- Desktop navigation is a fixed sidebar at `lg` and above.
+- Mobile navigation is a sheet/drawer.
+- Page headers stack on small screens and align horizontally from `sm` upward.
+- Tables may horizontally scroll on small screens; do not crush columns below readable widths.
+- Avoid viewport-based font scaling.
+- Do not let button text overflow; use icons or shorter labels.
+
+## Implementation Checklist For A New Project
+
+1. Install dependencies listed in this file.
+2. Add the CSS token layer to `src/app/globals.css`.
+3. Add the Tailwind config extensions.
+4. Add `cn` utility.
+5. Add shadcn/ui New York primitives.
+6. Add portable shared components: `PageHeader`, `StatCard`, `StatusBadge`, `ProgressBar`, `EmptyState`, `AvatarInitials`, `AvatarGroup`, `DataTable`, `ListPagination`.
+7. Add `AppShell`, `Sidebar`, `Header`, and `MobileSidebar`.
+8. Set Geist Sans on the root layout.
+9. Build one dashboard screen and one list screen to validate density, spacing, and status colors.
+10. Run visual checks at mobile width, tablet width, and desktop width.
+
+## Agent Implementation Prompt
+
+When handing this file to another coding agent, include this prompt:
+
+```text
+Implement the Kinara design system from DESIGN.md in this project.
+
+Use Tailwind CSS, shadcn/ui New York style, Radix primitives, Lucide icons, Geist Sans, and the CSS variables exactly as specified. Build an operational dashboard/list UI, not a marketing page. Keep layouts dense, professional, and scannable. Use deep navy navigation, warm off-white workspace, white cards, amber accents, compact typography, restrained shadows, accessible focus states, and compact status badges.
+
+First create the token layer, Tailwind config, cn utility, primitive UI components, and shared components. Then refactor or build screens using those primitives. Avoid decorative gradients, oversized heroes, nested cards, arbitrary palettes, and one-off component styles unless the design system lacks an appropriate primitive.
+```
+
+## Portability Notes
+
+If the target project is not Next.js:
+
+- Keep the CSS variables and Tailwind preset unchanged.
+- Replace `geist/font/sans` with local `@font-face` or a system fallback.
+- Replace Next-specific `Link` and layout conventions with the framework equivalent.
+- Radix, Tailwind, CVA, Lucide, and the shared components remain portable.
+
+If the target project does not use Tailwind:
+
+- Treat CSS variables as canonical tokens.
+- Translate Tailwind classes to CSS modules or vanilla CSS.
+- Preserve dimensions, radii, colors, and component structure.
+
+## Quality Bar
+
+A screen matches Kinara when:
+
+- The main background is warm off-white.
+- Cards are white, bordered, and lightly shadowed.
+- Navigation is deep navy with amber active accents.
+- Body text is compact and readable.
+- Status is shown through compact text badges.
+- Tables and repeated data are easy to scan.
+- Controls are familiar and stable.
+- There are no decorative blobs, heavy gradients, or marketing-style layouts.
+- The UI remains coherent at mobile and desktop widths.

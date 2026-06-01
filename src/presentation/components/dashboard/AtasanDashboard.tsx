@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: AtasanDashboard.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import type { Session } from "next-auth";
 import { Users, FolderKanban, TrendingUp, CheckCircle2 } from "lucide-react";
 import { StatCard } from "@/presentation/components/shared/stat-card";
@@ -16,6 +22,7 @@ interface Props {
   session: Session;
 }
 
+/** Komponen: AtasanDashboard. */
 export function AtasanDashboard({ session }: Props) {
   const unitName = session?.user?.pegawai?.unitKerja?.name ?? "Unit Anda";
   const { data } = useDashboardMetrics();

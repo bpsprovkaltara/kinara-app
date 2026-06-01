@@ -1,3 +1,8 @@
+/**
+ * Modul: Repository: PrismaSiklusPenugasanRepository
+ * Tanggung jawab: Implementasi Prisma untuk Siklus Penugasan Repository; filter soft delete.
+ */
+
 import { PrismaClient, JenisSiklus, StatusSiklus } from '@/infrastructure/database/prisma/generated-client';
 import {
   ISiklusPenugasanRepository,

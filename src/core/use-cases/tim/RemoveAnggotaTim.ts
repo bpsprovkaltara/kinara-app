@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: RemoveAnggotaTim
+ * Tanggung jawab: Operasi bisnis Remove Anggota Tim pada domain tim.
+ */
+
 import { IAnggotaTimRepository } from "../../repositories/IAnggotaTimRepository";
 
 export interface RemoveAnggotaTimRequest {
@@ -9,9 +14,11 @@ export interface RemoveAnggotaTimResponse {
   error?: string;
 }
 
+/** Use case: RemoveAnggotaTimUseCase. */
 export class RemoveAnggotaTimUseCase {
   constructor(private anggotaTimRepository: IAnggotaTimRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(
     request: RemoveAnggotaTimRequest,
   ): Promise<RemoveAnggotaTimResponse> {

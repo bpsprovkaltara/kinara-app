@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: UpdateAnggotaTim
+ * Tanggung jawab: Operasi bisnis Update Anggota Tim pada domain tim.
+ */
+
 import { AnggotaTim } from '../../entities/AnggotaTim';
 import { IAnggotaTimRepository } from '../../repositories/IAnggotaTimRepository';
 import { IPegawaiRepository } from '../../repositories/IPegawaiRepository';
@@ -13,12 +18,14 @@ export interface UpdateAnggotaTimResponse {
   error?: string;
 }
 
+/** Use case: UpdateAnggotaTimUseCase. */
 export class UpdateAnggotaTimUseCase {
   constructor(
     private anggotaTimRepository: IAnggotaTimRepository,
     private pegawaiRepository: IPegawaiRepository
   ) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: UpdateAnggotaTimRequest): Promise<UpdateAnggotaTimResponse> {
     try {
       const existing = await this.anggotaTimRepository.findById(request.id);

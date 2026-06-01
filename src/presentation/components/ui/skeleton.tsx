@@ -1,3 +1,8 @@
+/**
+ * Modul: UI primitif: skeleton.tsx
+ * Tanggung jawab: Komponen dasar shadcn/ui (Radix + Tailwind).
+ */
+
 import { cn } from "@/shared/utils/cn"
 
 function Skeleton({

@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: CreateAktivitas
+ * Tanggung jawab: Operasi bisnis Create Aktivitas pada domain aktivitas.
+ */
+
 import { Aktivitas } from '../../entities/Aktivitas';
 import {
   IAktivitasRepository,
@@ -12,9 +17,11 @@ export interface CreateAktivitasResponse {
   error?: string;
 }
 
+/** Use case: CreateAktivitasUseCase. */
 export class CreateAktivitasUseCase {
   constructor(private repo: IAktivitasRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(req: CreateAktivitasRequest): Promise<CreateAktivitasResponse> {
     try {
       if (req.kegiatanId) {

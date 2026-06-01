@@ -1,3 +1,8 @@
+/**
+ * Modul: API: /api/v1/notifications/[id]/read
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { auth } from '@/infrastructure/auth/auth';
@@ -5,6 +10,7 @@ import { auth } from '@/infrastructure/auth/auth';
 type Params = { params: Promise<{ id: string }> };
 
 // PATCH /api/v1/notifications/:id/read - Mark specific notification as read
+/** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();

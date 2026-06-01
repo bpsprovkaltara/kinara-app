@@ -1,25 +1,39 @@
+/**
+ * Modul: API: /api/v1/wilayah
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import { CreateWilayahSchema } from '@/shared/validations/wilayah.validation';
+import { CreateWilayahSchema, WilayahListQuerySchema } from '@/shared/validations/wilayah.validation';
 import { hasAdminRole } from '@/shared/utils/has-admin-role';
 import {
   resolveCreateWilayahUseCase,
   resolveListWilayahUseCase,
 } from '@/application/composition/wilayah';
 
+/** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const sp = request.nextUrl.searchParams;
-    const result = await resolveListWilayahUseCase().execute({
+    const query = WilayahListQuerySchema.safeParse({
       jenis: sp.get('jenis') || undefined,
       parentId: sp.get('parentId') || undefined,
       search: sp.get('search') || undefined,
-      page: parseInt(sp.get('page') || '1', 10),
-      limit: parseInt(sp.get('limit') || '100', 10),
+      page: sp.get('page') || undefined,
+      limit: sp.get('limit') || undefined,
     });
+    if (!query.success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: query.error.errors },
+        { status: 400 },
+      );
+    }
+
+    const result = await resolveListWilayahUseCase().execute(query.data);
     if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
 
     return NextResponse.json({
@@ -33,6 +47,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
+/** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();

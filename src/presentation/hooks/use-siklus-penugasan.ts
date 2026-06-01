@@ -1,3 +1,8 @@
+/**
+ * Modul: Hook: use-siklus-penugasan.ts
+ * Tanggung jawab: Data fetching/mutasi TanStack Query untuk siklus penugasan.
+ */
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPost } from '@/shared/lib/api-client';
 
@@ -12,6 +17,7 @@ export interface SiklusPenugasanDTO {
   releasedAt?: string | null;
 }
 
+/** Hook React Query: useSiklusPenugasan. */
 export function useSiklusPenugasan(timId?: string, jenis?: string) {
   return useQuery({
     queryKey: ['siklus-penugasan', timId, jenis],
@@ -28,6 +34,7 @@ export function useSiklusPenugasan(timId?: string, jenis?: string) {
   });
 }
 
+/** Hook React Query: useReleaseSiklus. */
 export function useReleaseSiklus() {
   const qc = useQueryClient();
   return useMutation({
@@ -37,6 +44,7 @@ export function useReleaseSiklus() {
   });
 }
 
+/** Hook React Query: useCreateSiklus. */
 export function useCreateSiklus() {
   const qc = useQueryClient();
   return useMutation({
@@ -52,6 +60,7 @@ export function useCreateSiklus() {
   });
 }
 
+/** Hook React Query: useCloseSiklus. */
 export function useCloseSiklus() {
   const qc = useQueryClient();
   return useMutation({

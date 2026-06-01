@@ -1,3 +1,8 @@
+/**
+ * Modul: Validasi: proyek.validation.ts
+ * Tanggung jawab: Schema Zod input API untuk proyek (validasi).
+ */
+
 import { z } from 'zod';
 
 export const ProyekStatusEnum = z.enum(['DRAFT', 'BERJALAN', 'SELESAI', 'DIBATALKAN']);
@@ -38,5 +43,26 @@ export const ProyekIdSchema = z.object({
   id: z.string().uuid('Invalid proyek ID'),
 });
 
+const optionalSearchSchema = z.preprocess(
+  (value) => (typeof value === 'string' ? value.trim() || undefined : value),
+  z.string().max(100, 'Search is too long').optional(),
+);
+
+export const ProyekListQuerySchema = z.object({
+  rkKetuaId: z.string().uuid('Invalid RK Ketua ID').optional(),
+  picId: z.string().uuid('Invalid PIC ID').optional(),
+  search: optionalSearchSchema,
+  status: ProyekStatusEnum.optional(),
+  page: z.coerce.number().int().min(1, 'Page must be greater than 0').optional().default(1),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1, 'Limit must be greater than 0')
+    .max(100, 'Limit must not exceed 100')
+    .optional()
+    .default(20),
+});
+
 export type CreateProyekInput = z.infer<typeof CreateProyekSchema>;
 export type UpdateProyekInput = z.infer<typeof UpdateProyekSchema>;
+export type ProyekListQueryInput = z.infer<typeof ProyekListQuerySchema>;

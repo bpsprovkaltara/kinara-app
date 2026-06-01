@@ -1,7 +1,13 @@
+/**
+ * Modul: Use case: SubmitAktivitasForReview
+ * Tanggung jawab: Operasi bisnis Submit Aktivitas For Review pada domain aktivitas.
+ */
+
 import { IAktivitasRepository } from '@/core/repositories/IAktivitasRepository';
 import { IAktivitasLampiranRepository } from '@/core/repositories/IAktivitasLampiranRepository';
 import { IKategoriPekerjaanRepository } from '@/core/repositories/IKategoriPekerjaanRepository';
 
+/** Use case: SubmitAktivitasForReviewUseCase. */
 export class SubmitAktivitasForReviewUseCase {
   constructor(
     private aktivitasRepo: IAktivitasRepository,
@@ -9,6 +15,7 @@ export class SubmitAktivitasForReviewUseCase {
     private kategoriRepo: IKategoriPekerjaanRepository,
   ) {}
 
+  /** Menjalankan logika use case. */
   async execute(aktivitasId: string) {
     try {
       const aktivitas = await this.aktivitasRepo.findById(aktivitasId);

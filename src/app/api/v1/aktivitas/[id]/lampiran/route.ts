@@ -1,3 +1,8 @@
+/**
+ * Modul: API: /api/v1/aktivitas/[id]/lampiran
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
@@ -7,7 +12,9 @@ import {
   resolveListAktivitasLampiranUseCase,
 } from '@/application/composition/aktivitas-lampiran';
 import { canAccessAktivitas, getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
+import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 
+/** GET — Daftar/filter resource. */
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -36,6 +43,7 @@ export async function GET(
   }
 }
 
+/** POST — Membuat resource. */
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -69,6 +77,7 @@ export async function POST(
       uploadedById: pegawaiId,
     });
     if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    await invalidatePlanningViews();
 
     return NextResponse.json({ success: true, data: result.lampiran?.toJSON() }, { status: 201 });
   } catch (error) {

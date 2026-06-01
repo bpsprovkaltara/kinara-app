@@ -43,6 +43,27 @@ export const AddAnggotaRKAnggotaSchema = z.object({
   pegawaiIds: z.array(z.string().uuid('Invalid pegawai ID')).min(1, 'Minimal 1 anggota'),
 });
 
+const optionalSearchSchema = z.preprocess(
+  (value) => (typeof value === 'string' ? value.trim() || undefined : value),
+  z.string().max(100, 'Search is too long').optional(),
+);
+
+export const RKAnggotaListQuerySchema = z.object({
+  proyekId: z.string().uuid('Invalid proyek ID').optional(),
+  pegawaiId: z.string().uuid('Invalid pegawai ID').optional(),
+  search: optionalSearchSchema,
+  status: RKStatusEnum.optional(),
+  page: z.coerce.number().int().min(1, 'Page must be greater than 0').optional().default(1),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1, 'Limit must be greater than 0')
+    .max(100, 'Limit must not exceed 100')
+    .optional()
+    .default(20),
+});
+
 export type CreateRKAnggotaInput = z.infer<typeof CreateRKAnggotaSchema>;
 export type UpdateRKAnggotaInput = z.infer<typeof UpdateRKAnggotaSchema>;
 export type AddAnggotaRKAnggotaInput = z.infer<typeof AddAnggotaRKAnggotaSchema>;
+export type RKAnggotaListQueryInput = z.infer<typeof RKAnggotaListQuerySchema>;

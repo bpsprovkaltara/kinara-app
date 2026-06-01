@@ -22,7 +22,9 @@ export interface RKAnggotaNode {
   status: string;
   description?: string | null;
   anggota: { pegawai: RKPegawai }[];
-  kegiatan: { _count: { aktivitas: number } }[];
+  _count: {
+    aktivitas: number;
+  };
 }
 
 export interface RKProyekNode {
@@ -92,6 +94,7 @@ const keys = {
 
 // --- Query Hook ---
 
+/** Hook React Query: useRencanaKinerjaHierarchy. */
 export function useRencanaKinerjaHierarchy(filters: RKHierarchyFilters) {
   return useQuery({
     queryKey: keys.list(filters),

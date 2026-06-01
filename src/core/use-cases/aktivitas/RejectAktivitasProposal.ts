@@ -1,7 +1,14 @@
+/**
+ * Modul: Use case: RejectAktivitasProposal
+ * Tanggung jawab: Operasi bisnis Reject Aktivitas Proposal pada domain aktivitas.
+ */
+
 import { IAktivitasRepository } from '@/core/repositories/IAktivitasRepository';
 
+/** Use case: RejectAktivitasProposalUseCase. */
 export class RejectAktivitasProposalUseCase {
   constructor(private repo: IAktivitasRepository) {}
+  /** Menjalankan logika use case. */
   async execute(aktivitasId: string, approvedById: string, rejectionReason: string) {
     try {
       const aktivitas = await this.repo.findById(aktivitasId);

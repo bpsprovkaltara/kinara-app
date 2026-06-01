@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: DeleteProyek
+ * Tanggung jawab: Operasi bisnis Delete Proyek pada domain proyek.
+ */
+
 import { IProyekRepository } from '../../repositories/IProyekRepository';
 
 export interface DeleteProyekRequest {
@@ -9,9 +14,11 @@ export interface DeleteProyekResponse {
   error?: string;
 }
 
+/** Use case: DeleteProyekUseCase. */
 export class DeleteProyekUseCase {
   constructor(private proyekRepository: IProyekRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: DeleteProyekRequest): Promise<DeleteProyekResponse> {
     try {
       const proyek = await this.proyekRepository.findById(request.id);

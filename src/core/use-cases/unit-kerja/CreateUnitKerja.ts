@@ -27,9 +27,11 @@ export interface CreateUnitKerjaResponse {
   error?: string;
 }
 
+/** Use case: CreateUnitKerjaUseCase. */
 export class CreateUnitKerjaUseCase {
   constructor(private repository: IUnitKerjaRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: CreateUnitKerjaRequest): Promise<CreateUnitKerjaResponse> {
     try {
       const codeExists = await this.repository.codeExists(request.code);

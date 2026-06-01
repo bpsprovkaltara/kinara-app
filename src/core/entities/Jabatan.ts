@@ -1,3 +1,8 @@
+/**
+ * Modul: Entity: Jabatan
+ * Tanggung jawab: Model domain Jabatan — logika bisnis dan invariant.
+ */
+
 export interface JabatanProps {
   id: string;
   kipappJabatanId?: string | null;

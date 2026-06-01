@@ -1,3 +1,8 @@
+/**
+ * Modul: Repository: PrismaJabatanRepository
+ * Tanggung jawab: Implementasi Prisma untuk Jabatan Repository; filter soft delete.
+ */
+
 import { PrismaClient, JenisJabatan, KategoriJabatan } from '@/infrastructure/database/prisma/generated-client';
 import {
   IJabatanRepository,

@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: GetAktivitas
+ * Tanggung jawab: Operasi bisnis Get Aktivitas pada domain aktivitas.
+ */
+
 import { Aktivitas } from '../../entities/Aktivitas';
 import { IAktivitasRepository } from '../../repositories/IAktivitasRepository';
 
@@ -10,9 +15,11 @@ export interface GetAktivitasResponse {
   error?: string;
 }
 
+/** Use case: GetAktivitasUseCase. */
 export class GetAktivitasUseCase {
   constructor(private repo: IAktivitasRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(req: GetAktivitasRequest): Promise<GetAktivitasResponse> {
     try {
       const aktivitas = await this.repo.findById(req.id);

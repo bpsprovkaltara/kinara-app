@@ -164,27 +164,14 @@ export class PrismaIKURepository implements IIKURepository {
 
   async generateNextCode(periodeId: string): Promise<string> {
     const prefix = 'IKU';
-
-    const existing = await this.prisma.iKU.findMany({
-      where: {
-        periodeId,
-        deletedAt: null,
-        code: { startsWith: prefix + '-' },
-      },
-      select: { code: true },
-      orderBy: { code: 'desc' },
-    });
-
-    let maxNumber = 0;
-    for (const record of existing) {
-      const match = record.code.match(/^IKU-(\d+)$/);
-      if (match) {
-        const num = parseInt(match[1], 10);
-        if (num > maxNumber) maxNumber = num;
-      }
-    }
-
-    const nextNumber = maxNumber + 1;
+    const [row] = await this.prisma.$queryRaw<Array<{ max_number: number | null }>>`
+      SELECT MAX((substring(code FROM '^IKU-([0-9]+)$'))::int) AS max_number
+      FROM iku
+      WHERE periode_id = ${periodeId}
+        AND deleted_at IS NULL
+        AND code ~ '^IKU-[0-9]+$'
+    `;
+    const nextNumber = (row?.max_number ?? 0) + 1;
     return `${prefix}-${nextNumber.toString().padStart(2, '0')}`;
   }
 

@@ -1,3 +1,8 @@
+/**
+ * Modul: Hook: use-rk-ketua.ts
+ * Tanggung jawab: Data fetching/mutasi TanStack Query untuk rk ketua.
+ */
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 
@@ -35,6 +40,7 @@ const keys = {
   detail: (id: string) => [...keys.details(), id] as const,
 };
 
+/** Hook React Query: useRKKetuaList. */
 export function useRKKetuaList(filters: RKKetuaFilters = {}) {
   return useQuery({
     queryKey: keys.list(filters),
@@ -42,6 +48,7 @@ export function useRKKetuaList(filters: RKKetuaFilters = {}) {
   });
 }
 
+/** Hook React Query: useRKKetua. */
 export function useRKKetua(id: string) {
   return useQuery({
     queryKey: keys.detail(id),
@@ -50,6 +57,7 @@ export function useRKKetua(id: string) {
   });
 }
 
+/** Hook React Query: useCreateRKKetua. */
 export function useCreateRKKetua() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -58,6 +66,7 @@ export function useCreateRKKetua() {
   });
 }
 
+/** Hook React Query: useUpdateRKKetua. */
 export function useUpdateRKKetua() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -69,6 +78,7 @@ export function useUpdateRKKetua() {
   });
 }
 
+/** Hook React Query: useDeleteRKKetua. */
 export function useDeleteRKKetua() {
   const queryClient = useQueryClient();
   return useMutation({

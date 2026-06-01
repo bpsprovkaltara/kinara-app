@@ -18,9 +18,11 @@ export interface ListPegawaiResponse {
   error?: string;
 }
 
+/** Use case: ListPegawaiUseCase. */
 export class ListPegawaiUseCase {
   constructor(private pegawaiRepository: IPegawaiRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: ListPegawaiRequest = {}): Promise<ListPegawaiResponse> {
     try {
       const filters: PegawaiFilters = {

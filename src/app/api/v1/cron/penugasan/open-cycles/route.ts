@@ -1,6 +1,12 @@
+/**
+ * Modul: API: /api/v1/cron/penugasan/open-cycles
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveOpenCyclesForActiveTimsUseCase } from '@/application/composition/siklus-penugasan';
 
+/** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
   try {
     const secret = request.headers.get('x-cron-secret');

@@ -7,22 +7,42 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { auth } from "@/infrastructure/auth/auth";
+import { cacheAside, getCacheVersion, type CacheStatus } from "@/infrastructure/cache/cache-aside";
+import { withApiTelemetry } from "@/interface-adapters/http/with-api-telemetry";
+import {
+  summarizeActivityStatusCounts,
+  summarizeActivityStatusCountsByRkAnggota,
+  sumActivitySummaries,
+} from "./dashboard-metrics.helpers";
 
+/** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
+  return withApiTelemetry(request, async () => {
   try {
     const session = await auth();
     if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return { response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
     }
 
     const role = session.user?.pegawai?.role;
     const pegawaiId = session.user?.pegawai?.id;
+    const cacheUnitKerjaId = session.user?.pegawai?.unitKerja?.id ?? "none";
+    const dashboardVersion = await getCacheVersion("dashboard");
+    let cacheStatus: CacheStatus | undefined;
 
-    const userPegawai = pegawaiId ? await prisma.pegawai.findUnique({
-      where: { id: pegawaiId },
-      include: { unitKerja: true }
-    }) : null;
-    const unitKerjaId = userPegawai?.unitKerjaId || null;
+    const cached = await cacheAside({
+      key: [
+        "dashboard:metrics:v1",
+        `user:${session.user?.id ?? "anonymous"}`,
+        `pegawai:${pegawaiId ?? "none"}`,
+        `role:${role ?? "none"}`,
+        `unit:${cacheUnitKerjaId}`,
+        `version:${dashboardVersion}`,
+      ].join(":"),
+      ttlSeconds: 60,
+      load: async () => {
+
+    const unitKerjaId = session.user?.pegawai?.unitKerja?.id || null;
 
     // Filter scope by user role (All roles except PPK are scoped to their own data)
     const isPegawaiOnly = role !== "PPK";
@@ -37,47 +57,62 @@ export async function GET(request: NextRequest) {
         ],
         deletedAt: null
       } : { deletedAt: null },
-      include: {
+      select: {
+        id: true,
+        name: true,
+        code: true,
+        status: true,
+        endDate: true,
         pics: {
-        include: { pegawai: true },
-        orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
-      },
+          select: {
+            isPrimary: true,
+            pegawai: { select: { namaLengkap: true } },
+          },
+          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+        },
         rkKetua: {
-          include: {
-            tim: true,
-            iku: true
+          select: {
+            ikuId: true,
+            timId: true,
+            tim: { select: { name: true } },
           }
         },
         rkAnggota: {
           where: { deletedAt: null },
-          include: {
-            aktivitas: { where: { deletedAt: null } },
-          },
+          select: { id: true },
         },
-        kegiatan: {
-          where: { deletedAt: null },
-          include: {
-            aktivitas: { where: { deletedAt: null } },
-          },
-        }
       }
     });
 
-    const processedProjects = projectsRaw.map((p) => {
-      // Collect all activities for this project
-      const activities: any[] = [];
-      const seen = new Set<string>();
-      p.rkAnggota.forEach((rka) => {
-        rka.aktivitas.forEach((a) => {
-          if (!seen.has(a.id)) {
-            seen.add(a.id);
-            activities.push(a);
-          }
-        });
-      });
+    const projectRkAnggotaIdsByProjectId = new Map(
+      projectsRaw.map((project) => [
+        project.id,
+        project.rkAnggota.map((rkAnggota) => rkAnggota.id),
+      ]),
+    );
+    const projectRkAnggotaIds = Array.from(
+      new Set(projectsRaw.flatMap((project) => project.rkAnggota.map((rkAnggota) => rkAnggota.id))),
+    );
+    const projectActivityRows = projectRkAnggotaIds.length > 0
+      ? await prisma.aktivitas.groupBy({
+        by: ["rkAnggotaId", "status"],
+        where: {
+          rkAnggotaId: { in: projectRkAnggotaIds },
+          deletedAt: null,
+        },
+        _count: { _all: true },
+      })
+      : [];
+    const projectActivitySummaryByRkAnggota =
+      summarizeActivityStatusCountsByRkAnggota(projectActivityRows);
 
-      const totalTasks = activities.length;
-      const doneTasks = activities.filter((a) => a.status === "DONE").length;
+    const processedProjects = projectsRaw.map((p) => {
+      const activitySummary = sumActivitySummaries(
+        projectRkAnggotaIdsByProjectId.get(p.id) ?? [],
+        projectActivitySummaryByRkAnggota,
+      );
+      const totalTasks = activitySummary.total;
+      const doneTasks = activitySummary.done;
       const progress = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
 
       return {
@@ -122,9 +157,14 @@ export async function GET(request: NextRequest) {
         rkKetua: { some: { tim: { anggota: { some: { pegawaiId } } } } },
         deletedAt: null
       } : { deletedAt: null },
-      include: {
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        target: true,
         rkKetua: {
-          where: { deletedAt: null }
+          where: { deletedAt: null },
+          select: { id: true },
         }
       }
     });
@@ -156,12 +196,16 @@ export async function GET(request: NextRequest) {
         anggota: { some: { pegawaiId } },
         deletedAt: null
       } : { deletedAt: null },
-      include: {
+      select: {
+        id: true,
+        name: true,
         anggota: {
           where: { deletedAt: null },
-          include: {
-            pegawai: true
-          }
+          select: {
+            pegawaiId: true,
+            isKetua: true,
+            pegawai: { select: { namaLengkap: true } },
+          },
         }
       }
     });
@@ -211,12 +255,12 @@ export async function GET(request: NextRequest) {
       } : { deletedAt: null },
       orderBy: { updatedAt: "desc" },
       take: 4,
-      include: {
-        rkAnggota: {
-          include: {
-            proyek: { select: { id: true, name: true, code: true } },
-          },
-        },
+      select: {
+        id: true,
+        name: true,
+        status: true,
+        completedAt: true,
+        dueDate: true,
       },
     });
 
@@ -239,37 +283,50 @@ export async function GET(request: NextRequest) {
     // 6. Fetch Leaderboard (Peringkat Pegawai)
     const pegawaisRaw = await prisma.pegawai.findMany({
       where: { deletedAt: null, status: "AKTIF" },
-      include: {
+      select: {
+        id: true,
+        namaLengkap: true,
+        status: true,
         anggotaRKAnggota: {
           where: { deletedAt: null },
-          include: {
-            rkAnggota: {
-              include: {
-                aktivitas: { where: { deletedAt: null } },
-              },
-            },
-          },
+          select: { rkAnggotaId: true },
         },
         anggotaTim: {
           where: { deletedAt: null },
-          include: {
-            tim: true
-          }
+          select: {
+            tim: { select: { name: true } },
+          },
         }
       }
     });
 
-    const processedPegawai = pegawaisRaw.map((p) => {
-      // Find all activities linked to this pegawai
-      const activities: any[] = [];
-      p.anggotaRKAnggota.forEach((ark) => {
-        ark.rkAnggota.aktivitas.forEach((a) => {
-          activities.push(a);
-        });
-      });
+    const leaderboardRkAnggotaIds = Array.from(
+      new Set(
+        pegawaisRaw.flatMap((pegawai) =>
+          pegawai.anggotaRKAnggota.map((anggota) => anggota.rkAnggotaId),
+        ),
+      ),
+    );
+    const leaderboardActivityRows = leaderboardRkAnggotaIds.length > 0
+      ? await prisma.aktivitas.groupBy({
+        by: ["rkAnggotaId", "status"],
+        where: {
+          rkAnggotaId: { in: leaderboardRkAnggotaIds },
+          deletedAt: null,
+        },
+        _count: { _all: true },
+      })
+      : [];
+    const leaderboardActivitySummaryByRkAnggota =
+      summarizeActivityStatusCountsByRkAnggota(leaderboardActivityRows);
 
-      const total = activities.length;
-      const completed = activities.filter((a) => a.status === "DONE").length;
+    const processedPegawai = pegawaisRaw.map((p) => {
+      const activitySummary = sumActivitySummaries(
+        p.anggotaRKAnggota.map((anggota) => anggota.rkAnggotaId),
+        leaderboardActivitySummaryByRkAnggota,
+      );
+      const total = activitySummary.total;
+      const completed = activitySummary.done;
       const achievement = total > 0 ? Math.round((completed / total) * 100) : 0;
       const teamName = p.anggotaTim?.[0]?.tim?.name || "Tanpa Tim";
 
@@ -358,7 +415,8 @@ export async function GET(request: NextRequest) {
       }
     }) : 0;
 
-    const unitActivities = unitKerjaId ? await prisma.aktivitas.findMany({
+    const unitActivityRows = unitKerjaId ? await prisma.aktivitas.groupBy({
+      by: ["status"],
       where: {
         rkAnggota: {
           proyek: {
@@ -370,10 +428,12 @@ export async function GET(request: NextRequest) {
         },
         deletedAt: null,
       },
+      _count: { _all: true },
     }) : [];
 
-    const unitTaskTotal = unitActivities.length;
-    const unitTaskSelesai = unitActivities.filter((a) => a.status === "DONE").length;
+    const unitActivitySummary = summarizeActivityStatusCounts(unitActivityRows);
+    const unitTaskTotal = unitActivitySummary.total;
+    const unitTaskSelesai = unitActivitySummary.done;
     const unitTaskPercentage = unitTaskTotal > 0 ? Math.round((unitTaskSelesai / unitTaskTotal) * 100) : 0;
 
     // 11. Ketua Tim specific metrics
@@ -406,9 +466,7 @@ export async function GET(request: NextRequest) {
       }
     }) : 0;
 
-    return NextResponse.json({
-      success: true,
-      data: {
+    return {
         stats: {
           totalIku: ikus.length,
           avgIkuProgress: `${avgIkuProgress}%`,
@@ -445,14 +503,28 @@ export async function GET(request: NextRequest) {
         ikuAchievements: ikiJptProgress.map(i => ({ code: `IKI JPT-${i.code}`, name: i.name, percentage: i.progress })),
         heatmapData,
         leaderboard: sortedLeaderboard
-      }
+      };
+      },
     });
+
+    cacheStatus = cached.cacheStatus;
+
+    return {
+      response: NextResponse.json({
+        success: true,
+        data: cached.value,
+      }),
+      cacheStatus,
+    };
 
   } catch (error) {
     console.error("Error generating dashboard metrics:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    return {
+      response: NextResponse.json(
+        { error: "Internal server error" },
+        { status: 500 }
+      ),
+    };
   }
+  }, { route: "/api/v1/dashboard/metrics", slowMs: 500 });
 }

@@ -1,4 +1,9 @@
-import { auth } from "@/infrastructure/auth/auth";
+/**
+ * Modul: Halaman: /dashboard
+ * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
+ */
+
+import { getSafeSession } from "@/infrastructure/auth/safe-session";
 import { redirect } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 
@@ -10,7 +15,7 @@ import { AuditorDashboard } from "@/presentation/components/dashboard/AuditorDas
 import { KetuaTimDashboard } from "@/presentation/components/dashboard/KetuaTimDashboard";
 
 export default async function DashboardPage() {
-  const session = await auth();
+  const session = await getSafeSession();
 
   if (!session) {
     redirect("/login");

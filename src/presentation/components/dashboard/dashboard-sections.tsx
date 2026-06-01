@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: dashboard-sections.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -28,8 +34,11 @@ import {
 } from "@/presentation/components/ui/table";
 import { getHeatColor, taskStatusStyles } from "./dashboard-data";
 
+const EMPTY_LIST: [] = [];
+
 // ── Circular Progress ──────────────────────────────────────────────────────────
 
+/** Komponen: CircularProgress. */
 export function CircularProgress({
   value,
   label,
@@ -70,6 +79,7 @@ export function CircularProgress({
 
 // ── Ringkasan Capaian (circular progress cards) ────────────────────────────────
 
+/** Komponen: RingkasanCapaianSection. */
 export function RingkasanCapaianSection() {
   const { data, isLoading } = useDashboardMetrics();
 
@@ -101,6 +111,7 @@ export function RingkasanCapaianSection() {
 
 // ── Capaian IKI JPT (progress list) ───────────────────────────────────────────
 
+/** Komponen: IkiJptProgressSection. */
 export function IkiJptProgressSection() {
   const { data, isLoading } = useDashboardMetrics();
   const { data: session } = useSession();
@@ -171,6 +182,7 @@ export function IkiJptProgressSection() {
 
 // ── Tim Saya ──────────────────────────────────────────────────────────────────
 
+/** Komponen: TimSayaSection. */
 export function TimSayaSection({ count }: { count?: number }) {
   const { data, isLoading } = useDashboardMetrics();
 
@@ -230,6 +242,7 @@ export function TimSayaSection({ count }: { count?: number }) {
 
 // ── Task Terbaru ──────────────────────────────────────────────────────────────
 
+/** Komponen: TaskTerbaruSection. */
 export function TaskTerbaruSection() {
   const { data, isLoading } = useDashboardMetrics();
 
@@ -308,6 +321,7 @@ export function TaskTerbaruSection() {
 
 // ── Capaian per IKI JPT (bar chart) ──────────────────────────────────────────
 
+/** Komponen: CapaianIkiBarSection. */
 export function CapaianIkiBarSection() {
   const { data, isLoading } = useDashboardMetrics();
 
@@ -371,6 +385,7 @@ export function CapaianIkiBarSection() {
 
 // ── Target Aspek Heatmap ──────────────────────────────────────────────────────
 
+/** Komponen: TargetAspekHeatmapSection. */
 export function TargetAspekHeatmapSection() {
   const { data, isLoading } = useDashboardMetrics();
 
@@ -445,11 +460,15 @@ export function TargetAspekHeatmapSection() {
 
 // ── Leaderboard ───────────────────────────────────────────────────────────────
 
+/** Komponen: LeaderboardSection. */
 export function LeaderboardSection() {
   const { data, isLoading } = useDashboardMetrics();
   const [sortBy, setSortBy] = useState("achievement");
 
-  const leaderboardList = data?.data?.leaderboard || [];
+  const leaderboardList = useMemo(
+    () => data?.data?.leaderboard ?? EMPTY_LIST,
+    [data?.data?.leaderboard],
+  );
 
   const sortedLeaderboard = useMemo(() => {
     const list = [...leaderboardList];
@@ -559,6 +578,7 @@ export function LeaderboardSection() {
 
 // ── Proyek Aktif ──────────────────────────────────────────────────────────────
 
+/** Komponen: ProyekAktifSection. */
 export function ProyekAktifSection({ showAddButton = false }: { showAddButton?: boolean }) {
   const { data, isLoading } = useDashboardMetrics();
 

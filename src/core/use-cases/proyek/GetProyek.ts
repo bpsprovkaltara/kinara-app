@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: GetProyek
+ * Tanggung jawab: Operasi bisnis Get Proyek pada domain proyek.
+ */
+
 import { Proyek } from '../../entities/Proyek';
 import { IProyekRepository } from '../../repositories/IProyekRepository';
 
@@ -11,9 +16,11 @@ export interface GetProyekResponse {
   error?: string;
 }
 
+/** Use case: GetProyekUseCase. */
 export class GetProyekUseCase {
   constructor(private proyekRepository: IProyekRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: GetProyekRequest): Promise<GetProyekResponse> {
     try {
       const proyek = await this.proyekRepository.findById(request.id);

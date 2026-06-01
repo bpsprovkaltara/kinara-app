@@ -24,6 +24,8 @@ export interface UpdateTimDTO {
 
 export interface TimFilters {
   name?: string;
+  unitKerjaId?: string;
+  anggotaPegawaiId?: string;
   includeDeleted?: boolean;
   page?: number;
   limit?: number;

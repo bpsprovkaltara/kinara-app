@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: reset-password-modal.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { useState, useEffect } from "react";
 import { Loader2, KeyRound, Copy, Check } from "lucide-react";
 import { Button } from "@/presentation/components/ui/button";
@@ -21,6 +27,7 @@ interface ResetPasswordModalProps {
   pegawai: PegawaiData | null;
 }
 
+/** Komponen: ResetPasswordModal. */
 export function ResetPasswordModal({ isOpen, onClose, pegawai }: ResetPasswordModalProps) {
   const [newPassword, setNewPassword] = useState("");
   const [formError, setFormError] = useState("");

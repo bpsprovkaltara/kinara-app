@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Halaman: /rk-anggota
+ * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
+ */
+
 import { useState, useMemo, useEffect } from "react";
 import {
   Plus,
@@ -22,6 +28,7 @@ import { StatCard } from "@/presentation/components/shared/stat-card";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
+import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
 import { Input } from "@/presentation/components/ui/input";
@@ -65,6 +72,7 @@ import {
 import { useProyekList } from "@/presentation/hooks/use-proyek";
 import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
 import { useAnggotaTimList } from "@/presentation/hooks/use-tim";
+import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 import { MultiSelectCombobox } from "@/presentation/components/shared/multi-select-combobox";
 
 import { useForm, Controller } from "react-hook-form";
@@ -79,31 +87,59 @@ const statusOptions = [
   { value: "FINAL", label: "Final" },
 ];
 
+const EMPTY_LIST: [] = [];
+const PAGE_LIMIT = 20;
+
 export default function RKAnggotaPage() {
   const { data: session } = useSession();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [proyekFilter, setProyekFilter] = useState<string>("all");
+  const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selectedRK, setSelectedRK] = useState<any>(null);
+  const debouncedSearchQuery = useDebouncedValue(searchQuery.trim(), 300);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearchQuery, proyekFilter, statusFilter]);
 
   // Fetch data
-  const apiFilters: Record<string, string> = {};
-  if (proyekFilter !== "all") apiFilters.proyekId = proyekFilter;
+  const listFilters = useMemo(
+    () => ({
+      ...(proyekFilter !== "all" ? { proyekId: proyekFilter } : {}),
+      ...(statusFilter !== "all" ? { status: statusFilter } : {}),
+      ...(debouncedSearchQuery ? { search: debouncedSearchQuery } : {}),
+      page: String(page),
+      limit: String(PAGE_LIMIT),
+    }),
+    [debouncedSearchQuery, page, proyekFilter, statusFilter],
+  );
+  const statsFilters = useMemo(
+    () => ({
+      ...(proyekFilter !== "all" ? { proyekId: proyekFilter } : {}),
+      limit: "100",
+    }),
+    [proyekFilter],
+  );
 
-  const { data: rkListData, isLoading } = useRKAnggotaList(apiFilters);
-  const { data: proyekListData } = useProyekList({});
+  const { data: rkListData, isLoading } = useRKAnggotaList(listFilters);
+  const { data: statsRKListData } = useRKAnggotaList(statsFilters);
+  const { data: proyekListData } = useProyekList({ limit: "100" });
   const { data: pegawaiListData } = usePegawaiList({ status: "AKTIF" });
   const createMutation = useCreateRKAnggota();
   const updateMutation = useUpdateRKAnggota();
   const deleteMutation = useDeleteRKAnggota();
 
   const rkList = useMemo(() => rkListData?.data || [], [rkListData?.data]);
-  const proyekList = proyekListData?.data || [];
-  const pegawaiList = pegawaiListData?.data || [];
+  const statsRKList = useMemo(() => statsRKListData?.data || [], [statsRKListData?.data]);
+  const totalRK = rkListData?.total ?? rkList.length;
+  const totalPages = rkListData?.pagination?.totalPages ?? Math.max(1, Math.ceil(totalRK / PAGE_LIMIT));
+  const proyekList = useMemo(() => proyekListData?.data ?? EMPTY_LIST, [proyekListData?.data]);
+  const pegawaiList = useMemo(() => pegawaiListData?.data ?? EMPTY_LIST, [pegawaiListData?.data]);
 
   const createForm = useForm<CreateRKAnggotaInput>({
     resolver: zodResolver(CreateRKAnggotaSchema),
@@ -121,7 +157,7 @@ export default function RKAnggotaPage() {
   const createProyek = useMemo(() => proyekList.find((p: any) => p.id === createProyekId), [proyekList, createProyekId]);
   const createTimId = createProyek?.rkKetua?.tim?.id || "";
   const { data: createAnggotaRes } = useAnggotaTimList(createTimId);
-  const createAnggotaList = createAnggotaRes?.data ?? [];
+  const createAnggotaList = useMemo(() => createAnggotaRes?.data ?? EMPTY_LIST, [createAnggotaRes?.data]);
 
   const createPegawaiList = useMemo(() => {
     if (!createTimId) return [];
@@ -159,7 +195,7 @@ export default function RKAnggotaPage() {
   const editProyek = useMemo(() => proyekList.find((p: any) => p.id === editProyekId), [proyekList, editProyekId]);
   const editTimId = editProyek?.rkKetua?.tim?.id || "";
   const { data: editAnggotaRes } = useAnggotaTimList(editTimId);
-  const editAnggotaList = editAnggotaRes?.data ?? [];
+  const editAnggotaList = useMemo(() => editAnggotaRes?.data ?? EMPTY_LIST, [editAnggotaRes?.data]);
 
   const isEditKetua = useMemo(() => {
     return editAnggotaList.some(
@@ -174,51 +210,16 @@ export default function RKAnggotaPage() {
     return statusOptions.filter((opt) => opt.value !== "DISETUJUI" && opt.value !== "REVISI");
   }, [canApproveEdit]);
 
-  // Client-side search and status filter
-  const filteredRKs = useMemo(() => {
-    let result = rkList;
-
-    // Search filter
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      result = result.filter((rk: any) => {
-        const hasMatchInRK =
-          rk.name.toLowerCase().includes(query) ||
-          rk.code.toLowerCase().includes(query) ||
-          rk.description?.toLowerCase().includes(query);
-
-        const proyek = proyekList.find((p: any) => p.id === rk.proyekId);
-        const hasMatchInProyek =
-          proyek?.name.toLowerCase().includes(query) ||
-          proyek?.code.toLowerCase().includes(query);
-
-        const hasMatchInAnggota = Array.isArray(rk.anggota) && rk.anggota.some((a: any) => {
-          const pegawai = pegawaiList.find((p: any) => p.id === a.pegawaiId);
-          return pegawai?.namaLengkap.toLowerCase().includes(query);
-        });
-
-        return hasMatchInRK || hasMatchInProyek || hasMatchInAnggota;
-      });
-    }
-
-    // Status filter
-    if (statusFilter !== "all") {
-      result = result.filter((rk: any) => rk.status === statusFilter);
-    }
-
-    return result;
-  }, [rkList, searchQuery, statusFilter]);
-
   // Stats
   const stats = useMemo(() => {
-    const all = rkList;
+    const all = statsRKList;
     return {
       total: all.length,
       draft: all.filter((rk: any) => rk.status === "DRAFT").length,
       disetujui: all.filter((rk: any) => rk.status === "DISETUJUI").length,
       final: all.filter((rk: any) => rk.status === "FINAL").length,
     };
-  }, [rkList]);
+  }, [statsRKList]);
 
   function handleCreate() {
     createForm.reset({
@@ -384,7 +385,7 @@ export default function RKAnggotaPage() {
               <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
               <span className="ml-2 text-sm text-navy-500">Memuat data...</span>
             </div>
-          ) : filteredRKs.length === 0 ? (
+          ) : rkList.length === 0 ? (
             <EmptyState
               icon={FileText}
               title="Belum ada RK Anggota"
@@ -426,15 +427,11 @@ export default function RKAnggotaPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredRKs.map((rk: any) => {
+                  {rkList.map((rk: any) => {
                     const proyek = proyekList.find(
                       (p: any) => p.id === rk.proyekId,
                     );
-                    const firstAnggotaPegawaiId =
-                      Array.isArray(rk.anggota) && rk.anggota[0]?.pegawaiId;
-                    const pegawai = pegawaiList.find(
-                      (p: any) => p.id === firstAnggotaPegawaiId,
-                    );
+                    const pegawai = Array.isArray(rk.anggota) ? rk.anggota[0]?.pegawai : null;
                     return (
                       <TableRow key={rk.id} className="hover:bg-warm-50/50">
                         <TableCell className="px-6 py-4">
@@ -526,11 +523,16 @@ export default function RKAnggotaPage() {
           )}
 
           {/* Footer */}
-          {filteredRKs.length > 0 && (
-            <div className="flex items-center justify-between px-6 py-3 border-t border-warm-100">
-              <p className="text-xs text-navy-400">
-                Menampilkan {filteredRKs.length} dari {rkList.length} RK Anggota
-              </p>
+          {rkList.length > 0 && (
+            <div className="border-t border-warm-100">
+              <ListPagination
+                currentCount={rkList.length}
+                itemLabel="RK Anggota"
+                page={page}
+                total={totalRK}
+                totalPages={totalPages}
+                onPageChange={setPage}
+              />
             </div>
           )}
         </Card>

@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: app-shell.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { Sidebar } from "./sidebar";
@@ -11,6 +17,7 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
+/** Komponen: AppShell. */
 export function AppShell({ children }: AppShellProps) {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const pathname = usePathname() || "";
@@ -59,7 +66,7 @@ export function AppShell({ children }: AppShellProps) {
       description = "Informasi detail profil dan kinerja pegawai";
     }
   } else if (pathname.startsWith('/bahan')) {
-    title = "Library Bahan";
+    title = "Bahan";
     description = "Materi referensi unit kerja";
   } else if (pathname.startsWith('/capaian')) {
     title = "Capaian Kinerja";
@@ -67,7 +74,7 @@ export function AppShell({ children }: AppShellProps) {
   }
 
   return (
-    <div className="flex min-h-screen bg-warm-50">
+    <div className="flex h-screen overflow-hidden bg-warm-50">
       <Sidebar />
       <MobileSidebar
         open={mobileSidebarOpen}
@@ -75,14 +82,14 @@ export function AppShell({ children }: AppShellProps) {
       />
       <GlobalSearchDialog />
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <Header
           title={title}
           description={description}
           onMenuClick={() => setMobileSidebarOpen(true)}
         />
 
-        <main className="flex-1 px-6 lg:px-8 py-6 lg:py-8">
+        <main className="flex-1 overflow-y-auto px-6 lg:px-8 py-6 lg:py-8">
           {children}
         </main>
       </div>

@@ -1,3 +1,8 @@
+/**
+ * Modul: Policy: access-kegiatan-policy.ts
+ * Tanggung jawab: Kebijakan otorisasi lintas hierarki resource.
+ */
+
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 
 export type AccessDecision = {

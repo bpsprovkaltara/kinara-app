@@ -1,7 +1,14 @@
+/**
+ * Modul: Use case: ProposeAktivitas
+ * Tanggung jawab: Operasi bisnis Propose Aktivitas pada domain aktivitas.
+ */
+
 import { IAktivitasRepository, CreateAktivitasDTO } from '@/core/repositories/IAktivitasRepository';
 
+/** Use case: ProposeAktivitasUseCase. */
 export class ProposeAktivitasUseCase {
   constructor(private repo: IAktivitasRepository) {}
+  /** Menjalankan logika use case. */
   async execute(data: CreateAktivitasDTO) {
     try {
       if (data.kegiatanId) {

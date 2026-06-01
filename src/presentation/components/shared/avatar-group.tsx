@@ -1,3 +1,8 @@
+/**
+ * Modul: Komponen: avatar-group.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { cn } from "@/shared/utils/cn";
 import { AvatarInitials } from "./avatar-initials";
 
@@ -8,6 +13,7 @@ interface AvatarGroupProps {
   className?: string;
 }
 
+/** Komponen: AvatarGroup. */
 export function AvatarGroup({
   names,
   max = 4,

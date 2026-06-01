@@ -126,7 +126,7 @@ Symptoms: Login page loads, credentials always rejected.
 # Test known-good credentials
 curl -X POST http://localhost:3000/api/auth/callback/credentials \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@example.com","password":"Admin123!"}'
+  -d '{"email":"admin@kinara.dev","password":"Admin123!"}'
 
 # Confirm NEXTAUTH_SECRET is set
 docker exec kinara env | grep NEXTAUTH

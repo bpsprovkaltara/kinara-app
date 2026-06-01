@@ -1,3 +1,8 @@
+/**
+ * Modul: Composition: tim.ts
+ * Tanggung jawab: Wiring dependency use case + repository (composition root).
+ */
+
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaTimRepository } from "@/infrastructure/database/repositories/PrismaTimRepository";
 import { PrismaIKURepository } from "@/infrastructure/database/repositories/PrismaIKURepository";

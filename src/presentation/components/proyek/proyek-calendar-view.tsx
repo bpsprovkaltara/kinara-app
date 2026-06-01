@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: proyek-calendar-view.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { useState, useMemo } from "react";
 import {
   startOfMonth,
@@ -81,6 +87,7 @@ export interface ProyekCalendarViewProps {
   onQuickCreate: (defaults: Record<string, unknown>) => void;
 }
 
+/** Komponen: ProyekCalendarView. */
 export function ProyekCalendarView({
   proyekList,
   isLoading,

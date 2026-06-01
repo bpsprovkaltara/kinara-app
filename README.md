@@ -56,17 +56,17 @@ Open [http://localhost:3000](http://localhost:3000).
 
 | Role | Email | Password |
 |---|---|---|
-| PPK (admin) | admin@example.com | Admin123! |
-| Ketua tim | ketua@example.com | Test123! |
-| Anggota | pegawai@example.com | Test123! |
+| PPK (admin) | admin@kinara.dev | Admin123! |
+| Ketua tim | ketua@kinara.dev | Ketua123! |
+| Anggota | anggota@kinara.dev | Anggota123! |
 
 ## Environment variables
 
 | Variable | Required | Description |
 |---|---|---|
 | `DATABASE_URL` | Yes | PostgreSQL connection string |
-| `NEXTAUTH_SECRET` | Yes | Random secret for JWT signing — `openssl rand -base64 32` |
-| `NEXTAUTH_URL` | Yes | Canonical app URL, e.g. `http://localhost:3000` |
+| `AUTH_SECRET` / `NEXTAUTH_SECRET` | Yes | JWT signing secret (gunakan nilai yang sama; jangan diubah sembarangan di dev) |
+| `AUTH_URL` / `NEXTAUTH_URL` | Yes | Canonical app URL, e.g. `http://localhost:3000` |
 | `REDIS_URL` | No | Redis connection string (reserved, not used in app code) |
 | `NEXT_PUBLIC_APP_URL` | No | Public-facing URL for client-side use |
 

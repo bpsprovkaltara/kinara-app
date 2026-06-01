@@ -1,3 +1,8 @@
+/**
+ * Modul: Repository: IAnggotaRKAnggotaRepository.ts
+ * Tanggung jawab: Kontrak akses data Anggota RKAnggota Repository (implementasi di infrastructure).
+ */
+
 import { AnggotaRKAnggota } from '../entities/AnggotaRKAnggota';
 
 export interface AddAnggotaRKAnggotaDTO {

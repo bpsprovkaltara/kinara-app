@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: CreateRKAnggota
+ * Tanggung jawab: Operasi bisnis Create RKAnggota pada domain rk-anggota.
+ */
+
 import { RKAnggota } from '../../entities/RKAnggota';
 import { IRKAnggotaRepository, CreateRKAnggotaDTO } from '../../repositories/IRKAnggotaRepository';
 
@@ -17,9 +22,11 @@ export interface CreateRKAnggotaResponse {
   error?: string;
 }
 
+/** Use case: CreateRKAnggotaUseCase. */
 export class CreateRKAnggotaUseCase {
   constructor(private rkAnggotaRepository: IRKAnggotaRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: CreateRKAnggotaRequest): Promise<CreateRKAnggotaResponse> {
     try {
       // Only validate if code is provided (otherwise auto-generated in repo)

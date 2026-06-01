@@ -1,3 +1,8 @@
+/**
+ * Modul: Hook: use-kegiatan.ts
+ * Tanggung jawab: Data fetching/mutasi TanStack Query untuk kegiatan.
+ */
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 
@@ -42,6 +47,7 @@ interface KegiatanRKAnggotaJoin {
   rkAnggotaId: string;
 }
 
+/** Hook React Query: useKegiatanList. */
 export function useKegiatanList(filters: KegiatanFilters = {}) {
   return useQuery({
     queryKey: keys.list(filters),
@@ -50,6 +56,7 @@ export function useKegiatanList(filters: KegiatanFilters = {}) {
   });
 }
 
+/** Hook React Query: useKegiatan. */
 export function useKegiatan(id: string) {
   return useQuery({
     queryKey: keys.detail(id),
@@ -58,6 +65,7 @@ export function useKegiatan(id: string) {
   });
 }
 
+/** Hook React Query: useCreateKegiatan. */
 export function useCreateKegiatan() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -67,6 +75,7 @@ export function useCreateKegiatan() {
   });
 }
 
+/** Hook React Query: useUpdateKegiatan. */
 export function useUpdateKegiatan() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -79,6 +88,7 @@ export function useUpdateKegiatan() {
   });
 }
 
+/** Hook React Query: useDeleteKegiatan. */
 export function useDeleteKegiatan() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -87,6 +97,7 @@ export function useDeleteKegiatan() {
   });
 }
 
+/** Hook React Query: useKegiatanRKAnggotaList. */
 export function useKegiatanRKAnggotaList(kegiatanId: string) {
   return useQuery({
     queryKey: keys.rkAnggota(kegiatanId),
@@ -96,6 +107,7 @@ export function useKegiatanRKAnggotaList(kegiatanId: string) {
   });
 }
 
+/** Hook React Query: useAssignRKAnggota. */
 export function useAssignRKAnggota() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -115,6 +127,7 @@ export function useAssignRKAnggota() {
   });
 }
 
+/** Hook React Query: useUnassignRKAnggota. */
 export function useUnassignRKAnggota() {
   const queryClient = useQueryClient();
   return useMutation({

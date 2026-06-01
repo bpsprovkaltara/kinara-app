@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: GetKegiatan
+ * Tanggung jawab: Operasi bisnis Get Kegiatan pada domain kegiatan.
+ */
+
 import { Kegiatan } from '../../entities/Kegiatan';
 import { IKegiatanRepository } from '../../repositories/IKegiatanRepository';
 
@@ -10,9 +15,11 @@ export interface GetKegiatanResponse {
   error?: string;
 }
 
+/** Use case: GetKegiatanUseCase. */
 export class GetKegiatanUseCase {
   constructor(private repo: IKegiatanRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(req: GetKegiatanRequest): Promise<GetKegiatanResponse> {
     try {
       const kegiatan = await this.repo.findById(req.id);

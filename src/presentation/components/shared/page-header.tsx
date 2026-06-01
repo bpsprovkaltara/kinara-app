@@ -1,3 +1,8 @@
+/**
+ * Modul: Komponen: page-header.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { cn } from "@/shared/utils/cn";
 
 interface PageHeaderProps {
@@ -7,6 +12,7 @@ interface PageHeaderProps {
   className?: string;
 }
 
+/** Komponen: PageHeader. */
 export function PageHeader({
   title,
   description,

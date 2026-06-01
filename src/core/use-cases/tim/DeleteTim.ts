@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: DeleteTim
+ * Tanggung jawab: Operasi bisnis Delete Tim pada domain tim.
+ */
+
 import { ITimRepository } from '../../repositories/ITimRepository';
 import { Result, err, ok } from '@/shared-kernel/result';
 import { AppError } from '@/application/errors/AppError';
@@ -14,9 +19,11 @@ type DeleteTimResponse = Result<DeleteTimValue, AppError> & {
   error?: string;
 };
 
+/** Use case: DeleteTimUseCase. */
 export class DeleteTimUseCase {
   constructor(private timRepository: ITimRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: DeleteTimRequest): Promise<DeleteTimResponse> {
     try {
       const tim = await this.timRepository.findById(request.id);

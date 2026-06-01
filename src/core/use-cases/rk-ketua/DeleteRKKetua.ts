@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: DeleteRKKetua
+ * Tanggung jawab: Operasi bisnis Delete RKKetua pada domain rk-ketua.
+ */
+
 import { IRKKetuaRepository } from '../../repositories/IRKKetuaRepository';
 
 export interface DeleteRKKetuaRequest {
@@ -9,9 +14,11 @@ export interface DeleteRKKetuaResponse {
   error?: string;
 }
 
+/** Use case: DeleteRKKetuaUseCase. */
 export class DeleteRKKetuaUseCase {
   constructor(private rkKetuaRepository: IRKKetuaRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: DeleteRKKetuaRequest): Promise<DeleteRKKetuaResponse> {
     try {
       const rkKetua = await this.rkKetuaRepository.findById(request.id);

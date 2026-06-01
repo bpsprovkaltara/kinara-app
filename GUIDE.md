@@ -233,10 +233,30 @@ Lalu cek apakah tabel seperti `users`, `organizations`, `tim`, `iku`, dan relasi
 
 | Peran       | Email                 | Password    |
 | ----------- | --------------------- | ----------- |
-| Admin (PPK) | `admin@example.com`   | `Admin123!` |
-| Ketua tim   | `ketua@example.com`   | `Test123!`  |
-| Anggota     | `pegawai@example.com` | `Test123!`  |
+| Admin (PPK) | `admin@kinara.dev`   | `Admin123!` |
+| Ketua tim   | `ketua@kinara.dev`   | `Ketua123!` |
+| Anggota     | `anggota@kinara.dev` | `Anggota123!` |
 
+
+---
+
+## Dokumentasi kode (developer & AI)
+
+Standar komentar/JSDoc agar kode mudah dibaca tim:
+
+- **Panduan**: `docs/CODE_DOCUMENTATION.md`
+- **Rule Cursor** (selalu aktif): `.cursor/rules/code-documentation.mdc`
+- **Agent lain**: `AGENTS.md` + bagian Dokumentasi Kode di `CLAUDE.md`
+- **Hook Cursor**: setelah edit file di `src/`, `.cursor/hooks.json` mengingatkan agent mengecek dokumentasi
+
+Singkatnya: komentar **Bahasa Indonesia** untuk konteks non-obvious; identifier tetap **Bahasa Inggris**; JSDoc untuk export publik.
+
+**Menambah header ke file baru** (idempotent — melewati file yang sudah punya `/**`):
+
+```bash
+pnpm run docs:annotate          # header modul per file src/
+pnpm run docs:annotate:exports  # JSDoc singkat pada export publik
+```
 
 ---
 
@@ -1750,7 +1770,7 @@ Memastikan aksi remove anggota tim bekerja end-to-end:
 ### A. Uji via browser (utama)
 
 1. Login di `http://localhost:3000/login` menggunakan:
-  - `admin@example.com` / `Admin123!`
+  - `admin@kinara.dev` / `Admin123!`
 2. Buka halaman `http://localhost:3000/tim`.
 3. Buka DevTools (`Console` dan `Network`).
 4. Pilih tim, buka kelola anggota, lalu klik tombol remove (`❌`) pada salah satu anggota.
@@ -1769,7 +1789,7 @@ Kriteria lulus:
 # 1) Login dan simpan cookie
 curl -X POST http://localhost:3000/api/auth/signin/credentials \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@example.com","password":"Admin123!"}' \
+  -d '{"email":"admin@kinara.dev","password":"Admin123!"}' \
   -c cookies.txt
 
 # 2) Ambil daftar tim

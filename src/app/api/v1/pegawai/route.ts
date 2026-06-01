@@ -6,12 +6,16 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaPegawaiRepository } from '@/infrastructure/database/repositories/PrismaPegawaiRepository';
 import { CreatePegawaiUseCase } from '@/core/use-cases/pegawai/CreatePegawai';
-import { ListPegawaiUseCase } from '@/core/use-cases/pegawai/ListPegawai';
 import { createPegawaiSchema, pegawaiFilterSchema } from '@/shared/validations/pegawai.validation';
 import { auth } from '@/infrastructure/auth/auth';
+import { invalidateDashboardAndSearch } from '@/infrastructure/cache/api-cache-invalidation';
+import { buildPaginationMeta } from '@/shared/utils/pagination';
+import { buildPegawaiListScope } from '@/shared/utils/api-list-scope';
+import { toPegawaiListItemDto } from './pegawai-list.dto';
 
 function hasAdminRole(session: any): boolean {
   const role = session?.user?.pegawai?.role;
@@ -24,6 +28,7 @@ function canListPegawai(session: any): boolean {
 }
 
 // GET /api/v1/pegawai - List pegawai with pagination
+/** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
@@ -53,18 +58,66 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const repository = new PrismaPegawaiRepository(prisma);
-    const useCase = new ListPegawaiUseCase(repository);
-    const result = await useCase.execute({ filters: validation.data });
+    const { page, limit } = validation.data;
+    const filters: Prisma.PegawaiWhereInput = {
+      ...(validation.data.unitKerjaId ? { unitKerjaId: validation.data.unitKerjaId } : {}),
+      ...(validation.data.status ? { status: validation.data.status } : {}),
+      ...(validation.data.jenisJabatan ? { jenisJabatan: validation.data.jenisJabatan } : {}),
+      ...(validation.data.search
+        ? {
+            OR: [
+              { namaLengkap: { contains: validation.data.search, mode: 'insensitive' } },
+              { nip: { contains: validation.data.search, mode: 'insensitive' } },
+              { nipBps: { contains: validation.data.search, mode: 'insensitive' } },
+              { email: { contains: validation.data.search, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+      deletedAt: null,
+    };
+    const where: Prisma.PegawaiWhereInput = {
+      AND: [filters, buildPegawaiListScope(session)],
+    };
 
-    if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
-    }
+    const [data, total] = await Promise.all([
+      prisma.pegawai.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+        select: {
+          id: true,
+          userId: true,
+          unitKerjaId: true,
+          role: true,
+          nip: true,
+          nipBps: true,
+          namaLengkap: true,
+          email: true,
+          nomorHp: true,
+          jabatan: true,
+          jenisJabatan: true,
+          golongan: true,
+          eselon: true,
+          atasanId: true,
+          tanggalMasuk: true,
+          status: true,
+          foto: true,
+          createdAt: true,
+          updatedAt: true,
+          unitKerja: { select: { id: true, name: true, code: true } },
+          user: { select: { id: true, email: true, name: true, isActive: true } },
+          atasan: { select: { id: true, namaLengkap: true, jabatan: true } },
+        },
+      }),
+      prisma.pegawai.count({ where }),
+    ]);
 
     return NextResponse.json({
       success: true,
-      data: result.data.map((p) => p.toJSON()),
-      total: result.total,
+      data: data.map(toPegawaiListItemDto),
+      total,
+      pagination: buildPaginationMeta({ page, limit, total }),
     });
   } catch (error) {
     console.error('Error fetching pegawai:', error);
@@ -76,6 +129,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/v1/pegawai - Create new pegawai with user account
+/** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
@@ -104,6 +158,8 @@ export async function POST(request: NextRequest) {
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
+
+    await invalidateDashboardAndSearch();
 
     return NextResponse.json(
       {

@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: BulkCreateAktivitas
+ * Tanggung jawab: Operasi bisnis Bulk Create Aktivitas pada domain aktivitas.
+ */
+
 import { Aktivitas } from '../../entities/Aktivitas';
 import {
   IAktivitasRepository,
@@ -13,9 +18,11 @@ export interface BulkCreateAktivitasResponse {
   error?: string;
 }
 
+/** Use case: BulkCreateAktivitasUseCase. */
 export class BulkCreateAktivitasUseCase {
   constructor(private repo: IAktivitasRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(req: BulkCreateAktivitasRequest): Promise<BulkCreateAktivitasResponse> {
     try {
       const data = await this.repo.createMany(req.tasks);

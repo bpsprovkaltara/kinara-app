@@ -1,3 +1,8 @@
+/**
+ * Modul: Entity: AnggotaTim
+ * Tanggung jawab: Model domain Anggota Tim — logika bisnis dan invariant.
+ */
+
 export interface AnggotaTimProps {
   id: string;
   timId: string;

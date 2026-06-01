@@ -33,7 +33,6 @@ describe('Bahan attach proyek & kegiatan', () => {
     const repo = new PrismaBahanRepository(prisma);
     const created = await new CreateBahanUseCase(repo).execute({
       unitKerjaId,
-      jenis: 'LINK',
       judul: 'Template Laporan',
       url: 'https://example.com/template.pdf',
       tags: ['template'],

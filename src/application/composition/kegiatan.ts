@@ -1,3 +1,8 @@
+/**
+ * Modul: Composition: kegiatan.ts
+ * Tanggung jawab: Wiring dependency use case + repository (composition root).
+ */
+
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaKegiatanRepository } from '@/infrastructure/database/repositories/PrismaKegiatanRepository';
 import { CreateKegiatanUseCase } from '@/core/use-cases/kegiatan/CreateKegiatan';

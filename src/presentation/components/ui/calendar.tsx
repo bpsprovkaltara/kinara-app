@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: UI primitif: calendar.tsx
+ * Tanggung jawab: Komponen dasar shadcn/ui (Radix + Tailwind).
+ */
+
 import * as React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
@@ -27,6 +33,7 @@ export type CalendarProps = {
     disabled?: (date: Date) => boolean;
 };
 
+/** Komponen: Calendar. */
 export function Calendar({
     mode = "single",
     selected,

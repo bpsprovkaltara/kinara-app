@@ -17,6 +17,7 @@ import { isKetuaTim } from "@/shared/utils/check-authorization";
 type Params = { params: Promise<{ id: string; anggotaId: string }> };
 
 // PATCH /api/v1/tim/:id/anggota/:anggotaId
+/** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -77,6 +78,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 }
 
 // DELETE /api/v1/tim/:id/anggota/:anggotaId
+/** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();

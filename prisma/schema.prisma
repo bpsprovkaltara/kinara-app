@@ -167,6 +167,11 @@ model Pegawai {
   jabatanRef       Jabatan?           @relation(fields: [jabatanId], references: [id])
   user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([unitKerjaId, deletedAt])
+  @@index([status, deletedAt])
+  @@index([role, deletedAt])
+  @@index([atasanId, deletedAt])
+  @@index([deletedAt, createdAt])
   @@map("pegawai")
 }
 
@@ -212,6 +217,8 @@ model Tim {
   unitKerja        UnitKerja?        @relation(fields: [unitKerjaId], references: [id])
   periode          PeriodeKinerja?   @relation(fields: [periodeId], references: [id])
 
+  @@index([deletedAt, createdAt])
+  @@index([isActive, deletedAt])
   @@map("tim")
 }
 
@@ -227,6 +234,9 @@ model AnggotaTim {
   tim       Tim       @relation(fields: [timId], references: [id], onDelete: Cascade)
 
   @@unique([timId, pegawaiId, deletedAt])
+  @@index([pegawaiId, deletedAt])
+  @@index([timId, deletedAt])
+  @@index([isKetua, deletedAt])
   @@map("anggota_tim")
 }
 
@@ -250,6 +260,9 @@ model IKU {
   rkKetua         RKKetua[]
 
   @@unique([periodeId, code, deletedAt])
+  @@index([periodeId, deletedAt])
+  @@index([timId, deletedAt])
+  @@index([unitKerjaId, deletedAt])
   @@map("iku")
 }
 
@@ -271,6 +284,9 @@ model RKKetua {
   tim             Tim       @relation(fields: [timId], references: [id], onDelete: Cascade)
 
   @@unique([ikuId, code, deletedAt])
+  @@index([ikuId, deletedAt])
+  @@index([timId, deletedAt])
+  @@index([status, deletedAt])
   @@map("rk_ketua")
 }
 
@@ -295,6 +311,9 @@ model Proyek {
   rkAnggota       RKAnggota[]
 
   @@unique([rkKetuaId, code, deletedAt])
+  @@index([rkKetuaId, deletedAt])
+  @@index([status, deletedAt])
+  @@index([deletedAt, createdAt])
   @@map("proyek")
 }
 
@@ -332,6 +351,9 @@ model RKAnggota {
   proyek      Proyek             @relation(fields: [proyekId], references: [id], onDelete: Cascade)
 
   @@unique([proyekId, code, deletedAt])
+  @@index([proyekId, deletedAt])
+  @@index([status, deletedAt])
+  @@index([deletedAt, createdAt])
   @@map("rk_anggota")
 }
 
@@ -348,6 +370,8 @@ model AnggotaRKAnggota {
   rkAnggota       RKAnggota @relation(fields: [rkAnggotaId], references: [id], onDelete: Cascade)
 
   @@unique([rkAnggotaId, pegawaiId, deletedAt])
+  @@index([pegawaiId, deletedAt])
+  @@index([rkAnggotaId, deletedAt])
   @@map("anggota_rk_anggota")
 }
 
@@ -372,6 +396,8 @@ model Kegiatan {
   aktivitas   Aktivitas[]
 
   @@unique([proyekId, code, deletedAt])
+  @@index([proyekId, deletedAt])
+  @@index([deletedAt, createdAt])
   @@map("kegiatan")
 }
 
@@ -420,6 +446,11 @@ model Aktivitas {
   @@index([kegiatanId])
   @@index([siklusId])
   @@index([approvalStatus])
+  @@index([rkAnggotaId, deletedAt])
+  @@index([kegiatanId, deletedAt])
+  @@index([status, deletedAt])
+  @@index([approvalStatus, deletedAt])
+  @@index([deletedAt, updatedAt])
   @@map("aktivitas")
 }
 
@@ -445,6 +476,8 @@ model SiklusPenugasan {
 
   @@unique([timId, jenis, startDate, deletedAt])
   @@index([timId, status])
+  @@index([timId, deletedAt])
+  @@index([status, deletedAt])
   @@map("siklus_penugasan")
 }
 
@@ -496,7 +529,6 @@ model AktivitasLampiran {
 model Bahan {
   id            String          @id @default(uuid())
   unitKerjaId   String          @map("unit_kerja_id")
-  jenis         JenisBahan
   judul         String
   deskripsi     String?
   url           String?         @db.VarChar(2000)
@@ -512,7 +544,8 @@ model Bahan {
   proyekLinks   ProyekBahan[]
   kegiatanLinks KegiatanBahan[]
 
-  @@index([unitKerjaId, jenis, deletedAt])
+  @@index([unitKerjaId, deletedAt])
+  @@index([tags], type: Gin)
   @@map("bahan")
 }
 
@@ -757,5 +790,6 @@ model Notification {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([userId, isRead, createdAt])
   @@map("notifications")
 }

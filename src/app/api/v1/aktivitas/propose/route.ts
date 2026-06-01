@@ -1,3 +1,8 @@
+/**
+ * Modul: API: /api/v1/aktivitas/propose
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { proposeAktivitasSchema } from '@/shared/validations/aktivitas-lampiran.validation';
@@ -10,6 +15,7 @@ import {
 } from '@/shared/utils/check-authorization';
 import { notifyTimKetua } from '@/shared/utils/create-notification';
 
+/** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();

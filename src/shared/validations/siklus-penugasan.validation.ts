@@ -1,3 +1,8 @@
+/**
+ * Modul: Validasi: siklus-penugasan.validation.ts
+ * Tanggung jawab: Schema Zod input API untuk siklus penugasan (validasi).
+ */
+
 import { z } from 'zod';
 
 export const JenisSiklusEnum = z.enum(['MINGGUAN', 'BULANAN']);

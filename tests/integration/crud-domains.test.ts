@@ -251,9 +251,9 @@ describe("CRUD — Bahan", () => {
     const repo = new PrismaBahanRepository(prisma);
     const created = await new CreateBahanUseCase(repo).execute({
       unitKerjaId: h.unitKerja.id,
-      jenis: "LINK",
       judul: "Bahan CRUD",
       url: "https://example.com/doc",
+      tags: ["template"],
     });
     expect(created.success).toBe(true);
     const id = created.bahan!.id;

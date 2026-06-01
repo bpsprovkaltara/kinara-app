@@ -1,3 +1,8 @@
+/**
+ * Modul: Repository: PrismaWilayahRepository
+ * Tanggung jawab: Implementasi Prisma untuk Wilayah Repository; filter soft delete.
+ */
+
 import { PrismaClient, JenisWilayah } from '@/infrastructure/database/prisma/generated-client';
 import {
   IWilayahRepository,

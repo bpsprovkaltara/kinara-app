@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Halaman auth: login
+ * Tanggung jawab: Halaman publik (login).
+ */
+
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -13,6 +19,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema, type LoginFormValues } from "@/shared/validations/auth.validation";
 import { FormError } from "@/presentation/components/ui/form-error";
+import { DevLoginHint } from "@/presentation/components/auth/dev-login-hint";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -327,6 +334,8 @@ export default function LoginPage() {
               )}
             </Button>
           </form>
+
+          <DevLoginHint />
 
           {/* Footer */}
           <p className="text-center text-xs text-navy-400 mt-8">

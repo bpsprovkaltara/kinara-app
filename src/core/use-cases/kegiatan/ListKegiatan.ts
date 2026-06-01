@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: ListKegiatan
+ * Tanggung jawab: Operasi bisnis List Kegiatan pada domain kegiatan.
+ */
+
 import { Kegiatan } from '../../entities/Kegiatan';
 import { IKegiatanRepository, KegiatanFilters } from '../../repositories/IKegiatanRepository';
 
@@ -11,9 +16,11 @@ export interface ListKegiatanResponse {
   error?: string;
 }
 
+/** Use case: ListKegiatanUseCase. */
 export class ListKegiatanUseCase {
   constructor(private repo: IKegiatanRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(req: ListKegiatanRequest = {}): Promise<ListKegiatanResponse> {
     try {
       const filters = { ...req.filters, includeDeleted: req.filters?.includeDeleted || false };

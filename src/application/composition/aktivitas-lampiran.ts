@@ -1,3 +1,8 @@
+/**
+ * Modul: Composition: aktivitas-lampiran.ts
+ * Tanggung jawab: Wiring dependency use case + repository (composition root).
+ */
+
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaAktivitasLampiranRepository } from '@/infrastructure/database/repositories/PrismaAktivitasLampiranRepository';
 import { PrismaAktivitasRepository } from '@/infrastructure/database/repositories/PrismaAktivitasRepository';

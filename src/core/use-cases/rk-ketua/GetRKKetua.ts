@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: GetRKKetua
+ * Tanggung jawab: Operasi bisnis Get RKKetua pada domain rk-ketua.
+ */
+
 import { RKKetua } from '../../entities/RKKetua';
 import { IRKKetuaRepository } from '../../repositories/IRKKetuaRepository';
 
@@ -11,9 +16,11 @@ export interface GetRKKetuaResponse {
   error?: string;
 }
 
+/** Use case: GetRKKetuaUseCase. */
 export class GetRKKetuaUseCase {
   constructor(private rkKetuaRepository: IRKKetuaRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: GetRKKetuaRequest): Promise<GetRKKetuaResponse> {
     try {
       const rkKetua = await this.rkKetuaRepository.findById(request.id);

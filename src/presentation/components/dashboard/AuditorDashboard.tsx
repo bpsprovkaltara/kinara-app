@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: AuditorDashboard.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import type { Session } from "next-auth";
 import { Target, TrendingUp, FolderKanban, CheckCircle2 } from "lucide-react";
 import { StatCard } from "@/presentation/components/shared/stat-card";
@@ -17,6 +23,7 @@ interface Props {
   session: Session;
 }
 
+/** Komponen: AuditorDashboard. */
 export function AuditorDashboard({ session: _ }: Props) {
   const { data } = useDashboardMetrics();
   const stats = data?.data?.stats;

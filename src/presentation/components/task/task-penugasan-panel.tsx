@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: task-penugasan-panel.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import {
@@ -64,6 +70,7 @@ type AktivitasRow = {
   siklusId?: string | null;
 };
 
+/** Komponen: TaskPenugasanPanel. */
 export function TaskPenugasanPanel({
   aktivitasList,
 }: {

@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: AssignRKAnggota
+ * Tanggung jawab: Operasi bisnis Assign RKAnggota pada domain kegiatan.
+ */
+
 import { IKegiatanRKAnggotaRepository } from '../../repositories/IKegiatanRKAnggotaRepository';
 import { KegiatanRKAnggota } from '../../entities/KegiatanRKAnggota';
 
@@ -11,9 +16,11 @@ export interface AssignRKAnggotaResponse {
   error?: string;
 }
 
+/** Use case: AssignRKAnggotaUseCase. */
 export class AssignRKAnggotaUseCase {
   constructor(private repo: IKegiatanRKAnggotaRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(req: AssignRKAnggotaRequest): Promise<AssignRKAnggotaResponse> {
     try {
       const data = await this.repo.assign(req);

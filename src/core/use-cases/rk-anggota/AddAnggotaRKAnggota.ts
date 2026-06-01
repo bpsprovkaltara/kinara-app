@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: AddAnggotaRKAnggota
+ * Tanggung jawab: Operasi bisnis Add Anggota RKAnggota pada domain rk-anggota.
+ */
+
 import { IAnggotaRKAnggotaRepository } from '../../repositories/IAnggotaRKAnggotaRepository';
 import { AnggotaRKAnggota } from '../../entities/AnggotaRKAnggota';
 
@@ -12,9 +17,11 @@ export interface AddAnggotaRKAnggotaResponse {
   error?: string;
 }
 
+/** Use case: AddAnggotaRKAnggotaUseCase. */
 export class AddAnggotaRKAnggotaUseCase {
   constructor(private repo: IAnggotaRKAnggotaRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(req: AddAnggotaRKAnggotaRequest): Promise<AddAnggotaRKAnggotaResponse> {
     try {
       const anggota = await this.repo.add(req);

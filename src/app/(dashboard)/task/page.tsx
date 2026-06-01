@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+
+/**
+ * Modul: Halaman: /task
+ * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
+ */
+
+import { useState, useMemo, useEffect, useCallback } from "react";
 import {
   Plus,
   Search,
@@ -10,16 +16,23 @@ import {
   Clock,
   AlertCircle,
   X,
-  LayoutList,
-  KanbanSquare,
-  GanttChartSquare,
-  CalendarDays,
+  List,
+  Columns3,
+  GanttChart,
+  Calendar as CalendarIcon,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { Button } from "@/presentation/components/ui/button";
+import { Card } from "@/presentation/components/ui/card";
 import { Input } from "@/presentation/components/ui/input";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/presentation/components/ui/tooltip";
 import { Label } from "@/presentation/components/ui/label";
 import { Textarea } from "@/presentation/components/ui/textarea";
 import {
@@ -63,13 +76,13 @@ import { TaskGanttView } from "@/presentation/components/task/task-gantt-view";
 import { TaskCalendarView } from "@/presentation/components/task/task-calendar-view";
 import { TaskPenugasanPanel } from "@/presentation/components/task/task-penugasan-panel";
 
-type ViewMode = "table" | "kanban" | "gantt" | "calendar";
+type ViewMode = "table" | "kanban" | "calendar" | "gantt";
 
-const VIEW_TABS: { mode: ViewMode; icon: React.ElementType; label: string }[] = [
-  { mode: "table", icon: LayoutList, label: "Tabel" },
-  { mode: "kanban", icon: KanbanSquare, label: "Kanban" },
-  { mode: "gantt", icon: GanttChartSquare, label: "Gantt" },
-  { mode: "calendar", icon: CalendarDays, label: "Kalender" },
+const viewModes: { value: ViewMode; label: string; icon: typeof List }[] = [
+  { value: "table", label: "Table", icon: List },
+  { value: "kanban", label: "Board", icon: Columns3 },
+  { value: "calendar", label: "Calendar", icon: CalendarIcon },
+  { value: "gantt", label: "Gantt", icon: GanttChart },
 ];
 
 const STATUS_OPTIONS = [
@@ -149,7 +162,7 @@ function KegiatanRKASelector({
 }
 
 export default function TaskPage() {
-  const [viewMode, setViewMode] = useState<ViewMode>("table");
+  const [activeView, setActiveView] = useState<ViewMode>("table");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [kegiatanFilter, setKegiatanFilter] = useState<string>("all");
@@ -161,11 +174,7 @@ export default function TaskPage() {
   const [selectedKegiatanId, setSelectedKegiatanId] = useState<string>("");
   const [createDefaults, setCreateDefaults] = useState<Record<string, unknown>>({});
 
-  const apiFilters: Record<string, string> = {};
-  if (statusFilter !== "all") apiFilters.status = statusFilter;
-  if (kegiatanFilter !== "all") apiFilters.kegiatanId = kegiatanFilter;
-
-  const { data: aktivitasRes, isLoading } = useAktivitasList(apiFilters);
+  const { data: aktivitasRes, isLoading } = useAktivitasList();
   const { data: kegiatanRes } = useKegiatanList();
   const kegiatanList = useMemo(() => kegiatanRes?.data ?? [], [kegiatanRes?.data]);
   const createMutation = useCreateAktivitas();
@@ -174,71 +183,65 @@ export default function TaskPage() {
 
   const aktivitasList = useMemo(() => aktivitasRes?.data ?? [], [aktivitasRes?.data]);
 
-  const { data: filterRKAnggotaJoinRes } = useKegiatanRKAnggotaList(
-    kegiatanFilter !== "all" ? kegiatanFilter : ""
-  );
-  const filterRKAnggotaJoinList = useMemo(() => filterRKAnggotaJoinRes?.data ?? [], [filterRKAnggotaJoinRes?.data]);
-
-  const { data: filterRKAnggotaRes } = useRKAnggotaList(
-    {},
-    { enabled: filterRKAnggotaJoinList.length > 0 }
-  );
-  const filterRKAnggotaList = useMemo(() => filterRKAnggotaRes?.data ?? [], [filterRKAnggotaRes?.data]);
-
-  const inlineRKAnggotaOptions = useMemo(() => {
-    return filterRKAnggotaJoinList.map((j: any) => {
-      const rka = filterRKAnggotaList.find((r: any) => r.id === j.rkAnggotaId);
-      return {
-        value: j.rkAnggotaId ?? j.id,
-        label: rka ? `${rka.code} — ${rka.name}` : j.id,
-      };
-    });
-  }, [filterRKAnggotaJoinList, filterRKAnggotaList]);
-
-  const inlineCreateProps =
-    kegiatanFilter !== "all" && inlineRKAnggotaOptions.length > 0
-      ? {
-          rkAnggotaOptions: inlineRKAnggotaOptions,
-          isSubmitting: createMutation.isPending,
-          onSubmit: async (data: {
-            name: string;
-            rkAnggotaId: string;
-            status: string;
-            jenisAktivitas?: string;
-            jumlahTarget?: number;
-            satuanTarget?: string;
-          }) => {
-            try {
-              await createMutation.mutateAsync({
-                name: data.name,
-                rkAnggotaId: data.rkAnggotaId,
-                status: data.status as any,
-                jenisAktivitas: data.jenisAktivitas as any,
-                jumlahTarget: data.jumlahTarget,
-                satuanTarget: data.satuanTarget,
-              });
-            } catch {}
-          },
-        }
-      : undefined;
+  const { data: rkAnggotaRes } = useRKAnggotaList({});
+  const rkAnggotaList = useMemo(() => rkAnggotaRes?.data ?? [], [rkAnggotaRes?.data]);
 
   const filteredList = useMemo(() => {
-    if (!searchQuery) return aktivitasList;
-    const q = searchQuery.toLowerCase();
-    return aktivitasList.filter((a: any) => {
-      const hasMatchInAktivitas =
-        a.name.toLowerCase().includes(q) ||
-        a.code?.toLowerCase().includes(q) ||
-        a.description?.toLowerCase().includes(q);
+    let result = aktivitasList;
 
-      const kegiatan = kegiatanList.find((k: any) => k.id === a.kegiatanId);
-      const hasMatchInKegiatan =
-        kegiatan?.name.toLowerCase().includes(q) ||
-        kegiatan?.code.toLowerCase().includes(q);
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      result = result.filter((a: any) => {
+        const kegiatan = kegiatanList.find((k: any) => k.id === a.kegiatanId);
+        const rk = a.rkAnggota?.rkAnggota;
+        return (
+          a.name.toLowerCase().includes(q) ||
+          a.code?.toLowerCase().includes(q) ||
+          a.description?.toLowerCase().includes(q) ||
+          kegiatan?.name.toLowerCase().includes(q) ||
+          kegiatan?.code.toLowerCase().includes(q) ||
+          rk?.name?.toLowerCase().includes(q) ||
+          rk?.code?.toLowerCase().includes(q)
+        );
+      });
+    }
 
-      return hasMatchInAktivitas || hasMatchInKegiatan;
-    });
-  }, [aktivitasList, searchQuery, kegiatanList]);
+    if (statusFilter !== "all") {
+      result = result.filter((a: any) => a.status === statusFilter);
+    }
+
+    if (kegiatanFilter !== "all") {
+      result = result.filter((a: any) => a.kegiatanId === kegiatanFilter);
+    }
+
+    return result;
+  }, [aktivitasList, searchQuery, statusFilter, kegiatanFilter, kegiatanList]);
+
+  const handleViewTabKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      const currentIndex = viewModes.findIndex((m) => m.value === activeView);
+      let nextIndex = -1;
+
+      if (e.key === "ArrowRight") {
+        nextIndex = (currentIndex + 1) % viewModes.length;
+      } else if (e.key === "ArrowLeft") {
+        nextIndex = (currentIndex - 1 + viewModes.length) % viewModes.length;
+      } else if (e.key === "Home") {
+        nextIndex = 0;
+      } else if (e.key === "End") {
+        nextIndex = viewModes.length - 1;
+      }
+
+      if (nextIndex >= 0) {
+        e.preventDefault();
+        setActiveView(viewModes[nextIndex].value);
+        const buttons =
+          e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+        buttons[nextIndex]?.focus();
+      }
+    },
+    [activeView],
+  );
 
   const stats = useMemo(() => {
     const all = aktivitasList;
@@ -265,6 +268,7 @@ export default function TaskPage() {
       status: (defaults.status as any) ?? "TODO",
       rkAnggotaId: "",
       name: (defaults.name as string) ?? "",
+      dueDate: (defaults.dueDate as string) ?? "",
     });
     setSelectedKegiatanId(kegiatanFilter !== "all" ? kegiatanFilter : "");
     setCreateOpen(true);
@@ -336,7 +340,30 @@ export default function TaskPage() {
   const isSubmitting =
     createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
-  const hasFilter = statusFilter !== "all" || kegiatanFilter !== "all";
+  const hasFilter =
+    statusFilter !== "all" ||
+    kegiatanFilter !== "all" ||
+    searchQuery.trim().length > 0;
+
+  function handleQuickCreate(defaults: Record<string, unknown>) {
+    openCreate(defaults);
+  }
+
+  async function handleInlineCreate(payload: {
+    name: string;
+    rkAnggotaId: string;
+    kegiatanId?: string;
+    status: string;
+    startDate?: string;
+    jumlahTarget?: number;
+  }): Promise<boolean> {
+    try {
+      await createMutation.mutateAsync(payload as any);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   return (
     <>
@@ -376,136 +403,169 @@ export default function TaskPage() {
         <TaskPenugasanPanel aktivitasList={aktivitasList} />
 
         {/* Toolbar */}
-        <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-          {/* Left: filters */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-            <div className="relative">
+        <Card
+          className="overflow-hidden"
+          role="toolbar"
+          aria-label="Toolbar aktivitas"
+        >
+          <div
+            className="flex items-center gap-1 px-5 pt-4 pb-0"
+            role="tablist"
+            aria-label="Tampilan aktivitas"
+            onKeyDown={handleViewTabKeyDown}
+          >
+            <TooltipProvider delayDuration={300}>
+              {viewModes.map((mode) => {
+                const Icon = mode.icon;
+                const isActive = activeView === mode.value;
+                return (
+                  <Tooltip key={mode.value}>
+                    <TooltipTrigger asChild>
+                      <button
+                        role="tab"
+                        aria-selected={isActive}
+                        tabIndex={isActive ? 0 : -1}
+                        onClick={() => setActiveView(mode.value)}
+                        className={`relative flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500 focus-visible:ring-offset-1 rounded-t-md ${isActive
+                          ? "text-navy-900"
+                          : "text-navy-400 hover:text-navy-600"
+                          }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                        <span className="hidden sm:inline">{mode.label}</span>
+                        {isActive && (
+                          <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-navy-800 rounded-full" />
+                        )}
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent className="sm:hidden">
+                      {mode.label}
+                    </TooltipContent>
+                  </Tooltip>
+                );
+              })}
+            </TooltipProvider>
+          </div>
+
+          <div className="border-t border-warm-200" />
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-3">
+            <div className="relative w-full sm:w-[220px] shrink-0">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
               <Input
                 placeholder="Cari aktivitas..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 w-full sm:w-56 border-warm-200 rounded-lg"
+                className="pl-9 h-9 border-warm-200 rounded-lg"
+                aria-label="Cari aktivitas"
               />
             </div>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger
-                className={cn(
-                  "w-full sm:w-[150px] border-warm-200 rounded-lg",
-                  statusFilter !== "all" && "border-navy-400 bg-navy-50",
-                )}
-              >
-                <SelectValue placeholder="Semua Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua Status</SelectItem>
-                {STATUS_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={kegiatanFilter} onValueChange={setKegiatanFilter}>
-              <SelectTrigger
-                className={cn(
-                  "w-full sm:w-[190px] border-warm-200 rounded-lg",
-                  kegiatanFilter !== "all" && "border-navy-400 bg-navy-50",
-                )}
-              >
-                <SelectValue placeholder="Semua Kegiatan" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua Kegiatan</SelectItem>
-                {kegiatanList.map((k: any) => (
-                  <SelectItem key={k.id} value={k.id}>
-                    {k.code} — {k.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {(hasFilter || searchQuery) && (
-              <button
-                onClick={() => {
-                  setStatusFilter("all");
-                  setKegiatanFilter("all");
-                  setSearchQuery("");
-                }}
-                className="inline-flex items-center gap-1 text-xs text-navy-400 hover:text-red-500 transition-colors whitespace-nowrap"
-              >
-                <X className="h-3 w-3" /> Reset
-              </button>
-            )}
-          </div>
-
-          {/* Right: view switcher + add */}
-          <div className="flex items-center gap-2">
-            <div className="flex items-center bg-warm-100 rounded-lg p-1 gap-0.5">
-              {VIEW_TABS.map(({ mode, icon: Icon, label }) => (
-                <button
-                  key={mode}
-                  onClick={() => setViewMode(mode)}
-                  title={label}
+            <div className="flex flex-wrap items-center gap-2 flex-1">
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger
                   className={cn(
-                    "flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors",
-                    viewMode === mode
-                      ? "bg-white text-navy-800 shadow-sm"
-                      : "text-navy-500 hover:text-navy-700",
+                    "w-full sm:w-[180px] h-9 border-warm-200 rounded-lg transition-colors",
+                    statusFilter !== "all" && "border-navy-400 bg-navy-50",
                   )}
                 >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{label}</span>
+                  <SelectValue placeholder="Semua Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Semua Status</SelectItem>
+                  {STATUS_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={kegiatanFilter} onValueChange={setKegiatanFilter}>
+                <SelectTrigger
+                  className={cn(
+                    "w-full sm:w-[190px] h-9 border-warm-200 rounded-lg transition-colors",
+                    kegiatanFilter !== "all" && "border-navy-400 bg-navy-50",
+                  )}
+                >
+                  <SelectValue placeholder="Semua Kegiatan" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Semua Kegiatan</SelectItem>
+                  {kegiatanList.map((k: any) => (
+                    <SelectItem key={k.id} value={k.id}>
+                      {k.code} — {k.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {hasFilter && (
+                <button
+                  onClick={() => {
+                    setStatusFilter("all");
+                    setKegiatanFilter("all");
+                    setSearchQuery("");
+                  }}
+                  className="inline-flex items-center gap-1 text-xs text-navy-400 hover:text-red-500 transition-colors whitespace-nowrap"
+                >
+                  <X className="h-3 w-3" />
+                  Reset filter
                 </button>
-              ))}
+              )}
             </div>
-            <Button onClick={() => openCreate()} className="whitespace-nowrap">
-              <Plus className="h-4 w-4" /> Tambah
+            <Button
+              onClick={() => openCreate()}
+              className="whitespace-nowrap shrink-0"
+            >
+              <Plus className="h-4 w-4" />
+              Tambah Aktivitas
             </Button>
           </div>
-        </div>
+        </Card>
 
         {/* Views */}
-        {viewMode === "table" && (
+        {activeView === "table" && (
           <TaskTableView
             tasks={filteredList}
             isLoading={isLoading}
+            total={aktivitasList.length}
+            kegiatanList={kegiatanList}
             onEdit={handleEdit}
             onDelete={handleDelete}
             onStatusChange={handleStatusChange}
-            onCreateClick={() => openCreate()}
-            inlineCreateProps={inlineCreateProps}
+            onInlineCreate={handleInlineCreate}
           />
         )}
-        {viewMode === "kanban" && (
+        {activeView === "kanban" && (
           <TaskKanbanView
             tasks={filteredList}
-            rkAnggotaList={filterRKAnggotaList}
+            rkAnggotaList={rkAnggotaList}
             isLoading={isLoading}
             onEdit={handleEdit}
             onDelete={handleDelete}
             onStatusChange={handleStatusChange}
-            onQuickCreate={(defaults) => openCreate(defaults)}
+            onQuickCreate={handleQuickCreate}
           />
         )}
-        {viewMode === "gantt" && (
-          <TaskGanttView
-            tasks={filteredList}
-            rkAnggotaList={filterRKAnggotaList}
-            isLoading={isLoading}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            onDateChange={handleDateChange}
-          />
-        )}
-        {viewMode === "calendar" && (
+        {activeView === "calendar" && (
           <TaskCalendarView
             tasks={filteredList}
-            rkAnggotaList={filterRKAnggotaList}
+            rkAnggotaList={rkAnggotaList}
             isLoading={isLoading}
             onEdit={handleEdit}
             onDelete={handleDelete}
             onDateChange={handleDateChange}
-            onQuickCreate={(defaults) => openCreate(defaults)}
+            onQuickCreate={handleQuickCreate}
+          />
+        )}
+        {activeView === "gantt" && (
+          <TaskGanttView
+            tasks={filteredList}
+            rkAnggotaList={rkAnggotaList}
+            isLoading={isLoading}
+            kegiatanList={kegiatanList}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+            onDateChange={handleDateChange}
+            onInlineCreate={handleInlineCreate}
           />
         )}
 

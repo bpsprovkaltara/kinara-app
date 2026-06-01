@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: DeleteKegiatan
+ * Tanggung jawab: Operasi bisnis Delete Kegiatan pada domain kegiatan.
+ */
+
 import { IKegiatanRepository } from '../../repositories/IKegiatanRepository';
 
 export interface DeleteKegiatanRequest {
@@ -8,9 +13,11 @@ export interface DeleteKegiatanResponse {
   error?: string;
 }
 
+/** Use case: DeleteKegiatanUseCase. */
 export class DeleteKegiatanUseCase {
   constructor(private repo: IKegiatanRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(req: DeleteKegiatanRequest): Promise<DeleteKegiatanResponse> {
     try {
       const existing = await this.repo.findById(req.id);

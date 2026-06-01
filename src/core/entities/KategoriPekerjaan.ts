@@ -1,3 +1,8 @@
+/**
+ * Modul: Entity: KategoriPekerjaan
+ * Tanggung jawab: Model domain Kategori Pekerjaan — logika bisnis dan invariant.
+ */
+
 export interface KategoriPekerjaanProps {
   id: string;
   kode: string;

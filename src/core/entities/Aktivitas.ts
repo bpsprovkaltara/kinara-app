@@ -1,3 +1,8 @@
+/**
+ * Modul: Entity: Aktivitas
+ * Tanggung jawab: Model domain Aktivitas — logika bisnis dan invariant.
+ */
+
 export interface AktivitasProps {
   id: string;
   rkAnggotaId: string;

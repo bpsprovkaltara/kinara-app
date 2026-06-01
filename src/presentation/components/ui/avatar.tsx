@@ -1,5 +1,11 @@
 "use client"
 
+
+/**
+ * Modul: UI primitif: avatar.tsx
+ * Tanggung jawab: Komponen dasar shadcn/ui (Radix + Tailwind).
+ */
+
 import * as React from "react"
 import * as AvatarPrimitive from "@radix-ui/react-avatar"
 

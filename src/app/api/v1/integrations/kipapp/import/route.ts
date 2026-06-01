@@ -1,14 +1,21 @@
+/**
+ * Modul: API: /api/v1/integrations/kipapp/import
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { kipappImportSchema } from '@/shared/validations/kipapp.validation';
 import { importKipappPayload } from '@/application/services/kipapp/kipapp-import-service';
+import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 
 function hasAdminRole(session: { user?: { pegawai?: { role?: string } } }): boolean {
   const role = session.user?.pegawai?.role;
   return role === 'PPK' || role === 'ADMIN_HR';
 }
 
+/** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
@@ -35,6 +42,8 @@ export async function POST(request: NextRequest) {
       externalKey: parsed.data.externalKey,
       createdById: session.user?.id,
     });
+
+    await invalidatePlanningViews();
 
     return NextResponse.json({ success: result.status !== 'ERROR', data: result }, { status: 201 });
   } catch (error) {

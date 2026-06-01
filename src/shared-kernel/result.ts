@@ -1,3 +1,8 @@
+/**
+ * Modul: Shared kernel: result.ts
+ * Tanggung jawab: Primitive lintas domain.
+ */
+
 export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
 
 export function ok<T>(value: T): Result<T, never> {

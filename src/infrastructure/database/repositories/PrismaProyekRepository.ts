@@ -1,3 +1,8 @@
+/**
+ * Modul: Repository: PrismaProyekRepository
+ * Tanggung jawab: Implementasi Prisma untuk Proyek Repository; filter soft delete.
+ */
+
 import { PrismaClient, StatusProyek } from '@/infrastructure/database/prisma/generated-client';
 import {
   IProyekRepository,
@@ -184,19 +189,14 @@ export class PrismaProyekRepository implements IProyekRepository {
 
   async generateNextCode(rkKetuaId: string): Promise<string> {
     const prefix = 'PRY';
-    const existing = await this.prisma.proyek.findMany({
-      where: { rkKetuaId, deletedAt: null, code: { startsWith: prefix + '-' } },
-      select: { code: true },
-      orderBy: { code: 'desc' },
-    });
-    let maxNumber = 0;
-    for (const record of existing) {
-      const match = record.code.match(/^PRY-(\d+)$/);
-      if (match) {
-        const num = parseInt(match[1], 10);
-        if (num > maxNumber) maxNumber = num;
-      }
-    }
+    const [row] = await this.prisma.$queryRaw<Array<{ max_number: number | null }>>`
+      SELECT MAX((substring(code FROM '^PRY-([0-9]+)$'))::int) AS max_number
+      FROM proyek
+      WHERE rk_ketua_id = ${rkKetuaId}
+        AND deleted_at IS NULL
+        AND code ~ '^PRY-[0-9]+$'
+    `;
+    const maxNumber = row?.max_number ?? 0;
     return `${prefix}-${(maxNumber + 1).toString().padStart(2, '0')}`;
   }
 

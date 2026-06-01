@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: AddAnggotaTim
+ * Tanggung jawab: Operasi bisnis Add Anggota Tim pada domain tim.
+ */
+
 import { AnggotaTim } from '../../entities/AnggotaTim';
 import { IAnggotaTimRepository } from '../../repositories/IAnggotaTimRepository';
 import { IPegawaiRepository } from '../../repositories/IPegawaiRepository';
@@ -14,12 +19,14 @@ export interface AddAnggotaTimResponse {
   error?: string;
 }
 
+/** Use case: AddAnggotaTimUseCase. */
 export class AddAnggotaTimUseCase {
   constructor(
     private anggotaTimRepository: IAnggotaTimRepository,
     private pegawaiRepository: IPegawaiRepository
   ) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: AddAnggotaTimRequest): Promise<AddAnggotaTimResponse> {
     try {
       const existing = await this.anggotaTimRepository.findByTimAndPegawai(request.timId, request.pegawaiId);

@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: UpdateTim
+ * Tanggung jawab: Operasi bisnis Update Tim pada domain tim.
+ */
+
 import { Tim } from '../../entities/Tim';
 import { ITimRepository, UpdateTimDTO } from '../../repositories/ITimRepository';
 import { Result, err, ok } from '@/shared-kernel/result';
@@ -17,9 +22,11 @@ type UpdateTimResponse = Result<UpdateTimValue, AppError> & {
   error?: string;
 };
 
+/** Use case: UpdateTimUseCase. */
 export class UpdateTimUseCase {
   constructor(private timRepository: ITimRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: UpdateTimRequest): Promise<UpdateTimResponse> {
     try {
       const existing = await this.timRepository.findById(request.id);

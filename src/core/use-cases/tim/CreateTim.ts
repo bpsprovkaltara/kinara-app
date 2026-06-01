@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: CreateTim
+ * Tanggung jawab: Operasi bisnis Create Tim pada domain tim.
+ */
+
 import { Tim } from '../../entities/Tim';
 import { ITimRepository } from '../../repositories/ITimRepository';
 import { IIKURepository } from '../../repositories/IIKURepository';
@@ -22,6 +27,7 @@ type CreateTimResponse = Result<CreateTimValue, AppError> & {
   error?: string;
 };
 
+/** Use case: CreateTimUseCase. */
 export class CreateTimUseCase {
   constructor(
     private timRepository: ITimRepository,
@@ -29,6 +35,7 @@ export class CreateTimUseCase {
     private pegawaiRepository: IPegawaiRepository,
   ) { }
 
+  /** Menjalankan logika use case. */
   async execute(request: CreateTimRequest): Promise<CreateTimResponse> {
     try {
       if (!request.ikuIds || request.ikuIds.length === 0) {

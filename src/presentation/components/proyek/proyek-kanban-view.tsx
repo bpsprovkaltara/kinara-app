@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: proyek-kanban-view.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -328,6 +334,7 @@ export interface ProyekKanbanViewProps {
   onStatusChange: (proyekId: string, newStatus: string) => void;
 }
 
+/** Komponen: ProyekKanbanView. */
 export function ProyekKanbanView({
   proyekList,
   isLoading,

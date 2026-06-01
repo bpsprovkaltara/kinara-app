@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: UpdateRKAnggota
+ * Tanggung jawab: Operasi bisnis Update RKAnggota pada domain rk-anggota.
+ */
+
 import { RKAnggota } from '../../entities/RKAnggota';
 import { IRKAnggotaRepository, UpdateRKAnggotaDTO } from '../../repositories/IRKAnggotaRepository';
 
@@ -12,9 +17,11 @@ export interface UpdateRKAnggotaResponse {
   error?: string;
 }
 
+/** Use case: UpdateRKAnggotaUseCase. */
 export class UpdateRKAnggotaUseCase {
   constructor(private rkAnggotaRepository: IRKAnggotaRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: UpdateRKAnggotaRequest): Promise<UpdateRKAnggotaResponse> {
     try {
       const existing = await this.rkAnggotaRepository.findById(request.id);

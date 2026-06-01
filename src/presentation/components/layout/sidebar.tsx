@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: sidebar.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -17,8 +23,8 @@ import {
   TrendingUp,
   ClipboardList,
   Paperclip,
-  PanelLeftClose,
-  PanelLeftOpen,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { cn } from "@/shared/utils/cn";
@@ -99,6 +105,7 @@ function buildNavGroups(role: string | undefined) {
   return groups;
 }
 
+/** Komponen: Sidebar. */
 export function Sidebar() {
   const pathname = usePathname();
   const { data: session } = useSession();
@@ -133,12 +140,31 @@ export function Sidebar() {
 
   return (
     <TooltipProvider delayDuration={0}>
-    <aside className={cn(
-      "hidden lg:flex bg-navy-950 flex-col shrink-0 h-screen sticky top-0 transition-all duration-300 z-20",
-      isExpanded ? "w-[260px]" : "w-[80px]"
-    )}>
+    {/* Wrapper: sticky + full-height, relative so button can anchor to it */}
+    <div
+      className={cn(
+        "hidden lg:flex shrink-0 sticky top-0 self-start h-screen transition-all duration-300 z-30 relative",
+        isExpanded ? "w-[260px]" : "w-[80px]"
+      )}
+    >
+      {/* Floating Toggle Button — fixed position so no overflow context can clip it */}
+      <button
+        onClick={toggleSidebar}
+        style={{ left: isExpanded ? "248px" : "68px" }}
+        className="fixed top-7 z-[100] flex h-7 w-7 items-center justify-center rounded-full bg-amber-600 text-white shadow-lg shadow-amber-900/30 ring-2 ring-white transition-[left] duration-300 hover:bg-amber-500 hover:scale-110 hover:shadow-amber-900/40 active:scale-95 focus:outline-none animate-pulse-once"
+        aria-label={isExpanded ? "Collapse Sidebar" : "Expand Sidebar"}
+      >
+        {isExpanded ? (
+          <ChevronLeft className="h-3.5 w-3.5" />
+        ) : (
+          <ChevronRight className="h-3.5 w-3.5" />
+        )}
+      </button>
+
+      <aside className="flex w-full bg-navy-950 flex-col h-full overflow-hidden">
+
       {/* Logo */}
-      <div className={cn("p-6 pb-4 flex items-center", isExpanded ? "justify-between" : "justify-center")}>
+      <div className={cn("p-6 pb-4 flex items-center", isExpanded ? "justify-start" : "justify-center")}>
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 shrink-0 rounded-lg bg-amber-600 flex items-center justify-center">
             <svg
@@ -167,25 +193,7 @@ export function Sidebar() {
             </div>
           )}
         </div>
-        {isExpanded && (
-          <button
-            onClick={toggleSidebar}
-            className="p-1.5 rounded-lg hover:bg-navy-900/60 text-navy-400 hover:text-white transition-colors"
-          >
-            <PanelLeftClose className="h-5 w-5" />
-          </button>
-        )}
       </div>
-      {!isExpanded && (
-        <div className="flex justify-center pb-4">
-          <button
-            onClick={toggleSidebar}
-            className="p-1.5 rounded-lg hover:bg-navy-900/60 text-navy-400 hover:text-white transition-colors"
-          >
-            <PanelLeftOpen className="h-5 w-5" />
-          </button>
-        </div>
-      )}
 
       {/* Unit Kerja Info */}
       <div className="px-4 mb-4">
@@ -206,8 +214,8 @@ export function Sidebar() {
       </div>
 
       {/* Navigation */}
-      <ScrollArea className="flex-1 px-3">
-        <nav className="space-y-6" aria-label="Menu utama">
+      <ScrollArea className="flex-1 min-h-0 px-3">
+        <nav className="space-y-6 pb-2" aria-label="Menu utama">
           {navGroups.map((group) => (
             <div key={group.label}>
               {isExpanded ? (
@@ -294,7 +302,8 @@ export function Sidebar() {
           </button>
         </div>
       </div>
-    </aside>
+      </aside>
+    </div>
     </TooltipProvider>
   );
 }

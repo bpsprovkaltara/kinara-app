@@ -1,3 +1,8 @@
+/**
+ * Modul: Entity: RKAnggota
+ * Tanggung jawab: Model domain RKAnggota — logika bisnis dan invariant.
+ */
+
 export interface AnggotaRKAnggotaSummary {
   id: string;
   pegawaiId: string;

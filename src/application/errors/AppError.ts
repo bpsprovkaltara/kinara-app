@@ -1,3 +1,8 @@
+/**
+ * Modul: Error: AppError.ts
+ * Tanggung jawab: Error terketik application layer.
+ */
+
 export type AppErrorCode =
   | "VALIDATION_ERROR"
   | "AUTHORIZATION_ERROR"

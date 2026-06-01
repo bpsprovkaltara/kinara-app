@@ -1,3 +1,8 @@
+/**
+ * Modul: Validasi: auth.validation.ts
+ * Tanggung jawab: Schema Zod input API untuk auth (validasi).
+ */
+
 import { z } from "zod";
 
 export const loginSchema = z.object({

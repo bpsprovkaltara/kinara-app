@@ -1,3 +1,8 @@
+/**
+ * Modul: HTTP adapter: map-error-to-http.ts
+ * Tanggung jawab: Mapping error/response HTTP untuk route API.
+ */
+
 import { NextResponse } from "next/server";
 import { AppError } from "@/application/errors/AppError";
 
@@ -11,6 +16,7 @@ function toBody(error: string, code: string, details?: unknown): ErrorBody {
   return details === undefined ? { error, code } : { error, code, details };
 }
 
+/** Adapter HTTP: mapErrorToHttp. */
 export function mapErrorToHttp(error: unknown): NextResponse<ErrorBody> {
   if (error instanceof AppError) {
     switch (error.code) {

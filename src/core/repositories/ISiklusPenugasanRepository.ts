@@ -1,3 +1,8 @@
+/**
+ * Modul: Repository: ISiklusPenugasanRepository.ts
+ * Tanggung jawab: Kontrak akses data Siklus Penugasan Repository (implementasi di infrastructure).
+ */
+
 import { SiklusPenugasan } from '../entities/SiklusPenugasan';
 
 export interface CreateSiklusDTO {

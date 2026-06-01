@@ -1,3 +1,8 @@
+/**
+ * Modul: Repository: PrismaKategoriPekerjaanRepository
+ * Tanggung jawab: Implementasi Prisma untuk Kategori Pekerjaan Repository; filter soft delete.
+ */
+
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import {
   IKategoriPekerjaanRepository,

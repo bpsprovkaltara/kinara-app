@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: CreateRKKetua
+ * Tanggung jawab: Operasi bisnis Create RKKetua pada domain rk-ketua.
+ */
+
 import { RKKetua } from '../../entities/RKKetua';
 import { IRKKetuaRepository, CreateRKKetuaDTO } from '../../repositories/IRKKetuaRepository';
 
@@ -17,9 +22,11 @@ export interface CreateRKKetuaResponse {
   error?: string;
 }
 
+/** Use case: CreateRKKetuaUseCase. */
 export class CreateRKKetuaUseCase {
   constructor(private rkKetuaRepository: IRKKetuaRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: CreateRKKetuaRequest): Promise<CreateRKKetuaResponse> {
     try {
       // Only validate if code is provided (otherwise auto-generated in repo)

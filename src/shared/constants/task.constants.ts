@@ -1,3 +1,8 @@
+/**
+ * Modul: Konstanta: task.constants.ts
+ * Tanggung jawab: Nilai tetap domain atau teknis.
+ */
+
 export const TASK_STATUS_OPTIONS = [
   { value: "TODO", label: "Todo", dot: "bg-navy-300", color: "text-navy-500" },
   { value: "IN_PROGRESS", label: "In Progress", dot: "bg-amber-400", color: "text-amber-600" },

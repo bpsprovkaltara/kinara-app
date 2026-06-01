@@ -1,3 +1,8 @@
+/**
+ * Modul: Repository: IKegiatanRKAnggotaRepository.ts
+ * Tanggung jawab: Kontrak akses data Kegiatan RKAnggota Repository (implementasi di infrastructure).
+ */
+
 import { KegiatanRKAnggota } from '../entities/KegiatanRKAnggota';
 
 export interface AssignRKAnggotaDTO {

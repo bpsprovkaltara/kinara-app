@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: AdminHRDashboard.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import type { Session } from "next-auth";
 import { Users, UserCheck, Users2, UserPlus } from "lucide-react";
 import { StatCard } from "@/presentation/components/shared/stat-card";
@@ -10,6 +16,7 @@ interface Props {
   session: Session;
 }
 
+/** Komponen: AdminHRDashboard. */
 export function AdminHRDashboard({ session: _ }: Props) {
   const { data } = useDashboardMetrics();
   const stats = data?.data?.stats;

@@ -1,10 +1,14 @@
+/**
+ * Modul: Hook: use-bahan.ts
+ * Tanggung jawab: Data fetching/mutasi TanStack Query untuk bahan.
+ */
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 
 export interface BahanData {
   id: string;
   unitKerjaId: string;
-  jenis: string;
   judul: string;
   deskripsi?: string | null;
   url?: string | null;
@@ -27,10 +31,10 @@ export interface BahanLinkData {
 
 export interface BahanFilters {
   unitKerjaId?: string;
-  jenis?: string;
+  tag?: string;
   search?: string;
-  page?: number;
-  limit?: number;
+  page?: number | string;
+  limit?: number | string;
 }
 
 const keys = {
@@ -41,6 +45,7 @@ const keys = {
   kegiatan: (kegiatanId: string) => [...keys.all, "kegiatan", kegiatanId] as const,
 };
 
+/** Hook React Query: useBahanList. */
 export function useBahanList(filters: BahanFilters = {}) {
   return useQuery({
     queryKey: keys.list(filters),
@@ -48,15 +53,32 @@ export function useBahanList(filters: BahanFilters = {}) {
   });
 }
 
+/** Hook React Query: useBahanTags. */
+export function useBahanTags(unitKerjaId?: string, search?: string) {
+  return useQuery({
+    queryKey: [...keys.all, "tags", unitKerjaId, search] as const,
+    queryFn: () =>
+      apiGet<string[]>("/bahan/tags", {
+        unitKerjaId,
+        search: search || undefined,
+      }),
+    enabled: !!unitKerjaId,
+    staleTime: 30_000,
+    placeholderData: (previous) => previous,
+  });
+}
+
+/** Hook React Query: useCreateBahan. */
 export function useCreateBahan() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: Partial<BahanData> & { unitKerjaId: string; jenis: string; judul: string }) =>
+    mutationFn: (data: Partial<BahanData> & { unitKerjaId: string; judul: string }) =>
       apiPost<BahanData>("/bahan", data),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.lists() }),
   });
 }
 
+/** Hook React Query: useUpdateBahan. */
 export function useUpdateBahan() {
   const qc = useQueryClient();
   return useMutation({
@@ -65,16 +87,19 @@ export function useUpdateBahan() {
       ...data
     }: {
       id: string;
-      jenis?: string;
       judul?: string;
       deskripsi?: string | null;
       url?: string | null;
+      filePath?: string | null;
+      mimeType?: string | null;
+      sizeBytes?: number | null;
       tags?: string[];
     }) => apiPatch<BahanData>(`/bahan/${id}`, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.lists() }),
   });
 }
 
+/** Hook React Query: useDeleteBahan. */
 export function useDeleteBahan() {
   const qc = useQueryClient();
   return useMutation({
@@ -83,6 +108,7 @@ export function useDeleteBahan() {
   });
 }
 
+/** Hook React Query: useProyekBahanList. */
 export function useProyekBahanList(proyekId: string) {
   return useQuery({
     queryKey: keys.proyek(proyekId),
@@ -91,6 +117,7 @@ export function useProyekBahanList(proyekId: string) {
   });
 }
 
+/** Hook React Query: useAttachProyekBahan. */
 export function useAttachProyekBahan(proyekId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -100,6 +127,7 @@ export function useAttachProyekBahan(proyekId: string) {
   });
 }
 
+/** Hook React Query: useDetachProyekBahan. */
 export function useDetachProyekBahan(proyekId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -108,6 +136,7 @@ export function useDetachProyekBahan(proyekId: string) {
   });
 }
 
+/** Hook React Query: useKegiatanBahanList. */
 export function useKegiatanBahanList(kegiatanId: string) {
   return useQuery({
     queryKey: keys.kegiatan(kegiatanId),
@@ -116,6 +145,7 @@ export function useKegiatanBahanList(kegiatanId: string) {
   });
 }
 
+/** Hook React Query: useAttachKegiatanBahan. */
 export function useAttachKegiatanBahan(kegiatanId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -125,6 +155,7 @@ export function useAttachKegiatanBahan(kegiatanId: string) {
   });
 }
 
+/** Hook React Query: useDetachKegiatanBahan. */
 export function useDetachKegiatanBahan(kegiatanId: string) {
   const qc = useQueryClient();
   return useMutation({

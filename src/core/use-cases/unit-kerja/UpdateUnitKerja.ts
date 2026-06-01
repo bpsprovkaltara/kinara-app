@@ -18,9 +18,11 @@ export interface UpdateUnitKerjaResponse {
   error?: string;
 }
 
+/** Use case: UpdateUnitKerjaUseCase. */
 export class UpdateUnitKerjaUseCase {
   constructor(private repository: IUnitKerjaRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: UpdateUnitKerjaRequest): Promise<UpdateUnitKerjaResponse> {
     try {
       const existing = await this.repository.findById(request.id);

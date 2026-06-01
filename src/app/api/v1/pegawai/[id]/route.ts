@@ -13,6 +13,7 @@ import { UpdatePegawaiUseCase } from '@/core/use-cases/pegawai/UpdatePegawai';
 import { DeletePegawaiUseCase } from '@/core/use-cases/pegawai/DeletePegawai';
 import { updatePegawaiSchema } from '@/shared/validations/pegawai.validation';
 import { auth } from '@/infrastructure/auth/auth';
+import { invalidateDashboardAndSearch } from '@/infrastructure/cache/api-cache-invalidation';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -22,6 +23,7 @@ function hasAdminRole(session: any): boolean {
 }
 
 // GET /api/v1/pegawai/:id
+/** GET — Detail satu resource. */
 export async function GET(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -53,6 +55,7 @@ export async function GET(request: NextRequest, { params }: Params) {
 }
 
 // PATCH /api/v1/pegawai/:id
+/** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -85,6 +88,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
 
+    await invalidateDashboardAndSearch();
+
     return NextResponse.json({ success: true, data: result.pegawai?.toJSON() });
   } catch (error) {
     console.error('Error updating pegawai:', error);
@@ -96,6 +101,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 }
 
 // DELETE /api/v1/pegawai/:id
+/** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -115,6 +121,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
+
+    await invalidateDashboardAndSearch();
 
     return NextResponse.json({ success: true });
   } catch (error) {

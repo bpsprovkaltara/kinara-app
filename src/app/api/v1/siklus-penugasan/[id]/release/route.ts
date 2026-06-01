@@ -1,9 +1,16 @@
+/**
+ * Modul: API: /api/v1/siklus-penugasan/[id]/release
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveReleaseSiklusPenugasanUseCase } from '@/application/composition/siklus-penugasan';
 import { getPegawaiIdFromSession, isKetuaTim } from '@/shared/utils/check-authorization';
+import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 
+/** POST — Membuat resource. */
 export async function POST(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -24,6 +31,7 @@ export async function POST(
     const useCase = resolveReleaseSiklusPenugasanUseCase();
     const result = await useCase.execute(id, pegawaiId);
     if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    await invalidatePlanningViews();
 
     return NextResponse.json({ success: true, data: result.siklus?.toJSON() });
   } catch (error) {

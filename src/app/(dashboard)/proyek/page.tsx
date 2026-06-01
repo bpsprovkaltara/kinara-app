@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Halaman: /proyek
+ * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
+ */
+
 import { useState, useMemo, useCallback, useEffect } from "react";
 import Link from "next/link";
 import { useForm, Controller } from "react-hook-form";
@@ -22,6 +28,7 @@ import { format } from "date-fns";
 import { cn } from "@/shared/utils/cn";
 
 import { StatCard } from "@/presentation/components/shared/stat-card";
+import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
 import { DatePicker } from "@/presentation/components/ui/date-picker";
@@ -58,6 +65,7 @@ import {
 import { useRKKetuaList } from "@/presentation/hooks/use-rk-ketua";
 import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
 import { useAnggotaTimList } from "@/presentation/hooks/use-tim";
+import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 
 import { ProyekTableView } from "@/presentation/components/proyek/proyek-table-view";
 import { ProyekKanbanView } from "@/presentation/components/proyek/proyek-kanban-view";
@@ -68,6 +76,9 @@ type CreateFormValues = CreateProyekInput;
 type UpdateFormValues = UpdateProyekInput;
 
 type ViewMode = "table" | "kanban" | "calendar" | "gantt";
+
+const EMPTY_LIST: [] = [];
+const PAGE_LIMIT = 20;
 
 const viewModes: { value: ViewMode; label: string; icon: typeof List }[] = [
   { value: "table", label: "Table", icon: List },
@@ -82,10 +93,16 @@ export default function ProyekPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [activeView, setActiveView] = useState<ViewMode>("table");
+  const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selectedProyek, setSelectedProyek] = useState<Proyek | null>(null);
+  const debouncedSearchQuery = useDebouncedValue(searchQuery.trim(), 300);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearchQuery, filterStatus]);
 
   const createForm = useForm<CreateFormValues>({
     resolver: zodResolver(CreateProyekSchema),
@@ -97,7 +114,18 @@ export default function ProyekPage() {
   });
 
   // Queries
-  const { data: proyekRes, isLoading, isError } = useProyekList();
+  const listFilters = useMemo(
+    () => ({
+      ...(debouncedSearchQuery ? { search: debouncedSearchQuery } : {}),
+      ...(filterStatus !== "all" ? { status: filterStatus } : {}),
+      page: String(page),
+      limit: String(PAGE_LIMIT),
+    }),
+    [debouncedSearchQuery, filterStatus, page],
+  );
+
+  const { data: proyekRes, isLoading, isError } = useProyekList(listFilters);
+  const { data: statsProyekRes } = useProyekList({ limit: "100" });
   const { data: rkKetuaRes } = useRKKetuaList();
   const { data: pegawaiRes } = usePegawaiList();
 
@@ -108,15 +136,18 @@ export default function ProyekPage() {
 
   // Data
   const proyekList = useMemo(() => proyekRes?.data ?? [], [proyekRes?.data]);
-  const rkKetuaList = rkKetuaRes?.data ?? [];
-  const pegawaiList = pegawaiRes?.data ?? [];
+  const statsProyekList = useMemo(() => statsProyekRes?.data ?? [], [statsProyekRes?.data]);
+  const totalProyek = proyekRes?.total ?? proyekList.length;
+  const totalPages = proyekRes?.pagination?.totalPages ?? Math.max(1, Math.ceil(totalProyek / PAGE_LIMIT));
+  const rkKetuaList = useMemo(() => rkKetuaRes?.data ?? EMPTY_LIST, [rkKetuaRes?.data]);
+  const pegawaiList = useMemo(() => pegawaiRes?.data ?? EMPTY_LIST, [pegawaiRes?.data]);
 
   // --- Create Form Dynamic PIC List ---
   const createRkKetuaId = createForm.watch("rkKetuaId");
   const createRkKetua = useMemo(() => rkKetuaList.find((r) => r.id === createRkKetuaId), [rkKetuaList, createRkKetuaId]);
   const createTimId = createRkKetua?.timId || "";
   const { data: createAnggotaRes } = useAnggotaTimList(createTimId);
-  const createAnggotaList = createAnggotaRes?.data ?? [];
+  const createAnggotaList = useMemo(() => createAnggotaRes?.data ?? EMPTY_LIST, [createAnggotaRes?.data]);
 
   const createPicList = useMemo(() => {
     if (!createTimId) return [];
@@ -138,7 +169,7 @@ export default function ProyekPage() {
   // --- Edit Form Dynamic PIC List ---
   const editTimId = selectedProyek?.rkKetua?.tim?.id || "";
   const { data: editAnggotaRes } = useAnggotaTimList(editTimId);
-  const editAnggotaList = editAnggotaRes?.data ?? [];
+  const editAnggotaList = useMemo(() => editAnggotaRes?.data ?? EMPTY_LIST, [editAnggotaRes?.data]);
 
   const editPicList = useMemo(() => {
     if (!editTimId) return pegawaiList;
@@ -149,32 +180,14 @@ export default function ProyekPage() {
     }));
   }, [editTimId, editAnggotaList, pegawaiList]);
 
-  // Client-side search + status filter
-  const filteredData = useMemo(() => {
-    let result = proyekList;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      result = result.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.code.toLowerCase().includes(q) ||
-          p.pic?.namaLengkap?.toLowerCase().includes(q),
-      );
-    }
-    if (filterStatus !== "all") {
-      result = result.filter((p) => p.status === filterStatus);
-    }
-    return result;
-  }, [proyekList, searchQuery, filterStatus]);
-
   // Stats
   const stats = useMemo(() => {
-    const total = proyekList.length;
-    const berjalan = proyekList.filter((p) => p.status === "BERJALAN").length;
-    const draft = proyekList.filter((p) => p.status === "DRAFT").length;
-    const selesai = proyekList.filter((p) => p.status === "SELESAI").length;
+    const total = statsProyekList.length;
+    const berjalan = statsProyekList.filter((p) => p.status === "BERJALAN").length;
+    const draft = statsProyekList.filter((p) => p.status === "DRAFT").length;
+    const selesai = statsProyekList.filter((p) => p.status === "SELESAI").length;
     return { total, berjalan, draft, selesai };
-  }, [proyekList]);
+  }, [statsProyekList]);
 
   const handleViewTabKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -424,9 +437,12 @@ export default function ProyekPage() {
         {/* Views */}
         {activeView === "table" && (
           <ProyekTableView
-            proyekList={filteredData}
+            proyekList={proyekList}
             isLoading={isLoading}
-            total={proyekList.length}
+            total={totalProyek}
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
             onEdit={openEdit}
             onDelete={openDelete}
             onStatusChange={handleStatusChange}
@@ -435,7 +451,7 @@ export default function ProyekPage() {
 
         {activeView === "kanban" && (
           <ProyekKanbanView
-            proyekList={filteredData}
+            proyekList={proyekList}
             isLoading={isLoading}
             onEdit={openEdit}
             onDelete={openDelete}
@@ -445,7 +461,7 @@ export default function ProyekPage() {
 
         {activeView === "calendar" && (
           <ProyekCalendarView
-            proyekList={filteredData}
+            proyekList={proyekList}
             isLoading={isLoading}
             onEdit={openEdit}
             onDelete={openDelete}
@@ -456,12 +472,25 @@ export default function ProyekPage() {
 
         {activeView === "gantt" && (
           <ProyekGanttView
-            proyekList={filteredData}
+            proyekList={proyekList}
             isLoading={isLoading}
             onEdit={openEdit}
             onDelete={openDelete}
             onDateChange={handleDateChange}
           />
+        )}
+
+        {activeView !== "table" && proyekList.length > 0 && (
+          <Card className="border-warm-200">
+            <ListPagination
+              currentCount={proyekList.length}
+              itemLabel="proyek"
+              page={page}
+              total={totalProyek}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
+          </Card>
         )}
 
         {/* ==================== CREATE DIALOG ==================== */}

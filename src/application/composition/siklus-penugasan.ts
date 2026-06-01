@@ -1,3 +1,8 @@
+/**
+ * Modul: Composition: siklus-penugasan.ts
+ * Tanggung jawab: Wiring dependency use case + repository (composition root).
+ */
+
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaSiklusPenugasanRepository } from '@/infrastructure/database/repositories/PrismaSiklusPenugasanRepository';
 import { PrismaAktivitasRepository } from '@/infrastructure/database/repositories/PrismaAktivitasRepository';

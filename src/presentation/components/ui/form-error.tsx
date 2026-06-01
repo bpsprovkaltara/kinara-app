@@ -1,3 +1,8 @@
+/**
+ * Modul: UI primitif: form-error.tsx
+ * Tanggung jawab: Komponen dasar shadcn/ui (Radix + Tailwind).
+ */
+
 import { cn } from "@/shared/utils/cn";
 
 interface FormErrorProps {
@@ -5,6 +10,7 @@ interface FormErrorProps {
   className?: string;
 }
 
+/** Komponen: FormError. */
 export function FormError({ message, className }: FormErrorProps) {
   if (!message) return null;
   

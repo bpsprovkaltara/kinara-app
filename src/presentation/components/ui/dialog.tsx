@@ -1,5 +1,11 @@
 "use client"
 
+
+/**
+ * Modul: UI primitif: dialog.tsx
+ * Tanggung jawab: Komponen dasar shadcn/ui (Radix + Tailwind).
+ */
+
 import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"

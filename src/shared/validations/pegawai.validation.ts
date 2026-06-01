@@ -98,11 +98,16 @@ export const PegawaiIdSchema = z.object({
   id: z.string().uuid("Invalid Pegawai ID"),
 });
 
+const optionalSearchSchema = z.preprocess(
+  (value) => (typeof value === "string" ? value.trim() || undefined : value),
+  z.string().max(100, "Search is too long").optional(),
+);
+
 export const pegawaiFilterSchema = z.object({
   unitKerjaId: z.string().uuid().optional(),
-  status: z.string().optional(),
-  jenisJabatan: z.string().optional(),
-  search: z.string().optional(),
+  status: StatusEnum.optional(),
+  jenisJabatan: JenisJabatanEnum.optional(),
+  search: optionalSearchSchema,
   page: z.coerce.number().int().min(1).optional().default(1),
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),
 });
@@ -116,4 +121,3 @@ export const ToggleActiveSchema = z.object({
   isActive: z.boolean(),
 });
 export type ToggleActiveInput = z.infer<typeof ToggleActiveSchema>;
-

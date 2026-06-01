@@ -1,3 +1,8 @@
+/**
+ * Modul: Entity: Wilayah
+ * Tanggung jawab: Model domain Wilayah — logika bisnis dan invariant.
+ */
+
 export interface WilayahProps {
   id: string;
   kipappWilayahId?: string | null;

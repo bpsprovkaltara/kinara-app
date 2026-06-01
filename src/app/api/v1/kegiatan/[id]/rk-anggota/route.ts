@@ -1,3 +1,8 @@
+/**
+ * Modul: API: /api/v1/kegiatan/[id]/rk-anggota
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { auth } from '@/infrastructure/auth/auth';

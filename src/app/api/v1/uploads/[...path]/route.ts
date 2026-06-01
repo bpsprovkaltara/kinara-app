@@ -1,3 +1,8 @@
+/**
+ * Modul: API: /api/v1/uploads/[...path]
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth/auth";
 import { readFile } from "fs/promises";
@@ -12,8 +17,12 @@ const CONTENT_TYPES: Record<string, string> = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".mov": "video/quicktime",
 };
 
+/** GET — Detail satu resource. */
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ path: string[] }> }

@@ -1,3 +1,8 @@
+/**
+ * Modul: Repository: PrismaPeriodeKinerjaRepository
+ * Tanggung jawab: Implementasi Prisma untuk Periode Kinerja Repository; filter soft delete.
+ */
+
 import { PrismaClient, PeriodeStatus, JenisPeriode } from '@/infrastructure/database/prisma/generated-client';
 import {
   IPeriodeKinerjaRepository,

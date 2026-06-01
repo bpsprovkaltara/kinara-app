@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: member-management-panel.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { useState, useMemo } from "react";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
@@ -74,6 +80,7 @@ type SortField = "name" | "nip" | "role" | "date";
 type SortOrder = "asc" | "desc";
 type RoleFilter = "all" | "ketua" | "anggota";
 
+/** Komponen: MemberManagementPanel. */
 export function MemberManagementPanel({
   timId,
   timName,

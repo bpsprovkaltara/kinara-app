@@ -1,8 +1,14 @@
+/**
+ * Modul: API: /api/v1/notifications
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { auth } from '@/infrastructure/auth/auth';
 
 // GET /api/v1/notifications - Get current user notifications
+/** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
@@ -30,6 +36,7 @@ export async function GET(request: NextRequest) {
 }
 
 // PATCH /api/v1/notifications - Mark all notifications as read
+/** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest) {
   try {
     const session = await auth();

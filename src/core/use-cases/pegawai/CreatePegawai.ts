@@ -18,9 +18,11 @@ export interface CreatePegawaiResponse {
   error?: string;
 }
 
+/** Use case: CreatePegawaiUseCase. */
 export class CreatePegawaiUseCase {
   constructor(private pegawaiRepository: IPegawaiRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: CreatePegawaiRequest): Promise<CreatePegawaiResponse> {
     try {
       // Business Rule: NIP must be unique

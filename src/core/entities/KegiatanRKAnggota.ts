@@ -1,3 +1,8 @@
+/**
+ * Modul: Entity: KegiatanRKAnggota
+ * Tanggung jawab: Model domain Kegiatan RKAnggota — logika bisnis dan invariant.
+ */
+
 export interface KegiatanRKAnggotaProps {
   id: string;
   kegiatanId: string;

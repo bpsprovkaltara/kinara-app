@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: aktivitas-bukti-dialog.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { useState } from "react";
 import { Loader2, Paperclip, Send, ShieldCheck } from "lucide-react";
 import { Button } from "@/presentation/components/ui/button";
@@ -28,6 +34,7 @@ type AktivitasRow = {
   approvalStatus?: string | null;
 };
 
+/** Komponen: AktivitasBuktiDialog. */
 export function AktivitasBuktiDialog({
   aktivitas,
   isKetua,

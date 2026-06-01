@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: UI primitif: combobox.tsx
+ * Tanggung jawab: Komponen dasar shadcn/ui (Radix + Tailwind).
+ */
+
 import * as React from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
 
@@ -37,6 +43,7 @@ interface ComboboxProps {
   leftIcon?: React.ReactNode;
 }
 
+/** Komponen: Combobox. */
 export function Combobox({
   options,
   value,

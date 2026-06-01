@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: mobile-sidebar.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -34,6 +40,7 @@ interface MobileSidebarProps {
   onOpenChange: (open: boolean) => void;
 }
 
+/** Komponen: MobileSidebar. */
 export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
   const pathname = usePathname();
   const { data: session } = useSession();

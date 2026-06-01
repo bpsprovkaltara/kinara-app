@@ -1,5 +1,11 @@
 "use client"
 
+
+/**
+ * Modul: UI primitif: progress.tsx
+ * Tanggung jawab: Komponen dasar shadcn/ui (Radix + Tailwind).
+ */
+
 import * as React from "react"
 import * as ProgressPrimitive from "@radix-ui/react-progress"
 

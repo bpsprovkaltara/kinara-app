@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: RemoveAnggotaRKAnggota
+ * Tanggung jawab: Operasi bisnis Remove Anggota RKAnggota pada domain rk-anggota.
+ */
+
 import { IAnggotaRKAnggotaRepository } from '../../repositories/IAnggotaRKAnggotaRepository';
 
 export interface RemoveAnggotaRKAnggotaRequest {
@@ -10,9 +15,11 @@ export interface RemoveAnggotaRKAnggotaResponse {
   error?: string;
 }
 
+/** Use case: RemoveAnggotaRKAnggotaUseCase. */
 export class RemoveAnggotaRKAnggotaUseCase {
   constructor(private repo: IAnggotaRKAnggotaRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(req: RemoveAnggotaRKAnggotaRequest): Promise<RemoveAnggotaRKAnggotaResponse> {
     try {
       await this.repo.remove(req.rkAnggotaId, req.pegawaiId);

@@ -1,3 +1,8 @@
+/**
+ * Modul: Entity: Proyek
+ * Tanggung jawab: Model domain Proyek — logika bisnis dan invariant.
+ */
+
 export interface ProyekProps {
   id: string;
   rkKetuaId: string;

@@ -1,17 +1,26 @@
+/**
+ * Modul: Validasi: bahan.validation.ts
+ * Tanggung jawab: Schema Zod input API untuk bahan (validasi).
+ */
+
 import { z } from 'zod';
 
-export const JenisBahanEnum = z.enum(['LINK', 'DOKUMEN', 'FOTO', 'VIDEO', 'LAINNYA']);
+const tagSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(50)
+  .transform((v) => v.toLowerCase());
 
 export const CreateBahanSchema = z.object({
   unitKerjaId: z.string().uuid(),
-  jenis: JenisBahanEnum,
   judul: z.string().min(1).max(500),
   deskripsi: z.string().max(2000).optional(),
   url: z.string().url().max(2000).optional().or(z.literal('')).transform((v) => (v === '' ? undefined : v)),
   filePath: z.string().max(500).optional(),
   mimeType: z.string().max(100).optional(),
   sizeBytes: z.coerce.bigint().optional(),
-  tags: z.array(z.string().max(50)).optional(),
+  tags: z.array(tagSchema).optional().default([]),
 });
 
 export const UpdateBahanSchema = CreateBahanSchema.partial().omit({ unitKerjaId: true });
@@ -21,6 +30,15 @@ export const AttachBahanSchema = z.object({
   catatan: z.string().max(500).optional(),
 });
 
+export const BahanListQuerySchema = z.object({
+  unitKerjaId: z.string().uuid().optional(),
+  tag: tagSchema.optional(),
+  search: z.string().trim().min(1).max(100).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
 export type CreateBahanInput = z.infer<typeof CreateBahanSchema>;
 export type UpdateBahanInput = z.infer<typeof UpdateBahanSchema>;
 export type AttachBahanInput = z.infer<typeof AttachBahanSchema>;
+export type BahanListQueryInput = z.infer<typeof BahanListQuerySchema>;

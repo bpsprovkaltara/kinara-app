@@ -1,3 +1,8 @@
+/**
+ * Modul: API: /api/v1/siklus-penugasan
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { createSiklusSchema } from '@/shared/validations/siklus-penugasan.validation';
@@ -9,6 +14,7 @@ import { prisma } from '@/infrastructure/database/prisma/client';
 import { isKetuaTim } from '@/shared/utils/check-authorization';
 import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 
+/** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
@@ -35,6 +41,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
+/** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();

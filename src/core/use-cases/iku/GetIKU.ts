@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: GetIKU
+ * Tanggung jawab: Operasi bisnis Get IKU pada domain iku.
+ */
+
 import { IKU } from '../../entities/IKU';
 import { IIKURepository } from '../../repositories/IIKURepository';
 import { Result, err, ok } from '@/shared-kernel/result';
@@ -15,9 +20,11 @@ type GetIKUResponse = Result<GetIKUValue, AppError> & {
   error?: string;
 };
 
+/** Use case: GetIKUUseCase. */
 export class GetIKUUseCase {
   constructor(private ikuRepository: IIKURepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: GetIKURequest): Promise<GetIKUResponse> {
     try {
       const iku = await this.ikuRepository.findById(request.id);

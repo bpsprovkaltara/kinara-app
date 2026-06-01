@@ -1,3 +1,8 @@
+/**
+ * Modul: Validasi: kipapp.validation.ts
+ * Tanggung jawab: Schema Zod input API untuk kipapp (validasi).
+ */
+
 import { z } from 'zod';
 
 export const KipappScopeEnum = z.enum(['tim_matriks', 'proyek']);

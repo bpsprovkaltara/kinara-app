@@ -1,3 +1,8 @@
+/**
+ * Modul: Komponen: empty-state.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { type LucideIcon, Inbox } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 
@@ -9,6 +14,7 @@ interface EmptyStateProps {
   className?: string;
 }
 
+/** Komponen: EmptyState. */
 export function EmptyState({
   icon: Icon = Inbox,
   title,

@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Halaman: /tim
+ * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
+ */
+
 import { useState, useMemo, useRef } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";

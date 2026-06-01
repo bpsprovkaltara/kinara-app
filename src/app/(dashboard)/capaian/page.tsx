@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Halaman: /capaian
+ * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
+ */
+
 import { PageHeader } from "@/presentation/components/shared/page-header";
 import {
   RingkasanCapaianSection,

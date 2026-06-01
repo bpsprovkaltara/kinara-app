@@ -5,12 +5,12 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/infrastructure/database/prisma/client";
-import { PrismaPeriodeKinerjaRepository } from "@/infrastructure/database/repositories/PrismaPeriodeKinerjaRepository";
 import { auth } from "@/infrastructure/auth/auth";
 import { getCachedPeriodeKinerja } from "@/application/services/cached-data-service";
+import { PeriodeListQuerySchema } from "@/shared/validations/periode.validation";
 
 // GET /api/v1/periode - List PeriodeKinerja
+/** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
@@ -18,19 +18,20 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const searchParams = request.nextUrl.searchParams;
-    const isActive = searchParams.get("isActive");
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = parseInt(searchParams.get('limit') || '20', 10);
+    const query = PeriodeListQuerySchema.safeParse({
+      isActive: request.nextUrl.searchParams.get("isActive") || undefined,
+      page: request.nextUrl.searchParams.get('page') || undefined,
+      limit: request.nextUrl.searchParams.get('limit') || undefined,
+    });
 
-    const repository = new PrismaPeriodeKinerjaRepository(prisma);
-    const filters = {
-      isActive: isActive === 'true' ? true : isActive === 'false' ? false : undefined,
-      page,
-      limit,
-    };
+    if (!query.success) {
+      return NextResponse.json(
+        { error: "Validation failed", details: query.error.errors },
+        { status: 400 },
+      );
+    }
 
-    const { data: periods, total } = await getCachedPeriodeKinerja(filters);
+    const { data: periods, total } = await getCachedPeriodeKinerja(query.data);
 
     return NextResponse.json({
       success: true,

@@ -1,3 +1,8 @@
+/**
+ * Modul: Hook: use-notifications.ts
+ * Tanggung jawab: Data fetching/mutasi TanStack Query untuk notifications.
+ */
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPatch, ApiResponse } from "@/shared/lib/api-client";
 
@@ -11,6 +16,7 @@ export interface Notification {
   createdAt: string;
 }
 
+/** Hook React Query: useNotificationsList. */
 export function useNotificationsList() {
   return useQuery<ApiResponse<Notification[]>>({
     queryKey: ["notifications"],
@@ -19,6 +25,7 @@ export function useNotificationsList() {
   });
 }
 
+/** Hook React Query: useMarkNotificationRead. */
 export function useMarkNotificationRead() {
   const queryClient = useQueryClient();
 
@@ -31,6 +38,7 @@ export function useMarkNotificationRead() {
   });
 }
 
+/** Hook React Query: useMarkAllNotificationsRead. */
 export function useMarkAllNotificationsRead() {
   const queryClient = useQueryClient();
 

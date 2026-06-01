@@ -1,3 +1,8 @@
+/**
+ * Modul: Composition: jabatan.ts
+ * Tanggung jawab: Wiring dependency use case + repository (composition root).
+ */
+
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaJabatanRepository } from '@/infrastructure/database/repositories/PrismaJabatanRepository';
 import { CreateJabatanUseCase } from '@/core/use-cases/jabatan/CreateJabatan';

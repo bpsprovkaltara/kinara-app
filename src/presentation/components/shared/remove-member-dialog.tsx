@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: remove-member-dialog.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { useState } from "react";
 import {
   Dialog,
@@ -43,6 +49,7 @@ interface RemoveMemberDialogProps {
   error?: string | null;
 }
 
+/** Komponen: RemoveMemberDialog. */
 export function RemoveMemberDialog({
   open,
   onOpenChange,

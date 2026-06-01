@@ -1,3 +1,8 @@
+/**
+ * Modul: kipapp-import-service.ts
+ * Tanggung jawab: Modul sumber application/services/kipapp/kipapp-import-service.ts.
+ */
+
 import bcrypt from 'bcryptjs';
 import {
   JenisJabatan,

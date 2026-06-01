@@ -21,6 +21,7 @@ export function getPegawaiIdFromSession(session: any): string | null {
   return session.user.pegawai.id;
 }
 
+/** Util: isKetuaTim. */
 export async function isKetuaTim(
   prisma: PrismaClient,
   pegawaiId: string,
@@ -32,6 +33,7 @@ export async function isKetuaTim(
   return membership !== null;
 }
 
+/** Util: getTimIdFromRKAnggota. */
 export async function getTimIdFromRKAnggota(
   prisma: PrismaClient,
   rkAnggotaId: string,
@@ -49,6 +51,7 @@ export async function getTimIdFromRKAnggota(
   return rkAnggota?.proyek?.rkKetua?.timId ?? null;
 }
 
+/** Util: getTimIdFromAktivitas. */
 export async function getTimIdFromAktivitas(
   prisma: PrismaClient,
   aktivitasId: string,
@@ -70,6 +73,7 @@ export async function getTimIdFromAktivitas(
   return aktivitas?.rkAnggota?.proyek?.rkKetua?.timId ?? null;
 }
 
+/** Util: canAccessRKAnggota. */
 export async function canAccessRKAnggota(
   prisma: PrismaClient,
   pegawaiId: string,
@@ -83,6 +87,7 @@ export async function canAccessRKAnggota(
   };
 }
 
+/** Util: canAccessAktivitas. */
 export async function canAccessAktivitas(
   prisma: PrismaClient,
   pegawaiId: string,

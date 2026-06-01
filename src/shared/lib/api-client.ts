@@ -8,6 +8,14 @@ export interface ApiResponse<T> {
   success: boolean;
   data?: T;
   total?: number;
+  pagination?: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
   error?: string;
   details?: unknown;
 }

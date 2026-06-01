@@ -1,3 +1,8 @@
+/**
+ * Modul: Repository: IKategoriPekerjaanRepository.ts
+ * Tanggung jawab: Kontrak akses data Kategori Pekerjaan Repository (implementasi di infrastructure).
+ */
+
 import { KategoriPekerjaan } from '../entities/KategoriPekerjaan';
 
 export interface KategoriPekerjaanFilters {

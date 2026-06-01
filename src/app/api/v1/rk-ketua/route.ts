@@ -8,11 +8,23 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaRKKetuaRepository } from '@/infrastructure/database/repositories/PrismaRKKetuaRepository';
 import { CreateRKKetuaUseCase } from '@/core/use-cases/rk-ketua/CreateRKKetua';
-import { ListRKKetuaUseCase } from '@/core/use-cases/rk-ketua/ListRKKetua';
-import { CreateRKKetuaSchema } from '@/shared/validations/rk-ketua.validation';
+import { CreateRKKetuaSchema, RKKetuaListQuerySchema } from '@/shared/validations/rk-ketua.validation';
 import { auth } from '@/infrastructure/auth/auth';
+import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
+import { buildPaginationMeta } from '@/shared/utils/pagination';
+import { buildRKKetuaListScope } from '@/shared/utils/api-list-scope';
+
+function parseListQuery(searchParams: URLSearchParams) {
+  return RKKetuaListQuerySchema.safeParse({
+    ikuId: searchParams.get('ikuId') || undefined,
+    timId: searchParams.get('timId') || undefined,
+    page: searchParams.get('page') || undefined,
+    limit: searchParams.get('limit') || undefined,
+  });
+}
 
 // GET /api/v1/rk-ketua - List all RK Ketua
+/** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
@@ -20,26 +32,28 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const searchParams = request.nextUrl.searchParams;
-    const ikuId = searchParams.get('ikuId') || undefined;
-    const timId = searchParams.get('timId') || undefined;
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = parseInt(searchParams.get('limit') || '20', 10);
+    const query = parseListQuery(request.nextUrl.searchParams);
+    if (!query.success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: query.error.errors },
+        { status: 400 },
+      );
+    }
+
+    const { page = 1, limit = 20, ...filters } = query.data;
 
     const repository = new PrismaRKKetuaRepository(prisma);
-    const useCase = new ListRKKetuaUseCase(repository);
-    const result = await useCase.execute({
-      filters: { ikuId, timId, page, limit },
-    });
-
-    if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
-    }
+    const scope = buildRKKetuaListScope(session);
+    const [data, total] = await Promise.all([
+      repository.findAllInScope({ ...filters, page, limit }, scope),
+      repository.countInScope(filters, scope),
+    ]);
 
     return NextResponse.json({
       success: true,
-      data: result.data.map((item) => item.toJSON()),
-      total: result.total,
+      data: data.map((item) => item.toJSON()),
+      total,
+      pagination: buildPaginationMeta({ page, limit, total }),
     });
   } catch (error) {
     console.error('Error fetching RK Ketua:', error);
@@ -51,6 +65,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/v1/rk-ketua - Create new RK Ketua
+/** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
@@ -75,6 +90,8 @@ export async function POST(request: NextRequest) {
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
+
+    await invalidatePlanningViews();
 
     return NextResponse.json(
       {

@@ -1,3 +1,8 @@
+/**
+ * Modul: Hook: use-dashboard.ts
+ * Tanggung jawab: Data fetching/mutasi TanStack Query untuk dashboard.
+ */
+
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/shared/lib/api-client";
 
@@ -88,6 +93,7 @@ export interface DashboardMetrics {
   }>;
 }
 
+/** Hook React Query: useDashboardMetrics. */
 export function useDashboardMetrics() {
   return useQuery({
     queryKey: ["dashboard", "metrics"],

@@ -53,6 +53,7 @@ const ikuKeys = {
 };
 
 // Query Hooks
+/** Hook React Query: useIKUList. */
 export function useIKUList(filters: IKUFilters = {}) {
   return useQuery({
     queryKey: ikuKeys.list(filters),
@@ -68,6 +69,7 @@ export function useIKUList(filters: IKUFilters = {}) {
   });
 }
 
+/** Hook React Query: useIKU. */
 export function useIKU(id: string) {
   return useQuery({
     queryKey: ikuKeys.detail(id),
@@ -77,6 +79,7 @@ export function useIKU(id: string) {
 }
 
 // Mutation Hooks
+/** Hook React Query: useCreateIKU. */
 export function useCreateIKU() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -88,6 +91,7 @@ export function useCreateIKU() {
   });
 }
 
+/** Hook React Query: useUpdateIKU. */
 export function useUpdateIKU() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -102,6 +106,7 @@ export function useUpdateIKU() {
   });
 }
 
+/** Hook React Query: useDeleteIKU. */
 export function useDeleteIKU() {
   const queryClient = useQueryClient();
   return useMutation({

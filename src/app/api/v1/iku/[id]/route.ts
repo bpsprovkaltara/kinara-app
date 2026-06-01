@@ -12,6 +12,7 @@ import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { ok } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 
 function hasAdminRole(session: any): boolean {
   const role = session?.user?.pegawai?.role;
@@ -19,6 +20,7 @@ function hasAdminRole(session: any): boolean {
 }
 
 // GET /api/v1/iku/[id] - Get single IKU
+/** GET — Detail satu resource. */
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -46,11 +48,14 @@ export async function GET(
       throw result.error;
     }
 
+    await invalidatePlanningViews();
+
     return ok(result.value.iku.toJSON());
   });
 }
 
 // PATCH /api/v1/iku/[id] - Update IKU
+/** PATCH — Memperbarui resource. */
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -93,6 +98,7 @@ export async function PATCH(
 }
 
 // DELETE /api/v1/iku/[id] - Soft delete IKU
+/** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -119,6 +125,8 @@ export async function DELETE(
     if (!result.ok) {
       throw result.error;
     }
+
+    await invalidatePlanningViews();
 
     return ok(null, { message: 'IKU deleted successfully' });
   });

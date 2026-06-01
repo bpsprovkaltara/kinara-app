@@ -1,7 +1,11 @@
+/**
+ * Modul: Entity: Bahan
+ * Tanggung jawab: Model domain Bahan — logika bisnis dan invariant.
+ */
+
 export interface BahanProps {
   id: string;
   unitKerjaId: string;
-  jenis: string;
   judul: string;
   deskripsi?: string | null;
   url?: string | null;
@@ -26,12 +30,10 @@ export class Bahan {
 
   private validate(): void {
     if (!this.props.judul?.trim()) throw new Error('Judul bahan wajib diisi');
-    if (!this.props.jenis) throw new Error('Jenis bahan wajib diisi');
   }
 
   get id() { return this.props.id; }
   get unitKerjaId() { return this.props.unitKerjaId; }
-  get jenis() { return this.props.jenis; }
   get judul() { return this.props.judul; }
   get deskripsi() { return this.props.deskripsi ?? undefined; }
   get url() { return this.props.url ?? undefined; }

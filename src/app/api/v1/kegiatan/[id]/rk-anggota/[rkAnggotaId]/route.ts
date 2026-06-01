@@ -1,9 +1,15 @@
+/**
+ * Modul: API: /api/v1/kegiatan/[id]/rk-anggota/[rkAnggotaId]
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { resolveUnassignRKAnggotaUseCase } from '@/application/composition/kegiatan';
 
 type Params = { params: Promise<{ id: string; rkAnggotaId: string }> };
 
+/** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(_request: NextRequest, { params }: Params) {
   try {
     const session = await auth();

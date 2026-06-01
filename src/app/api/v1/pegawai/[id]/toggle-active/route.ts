@@ -18,6 +18,7 @@ function hasAdminRole(session: any): boolean {
   return role === 'PPK' || role === 'ADMIN_HR';
 }
 
+/** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();

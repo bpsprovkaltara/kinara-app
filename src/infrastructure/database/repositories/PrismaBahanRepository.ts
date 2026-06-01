@@ -1,4 +1,9 @@
-import { PrismaClient, JenisBahan } from '@/infrastructure/database/prisma/generated-client';
+/**
+ * Modul: Repository: PrismaBahanRepository
+ * Tanggung jawab: Implementasi Prisma untuk Bahan Repository; filter soft delete.
+ */
+
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import {
   IBahanRepository,
   CreateBahanDTO,
@@ -17,14 +22,54 @@ const bahanLinkInclude = {
   bahan: { include: bahanInclude },
 } as const;
 
+function buildBahanWhere(filters: BahanFilters = {}) {
+  const where: Record<string, unknown> = {};
+  if (filters.unitKerjaId) where.unitKerjaId = filters.unitKerjaId;
+  if (!filters.includeDeleted) where.deletedAt = null;
+
+  const and: Record<string, unknown>[] = [];
+
+  if (filters.tag) {
+    and.push({ tags: { has: filters.tag.trim().toLowerCase() } });
+  }
+
+  if (filters.search) {
+    const q = filters.search.trim();
+    and.push({
+      OR: [
+        { judul: { contains: q, mode: 'insensitive' } },
+        { deskripsi: { contains: q, mode: 'insensitive' } },
+        { tags: { has: q.toLowerCase() } },
+      ],
+    });
+  }
+
+  if (and.length) where.AND = and;
+  return where;
+}
+
 export class PrismaBahanRepository implements IBahanRepository {
   constructor(private prisma: PrismaClient) {}
 
-  private toDomain(data: any): Bahan {
+  private toDomain(data: {
+    id: string;
+    unitKerjaId: string;
+    judul: string;
+    deskripsi: string | null;
+    url: string | null;
+    filePath: string | null;
+    mimeType: string | null;
+    sizeBytes: bigint | null;
+    tags: string[];
+    createdById: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+    deletedAt: Date | null;
+    unitKerja?: { id: string; code: string; name: string };
+  }): Bahan {
     return new Bahan({
       id: data.id,
       unitKerjaId: data.unitKerjaId,
-      jenis: data.jenis,
       judul: data.judul,
       deskripsi: data.deskripsi,
       url: data.url,
@@ -40,7 +85,13 @@ export class PrismaBahanRepository implements IBahanRepository {
     });
   }
 
-  private toLink(row: any): BahanLinkRow {
+  private toLink(row: {
+    id: string;
+    bahanId: string;
+    catatan: string | null;
+    addedAt: Date;
+    bahan: Parameters<PrismaBahanRepository['toDomain']>[0];
+  }): BahanLinkRow {
     const bahan = this.toDomain(row.bahan);
     return {
       id: row.id,
@@ -55,7 +106,6 @@ export class PrismaBahanRepository implements IBahanRepository {
     const row = await this.prisma.bahan.create({
       data: {
         unitKerjaId: data.unitKerjaId,
-        jenis: data.jenis as JenisBahan,
         judul: data.judul,
         deskripsi: data.deskripsi,
         url: data.url,
@@ -79,22 +129,11 @@ export class PrismaBahanRepository implements IBahanRepository {
   }
 
   async findAll(filters: BahanFilters = {}): Promise<Bahan[]> {
-    const where: any = {};
-    if (filters.unitKerjaId) where.unitKerjaId = filters.unitKerjaId;
-    if (filters.jenis) where.jenis = filters.jenis;
-    if (filters.search) {
-      where.OR = [
-        { judul: { contains: filters.search, mode: 'insensitive' } },
-        { deskripsi: { contains: filters.search, mode: 'insensitive' } },
-      ];
-    }
-    if (!filters.includeDeleted) where.deletedAt = null;
-
     const page = filters.page || 1;
     const limit = filters.limit || 20;
 
     const rows = await this.prisma.bahan.findMany({
-      where,
+      where: buildBahanWhere(filters),
       include: bahanInclude,
       orderBy: { updatedAt: 'desc' },
       skip: (page - 1) * limit,
@@ -104,8 +143,7 @@ export class PrismaBahanRepository implements IBahanRepository {
   }
 
   async update(id: string, data: UpdateBahanDTO): Promise<Bahan> {
-    const updateData: any = {};
-    if (data.jenis !== undefined) updateData.jenis = data.jenis as JenisBahan;
+    const updateData: Record<string, unknown> = {};
     if (data.judul !== undefined) updateData.judul = data.judul;
     if (data.deskripsi !== undefined) updateData.deskripsi = data.deskripsi;
     if (data.url !== undefined) updateData.url = data.url;
@@ -130,11 +168,7 @@ export class PrismaBahanRepository implements IBahanRepository {
   }
 
   async count(filters: BahanFilters = {}): Promise<number> {
-    const where: any = {};
-    if (filters.unitKerjaId) where.unitKerjaId = filters.unitKerjaId;
-    if (filters.jenis) where.jenis = filters.jenis;
-    if (!filters.includeDeleted) where.deletedAt = null;
-    return this.prisma.bahan.count({ where });
+    return this.prisma.bahan.count({ where: buildBahanWhere(filters) });
   }
 
   async attachToProyek(proyekId: string, data: AttachBahanDTO): Promise<BahanLinkRow> {
@@ -191,5 +225,32 @@ export class PrismaBahanRepository implements IBahanRepository {
 
   async detachFromKegiatan(kegiatanId: string, bahanId: string): Promise<void> {
     await this.prisma.kegiatanBahan.deleteMany({ where: { kegiatanId, bahanId } });
+  }
+
+  async listDistinctTags(unitKerjaId: string, search?: string): Promise<string[]> {
+    const q = search?.trim().toLowerCase();
+
+    const rows = q
+      ? await this.prisma.$queryRaw<{ tag: string }[]>`
+          SELECT DISTINCT LOWER(TRIM(tag)) AS tag
+          FROM bahan, UNNEST(tags) AS tag
+          WHERE unit_kerja_id = ${unitKerjaId}::uuid
+            AND deleted_at IS NULL
+            AND TRIM(tag) <> ''
+            AND LOWER(TRIM(tag)) LIKE ${`%${q}%`}
+          ORDER BY tag
+          LIMIT 50
+        `
+      : await this.prisma.$queryRaw<{ tag: string }[]>`
+          SELECT DISTINCT LOWER(TRIM(tag)) AS tag
+          FROM bahan, UNNEST(tags) AS tag
+          WHERE unit_kerja_id = ${unitKerjaId}::uuid
+            AND deleted_at IS NULL
+            AND TRIM(tag) <> ''
+          ORDER BY tag
+          LIMIT 50
+        `;
+
+    return rows.map((r) => r.tag);
   }
 }

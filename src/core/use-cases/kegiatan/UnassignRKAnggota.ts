@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: UnassignRKAnggota
+ * Tanggung jawab: Operasi bisnis Unassign RKAnggota pada domain kegiatan.
+ */
+
 import { IKegiatanRKAnggotaRepository } from '../../repositories/IKegiatanRKAnggotaRepository';
 
 export interface UnassignRKAnggotaRequest {
@@ -9,9 +14,11 @@ export interface UnassignRKAnggotaResponse {
   error?: string;
 }
 
+/** Use case: UnassignRKAnggotaUseCase. */
 export class UnassignRKAnggotaUseCase {
   constructor(private repo: IKegiatanRKAnggotaRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(req: UnassignRKAnggotaRequest): Promise<UnassignRKAnggotaResponse> {
     try {
       await this.repo.unassign(req.kegiatanId, req.rkAnggotaId);

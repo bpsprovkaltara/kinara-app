@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: ListRKAnggota
+ * Tanggung jawab: Operasi bisnis List RKAnggota pada domain rk-anggota.
+ */
+
 import { RKAnggota } from '../../entities/RKAnggota';
 import { IRKAnggotaRepository, RKAnggotaFilters } from '../../repositories/IRKAnggotaRepository';
 
@@ -12,9 +17,11 @@ export interface ListRKAnggotaResponse {
   error?: string;
 }
 
+/** Use case: ListRKAnggotaUseCase. */
 export class ListRKAnggotaUseCase {
   constructor(private rkAnggotaRepository: IRKAnggotaRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: ListRKAnggotaRequest = {}): Promise<ListRKAnggotaResponse> {
     try {
       const filters = {

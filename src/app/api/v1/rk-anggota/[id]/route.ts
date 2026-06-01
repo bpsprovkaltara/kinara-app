@@ -7,17 +7,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaRKAnggotaRepository } from '@/infrastructure/database/repositories/PrismaRKAnggotaRepository';
-import { GetRKAnggotaUseCase } from '@/core/use-cases/rk-anggota/GetRKAnggota';
 import { UpdateRKAnggotaUseCase } from '@/core/use-cases/rk-anggota/UpdateRKAnggota';
 import { DeleteRKAnggotaUseCase } from '@/core/use-cases/rk-anggota/DeleteRKAnggota';
 import { UpdateRKAnggotaSchema } from '@/shared/validations/rk-anggota.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { evaluateRKAnggotaAccessPolicy } from '@/application/policies/access-rk-anggota-policy';
+import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
+import { buildRKAnggotaListScope } from '@/shared/utils/api-list-scope';
 
 type Params = { params: Promise<{ id: string }> };
 
 // GET /api/v1/rk-anggota/:id
+/** GET — Detail satu resource. */
 export async function GET(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -32,21 +34,14 @@ export async function GET(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
 
-    // Authorization: Check access to this RK Anggota
-    const decision = await evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, id);
-    if (!decision.allowed) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
     const repository = new PrismaRKAnggotaRepository(prisma);
-    const useCase = new GetRKAnggotaUseCase(repository);
-    const result = await useCase.execute({ id });
+    const rkAnggota = await repository.findByIdInScope(id, buildRKAnggotaListScope(session));
 
-    if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 404 });
+    if (!rkAnggota) {
+      return NextResponse.json({ error: 'RK Anggota not found' }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, data: result.rkAnggota?.toJSON() });
+    return NextResponse.json({ success: true, data: rkAnggota.toJSON() });
   } catch (error) {
     console.error('Error fetching RK Anggota:', error);
     return NextResponse.json(
@@ -57,6 +52,7 @@ export async function GET(request: NextRequest, { params }: Params) {
 }
 
 // PATCH /api/v1/rk-anggota/:id
+/** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -172,6 +168,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       }
     }
 
+    await invalidatePlanningViews();
+
     return NextResponse.json({ success: true, data: result.rkAnggota?.toJSON() });
   } catch (error) {
     console.error('Error updating RK Anggota:', error);
@@ -183,6 +181,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 }
 
 // DELETE /api/v1/rk-anggota/:id
+/** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -210,6 +209,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
+
+    await invalidatePlanningViews();
 
     return NextResponse.json({ success: true });
   } catch (error) {

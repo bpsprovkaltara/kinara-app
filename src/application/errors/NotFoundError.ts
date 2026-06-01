@@ -1,3 +1,8 @@
+/**
+ * Modul: Error: NotFoundError.ts
+ * Tanggung jawab: Error terketik application layer.
+ */
+
 import { AppError } from "./AppError";
 
 export class NotFoundError extends AppError {

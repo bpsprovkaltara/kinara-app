@@ -1,17 +1,32 @@
+/**
+ * Modul: API: /api/v1/aktivitas
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
+import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaAktivitasRepository } from '@/infrastructure/database/repositories/PrismaAktivitasRepository';
 import { CreateAktivitasUseCase } from '@/core/use-cases/aktivitas/CreateAktivitas';
-import { ListAktivitasUseCase } from '@/core/use-cases/aktivitas/ListAktivitas';
-import { createAktivitasSchema } from '@/shared/validations/aktivitas.validation';
+import { AktivitasListQuerySchema, createAktivitasSchema } from '@/shared/validations/aktivitas.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
+import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
+import { buildPaginationMeta } from '@/shared/utils/pagination';
+import { buildAktivitasListScope } from '@/shared/utils/api-list-scope';
+import { toAktivitasListItemDto } from './aktivitas-list.dto';
 
-function hasAdminRole(session: any): boolean {
-  const role = session?.user?.pegawai?.role;
-  return role === 'PPK' || role === 'ADMIN_HR' || role === 'ADMIN';
+function parseListQuery(searchParams: URLSearchParams) {
+  return AktivitasListQuerySchema.safeParse({
+    rkAnggotaId: searchParams.get('rkAnggotaId') || undefined,
+    kegiatanId: searchParams.get('kegiatanId') || undefined,
+    status: searchParams.get('status') || undefined,
+    page: searchParams.get('page') || undefined,
+    limit: searchParams.get('limit') || undefined,
+  });
 }
 
+/** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
@@ -21,24 +36,83 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
     }
 
-    const sp = request.nextUrl.searchParams;
-    const rkAnggotaId = sp.get('rkAnggotaId') || undefined;
-    const kegiatanId = sp.get('kegiatanId') || undefined;
-    const status = sp.get('status') || undefined;
-    const page = parseInt(sp.get('page') || '1', 10);
-    const limit = parseInt(sp.get('limit') || '20', 10);
+    const query = parseListQuery(request.nextUrl.searchParams);
+    if (!query.success) {
+      return NextResponse.json(
+        { error: 'Invalid filters', details: query.error.errors },
+        { status: 400 },
+      );
+    }
+    const { rkAnggotaId, kegiatanId, status, page, limit } = query.data;
 
-    const repository = new PrismaAktivitasRepository(prisma);
-    const useCase = new ListAktivitasUseCase(repository);
-    const result = await useCase.execute({
-      filters: { rkAnggotaId, kegiatanId, status, page, limit },
-    });
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    const filters: Prisma.AktivitasWhereInput = {
+      ...(rkAnggotaId ? { rkAnggotaId } : {}),
+      ...(kegiatanId ? { kegiatanId } : {}),
+      ...(status ? { status } : {}),
+      deletedAt: null,
+    };
+    const where: Prisma.AktivitasWhereInput = {
+      AND: [filters, buildAktivitasListScope(session)],
+    };
+
+    const [data, total] = await Promise.all([
+      prisma.aktivitas.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+        select: {
+          id: true,
+          rkAnggotaId: true,
+          kegiatanId: true,
+          siklusId: true,
+          kategoriPekerjaanId: true,
+          code: true,
+          name: true,
+          description: true,
+          status: true,
+          origin: true,
+          approvalStatus: true,
+          tipePeriode: true,
+          jenisAktivitas: true,
+          jumlahTarget: true,
+          satuanTarget: true,
+          buktiUrl: true,
+          buktiFilePath: true,
+          startDate: true,
+          dueDate: true,
+          completedAt: true,
+          sortOrder: true,
+          createdAt: true,
+          updatedAt: true,
+          rkAnggota: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+              proyekId: true,
+              anggota: {
+                where: { deletedAt: null },
+                select: {
+                  pegawaiId: true,
+                  pegawai: { select: { id: true, namaLengkap: true, nip: true } },
+                },
+              },
+            },
+          },
+          kegiatan: {
+            select: { id: true, code: true, name: true, proyekId: true },
+          },
+        },
+      }),
+      prisma.aktivitas.count({ where }),
+    ]);
 
     return NextResponse.json({
       success: true,
-      data: result.data.map((a) => a.toJSON()),
-      total: result.total,
+      data: data.map(toAktivitasListItemDto),
+      total,
+      pagination: buildPaginationMeta({ page, limit, total }),
     });
   } catch (error) {
     console.error('Error fetching aktivitas:', error);
@@ -46,6 +120,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
+/** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
@@ -79,6 +154,8 @@ export async function POST(request: NextRequest) {
       dueDate: dueDate ? new Date(dueDate) : undefined,
     });
     if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+
+    await invalidatePlanningViews();
 
     return NextResponse.json(
       { success: true, data: result.aktivitas?.toJSON() },

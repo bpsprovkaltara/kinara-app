@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: CreateIKU
+ * Tanggung jawab: Operasi bisnis Create IKU pada domain iku.
+ */
+
 import { IKU } from '../../entities/IKU';
 import { IIKURepository, CreateIKUDTO } from '../../repositories/IIKURepository';
 import { Result, err, ok } from '@/shared-kernel/result';
@@ -13,9 +18,11 @@ type CreateIKUResponse = Result<CreateIKUValue, AppError> & {
   error?: string;
 };
 
+/** Use case: CreateIKUUseCase. */
 export class CreateIKUUseCase {
   constructor(private ikuRepository: IIKURepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: CreateIKURequest): Promise<CreateIKUResponse> {
     try {
       // Only validate if code is provided (otherwise auto-generated in repo)

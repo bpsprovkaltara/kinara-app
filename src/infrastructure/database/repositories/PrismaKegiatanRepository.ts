@@ -1,4 +1,9 @@
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+/**
+ * Modul: Repository: PrismaKegiatanRepository
+ * Tanggung jawab: Implementasi Prisma untuk Kegiatan Repository; filter soft delete.
+ */
+
+import { Prisma, PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import {
   IKegiatanRepository,
   CreateKegiatanDTO,
@@ -63,6 +68,19 @@ export class PrismaKegiatanRepository implements IKegiatanRepository {
   async findById(id: string): Promise<Kegiatan | null> {
     const result = await this.prisma.kegiatan.findUnique({
       where: { id },
+      include: includeShape,
+    });
+    return result ? this.toDomain(result) : null;
+  }
+
+  async findByIdInScope(
+    id: string,
+    scope: Prisma.KegiatanWhereInput,
+  ): Promise<Kegiatan | null> {
+    const result = await this.prisma.kegiatan.findFirst({
+      where: {
+        AND: [{ id, deletedAt: null }, scope],
+      },
       include: includeShape,
     });
     return result ? this.toDomain(result) : null;
@@ -133,18 +151,14 @@ export class PrismaKegiatanRepository implements IKegiatanRepository {
 
   async generateNextCode(proyekId: string): Promise<string> {
     const prefix = 'KEG';
-    const existing = await this.prisma.kegiatan.findMany({
-      where: { proyekId, deletedAt: null, code: { startsWith: prefix + '-' } },
-      select: { code: true },
-    });
-    let max = 0;
-    for (const r of existing) {
-      const m = r.code.match(/^KEG-(\d+)$/);
-      if (m) {
-        const n = parseInt(m[1], 10);
-        if (n > max) max = n;
-      }
-    }
+    const [row] = await this.prisma.$queryRaw<Array<{ max_number: number | null }>>`
+      SELECT MAX((substring(code FROM '^KEG-([0-9]+)$'))::int) AS max_number
+      FROM kegiatan
+      WHERE proyek_id = ${proyekId}
+        AND deleted_at IS NULL
+        AND code ~ '^KEG-[0-9]+$'
+    `;
+    const max = row?.max_number ?? 0;
     return `${prefix}-${(max + 1).toString().padStart(2, '0')}`;
   }
 

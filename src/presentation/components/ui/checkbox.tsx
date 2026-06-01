@@ -1,5 +1,11 @@
 "use client"
 
+
+/**
+ * Modul: UI primitif: checkbox.tsx
+ * Tanggung jawab: Komponen dasar shadcn/ui (Radix + Tailwind).
+ */
+
 import * as React from "react"
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox"
 import { Check } from "lucide-react"

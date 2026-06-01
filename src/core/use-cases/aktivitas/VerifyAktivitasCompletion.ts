@@ -1,12 +1,19 @@
+/**
+ * Modul: Use case: VerifyAktivitasCompletion
+ * Tanggung jawab: Operasi bisnis Verify Aktivitas Completion pada domain aktivitas.
+ */
+
 import { IAktivitasRepository } from '@/core/repositories/IAktivitasRepository';
 import { IAktivitasLampiranRepository } from '@/core/repositories/IAktivitasLampiranRepository';
 
+/** Use case: VerifyAktivitasCompletionUseCase. */
 export class VerifyAktivitasCompletionUseCase {
   constructor(
     private aktivitasRepo: IAktivitasRepository,
     private lampiranRepo: IAktivitasLampiranRepository,
   ) {}
 
+  /** Menjalankan logika use case. */
   async execute(aktivitasId: string) {
     try {
       const aktivitas = await this.aktivitasRepo.findById(aktivitasId);

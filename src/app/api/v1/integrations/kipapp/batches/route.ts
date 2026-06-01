@@ -1,3 +1,8 @@
+/**
+ * Modul: API: /api/v1/integrations/kipapp/batches
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
@@ -7,6 +12,7 @@ function hasAdminRole(session: { user?: { pegawai?: { role?: string } } }): bool
   return role === 'PPK' || role === 'ADMIN_HR';
 }
 
+/** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();

@@ -1,3 +1,8 @@
+/**
+ * Modul: Composition: bahan.ts
+ * Tanggung jawab: Wiring dependency use case + repository (composition root).
+ */
+
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaBahanRepository } from '@/infrastructure/database/repositories/PrismaBahanRepository';
 import { CreateBahanUseCase } from '@/core/use-cases/bahan/CreateBahan';

@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Halaman: /pegawai
+ * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
+ */
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {

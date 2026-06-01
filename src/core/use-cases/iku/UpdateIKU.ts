@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: UpdateIKU
+ * Tanggung jawab: Operasi bisnis Update IKU pada domain iku.
+ */
+
 import { IKU } from '../../entities/IKU';
 import { IIKURepository, UpdateIKUDTO } from '../../repositories/IIKURepository';
 import { Result, err, ok } from '@/shared-kernel/result';
@@ -18,9 +23,11 @@ type UpdateIKUResponse = Result<UpdateIKUValue, AppError> & {
   error?: string;
 };
 
+/** Use case: UpdateIKUUseCase. */
 export class UpdateIKUUseCase {
   constructor(private ikuRepository: IIKURepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: UpdateIKURequest): Promise<UpdateIKUResponse> {
     try {
       const existing = await this.ikuRepository.findById(request.id);

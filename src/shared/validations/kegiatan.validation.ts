@@ -1,3 +1,8 @@
+/**
+ * Modul: Validasi: kegiatan.validation.ts
+ * Tanggung jawab: Schema Zod input API untuk kegiatan (validasi).
+ */
+
 import { z } from 'zod';
 
 export const CreateKegiatanSchema = z.object({
@@ -40,6 +45,25 @@ export const KegiatanIdSchema = z.object({
   id: z.string().uuid(),
 });
 
+const optionalSearchSchema = z.preprocess(
+  (value) => (typeof value === 'string' ? value.trim() || undefined : value),
+  z.string().max(100, 'Search is too long').optional(),
+);
+
+export const KegiatanListQuerySchema = z.object({
+  proyekId: z.string().uuid('Invalid proyek ID').optional(),
+  search: optionalSearchSchema,
+  page: z.coerce.number().int().min(1, 'Page must be greater than 0').optional().default(1),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1, 'Limit must be greater than 0')
+    .max(100, 'Limit must not exceed 100')
+    .optional()
+    .default(20),
+});
+
 export type CreateKegiatanInput = z.infer<typeof CreateKegiatanSchema>;
 export type UpdateKegiatanInput = z.infer<typeof UpdateKegiatanSchema>;
 export type AssignRKAnggotaInput = z.infer<typeof AssignRKAnggotaSchema>;
+export type KegiatanListQueryInput = z.infer<typeof KegiatanListQuerySchema>;

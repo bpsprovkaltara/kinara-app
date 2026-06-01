@@ -1,3 +1,8 @@
+/**
+ * Modul: Validasi: rk-ketua.validation.ts
+ * Tanggung jawab: Schema Zod input API untuk rk ketua (validasi).
+ */
+
 import { z } from 'zod';
 
 export const RKStatusEnum = z.enum(['DRAFT', 'DIAJUKAN', 'DISETUJUI', 'REVISI', 'FINAL']);
@@ -33,5 +38,13 @@ export const RKKetuaIdSchema = z.object({
   id: z.string().uuid('Invalid RK Ketua ID'),
 });
 
+export const RKKetuaListQuerySchema = z.object({
+  ikuId: z.string().uuid('Invalid IKU ID').optional(),
+  timId: z.string().uuid('Invalid tim ID').optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
 export type CreateRKKetuaInput = z.infer<typeof CreateRKKetuaSchema>;
 export type UpdateRKKetuaInput = z.infer<typeof UpdateRKKetuaSchema>;
+export type RKKetuaListQueryInput = z.infer<typeof RKKetuaListQuerySchema>;

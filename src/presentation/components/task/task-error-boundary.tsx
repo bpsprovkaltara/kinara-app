@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: task-error-boundary.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import React, { Component, ErrorInfo, ReactNode } from "react";
 import { AlertCircle, RefreshCcw } from "lucide-react";
 import { Button } from "@/presentation/components/ui/button";

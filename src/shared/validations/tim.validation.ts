@@ -34,7 +34,14 @@ export const TimIdSchema = z.object({
   id: z.string().uuid('Invalid tim ID'),
 });
 
+export const TimListQuerySchema = z.object({
+  search: z.string().trim().min(1).max(100).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
 export type CreateTimInput = z.infer<typeof CreateTimSchema>;
 export type UpdateTimInput = z.infer<typeof UpdateTimSchema>;
 export type AddAnggotaTimInput = z.infer<typeof AddAnggotaTimSchema>;
 export type UpdateAnggotaTimInput = z.infer<typeof UpdateAnggotaTimSchema>;
+export type TimListQueryInput = z.infer<typeof TimListQuerySchema>;

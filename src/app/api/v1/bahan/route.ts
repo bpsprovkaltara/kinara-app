@@ -1,22 +1,36 @@
+/**
+ * Modul: API: /api/v1/bahan
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import { CreateBahanSchema } from '@/shared/validations/bahan.validation';
+import { BahanListQuerySchema, CreateBahanSchema } from '@/shared/validations/bahan.validation';
 import { resolveCreateBahanUseCase, resolveListBahanUseCase } from '@/application/composition/bahan';
 
+/** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const sp = request.nextUrl.searchParams;
-    const unitKerjaId = sp.get('unitKerjaId') || undefined;
-    const jenis = sp.get('jenis') || undefined;
-    const search = sp.get('search') || undefined;
-    const page = parseInt(sp.get('page') || '1', 10);
-    const limit = parseInt(sp.get('limit') || '20', 10);
+    const query = BahanListQuerySchema.safeParse({
+      unitKerjaId: sp.get('unitKerjaId') || undefined,
+      tag: sp.get('tag') || undefined,
+      search: sp.get('search') || undefined,
+      page: sp.get('page') || undefined,
+      limit: sp.get('limit') || undefined,
+    });
+    if (!query.success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: query.error.errors },
+        { status: 400 },
+      );
+    }
 
     const useCase = resolveListBahanUseCase();
-    const result = await useCase.execute({ unitKerjaId, jenis, search, page, limit });
+    const result = await useCase.execute(query.data);
     if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
 
     return NextResponse.json({
@@ -30,6 +44,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
+/** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();

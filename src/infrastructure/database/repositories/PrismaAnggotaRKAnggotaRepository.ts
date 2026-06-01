@@ -1,3 +1,8 @@
+/**
+ * Modul: Repository: PrismaAnggotaRKAnggotaRepository
+ * Tanggung jawab: Implementasi Prisma untuk Anggota RKAnggota Repository; filter soft delete.
+ */
+
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import {
   IAnggotaRKAnggotaRepository,

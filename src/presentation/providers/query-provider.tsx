@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Provider: query-provider.tsx
+ * Tanggung jawab: React context provider aplikasi.
+ */
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 

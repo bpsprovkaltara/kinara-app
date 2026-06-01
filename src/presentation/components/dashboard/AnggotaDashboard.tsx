@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: AnggotaDashboard.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import type { Session } from "next-auth";
 import { FileText, ListTodo, CheckCircle2, Target } from "lucide-react";
 import { StatCard } from "@/presentation/components/shared/stat-card";
@@ -10,6 +16,7 @@ interface Props {
   session: Session;
 }
 
+/** Komponen: AnggotaDashboard. */
 export function AnggotaDashboard({ session: _ }: Props) {
   const { data } = useDashboardMetrics();
   const stats = data?.data?.stats;

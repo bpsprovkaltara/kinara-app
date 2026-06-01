@@ -1,10 +1,15 @@
+/**
+ * Modul: Hook: use-rk-anggota.ts
+ * Tanggung jawab: Data fetching/mutasi TanStack Query untuk rk anggota.
+ */
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 
 interface AnggotaSummary {
   id: string;
   pegawaiId: string;
-  pegawai?: { id: string; namaLengkap: string; nip?: string };
+  pegawai?: { id: string; namaLengkap: string; nip?: string; jabatan?: string };
 }
 
 interface RKAnggota {
@@ -23,6 +28,10 @@ interface RKAnggotaFilters {
   proyekId?: string;
   /** Filter RKA yang anggotanya mengandung pegawai ini */
   pegawaiId?: string;
+  search?: string;
+  status?: string;
+  page?: string;
+  limit?: string;
 }
 
 const keys = {
@@ -34,6 +43,7 @@ const keys = {
   anggota: (id: string) => [...keys.all, "anggota", id] as const,
 };
 
+/** Hook React Query: useRKAnggotaList. */
 export function useRKAnggotaList(filters: RKAnggotaFilters = {}, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: keys.list(filters),
@@ -42,6 +52,7 @@ export function useRKAnggotaList(filters: RKAnggotaFilters = {}, options: { enab
   });
 }
 
+/** Hook React Query: useRKAnggota. */
 export function useRKAnggota(id: string, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: keys.detail(id),
@@ -60,6 +71,7 @@ interface CreateRKAnggotaInput {
   sortOrder?: number;
 }
 
+/** Hook React Query: useCreateRKAnggota. */
 export function useCreateRKAnggota() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -70,6 +82,7 @@ export function useCreateRKAnggota() {
   });
 }
 
+/** Hook React Query: useUpdateRKAnggota. */
 export function useUpdateRKAnggota() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -82,6 +95,7 @@ export function useUpdateRKAnggota() {
   });
 }
 
+/** Hook React Query: useDeleteRKAnggota. */
 export function useDeleteRKAnggota() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -94,6 +108,7 @@ export function useDeleteRKAnggota() {
 
 // --- Anggota M2M ---
 
+/** Hook React Query: useAnggotaRKAnggotaList. */
 export function useAnggotaRKAnggotaList(rkAnggotaId: string) {
   return useQuery({
     queryKey: keys.anggota(rkAnggotaId),
@@ -102,6 +117,7 @@ export function useAnggotaRKAnggotaList(rkAnggotaId: string) {
   });
 }
 
+/** Hook React Query: useAddAnggotaRKAnggota. */
 export function useAddAnggotaRKAnggota() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -121,6 +137,7 @@ export function useAddAnggotaRKAnggota() {
   });
 }
 
+/** Hook React Query: useRemoveAnggotaRKAnggota. */
 export function useRemoveAnggotaRKAnggota() {
   const queryClient = useQueryClient();
   return useMutation({

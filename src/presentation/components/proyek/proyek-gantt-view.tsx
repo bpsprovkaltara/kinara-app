@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: proyek-gantt-view.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { useMemo, useRef, useState, useEffect } from "react";
 import { Loader2, FolderKanban, GripHorizontal } from "lucide-react";
 import {
@@ -79,6 +85,7 @@ type DragState = {
 
 type DateOverride = { startDate?: string; endDate?: string };
 
+/** Komponen: ProyekGanttView. */
 export function ProyekGanttView({
   proyekList,
   isLoading,

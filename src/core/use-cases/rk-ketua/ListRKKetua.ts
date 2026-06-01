@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: ListRKKetua
+ * Tanggung jawab: Operasi bisnis List RKKetua pada domain rk-ketua.
+ */
+
 import { RKKetua } from '../../entities/RKKetua';
 import { IRKKetuaRepository, RKKetuaFilters } from '../../repositories/IRKKetuaRepository';
 
@@ -12,9 +17,11 @@ export interface ListRKKetuaResponse {
   error?: string;
 }
 
+/** Use case: ListRKKetuaUseCase. */
 export class ListRKKetuaUseCase {
   constructor(private rkKetuaRepository: IRKKetuaRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: ListRKKetuaRequest = {}): Promise<ListRKKetuaResponse> {
     try {
       const filters = { ...request.filters, includeDeleted: request.filters?.includeDeleted || false };

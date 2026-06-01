@@ -1,3 +1,8 @@
+/**
+ * Modul: Entity: AktivitasLampiran
+ * Tanggung jawab: Model domain Aktivitas Lampiran — logika bisnis dan invariant.
+ */
+
 export interface AktivitasLampiranProps {
   id: string;
   aktivitasId: string;

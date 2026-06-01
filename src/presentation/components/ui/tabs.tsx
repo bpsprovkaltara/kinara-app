@@ -1,5 +1,11 @@
 "use client"
 
+
+/**
+ * Modul: UI primitif: tabs.tsx
+ * Tanggung jawab: Komponen dasar shadcn/ui (Radix + Tailwind).
+ */
+
 import * as React from "react"
 import * as TabsPrimitive from "@radix-ui/react-tabs"
 

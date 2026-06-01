@@ -1,7 +1,13 @@
+/**
+ * Modul: API: /api/v1/kategori-pekerjaan
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { resolveListKategoriPekerjaanUseCase } from '@/application/composition/kategori-pekerjaan';
 
+/** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();

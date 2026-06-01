@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Provider: session-provider.tsx
+ * Tanggung jawab: React context provider aplikasi.
+ */
+
 import { SessionProvider as NextAuthSessionProvider } from "next-auth/react";
 import type { Session } from "next-auth";
 

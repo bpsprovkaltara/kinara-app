@@ -1,12 +1,19 @@
+/**
+ * Modul: Use case: CloseSiklusPenugasan
+ * Tanggung jawab: Operasi bisnis Close Siklus Penugasan pada domain siklus-penugasan.
+ */
+
 import { ISiklusPenugasanRepository } from '@/core/repositories/ISiklusPenugasanRepository';
 import { IAktivitasRepository } from '@/core/repositories/IAktivitasRepository';
 
+/** Use case: CloseSiklusPenugasanUseCase. */
 export class CloseSiklusPenugasanUseCase {
   constructor(
     private siklusRepo: ISiklusPenugasanRepository,
     private aktivitasRepo: IAktivitasRepository,
   ) {}
 
+  /** Menjalankan logika use case. */
   async execute(siklusId: string, catatanPenutupan?: string) {
     try {
       const siklus = await this.siklusRepo.findById(siklusId);

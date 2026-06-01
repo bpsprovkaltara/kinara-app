@@ -8,11 +8,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaUnitKerjaRepository } from '@/infrastructure/database/repositories/PrismaUnitKerjaRepository';
 import { CreateUnitKerjaUseCase } from '@/core/use-cases/unit-kerja/CreateUnitKerja';
-import { CreateUnitKerjaSchema } from '@/shared/validations/unit-kerja.validation';
+import { CreateUnitKerjaSchema, UnitKerjaListQuerySchema } from '@/shared/validations/unit-kerja.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { getCachedUnitKerja } from '@/application/services/cached-data-service';
+import { invalidateReferenceData } from '@/infrastructure/cache/api-cache-invalidation';
 
 // GET /api/v1/unit-kerja - List unit kerja
+/** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
@@ -20,11 +22,19 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const searchParams = request.nextUrl.searchParams;
-    const search = searchParams.get('search') || undefined;
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = parseInt(searchParams.get('limit') || '20', 10);
+    const query = UnitKerjaListQuerySchema.safeParse({
+      search: request.nextUrl.searchParams.get('search') || undefined,
+      page: request.nextUrl.searchParams.get('page') || undefined,
+      limit: request.nextUrl.searchParams.get('limit') || undefined,
+    });
+    if (!query.success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: query.error.errors },
+        { status: 400 },
+      );
+    }
 
+    const { search, page, limit } = query.data;
     const { data, total } = await getCachedUnitKerja({ name: search, page, limit });
 
     return NextResponse.json({ success: true, data, total });
@@ -38,6 +48,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/v1/unit-kerja - Create new unit kerja
+/** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
@@ -74,6 +85,8 @@ export async function POST(request: NextRequest) {
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
+
+    await invalidateReferenceData(['UNIT_KERJA']);
 
     return NextResponse.json(
       { success: true, data: result.unitKerja?.toJSON() },

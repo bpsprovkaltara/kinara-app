@@ -1,3 +1,8 @@
+/**
+ * Modul: Komponen: avatar-initials.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { cn } from "@/shared/utils/cn";
 
 const colors = [
@@ -36,6 +41,7 @@ interface AvatarInitialsProps {
   className?: string;
 }
 
+/** Komponen: AvatarInitials. */
 export function AvatarInitials({
   name = "",
   size = "md",

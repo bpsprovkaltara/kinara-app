@@ -1,3 +1,8 @@
+/**
+ * Modul: API: /api/v1/rk-anggota/[id]/anggota
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaAnggotaRKAnggotaRepository } from '@/infrastructure/database/repositories/PrismaAnggotaRKAnggotaRepository';
@@ -9,6 +14,7 @@ import { evaluateRKAnggotaAccessPolicy } from '@/application/policies/access-rk-
 
 type Params = { params: Promise<{ id: string }> };
 
+/** GET — Daftar/filter resource. */
 export async function GET(_request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -29,6 +35,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
   }
 }
 
+/** POST — Membuat resource. */
 export async function POST(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();

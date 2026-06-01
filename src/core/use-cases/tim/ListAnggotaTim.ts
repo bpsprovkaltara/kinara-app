@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: ListAnggotaTim
+ * Tanggung jawab: Operasi bisnis List Anggota Tim pada domain tim.
+ */
+
 import { AnggotaTim } from '../../entities/AnggotaTim';
 import { IAnggotaTimRepository, AnggotaTimFilters } from '../../repositories/IAnggotaTimRepository';
 
@@ -12,9 +17,11 @@ export interface ListAnggotaTimResponse {
   error?: string;
 }
 
+/** Use case: ListAnggotaTimUseCase. */
 export class ListAnggotaTimUseCase {
   constructor(private anggotaTimRepository: IAnggotaTimRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: ListAnggotaTimRequest = {}): Promise<ListAnggotaTimResponse> {
     try {
       const filters = { ...request.filters, includeDeleted: request.filters?.includeDeleted || false } as AnggotaTimFilters;

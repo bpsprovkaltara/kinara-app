@@ -1,3 +1,8 @@
+/**
+ * Modul: Entity: Tim
+ * Tanggung jawab: Model domain Tim — logika bisnis dan invariant.
+ */
+
 export interface TimProps {
   id: string;
   name: string;

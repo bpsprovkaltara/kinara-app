@@ -1,3 +1,8 @@
+/**
+ * Modul: Repository: IKegiatanRepository.ts
+ * Tanggung jawab: Kontrak akses data Kegiatan Repository (implementasi di infrastructure).
+ */
+
 import { Kegiatan } from '../entities/Kegiatan';
 
 export interface CreateKegiatanDTO {

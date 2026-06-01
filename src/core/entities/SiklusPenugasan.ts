@@ -1,3 +1,8 @@
+/**
+ * Modul: Entity: SiklusPenugasan
+ * Tanggung jawab: Model domain Siklus Penugasan — logika bisnis dan invariant.
+ */
+
 export interface SiklusPenugasanProps {
   id: string;
   timId: string;

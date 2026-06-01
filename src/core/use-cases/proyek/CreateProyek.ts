@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: CreateProyek
+ * Tanggung jawab: Operasi bisnis Create Proyek pada domain proyek.
+ */
+
 import { Proyek } from '../../entities/Proyek';
 import { IProyekRepository, CreateProyekDTO } from '../../repositories/IProyekRepository';
 
@@ -19,9 +24,11 @@ export interface CreateProyekResponse {
   error?: string;
 }
 
+/** Use case: CreateProyekUseCase. */
 export class CreateProyekUseCase {
   constructor(private proyekRepository: IProyekRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: CreateProyekRequest): Promise<CreateProyekResponse> {
     try {
       // Only validate if code is provided (otherwise auto-generated in repo)

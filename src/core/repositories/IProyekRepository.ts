@@ -1,3 +1,8 @@
+/**
+ * Modul: Repository: IProyekRepository.ts
+ * Tanggung jawab: Kontrak akses data Proyek Repository (implementasi di infrastructure).
+ */
+
 import { Proyek } from '../entities/Proyek';
 
 export interface CreateProyekDTO {

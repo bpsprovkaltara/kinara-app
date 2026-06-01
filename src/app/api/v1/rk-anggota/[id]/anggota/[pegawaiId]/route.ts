@@ -1,3 +1,8 @@
+/**
+ * Modul: API: /api/v1/rk-anggota/[id]/anggota/[pegawaiId]
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaAnggotaRKAnggotaRepository } from '@/infrastructure/database/repositories/PrismaAnggotaRKAnggotaRepository';
@@ -8,6 +13,7 @@ import { evaluateRKAnggotaAccessPolicy } from '@/application/policies/access-rk-
 
 type Params = { params: Promise<{ id: string; pegawaiId: string }> };
 
+/** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(_request: NextRequest, { params }: Params) {
   try {
     const session = await auth();

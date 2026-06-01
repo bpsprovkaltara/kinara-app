@@ -1,3 +1,8 @@
+/**
+ * Modul: Composition: iku.ts
+ * Tanggung jawab: Wiring dependency use case + repository (composition root).
+ */
+
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaIKURepository } from "@/infrastructure/database/repositories/PrismaIKURepository";
 import { CreateIKUUseCase } from "@/core/use-cases/iku/CreateIKU";

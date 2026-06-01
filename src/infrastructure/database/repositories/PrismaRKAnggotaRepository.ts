@@ -2,7 +2,7 @@
  * Prisma Implementation: RKAnggotaRepository
  */
 
-import { PrismaClient, RKStatus } from '@/infrastructure/database/prisma/generated-client';
+import { Prisma, PrismaClient, RKStatus } from '@/infrastructure/database/prisma/generated-client';
 import {
   IRKAnggotaRepository,
   CreateRKAnggotaDTO,
@@ -82,6 +82,19 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
     return result ? this.toDomain(result) : null;
   }
 
+  async findByIdInScope(
+    id: string,
+    scope: Prisma.RKAnggotaWhereInput,
+  ): Promise<RKAnggota | null> {
+    const result = await this.prisma.rKAnggota.findFirst({
+      where: {
+        AND: [{ id, deletedAt: null }, scope],
+      },
+      include: includeShape,
+    });
+    return result ? this.toDomain(result) : null;
+  }
+
   async findAll(filters: RKAnggotaFilters): Promise<RKAnggota[]> {
     const where: any = {};
     if (filters.proyekId) where.proyekId = filters.proyekId;
@@ -144,25 +157,14 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
 
   async generateNextCode(proyekId: string): Promise<string> {
     const prefix = 'RKA';
-    const existing = await this.prisma.rKAnggota.findMany({
-      where: {
-        proyekId,
-        deletedAt: null,
-        code: { startsWith: prefix + '-' },
-      },
-      select: { code: true },
-      orderBy: { code: 'desc' },
-    });
-
-    let maxNumber = 0;
-    for (const record of existing) {
-      const match = record.code.match(/^RKA-(\d+)$/);
-      if (match) {
-        const num = parseInt(match[1], 10);
-        if (num > maxNumber) maxNumber = num;
-      }
-    }
-    const nextNumber = maxNumber + 1;
+    const [row] = await this.prisma.$queryRaw<Array<{ max_number: number | null }>>`
+      SELECT MAX((substring(code FROM '^RKA-([0-9]+)$'))::int) AS max_number
+      FROM rk_anggota
+      WHERE proyek_id = ${proyekId}
+        AND deleted_at IS NULL
+        AND code ~ '^RKA-[0-9]+$'
+    `;
+    const nextNumber = (row?.max_number ?? 0) + 1;
     return `${prefix}-${nextNumber.toString().padStart(2, '0')}`;
   }
 

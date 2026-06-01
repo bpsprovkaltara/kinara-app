@@ -29,5 +29,12 @@ export const UnitKerjaIdSchema = z.object({
   id: z.string().uuid("Invalid unit kerja ID"),
 });
 
+export const UnitKerjaListQuerySchema = z.object({
+  search: z.string().trim().min(1).max(100).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
 export type CreateUnitKerjaInput = z.infer<typeof CreateUnitKerjaSchema>;
 export type UpdateUnitKerjaInput = z.infer<typeof UpdateUnitKerjaSchema>;
+export type UnitKerjaListQueryInput = z.infer<typeof UnitKerjaListQuerySchema>;

@@ -1,3 +1,8 @@
+/**
+ * Modul: Repository: PrismaAktivitasLampiranRepository
+ * Tanggung jawab: Implementasi Prisma untuk Aktivitas Lampiran Repository; filter soft delete.
+ */
+
 import { PrismaClient, JenisBahan, StatusLampiran } from '@/infrastructure/database/prisma/generated-client';
 import {
   IAktivitasLampiranRepository,

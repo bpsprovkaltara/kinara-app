@@ -1,3 +1,8 @@
+/**
+ * Modul: Entity: Kegiatan
+ * Tanggung jawab: Model domain Kegiatan — logika bisnis dan invariant.
+ */
+
 export interface KegiatanProps {
   id: string;
   proyekId: string;

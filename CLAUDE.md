@@ -334,9 +334,9 @@ After `npm run db:seed`:
 
 | User      | Email                                             | Password  | Role    |
 | --------- | ------------------------------------------------- | --------- | ------- |
-| Admin     | [admin@example.com](mailto:admin@example.com)     | Admin123! | PPK     |
-| Ketua Tim | [ketua@example.com](mailto:ketua@example.com)     | Test123!  | PEGAWAI |
-| Anggota   | [pegawai@example.com](mailto:pegawai@example.com) | Test123!  | PEGAWAI |
+| Admin     | [admin@kinara.dev](mailto:admin@kinara.dev)     | Admin123! | PPK     |
+| Ketua Tim | [ketua@kinara.dev](mailto:ketua@kinara.dev)     | Ketua123! | PEGAWAI |
+| Anggota   | [anggota@kinara.dev](mailto:anggota@kinara.dev) | Anggota123! | PEGAWAI |
 
 
 Includes: 1 Organization, 1 UnitKerja, 1 PeriodeKinerja, 1 Tim with 2 members, IKU hierarchy chain.
@@ -450,6 +450,23 @@ src/app/(dashboard)/<domain>/page.tsx            # Dashboard page
 - **Helpers**: `tests/utils/test-helpers.ts`
 - **Existing tests**: `tests/api/tim.test.ts`, `tests/api/proyek.test.ts`, `tests/api/task-item.test.ts`
 - **Config**: `vitest.config.ts` — alias `@` → `./src`
+
+## Dokumentasi Kode
+
+Setiap perubahan kode di `src/` harus menyertakan dokumentasi in-code yang membantu developer lain:
+
+- **Komentar singkat** — workaround, constraint framework, alasan urutan operasi
+- **JSDoc sedang** — export publik (hook, util, fungsi infra)
+- **Blok panjang** — use case, auth, API dengan aturan bisnis/otorisasi
+
+Bahasa komentar: **Indonesia**. Identifier: **Inggris**. Jangan mengomentari kode yang sudah jelas dari nama simbol.
+
+| Sumber | Lokasi |
+|--------|--------|
+| Rule Cursor (always on) | `.cursor/rules/code-documentation.mdc` |
+| Panduan lengkap | `docs/CODE_DOCUMENTATION.md` |
+| Agent lain | `AGENTS.md` |
+| Hook pengingat setelah edit | `.cursor/hooks.json` |
 
 ## Conventions
 

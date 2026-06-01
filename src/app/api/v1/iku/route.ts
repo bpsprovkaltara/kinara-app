@@ -18,6 +18,7 @@ import {
 } from "@/application/composition/iku";
 import { created, ok } from "@/interface-adapters/http/api-response";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { invalidatePlanningViews } from "@/infrastructure/cache/api-cache-invalidation";
 
 function hasAdminRole(session: any): boolean {
   const role = session?.user?.pegawai?.role;
@@ -30,6 +31,7 @@ function canListIKU(session: any): boolean {
 }
 
 // GET /api/v1/iku - List IKU with pagination and filters
+/** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth();
@@ -69,6 +71,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/v1/iku - Create new IKU
+/** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth();
@@ -103,6 +106,8 @@ export async function POST(request: NextRequest) {
     if (!result.ok) {
       throw result.error;
     }
+
+    await invalidatePlanningViews();
 
     return created(result.value.iku.toJSON());
   });

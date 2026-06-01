@@ -1,3 +1,8 @@
+/**
+ * Modul: Hook: use-tim.ts
+ * Tanggung jawab: Data fetching/mutasi TanStack Query untuk tim.
+ */
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 
@@ -81,6 +86,7 @@ const timKeys = {
 
 // --- Query Hooks ---
 
+/** Hook React Query: useTimList. */
 export function useTimList(filters: TimFilters = {}, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: timKeys.list(filters),
@@ -93,6 +99,7 @@ export function useTimList(filters: TimFilters = {}, options: { enabled?: boolea
   });
 }
 
+/** Hook React Query: useTim. */
 export function useTim(id: string, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: timKeys.detail(id),
@@ -101,6 +108,7 @@ export function useTim(id: string, options: { enabled?: boolean } = {}) {
   });
 }
 
+/** Hook React Query: useAnggotaTimList. */
 export function useAnggotaTimList(timId: string) {
   return useQuery({
     queryKey: timKeys.anggota(timId),
@@ -111,6 +119,7 @@ export function useAnggotaTimList(timId: string) {
 
 // --- Mutation Hooks ---
 
+/** Hook React Query: useCreateTim. */
 export function useCreateTim() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -121,6 +130,7 @@ export function useCreateTim() {
   });
 }
 
+/** Hook React Query: useUpdateTim. */
 export function useUpdateTim() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -133,6 +143,7 @@ export function useUpdateTim() {
   });
 }
 
+/** Hook React Query: useDeleteTim. */
 export function useDeleteTim() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -143,6 +154,7 @@ export function useDeleteTim() {
   });
 }
 
+/** Hook React Query: useAddAnggotaTim. */
 export function useAddAnggotaTim() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -163,6 +175,7 @@ export function useAddAnggotaTim() {
   });
 }
 
+/** Hook React Query: useUpdateAnggotaTim. */
 export function useUpdateAnggotaTim() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -187,6 +200,7 @@ export function useUpdateAnggotaTim() {
   });
 }
 
+/** Hook React Query: useRemoveAnggotaTim. */
 export function useRemoveAnggotaTim() {
   const queryClient = useQueryClient();
   return useMutation({

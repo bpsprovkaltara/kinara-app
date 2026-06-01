@@ -1,3 +1,8 @@
+/**
+ * Modul: Composition: wilayah.ts
+ * Tanggung jawab: Wiring dependency use case + repository (composition root).
+ */
+
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaWilayahRepository } from '@/infrastructure/database/repositories/PrismaWilayahRepository';
 import { CreateWilayahUseCase } from '@/core/use-cases/wilayah/CreateWilayah';

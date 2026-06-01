@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: GetTim
+ * Tanggung jawab: Operasi bisnis Get Tim pada domain tim.
+ */
+
 import { Tim } from '../../entities/Tim';
 import { ITimRepository } from '../../repositories/ITimRepository';
 import { Result, err, ok } from '@/shared-kernel/result';
@@ -15,9 +20,11 @@ type GetTimResponse = Result<GetTimValue, AppError> & {
   error?: string;
 };
 
+/** Use case: GetTimUseCase. */
 export class GetTimUseCase {
   constructor(private timRepository: ITimRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: GetTimRequest): Promise<GetTimResponse> {
     try {
       const tim = await this.timRepository.findById(request.id);

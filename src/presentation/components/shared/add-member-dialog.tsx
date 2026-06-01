@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: add-member-dialog.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { useState, useMemo } from "react";
 import {
   Dialog,
@@ -66,6 +72,7 @@ interface AddMemberDialogProps {
   emptyMessage?: string;
 }
 
+/** Komponen: AddMemberDialog. */
 export function AddMemberDialog({
   open,
   onOpenChange,

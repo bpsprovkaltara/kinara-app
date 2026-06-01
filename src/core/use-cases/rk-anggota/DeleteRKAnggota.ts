@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: DeleteRKAnggota
+ * Tanggung jawab: Operasi bisnis Delete RKAnggota pada domain rk-anggota.
+ */
+
 import { IRKAnggotaRepository } from '../../repositories/IRKAnggotaRepository';
 
 export interface DeleteRKAnggotaRequest {
@@ -9,9 +14,11 @@ export interface DeleteRKAnggotaResponse {
   error?: string;
 }
 
+/** Use case: DeleteRKAnggotaUseCase. */
 export class DeleteRKAnggotaUseCase {
   constructor(private rkAnggotaRepository: IRKAnggotaRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: DeleteRKAnggotaRequest): Promise<DeleteRKAnggotaResponse> {
     try {
       const rkAnggota = await this.rkAnggotaRepository.findById(request.id);

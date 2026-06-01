@@ -1,3 +1,8 @@
+/**
+ * Modul: notification-service.ts
+ * Tanggung jawab: Modul sumber application/services/notification-service.ts.
+ */
+
 import { prisma } from '@/infrastructure/database/prisma/client';
 
 export async function createNotification(

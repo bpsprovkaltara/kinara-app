@@ -1,3 +1,8 @@
+/**
+ * Modul: Repository: IWilayahRepository.ts
+ * Tanggung jawab: Kontrak akses data Wilayah Repository (implementasi di infrastructure).
+ */
+
 import { Wilayah } from '../entities/Wilayah';
 
 export interface CreateWilayahDTO {

@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Halaman: /rencana-kinerja
+ * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
+ */
+
 import { useState, useMemo } from "react";
 import {
   ChevronRight,
@@ -119,10 +125,7 @@ function RKAnggotaItem({ rka }: { rka: RKAnggotaNode }) {
   const firstAnggota = rka.anggota?.[0]?.pegawai;
   const namaPertama = firstAnggota?.namaLengkap ?? "?";
   const totalAnggota = rka.anggota?.length ?? 0;
-  const totalAktivitas = (rka.kegiatan ?? []).reduce(
-    (sum, k) => sum + (k._count?.aktivitas ?? 0),
-    0,
-  );
+  const totalAktivitas = rka._count?.aktivitas ?? 0;
   return (
     <div className="flex items-center gap-3 pl-[8.5rem] pr-6 py-2.5 hover:bg-warm-50/30 transition-colors border-b border-warm-50 last:border-b-0">
       <div className="w-0.5 h-5 bg-emerald-200 shrink-0" />

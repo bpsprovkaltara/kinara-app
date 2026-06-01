@@ -1,3 +1,8 @@
+/**
+ * Modul: Validasi: phone.validation.ts
+ * Tanggung jawab: Schema Zod input API untuk phone (validasi).
+ */
+
 import { z } from "zod";
 
 export const phoneSchema = z

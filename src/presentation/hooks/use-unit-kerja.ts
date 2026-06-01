@@ -1,3 +1,8 @@
+/**
+ * Modul: Hook: use-unit-kerja.ts
+ * Tanggung jawab: Data fetching/mutasi TanStack Query untuk unit kerja.
+ */
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 
@@ -55,6 +60,7 @@ const unitKerjaKeys = {
 
 // --- Query Hooks ---
 
+/** Hook React Query: useUnitKerjaList. */
 export function useUnitKerjaList(filters: UnitKerjaFilters = {}) {
   return useQuery({
     queryKey: unitKerjaKeys.list(filters),
@@ -69,6 +75,7 @@ export function useUnitKerjaList(filters: UnitKerjaFilters = {}) {
   });
 }
 
+/** Hook React Query: useUnitKerja. */
 export function useUnitKerja(id: string) {
   return useQuery({
     queryKey: unitKerjaKeys.detail(id),
@@ -79,6 +86,7 @@ export function useUnitKerja(id: string) {
 
 // --- Mutation Hooks ---
 
+/** Hook React Query: useCreateUnitKerja. */
 export function useCreateUnitKerja() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -90,6 +98,7 @@ export function useCreateUnitKerja() {
   });
 }
 
+/** Hook React Query: useUpdateUnitKerja. */
 export function useUpdateUnitKerja() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -102,6 +111,7 @@ export function useUpdateUnitKerja() {
   });
 }
 
+/** Hook React Query: useDeleteUnitKerja. */
 export function useDeleteUnitKerja() {
   const queryClient = useQueryClient();
   return useMutation({

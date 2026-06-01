@@ -1,3 +1,8 @@
+/**
+ * Modul: Hook: use-proyek.ts
+ * Tanggung jawab: Data fetching/mutasi TanStack Query untuk proyek.
+ */
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 
@@ -61,6 +66,9 @@ export interface ProyekFilters {
   rkKetuaId?: string;
   picId?: string;
   search?: string;
+  status?: string;
+  page?: string;
+  limit?: string;
 }
 
 // --- Query Keys ---
@@ -75,6 +83,7 @@ const keys = {
 
 // --- Query Hooks ---
 
+/** Hook React Query: useProyekList. */
 export function useProyekList(filters: ProyekFilters = {}) {
   return useQuery({
     queryKey: keys.list(filters),
@@ -83,6 +92,7 @@ export function useProyekList(filters: ProyekFilters = {}) {
   });
 }
 
+/** Hook React Query: useProyek. */
 export function useProyek(id: string) {
   return useQuery({
     queryKey: keys.detail(id),
@@ -93,6 +103,7 @@ export function useProyek(id: string) {
 
 // --- Mutation Hooks ---
 
+/** Hook React Query: useCreateProyek. */
 export function useCreateProyek() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -103,6 +114,7 @@ export function useCreateProyek() {
   });
 }
 
+/** Hook React Query: useUpdateProyek. */
 export function useUpdateProyek() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -115,6 +127,7 @@ export function useUpdateProyek() {
   });
 }
 
+/** Hook React Query: useDeleteProyek. */
 export function useDeleteProyek() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -124,4 +137,3 @@ export function useDeleteProyek() {
     },
   });
 }
-

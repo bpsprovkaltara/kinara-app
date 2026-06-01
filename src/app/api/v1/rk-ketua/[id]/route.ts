@@ -7,15 +7,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaRKKetuaRepository } from '@/infrastructure/database/repositories/PrismaRKKetuaRepository';
-import { GetRKKetuaUseCase } from '@/core/use-cases/rk-ketua/GetRKKetua';
 import { UpdateRKKetuaUseCase } from '@/core/use-cases/rk-ketua/UpdateRKKetua';
 import { DeleteRKKetuaUseCase } from '@/core/use-cases/rk-ketua/DeleteRKKetua';
 import { UpdateRKKetuaSchema } from '@/shared/validations/rk-ketua.validation';
 import { auth } from '@/infrastructure/auth/auth';
+import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
+import { buildRKKetuaListScope } from '@/shared/utils/api-list-scope';
 
 type Params = { params: Promise<{ id: string }> };
 
 // GET /api/v1/rk-ketua/:id
+/** GET — Detail satu resource. */
 export async function GET(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -25,14 +27,13 @@ export async function GET(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
     const repository = new PrismaRKKetuaRepository(prisma);
-    const useCase = new GetRKKetuaUseCase(repository);
-    const result = await useCase.execute({ id });
+    const rkKetua = await repository.findByIdInScope(id, buildRKKetuaListScope(session));
 
-    if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 404 });
+    if (!rkKetua) {
+      return NextResponse.json({ error: 'RK Ketua not found' }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, data: result.rkKetua?.toJSON() });
+    return NextResponse.json({ success: true, data: rkKetua.toJSON() });
   } catch (error) {
     console.error('Error fetching RK Ketua:', error);
     return NextResponse.json(
@@ -43,6 +44,7 @@ export async function GET(request: NextRequest, { params }: Params) {
 }
 
 // PATCH /api/v1/rk-ketua/:id
+/** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -144,6 +146,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       }
     }
 
+    await invalidatePlanningViews();
+
     return NextResponse.json({ success: true, data: result.rkKetua?.toJSON() });
   } catch (error) {
     console.error('Error updating RK Ketua:', error);
@@ -155,6 +159,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 }
 
 // DELETE /api/v1/rk-ketua/:id
+/** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -170,6 +175,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
+
+    await invalidatePlanningViews();
 
     return NextResponse.json({ success: true });
   } catch (error) {

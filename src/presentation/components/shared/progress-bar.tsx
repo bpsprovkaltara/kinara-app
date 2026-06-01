@@ -1,3 +1,8 @@
+/**
+ * Modul: Komponen: progress-bar.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { cn } from "@/shared/utils/cn";
 
 interface ProgressBarProps {
@@ -9,6 +14,7 @@ interface ProgressBarProps {
   className?: string;
 }
 
+/** Komponen: ProgressBar. */
 export function ProgressBar({
   value,
   max = 100,

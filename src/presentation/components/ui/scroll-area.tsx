@@ -1,5 +1,11 @@
 "use client"
 
+
+/**
+ * Modul: UI primitif: scroll-area.tsx
+ * Tanggung jawab: Komponen dasar shadcn/ui (Radix + Tailwind).
+ */
+
 import * as React from "react"
 import * as ScrollAreaPrimitive from "@radix-ui/react-scroll-area"
 

@@ -1,3 +1,8 @@
+/**
+ * Modul: API: /api/v1/aktivitas/[id]/submit-review
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
@@ -8,7 +13,9 @@ import {
   getTimIdFromAktivitas,
 } from '@/shared/utils/check-authorization';
 import { notifyTimKetua } from '@/shared/utils/create-notification';
+import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 
+/** POST — Membuat resource. */
 export async function POST(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -35,6 +42,8 @@ export async function POST(
         link: '/task',
       });
     }
+
+    await invalidatePlanningViews();
 
     return NextResponse.json({ success: true, data: result.aktivitas?.toJSON() });
   } catch (error) {

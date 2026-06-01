@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: multi-select-combobox.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import * as React from "react";
 import { Check, ChevronsUpDown, X } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
@@ -36,6 +42,7 @@ interface MultiSelectComboboxProps {
   disabled?: boolean;
 }
 
+/** Komponen: MultiSelectCombobox. */
 export function MultiSelectCombobox({
   options,
   value,

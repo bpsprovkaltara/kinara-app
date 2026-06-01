@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: global-search-dialog.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Search, Loader2, Folder, FileText, Users, User, ClipboardList } from "lucide-react";
@@ -13,6 +19,7 @@ import {
 } from "@/presentation/components/ui/command";
 import { apiGet } from "@/shared/lib/api-client";
 
+/** Komponen: GlobalSearchDialog. */
 export function GlobalSearchDialog() {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");

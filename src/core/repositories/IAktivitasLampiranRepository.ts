@@ -1,3 +1,8 @@
+/**
+ * Modul: Repository: IAktivitasLampiranRepository.ts
+ * Tanggung jawab: Kontrak akses data Aktivitas Lampiran Repository (implementasi di infrastructure).
+ */
+
 import { AktivitasLampiran } from '../entities/AktivitasLampiran';
 
 export interface CreateLampiranDTO {

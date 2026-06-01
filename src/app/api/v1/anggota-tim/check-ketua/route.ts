@@ -9,6 +9,7 @@ import { prisma } from '@/infrastructure/database/prisma/client';
 import { auth } from '@/infrastructure/auth/auth';
 
 // GET /api/v1/anggota-tim/check-ketua - Check if user is Ketua Tim
+/** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();

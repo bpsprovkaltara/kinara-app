@@ -1,3 +1,8 @@
+/**
+ * Modul: Hook: use-aktivitas.ts
+ * Tanggung jawab: Data fetching/mutasi TanStack Query untuk aktivitas.
+ */
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 
@@ -42,6 +47,7 @@ const keys = {
   detail: (id: string) => [...keys.details(), id] as const,
 };
 
+/** Hook React Query: useAktivitasList. */
 export function useAktivitasList(filters: AktivitasFilters = {}) {
   return useQuery({
     queryKey: keys.list(filters),
@@ -50,6 +56,7 @@ export function useAktivitasList(filters: AktivitasFilters = {}) {
   });
 }
 
+/** Hook React Query: useAktivitas. */
 export function useAktivitas(id: string) {
   return useQuery({
     queryKey: keys.detail(id),
@@ -58,6 +65,7 @@ export function useAktivitas(id: string) {
   });
 }
 
+/** Hook React Query: useCreateAktivitas. */
 export function useCreateAktivitas() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -69,6 +77,7 @@ export function useCreateAktivitas() {
   });
 }
 
+/** Hook React Query: useUpdateAktivitas. */
 export function useUpdateAktivitas() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -81,6 +90,7 @@ export function useUpdateAktivitas() {
   });
 }
 
+/** Hook React Query: useDeleteAktivitas. */
 export function useDeleteAktivitas() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -91,6 +101,7 @@ export function useDeleteAktivitas() {
   });
 }
 
+/** Hook React Query: useProposeAktivitas. */
 export function useProposeAktivitas() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -100,6 +111,7 @@ export function useProposeAktivitas() {
   });
 }
 
+/** Hook React Query: useSubmitAktivitasReview. */
 export function useSubmitAktivitasReview() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -111,6 +123,7 @@ export function useSubmitAktivitasReview() {
   });
 }
 
+/** Hook React Query: useAktivitasLampiran. */
 export function useAktivitasLampiran(aktivitasId: string) {
   return useQuery({
     queryKey: ['aktivitas-lampiran', aktivitasId],
@@ -120,6 +133,7 @@ export function useAktivitasLampiran(aktivitasId: string) {
   });
 }
 
+/** Hook React Query: useApproveAktivitasProposal. */
 export function useApproveAktivitasProposal() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -129,6 +143,7 @@ export function useApproveAktivitasProposal() {
   });
 }
 
+/** Hook React Query: useRejectAktivitasProposal. */
 export function useRejectAktivitasProposal() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -138,6 +153,7 @@ export function useRejectAktivitasProposal() {
   });
 }
 
+/** Hook React Query: useVerifyAktivitas. */
 export function useVerifyAktivitas() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -146,6 +162,7 @@ export function useVerifyAktivitas() {
   });
 }
 
+/** Hook React Query: useCreateAktivitasLampiran. */
 export function useCreateAktivitasLampiran(aktivitasId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -162,6 +179,7 @@ export function useCreateAktivitasLampiran(aktivitasId: string) {
   });
 }
 
+/** Hook React Query: useApproveAktivitasLampiran. */
 export function useApproveAktivitasLampiran(aktivitasId: string) {
   const queryClient = useQueryClient();
   return useMutation({

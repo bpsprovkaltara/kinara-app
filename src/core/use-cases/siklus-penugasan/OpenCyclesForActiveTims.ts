@@ -1,12 +1,19 @@
+/**
+ * Modul: Use case: OpenCyclesForActiveTims
+ * Tanggung jawab: Operasi bisnis Open Cycles For Active Tims pada domain siklus-penugasan.
+ */
+
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { PrismaSiklusPenugasanRepository } from '@/infrastructure/database/repositories/PrismaSiklusPenugasanRepository';
 import { CreateSiklusPenugasanUseCase } from './CreateSiklusPenugasan';
 import { getWeekBounds, getMonthBounds, addDays } from '@/shared/utils/siklus-dates';
 import { notifyTimKetua } from '@/shared/utils/create-notification';
 
+/** Use case: OpenCyclesForActiveTimsUseCase. */
 export class OpenCyclesForActiveTimsUseCase {
   constructor(private prisma: PrismaClient) {}
 
+  /** Menjalankan logika use case. */
   async execute(jenis: 'MINGGUAN' | 'BULANAN' = 'MINGGUAN') {
     const repo = new PrismaSiklusPenugasanRepository(this.prisma);
     const create = new CreateSiklusPenugasanUseCase(repo);

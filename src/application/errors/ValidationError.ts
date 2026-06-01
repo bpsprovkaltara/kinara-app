@@ -1,3 +1,8 @@
+/**
+ * Modul: Error: ValidationError.ts
+ * Tanggung jawab: Error terketik application layer.
+ */
+
 import { AppError } from "./AppError";
 
 export class ValidationError extends AppError {

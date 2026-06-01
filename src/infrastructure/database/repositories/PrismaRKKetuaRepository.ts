@@ -1,4 +1,9 @@
-import { PrismaClient, RKStatus } from '@/infrastructure/database/prisma/generated-client';
+/**
+ * Modul: Repository: PrismaRKKetuaRepository
+ * Tanggung jawab: Implementasi Prisma untuk RKKetua Repository; filter soft delete.
+ */
+
+import { Prisma, PrismaClient, RKStatus } from '@/infrastructure/database/prisma/generated-client';
 import {
   IRKKetuaRepository,
   CreateRKKetuaDTO,
@@ -6,6 +11,14 @@ import {
   RKKetuaFilters,
 } from '@/core/repositories/IRKKetuaRepository';
 import { RKKetua } from '@/core/entities/RKKetua';
+
+const includeShape = {
+  iku: { select: { id: true, code: true, name: true } },
+  tim: {
+    select: { id: true, name: true },
+  },
+  _count: { select: { proyek: true } },
+} as const;
 
 export class PrismaRKKetuaRepository implements IRKKetuaRepository {
   constructor(private prisma: PrismaClient) {}
@@ -42,13 +55,7 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
         status: (data.status || 'DRAFT') as RKStatus,
         sortOrder: data.sortOrder,
       },
-      include: {
-        iku: { select: { id: true, code: true, name: true } },
-        tim: {
-          select: { id: true, name: true },
-        },
-        _count: { select: { proyek: true } },
-      },
+      include: includeShape,
     });
     return this.toDomain(result);
   }
@@ -56,13 +63,20 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
   async findById(id: string): Promise<RKKetua | null> {
     const result = await this.prisma.rKKetua.findUnique({
       where: { id },
-      include: {
-        iku: { select: { id: true, code: true, name: true } },
-        tim: {
-          select: { id: true, name: true },
-        },
-        _count: { select: { proyek: true } },
+      include: includeShape,
+    });
+    return result ? this.toDomain(result) : null;
+  }
+
+  async findByIdInScope(
+    id: string,
+    scope: Prisma.RKKetuaWhereInput,
+  ): Promise<RKKetua | null> {
+    const result = await this.prisma.rKKetua.findFirst({
+      where: {
+        AND: [{ id, deletedAt: null }, scope],
       },
+      include: includeShape,
     });
     return result ? this.toDomain(result) : null;
   }
@@ -81,13 +95,29 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
       orderBy: { createdAt: 'desc' },
       skip: (page - 1) * limit,
       take: limit,
-      include: {
-        iku: { select: { id: true, code: true, name: true } },
-        tim: {
-          select: { id: true, name: true },
-        },
-        _count: { select: { proyek: true } },
-      },
+      include: includeShape,
+    });
+    return results.map((r) => this.toDomain(r));
+  }
+
+  async findAllInScope(
+    filters: RKKetuaFilters,
+    scope: Prisma.RKKetuaWhereInput,
+  ): Promise<RKKetua[]> {
+    const where: Prisma.RKKetuaWhereInput = {
+      ...(filters.ikuId ? { ikuId: filters.ikuId } : {}),
+      ...(filters.timId ? { timId: filters.timId } : {}),
+      ...(!filters.includeDeleted ? { deletedAt: null } : {}),
+    };
+    const page = filters.page || 1;
+    const limit = filters.limit || 20;
+
+    const results = await this.prisma.rKKetua.findMany({
+      where: { AND: [where, scope] },
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+      include: includeShape,
     });
     return results.map((r) => this.toDomain(r));
   }
@@ -104,13 +134,7 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
     const result = await this.prisma.rKKetua.update({
       where: { id },
       data: updateData,
-      include: {
-        iku: { select: { id: true, code: true, name: true } },
-        tim: {
-          select: { id: true, name: true },
-        },
-        _count: { select: { proyek: true } },
-      },
+      include: includeShape,
     });
     return this.toDomain(result);
   }
@@ -139,27 +163,14 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
 
   async generateNextCode(ikuId: string): Promise<string> {
     const prefix = 'RKK';
-
-    const existing = await this.prisma.rKKetua.findMany({
-      where: {
-        ikuId,
-        deletedAt: null,
-        code: { startsWith: prefix + '-' },
-      },
-      select: { code: true },
-      orderBy: { code: 'desc' },
-    });
-
-    let maxNumber = 0;
-    for (const record of existing) {
-      const match = record.code.match(/^RKK-(\d+)$/);
-      if (match) {
-        const num = parseInt(match[1], 10);
-        if (num > maxNumber) maxNumber = num;
-      }
-    }
-
-    const nextNumber = maxNumber + 1;
+    const [row] = await this.prisma.$queryRaw<Array<{ max_number: number | null }>>`
+      SELECT MAX((substring(code FROM '^RKK-([0-9]+)$'))::int) AS max_number
+      FROM rk_ketua
+      WHERE iku_id = ${ikuId}
+        AND deleted_at IS NULL
+        AND code ~ '^RKK-[0-9]+$'
+    `;
+    const nextNumber = (row?.max_number ?? 0) + 1;
     return `${prefix}-${nextNumber.toString().padStart(2, '0')}`;
   }
 
@@ -169,5 +180,17 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
     if (filters.timId) where.timId = filters.timId;
     if (!filters.includeDeleted) where.deletedAt = null;
     return this.prisma.rKKetua.count({ where });
+  }
+
+  async countInScope(
+    filters: RKKetuaFilters,
+    scope: Prisma.RKKetuaWhereInput,
+  ): Promise<number> {
+    const where: Prisma.RKKetuaWhereInput = {
+      ...(filters.ikuId ? { ikuId: filters.ikuId } : {}),
+      ...(filters.timId ? { timId: filters.timId } : {}),
+      ...(!filters.includeDeleted ? { deletedAt: null } : {}),
+    };
+    return this.prisma.rKKetua.count({ where: { AND: [where, scope] } });
   }
 }

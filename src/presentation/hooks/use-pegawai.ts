@@ -1,3 +1,8 @@
+/**
+ * Modul: Hook: use-pegawai.ts
+ * Tanggung jawab: Data fetching/mutasi TanStack Query untuk pegawai.
+ */
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 
@@ -46,6 +51,7 @@ const pegawaiKeys = {
 };
 
 // Query hooks
+/** Hook React Query: usePegawaiList. */
 export function usePegawaiList(filters: PegawaiFilters = {}) {
   return useQuery({
     queryKey: pegawaiKeys.list(filters),
@@ -57,6 +63,7 @@ export function usePegawaiList(filters: PegawaiFilters = {}) {
   });
 }
 
+/** Hook React Query: usePegawai. */
 export function usePegawai(id: string) {
   return useQuery({
     queryKey: pegawaiKeys.detail(id),
@@ -66,6 +73,7 @@ export function usePegawai(id: string) {
 }
 
 // Mutation hooks
+/** Hook React Query: useCreatePegawai. */
 export function useCreatePegawai() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -77,6 +85,7 @@ export function useCreatePegawai() {
   });
 }
 
+/** Hook React Query: useUpdatePegawai. */
 export function useUpdatePegawai() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -91,6 +100,7 @@ export function useUpdatePegawai() {
   });
 }
 
+/** Hook React Query: useDeletePegawai. */
 export function useDeletePegawai() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -101,6 +111,7 @@ export function useDeletePegawai() {
   });
 }
 
+/** Hook React Query: useTogglePegawaiActive. */
 export function useTogglePegawaiActive() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -115,6 +126,7 @@ export function useTogglePegawaiActive() {
   });
 }
 
+/** Hook React Query: useResetPegawaiPassword. */
 export function useResetPegawaiPassword() {
   const queryClient = useQueryClient();
   return useMutation({

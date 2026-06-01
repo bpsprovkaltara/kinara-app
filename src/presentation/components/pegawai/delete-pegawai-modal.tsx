@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: delete-pegawai-modal.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/presentation/components/ui/button";
 import {
@@ -18,6 +24,7 @@ interface DeletePegawaiModalProps {
   pegawai: PegawaiData | null;
 }
 
+/** Komponen: DeletePegawaiModal. */
 export function DeletePegawaiModal({ isOpen, onClose, pegawai }: DeletePegawaiModalProps) {
   const deleteMutation = useDeletePegawai();
 

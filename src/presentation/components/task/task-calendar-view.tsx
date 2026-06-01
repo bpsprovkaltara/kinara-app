@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: task-calendar-view.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { useState, useMemo } from "react";
 import {
   startOfMonth,
@@ -8,34 +14,87 @@ import {
   endOfWeek,
   eachDayOfInterval,
   format,
-  isSameMonth,
   addMonths,
   subMonths,
-  isToday,
+  getDay,
 } from "date-fns";
-import { id as localeId } from "date-fns/locale";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Activity,
+} from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { Card } from "@/presentation/components/ui/card";
 import { Button } from "@/presentation/components/ui/button";
-import { TaskEmptyState } from "./task-empty-state";
+
+const INDONESIAN_MONTHS: Record<number, string> = {
+  0: "Januari",
+  1: "Februari",
+  2: "Maret",
+  3: "April",
+  4: "Mei",
+  5: "Juni",
+  6: "Juli",
+  7: "Agustus",
+  8: "September",
+  9: "Oktober",
+  10: "November",
+  11: "Desember",
+};
 
 const STATUS_COLORS: Record<string, string> = {
-  TODO: "bg-navy-300",
-  IN_PROGRESS: "bg-amber-400",
+  TODO: "bg-slate-500",
+  IN_PROGRESS: "bg-blue-500",
+  REVIEW: "bg-violet-500",
+  REVISI: "bg-orange-500",
   DONE: "bg-emerald-500",
   BLOCKED: "bg-red-400",
 };
 
-interface TaskCalendarViewProps {
+function getDaysInMonth(year: number, month: number): Date[] {
+  const monthStart = startOfMonth(new Date(year, month, 1));
+  const monthEnd = endOfMonth(monthStart);
+  const calStart = startOfWeek(monthStart, { weekStartsOn: 1 });
+  const calEnd = endOfWeek(monthEnd, { weekStartsOn: 1 });
+  return eachDayOfInterval({ start: calStart, end: calEnd });
+}
+
+function formatMonthYear(date: Date): string {
+  return `${INDONESIAN_MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+function isSameDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+function isToday(date: Date): boolean {
+  return isSameDay(date, new Date());
+}
+
+function isWeekend(date: Date): boolean {
+  const day = getDay(date);
+  return day === 0 || day === 6;
+}
+
+export interface TaskCalendarViewProps {
   tasks: any[];
   rkAnggotaList: any[];
   isLoading: boolean;
   onEdit: (task: any) => void;
   onDelete: (task: any) => void;
-  onDateChange: (taskId: string, updates: { startDate?: string; dueDate?: string }) => void;
+  onDateChange: (
+    taskId: string,
+    updates: { startDate?: string; dueDate?: string },
+  ) => void;
   onQuickCreate: (defaults: Record<string, unknown>) => void;
 }
 
+/** Komponen: TaskCalendarView. */
 export function TaskCalendarView({
   tasks,
   isLoading,
@@ -48,45 +107,28 @@ export function TaskCalendarView({
   const [dragOverDate, setDragOverDate] = useState<string | null>(null);
 
   const calendarDays = useMemo(() => {
-    const monthStart = startOfMonth(currentMonth);
-    const monthEnd = endOfMonth(currentMonth);
-    const calStart = startOfWeek(monthStart, { weekStartsOn: 1 });
-    const calEnd = endOfWeek(monthEnd, { weekStartsOn: 1 });
-    return eachDayOfInterval({ start: calStart, end: calEnd });
+    return getDaysInMonth(
+      currentMonth.getFullYear(),
+      currentMonth.getMonth(),
+    );
   }, [currentMonth]);
 
   const tasksByDate = useMemo(() => {
-    const map: Record<string, { task: any; type: "start" | "due" | "both" }[]> = {};
-
-    const toDateStr = (val: string | Date): string | null => {
-      try {
-        return typeof val === "string"
-          ? val.split("T")[0]
-          : format(new Date(val), "yyyy-MM-dd");
-      } catch {
-        return null;
-      }
-    };
-
+    const map: Record<string, any[]> = {};
     for (const task of tasks) {
-      const startStr = task.startDate ? toDateStr(task.startDate) : null;
-      const dueStr = task.dueDate ? toDateStr(task.dueDate) : null;
-
-      if (startStr && dueStr && startStr === dueStr) {
-        if (!map[startStr]) map[startStr] = [];
-        map[startStr].push({ task, type: "both" });
-      } else {
-        if (startStr) {
-          if (!map[startStr]) map[startStr] = [];
-          map[startStr].push({ task, type: "start" });
-        }
-        if (dueStr) {
-          if (!map[dueStr]) map[dueStr] = [];
-          map[dueStr].push({ task, type: "due" });
-        }
+      const rawDate = task.dueDate || task.startDate;
+      if (!rawDate) continue;
+      try {
+        const dateStr =
+          typeof rawDate === "string"
+            ? rawDate.split("T")[0]
+            : format(new Date(rawDate), "yyyy-MM-dd");
+        if (!map[dateStr]) map[dateStr] = [];
+        map[dateStr].push(task);
+      } catch {
+        // skip invalid dates
       }
     }
-
     return map;
   }, [tasks]);
 
@@ -94,28 +136,28 @@ export function TaskCalendarView({
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-16">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-navy-300 border-t-navy-600" />
-      </div>
+      <Card className="flex min-h-[400px] items-center justify-center">
+        <div className="flex flex-col items-center gap-3 text-muted-foreground">
+          <Loader2 className="h-8 w-8 animate-spin" />
+          <span className="text-sm">Memuat aktivitas...</span>
+        </div>
+      </Card>
     );
   }
 
-  if (tasks.length === 0) {
-    return <TaskEmptyState />;
-  }
-
   return (
-    <div className="bg-white rounded-xl border border-warm-200 overflow-hidden">
-      {/* Calendar header */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-warm-100">
-        <h3 className="text-lg font-semibold text-navy-900">
-          {format(currentMonth, "MMMM yyyy", { locale: localeId })}
-        </h3>
+    <Card className="overflow-hidden">
+      <div className="flex items-center justify-between border-b px-6 py-4">
+        <div className="flex items-center gap-2">
+          <Activity className="h-5 w-5 text-muted-foreground" />
+          <h3 className="text-lg font-semibold">
+            {formatMonthYear(currentMonth)}
+          </h3>
+        </div>
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
             size="sm"
-            className="border-warm-200"
             onClick={() => setCurrentMonth(new Date())}
           >
             Hari Ini
@@ -139,58 +181,43 @@ export function TaskCalendarView({
         </div>
       </div>
 
-      {/* Legend */}
-      <div className="flex items-center gap-4 px-6 py-2 border-b border-warm-100 bg-warm-50/30">
-        <span className="text-[10px] text-navy-500 font-medium">Keterangan:</span>
-        <span className="flex items-center gap-1 text-[10px] text-navy-500">
-          <span className="inline-block w-3 h-3 rounded border border-navy-400" />
-          ▸ Mulai
-        </span>
-        <span className="flex items-center gap-1 text-[10px] text-navy-500">
-          <span className="inline-block w-3 h-3 rounded bg-navy-300" />
-          ◂ Tenggat
-        </span>
-        <span className="flex items-center gap-1 text-[10px] text-navy-500">
-          <span className="inline-block w-3 h-3 rounded bg-navy-300" />
-          ● Mulai &amp; Tenggat
-        </span>
-      </div>
-
-      {/* Day names */}
-      <div className="grid grid-cols-7 border-b border-warm-100">
+      <div className="grid grid-cols-7 border-b">
         {dayNames.map((day) => (
           <div
             key={day}
-            className="px-2 py-2 text-center text-xs font-medium text-navy-500 uppercase tracking-wider"
+            className="px-2 py-2 text-center text-xs font-medium uppercase tracking-wider text-muted-foreground"
           >
             {day}
           </div>
         ))}
       </div>
 
-      {/* Calendar grid */}
       <div className="grid grid-cols-7">
         {calendarDays.map((day, idx) => {
           const dateStr = format(day, "yyyy-MM-dd");
           const dayTasks = tasksByDate[dateStr] || [];
-          const inMonth = isSameMonth(day, currentMonth);
+          const inMonth =
+            day.getMonth() === currentMonth.getMonth() &&
+            day.getFullYear() === currentMonth.getFullYear();
           const today = isToday(day);
+          const weekend = isWeekend(day);
           const isDropTarget = dragOverDate === dateStr;
 
           return (
             <div
               key={idx}
               className={cn(
-                "min-h-[100px] border-b border-r border-warm-100 p-1.5 cursor-pointer transition-colors",
-                !inMonth && "bg-warm-50/50",
-                isDropTarget && "bg-navy-50 ring-2 ring-inset ring-navy-300",
+                "min-h-[100px] cursor-pointer border-b border-r p-1.5 transition-colors last:border-r-0",
+                !inMonth && "bg-muted/30",
+                weekend && "bg-muted/20",
+                isDropTarget && "bg-primary/10 ring-2 ring-inset ring-primary/50",
               )}
               onDragOver={(e) => {
                 e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
                 setDragOverDate(dateStr);
               }}
               onDragLeave={(e) => {
-                // Only clear if leaving to outside this cell
                 if (!e.currentTarget.contains(e.relatedTarget as Node)) {
                   setDragOverDate(null);
                 }
@@ -198,44 +225,38 @@ export function TaskCalendarView({
               onDrop={(e) => {
                 e.preventDefault();
                 const taskId = e.dataTransfer.getData("taskId");
-                const dateType = e.dataTransfer.getData("dateType");
                 if (taskId) {
-                  if (dateType === "start") {
-                    onDateChange(taskId, { startDate: dateStr });
-                  } else {
-                    onDateChange(taskId, { dueDate: dateStr });
-                  }
+                  onDateChange(taskId, { dueDate: dateStr });
                 }
                 setDraggingTaskId(null);
                 setDragOverDate(null);
               }}
               onClick={(e) => {
-                // Only create when clicking empty area (not a task button)
                 if ((e.target as HTMLElement).closest("button")) return;
                 onQuickCreate({ dueDate: dateStr });
               }}
             >
               <div
                 className={cn(
-                  "text-xs font-medium mb-1 w-6 h-6 flex items-center justify-center rounded-full",
+                  "mb-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-medium",
                   today
-                    ? "bg-navy-800 text-white"
+                    ? "bg-primary text-primary-foreground"
                     : inMonth
-                      ? "text-navy-700"
-                      : "text-navy-300",
+                      ? "text-foreground"
+                      : "text-muted-foreground",
                 )}
               >
                 {format(day, "d")}
               </div>
               <div className="space-y-0.5">
-                {dayTasks.slice(0, 3).map((entry: { task: any; type: "start" | "due" | "both" }, entryIdx: number) => (
+                {dayTasks.slice(0, 3).map((task: any) => (
                   <button
-                    key={`${entry.task.id}-${entry.type}-${entryIdx}`}
+                    key={task.id}
+                    type="button"
                     draggable
                     onDragStart={(e) => {
-                      setDraggingTaskId(entry.task.id);
-                      e.dataTransfer.setData("taskId", entry.task.id);
-                      e.dataTransfer.setData("dateType", entry.type);
+                      setDraggingTaskId(task.id);
+                      e.dataTransfer.setData("taskId", task.id);
                       e.dataTransfer.effectAllowed = "move";
                     }}
                     onDragEnd={() => {
@@ -244,39 +265,19 @@ export function TaskCalendarView({
                     }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      onEdit(entry.task);
+                      onEdit(task);
                     }}
                     className={cn(
-                      "w-full text-left px-1.5 py-0.5 rounded text-[10px] font-medium truncate transition-opacity hover:opacity-80 cursor-grab active:cursor-grabbing",
-                      entry.type === "start"
-                        ? "bg-transparent border border-current"
-                        : STATUS_COLORS[entry.task.status] || "bg-navy-200",
-                      entry.type === "start"
-                        ? {
-                            TODO: "text-navy-400",
-                            IN_PROGRESS: "text-amber-500",
-                            DONE: "text-emerald-600",
-                            BLOCKED: "text-red-500",
-                          }[entry.task.status as string] || "text-navy-400"
-                        : "text-white",
-                      draggingTaskId === entry.task.id && "opacity-40",
+                      "w-full truncate rounded px-1.5 py-0.5 text-left text-[10px] font-medium text-white transition-opacity hover:opacity-90 cursor-grab active:cursor-grabbing",
+                      STATUS_COLORS[task.status] ?? "bg-slate-400",
+                      draggingTaskId === task.id && "opacity-40",
                     )}
-                    title={
-                      entry.type === "start"
-                        ? `Mulai: ${entry.task.name}`
-                        : entry.type === "due"
-                          ? `Tenggat: ${entry.task.name}`
-                          : `${entry.task.name} (mulai & tenggat)`
-                    }
                   >
-                    {entry.type === "start" && "▸ "}
-                    {entry.type === "due" && "◂ "}
-                    {entry.type === "both" && "● "}
-                    {entry.task.name}
+                    {task.name}
                   </button>
                 ))}
                 {dayTasks.length > 3 && (
-                  <p className="text-[10px] text-navy-400 px-1">
+                  <p className="px-1 text-[10px] text-muted-foreground">
                     +{dayTasks.length - 3} lainnya
                   </p>
                 )}
@@ -285,6 +286,6 @@ export function TaskCalendarView({
           );
         })}
       </div>
-    </div>
+    </Card>
   );
 }

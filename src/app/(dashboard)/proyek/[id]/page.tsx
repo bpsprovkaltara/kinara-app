@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Halaman: /proyek/[id]
+ * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
+ */
+
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";

@@ -1,7 +1,14 @@
+/**
+ * Modul: Use case: RejectAktivitasLampiran
+ * Tanggung jawab: Operasi bisnis Reject Aktivitas Lampiran pada domain aktivitas-lampiran.
+ */
+
 import { IAktivitasLampiranRepository } from '@/core/repositories/IAktivitasLampiranRepository';
 
+/** Use case: RejectAktivitasLampiranUseCase. */
 export class RejectAktivitasLampiranUseCase {
   constructor(private repo: IAktivitasLampiranRepository) {}
+  /** Menjalankan logika use case. */
   async execute(lampiranId: string, verifiedById: string, catatanRevisi: string) {
     try {
       const lampiran = await this.repo.findById(lampiranId);

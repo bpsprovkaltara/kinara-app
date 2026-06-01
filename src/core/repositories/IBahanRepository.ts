@@ -1,8 +1,12 @@
+/**
+ * Modul: Repository: IBahanRepository.ts
+ * Tanggung jawab: Kontrak akses data Bahan Repository (implementasi di infrastructure).
+ */
+
 import { Bahan } from '../entities/Bahan';
 
 export interface CreateBahanDTO {
   unitKerjaId: string;
-  jenis: string;
   judul: string;
   deskripsi?: string;
   url?: string;
@@ -14,7 +18,6 @@ export interface CreateBahanDTO {
 }
 
 export interface UpdateBahanDTO {
-  jenis?: string;
   judul?: string;
   deskripsi?: string | null;
   url?: string | null;
@@ -26,7 +29,7 @@ export interface UpdateBahanDTO {
 
 export interface BahanFilters {
   unitKerjaId?: string;
-  jenis?: string;
+  tag?: string;
   search?: string;
   includeDeleted?: boolean;
   page?: number;
@@ -62,4 +65,6 @@ export interface IBahanRepository {
   attachToKegiatan(kegiatanId: string, data: AttachBahanDTO): Promise<BahanLinkRow>;
   listByKegiatan(kegiatanId: string): Promise<BahanLinkRow[]>;
   detachFromKegiatan(kegiatanId: string, bahanId: string): Promise<void>;
+
+  listDistinctTags(unitKerjaId: string, search?: string): Promise<string[]>;
 }

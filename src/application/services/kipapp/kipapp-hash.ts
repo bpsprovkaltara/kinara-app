@@ -1,3 +1,8 @@
+/**
+ * Modul: kipapp-hash.ts
+ * Tanggung jawab: Modul sumber application/services/kipapp/kipapp-hash.ts.
+ */
+
 import { createHash } from 'crypto';
 
 export function hashKipappPayload(payload: unknown): string {

@@ -5,15 +5,34 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaRKAnggotaRepository } from '@/infrastructure/database/repositories/PrismaRKAnggotaRepository';
 import { CreateRKAnggotaUseCase } from '@/core/use-cases/rk-anggota/CreateRKAnggota';
-import { ListRKAnggotaUseCase } from '@/core/use-cases/rk-anggota/ListRKAnggota';
-import { CreateRKAnggotaSchema } from '@/shared/validations/rk-anggota.validation';
+import {
+  CreateRKAnggotaSchema,
+  RKAnggotaListQuerySchema,
+} from '@/shared/validations/rk-anggota.validation';
 import { auth } from '@/infrastructure/auth/auth';
-import { getPegawaiIdFromSession, canAccessRKAnggota } from '@/shared/utils/check-authorization';
+import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
+import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
+import { buildPaginationMeta } from '@/shared/utils/pagination';
+import { buildRKAnggotaListScope } from '@/shared/utils/api-list-scope';
+import { toRKAnggotaListItemDto } from './rk-anggota-list.dto';
+
+function parseListQuery(searchParams: URLSearchParams) {
+  return RKAnggotaListQuerySchema.safeParse({
+    proyekId: searchParams.get('proyekId') || undefined,
+    pegawaiId: searchParams.get('pegawaiId') || undefined,
+    search: searchParams.get('search') || undefined,
+    status: searchParams.get('status') || undefined,
+    page: searchParams.get('page') || undefined,
+    limit: searchParams.get('limit') || undefined,
+  });
+}
 
 // GET /api/v1/rk-anggota - List all RK Anggota
+/** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
@@ -26,63 +45,89 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
     }
 
-    const searchParams = request.nextUrl.searchParams;
-    const proyekId = searchParams.get('proyekId') || undefined;
-    const anggotaPegawaiId = searchParams.get('pegawaiId') || undefined;
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = parseInt(searchParams.get('limit') || '20', 10);
+    const query = parseListQuery(request.nextUrl.searchParams);
+    if (!query.success) {
+      return NextResponse.json(
+        { error: 'Invalid filters', details: query.error.errors },
+        { status: 400 },
+      );
+    }
+    const { proyekId, pegawaiId: anggotaPegawaiId, search, status, page, limit } = query.data;
 
-    // Cek apakah user adalah admin (PPK / ADMIN_HR) — admin bypass semua cek akses
-    const ADMIN_ROLES = ['PPK', 'ADMIN_HR'];
-    const currentPegawai = await prisma.pegawai.findUnique({
-      where: { id: currentPegawaiId },
-      select: { role: true },
-    });
-    const isAdmin = ADMIN_ROLES.includes(currentPegawai?.role ?? '');
-
-    // Authorization: Check access to the Proyek if proyekId is provided (skip for admin)
-    if (proyekId && !isAdmin) {
-      const proyek = await prisma.proyek.findUnique({
-        where: { id: proyekId },
-        select: {
-          rkKetua: {
-            select: {
-              timId: true,
-              tim: {
-                select: {
-                  anggota: {
-                    where: {
-                      pegawaiId: currentPegawaiId,
-                      deletedAt: null,
+    const filters: Prisma.RKAnggotaWhereInput = {
+      ...(proyekId ? { proyekId } : {}),
+      ...(anggotaPegawaiId
+        ? { anggota: { some: { pegawaiId: anggotaPegawaiId, deletedAt: null } } }
+        : {}),
+      ...(status ? { status } : {}),
+      ...(search
+        ? {
+            OR: [
+              { code: { contains: search, mode: 'insensitive' } },
+              { name: { contains: search, mode: 'insensitive' } },
+              { description: { contains: search, mode: 'insensitive' } },
+              { proyek: { code: { contains: search, mode: 'insensitive' } } },
+              { proyek: { name: { contains: search, mode: 'insensitive' } } },
+              {
+                anggota: {
+                  some: {
+                    deletedAt: null,
+                    pegawai: {
+                      OR: [
+                        { namaLengkap: { contains: search, mode: 'insensitive' } },
+                        { nip: { contains: search, mode: 'insensitive' } },
+                        { nipBps: { contains: search, mode: 'insensitive' } },
+                      ],
                     },
                   },
                 },
               },
+            ],
+          }
+        : {}),
+      deletedAt: null,
+    };
+    const where: Prisma.RKAnggotaWhereInput = {
+      AND: [filters, buildRKAnggotaListScope(session)],
+    };
+
+    const [data, total] = await Promise.all([
+      prisma.rKAnggota.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+        select: {
+          id: true,
+          proyekId: true,
+          code: true,
+          name: true,
+          description: true,
+          status: true,
+          sortOrder: true,
+          createdAt: true,
+          updatedAt: true,
+          anggota: {
+            where: { deletedAt: null },
+            select: {
+              id: true,
+              pegawaiId: true,
+              pegawai: {
+                select: { id: true, namaLengkap: true, nip: true, jabatan: true },
+              },
             },
           },
         },
-      });
-
-      // User must be member of the team
-      if (!proyek || (proyek.rkKetua?.tim?.anggota?.length ?? 0) === 0) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-      }
-    }
-
-    const repository = new PrismaRKAnggotaRepository(prisma);
-    const useCase = new ListRKAnggotaUseCase(repository);
-    const result = await useCase.execute({
-      filters: { proyekId, anggotaPegawaiId, page, limit },
-    });
-
-    if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
-    }
+      }),
+      prisma.rKAnggota.count({ where }),
+    ]);
+    const pagination = buildPaginationMeta({ page, limit, total });
 
     return NextResponse.json({
       success: true,
-      data: result.data.map((item) => item.toJSON()),
-      total: result.total,
+      data: data.map(toRKAnggotaListItemDto),
+      total,
+      pagination,
     });
   } catch (error) {
     console.error('Error fetching RK Anggota:', error);
@@ -94,6 +139,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/v1/rk-anggota - Create new RK Anggota
+/** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
@@ -193,6 +239,8 @@ export async function POST(request: NextRequest) {
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
+
+    await invalidatePlanningViews();
 
     return NextResponse.json(
       {

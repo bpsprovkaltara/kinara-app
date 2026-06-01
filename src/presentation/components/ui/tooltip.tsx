@@ -1,5 +1,11 @@
 "use client"
 
+
+/**
+ * Modul: UI primitif: tooltip.tsx
+ * Tanggung jawab: Komponen dasar shadcn/ui (Radix + Tailwind).
+ */
+
 import * as React from "react"
 import * as TooltipPrimitive from "@radix-ui/react-tooltip"
 

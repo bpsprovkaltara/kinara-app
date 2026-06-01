@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: kegiatan-bahan-panel.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { Link2, Loader2, Paperclip, Plus, Trash2 } from "lucide-react";
@@ -22,6 +28,7 @@ import {
   TableRow,
 } from "@/presentation/components/ui/table";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
+import { Badge } from "@/presentation/components/ui/badge";
 import {
   useBahanList,
   useAttachKegiatanBahan,
@@ -29,14 +36,12 @@ import {
   useKegiatanBahanList,
 } from "@/presentation/hooks/use-bahan";
 
-const JENIS_LABEL: Record<string, string> = {
-  LINK: "Tautan",
-  DOKUMEN: "Dokumen",
-  FOTO: "Foto",
-  VIDEO: "Video",
-  LAINNYA: "Lainnya",
-};
+function formatBahanLabel(judul: string, tags: string[]) {
+  if (tags.length === 0) return judul;
+  return `${judul} · ${tags.slice(0, 2).join(", ")}${tags.length > 2 ? "…" : ""}`;
+}
 
+/** Komponen: KegiatanBahanPanel. */
 export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
   const { data: session } = useSession();
   const unitKerjaId = session?.user?.pegawai?.unitKerja?.id;
@@ -82,7 +87,7 @@ export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
               ) : (
                 available.map((b) => (
                   <SelectItem key={b.id} value={b.id}>
-                    [{JENIS_LABEL[b.jenis] || b.jenis}] {b.judul}
+                    {formatBahanLabel(b.judul, b.tags)}
                   </SelectItem>
                 ))
               )}
@@ -124,7 +129,7 @@ export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
             <TableHeader>
               <TableRow className="bg-warm-50">
                 <TableHead className="px-6">Judul</TableHead>
-                <TableHead className="px-6">Jenis</TableHead>
+                <TableHead className="px-6">Tags</TableHead>
                 <TableHead className="px-6">Akses</TableHead>
                 <TableHead className="px-6 text-right">Aksi</TableHead>
               </TableRow>
@@ -135,8 +140,22 @@ export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
                   <TableCell className="px-6 font-medium text-navy-900">
                     {link.bahan.judul}
                   </TableCell>
-                  <TableCell className="px-6 text-sm text-navy-600">
-                    {JENIS_LABEL[link.bahan.jenis] || link.bahan.jenis}
+                  <TableCell className="px-6">
+                    {link.bahan.tags.length > 0 ? (
+                      <div className="flex flex-wrap gap-1">
+                        {link.bahan.tags.map((tag) => (
+                          <Badge
+                            key={tag}
+                            variant="secondary"
+                            className="rounded-md bg-warm-100 text-navy-600"
+                          >
+                            {tag}
+                          </Badge>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-xs text-navy-400">—</span>
+                    )}
                   </TableCell>
                   <TableCell className="px-6">
                     {link.bahan.url ? (

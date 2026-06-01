@@ -42,6 +42,7 @@ const periodeKeys = {
 };
 
 // Query Hooks
+/** Hook React Query: usePeriodeList. */
 export function usePeriodeList(filters: PeriodeFilters = {}) {
   return useQuery({
     queryKey: periodeKeys.list(filters),
@@ -54,6 +55,7 @@ export function usePeriodeList(filters: PeriodeFilters = {}) {
   });
 }
 
+/** Hook React Query: usePeriode. */
 export function usePeriode(id: string) {
   return useQuery({
     queryKey: periodeKeys.detail(id),
@@ -63,6 +65,7 @@ export function usePeriode(id: string) {
 }
 
 // Helper hook to get active period
+/** Hook React Query: useActivePeriode. */
 export function useActivePeriode() {
   return usePeriodeList({
     isActive: true,

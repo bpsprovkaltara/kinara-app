@@ -1,3 +1,8 @@
+/**
+ * Modul: loading.tsx
+ * Tanggung jawab: Modul sumber app/(dashboard)/loading.tsx.
+ */
+
 import { Skeleton } from "@/presentation/components/ui/skeleton";
 
 /**

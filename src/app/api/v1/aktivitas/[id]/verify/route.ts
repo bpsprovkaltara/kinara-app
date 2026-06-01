@@ -1,9 +1,16 @@
+/**
+ * Modul: API: /api/v1/aktivitas/[id]/verify
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveVerifyAktivitasCompletionUseCase } from '@/application/composition/aktivitas-lampiran';
 import { canAccessAktivitas, getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
+import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 
+/** POST — Membuat resource. */
 export async function POST(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -21,6 +28,7 @@ export async function POST(
     const useCase = resolveVerifyAktivitasCompletionUseCase();
     const result = await useCase.execute(id);
     if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    await invalidatePlanningViews();
 
     return NextResponse.json({
       success: true,

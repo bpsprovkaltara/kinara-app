@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: header.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { useState } from "react";
 import { Search, Bell, Menu, Loader2 } from "lucide-react";
 import { Button } from "@/presentation/components/ui/button";
@@ -34,6 +40,7 @@ function formatTime(dateStr: string) {
   return date.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
 }
 
+/** Komponen: Header. */
 export function Header({ title, description, onMenuClick }: HeaderProps) {
   const [popoverOpen, setPopoverOpen] = useState(false);
   const router = useRouter();

@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: PPKDashboard.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import type { Session } from "next-auth";
 import { Target, TrendingUp, FolderKanban, CheckCircle2, Download } from "lucide-react";
 import { StatCard } from "@/presentation/components/shared/stat-card";
@@ -27,6 +33,7 @@ interface Props {
   session: Session;
 }
 
+/** Komponen: PPKDashboard. */
 export function PPKDashboard({ session: _ }: Props) {
   const { data } = useDashboardMetrics();
   const stats = data?.data?.stats;

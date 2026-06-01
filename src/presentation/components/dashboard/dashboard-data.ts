@@ -1,3 +1,8 @@
+/**
+ * Modul: Komponen: dashboard-data.ts
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 // Demo data for dashboard sections — will be replaced with API hooks
 
 export const ikiJptProgress = [
@@ -66,6 +71,7 @@ export const taskStatusStyles: Record<string, { border: string; bg: string; done
   BLOCKED: { border: "border-red-300 bg-red-50", bg: "", dot: true },
 };
 
+/** Komponen: getHeatColor. */
 export function getHeatColor(val: number) {
   if (val >= 80) return "bg-emerald-500 text-white";
   if (val >= 60) return "bg-amber-400 text-white";

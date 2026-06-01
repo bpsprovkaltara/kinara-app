@@ -1,3 +1,8 @@
+/**
+ * Modul: API: /api/v1/wilayah/[id]
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { UpdateWilayahSchema } from '@/shared/validations/wilayah.validation';
@@ -10,6 +15,7 @@ import {
 
 type Params = { params: Promise<{ id: string }> };
 
+/** GET — Detail satu resource. */
 export async function GET(_req: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -24,6 +30,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
   }
 }
 
+/** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -43,6 +50,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   }
 }
 
+/** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(_req: NextRequest, { params }: Params) {
   try {
     const session = await auth();

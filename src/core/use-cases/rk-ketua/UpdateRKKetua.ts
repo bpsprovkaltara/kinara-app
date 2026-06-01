@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: UpdateRKKetua
+ * Tanggung jawab: Operasi bisnis Update RKKetua pada domain rk-ketua.
+ */
+
 import { RKKetua } from '../../entities/RKKetua';
 import { IRKKetuaRepository, UpdateRKKetuaDTO } from '../../repositories/IRKKetuaRepository';
 
@@ -12,9 +17,11 @@ export interface UpdateRKKetuaResponse {
   error?: string;
 }
 
+/** Use case: UpdateRKKetuaUseCase. */
 export class UpdateRKKetuaUseCase {
   constructor(private rkKetuaRepository: IRKKetuaRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: UpdateRKKetuaRequest): Promise<UpdateRKKetuaResponse> {
     try {
       const existing = await this.rkKetuaRepository.findById(request.id);

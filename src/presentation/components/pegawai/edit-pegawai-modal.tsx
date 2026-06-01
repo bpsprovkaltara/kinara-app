@@ -1,5 +1,11 @@
 "use client";
 
+
+/**
+ * Modul: Komponen: edit-pegawai-modal.tsx
+ * Tanggung jawab: Komponen UI reusable presentasi.
+ */
+
 import { useState, useEffect } from "react";
 import { useForm, Controller, SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -53,6 +59,7 @@ const ROLE_OPTIONS = [
   { value: "AUDITOR", label: "Auditor" },
 ];
 
+/** Komponen: EditPegawaiModal. */
 export function EditPegawaiModal({ isOpen, onClose, pegawai }: EditPegawaiModalProps) {
   const [formError, setFormError] = useState("");
   const updateMutation = useUpdatePegawai();

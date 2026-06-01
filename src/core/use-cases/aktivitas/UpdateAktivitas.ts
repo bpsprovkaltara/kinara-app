@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: UpdateAktivitas
+ * Tanggung jawab: Operasi bisnis Update Aktivitas pada domain aktivitas.
+ */
+
 import { Aktivitas } from '../../entities/Aktivitas';
 import { IAktivitasRepository, UpdateAktivitasDTO } from '../../repositories/IAktivitasRepository';
 
@@ -11,9 +16,11 @@ export interface UpdateAktivitasResponse {
   error?: string;
 }
 
+/** Use case: UpdateAktivitasUseCase. */
 export class UpdateAktivitasUseCase {
   constructor(private repo: IAktivitasRepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(req: UpdateAktivitasRequest): Promise<UpdateAktivitasResponse> {
     try {
       const existing = await this.repo.findById(req.id);

@@ -1,3 +1,8 @@
+/**
+ * Modul: Use case: DeleteIKU
+ * Tanggung jawab: Operasi bisnis Delete IKU pada domain iku.
+ */
+
 import { IIKURepository } from '../../repositories/IIKURepository';
 import { Result, err, ok } from '@/shared-kernel/result';
 import { AppError } from '@/application/errors/AppError';
@@ -14,9 +19,11 @@ type DeleteIKUResponse = Result<DeleteIKUValue, AppError> & {
   error?: string;
 };
 
+/** Use case: DeleteIKUUseCase. */
 export class DeleteIKUUseCase {
   constructor(private ikuRepository: IIKURepository) {}
 
+  /** Menjalankan logika use case. */
   async execute(request: DeleteIKURequest): Promise<DeleteIKUResponse> {
     try {
       const existing = await this.ikuRepository.findById(request.id);

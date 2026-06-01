@@ -1,26 +1,39 @@
+/**
+ * Modul: API: /api/v1/jabatan
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import { CreateJabatanSchema } from '@/shared/validations/jabatan.validation';
+import { CreateJabatanSchema, JabatanListQuerySchema } from '@/shared/validations/jabatan.validation';
 import { hasAdminRole } from '@/shared/utils/has-admin-role';
 import {
   resolveCreateJabatanUseCase,
   resolveListJabatanUseCase,
 } from '@/application/composition/jabatan';
 
+/** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const sp = request.nextUrl.searchParams;
-    const isActive = sp.get('isActive');
-    const result = await resolveListJabatanUseCase().execute({
+    const query = JabatanListQuerySchema.safeParse({
       search: sp.get('search') || undefined,
       jenisJabatan: sp.get('jenisJabatan') || undefined,
-      isActive: isActive === 'true' ? true : isActive === 'false' ? false : undefined,
-      page: parseInt(sp.get('page') || '1', 10),
-      limit: parseInt(sp.get('limit') || '100', 10),
+      isActive: sp.get('isActive') || undefined,
+      page: sp.get('page') || undefined,
+      limit: sp.get('limit') || undefined,
     });
+    if (!query.success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: query.error.errors },
+        { status: 400 },
+      );
+    }
+
+    const result = await resolveListJabatanUseCase().execute(query.data);
     if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
 
     return NextResponse.json({
@@ -34,6 +47,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
+/** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();

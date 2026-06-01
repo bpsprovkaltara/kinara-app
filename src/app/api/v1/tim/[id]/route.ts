@@ -11,10 +11,12 @@ import { resolveDeleteTimUseCase, resolveGetTimUseCase, resolveUpdateTimUseCase 
 import { ValidationError } from '@/application/errors/ValidationError';
 import { ok } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 
 type Params = { params: Promise<{ id: string }> };
 
 // GET /api/v1/tim/:id
+/** GET — Detail satu resource. */
 export async function GET(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
@@ -30,11 +32,14 @@ export async function GET(request: NextRequest, { params }: Params) {
       throw result.error;
     }
 
+    await invalidatePlanningViews();
+
     return ok(result.value.tim.toJSON());
   });
 }
 
 // PATCH /api/v1/tim/:id
+/** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
@@ -62,6 +67,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 }
 
 // DELETE /api/v1/tim/:id
+/** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
@@ -76,6 +82,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     if (!result.ok) {
       throw result.error;
     }
+
+    await invalidatePlanningViews();
 
     return ok(null);
   });

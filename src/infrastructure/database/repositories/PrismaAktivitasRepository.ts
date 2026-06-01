@@ -1,4 +1,10 @@
+/**
+ * Modul: Repository: PrismaAktivitasRepository
+ * Tanggung jawab: Implementasi Prisma untuk Aktivitas Repository; filter soft delete.
+ */
+
 import {
+  Prisma,
   PrismaClient,
   StatusAktivitas,
   JenisAktivitas,
@@ -163,29 +169,43 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     kegiatanId?: string | null,
   ): Promise<string> {
     const prefix = 'AKT';
-    const existing = await tx.aktivitas.findMany({
-      where: {
-        rkAnggotaId,
-        kegiatanId: kegiatanId ?? null,
-        deletedAt: null,
-        code: { startsWith: `${prefix}-` },
-      },
-      select: { code: true },
-    });
-    let max = 0;
-    for (const r of existing) {
-      const m = r.code.match(/^AKT-(\d+)$/);
-      if (m) {
-        const n = parseInt(m[1], 10);
-        if (n > max) max = n;
-      }
-    }
+    const [row] = kegiatanId
+      ? await tx.$queryRaw<Array<{ max_number: number | null }>>`
+          SELECT MAX((substring(code FROM '^AKT-([0-9]+)$'))::int) AS max_number
+          FROM aktivitas
+          WHERE rk_anggota_id = ${rkAnggotaId}
+            AND kegiatan_id = ${kegiatanId}
+            AND deleted_at IS NULL
+            AND code ~ '^AKT-[0-9]+$'
+        `
+      : await tx.$queryRaw<Array<{ max_number: number | null }>>`
+          SELECT MAX((substring(code FROM '^AKT-([0-9]+)$'))::int) AS max_number
+          FROM aktivitas
+          WHERE rk_anggota_id = ${rkAnggotaId}
+            AND kegiatan_id IS NULL
+            AND deleted_at IS NULL
+            AND code ~ '^AKT-[0-9]+$'
+        `;
+    const max = row?.max_number ?? 0;
     return `${prefix}-${(max + 1).toString().padStart(2, '0')}`;
   }
 
   async findById(id: string): Promise<Aktivitas | null> {
     const r = await this.prisma.aktivitas.findUnique({
       where: { id },
+      include: aktivitasInclude,
+    });
+    return r ? this.toDomain(r) : null;
+  }
+
+  async findByIdInScope(
+    id: string,
+    scope: Prisma.AktivitasWhereInput,
+  ): Promise<Aktivitas | null> {
+    const r = await this.prisma.aktivitas.findFirst({
+      where: {
+        AND: [{ id, deletedAt: null }, scope],
+      },
       include: aktivitasInclude,
     });
     return r ? this.toDomain(r) : null;
@@ -288,23 +308,24 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     kegiatanId?: string | null,
   ): Promise<string> {
     const prefix = 'AKT';
-    const existing = await this.prisma.aktivitas.findMany({
-      where: {
-        rkAnggotaId,
-        kegiatanId: kegiatanId ?? null,
-        deletedAt: null,
-        code: { startsWith: `${prefix}-` },
-      },
-      select: { code: true },
-    });
-    let max = 0;
-    for (const r of existing) {
-      const m = r.code.match(/^AKT-(\d+)$/);
-      if (m) {
-        const n = parseInt(m[1], 10);
-        if (n > max) max = n;
-      }
-    }
+    const [row] = kegiatanId
+      ? await this.prisma.$queryRaw<Array<{ max_number: number | null }>>`
+          SELECT MAX((substring(code FROM '^AKT-([0-9]+)$'))::int) AS max_number
+          FROM aktivitas
+          WHERE rk_anggota_id = ${rkAnggotaId}
+            AND kegiatan_id = ${kegiatanId}
+            AND deleted_at IS NULL
+            AND code ~ '^AKT-[0-9]+$'
+        `
+      : await this.prisma.$queryRaw<Array<{ max_number: number | null }>>`
+          SELECT MAX((substring(code FROM '^AKT-([0-9]+)$'))::int) AS max_number
+          FROM aktivitas
+          WHERE rk_anggota_id = ${rkAnggotaId}
+            AND kegiatan_id IS NULL
+            AND deleted_at IS NULL
+            AND code ~ '^AKT-[0-9]+$'
+        `;
+    const max = row?.max_number ?? 0;
     return `${prefix}-${(max + 1).toString().padStart(2, '0')}`;
   }
 

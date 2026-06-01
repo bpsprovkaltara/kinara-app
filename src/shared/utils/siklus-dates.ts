@@ -11,12 +11,14 @@ export function getWeekBounds(date = new Date()): { start: Date; end: Date } {
   return { start, end };
 }
 
+/** Util: getMonthBounds. */
 export function getMonthBounds(date = new Date()): { start: Date; end: Date } {
   const start = new Date(date.getFullYear(), date.getMonth(), 1);
   const end = new Date(date.getFullYear(), date.getMonth() + 1, 0);
   return { start, end };
 }
 
+/** Util: addDays. */
 export function addDays(date: Date, days: number): Date {
   const d = new Date(date);
   d.setDate(d.getDate() + days);
