@@ -9,7 +9,7 @@ import { ISiklusPenugasanRepository } from '@/core/repositories/ISiklusPenugasan
 export class ReleaseSiklusPenugasanUseCase {
   constructor(private repo: ISiklusPenugasanRepository) {}
   /** Menjalankan logika use case. */
-  async execute(siklusId: string, releasedById: string) {
+  async execute(siklusId: string, releasedById: string | null) {
     try {
       const siklus = await this.repo.findById(siklusId);
       if (!siklus) return { success: false as const, error: 'Siklus tidak ditemukan' };

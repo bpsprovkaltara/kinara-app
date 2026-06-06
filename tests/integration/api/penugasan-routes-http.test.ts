@@ -22,9 +22,12 @@ type Fx = {
   ketuaUserId: string;
   ketuaPegawaiId: string;
   anggotaPegawaiId: string;
+  anggotaTanpaRkPegawaiId: string;
   timId: string;
   periodeId: string;
   rkAnggotaId: string;
+  proyekId: string;
+  kegiatanId: string;
   siklusId?: string;
   usulanId?: string;
 };
@@ -42,6 +45,9 @@ let proposeAktivitas: (req: NextRequest) => Promise<{ status: number; json: () =
 let approveProposal: (
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> },
+) => Promise<{ status: number; json: () => Promise<unknown> }>;
+let bulkCreateAktivitas: (
+  req: NextRequest,
 ) => Promise<{ status: number; json: () => Promise<unknown> }>;
 
 function sessionFor(pegawaiId: string, userId: string, role = 'PEGAWAI') {
@@ -71,6 +77,14 @@ async function setupFx(): Promise<Fx> {
   await prisma.anggotaTim.create({
     data: { timId: h.tim.id, pegawaiId: anggotaPegawai.id, isKetua: false },
   });
+  const anggotaTanpaRkUser = await createTestUser(prisma);
+  const anggotaTanpaRkPegawai = await createTestPegawai(prisma, anggotaTanpaRkUser.id, {
+    unitKerjaId: h.unitKerja.id,
+    role: 'PEGAWAI',
+  });
+  await prisma.anggotaTim.create({
+    data: { timId: h.tim.id, pegawaiId: anggotaTanpaRkPegawai.id, isKetua: false },
+  });
   const rkAnggota = await prisma.rKAnggota.create({
     data: {
       proyekId: h.proyek.id,
@@ -80,13 +94,23 @@ async function setupFx(): Promise<Fx> {
       anggota: { create: { pegawaiId: anggotaPegawai.id } },
     },
   });
+  const kegiatan = await prisma.kegiatan.create({
+    data: {
+      proyekId: h.proyek.id,
+      code: 'KEG-HTTP',
+      name: 'Kegiatan HTTP Test',
+    },
+  });
   return {
     ketuaUserId: h.user.id,
     ketuaPegawaiId: h.pegawai.id,
     anggotaPegawaiId: anggotaPegawai.id,
+    anggotaTanpaRkPegawaiId: anggotaTanpaRkPegawai.id,
     timId: h.tim.id,
     periodeId: h.periode.id,
     rkAnggotaId: rkAnggota.id,
+    proyekId: h.proyek.id,
+    kegiatanId: kegiatan.id,
   };
 }
 
@@ -100,6 +124,7 @@ describe('Penugasan API routes (HTTP)', () => {
     const releaseMod = await import('@/app/api/v1/siklus-penugasan/[id]/release/route');
     const proposeMod = await import('@/app/api/v1/aktivitas/propose/route');
     const approveMod = await import('@/app/api/v1/aktivitas/[id]/approve-proposal/route');
+    const bulkMod = await import('@/app/api/v1/aktivitas/bulk/route');
 
     getKategori = kategoriMod.GET;
     listSiklus = siklusMod.GET;
@@ -107,6 +132,7 @@ describe('Penugasan API routes (HTTP)', () => {
     releaseSiklus = releaseMod.POST;
     proposeAktivitas = proposeMod.POST;
     approveProposal = approveMod.POST;
+    bulkCreateAktivitas = bulkMod.POST;
 
     await cleanupTestData(prisma);
     fx = await setupFx();
@@ -198,6 +224,134 @@ describe('Penugasan API routes (HTTP)', () => {
     expect(json.data.approvalStatus).toBe('DISETUJUI');
   });
 
+  it('POST /aktivitas/bulk auto-creates RK Anggota for same-team target pegawai', async () => {
+    auth.mockResolvedValue(sessionFor(fx.ketuaPegawaiId, fx.ketuaUserId));
+    const res = await bulkCreateAktivitas(
+      new NextRequest('http://localhost/api/v1/aktivitas/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tasks: [
+            {
+              pegawaiId: fx.anggotaTanpaRkPegawaiId,
+              kegiatanId: fx.kegiatanId,
+              name: 'Delegasi otomatis RK Anggota',
+            },
+          ],
+        }),
+      }),
+    );
+
+    expect(res.status).toBe(201);
+    const json = (await res.json()) as { data: { rkAnggotaId: string; kegiatanId: string }[] };
+    expect(json.data).toHaveLength(1);
+    expect(json.data[0].kegiatanId).toBe(fx.kegiatanId);
+
+    const rk = await prisma.rKAnggota.findFirst({
+      where: {
+        proyekId: fx.proyekId,
+        anggota: { some: { pegawaiId: fx.anggotaTanpaRkPegawaiId, deletedAt: null } },
+        deletedAt: null,
+      },
+      include: { anggota: true },
+    });
+    expect(rk).not.toBeNull();
+    expect(json.data[0].rkAnggotaId).toBe(rk?.id);
+  });
+
+  it('POST /aktivitas/bulk is idempotent for identical task signatures', async () => {
+    auth.mockResolvedValue(sessionFor(fx.ketuaPegawaiId, fx.ketuaUserId));
+    const body = {
+      tasks: [
+        {
+          rkAnggotaId: fx.rkAnggotaId,
+          kegiatanId: fx.kegiatanId,
+          siklusId: fx.siklusId,
+          name: 'Delegasi idempoten HTTP test',
+        },
+      ],
+    };
+
+    const first = await bulkCreateAktivitas(
+      new NextRequest('http://localhost/api/v1/aktivitas/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+    );
+    const second = await bulkCreateAktivitas(
+      new NextRequest('http://localhost/api/v1/aktivitas/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+    );
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    const count = await prisma.aktivitas.count({
+      where: {
+        rkAnggotaId: fx.rkAnggotaId,
+        kegiatanId: fx.kegiatanId,
+        siklusId: fx.siklusId,
+        name: 'Delegasi idempoten HTTP test',
+        deletedAt: null,
+      },
+    });
+    expect(count).toBe(1);
+  });
+
+  it('POST /aktivitas/bulk rejects dueDate outside selected siklus range', async () => {
+    auth.mockResolvedValue(sessionFor(fx.ketuaPegawaiId, fx.ketuaUserId));
+    const res = await bulkCreateAktivitas(
+      new NextRequest('http://localhost/api/v1/aktivitas/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tasks: [
+            {
+              rkAnggotaId: fx.rkAnggotaId,
+              kegiatanId: fx.kegiatanId,
+              siklusId: fx.siklusId,
+              name: 'Delegasi dueDate luar siklus',
+              dueDate: '2099-01-01',
+            },
+          ],
+        }),
+      }),
+    );
+
+    expect(res.status).toBe(400);
+    const json = (await res.json()) as { error: string };
+    expect(json.error).toContain('rentang siklus');
+  });
+
+  it('POST /aktivitas/bulk rejects auto-RK target outside the kegiatan team', async () => {
+    const outsideUser = await createTestUser(prisma);
+    const outsidePegawai = await createTestPegawai(prisma, outsideUser.id);
+
+    auth.mockResolvedValue(sessionFor(fx.ketuaPegawaiId, fx.ketuaUserId));
+    const res = await bulkCreateAktivitas(
+      new NextRequest('http://localhost/api/v1/aktivitas/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tasks: [
+            {
+              pegawaiId: outsidePegawai.id,
+              kegiatanId: fx.kegiatanId,
+              name: 'Delegasi anggota luar tim',
+            },
+          ],
+        }),
+      }),
+    );
+
+    expect(res.status).toBe(403);
+    const json = (await res.json()) as { error: string };
+    expect(json.error).toContain('anggota aktif pada tim kegiatan');
+  });
+
   it('GET /siklus-penugasan lists by tim', async () => {
     auth.mockResolvedValue(sessionFor(fx.ketuaPegawaiId, fx.ketuaUserId));
     const res = await listSiklus(
@@ -206,5 +360,17 @@ describe('Penugasan API routes (HTTP)', () => {
     expect(res.status).toBe(200);
     const json = (await res.json()) as { total: number };
     expect(json.total).toBeGreaterThan(0);
+  });
+
+  it('GET /siklus-penugasan rejects non-member access to another tim', async () => {
+    const outsideUser = await createTestUser(prisma);
+    const outsidePegawai = await createTestPegawai(prisma, outsideUser.id);
+
+    auth.mockResolvedValue(sessionFor(outsidePegawai.id, outsideUser.id));
+    const res = await listSiklus(
+      new NextRequest(`http://localhost/api/v1/siklus-penugasan?timId=${fx.timId}`),
+    );
+
+    expect(res.status).toBe(403);
   });
 });

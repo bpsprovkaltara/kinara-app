@@ -3,11 +3,17 @@
  * Tanggung jawab: Implementasi Prisma untuk Siklus Penugasan Repository; filter soft delete.
  */
 
-import { PrismaClient, JenisSiklus, StatusSiklus } from '@/infrastructure/database/prisma/generated-client';
+import {
+  Prisma,
+  PrismaClient,
+  JenisSiklus,
+  StatusSiklus,
+} from '@/infrastructure/database/prisma/generated-client';
 import {
   ISiklusPenugasanRepository,
   CreateSiklusDTO,
   SiklusFilters,
+  CloseSiklusWithCarryOverResult,
 } from '@/core/repositories/ISiklusPenugasanRepository';
 import { SiklusPenugasan } from '@/core/entities/SiklusPenugasan';
 
@@ -24,6 +30,7 @@ export class PrismaSiklusPenugasanRepository implements ISiklusPenugasanReposito
       endDate: row.endDate,
       status: row.status,
       releaseDeadline: row.releaseDeadline,
+      scheduledReleaseAt: row.scheduledReleaseAt,
       releasedAt: row.releasedAt,
       releasedById: row.releasedById,
       catatanPenutupan: row.catatanPenutupan,
@@ -39,6 +46,7 @@ export class PrismaSiklusPenugasanRepository implements ISiklusPenugasanReposito
     const where: any = {};
     if (!filters?.includeDeleted) where.deletedAt = null;
     if (filters?.timId) where.timId = filters.timId;
+    if (filters?.timIds?.length) where.timId = { in: filters.timIds };
     if (filters?.jenis) where.jenis = filters.jenis as JenisSiklus;
     if (filters?.status) where.status = filters.status as StatusSiklus;
     if (filters?.periodeKinerjaId) where.periodeKinerjaId = filters.periodeKinerjaId;
@@ -82,12 +90,14 @@ export class PrismaSiklusPenugasanRepository implements ISiklusPenugasanReposito
   }
 
   async findOpenByTim(timId: string, jenis: string, startDate: Date): Promise<SiklusPenugasan | null> {
+    // Hanya cari siklus yang belum ditutup — DITUTUP tidak menghalangi pembuatan siklus baru
     const row = await this.prisma.siklusPenugasan.findFirst({
       where: {
         timId,
         jenis: jenis as JenisSiklus,
         startDate,
         deletedAt: null,
+        status: { in: ['DRAFT', 'DIRILIS', 'BERJALAN'] },
       },
     });
     return row ? this.toDomain(row) : null;
@@ -99,6 +109,7 @@ export class PrismaSiklusPenugasanRepository implements ISiklusPenugasanReposito
       where: { id: entity.id },
       data: {
         status: j.status as StatusSiklus,
+        scheduledReleaseAt: j.scheduledReleaseAt ? new Date(j.scheduledReleaseAt) : null,
         releasedAt: j.releasedAt ? new Date(j.releasedAt) : null,
         releasedById: j.releasedById,
         catatanPenutupan: j.catatanPenutupan,
@@ -106,6 +117,34 @@ export class PrismaSiklusPenugasanRepository implements ISiklusPenugasanReposito
       include: { tim: { select: { id: true, name: true } } },
     });
     return this.toDomain(row);
+  }
+
+  async findDueScheduled(now: Date): Promise<SiklusPenugasan[]> {
+    // Cari siklus DRAFT yang jadwal rilisnya sudah tiba
+    const rows = await this.prisma.siklusPenugasan.findMany({
+      where: {
+        status: 'DRAFT' as StatusSiklus,
+        scheduledReleaseAt: { lte: now },
+        deletedAt: null,
+      },
+      include: { tim: { select: { id: true, name: true } } },
+      orderBy: { scheduledReleaseAt: 'asc' },
+    });
+    return rows.map((r) => this.toDomain(r));
+  }
+
+  async findEndedOpenCycles(today: Date): Promise<SiklusPenugasan[]> {
+    // Cari siklus yang masih "terbuka" (DIRILIS/BERJALAN) tapi endDate sudah lewat
+    const rows = await this.prisma.siklusPenugasan.findMany({
+      where: {
+        status: { in: ['DIRILIS', 'BERJALAN'] as StatusSiklus[] },
+        endDate: { lt: today },
+        deletedAt: null,
+      },
+      include: { tim: { select: { id: true, name: true } } },
+      orderBy: { endDate: 'asc' },
+    });
+    return rows.map((r) => this.toDomain(r));
   }
 
   async count(filters?: SiklusFilters): Promise<number> {
@@ -124,5 +163,81 @@ export class PrismaSiklusPenugasanRepository implements ISiklusPenugasanReposito
       orderBy: { startDate: 'asc' },
     });
     return row ? this.toDomain(row) : null;
+  }
+
+  async closeWithCarryOver(
+    siklusId: string,
+    catatanPenutupan?: string,
+  ): Promise<CloseSiklusWithCarryOverResult> {
+    return this.prisma.$transaction(async (tx) => {
+      const currentRow = await tx.siklusPenugasan.findFirst({
+        where: { id: siklusId, deletedAt: null },
+        include: { tim: { select: { id: true, name: true } } },
+      });
+      if (!currentRow) throw new Error('Siklus tidak ditemukan');
+
+      const current = this.toDomain(currentRow);
+      const closed = current.close(catatanPenutupan);
+      const j = closed.toJSON();
+
+      const incomplete = await tx.aktivitas.findMany({
+        where: {
+          siklusId,
+          deletedAt: null,
+          tipePeriode: 'PERIODIK',
+          status: { notIn: ['DONE'] },
+        },
+        select: { id: true },
+      });
+      const incompleteIds = incomplete.map((a) => a.id);
+
+      const next = incompleteIds.length
+        ? await tx.siklusPenugasan.findFirst({
+            where: {
+              timId: current.timId,
+              jenis: current.jenis as JenisSiklus,
+              startDate: { gt: current.endDate },
+              deletedAt: null,
+              status: { in: ['DRAFT', 'DIRILIS', 'BERJALAN'] },
+            },
+            orderBy: { startDate: 'asc' },
+            select: { id: true },
+          })
+        : null;
+
+      let carryOverCount = 0;
+      if (next && incompleteIds.length > 0) {
+        // Update batch di dalam transaksi yang sama agar tidak ada siklus tertutup parsial.
+        carryOverCount = await tx.$executeRaw`
+          UPDATE aktivitas
+          SET
+            siklus_id = ${next.id},
+            carry_over_count = carry_over_count + 1,
+            original_due_date = COALESCE(original_due_date, due_date),
+            status = 'TODO',
+            updated_at = NOW()
+          WHERE id IN (${Prisma.join(incompleteIds)})
+            AND deleted_at IS NULL
+        `;
+      }
+
+      const saved = await tx.siklusPenugasan.update({
+        where: { id: current.id },
+        data: {
+          status: j.status as StatusSiklus,
+          scheduledReleaseAt: j.scheduledReleaseAt ? new Date(j.scheduledReleaseAt) : null,
+          releasedAt: j.releasedAt ? new Date(j.releasedAt) : null,
+          releasedById: j.releasedById,
+          catatanPenutupan: j.catatanPenutupan,
+        },
+        include: { tim: { select: { id: true, name: true } } },
+      });
+
+      return {
+        siklus: this.toDomain(saved),
+        carryOverCount,
+        incompleteCount: incompleteIds.length,
+      };
+    });
   }
 }
