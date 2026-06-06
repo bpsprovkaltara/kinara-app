@@ -4,8 +4,122 @@
  * Utilities for creating test data and mocks.
  */
 
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { Prisma, PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { hash } from "bcryptjs";
+
+type TestPrismaClient = PrismaClient | Prisma.TransactionClient;
+
+const TEST_TEXT_MARKERS = ["TEST", "Test", "HTTP", "Scope", "Uji"];
+
+const testUserWhere = {
+  OR: [
+    { email: { startsWith: "test-" } },
+    { email: { startsWith: "scope-" } },
+    { email: { startsWith: "crud-" } },
+    { email: { contains: "@test." } },
+    { name: { startsWith: "Test " } },
+    { name: { startsWith: "Scope " } },
+  ],
+};
+
+const testUnitKerjaWhere = {
+  OR: [
+    { code: { startsWith: "UK-TEST" } },
+    { code: { startsWith: "SCOPE-" } },
+    ...TEST_TEXT_MARKERS.map((marker) => ({ name: { contains: marker } })),
+  ],
+};
+
+const testPegawaiWhere = {
+  OR: [
+    { email: { startsWith: "test-" } },
+    { email: { startsWith: "scope-" } },
+    { email: { startsWith: "crud-" } },
+    { email: { contains: "@test." } },
+    { nip: { startsWith: "99" } },
+    ...TEST_TEXT_MARKERS.map((marker) => ({ namaLengkap: { contains: marker } })),
+    { user: testUserWhere },
+    { unitKerja: testUnitKerjaWhere },
+  ],
+};
+
+const testTimWhere = {
+  OR: [
+    ...TEST_TEXT_MARKERS.map((marker) => ({ name: { contains: marker } })),
+    { unitKerja: testUnitKerjaWhere },
+  ],
+};
+
+const testPeriodeWhere = {
+  OR: TEST_TEXT_MARKERS.map((marker) => ({ name: { contains: marker } })),
+};
+
+const testIKUWhere = {
+  OR: [
+    ...TEST_TEXT_MARKERS.map((marker) => ({ code: { contains: marker } })),
+    ...TEST_TEXT_MARKERS.map((marker) => ({ name: { contains: marker } })),
+    { tim: testTimWhere },
+    { periode: testPeriodeWhere },
+    { unitKerja: testUnitKerjaWhere },
+  ],
+};
+
+const testRKKetuaWhere = {
+  OR: [
+    ...TEST_TEXT_MARKERS.map((marker) => ({ code: { contains: marker } })),
+    ...TEST_TEXT_MARKERS.map((marker) => ({ name: { contains: marker } })),
+    { iku: testIKUWhere },
+    { tim: testTimWhere },
+  ],
+};
+
+const testProyekWhere = {
+  OR: [
+    ...TEST_TEXT_MARKERS.map((marker) => ({ code: { contains: marker } })),
+    ...TEST_TEXT_MARKERS.map((marker) => ({ name: { contains: marker } })),
+    { rkKetua: testRKKetuaWhere },
+  ],
+};
+
+const testRKAnggotaWhere = {
+  OR: [
+    ...TEST_TEXT_MARKERS.map((marker) => ({ code: { contains: marker } })),
+    ...TEST_TEXT_MARKERS.map((marker) => ({ name: { contains: marker } })),
+    { proyek: testProyekWhere },
+  ],
+};
+
+const testKegiatanWhere = {
+  OR: [
+    ...TEST_TEXT_MARKERS.map((marker) => ({ code: { contains: marker } })),
+    ...TEST_TEXT_MARKERS.map((marker) => ({ name: { contains: marker } })),
+    { proyek: testProyekWhere },
+  ],
+};
+
+const testSiklusPenugasanWhere = {
+  OR: [
+    { tim: testTimWhere },
+    { periodeKinerja: testPeriodeWhere },
+  ],
+};
+
+const testAktivitasWhere = {
+  OR: [
+    ...TEST_TEXT_MARKERS.map((marker) => ({ code: { contains: marker } })),
+    ...TEST_TEXT_MARKERS.map((marker) => ({ name: { contains: marker } })),
+    { rkAnggota: testRKAnggotaWhere },
+    { kegiatan: testKegiatanWhere },
+    { siklus: testSiklusPenugasanWhere },
+  ],
+};
+
+const testBahanWhere = {
+  OR: [
+    ...TEST_TEXT_MARKERS.map((marker) => ({ judul: { contains: marker } })),
+    { unitKerja: testUnitKerjaWhere },
+  ],
+};
 
 /**
  * Create test user
@@ -106,7 +220,7 @@ export const createTestPeriode = async (
 ) => {
   return prisma.periodeKinerja.create({
     data: {
-      name: "Tahun 2026",
+      name: "Test Tahun 2026",
       year: 2026,
       jenis: "TAHUNAN",
       status: "AKTIF",
@@ -194,30 +308,48 @@ export const createTestHierarchy = async (prisma: PrismaClient) => {
 };
 
 /**
- * Cleanup test data
+ * Membersihkan data buatan test saja, tanpa menyentuh seed atau data manual.
  */
-export const cleanupTestData = async (prisma: PrismaClient) => {
-  await prisma.$transaction([
-    prisma.aktivitasLampiran.deleteMany(),
-    prisma.aktivitas.deleteMany(),
-    prisma.siklusPenugasan.deleteMany(),
-    prisma.proyekBahan.deleteMany(),
-    prisma.kegiatanBahan.deleteMany(),
-    prisma.kegiatan.deleteMany(),
-    prisma.anggotaRKAnggota.deleteMany(),
-    prisma.rKAnggota.deleteMany(),
-    prisma.proyekPIC.deleteMany(),
-    prisma.proyek.deleteMany(),
-    prisma.rKKetua.deleteMany(),
-    prisma.iKU.deleteMany(),
-    prisma.periodeKinerja.deleteMany(),
-    prisma.anggotaTim.deleteMany(),
-    prisma.tim.deleteMany(),
-    prisma.bahan.deleteMany(),
-    prisma.jabatan.deleteMany(),
-    prisma.wilayah.deleteMany(),
-    prisma.pegawai.deleteMany(),
-    prisma.unitKerja.deleteMany(),
-    prisma.user.deleteMany(),
-  ]);
+export const cleanupTestData = async (prisma: TestPrismaClient) => {
+  const operations = [
+    prisma.aktivitasLampiran.deleteMany({ where: { aktivitas: testAktivitasWhere } }),
+    prisma.aktivitas.deleteMany({ where: testAktivitasWhere }),
+    prisma.siklusPenugasan.deleteMany({ where: testSiklusPenugasanWhere }),
+    prisma.timBahan.deleteMany({
+      where: { OR: [{ tim: testTimWhere }, { bahan: testBahanWhere }] },
+    }),
+    prisma.proyekBahan.deleteMany({
+      where: { OR: [{ proyek: testProyekWhere }, { bahan: testBahanWhere }] },
+    }),
+    prisma.kegiatanBahan.deleteMany({
+      where: { OR: [{ kegiatan: testKegiatanWhere }, { bahan: testBahanWhere }] },
+    }),
+    prisma.kegiatan.deleteMany({ where: testKegiatanWhere }),
+    prisma.anggotaRKAnggota.deleteMany({
+      where: { OR: [{ rkAnggota: testRKAnggotaWhere }, { pegawai: testPegawaiWhere }] },
+    }),
+    prisma.rKAnggota.deleteMany({ where: testRKAnggotaWhere }),
+    prisma.proyekPIC.deleteMany({
+      where: { OR: [{ proyek: testProyekWhere }, { pegawai: testPegawaiWhere }] },
+    }),
+    prisma.proyek.deleteMany({ where: testProyekWhere }),
+    prisma.rKKetua.deleteMany({ where: testRKKetuaWhere }),
+    prisma.iKU.deleteMany({ where: testIKUWhere }),
+    prisma.periodeKinerja.deleteMany({ where: testPeriodeWhere }),
+    prisma.anggotaTim.deleteMany({
+      where: { OR: [{ tim: testTimWhere }, { pegawai: testPegawaiWhere }] },
+    }),
+    prisma.tim.deleteMany({ where: testTimWhere }),
+    prisma.bahan.deleteMany({ where: testBahanWhere }),
+    prisma.pegawai.deleteMany({ where: testPegawaiWhere }),
+    prisma.unitKerja.deleteMany({ where: testUnitKerjaWhere }),
+    prisma.user.deleteMany({ where: testUserWhere }),
+  ];
+
+  if ("$transaction" in prisma) {
+    await prisma.$transaction(operations);
+    return;
+  }
+
+  await Promise.all(operations);
 };
