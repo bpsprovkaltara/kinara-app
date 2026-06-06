@@ -159,7 +159,7 @@ export function CreatableTagsSelect({
       </PopoverTrigger>
       <PopoverContent
         className="w-[var(--radix-popover-trigger-width)] rounded-xl border-warm-200 p-0"
-        align="start"
+        align="center"
       >
         <Command shouldFilter={false}>
           <CommandInput

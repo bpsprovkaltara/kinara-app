@@ -46,6 +46,7 @@ import {
   useUpdateBahan,
   useDeleteBahan,
   type BahanData,
+  type BahanFilters,
 } from "@/presentation/hooks/use-bahan";
 import { useUploadFile } from "@/presentation/hooks/use-upload";
 import { cn } from "@/shared/utils/cn";
@@ -57,6 +58,8 @@ const emptyForm: BahanFormState = {
   deskripsi: "",
   url: "",
   tags: [],
+  scope: "UNIT",
+  faviconUrl: "",
 };
 
 function titleFromFileName(fileName: string): string {
@@ -95,6 +98,8 @@ export default function BahanPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [activeTag, setActiveTag] = useState<string | undefined>();
+  /** Filter scope: undefined = semua, UNIT = unit kerja, PERSONAL = pribadi */
+  const [activeScope, setActiveScope] = useState<BahanFilters["scope"]>(undefined);
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -105,17 +110,18 @@ export default function BahanPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, activeTag]);
+  }, [debouncedSearch, activeTag, activeScope]);
 
   const listFilters = useMemo(
     () => ({
       unitKerjaId,
       ...(debouncedSearch ? { search: debouncedSearch } : {}),
       ...(activeTag ? { tag: activeTag } : {}),
+      ...(activeScope ? { scope: activeScope } : {}),
       page: String(page),
       limit: String(PAGE_LIMIT),
     }),
-    [unitKerjaId, debouncedSearch, activeTag, page],
+    [unitKerjaId, debouncedSearch, activeTag, activeScope, page],
   );
 
   const { data, isLoading } = useBahanList(listFilters);
@@ -147,6 +153,8 @@ export default function BahanPage() {
       deskripsi: b.deskripsi ?? "",
       url: b.url ?? "",
       tags: b.tags ?? [],
+      scope: b.scope ?? "UNIT",
+      faviconUrl: b.faviconUrl ?? "",
     });
     setUploadedFile(bahanToFileInfo(b));
     setEditOpen(true);
@@ -178,6 +186,8 @@ export default function BahanPage() {
       mimeType: uploadedFile?.mimeType,
       sizeBytes: uploadedFile?.sizeBytes,
       tags: normalizeTags(form.tags),
+      scope: form.scope,
+      faviconUrl: form.faviconUrl || undefined,
     });
     setCreateOpen(false);
     resetForm();
@@ -194,6 +204,8 @@ export default function BahanPage() {
       mimeType: uploadedFile?.mimeType ?? null,
       sizeBytes: uploadedFile?.sizeBytes ?? null,
       tags: normalizeTags(form.tags),
+      scope: form.scope,
+      faviconUrl: form.faviconUrl || null,
     });
     setEditOpen(false);
     setSelected(null);
@@ -215,13 +227,31 @@ export default function BahanPage() {
       />
 
       <div className="flex flex-col sm:flex-row gap-3 justify-between">
-        <div className="flex flex-1 flex-col sm:flex-row gap-2">
+        <div className="flex flex-1 flex-col sm:flex-row gap-2 flex-wrap">
           <Input
             className="max-w-sm rounded-xl border-warm-200"
             placeholder="Cari judul, deskripsi, atau tag..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+          {/* Filter scope: Semua / Unit / Pribadi */}
+          <div className="flex gap-1">
+            {([undefined, "UNIT", "PERSONAL"] as const).map((s) => (
+              <button
+                key={s ?? "all"}
+                type="button"
+                onClick={() => setActiveScope(s)}
+                className={cn(
+                  "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
+                  activeScope === s
+                    ? "border-navy-600 bg-navy-50 text-navy-700"
+                    : "border-warm-200 text-navy-400 hover:border-navy-300",
+                )}
+              >
+                {s === undefined ? "Semua" : s === "UNIT" ? "Unit Kerja" : "Pribadi"}
+              </button>
+            ))}
+          </div>
           {activeTag && (
             <Badge
               variant="secondary"
@@ -305,10 +335,22 @@ export default function BahanPage() {
             <TableBody>
               {items.map((b) => (
                 <TableRow key={b.id}>
-                  <TableCell className="px-6 max-w-[240px]">
-                    <p className="truncate font-medium" title={b.judul}>
-                      {b.judul}
-                    </p>
+                  <TableCell className="px-6 max-w-[260px]">
+                    <div className="flex items-center gap-2">
+                      {/* Favicon dari metadata URL */}
+                      {b.faviconUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={b.faviconUrl}
+                          alt=""
+                          className="h-4 w-4 rounded-sm object-contain flex-shrink-0"
+                          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                        />
+                      )}
+                      <p className="truncate font-medium text-navy-900" title={b.judul}>
+                        {b.judul}
+                      </p>
+                    </div>
                   </TableCell>
                   <TableCell className="px-6">
                     {b.tags.length > 0 ? (
@@ -406,7 +448,7 @@ export default function BahanPage() {
           if (!open) resetForm();
         }}
       >
-        <DialogContent className="min-w-0 overflow-hidden sm:max-w-md rounded-2xl">
+        <DialogContent className="sm:max-w-md rounded-2xl">
           <DialogHeader>
             <DialogTitle>Tambah Bahan</DialogTitle>
           </DialogHeader>
@@ -446,7 +488,7 @@ export default function BahanPage() {
           }
         }}
       >
-        <DialogContent className="min-w-0 overflow-hidden sm:max-w-md rounded-2xl">
+        <DialogContent className="sm:max-w-md rounded-2xl">
           <DialogHeader>
             <DialogTitle>Edit Bahan</DialogTitle>
             <DialogDescription>Ubah detail materi unit kerja.</DialogDescription>

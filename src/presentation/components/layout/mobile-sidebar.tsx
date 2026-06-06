@@ -23,6 +23,7 @@ import {
   UserCog,
   ClipboardList,
   Paperclip,
+  UserPlus,
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { cn } from "@/shared/utils/cn";
@@ -34,6 +35,8 @@ import {
 } from "@/presentation/components/ui/sheet";
 import { ScrollArea } from "@/presentation/components/ui/scroll-area";
 import { useMemo } from "react";
+import { useIsKetuaTim } from "@/presentation/hooks/use-anggota-tim";
+import { Skeleton } from "@/presentation/components/ui/skeleton";
 
 interface MobileSidebarProps {
   open: boolean;
@@ -46,12 +49,12 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
   const { data: session } = useSession();
 
   const role = session?.user?.pegawai?.role;
+  const { isKetuaTim, isKetuaTimPending } = useIsKetuaTim();
 
   const navGroups = useMemo(() => {
     const groups = [];
     const isPPK = role === "PPK";
     const isAtasan = role === "ATASAN";
-    const isPegawai = role === "PEGAWAI";
     const isAdminHR = role === "ADMIN_HR";
 
     groups.push({
@@ -59,9 +62,9 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
       items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }],
     });
 
-    if (isPPK || isAtasan || isAdminHR) {
+    if (isPPK || isAtasan || isAdminHR || isKetuaTim) {
       const perencanaanItems = [];
-      if (isPPK) {
+      if (isPPK || isKetuaTim) {
         perencanaanItems.push({ href: "/iku", label: "IKU", icon: Target });
       }
       perencanaanItems.push(
@@ -82,7 +85,16 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
       items: [
         { href: "/rk-anggota", label: "RK Anggota", icon: FileEdit },
         { href: "/kegiatan", label: "Kegiatan", icon: ClipboardList },
-      { href: "/bahan", label: "Bahan", icon: Paperclip },
+        { href: "/bahan", label: "Bahan", icon: Paperclip },
+      ],
+    });
+
+    groups.push({
+      label: "Aktivitas Saya",
+      items: [
+        ...(isKetuaTim
+          ? [{ href: "/delegasi-tugas", label: "Delegasi Tugas", icon: UserPlus }]
+          : []),
         { href: "/task", label: "Aktivitas Saya", icon: ListTodo },
       ],
     });
@@ -102,7 +114,7 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
     }
 
     return groups;
-  }, [role]);
+  }, [role, isKetuaTim]);
 
   const initials = session?.user?.name
     ? session.user.name
@@ -160,7 +172,22 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
 
         <ScrollArea className="flex-1 px-3">
           <nav className="space-y-6" aria-label="Menu utama">
-            {navGroups.map((group) => (
+            {isKetuaTimPending ? (
+              Array.from({ length: 4 }).map((_, groupIndex) => (
+                <div key={groupIndex}>
+                  <Skeleton className="h-3 w-20 mx-3 mb-2 bg-white/10" />
+                  <div className="space-y-1">
+                    {Array.from({ length: groupIndex === 1 ? 5 : 3 }).map((__, itemIndex) => (
+                      <div key={itemIndex} className="flex items-center gap-3 px-4 py-2.5 rounded-lg">
+                        <Skeleton className="h-[18px] w-[18px] rounded bg-white/10" />
+                        <Skeleton className="h-4 w-28 bg-white/10" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))
+            ) : (
+              navGroups.map((group) => (
               <div key={group.label}>
                 <p className="px-3 mb-1 text-[11px] font-semibold uppercase tracking-wider text-navy-600">
                   {group.label}
@@ -192,7 +219,8 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
                   );
                 })}
               </div>
-            ))}
+              ))
+            )}
           </nav>
         </ScrollArea>
 

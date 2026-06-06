@@ -117,7 +117,7 @@ export function MultiSelectCombobox({
           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50 ml-2" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 z-[100]" align="start">
+      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 z-[100]" align="center">
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList>

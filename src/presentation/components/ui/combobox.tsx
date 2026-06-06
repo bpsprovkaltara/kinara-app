@@ -83,7 +83,7 @@ export function Combobox({
           <ChevronsUpDown className="h-4 w-4 opacity-100 text-slate-900" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] max-w-[400px] p-0 z-[100] pointer-events-auto shadow-xl border border-slate-300 rounded-lg overflow-hidden" align="start">
+      <PopoverContent className="w-[var(--radix-popover-trigger-width)] max-w-[400px] p-0 z-[100] pointer-events-auto shadow-xl border border-slate-300 rounded-lg overflow-hidden" align="center">
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList>

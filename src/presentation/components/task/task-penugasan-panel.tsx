@@ -51,7 +51,10 @@ import {
 import { useKategoriPekerjaan } from "@/presentation/hooks/use-kategori-pekerjaan";
 import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
 import { getWeekBounds } from "@/shared/utils/siklus-dates";
-import { AktivitasBuktiDialog } from "./aktivitas-bukti-dialog";
+import {
+  AktivitasPelaksanaanSheet,
+  type AktivitasPelaksanaanRow,
+} from "./aktivitas-pelaksanaan-sheet";
 
 const SIKLUS_STATUS_LABEL: Record<string, string> = {
   DRAFT: "Draft",
@@ -64,10 +67,14 @@ type AktivitasRow = {
   id: string;
   name: string;
   status: string;
+  code?: string;
+  description?: string | null;
+  dueDate?: string | Date | null;
   approvalStatus?: string | null;
   origin?: string | null;
   rkAnggotaId?: string;
   siklusId?: string | null;
+  kategoriPekerjaanId?: string | null;
 };
 
 /** Komponen: TaskPenugasanPanel. */
@@ -121,8 +128,9 @@ export function TaskPenugasanPanel({
   const [proposeName, setProposeName] = useState("");
   const [proposeRkId, setProposeRkId] = useState("");
   const [proposeKategoriId, setProposeKategoriId] = useState("");
-  const [buktiAktivitas, setBuktiAktivitas] = useState<AktivitasRow | null>(null);
-  const [buktiOpen, setBuktiOpen] = useState(false);
+  const [pelaksanaanAktivitas, setPelaksanaanAktivitas] =
+    useState<AktivitasPelaksanaanRow | null>(null);
+  const [pelaksanaanOpen, setPelaksanaanOpen] = useState(false);
 
   const pendingUsulan = useMemo(
     () =>
@@ -321,8 +329,22 @@ export function TaskPenugasanPanel({
                 type="button"
                 className="w-full text-left text-sm bg-amber-50 rounded-lg px-3 py-2 hover:bg-amber-100"
                 onClick={() => {
-                  setBuktiAktivitas(a);
-                  setBuktiOpen(true);
+                  const row = aktivitasList.find((x) => x.id === a.id);
+                  setPelaksanaanAktivitas({
+                    id: a.id,
+                    name: a.name,
+                    status: a.status,
+                    code: row?.code,
+                    origin: row?.origin,
+                    approvalStatus: row?.approvalStatus,
+                    kategoriPekerjaanId: row?.kategoriPekerjaanId,
+                    dueDate:
+                      row?.dueDate != null
+                        ? String(row.dueDate).slice(0, 10)
+                        : null,
+                    description: row?.description,
+                  });
+                  setPelaksanaanOpen(true);
                 }}
               >
                 {a.name}
@@ -389,11 +411,11 @@ export function TaskPenugasanPanel({
         </DialogContent>
       </Dialog>
 
-      <AktivitasBuktiDialog
-        aktivitas={buktiAktivitas}
+      <AktivitasPelaksanaanSheet
+        aktivitas={pelaksanaanAktivitas}
         isKetua={!!isKetua}
-        open={buktiOpen}
-        onOpenChange={setBuktiOpen}
+        open={pelaksanaanOpen}
+        onOpenChange={setPelaksanaanOpen}
       />
     </>
   );

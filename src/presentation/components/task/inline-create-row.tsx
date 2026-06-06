@@ -12,7 +12,7 @@ import { Loader2, Plus } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { Input } from "@/presentation/components/ui/input";
 import { Button } from "@/presentation/components/ui/button";
-import { DatePicker } from "@/presentation/components/ui/date-picker";
+import { DateRangePicker } from "@/presentation/components/ui/date-range-picker";
 import {
   Select,
   SelectContent,
@@ -23,15 +23,20 @@ import {
 import { TableCell, TableRow } from "@/presentation/components/ui/table";
 import { useKegiatanRKAnggotaList } from "@/presentation/hooks/use-kegiatan";
 import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
+import { JENIS_TASK_OPTIONS } from "@/shared/constants/task.constants";
 
 const STATUS_OPTIONS = [
   { value: "TODO", label: "To Do", dot: "bg-slate-400" },
   { value: "IN_PROGRESS", label: "In Progress", dot: "bg-blue-500" },
-  { value: "REVIEW", label: "Review", dot: "bg-violet-400" },
   { value: "REVISI", label: "Revisi", dot: "bg-orange-400" },
-  { value: "DONE", label: "Selesai", dot: "bg-emerald-500" },
   { value: "BLOCKED", label: "Blocked", dot: "bg-red-400" },
 ];
+
+const INLINE_FIELD_CLASS =
+  "h-8 border-0 bg-transparent rounded-md shadow-none px-2 text-xs text-navy-700 focus:ring-1 focus:ring-inset focus:ring-navy-300 focus:bg-white data-[placeholder]:text-navy-300";
+
+const INLINE_INPUT_CLASS =
+  "h-8 border-0 bg-transparent rounded-md shadow-none px-2 placeholder:text-navy-300 text-navy-700 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-navy-300 focus-visible:bg-white";
 
 export interface InlineCreatePayload {
   name: string;
@@ -40,6 +45,7 @@ export interface InlineCreatePayload {
   status: string;
   startDate?: string;
   dueDate?: string;
+  output?: string;
   jumlahTarget?: number;
 }
 
@@ -58,6 +64,8 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
   const [rkAnggotaId, setRkAnggotaId] = useState("");
   const [status, setStatus] = useState("TODO");
   const [startDate, setStartDate] = useState<Date | undefined>(undefined);
+  const [dueDate, setDueDate] = useState<Date | undefined>(undefined);
+  const [output, setOutput] = useState("");
   const [jumlahTarget, setJumlahTarget] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -72,6 +80,8 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
     setRkAnggotaId("");
     setStatus("TODO");
     setStartDate(undefined);
+    setDueDate(undefined);
+    setOutput("");
     setJumlahTarget("");
   }
 
@@ -84,6 +94,8 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
       kegiatanId: kegiatanId || undefined,
       status,
       startDate: startDate ? format(startDate, "yyyy-MM-dd") : undefined,
+      dueDate: dueDate ? format(dueDate, "yyyy-MM-dd") : undefined,
+      output: output || undefined,
       jumlahTarget: jumlahTarget ? Number(jumlahTarget) : undefined,
     });
     setSaving(false);
@@ -123,7 +135,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
             }
           }}
           placeholder="Ketik aktivitas baru…"
-          className="h-8 border-0 bg-transparent rounded-md shadow-none px-2 placeholder:text-navy-300 font-medium text-navy-900 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-navy-300 focus-visible:bg-white"
+          className={cn(INLINE_INPUT_CLASS, "font-medium text-navy-900")}
           aria-label="Nama aktivitas baru"
         />
       </TableCell>
@@ -136,7 +148,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
               setRkAnggotaId("");
             }}
           >
-            <SelectTrigger className="h-8 bg-white text-xs">
+            <SelectTrigger className={INLINE_FIELD_CLASS}>
               <SelectValue placeholder="Pilih Kegiatan" />
             </SelectTrigger>
             <SelectContent>
@@ -153,7 +165,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
               onValueChange={setRkAnggotaId}
               disabled={!canPickRk}
             >
-              <SelectTrigger className="h-8 bg-white text-xs">
+              <SelectTrigger className={INLINE_FIELD_CLASS}>
                 <SelectValue
                   placeholder={canPickRk ? "Pilih RK Anggota" : "Tidak ada RK Anggota"}
                 />
@@ -175,7 +187,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
       </TableCell>
       <TableCell className="px-6 py-2.5 align-top">
         <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className="h-8 bg-white text-xs">
+          <SelectTrigger className={INLINE_FIELD_CLASS}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -191,13 +203,32 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
         </Select>
       </TableCell>
       <TableCell className="px-6 py-2.5 align-top">
-        <DatePicker
-          date={startDate}
-          onSelect={setStartDate}
-          placeholder="Tanggal"
-          formatStr="dd MMM yyyy"
-          className="h-8 text-xs"
+        <DateRangePicker
+          value={{ from: startDate, to: dueDate }}
+          onSelect={(range) => {
+            setStartDate(range.from);
+            setDueDate(range.to);
+          }}
+          placeholder="Rentang tanggal"
+          className={cn(
+            INLINE_FIELD_CLASS,
+            "justify-start hover:bg-white text-left font-normal",
+          )}
         />
+      </TableCell>
+      <TableCell className="px-6 py-2.5 align-top">
+        <Select value={output} onValueChange={setOutput}>
+          <SelectTrigger className={INLINE_FIELD_CLASS}>
+            <SelectValue placeholder="Output" />
+          </SelectTrigger>
+          <SelectContent>
+            {JENIS_TASK_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </TableCell>
       <TableCell className="px-6 py-2.5 align-top">
         <Input
@@ -206,7 +237,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
           value={jumlahTarget}
           onChange={(e) => setJumlahTarget(e.target.value)}
           placeholder="0"
-          className="h-8 border-warm-200 bg-white text-center"
+          className={cn(INLINE_INPUT_CLASS, "text-center")}
           aria-label="Jumlah target"
         />
       </TableCell>

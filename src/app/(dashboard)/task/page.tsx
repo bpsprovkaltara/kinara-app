@@ -7,6 +7,7 @@
  */
 
 import { useState, useMemo, useEffect, useCallback } from "react";
+import { useSession } from "next-auth/react";
 import {
   Plus,
   Search,
@@ -18,8 +19,8 @@ import {
   X,
   List,
   Columns3,
-  GanttChart,
   Calendar as CalendarIcon,
+  Layers,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 
@@ -43,6 +44,7 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/presentation/components/ui/dialog";
+import { FormSheet } from "@/presentation/components/shared/form-sheet";
 import {
   Select,
   SelectContent,
@@ -72,20 +74,29 @@ import {
 } from "@/shared/validations/aktivitas.validation";
 import { TaskTableView } from "@/presentation/components/task/task-table-view";
 import { TaskKanbanView } from "@/presentation/components/task/task-kanban-view";
-import { TaskGanttView } from "@/presentation/components/task/task-gantt-view";
 import { TaskCalendarView } from "@/presentation/components/task/task-calendar-view";
-import { TaskPenugasanPanel } from "@/presentation/components/task/task-penugasan-panel";
+import {
+  AktivitasPelaksanaanSheet,
+  type AktivitasPelaksanaanRow,
+} from "@/presentation/components/task/aktivitas-pelaksanaan-sheet";
+import { useTimList } from "@/presentation/hooks/use-tim";
+import { useSiklusPenugasan } from "@/presentation/hooks/use-siklus-penugasan";
+import {
+  FilterChip,
+  type FilterChipOption,
+} from "@/presentation/components/shared/filter-chip";
 
-type ViewMode = "table" | "kanban" | "calendar" | "gantt";
+type ViewMode = "table" | "kanban" | "calendar";
+/** Skop pelaksana: semua / tugas saya / tugas anggota */
+type AssigneeScope = "all" | "mine" | "members";
 
 const viewModes: { value: ViewMode; label: string; icon: typeof List }[] = [
   { value: "table", label: "Table", icon: List },
   { value: "kanban", label: "Board", icon: Columns3 },
   { value: "calendar", label: "Calendar", icon: CalendarIcon },
-  { value: "gantt", label: "Gantt", icon: GanttChart },
 ];
 
-const STATUS_OPTIONS = [
+const STATUS_FILTER_OPTIONS = [
   { value: "TODO", label: "To Do" },
   { value: "IN_PROGRESS", label: "In Progress" },
   { value: "REVIEW", label: "Review" },
@@ -93,6 +104,20 @@ const STATUS_OPTIONS = [
   { value: "DONE", label: "Selesai" },
   { value: "BLOCKED", label: "Blocked" },
 ];
+
+const WORKFLOW_ENDPOINT_STATUSES = new Set(["REVIEW", "DONE"]);
+
+const MUTABLE_STATUS_OPTIONS = STATUS_FILTER_OPTIONS.filter(
+  (o) => !WORKFLOW_ENDPOINT_STATUSES.has(o.value),
+);
+
+function isWorkflowEndpointStatus(status?: string | null): boolean {
+  return !!status && WORKFLOW_ENDPOINT_STATUSES.has(status);
+}
+
+function getStatusLabel(status: string): string {
+  return STATUS_FILTER_OPTIONS.find((o) => o.value === status)?.label ?? status;
+}
 
 const JENIS_OPTIONS = [
   { value: "LAPORAN", label: "Laporan" },
@@ -161,20 +186,99 @@ function KegiatanRKASelector({
   );
 }
 
+/**
+ * Menghasilkan label ringkas untuk item siklus penugasan di dropdown filter.
+ * Format: "Mingguan · 1–7 Jun" atau "Bulanan · Jun 2026".
+ */
+function siklusLabel(s: { jenis: string; startDate: string; endDate: string }): string {
+  const jenis = s.jenis === "MINGGUAN" ? "Mingguan" : "Bulanan";
+  const start = new Date(s.startDate);
+  const end = new Date(s.endDate);
+  if (s.jenis === "BULANAN") {
+    return `${jenis} · ${start.toLocaleDateString("id-ID", { month: "short", year: "numeric" })}`;
+  }
+  const fmt = (d: Date) => d.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+  return `${jenis} · ${fmt(start)}–${fmt(end)}`;
+}
+
+function toPelaksanaanRow(task: Record<string, unknown>): AktivitasPelaksanaanRow {
+  const due = task.dueDate;
+  return {
+    id: String(task.id),
+    name: String(task.name),
+    code: task.code != null ? String(task.code) : undefined,
+    status: String(task.status),
+    origin: task.origin != null ? String(task.origin) : null,
+    approvalStatus:
+      task.approvalStatus != null ? String(task.approvalStatus) : null,
+    kategoriPekerjaanId:
+      task.kategoriPekerjaanId != null ? String(task.kategoriPekerjaanId) : null,
+    dueDate:
+      due instanceof Date
+        ? due.toISOString()
+        : due != null
+          ? String(due)
+          : null,
+    description: task.description != null ? String(task.description) : null,
+    rentangNilai:
+      task.rentangNilai != null ? String(task.rentangNilai) : null,
+    dinilaiAt: task.dinilaiAt != null ? String(task.dinilaiAt) : null,
+    // Sertakan kegiatanId agar sheet pelaksanaan bisa menampilkan bahan konteks kegiatan
+    kegiatanId: task.kegiatanId != null ? String(task.kegiatanId) : null,
+  };
+}
+
 export default function TaskPage() {
+  const { data: session, status: sessionStatus } = useSession();
+  const pegawaiId = session?.user?.pegawai?.id;
+  const { data: timRes } = useTimList({ limit: 100 }, { enabled: !!pegawaiId });
+
+  const isKetuaTim = useMemo(() => {
+    const all = timRes?.data ?? [];
+    if (!pegawaiId) return false;
+    return all.some((t) =>
+      t.anggota?.some((a) => a.pegawai.id === pegawaiId && a.isKetua),
+    );
+  }, [timRes?.data, pegawaiId]);
+
   const [activeView, setActiveView] = useState<ViewMode>("table");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [kegiatanFilter, setKegiatanFilter] = useState<string>("all");
+  // Filter server-side: tim dan siklus
+  const [timFilter, setTimFilter] = useState<string>("all");
+  const [siklusFilter, setSiklusFilter] = useState<string>("all");
+  // Filter pelaksana — hanya relevan untuk ketua tim
+  const [assigneeScope, setAssigneeScope] = useState<AssigneeScope>("all");
+  // Mode pengelompokan per tim pada tampilan Tabel dan Kanban
+  const [groupByTim, setGroupByTim] = useState(false);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selectedAktivitas, setSelectedAktivitas] = useState<any>(null);
+  const [pelaksanaanAktivitas, setPelaksanaanAktivitas] =
+    useState<AktivitasPelaksanaanRow | null>(null);
+  const [pelaksanaanOpen, setPelaksanaanOpen] = useState(false);
   const [selectedKegiatanId, setSelectedKegiatanId] = useState<string>("");
   const [createDefaults, setCreateDefaults] = useState<Record<string, unknown>>({});
 
-  const { data: aktivitasRes, isLoading } = useAktivitasList();
+  // Fetch aktivitas dengan filter server-side tim dan siklus
+  const { data: aktivitasRes, isLoading } = useAktivitasList({
+    pegawaiId,
+    timId: timFilter !== "all" ? timFilter : undefined,
+    siklusId: siklusFilter !== "all" ? siklusFilter : undefined,
+    limit: 100,
+  }, {
+    enabled: !!pegawaiId && sessionStatus !== "loading",
+  });
+
+  // Fetch daftar siklus untuk tim yang dipilih (hanya aktif bila tim dipilih)
+  const { data: siklusRes } = useSiklusPenugasan(
+    timFilter !== "all" ? timFilter : undefined,
+  );
+  const siklusList = useMemo(() => siklusRes?.data ?? [], [siklusRes?.data]);
+
   const { data: kegiatanRes } = useKegiatanList();
   const kegiatanList = useMemo(() => kegiatanRes?.data ?? [], [kegiatanRes?.data]);
   const createMutation = useCreateAktivitas();
@@ -183,7 +287,22 @@ export default function TaskPage() {
 
   const aktivitasList = useMemo(() => aktivitasRes?.data ?? [], [aktivitasRes?.data]);
 
-  const { data: rkAnggotaRes } = useRKAnggotaList({});
+  // Opsi kegiatan dipersempit dari hasil aktivitas yang sudah difilter tim/siklus
+  const kegiatanOptions = useMemo(() => {
+    const map = new Map<string, { id: string; code: string; name: string }>();
+    for (const a of aktivitasList as any[]) {
+      if (a.kegiatan?.id) map.set(a.kegiatan.id, a.kegiatan);
+    }
+    return Array.from(map.values());
+  }, [aktivitasList]);
+
+  // Daftar tim untuk dropdown filter
+  const timList = useMemo(() => timRes?.data ?? [], [timRes?.data]);
+
+  const { data: rkAnggotaRes } = useRKAnggotaList(
+    {},
+    { enabled: activeView === "kanban" || activeView === "calendar" },
+  );
   const rkAnggotaList = useMemo(() => rkAnggotaRes?.data ?? [], [rkAnggotaRes?.data]);
 
   const filteredList = useMemo(() => {
@@ -214,8 +333,18 @@ export default function TaskPage() {
       result = result.filter((a: any) => a.kegiatanId === kegiatanFilter);
     }
 
+    // Filter per pelaksana — hanya berlaku ketika pengguna adalah ketua tim
+    if (isKetuaTim && assigneeScope !== "all" && pegawaiId) {
+      result = result.filter((a: any) => {
+        const isMine = a.rkAnggota?.rkAnggota?.anggota?.some(
+          (anggota: any) => anggota.pegawai.id === pegawaiId,
+        );
+        return assigneeScope === "mine" ? isMine : !isMine;
+      });
+    }
+
     return result;
-  }, [aktivitasList, searchQuery, statusFilter, kegiatanFilter, kegiatanList]);
+  }, [aktivitasList, searchQuery, statusFilter, kegiatanFilter, kegiatanList, isKetuaTim, assigneeScope, pegawaiId]);
 
   const handleViewTabKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -262,10 +391,26 @@ export default function TaskPage() {
     resolver: zodResolver(updateAktivitasSchema),
   });
 
+  const editStatusOptions = useMemo(() => {
+    const currentStatus = selectedAktivitas?.status;
+    if (!isWorkflowEndpointStatus(currentStatus)) {
+      return MUTABLE_STATUS_OPTIONS;
+    }
+    return [
+      { value: currentStatus, label: getStatusLabel(currentStatus) },
+      ...MUTABLE_STATUS_OPTIONS,
+    ];
+  }, [selectedAktivitas?.status]);
+
   function openCreate(defaults: Record<string, unknown> = {}) {
+    const defaultStatus =
+      typeof defaults.status === "string" &&
+      !isWorkflowEndpointStatus(defaults.status)
+        ? defaults.status
+        : "TODO";
     setCreateDefaults(defaults);
     createForm.reset({
-      status: (defaults.status as any) ?? "TODO",
+      status: defaultStatus as any,
       rkAnggotaId: "",
       name: (defaults.name as string) ?? "",
       dueDate: (defaults.dueDate as string) ?? "",
@@ -280,7 +425,7 @@ export default function TaskPage() {
       name: a.name,
       description: a.description ?? "",
       status: a.status,
-      jenisAktivitas: a.jenisAktivitas,
+      output: a.output,
       jumlahTarget: a.jumlahTarget,
       satuanTarget: a.satuanTarget,
       startDate: a.startDate ? a.startDate.slice(0, 10) : "",
@@ -294,7 +439,13 @@ export default function TaskPage() {
     setDeleteOpen(true);
   }
 
+  function handlePelaksanaan(task: Record<string, unknown>) {
+    setPelaksanaanAktivitas(toPelaksanaanRow(task));
+    setPelaksanaanOpen(true);
+  }
+
   async function handleStatusChange(id: string, status: string) {
+    if (isWorkflowEndpointStatus(status)) return;
     await updateMutation.mutateAsync({ id, status: status as any });
   }
 
@@ -318,7 +469,12 @@ export default function TaskPage() {
   const submitEdit = editForm.handleSubmit(async (values) => {
     if (!selectedAktivitas) return;
     try {
-      await updateMutation.mutateAsync({ id: selectedAktivitas.id, ...values });
+      const { status, ...rest } = values;
+      const payload = {
+        ...rest,
+        ...(status && status !== selectedAktivitas.status ? { status } : {}),
+      };
+      await updateMutation.mutateAsync({ id: selectedAktivitas.id, ...payload });
       setEditOpen(false);
       setSelectedAktivitas(null);
     } catch {
@@ -343,6 +499,9 @@ export default function TaskPage() {
   const hasFilter =
     statusFilter !== "all" ||
     kegiatanFilter !== "all" ||
+    timFilter !== "all" ||
+    siklusFilter !== "all" ||
+    assigneeScope !== "all" ||
     searchQuery.trim().length > 0;
 
   function handleQuickCreate(defaults: Record<string, unknown>) {
@@ -355,8 +514,10 @@ export default function TaskPage() {
     kegiatanId?: string;
     status: string;
     startDate?: string;
+    output?: string;
     jumlahTarget?: number;
   }): Promise<boolean> {
+    if (isWorkflowEndpointStatus(payload.status)) return false;
     try {
       await createMutation.mutateAsync(payload as any);
       return true;
@@ -399,8 +560,6 @@ export default function TaskPage() {
             iconBgColor="bg-red-50"
           />
         </div>
-
-        <TaskPenugasanPanel aktivitasList={aktivitasList} />
 
         {/* Toolbar */}
         <Card
@@ -449,59 +608,147 @@ export default function TaskPage() {
 
           <div className="border-t border-warm-200" />
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-3">
-            <div className="relative w-full sm:w-[220px] shrink-0">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
-              <Input
-                placeholder="Cari aktivitas..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 h-9 border-warm-200 rounded-lg"
-                aria-label="Cari aktivitas"
-              />
+          <div className="px-5 py-3 space-y-3">
+            {/* Baris atas: pencarian (kiri) + counter hasil + tombol tambah (kanan) */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="relative w-full sm:w-[220px] shrink-0">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
+                <Input
+                  placeholder="Cari aktivitas..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9 h-9 border-warm-200 rounded-lg"
+                  aria-label="Cari aktivitas"
+                />
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <span className="text-sm text-navy-400 whitespace-nowrap">
+                  {filteredList.length} aktivitas
+                </span>
+                <Button
+                  onClick={() => openCreate()}
+                  className="whitespace-nowrap"
+                >
+                  <Plus className="h-4 w-4" />
+                  Tambah Aktivitas
+                </Button>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2 flex-1">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger
-                  className={cn(
-                    "w-full sm:w-[180px] h-9 border-warm-200 rounded-lg transition-colors",
-                    statusFilter !== "all" && "border-navy-400 bg-navy-50",
-                  )}
+
+            {/* Baris kontrol: filter pelaksana (ketua saja) + toggle group by tim */}
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Segmented filter Semua / Tugas saya / Tugas anggota — hanya untuk ketua tim */}
+              {isKetuaTim && (
+                <div
+                  className="flex items-center rounded-lg border border-warm-200 bg-warm-50 p-0.5 gap-0.5"
+                  role="group"
+                  aria-label="Filter pelaksana"
                 >
-                  <SelectValue placeholder="Semua Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Semua Status</SelectItem>
-                  {STATUS_OPTIONS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
+                  {(
+                    [
+                      { value: "all", label: "Semua" },
+                      { value: "mine", label: "Tugas saya" },
+                      { value: "members", label: "Tugas anggota" },
+                    ] as { value: AssigneeScope; label: string }[]
+                  ).map((opt) => (
+                    <button
+                      key={opt.value}
+                      onClick={() => setAssigneeScope(opt.value)}
+                      className={cn(
+                        "px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap",
+                        assigneeScope === opt.value
+                          ? "bg-white text-navy-800 shadow-sm"
+                          : "text-navy-500 hover:text-navy-700",
+                      )}
+                    >
+                      {opt.label}
+                    </button>
                   ))}
-                </SelectContent>
-              </Select>
-              <Select value={kegiatanFilter} onValueChange={setKegiatanFilter}>
-                <SelectTrigger
+                </div>
+              )}
+
+              {/* Toggle group by tim — tersedia untuk semua peran */}
+              {(activeView === "table" || activeView === "kanban") && (
+                <button
+                  onClick={() => setGroupByTim((v) => !v)}
                   className={cn(
-                    "w-full sm:w-[190px] h-9 border-warm-200 rounded-lg transition-colors",
-                    kegiatanFilter !== "all" && "border-navy-400 bg-navy-50",
+                    "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
+                    groupByTim
+                      ? "border-navy-300 bg-navy-50 text-navy-700"
+                      : "border-warm-200 bg-warm-50 text-navy-500 hover:text-navy-700",
                   )}
+                  aria-pressed={groupByTim}
                 >
-                  <SelectValue placeholder="Semua Kegiatan" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Semua Kegiatan</SelectItem>
-                  {kegiatanList.map((k: any) => (
-                    <SelectItem key={k.id} value={k.id}>
-                      {k.code} — {k.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                  <Layers className="h-3.5 w-3.5" />
+                  Group by tim
+                </button>
+              )}
+            </div>
+
+            {/* Baris chip filter */}
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Filter Tim — server-side, mengontrol tampilan chip Siklus */}
+              <FilterChip
+                label="Tim"
+                searchable
+                searchPlaceholder="Cari tim..."
+                value={timFilter === "all" ? undefined : timFilter}
+                options={timList.map((t: any): FilterChipOption => ({
+                  value: t.id,
+                  label: t.name,
+                }))}
+                onChange={(v) => {
+                  setTimFilter(v ?? "all");
+                  // Reset siklus saat tim berubah agar tidak terjadi filter lintas tim
+                  setSiklusFilter("all");
+                }}
+              />
+              {/* Chip Siklus hanya muncul setelah tim dipilih */}
+              {timFilter !== "all" && (
+                <FilterChip
+                  label="Siklus"
+                  value={siklusFilter === "all" ? undefined : siklusFilter}
+                  options={siklusList.map((s): FilterChipOption => ({
+                    value: s.id,
+                    label: siklusLabel(s),
+                  }))}
+                  onChange={(v) => setSiklusFilter(v ?? "all")}
+                  emptyText="Belum ada siklus"
+                />
+              )}
+              {/* Filter Kegiatan — opsi dipersempit dari aktivitas hasil filter tim/siklus */}
+              <FilterChip
+                label="Kegiatan"
+                searchable
+                searchPlaceholder="Cari kegiatan..."
+                value={kegiatanFilter === "all" ? undefined : kegiatanFilter}
+                options={kegiatanOptions.map((k): FilterChipOption => ({
+                  value: k.id,
+                  label: `${k.code} — ${k.name}`,
+                }))}
+                onChange={(v) => setKegiatanFilter(v ?? "all")}
+                disabled={kegiatanOptions.length === 0}
+                emptyText="Tidak ada kegiatan"
+              />
+              {/* Filter Status */}
+              <FilterChip
+                label="Status"
+                value={statusFilter === "all" ? undefined : statusFilter}
+                options={STATUS_FILTER_OPTIONS.map((o): FilterChipOption => ({
+                  value: o.value,
+                  label: o.label,
+                }))}
+                onChange={(v) => setStatusFilter(v ?? "all")}
+              />
+              {/* Tombol reset — hanya tampil bila ada filter aktif */}
               {hasFilter && (
                 <button
                   onClick={() => {
                     setStatusFilter("all");
                     setKegiatanFilter("all");
+                    setTimFilter("all");
+                    setSiklusFilter("all");
+                    setAssigneeScope("all");
                     setSearchQuery("");
                   }}
                   className="inline-flex items-center gap-1 text-xs text-navy-400 hover:text-red-500 transition-colors whitespace-nowrap"
@@ -511,13 +758,6 @@ export default function TaskPage() {
                 </button>
               )}
             </div>
-            <Button
-              onClick={() => openCreate()}
-              className="whitespace-nowrap shrink-0"
-            >
-              <Plus className="h-4 w-4" />
-              Tambah Aktivitas
-            </Button>
           </div>
         </Card>
 
@@ -530,8 +770,12 @@ export default function TaskPage() {
             kegiatanList={kegiatanList}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            onPelaksanaan={handlePelaksanaan}
             onStatusChange={handleStatusChange}
             onInlineCreate={handleInlineCreate}
+            groupByTim={groupByTim}
+            currentPegawaiId={pegawaiId}
+            showMineBadge={isKetuaTim}
           />
         )}
         {activeView === "kanban" && (
@@ -541,8 +785,12 @@ export default function TaskPage() {
             isLoading={isLoading}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            onPelaksanaan={handlePelaksanaan}
             onStatusChange={handleStatusChange}
             onQuickCreate={handleQuickCreate}
+            groupByTim={groupByTim}
+            currentPegawaiId={pegawaiId}
+            showMineBadge={isKetuaTim}
           />
         )}
         {activeView === "calendar" && (
@@ -556,29 +804,38 @@ export default function TaskPage() {
             onQuickCreate={handleQuickCreate}
           />
         )}
-        {activeView === "gantt" && (
-          <TaskGanttView
-            tasks={filteredList}
-            rkAnggotaList={rkAnggotaList}
-            isLoading={isLoading}
-            kegiatanList={kegiatanList}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            onDateChange={handleDateChange}
-            onInlineCreate={handleInlineCreate}
-          />
-        )}
-
-        {/* Create Dialog */}
-        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-          <DialogContent className="max-w-xl">
-            <DialogHeader>
-              <DialogTitle>Tambah Aktivitas</DialogTitle>
-              <DialogDescription>
-                Pilih kegiatan dan RK Anggota, lalu isi detail aktivitas.
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={submitCreate} className="space-y-4 py-2">
+        <FormSheet
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          title="Tambah Aktivitas"
+          description="Pilih kegiatan dan RK Anggota, lalu isi detail aktivitas."
+          footer={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCreateOpen(false)}
+              >
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                form="create-aktivitas-form"
+                disabled={isSubmitting || !selectedKegiatanId}
+              >
+                {isSubmitting && (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                )}
+                Simpan
+              </Button>
+            </>
+          }
+        >
+            <form
+              id="create-aktivitas-form"
+              onSubmit={submitCreate}
+              className="space-y-4"
+            >
               <div className="space-y-2">
                 <Label>
                   Kegiatan <span className="text-red-500">*</span>
@@ -660,7 +917,7 @@ export default function TaskPage() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {STATUS_OPTIONS.map((o) => (
+                          {MUTABLE_STATUS_OPTIONS.map((o) => (
                             <SelectItem key={o.value} value={o.value}>
                               {o.label}
                             </SelectItem>
@@ -678,9 +935,9 @@ export default function TaskPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Jenis Aktivitas</Label>
+                  <Label>Output</Label>
                   <Controller
-                    name="jenisAktivitas"
+                    name="output"
                     control={createForm.control}
                     render={({ field }: { field: any }) => (
                       <Select
@@ -720,37 +977,41 @@ export default function TaskPage() {
                   Gagal membuat aktivitas. Pastikan RK Anggota sudah dipilih.
                 </p>
               )}
-
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setCreateOpen(false)}
-                >
-                  Batal
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={isSubmitting || !selectedKegiatanId}
-                >
-                  {isSubmitting && (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  )}
-                  Simpan
-                </Button>
-              </DialogFooter>
             </form>
-          </DialogContent>
-        </Dialog>
+        </FormSheet>
 
-        {/* Edit Dialog */}
-        <Dialog open={editOpen} onOpenChange={setEditOpen}>
-          <DialogContent className="max-w-xl">
-            <DialogHeader>
-              <DialogTitle>Edit Aktivitas</DialogTitle>
-              <DialogDescription>Ubah detail aktivitas</DialogDescription>
-            </DialogHeader>
-            <form onSubmit={submitEdit} className="space-y-4 py-2">
+        <FormSheet
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          title="Edit Aktivitas"
+          description="Ubah detail aktivitas"
+          footer={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditOpen(false)}
+              >
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                form="edit-aktivitas-form"
+                disabled={isSubmitting}
+              >
+                {isSubmitting && (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                )}
+                Simpan Perubahan
+              </Button>
+            </>
+          }
+        >
+            <form
+              id="edit-aktivitas-form"
+              onSubmit={submitEdit}
+              className="space-y-4"
+            >
               <div className="space-y-2">
                 <Label>
                   Nama Aktivitas <span className="text-red-500">*</span>
@@ -779,7 +1040,7 @@ export default function TaskPage() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {STATUS_OPTIONS.map((o) => (
+                          {editStatusOptions.map((o) => (
                             <SelectItem key={o.value} value={o.value}>
                               {o.label}
                             </SelectItem>
@@ -790,9 +1051,9 @@ export default function TaskPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Jenis Aktivitas</Label>
+                  <Label>Output</Label>
                   <Controller
-                    name="jenisAktivitas"
+                    name="output"
                     control={editForm.control}
                     render={({ field }: { field: any }) => (
                       <Select
@@ -875,25 +1136,15 @@ export default function TaskPage() {
                   Gagal mengubah aktivitas. Silakan coba lagi.
                 </p>
               )}
-
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setEditOpen(false)}
-                >
-                  Batal
-                </Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting && (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  )}
-                  Simpan Perubahan
-                </Button>
-              </DialogFooter>
             </form>
-          </DialogContent>
-        </Dialog>
+        </FormSheet>
+
+        <AktivitasPelaksanaanSheet
+          aktivitas={pelaksanaanAktivitas}
+          isKetua={isKetuaTim}
+          open={pelaksanaanOpen}
+          onOpenChange={setPelaksanaanOpen}
+        />
 
         {/* Delete Dialog */}
         <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>

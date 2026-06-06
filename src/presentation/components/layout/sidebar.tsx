@@ -25,20 +25,23 @@ import {
   Paperclip,
   ChevronLeft,
   ChevronRight,
+  UserPlus,
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { cn } from "@/shared/utils/cn";
 import { ScrollArea } from "@/presentation/components/ui/scroll-area";
 import { useMemo, useState, useEffect } from "react";
+import { useIsKetuaTim } from "@/presentation/hooks/use-anggota-tim";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/presentation/components/ui/tooltip";
+import { Skeleton } from "@/presentation/components/ui/skeleton";
 
 // Helper function to build navigation based on roles
-function buildNavGroups(role: string | undefined) {
+function buildNavGroups(role: string | undefined, isKetuaTim: boolean) {
   const groups = [];
 
   const isPPK = role === "PPK";
@@ -51,11 +54,11 @@ function buildNavGroups(role: string | undefined) {
   });
 
 
-  if (isPPK || isAtasan || isAdminHR) {
+  if (isPPK || isAtasan || isAdminHR || isKetuaTim) {
     const perencanaanItems = [];
 
-    // IKU - PPK only
-    if (isPPK) {
+    // Ketua tim perlu melihat IKU yang menjadi konteks RK Ketua dan proyeknya.
+    if (isPPK || isKetuaTim) {
       perencanaanItems.push({ href: "/iku", label: "IKU", icon: Target });
     }
 
@@ -84,6 +87,16 @@ function buildNavGroups(role: string | undefined) {
       { href: "/rk-anggota", label: "RK Anggota", icon: FileEdit },
       { href: "/kegiatan", label: "Kegiatan", icon: ClipboardList },
       { href: "/bahan", label: "Bahan", icon: Paperclip },
+    ],
+  });
+
+  // Grup "Aktivitas Saya": tampilkan "Delegasi Tugas" hanya untuk ketua tim
+  groups.push({
+    label: "Aktivitas Saya",
+    items: [
+      ...(isKetuaTim
+        ? [{ href: "/delegasi-tugas", label: "Delegasi Tugas", icon: UserPlus }]
+        : []),
       { href: "/task", label: "Aktivitas Saya", icon: ListTodo },
     ],
   });
@@ -111,8 +124,9 @@ export function Sidebar() {
   const { data: session } = useSession();
 
   const role = session?.user?.pegawai?.role;
+  const { isKetuaTim, isKetuaTimPending } = useIsKetuaTim();
 
-  const navGroups = useMemo(() => buildNavGroups(role), [role]);
+  const navGroups = useMemo(() => buildNavGroups(role, isKetuaTim), [role, isKetuaTim]);
 
   const initials = session?.user?.name
     ? session.user.name
@@ -124,12 +138,15 @@ export function Sidebar() {
     : "??";
 
   const [isExpanded, setIsExpanded] = useState(true);
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
     const stored = localStorage.getItem("sidebarExpanded");
     if (stored !== null) {
       setIsExpanded(stored === "true");
     }
+    const timer = setTimeout(() => setIsMounted(true), 50);
+    return () => clearTimeout(timer);
   }, []);
 
   const toggleSidebar = () => {
@@ -143,7 +160,8 @@ export function Sidebar() {
     {/* Wrapper: sticky + full-height, relative so button can anchor to it */}
     <div
       className={cn(
-        "hidden lg:flex shrink-0 sticky top-0 self-start h-screen transition-all duration-300 z-30 relative",
+        "hidden lg:flex shrink-0 sticky top-0 self-start h-screen z-30 relative",
+        isMounted ? "transition-all duration-300" : "",
         isExpanded ? "w-[260px]" : "w-[80px]"
       )}
     >
@@ -151,7 +169,10 @@ export function Sidebar() {
       <button
         onClick={toggleSidebar}
         style={{ left: isExpanded ? "248px" : "68px" }}
-        className="fixed top-7 z-[100] flex h-7 w-7 items-center justify-center rounded-full bg-amber-600 text-white shadow-lg shadow-amber-900/30 ring-2 ring-white transition-[left] duration-300 hover:bg-amber-500 hover:scale-110 hover:shadow-amber-900/40 active:scale-95 focus:outline-none animate-pulse-once"
+        className={cn(
+          "fixed top-[18px] z-[100] flex h-7 w-7 items-center justify-center rounded-full bg-amber-600 text-white shadow-lg shadow-amber-900/30 ring-2 ring-white hover:bg-amber-500 hover:scale-110 hover:shadow-amber-900/40 active:scale-95 focus:outline-none",
+          isMounted ? "transition-[left] duration-300 animate-pulse-once" : ""
+        )}
         aria-label={isExpanded ? "Collapse Sidebar" : "Expand Sidebar"}
       >
         {isExpanded ? (
@@ -216,7 +237,32 @@ export function Sidebar() {
       {/* Navigation */}
       <ScrollArea className="flex-1 min-h-0 px-3">
         <nav className="space-y-6 pb-2" aria-label="Menu utama">
-          {navGroups.map((group) => (
+          {isKetuaTimPending ? (
+            Array.from({ length: 4 }).map((_, groupIndex) => (
+              <div key={groupIndex}>
+                {isExpanded ? (
+                  <Skeleton className="h-3 w-20 mx-3 mb-2 bg-white/10" />
+                ) : (
+                  <div className="h-4" />
+                )}
+                <div className="space-y-1">
+                  {Array.from({ length: groupIndex === 1 ? 5 : 3 }).map((__, itemIndex) => (
+                    <div
+                      key={itemIndex}
+                      className={cn(
+                        "flex items-center gap-3 py-2.5 rounded-lg",
+                        isExpanded ? "px-4" : "justify-center px-0",
+                      )}
+                    >
+                      <Skeleton className="h-[18px] w-[18px] rounded bg-white/10" />
+                      {isExpanded && <Skeleton className="h-4 w-28 bg-white/10" />}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))
+          ) : (
+            navGroups.map((group) => (
             <div key={group.label}>
               {isExpanded ? (
                 <p className="px-3 mb-1 text-[11px] font-semibold uppercase tracking-wider text-navy-600">
@@ -267,7 +313,8 @@ export function Sidebar() {
                 })}
               </div>
             </div>
-          ))}
+            ))
+          )}
         </nav>
       </ScrollArea>
 

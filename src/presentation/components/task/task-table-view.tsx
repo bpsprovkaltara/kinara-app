@@ -1,16 +1,18 @@
 "use client";
 
-
 /**
  * Modul: Komponen: task-table-view.tsx
- * Tanggung jawab: Komponen UI reusable presentasi.
+ * Tanggung jawab: Tampilan tabel untuk daftar aktivitas.
+ * Fitur tambahan: spine warna tim, chip tim, badge "Saya", dan pengelompokan per tim.
  */
 
+import { useMemo, useState } from "react";
 import {
   Activity,
   Check,
   ChevronDown,
   Loader2,
+  Paperclip,
   Pencil,
   Target,
   Trash2,
@@ -46,6 +48,11 @@ import {
   InlineCreateRow,
   type InlineCreatePayload,
 } from "@/presentation/components/task/inline-create-row";
+import { TimTag } from "@/presentation/components/shared/tim-tag";
+import { TimGroupHeader } from "@/presentation/components/task/tim-group-header";
+import { getTeamColor } from "@/shared/utils/team-color";
+import { JENIS_TASK_LABELS } from "@/shared/constants/task.constants";
+import { shouldShowMineBadge } from "@/presentation/components/task/task-ownership";
 
 type AktivitasStatus =
   | "TODO"
@@ -55,13 +62,11 @@ type AktivitasStatus =
   | "DONE"
   | "BLOCKED";
 
-const STATUS_OPTIONS: { value: AktivitasStatus; label: string; dot: string }[] =
+const MUTABLE_STATUS_OPTIONS: { value: AktivitasStatus; label: string; dot: string }[] =
   [
     { value: "TODO", label: "To Do", dot: "bg-slate-400" },
     { value: "IN_PROGRESS", label: "In Progress", dot: "bg-blue-500" },
-    { value: "REVIEW", label: "Review", dot: "bg-violet-400" },
     { value: "REVISI", label: "Revisi", dot: "bg-orange-400" },
-    { value: "DONE", label: "Selesai", dot: "bg-emerald-500" },
     { value: "BLOCKED", label: "Blocked", dot: "bg-red-400" },
   ];
 
@@ -81,8 +86,15 @@ export interface TaskTableViewProps {
   kegiatanList?: any[];
   onEdit: (task: any) => void;
   onDelete: (task: any) => void;
+  onPelaksanaan?: (task: any) => void;
   onStatusChange: (taskId: string, newStatus: string) => void;
   onInlineCreate?: (payload: InlineCreatePayload) => Promise<boolean>;
+  /** Aktifkan pengelompokan baris per tim */
+  groupByTim?: boolean;
+  /** Id pegawai yang sedang login — dipakai untuk menentukan badge "Saya" */
+  currentPegawaiId?: string | null;
+  /** Tampilkan badge "Saya" hanya pada konteks ketua tim */
+  showMineBadge?: boolean;
 }
 
 function StatusCell({
@@ -106,7 +118,7 @@ function StatusCell({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-40">
-        {STATUS_OPTIONS.map((opt) => (
+        {MUTABLE_STATUS_OPTIONS.map((opt) => (
           <DropdownMenuItem
             key={opt.value}
             className="flex items-center gap-2 cursor-pointer"
@@ -132,6 +144,188 @@ function getPelaksana(task: any) {
   return task.rkAnggota?.rkAnggota?.anggota?.[0]?.pegawai ?? null;
 }
 
+/**
+ * Merender satu baris aktivitas dengan spine warna tim, chip tim, dan badge "Saya".
+ * Dipisah sebagai fungsi agar bisa dipakai oleh mode flat maupun group-by-tim.
+ */
+function renderTaskRow(
+  task: any,
+  kegiatanList: any[],
+  inlineMode: boolean,
+  onEdit: (task: any) => void,
+  onDelete: (task: any) => void,
+  onPelaksanaan: ((task: any) => void) | undefined,
+  onStatusChange: (taskId: string, newStatus: string) => void,
+  currentPegawaiId?: string | null,
+  showMineBadge = false,
+) {
+  const pelaksana = getPelaksana(task);
+  const kegiatan = kegiatanList.find((k: any) => k.id === task.kegiatanId);
+  const rk = task.rkAnggota?.rkAnggota;
+  const tim = task.tim as { id: string; name: string } | null | undefined;
+
+  // Cek apakah aktivitas ini milik pengguna yang sedang login
+  const isMine =
+    !!currentPegawaiId &&
+    task.rkAnggota?.rkAnggota?.anggota?.some(
+      (a: any) => a.pegawai.id === currentPegawaiId,
+    );
+  const shouldRenderMineBadge = shouldShowMineBadge({
+    isKetuaTim: showMineBadge,
+    isMine,
+  });
+
+  // Warna spine kiri — netral bila tidak ada tim
+  const spineClass = tim
+    ? getTeamColor(tim.id).spine
+    : "border-warm-200";
+
+  // Warna ring avatar untuk tugas sendiri
+  const avatarRingClass =
+    isMine && tim ? cn("ring-2 ring-offset-1", getTeamColor(tim.id).ring) : undefined;
+
+  return (
+    <TableRow
+      key={task.id}
+      className={cn("hover:bg-warm-50/50 group border-l-4", spineClass)}
+    >
+      <TableCell className="px-6 py-3.5">
+        <button
+          type="button"
+          className="block text-left group/link"
+          onClick={() => onEdit(task)}
+        >
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className="font-medium text-navy-900 group-hover/link:text-navy-700 transition-colors">
+              {task.name}
+            </p>
+            {/* Badge "Saya" hanya muncul saat ketua melihat campuran tugas. */}
+            {shouldRenderMineBadge && (
+              <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-navy-100 text-navy-700 border border-navy-200">
+                Saya
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+            <p className="text-xs text-navy-400">{task.code}</p>
+            {/* Chip tim — ditampilkan di bawah nama bila tim ada */}
+            {tim && (
+              <TimTag name={tim.name} colorKey={tim.id} size="sm" />
+            )}
+          </div>
+        </button>
+      </TableCell>
+      <TableCell className="px-6 py-3.5 text-navy-500">
+        <div>
+          <p className="text-sm text-navy-700">{kegiatan?.name ?? "-"}</p>
+          {rk && (
+            <p className="text-xs text-navy-400 mt-0.5">
+              {rk.code} — {rk.name}
+            </p>
+          )}
+        </div>
+      </TableCell>
+      {!inlineMode && (
+        <TableCell className="px-6 py-3.5">
+          {pelaksana ? (
+            <div className="flex items-center gap-2">
+              <AvatarInitials
+                name={pelaksana.namaLengkap}
+                size="sm"
+                className={avatarRingClass}
+              />
+              <span className="text-navy-700">{pelaksana.namaLengkap}</span>
+            </div>
+          ) : (
+            <span className="text-navy-400">-</span>
+          )}
+        </TableCell>
+      )}
+      <TableCell className="px-6 py-3.5">
+        <StatusCell task={task} onStatusChange={onStatusChange} />
+      </TableCell>
+      <TableCell className="px-6 py-3.5">
+        <div className="text-sm text-navy-600">{formatDate(task.startDate)}</div>
+        {task.dueDate && (
+          <div className="text-xs text-navy-400">s.d. {formatDate(task.dueDate)}</div>
+        )}
+      </TableCell>
+      <TableCell className="px-6 py-3.5 text-center">
+        {task.output ? (
+          <Badge
+            variant="outline"
+            className="bg-warm-50 text-navy-600 border-warm-200 rounded-full text-[11px]"
+          >
+            {JENIS_TASK_LABELS[task.output] ?? task.output.replace(/_/g, " ")}
+          </Badge>
+        ) : (
+          <span className="text-navy-400">-</span>
+        )}
+      </TableCell>
+      <TableCell className="px-6 py-3.5 text-center">
+        {task.jumlahTarget ? (
+          <Badge
+            variant="outline"
+            className="bg-navy-50 text-navy-600 border-navy-200 rounded-full text-[11px] inline-flex items-center gap-1"
+          >
+            <Target className="h-2.5 w-2.5" />
+            {Number(task.jumlahTarget)} {task.satuanTarget ?? ""}
+          </Badge>
+        ) : (
+          <span className="text-navy-400">-</span>
+        )}
+      </TableCell>
+      <TableCell className="px-6 py-3.5">
+        <TooltipProvider delayDuration={300}>
+          <div className="flex items-center gap-1">
+            {onPelaksanaan && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
+                    onClick={() => onPelaksanaan(task)}
+                  >
+                    <Paperclip className="h-3.5 w-3.5 text-navy-500" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Pelaksanaan / bukti dukung</TooltipContent>
+              </Tooltip>
+            )}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
+                  onClick={() => onEdit(task)}
+                >
+                  <Pencil className="h-3.5 w-3.5 text-navy-400" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Edit</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-red-50"
+                  onClick={() => onDelete(task)}
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-red-400" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Hapus</TooltipContent>
+            </Tooltip>
+          </div>
+        </TooltipProvider>
+      </TableCell>
+    </TableRow>
+  );
+}
+
 /** Komponen: TaskTableView. */
 export function TaskTableView({
   tasks,
@@ -140,10 +334,40 @@ export function TaskTableView({
   kegiatanList = [],
   onEdit,
   onDelete,
+  onPelaksanaan,
   onStatusChange,
   onInlineCreate,
+  groupByTim = false,
+  currentPegawaiId,
+  showMineBadge = false,
 }: TaskTableViewProps) {
   const inlineMode = !!onInlineCreate;
+
+  // State terbuka/tertutup per grup tim — default semua terbuka
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+
+  function toggleGroup(timId: string) {
+    setCollapsedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(timId)) next.delete(timId);
+      else next.add(timId);
+      return next;
+    });
+  }
+
+  // Kelompokkan tasks berdasarkan tim bila mode aktif
+  const groupedTasks = useMemo(() => {
+    if (!groupByTim) return null;
+    const map = new Map<string, { timId: string; timName: string; tasks: any[] }>();
+    for (const task of tasks) {
+      const tim = task.tim;
+      const key = tim?.id ?? "__tanpa_tim__";
+      const name = tim?.name ?? "Tanpa Tim";
+      if (!map.has(key)) map.set(key, { timId: key, timName: name, tasks: [] });
+      map.get(key)!.tasks.push(task);
+    }
+    return Array.from(map.values());
+  }, [tasks, groupByTim]);
 
   if (isLoading) {
     return (
@@ -192,6 +416,9 @@ export function TaskTableView({
                 Tanggal
               </TableHead>
               <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 text-center">
+                Output
+              </TableHead>
+              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 text-center">
                 Target
               </TableHead>
               <TableHead className="px-6 w-12" />
@@ -207,129 +434,59 @@ export function TaskTableView({
             {tasks.length === 0 && onInlineCreate && (
               <TableRow className="hover:bg-transparent">
                 <TableCell
-                  colSpan={6}
+                  colSpan={7}
                   className="px-6 py-8 text-center text-sm text-navy-400"
                 >
                   Belum ada aktivitas. Mulai ketik di baris atas untuk menambah.
                 </TableCell>
               </TableRow>
             )}
-            {tasks.map((task: any) => {
-              const pelaksana = getPelaksana(task);
-              const kegiatan = kegiatanList.find(
-                (k: any) => k.id === task.kegiatanId,
-              );
-              const rk = task.rkAnggota?.rkAnggota;
 
-              return (
-                <TableRow key={task.id} className="hover:bg-warm-50/50 group">
-                  <TableCell className="px-6 py-3.5">
-                    <button
-                      type="button"
-                      className="block text-left group/link"
-                      onClick={() => onEdit(task)}
+            {/* Render mode: flat atau group by tim */}
+            {groupedTasks
+              ? groupedTasks.map((group) => {
+                  const isOpen = !collapsedGroups.has(group.timId);
+                  // Kolom: Aktivitas, Kegiatan/RK, Pelaksana (kondisional), Status, Tanggal, Output, Target, Aksi
+                  const colCount = inlineMode ? 7 : 8;
+                  return (
+                    <TimGroupHeader
+                      key={group.timId}
+                      timName={group.timName}
+                      colorKey={group.timId}
+                      count={group.tasks.length}
+                      open={isOpen}
+                      onOpenChange={() => toggleGroup(group.timId)}
+                      colSpan={colCount}
                     >
-                      <p className="font-medium text-navy-900 group-hover/link:text-navy-700 transition-colors">
-                        {task.name}
-                      </p>
-                      <p className="text-xs text-navy-400 mt-0.5">
-                        {task.code}
-                        {task.jenisAktivitas && (
-                          <> &middot; {task.jenisAktivitas.replace(/_/g, " ")}</>
-                        )}
-                      </p>
-                    </button>
-                  </TableCell>
-                  <TableCell className="px-6 py-3.5 text-navy-500">
-                    <div>
-                      <p className="text-sm text-navy-700">
-                        {kegiatan?.name ?? "-"}
-                      </p>
-                      {rk && (
-                        <p className="text-xs text-navy-400 mt-0.5">
-                          {rk.code} — {rk.name}
-                        </p>
+                      {group.tasks.map((task: any) =>
+                        renderTaskRow(
+                          task,
+                          kegiatanList,
+                          inlineMode,
+                          onEdit,
+                          onDelete,
+                          onPelaksanaan,
+                          onStatusChange,
+                          currentPegawaiId,
+                          showMineBadge,
+                        ),
                       )}
-                    </div>
-                  </TableCell>
-                  {!inlineMode && (
-                    <TableCell className="px-6 py-3.5">
-                      {pelaksana ? (
-                        <div className="flex items-center gap-2">
-                          <AvatarInitials
-                            name={pelaksana.namaLengkap}
-                            size="sm"
-                          />
-                          <span className="text-navy-700">
-                            {pelaksana.namaLengkap}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-navy-400">-</span>
-                      )}
-                    </TableCell>
-                  )}
-                  <TableCell className="px-6 py-3.5">
-                    <StatusCell task={task} onStatusChange={onStatusChange} />
-                  </TableCell>
-                  <TableCell className="px-6 py-3.5">
-                    <div className="text-sm text-navy-600">
-                      {formatDate(task.startDate)}
-                    </div>
-                    {task.dueDate && (
-                      <div className="text-xs text-navy-400">
-                        s.d. {formatDate(task.dueDate)}
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-6 py-3.5 text-center">
-                    {task.jumlahTarget ? (
-                      <Badge
-                        variant="outline"
-                        className="bg-navy-50 text-navy-600 border-navy-200 rounded-full text-[11px] inline-flex items-center gap-1"
-                      >
-                        <Target className="h-2.5 w-2.5" />
-                        {Number(task.jumlahTarget)} {task.satuanTarget ?? ""}
-                      </Badge>
-                    ) : (
-                      <span className="text-navy-400">-</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-6 py-3.5">
-                    <TooltipProvider delayDuration={300}>
-                      <div className="flex items-center gap-1">
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
-                              onClick={() => onEdit(task)}
-                            >
-                              <Pencil className="h-3.5 w-3.5 text-navy-400" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>Edit</TooltipContent>
-                        </Tooltip>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-red-50"
-                              onClick={() => onDelete(task)}
-                            >
-                              <Trash2 className="h-3.5 w-3.5 text-red-400" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>Hapus</TooltipContent>
-                        </Tooltip>
-                      </div>
-                    </TooltipProvider>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
+                    </TimGroupHeader>
+                  );
+                })
+              : tasks.map((task: any) =>
+                  renderTaskRow(
+                    task,
+                    kegiatanList,
+                    inlineMode,
+                    onEdit,
+                    onDelete,
+                    onPelaksanaan,
+                    onStatusChange,
+                    currentPegawaiId,
+                    showMineBadge,
+                  ),
+                )}
           </TableBody>
         </Table>
       </div>

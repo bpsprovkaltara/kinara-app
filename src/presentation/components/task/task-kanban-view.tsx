@@ -3,7 +3,8 @@
 
 /**
  * Modul: Komponen: task-kanban-view.tsx
- * Tanggung jawab: Komponen UI reusable presentasi.
+ * Tanggung jawab: Tampilan kanban board untuk aktivitas.
+ * Fitur tambahan: spine warna tim, chip tim, dan badge "Saya" pada kartu.
  */
 
 import { useId, useMemo, useState } from "react";
@@ -24,6 +25,7 @@ import {
   Calendar,
   GripVertical,
   Loader2,
+  Paperclip,
   Pencil,
   Target,
   Trash2,
@@ -33,6 +35,9 @@ import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
 import { Badge } from "@/presentation/components/ui/badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
+import { TimTag } from "@/presentation/components/shared/tim-tag";
+import { getTeamColor } from "@/shared/utils/team-color";
+import { shouldShowMineBadge } from "@/presentation/components/task/task-ownership";
 
 type AktivitasStatus =
   | "TODO"
@@ -93,6 +98,8 @@ const COLUMNS: {
   },
 ];
 
+const WORKFLOW_ENDPOINT_STATUSES = new Set<AktivitasStatus>(["REVIEW", "DONE"]);
+
 const JENIS_LABELS: Record<string, string> = {
   LAPORAN: "Laporan",
   PRESENTASI: "Presentasi",
@@ -134,12 +141,18 @@ function AktivitasKanbanCard({
   rkAnggotaList,
   onEdit,
   onDelete,
+  onPelaksanaan,
+  currentPegawaiId,
+  showMineBadge,
 }: {
   task: any;
   col: (typeof COLUMNS)[number];
   rkAnggotaList: any[];
   onEdit: (task: any) => void;
   onDelete: (task: any) => void;
+  onPelaksanaan?: (task: any) => void;
+  currentPegawaiId?: string | null;
+  showMineBadge?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({ id: task.id, data: { task } });
@@ -158,13 +171,35 @@ function AktivitasKanbanCard({
   const isComplete = col.id === "DONE";
   const isBlocked = col.id === "BLOCKED";
 
+  const tim = task.tim as { id: string; name: string } | null | undefined;
+
+  // Apakah aktivitas ini milik pengguna yang login
+  const isMine =
+    !!currentPegawaiId &&
+    task.rkAnggota?.rkAnggota?.anggota?.some(
+      (a: any) => a.pegawai.id === currentPegawaiId,
+    );
+  const shouldRenderMineBadge = shouldShowMineBadge({
+    isKetuaTim: showMineBadge ?? false,
+    isMine,
+  });
+
+  // Spine warna tim — menggantikan warna kolom bila tim diketahui
+  const spineClass = tim
+    ? getTeamColor(tim.id).spine
+    : col.color;
+
+  // Ring avatar untuk tugas sendiri
+  const avatarRingClass =
+    isMine && tim ? cn("ring-2 ring-offset-1", getTeamColor(tim.id).ring) : undefined;
+
   return (
     <div
       ref={setNodeRef}
       style={style}
       className={cn(
         "group select-none rounded-xl border-l-[3px] bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing",
-        col.color,
+        spineClass,
         (isComplete || isBlocked) && "opacity-75",
         isDragging && "opacity-40 shadow-lg",
       )}
@@ -173,37 +208,51 @@ function AktivitasKanbanCard({
         <div className="flex items-start gap-2">
           <GripVertical className="mt-0.5 h-4 w-4 shrink-0 text-slate-300" />
           <div className="min-w-0 flex-1">
-            <p
-              className={cn(
-                "mb-1 cursor-pointer text-sm font-medium hover:underline",
-                isComplete
-                  ? "text-slate-500 line-through"
-                  : "text-slate-900",
+            <div className="mb-1 flex items-start gap-1.5 flex-wrap">
+              <p
+                className={cn(
+                  "cursor-pointer text-sm font-medium hover:underline",
+                  isComplete
+                    ? "text-slate-500 line-through"
+                    : "text-slate-900",
+                )}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit(task);
+                }}
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                {task.name}
+              </p>
+              {/* Badge "Saya" hanya muncul saat ketua melihat campuran tugas. */}
+              {shouldRenderMineBadge && (
+                <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-navy-100 text-navy-700 border border-navy-200 shrink-0">
+                  Saya
+                </span>
               )}
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit(task);
-              }}
-              onPointerDown={(e) => e.stopPropagation()}
-            >
-              {task.name}
-            </p>
-            <p className="mb-2 text-[11px] text-slate-500">{task.code}</p>
+            </div>
+            <div className="mb-2 flex items-center gap-1.5 flex-wrap">
+              <p className="text-[11px] text-slate-500">{task.code}</p>
+              {/* Chip tim pada kartu */}
+              {tim && (
+                <TimTag name={tim.name} colorKey={tim.id} size="sm" />
+              )}
+            </div>
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
               <div className="flex items-center gap-1.5">
-                <AvatarInitials name={pelaksanaName} size="sm" />
+                <AvatarInitials name={pelaksanaName} size="sm" className={avatarRingClass} />
                 <span className="truncate">{pelaksanaName}</span>
               </div>
               <span className="text-slate-300">•</span>
               <span className="truncate">{rkLabel}</span>
             </div>
-            {task.jenisAktivitas && (
+            {task.output && (
               <div className="mt-2 flex flex-wrap gap-1">
                 <Badge
                   variant="secondary"
                   className="h-5 px-1.5 text-[10px]"
                 >
-                  {JENIS_LABELS[task.jenisAktivitas] || task.jenisAktivitas}
+                  {JENIS_LABELS[task.output] || task.output}
                 </Badge>
                 {task.jumlahTarget && (
                   <Badge
@@ -227,6 +276,21 @@ function AktivitasKanbanCard({
       </div>
 
       <div className="mt-2 flex items-center gap-1 border-t border-slate-100 pt-2 opacity-0 transition-opacity group-hover:opacity-100">
+        {onPelaksanaan && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            title="Pelaksanaan"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onPelaksanaan(task);
+            }}
+          >
+            <Paperclip className="h-3.5 w-3.5 text-navy-600" />
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon"
@@ -262,12 +326,18 @@ function AktivitasKanbanColumn({
   rkAnggotaList,
   onEdit,
   onDelete,
+  onPelaksanaan,
+  currentPegawaiId,
+  showMineBadge,
 }: {
   col: (typeof COLUMNS)[number];
   columnTasks: any[];
   rkAnggotaList: any[];
   onEdit: (task: any) => void;
   onDelete: (task: any) => void;
+  onPelaksanaan?: (task: any) => void;
+  currentPegawaiId?: string | null;
+  showMineBadge?: boolean;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: col.id });
 
@@ -297,6 +367,9 @@ function AktivitasKanbanColumn({
             rkAnggotaList={rkAnggotaList}
             onEdit={onEdit}
             onDelete={onDelete}
+            onPelaksanaan={onPelaksanaan}
+            currentPegawaiId={currentPegawaiId}
+            showMineBadge={showMineBadge}
           />
         ))}
         {columnTasks.length === 0 && (
@@ -334,8 +407,15 @@ export interface TaskKanbanViewProps {
   isLoading: boolean;
   onEdit: (task: any) => void;
   onDelete: (task: any) => void;
+  onPelaksanaan?: (task: any) => void;
   onStatusChange: (taskId: string, newStatus: string) => void;
   onQuickCreate?: (defaults: Record<string, unknown>) => void;
+  /** Aktifkan mode visual identitas tim (spine + chip) — kolom tetap per status */
+  groupByTim?: boolean;
+  /** Id pegawai yang sedang login — dipakai untuk badge "Saya" */
+  currentPegawaiId?: string | null;
+  /** Tampilkan badge "Saya" hanya pada konteks ketua tim */
+  showMineBadge?: boolean;
 }
 
 /** Komponen: TaskKanbanView. */
@@ -345,7 +425,10 @@ export function TaskKanbanView({
   isLoading,
   onEdit,
   onDelete,
+  onPelaksanaan,
   onStatusChange,
+  currentPegawaiId,
+  showMineBadge = false,
 }: TaskKanbanViewProps) {
   const [activeTask, setActiveTask] = useState<any>(null);
   const dndContextId = useId();
@@ -383,8 +466,11 @@ export function TaskKanbanView({
     setActiveTask(null);
     if (!over) return;
     const task = tasks.find((t) => t.id === active.id);
-    if (!task || task.status === over.id) return;
-    onStatusChange(task.id, over.id as string);
+    const nextStatus = over.id as AktivitasStatus;
+    if (!task || task.status === nextStatus || WORKFLOW_ENDPOINT_STATUSES.has(nextStatus)) {
+      return;
+    }
+    onStatusChange(task.id, nextStatus);
   }
 
   if (isLoading) {
@@ -413,6 +499,9 @@ export function TaskKanbanView({
               rkAnggotaList={rkAnggotaList}
               onEdit={onEdit}
               onDelete={onDelete}
+              onPelaksanaan={onPelaksanaan}
+              currentPegawaiId={currentPegawaiId}
+              showMineBadge={showMineBadge}
             />
           ))}
         </div>

@@ -85,6 +85,7 @@ import {
 } from "@/presentation/hooks/use-tim";
 import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
 import { useIKUList } from "@/presentation/hooks/use-iku";
+import { useSession } from "next-auth/react";
 
 type CreateFormValues = CreateTimInput;
 type UpdateFormValues = UpdateTimInput;
@@ -107,6 +108,13 @@ export default function TimManagementPage() {
   const [selectedNewMembers, setSelectedNewMembers] = useState<{ pegawai: any; isKetua: boolean }[]>([]);
   const [successToast, setSuccessToast] = useState<{ message: string; visible: boolean }>({ message: "", visible: false });
   const isSubmittingRef = useRef(false);
+
+  const { data: session } = useSession();
+  // Hanya PPK dan ADMIN_HR yang boleh membuat, mengubah, atau menghapus tim
+  const isAdminUser = useMemo(() => {
+    const role = (session?.user as any)?.pegawai?.role;
+    return role === "PPK" || role === "ADMIN_HR";
+  }, [session]);
 
   // Queries
   const timRes = useTimList({});
@@ -465,10 +473,13 @@ export default function TimManagementPage() {
             </button>
           )}
         </div>
-        <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
-          <Plus className="h-4 w-4" />
-          Tambah Tim
-        </Button>
+        {/* Hanya PPK dan ADMIN_HR yang dapat membuat tim */}
+        {isAdminUser && (
+          <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
+            <Plus className="h-4 w-4" />
+            Tambah Tim
+          </Button>
+        )}
       </div>
 
       {/* Teams Table */}
@@ -490,7 +501,7 @@ export default function TimManagementPage() {
                 : "Buat tim pertama untuk mulai mengelola anggota"
             }
             action={
-              !search ? (
+              !search && isAdminUser ? (
                 <Button size="sm" onClick={() => setCreateOpen(true)}>
                   <Plus className="h-4 w-4" />
                   Buat Tim Baru
@@ -586,19 +597,22 @@ export default function TimManagementPage() {
                       <TableCell className="px-6 py-3.5">
                         <TooltipProvider delayDuration={300}>
                           <div className="flex items-center gap-1">
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
-                                  onClick={() => openEdit(tim)}
-                                >
-                                  <Pencil className="h-3.5 w-3.5 text-navy-400" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Edit</TooltipContent>
-                            </Tooltip>
+                            {/* Edit dan hapus hanya untuk PPK/ADMIN_HR */}
+                            {isAdminUser && (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
+                                    onClick={() => openEdit(tim)}
+                                  >
+                                    <Pencil className="h-3.5 w-3.5 text-navy-400" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Edit</TooltipContent>
+                              </Tooltip>
+                            )}
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button
@@ -612,32 +626,36 @@ export default function TimManagementPage() {
                               </TooltipTrigger>
                               <TooltipContent>Kelola Anggota</TooltipContent>
                             </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
-                                  onClick={() => openAddMember(tim)}
-                                >
-                                  <UserPlus className="h-3.5 w-3.5 text-navy-400" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Tambah Anggota</TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-red-50"
-                                  onClick={() => openDelete(tim)}
-                                >
-                                  <Trash2 className="h-3.5 w-3.5 text-red-400" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Hapus</TooltipContent>
-                            </Tooltip>
+                            {isAdminUser && (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
+                                    onClick={() => openAddMember(tim)}
+                                  >
+                                    <UserPlus className="h-3.5 w-3.5 text-navy-400" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Tambah Anggota</TooltipContent>
+                              </Tooltip>
+                            )}
+                            {isAdminUser && (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-red-50"
+                                    onClick={() => openDelete(tim)}
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5 text-red-400" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Hapus</TooltipContent>
+                              </Tooltip>
+                            )}
                           </div>
                         </TooltipProvider>
                       </TableCell>
