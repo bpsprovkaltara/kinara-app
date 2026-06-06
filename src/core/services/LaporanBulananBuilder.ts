@@ -100,7 +100,8 @@ export class LaporanBulananBuilder {
    */
   private bulanRange(tahun: number, bulan: number): { startDate: Date; endDate: Date } {
     const startDate = new Date(tahun, bulan - 1, 1);
-    const endDate = new Date(tahun, bulan, 0); // Hari terakhir bulan
+    // Akhiri di batas eksak hari terakhir agar aktivitas pada tanggal tersebut ikut dihitung.
+    const endDate = new Date(tahun, bulan, 0, 23, 59, 59, 999);
     return { startDate, endDate };
   }
 

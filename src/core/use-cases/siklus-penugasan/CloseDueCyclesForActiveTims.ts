@@ -12,6 +12,7 @@
  *     findNextSiklus sendiri — jika tidak ada siklus berikut, carry-over tidak terjadi.
  *
  * Idempoten: siklus yang sudah DITUTUP tidak akan diproses ulang.
+ * Auto-assess: aktivitas non-DONE dinilai otomatis sebelum siklus ditutup.
  * Auto-generate laporan: saat menutup siklus BULANAN, laporan dihasilkan oleh
  *   CloseSiklusPenugasanUseCase (best-effort).
  */
@@ -22,6 +23,7 @@ import { PrismaAktivitasRepository } from '@/infrastructure/database/repositorie
 import { PrismaLaporanBulananRepository } from '@/infrastructure/database/repositories/PrismaLaporanBulananRepository';
 import { CloseSiklusPenugasanUseCase } from './CloseSiklusPenugasan';
 import { CreateSiklusPenugasanUseCase } from './CreateSiklusPenugasan';
+import { AutoAssessSiklusAktivitasUseCase } from '@/core/use-cases/aktivitas/AutoAssessSiklusAktivitas';
 import { getWeekBounds, addDays } from '@/shared/utils/siklus-dates';
 
 /** Use case: CloseDueCyclesForActiveTimsUseCase. */
@@ -36,6 +38,7 @@ export class CloseDueCyclesForActiveTimsUseCase {
     const laporanRepo = new PrismaLaporanBulananRepository(this.prisma);
     const closeUseCase = new CloseSiklusPenugasanUseCase(repo, aktivitasRepo, laporanRepo, this.prisma);
     const createUseCase = new CreateSiklusPenugasanUseCase(repo);
+    const autoAssessUseCase = new AutoAssessSiklusAktivitasUseCase(aktivitasRepo);
 
     // Ambil hanya siklus dengan jenis yang diminta, atau semua jika tidak ditentukan
     let endedCycles = await repo.findEndedOpenCycles(today);
@@ -45,6 +48,7 @@ export class CloseDueCyclesForActiveTimsUseCase {
 
     const closed: string[] = [];
     const errors: Array<{ id: string; error: string }> = [];
+    let totalAutoAssessed = 0;
 
     for (const siklus of endedCycles) {
       // Untuk siklus MINGGUAN: siapkan siklus berikut jika masih dalam bulan yang sama
@@ -84,7 +88,12 @@ export class CloseDueCyclesForActiveTimsUseCase {
         // karena findNextSiklus tidak akan menemukan siklus dalam bulan yang sama
       }
 
-      // Tutup siklus (carry-over dan auto-generate laporan dilakukan oleh CloseSiklusPenugasanUseCase)
+      // Auto-assess semua aktivitas non-DONE sebelum siklus ditutup.
+      // Dengan ini, closeWithCarryOver tidak akan menemukan incomplete → tidak ada carry-over.
+      const autoResult = await autoAssessUseCase.execute(siklus.id, today);
+      totalAutoAssessed += autoResult.assessed;
+
+      // Tutup siklus; carry-over dan auto-generate laporan ditangani use case close.
       const result = await closeUseCase.execute(siklus.id, 'Otomatis ditutup oleh sistem');
       if (result.success) {
         closed.push(siklus.id);
@@ -97,6 +106,7 @@ export class CloseDueCyclesForActiveTimsUseCase {
       success: true as const,
       total: endedCycles.length,
       closed: closed.length,
+      totalAutoAssessed,
       errors,
     };
   }

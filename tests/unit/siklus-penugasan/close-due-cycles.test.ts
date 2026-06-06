@@ -1,6 +1,6 @@
 /**
  * Unit tests: CloseDueCyclesForActiveTims
- * Fokus: carry-over dalam bulan yang sama, berhenti di batas bulan.
+ * Fokus: auto-assess sebelum close dan batas pembuatan siklus mingguan.
  *
  * Menggunakan PrismaClient nyata (test DB) karena use case memanggil Prisma langsung.
  */
@@ -60,7 +60,7 @@ describe('CloseDueCyclesForActiveTims', () => {
     await prisma.$disconnect();
   });
 
-  it('carry-over: tugas PERIODIK pindah ke siklus berikut dalam bulan yang sama', async () => {
+  it('auto-assess: tugas PERIODIK selesai otomatis sebelum carry-over', async () => {
     const siklusRepo = new PrismaSiklusPenugasanRepository(prisma);
     const aktivitasRepo = new PrismaAktivitasRepository(prisma);
     const createSiklus = new CreateSiklusPenugasanUseCase(siklusRepo);
@@ -111,9 +111,11 @@ describe('CloseDueCyclesForActiveTims', () => {
     expect(result.success).toBe(true);
     expect(result.closed).toBeGreaterThanOrEqual(1);
 
-    // Tugas harus pindah ke siklus 2
+    // Tugas selesai otomatis sehingga tidak perlu dipindah ke siklus berikut.
     const after = await aktivitasRepo.findById(aktId);
-    expect(after?.siklusId).toBe(s2.siklus!.id);
+    expect(after?.siklusId).toBe(s1.siklus!.id);
+    expect(after?.status).toBe('DONE');
+    expect(result.totalAutoAssessed).toBeGreaterThanOrEqual(1);
   });
 
   it('batas bulan: tidak carry-over dan tidak buat siklus baru jika sudah lintas bulan', async () => {

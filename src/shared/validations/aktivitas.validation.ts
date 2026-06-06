@@ -9,14 +9,15 @@ export const AktivitasStatusEnum = z.enum([
   'TODO',
   'IN_PROGRESS',
   'REVIEW',
+  'REVIEWED',
   'REVISI',
   'DONE',
   'BLOCKED',
 ]);
 
 const CreatableAktivitasStatusEnum = AktivitasStatusEnum.refine(
-  (status) => status !== 'DONE' && status !== 'REVIEW',
-  'Status DONE dan REVIEW harus melalui endpoint workflow',
+  (status) => !['DONE', 'REVIEW', 'REVIEWED'].includes(status),
+  'Status DONE, REVIEW, dan REVIEWED harus melalui endpoint workflow',
 );
 
 export const JenisAktivitasEnum = z.enum([

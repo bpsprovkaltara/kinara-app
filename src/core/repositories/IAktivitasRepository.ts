@@ -52,6 +52,9 @@ export interface UpdateAktivitasDTO {
   rentangNilai?: string | null;
   dinilaiById?: string | null;
   dinilaiAt?: Date | null;
+  submittedForReviewAt?: Date | null;
+  reviewedByKetuaAt?: Date | null;
+  autoAssessedAt?: Date | null;
   sortOrder?: number;
   kegiatanId?: string | null;
 }
@@ -86,5 +89,6 @@ export interface IAktivitasRepository {
   createMany(data: CreateAktivitasDTO[]): Promise<Aktivitas[]>;
   count(filters?: AktivitasFilters): Promise<number>;
   findIncompleteBySiklus(siklusId: string): Promise<Aktivitas[]>;
+  findNonDoneInSiklus(siklusId: string): Promise<Aktivitas[]>;
   carryOverToSiklus(aktivitasIds: string[], targetSiklusId: string): Promise<number>;
 }

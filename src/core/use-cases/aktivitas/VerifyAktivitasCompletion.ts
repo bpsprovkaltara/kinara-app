@@ -21,8 +21,8 @@ export class VerifyAktivitasCompletionUseCase {
     try {
       const aktivitas = await this.aktivitasRepo.findById(aktivitasId);
       if (!aktivitas) return { success: false as const, error: 'Aktivitas tidak ditemukan' };
-      if (aktivitas.status !== 'REVIEW') {
-        return { success: false as const, error: 'Aktivitas tidak dalam status REVIEW' };
+      if (!['REVIEW', 'REVIEWED'].includes(aktivitas.status)) {
+        return { success: false as const, error: 'Aktivitas tidak dalam status REVIEW atau REVIEWED' };
       }
 
       const hasRejected = await this.lampiranRepo.hasRejectedByAktivitas(aktivitasId);

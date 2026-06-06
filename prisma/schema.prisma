@@ -431,6 +431,9 @@ model Aktivitas {
   rentangNilai        RentangNilaiAktivitas? @map("rentang_nilai")
   dinilaiById         String?            @map("dinilai_by_id")
   dinilaiAt           DateTime?          @map("dinilai_at")
+  submittedForReviewAt DateTime?         @map("submitted_for_review_at")
+  reviewedByKetuaAt   DateTime?          @map("reviewed_by_ketua_at")
+  autoAssessedAt      DateTime?          @map("auto_assessed_at")
   buktiFilePath       String?            @map("bukti_file_path") @db.VarChar(500)
   buktiUrl            String?            @map("bukti_url") @db.VarChar(2000)
   output              JenisAktivitas?    @map("jenis_aktivitas")
@@ -728,6 +731,7 @@ enum StatusAktivitas {
   TODO
   IN_PROGRESS
   REVIEW
+  REVIEWED
   REVISI
   DONE
   BLOCKED

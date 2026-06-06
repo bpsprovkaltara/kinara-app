@@ -44,6 +44,8 @@ export async function POST(request: NextRequest) {
       description: v.data.description,
       dueDate: v.data.dueDate ? new Date(v.data.dueDate) : undefined,
       tipePeriode: v.data.tipePeriode,
+      jumlahTarget: v.data.jumlahTarget,
+      satuanTarget: v.data.satuanTarget,
     });
     if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
 
