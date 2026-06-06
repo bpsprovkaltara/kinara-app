@@ -13,8 +13,12 @@ describe('KIPAPP import proyek', () => {
   beforeAll(async () => {
     await seedWilayahKaltara(prisma);
     await seedJabatanKipapp(prisma);
-    await prisma.kipappRawPayload.deleteMany();
-    await prisma.kipappImportBatch.deleteMany();
+    await prisma.kipappRawPayload.deleteMany({
+      where: { scope: 'proyek', externalKey: 'proyek-sample' },
+    });
+    await prisma.kipappImportBatch.deleteMany({
+      where: { source: 'test', scope: 'proyek', payloads: { none: {} } },
+    });
   });
 
   afterAll(async () => {

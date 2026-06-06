@@ -28,6 +28,8 @@ interface RKAnggotaFilters {
   proyekId?: string;
   /** Filter RKA yang anggotanya mengandung pegawai ini */
   pegawaiId?: string;
+  /** Filter RKA yang proyeknya di bawah RKKetua tim ini */
+  timId?: string;
   search?: string;
   status?: string;
   page?: string;

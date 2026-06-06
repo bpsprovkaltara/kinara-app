@@ -375,6 +375,26 @@ describe('Role-based list API scoping (HTTP)', () => {
     expectOnlyIds(pegawaiIds, [fx.admin.id, fx.atasanA.id, fx.pegawaiA.id]);
   });
 
+  it('filters aktivitas lists by assigned pegawai within the caller scope', async () => {
+    const adminSession = sessionFor(fx.admin);
+    const atasanSession = sessionFor(fx.atasanA);
+
+    expectOnlyIds(
+      idsFrom(
+        (await getJson(getAktivitas, `/api/v1/aktivitas?pegawaiId=${fx.pegawaiA.id}`, adminSession))
+          .json,
+      ),
+      [fx.aktivitasAId],
+    );
+    expectOnlyIds(
+      idsFrom(
+        (await getJson(getAktivitas, `/api/v1/aktivitas?pegawaiId=${fx.pegawaiB.id}`, atasanSession))
+          .json,
+      ),
+      [],
+    );
+  });
+
   it('scopes PEGAWAI lists to direct involvement and forbids pegawai directory', async () => {
     const session = sessionFor(fx.pegawaiA);
 

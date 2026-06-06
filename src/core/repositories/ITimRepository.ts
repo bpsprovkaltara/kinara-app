@@ -26,6 +26,7 @@ export interface TimFilters {
   name?: string;
   unitKerjaId?: string;
   anggotaPegawaiId?: string;
+  ketuaPegawaiId?: string;
   includeDeleted?: boolean;
   page?: number;
   limit?: number;

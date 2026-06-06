@@ -54,7 +54,10 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
     const pegawaiId = (session.user as any)?.pegawai?.id;
-    const isAdmin = (session.user as any)?.pegawai?.role === 'ADMIN_HR' || (session.user as any)?.pegawai?.role === 'PPK';
+    const role = (session.user as any)?.pegawai?.role;
+    // isPPK: satu-satunya role yang boleh menyetujui atau meminta revisi RK Ketua
+    const isPPK = role === 'PPK';
+    const isAdmin = role === 'ADMIN_HR' || role === 'PPK';
 
     const body = await request.json();
     const validation = UpdateRKKetuaSchema.safeParse(body);
@@ -92,10 +95,11 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const updateData = { ...validation.data };
     const requestedStatus = updateData.status;
 
-    if (requestedStatus === 'DISETUJUI') {
-      if (!isAdmin) {
+    if (requestedStatus === 'DISETUJUI' || requestedStatus === 'REVISI') {
+      // Hanya PPK yang boleh menyetujui atau meminta revisi
+      if (!isPPK) {
         return NextResponse.json(
-          { error: 'Hanya Admin yang dapat menyetujui rencana kinerja ketua' },
+          { error: 'Hanya PPK yang dapat menyetujui atau meminta revisi rencana kinerja ketua' },
           { status: 403 }
         );
       }
@@ -114,8 +118,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if (updateData.status && updateData.status !== rkKetua.status) {
       const { createNotification } = await import('@/application/services/notification-service');
       if (updateData.status === 'DIAJUKAN') {
+        // Notifikasi pengajuan hanya dikirim ke PPK — approver satu-satunya
         const admins = await prisma.pegawai.findMany({
-          where: { role: { in: ['PPK', 'ADMIN_HR', 'ATASAN'] }, deletedAt: null },
+          where: { role: 'PPK', deletedAt: null },
           select: { userId: true }
         });
         for (const admin of admins) {

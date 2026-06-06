@@ -65,7 +65,14 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/v1/rk-ketua - Create new RK Ketua
-/** POST — Membuat resource. */
+/**
+ * POST — Membuat resource.
+ *
+ * Aturan otorisasi:
+ * - PPK: boleh membuat untuk tim mana pun, status otomatis DISETUJUI
+ * - Ketua Tim yang bersangkutan: boleh membuat untuk timnya sendiri, status DRAFT
+ * - Selain itu: 403 Forbidden
+ */
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
@@ -83,9 +90,36 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const role = (session.user as any)?.pegawai?.role;
+    const pegawaiId = (session.user as any)?.pegawai?.id;
+    const isPPK = role === 'PPK';
+
+    // Cek apakah user adalah ketua dari tim yang dituju
+    const isKetuaOfTim = !isPPK && pegawaiId
+      ? !!(await prisma.anggotaTim.findFirst({
+          where: {
+            timId: validation.data.timId,
+            pegawaiId,
+            isKetua: true,
+            deletedAt: null,
+          },
+        }))
+      : false;
+
+    if (!isPPK && !isKetuaOfTim) {
+      return NextResponse.json(
+        { error: 'Forbidden: Hanya PPK atau Ketua Tim yang dapat membuat Rencana Kinerja Ketua' },
+        { status: 403 }
+      );
+    }
+
+    // PPK langsung DISETUJUI; ketua tim mulai dari DRAFT
+    const statusOverride = isPPK ? 'DISETUJUI' : 'DRAFT';
+    const dataWithStatus = { ...validation.data, status: statusOverride };
+
     const repository = new PrismaRKKetuaRepository(prisma);
     const useCase = new CreateRKKetuaUseCase(repository);
-    const result = await useCase.execute(validation.data);
+    const result = await useCase.execute(dataWithStatus);
 
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });

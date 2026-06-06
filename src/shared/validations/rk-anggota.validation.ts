@@ -51,6 +51,7 @@ const optionalSearchSchema = z.preprocess(
 export const RKAnggotaListQuerySchema = z.object({
   proyekId: z.string().uuid('Invalid proyek ID').optional(),
   pegawaiId: z.string().uuid('Invalid pegawai ID').optional(),
+  timId: z.string().uuid('Invalid tim ID').optional(),
   search: optionalSearchSchema,
   status: RKStatusEnum.optional(),
   page: z.coerce.number().int().min(1, 'Page must be greater than 0').optional().default(1),

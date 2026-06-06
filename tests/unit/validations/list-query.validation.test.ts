@@ -11,6 +11,7 @@ import { TimListQuerySchema } from "@/shared/validations/tim.validation";
 import { UnitKerjaListQuerySchema } from "@/shared/validations/unit-kerja.validation";
 import { JabatanListQuerySchema } from "@/shared/validations/jabatan.validation";
 import { WilayahListQuerySchema } from "@/shared/validations/wilayah.validation";
+import { listSiklusSchema } from "@/shared/validations/siklus-penugasan.validation";
 
 const uuid = "123e4567-e89b-12d3-a456-426614174000";
 
@@ -74,11 +75,13 @@ describe("list query validation", () => {
   it("parses kegiatan filters with defaults and trimmed search", () => {
     const result = KegiatanListQuerySchema.parse({
       proyekId: uuid,
+      timId: uuid,
       search: "  rapat  ",
     });
 
     expect(result).toEqual({
       proyekId: uuid,
+      timId: uuid,
       search: "rapat",
       page: 1,
       limit: 20,
@@ -88,6 +91,7 @@ describe("list query validation", () => {
   it("rejects invalid kegiatan filters", () => {
     const result = KegiatanListQuerySchema.safeParse({
       proyekId: "not-a-uuid",
+      timId: "not-a-uuid",
       limit: "101",
     });
 
@@ -98,6 +102,7 @@ describe("list query validation", () => {
     const result = AktivitasListQuerySchema.parse({
       rkAnggotaId: uuid,
       kegiatanId: uuid,
+      pegawaiId: uuid,
       status: "IN_PROGRESS",
       page: "2",
       limit: "10",
@@ -106,6 +111,7 @@ describe("list query validation", () => {
     expect(result).toEqual({
       rkAnggotaId: uuid,
       kegiatanId: uuid,
+      pegawaiId: uuid,
       status: "IN_PROGRESS",
       page: 2,
       limit: 10,
@@ -115,6 +121,7 @@ describe("list query validation", () => {
   it("rejects invalid aktivitas filters", () => {
     const result = AktivitasListQuerySchema.safeParse({
       rkAnggotaId: "not-a-uuid",
+      pegawaiId: "not-a-uuid",
       status: "SELESAI",
       page: "0",
     });
@@ -162,6 +169,11 @@ describe("list query validation", () => {
       page: 1,
       limit: 20,
     });
+    expect(TimListQuerySchema.parse({ ketuaPegawaiId: uuid, limit: "100" })).toEqual({
+      ketuaPegawaiId: uuid,
+      page: 1,
+      limit: 100,
+    });
     expect(UnitKerjaListQuerySchema.parse({ limit: "50" })).toEqual({
       page: 1,
       limit: 50,
@@ -176,14 +188,20 @@ describe("list query validation", () => {
       page: 1,
       limit: 20,
     });
+    expect(listSiklusSchema.parse({ timIds: `${uuid},${uuid}`, jenis: "MINGGUAN" })).toEqual({
+      timIds: [uuid, uuid],
+      jenis: "MINGGUAN",
+    });
   });
 
   it("rejects invalid supporting list filters", () => {
     expect(RKKetuaListQuerySchema.safeParse({ timId: "not-a-uuid" }).success).toBe(false);
     expect(TimListQuerySchema.safeParse({ page: "0" }).success).toBe(false);
+    expect(TimListQuerySchema.safeParse({ ketuaPegawaiId: "not-a-uuid" }).success).toBe(false);
     expect(UnitKerjaListQuerySchema.safeParse({ limit: "101" }).success).toBe(false);
     expect(BahanListQuerySchema.safeParse({ unitKerjaId: "not-a-uuid" }).success).toBe(false);
     expect(PeriodeListQuerySchema.safeParse({ isActive: "yes" }).success).toBe(false);
+    expect(listSiklusSchema.safeParse({ timIds: `${uuid},not-a-uuid` }).success).toBe(false);
   });
 
   it("parses reference list filters with enum and boolean values", () => {

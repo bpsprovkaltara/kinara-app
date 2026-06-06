@@ -19,6 +19,7 @@ import { toKegiatanListItemDto } from './kegiatan-list.dto';
 function parseListQuery(searchParams: URLSearchParams) {
   return KegiatanListQuerySchema.safeParse({
     proyekId: searchParams.get('proyekId') || undefined,
+    timId: searchParams.get('timId') || undefined,
     search: searchParams.get('search') || undefined,
     page: searchParams.get('page') || undefined,
     limit: searchParams.get('limit') || undefined,
@@ -38,10 +39,11 @@ export async function GET(request: NextRequest) {
         { status: 400 },
       );
     }
-    const { proyekId, search, page, limit } = query.data;
+    const { proyekId, timId, search, page, limit } = query.data;
 
     const filters: Prisma.KegiatanWhereInput = {
       ...(proyekId ? { proyekId } : {}),
+      ...(timId ? { proyek: { rkKetua: { timId } } } : {}),
       ...(search
         ? {
             OR: [
