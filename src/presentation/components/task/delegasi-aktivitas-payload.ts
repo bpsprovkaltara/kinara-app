@@ -12,6 +12,8 @@ export interface DelegasiTugasRowInput {
   output: string;
   dueDate: Date | undefined;
   kategoriPekerjaanId: string;
+  jumlahTarget: string;
+  satuanTarget: string;
 }
 
 interface BuildDelegasiAktivitasTasksParams {
@@ -42,5 +44,7 @@ export function buildDelegasiAktivitasTasks({
       name: row.name.trim(),
       output: row.output || undefined,
       dueDate: row.dueDate ? row.dueDate.toISOString().slice(0, 10) : undefined,
+      jumlahTarget: row.jumlahTarget ? Number(row.jumlahTarget) : undefined,
+      satuanTarget: row.satuanTarget || undefined,
     }));
 }
