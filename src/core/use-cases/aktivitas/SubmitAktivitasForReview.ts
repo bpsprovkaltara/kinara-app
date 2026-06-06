@@ -39,7 +39,10 @@ export class SubmitAktivitasForReviewUseCase {
         };
       }
 
-      const updated = await this.aktivitasRepo.update(aktivitasId, { status: 'REVIEW' });
+      const updated = await this.aktivitasRepo.update(aktivitasId, {
+        status: 'REVIEW',
+        submittedForReviewAt: new Date(),
+      });
       return { success: true as const, aktivitas: updated };
     } catch (e) {
       return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };

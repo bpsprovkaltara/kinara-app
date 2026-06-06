@@ -67,6 +67,9 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
       rentangNilai: data.rentangNilai ?? undefined,
       dinilaiById: data.dinilaiById ?? undefined,
       dinilaiAt: data.dinilaiAt ?? undefined,
+      submittedForReviewAt: data.submittedForReviewAt ?? undefined,
+      reviewedByKetuaAt: data.reviewedByKetuaAt ?? undefined,
+      autoAssessedAt: data.autoAssessedAt ?? undefined,
       sortOrder: data.sortOrder,
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
@@ -263,6 +266,9 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
       updateData.rentangNilai = data.rentangNilai as RentangNilaiAktivitas | null;
     if (data.dinilaiById !== undefined) updateData.dinilaiById = data.dinilaiById;
     if (data.dinilaiAt !== undefined) updateData.dinilaiAt = data.dinilaiAt;
+    if (data.submittedForReviewAt !== undefined) updateData.submittedForReviewAt = data.submittedForReviewAt;
+    if (data.reviewedByKetuaAt !== undefined) updateData.reviewedByKetuaAt = data.reviewedByKetuaAt;
+    if (data.autoAssessedAt !== undefined) updateData.autoAssessedAt = data.autoAssessedAt;
     if (data.sortOrder !== undefined) updateData.sortOrder = data.sortOrder;
     if (data.kegiatanId !== undefined) updateData.kegiatanId = data.kegiatanId;
     if (data.siklusId !== undefined) updateData.siklusId = data.siklusId;
@@ -352,6 +358,18 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     if (filters.origin) where.origin = filters.origin;
     if (!filters.includeDeleted) where.deletedAt = null;
     return this.prisma.aktivitas.count({ where });
+  }
+
+  async findNonDoneInSiklus(siklusId: string): Promise<Aktivitas[]> {
+    const rows = await this.prisma.aktivitas.findMany({
+      where: {
+        siklusId,
+        deletedAt: null,
+        status: { notIn: ['DONE'] },
+      },
+      include: aktivitasInclude,
+    });
+    return rows.map((r) => this.toDomain(r));
   }
 
   async findIncompleteBySiklus(siklusId: string): Promise<Aktivitas[]> {
