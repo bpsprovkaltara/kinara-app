@@ -166,6 +166,7 @@ model Pegawai {
   bawahan          Pegawai[]          @relation("PegawaiHierarchy")
   unitKerja        UnitKerja          @relation(fields: [unitKerjaId], references: [id])
   jabatanRef       Jabatan?           @relation(fields: [jabatanId], references: [id])
+  laporanBulanan   LaporanBulanan[]
   user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([unitKerjaId, deletedAt])
@@ -193,6 +194,7 @@ model PeriodeKinerja {
   iku              IKU[]
   tim              Tim[]
   siklusPenugasan  SiklusPenugasan[]
+  laporanBulanan   LaporanBulanan[]
   createdBy        User?             @relation("PeriodeKinerjaCreatedBy", fields: [createdById], references: [id])
 
   @@unique([year, deletedAt])
@@ -215,6 +217,7 @@ model Tim {
   iku         IKU[]
   rkKetua          RKKetua[]
   siklusPenugasan  SiklusPenugasan[]
+  laporanBulanan   LaporanBulanan[]
   bahan            TimBahan[]
   unitKerja        UnitKerja?        @relation(fields: [unitKerjaId], references: [id])
   periode          PeriodeKinerja?   @relation(fields: [periodeId], references: [id])
@@ -833,4 +836,48 @@ model Notification {
   @@index([userId])
   @@index([userId, isRead, createdAt])
   @@map("notifications")
+}
+
+enum LaporanScope {
+  TIM
+  PEGAWAI
+}
+
+enum LaporanStatus {
+  DRAFT
+  FINAL
+}
+
+model LaporanBulanan {
+  id                String        @id @default(uuid())
+  periodeKinerjaId  String?       @map("periode_kinerja_id")
+  siklusPenugasanId String?       @map("siklus_penugasan_id")
+  scope             LaporanScope
+  timId             String?       @map("tim_id")
+  pegawaiId         String?       @map("pegawai_id")
+  tahun             Int
+  bulan             Int
+  judul             String        @db.VarChar(255)
+  status            LaporanStatus @default(FINAL)
+  totalAktivitas    Int           @default(0) @map("total_aktivitas")
+  aktivitasSelesai  Int           @default(0) @map("aktivitas_selesai")
+  persenPenyelesaian Float        @default(0) @map("persen_penyelesaian")
+  totalProyek       Int           @default(0) @map("total_proyek")
+  snapshot          Json
+  generatedById     String?       @map("generated_by_id")
+  generatedAt       DateTime      @default(now()) @map("generated_at")
+  sortOrder         Float         @default(65535) @map("sort_order")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+  deletedAt         DateTime?     @map("deleted_at")
+
+  periode   PeriodeKinerja?  @relation(fields: [periodeKinerjaId], references: [id])
+  tim       Tim?             @relation(fields: [timId], references: [id])
+  pegawai   Pegawai?         @relation(fields: [pegawaiId], references: [id])
+
+  @@unique([scope, timId, pegawaiId, tahun, bulan, deletedAt])
+  @@index([tahun, bulan, deletedAt])
+  @@index([timId, deletedAt])
+  @@index([pegawaiId, deletedAt])
+  @@map("laporan_bulanan")
 }

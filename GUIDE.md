@@ -1913,3 +1913,95 @@ Siklus MINGGUAN menggunakan **Minggu–Sabtu** (bukan ISO Senin–Minggu).
 
 `getWeekBoundsForNthWeek(year, month, n)` mengembalikan batas minggu ke-n
 (1-based) dalam bulan tersebut, berguna untuk UI "pilih siklus minggu ke-N".
+
+---
+
+## Bagian N — Fitur: Laporan Bulanan
+
+Domain `laporan-bulanan` menyediakan snapshot kinerja bulanan per Tim atau Pegawai.
+
+### Cara generate laporan (manual via UI)
+
+1. Login ke aplikasi (`http://localhost:3000`).
+2. Buka menu **Laporan Bulanan** di sidebar (bagian Monitoring).
+3. Klik **Generate Laporan** → pilih scope (Tim/Pegawai), tim/pegawai target, tahun, dan bulan.
+4. Klik **Generate** — jika laporan sudah ada untuk periode yang sama, snapshot diperbarui (idempotent).
+5. Klik **Detail** → lihat ringkasan, breakdown IKU, dan daftar aktivitas.
+6. Klik **Cetak** → browser print dialog tampil (CSS @media print aktif).
+
+### Cara generate laporan (manual via API)
+
+```bash
+# Login dulu
+curl -X POST "http://localhost:3000/api/auth/callback/credentials" \
+  -c cookies.txt -b cookies.txt \
+  -d "email=ketua@kinara.dev&password=Ketua123!&csrfToken=..."
+
+# Generate laporan TIM
+curl -X POST "http://localhost:3000/api/v1/laporan-bulanan" \
+  -b cookies.txt \
+  -H "Content-Type: application/json" \
+  -d '{"scope":"TIM","timId":"<TIM_ID>","tahun":2026,"bulan":6}'
+
+# Generate laporan PEGAWAI
+curl -X POST "http://localhost:3000/api/v1/laporan-bulanan" \
+  -b cookies.txt \
+  -H "Content-Type: application/json" \
+  -d '{"scope":"PEGAWAI","pegawaiId":"<PEGAWAI_ID>","tahun":2026,"bulan":6}'
+
+# List laporan
+curl "http://localhost:3000/api/v1/laporan-bulanan?tahun=2026" -b cookies.txt
+
+# Detail laporan
+curl "http://localhost:3000/api/v1/laporan-bulanan/<LAPORAN_ID>" -b cookies.txt
+
+# Hapus laporan (soft delete)
+curl -X DELETE "http://localhost:3000/api/v1/laporan-bulanan/<LAPORAN_ID>" -b cookies.txt
+```
+
+### Auto-generate saat siklus BULANAN ditutup
+
+Saat siklus penugasan BULANAN ditutup (manual atau cron), laporan TIM + laporan per anggota
+otomatis di-generate (best-effort — kegagalan laporan tidak membatalkan penutupan siklus).
+
+```bash
+# Tutup siklus BULANAN (laporan otomatis dibuat)
+curl -X POST "http://localhost:3000/api/v1/siklus-penugasan/<SIKLUS_ID>/close" \
+  -b cookies.txt \
+  -H "Content-Type: application/json" \
+  -d '{"catatanPenutupan":"Tutup manual"}'
+```
+
+### Uji manual (end-to-end)
+
+1. Seed data: `npm run db:seed`
+2. Jalankan: `npm run dev`
+3. Login sebagai ketua (`ketua@kinara.dev` / `Ketua123!`)
+4. Buat siklus BULANAN dan isi beberapa aktivitas
+5. Tutup siklus → laporan muncul otomatis di `/laporan-bulanan`
+6. Generate laporan manual dari UI → verifikasi angka cocok dengan dashboard
+7. Buka detail laporan → Cetak → cek print preview
+
+### Menjalankan test laporan bulanan
+
+```bash
+# Memerlukan database PostgreSQL aktif
+npm test -- tests/api/laporan-bulanan.test.ts
+```
+
+### Migrasi database
+
+Jalankan setelah clone atau pertama kali setup:
+
+```bash
+npm run db:generate   # Regenerate Prisma client setelah schema berubah
+npm run db:migrate    # Terapkan migrasi termasuk laporan_bulanan
+```
+
+Jika `db:migrate` tidak bisa dijalankan interaktif, gunakan:
+
+```bash
+npx prisma migrate dev --name add_laporan_bulanan --create-only
+# kemudian edit migrasi jika perlu, lalu:
+npx prisma migrate deploy
+```

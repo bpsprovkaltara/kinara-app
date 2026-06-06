@@ -6,6 +6,7 @@
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaSiklusPenugasanRepository } from '@/infrastructure/database/repositories/PrismaSiklusPenugasanRepository';
 import { PrismaAktivitasRepository } from '@/infrastructure/database/repositories/PrismaAktivitasRepository';
+import { PrismaLaporanBulananRepository } from '@/infrastructure/database/repositories/PrismaLaporanBulananRepository';
 import { ListSiklusPenugasanUseCase } from '@/core/use-cases/siklus-penugasan/ListSiklusPenugasan';
 import { CreateSiklusPenugasanUseCase } from '@/core/use-cases/siklus-penugasan/CreateSiklusPenugasan';
 import { ReleaseSiklusPenugasanUseCase } from '@/core/use-cases/siklus-penugasan/ReleaseSiklusPenugasan';
@@ -31,7 +32,13 @@ export function resolveReleaseSiklusPenugasanUseCase() {
 }
 
 export function resolveCloseSiklusPenugasanUseCase() {
-  return new CloseSiklusPenugasanUseCase(siklusRepo(), new PrismaAktivitasRepository(prisma));
+  return new CloseSiklusPenugasanUseCase(
+    siklusRepo(),
+    new PrismaAktivitasRepository(prisma),
+    // Wiring repo laporan agar laporan BULANAN otomatis di-generate saat close
+    new PrismaLaporanBulananRepository(prisma),
+    prisma,
+  );
 }
 
 export function resolveOpenCyclesForActiveTimsUseCase() {
