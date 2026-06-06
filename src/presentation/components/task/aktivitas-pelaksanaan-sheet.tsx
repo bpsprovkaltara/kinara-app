@@ -1,0 +1,559 @@
+"use client";
+
+/**
+ * Drawer pelaksanaan aktivitas: lampiran bukti dukung, submit review, verifikasi ketua.
+ */
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  Check,
+  Loader2,
+  Paperclip,
+  Send,
+  ShieldCheck,
+  X,
+} from "lucide-react";
+import { FormSheet } from "@/presentation/components/shared/form-sheet";
+import { FileDropzone, type UploadedFileInfo } from "@/presentation/components/shared/file-dropzone";
+import { StatusBadge } from "@/presentation/components/shared/status-badge";
+import { Button } from "@/presentation/components/ui/button";
+import { Input } from "@/presentation/components/ui/input";
+import { Label } from "@/presentation/components/ui/label";
+import { Textarea } from "@/presentation/components/ui/textarea";
+import { Badge } from "@/presentation/components/ui/badge";
+import { useUploadFile } from "@/presentation/hooks/use-upload";
+import { useKategoriPekerjaan } from "@/presentation/hooks/use-kategori-pekerjaan";
+import {
+  useAktivitasLampiran,
+  useApproveAktivitasLampiran,
+  useCreateAktivitasLampiran,
+  useRejectAktivitasLampiran,
+  useSubmitAktivitasReview,
+  useVerifyAktivitas,
+  type AktivitasLampiran,
+  type LampiranStatus,
+} from "@/presentation/hooks/use-aktivitas";
+import { inferJenisFromExtension } from "@/shared/utils/lampiran-file-rules";
+import { cn } from "@/shared/utils/cn";
+import {
+  AKTIVITAS_NILAI_RANGES,
+  AKTIVITAS_NILAI_RANGE_LABELS,
+  type AktivitasNilaiRange,
+} from "@/shared/constants/task.constants";
+import { LampiranPreview } from "@/presentation/components/task/lampiran-preview";
+import { AktivitasBahanContext } from "@/presentation/components/task/aktivitas-bahan-context";
+
+export type AktivitasPelaksanaanRow = {
+  id: string;
+  name: string;
+  code?: string;
+  status: string;
+  origin?: string | null;
+  approvalStatus?: string | null;
+  kategoriPekerjaanId?: string | null;
+  dueDate?: string | null;
+  description?: string | null;
+  rentangNilai?: string | null;
+  dinilaiAt?: string | null;
+  /** ID kegiatan terkait; dipakai untuk menampilkan bahan konteks kegiatan. */
+  kegiatanId?: string | null;
+};
+
+const LAMPIRAN_STATUS_LABEL: Record<LampiranStatus, string> = {
+  PENDING: "Menunggu",
+  APPROVED: "Disetujui",
+  REJECTED: "Ditolak",
+};
+
+const LAMPIRAN_STATUS_CLASS: Record<LampiranStatus, string> = {
+  PENDING: "bg-amber-50 text-amber-800 border-amber-200",
+  APPROVED: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  REJECTED: "bg-red-50 text-red-800 border-red-200",
+};
+
+function isActiveTask(aktivitas: AktivitasPelaksanaanRow): boolean {
+  if (aktivitas.origin === "BOTTOM_UP") {
+    return aktivitas.approvalStatus === "DISETUJUI";
+  }
+  return true;
+}
+
+function canSubmitForReview(
+  aktivitas: AktivitasPelaksanaanRow,
+  lampiran: AktivitasLampiran[],
+  minLampiran: number,
+): boolean {
+  if (!["IN_PROGRESS", "REVISI"].includes(aktivitas.status)) return false;
+  if (!isActiveTask(aktivitas)) return false;
+  const activeCount = lampiran.filter((l) => l.status !== "REJECTED").length;
+  return activeCount >= minLampiran;
+}
+
+function submitHint(
+  aktivitas: AktivitasPelaksanaanRow,
+  lampiran: AktivitasLampiran[],
+  minLampiran: number,
+): string | null {
+  if (!isActiveTask(aktivitas)) {
+    return "Usulan tugas belum disetujui ketua tim.";
+  }
+  if (!["IN_PROGRESS", "REVISI"].includes(aktivitas.status)) {
+    return "Ubah status aktivitas ke Sedang dikerjakan atau Revisi sebelum mengirim verifikasi.";
+  }
+  const activeCount = lampiran.filter((l) => l.status !== "REJECTED").length;
+  if (activeCount < minLampiran) {
+    return `Minimal ${minLampiran} bukti dukung diperlukan (saat ini ${activeCount}).`;
+  }
+  return null;
+}
+
+function getNilaiRange(value?: string | null) {
+  return AKTIVITAS_NILAI_RANGES.find((range) => range.value === value) ?? null;
+}
+
+/** Komponen: AktivitasPelaksanaanSheet. */
+export function AktivitasPelaksanaanSheet({
+  aktivitas,
+  isKetua,
+  open,
+  onOpenChange,
+}: {
+  aktivitas: AktivitasPelaksanaanRow | null;
+  isKetua: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const id = aktivitas?.id ?? "";
+  const { data: lampiranRes, isLoading } = useAktivitasLampiran(id);
+  const { data: kategoriList } = useKategoriPekerjaan();
+  const uploadFile = useUploadFile();
+  const createLampiran = useCreateAktivitasLampiran(id);
+  const approveLampiran = useApproveAktivitasLampiran(id);
+  const rejectLampiran = useRejectAktivitasLampiran(id);
+  const submitReview = useSubmitAktivitasReview();
+  const verify = useVerifyAktivitas();
+
+  const [judul, setJudul] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
+  const [uploaded, setUploaded] = useState<UploadedFileInfo | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [catatanRevisi, setCatatanRevisi] = useState("");
+  const [selectedRentangNilai, setSelectedRentangNilai] = useState<AktivitasNilaiRange | "">("");
+
+  const lampiran = lampiranRes?.data ?? [];
+  const pendingLampiran = lampiran.filter((l) => l.status === "PENDING").length;
+  const hasRejectedLampiran = lampiran.some((l) => l.status === "REJECTED");
+  const hasApprovedLampiran = lampiran.some((l) => l.status === "APPROVED");
+
+  const minLampiran = useMemo(() => {
+    if (!aktivitas?.kategoriPekerjaanId || !kategoriList) return 1;
+    const k = kategoriList.find((x) => x.id === aktivitas.kategoriPekerjaanId);
+    return k?.minLampiran ?? 1;
+  }, [aktivitas?.kategoriPekerjaanId, kategoriList]);
+
+  const canAddBukti = !isKetua && aktivitas && !["DONE", "BLOCKED"].includes(aktivitas.status);
+  const canSubmit =
+    aktivitas && canSubmitForReview(aktivitas, lampiran, minLampiran);
+  const canVerify = isKetua && aktivitas?.status === "REVIEW";
+  const needsNilai =
+    canVerify && pendingLampiran === 0 && !hasRejectedLampiran && hasApprovedLampiran;
+  const canFinishReview =
+    canVerify &&
+    pendingLampiran === 0 &&
+    (hasRejectedLampiran || (hasApprovedLampiran && !!selectedRentangNilai));
+  const hint = aktivitas ? submitHint(aktivitas, lampiran, minLampiran) : null;
+  const nilaiRange = getNilaiRange(aktivitas?.rentangNilai);
+
+  useEffect(() => {
+    setSelectedRentangNilai(
+      aktivitas?.rentangNilai
+        ? (aktivitas.rentangNilai as AktivitasNilaiRange)
+        : "",
+    );
+  }, [aktivitas?.id, aktivitas?.rentangNilai]);
+
+  function resetForm() {
+    setJudul("");
+    setLinkUrl("");
+    setUploaded(null);
+    setFormError(null);
+  }
+
+  async function handleUpload(file: File): Promise<UploadedFileInfo> {
+    if (!judul.trim()) {
+      setJudul(file.name.replace(/\.[^.]+$/, ""));
+    }
+    const info = await uploadFile.mutateAsync(file);
+    setUploaded(info);
+    setLinkUrl("");
+    return info;
+  }
+
+  async function handleSaveBukti() {
+    if (!aktivitas) return;
+    setFormError(null);
+
+    const title = judul.trim() || uploaded?.fileName || "Bukti dukung";
+    const hasFile = !!uploaded?.filePath;
+    const hasLink = !!linkUrl.trim();
+
+    if (!hasFile && !hasLink) {
+      setFormError("Unggah file atau isi URL tautan bukti.");
+      return;
+    }
+    if (hasFile && hasLink) {
+      setFormError("Pilih salah satu: file atau URL, tidak keduanya.");
+      return;
+    }
+
+    let jenis = "LINK";
+    if (hasFile && uploaded) {
+      const ext = uploaded.fileName.split(".").pop() ?? "";
+      jenis = inferJenisFromExtension(ext);
+    }
+
+    try {
+      await createLampiran.mutateAsync({
+        jenis,
+        judul: title,
+        url: hasLink ? linkUrl.trim() : undefined,
+        filePath: hasFile ? uploaded!.filePath : undefined,
+        originalFileName: hasFile ? uploaded!.fileName : undefined,
+        mimeType: hasFile ? uploaded!.mimeType : undefined,
+        sizeBytes: hasFile ? uploaded!.sizeBytes : undefined,
+      });
+      resetForm();
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : "Gagal menyimpan bukti");
+    }
+  }
+
+  async function handleReject(lampiranId: string) {
+    if (!catatanRevisi.trim()) {
+      setFormError("Catatan revisi wajib diisi saat menolak bukti.");
+      return;
+    }
+    try {
+      await rejectLampiran.mutateAsync({ lampiranId, catatanRevisi: catatanRevisi.trim() });
+      setRejectingId(null);
+      setCatatanRevisi("");
+      setFormError(null);
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : "Gagal menolak bukti");
+    }
+  }
+
+  if (!aktivitas) return null;
+
+  return (
+    <FormSheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {
+          resetForm();
+          setRejectingId(null);
+          setCatatanRevisi("");
+        }
+        onOpenChange(next);
+      }}
+      title="Pelaksanaan aktivitas"
+      description="Lampirkan bukti dukung lalu kirim untuk verifikasi ketua tim."
+      className="sm:max-w-xl"
+      footer={
+        <div className="flex flex-col gap-2 w-full">
+          {formError && (
+            <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{formError}</p>
+          )}
+          <div className="flex flex-wrap gap-2 justify-end">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Tutup
+            </Button>
+            {canSubmit && (
+              <Button
+                onClick={() =>
+                  submitReview.mutateAsync(id).then(() => onOpenChange(false))
+                }
+                disabled={submitReview.isPending}
+              >
+                {submitReview.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                ) : (
+                  <Send className="h-4 w-4 mr-1" />
+                )}
+                Kirim verifikasi
+              </Button>
+            )}
+            {canVerify && (
+              <Button
+                onClick={() =>
+                  verify
+                    .mutateAsync({
+                      id,
+                      rentangNilai: selectedRentangNilai || undefined,
+                    })
+                    .then(() => onOpenChange(false))
+                }
+                disabled={verify.isPending || !canFinishReview}
+              >
+                {verify.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                ) : (
+                  <ShieldCheck className="h-4 w-4 mr-1" />
+                )}
+                {hasRejectedLampiran ? "Kirim revisi" : "Verifikasi selesai"}
+              </Button>
+            )}
+          </div>
+        </div>
+      }
+    >
+      <div className="space-y-6">
+        <div className="rounded-xl border border-warm-200 bg-warm-50/80 p-4 space-y-2">
+          <p className="font-medium text-navy-900">{aktivitas.name}</p>
+          {aktivitas.code && (
+            <p className="text-xs text-navy-500 font-mono">{aktivitas.code}</p>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={aktivitas.status as "TODO"} />
+            {aktivitas.dueDate && (
+              <span className="text-xs text-navy-500">
+                Tenggat: {aktivitas.dueDate.slice(0, 10)}
+              </span>
+            )}
+          </div>
+          {aktivitas.description && (
+            <p className="text-sm text-navy-600">{aktivitas.description}</p>
+          )}
+          {nilaiRange && (
+            <Badge
+              variant="outline"
+              className={cn("w-fit text-[11px]", nilaiRange.badgeClass)}
+            >
+              {AKTIVITAS_NILAI_RANGE_LABELS[nilaiRange.value]}
+            </Badge>
+          )}
+        </div>
+
+        {/* Bahan konteks kegiatan — tampil read-only jika aktivitas terkait kegiatan */}
+        <AktivitasBahanContext kegiatanId={aktivitas.kegiatanId} />
+
+        <div className="space-y-3">
+          <h3 className="text-sm font-medium text-navy-800 flex items-center gap-2">
+            <Paperclip className="h-4 w-4" />
+            Bukti dukung ({lampiran.length})
+          </h3>
+
+          {isLoading ? (
+            <div className="flex justify-center py-6">
+              <Loader2 className="h-5 w-5 animate-spin text-navy-400" />
+            </div>
+          ) : lampiran.length === 0 ? (
+            <p className="text-sm text-navy-500 rounded-lg border border-dashed border-warm-200 px-3 py-4 text-center">
+              Belum ada bukti dilampirkan.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {lampiran.map((l) => {
+                return (
+                  <li
+                    key={l.id}
+                    className="rounded-lg border border-warm-200 bg-white px-3 py-2.5 space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-navy-800 truncate">{l.judul}</p>
+                        <p className="text-xs text-navy-400">{l.jenis}</p>
+                        {l.status === "REJECTED" && l.catatanRevisi && (
+                          <p className="text-xs text-red-600 mt-1">{l.catatanRevisi}</p>
+                        )}
+                      </div>
+                      <Badge
+                        variant="outline"
+                        className={cn("shrink-0 text-[10px]", LAMPIRAN_STATUS_CLASS[l.status])}
+                      >
+                        {LAMPIRAN_STATUS_LABEL[l.status]}
+                      </Badge>
+                    </div>
+                    <LampiranPreview lampiran={{ ...l, judul: l.judul }} />
+                    {isKetua && l.status === "PENDING" && (
+                      <div className="flex flex-wrap gap-1 pt-1">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8"
+                          disabled={approveLampiran.isPending}
+                          onClick={() => approveLampiran.mutateAsync(l.id)}
+                        >
+                          <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" />
+                          Setujui
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-8"
+                          onClick={() => {
+                            setRejectingId(l.id);
+                            setCatatanRevisi("");
+                          }}
+                        >
+                          <X className="h-3.5 w-3.5 mr-1 text-red-500" />
+                          Tolak
+                        </Button>
+                      </div>
+                    )}
+                    {rejectingId === l.id && (
+                      <div className="space-y-2 pt-1 border-t border-warm-100">
+                        <Label className="text-xs">Catatan revisi</Label>
+                        <Textarea
+                          value={catatanRevisi}
+                          onChange={(e) => setCatatanRevisi(e.target.value)}
+                          rows={2}
+                          placeholder="Alasan penolakan bukti..."
+                        />
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            disabled={rejectLampiran.isPending}
+                            onClick={() => handleReject(l.id)}
+                          >
+                            Konfirmasi tolak
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setRejectingId(null)}
+                          >
+                            Batal
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
+        {canAddBukti && (
+          <div className="space-y-3 border-t border-warm-200 pt-4">
+            <h3 className="text-sm font-medium text-navy-800">Tambah bukti</h3>
+            <div className="space-y-2">
+              <Label>Judul bukti</Label>
+              <Input
+                value={judul}
+                onChange={(e) => setJudul(e.target.value)}
+                placeholder="Contoh: Laporan mingguan"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>File</Label>
+              <FileDropzone
+                value={uploaded}
+                onUpload={handleUpload}
+                onClear={() => setUploaded(null)}
+                disabled={createLampiran.isPending || !!linkUrl.trim()}
+              />
+            </div>
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t border-warm-200" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-white px-2 text-navy-400">atau</span>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>URL tautan</Label>
+              <Input
+                value={linkUrl}
+                onChange={(e) => {
+                  setLinkUrl(e.target.value);
+                  if (e.target.value.trim()) setUploaded(null);
+                }}
+                placeholder="https://..."
+                disabled={!!uploaded}
+              />
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full"
+              onClick={handleSaveBukti}
+              disabled={createLampiran.isPending}
+            >
+              {createLampiran.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-1" />
+              ) : (
+                <Paperclip className="h-4 w-4 mr-1" />
+              )}
+              Simpan bukti
+            </Button>
+          </div>
+        )}
+
+        {canVerify && (
+          <div className="space-y-3 border-t border-warm-200 pt-4">
+            <div>
+              <h3 className="text-sm font-medium text-navy-800">Penilaian ketua tim</h3>
+              <p className="text-xs text-navy-500 mt-1">
+                Pilih rentang nilai final setelah seluruh bukti dukung disetujui.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {AKTIVITAS_NILAI_RANGES.map((range) => {
+                const isSelected = selectedRentangNilai === range.value;
+                return (
+                  <button
+                    key={range.value}
+                    type="button"
+                    disabled={hasRejectedLampiran}
+                    onClick={() => setSelectedRentangNilai(range.value)}
+                    className={cn(
+                      "rounded-lg border px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+                      range.badgeClass,
+                      isSelected && range.activeClass,
+                    )}
+                  >
+                    <span className="block text-sm font-semibold">{range.range}</span>
+                    <span className="block text-xs">{range.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {pendingLampiran > 0 && (
+              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                Selesaikan verifikasi semua bukti sebelum memberi nilai akhir.
+              </p>
+            )}
+            {hasRejectedLampiran && (
+              <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                Ada bukti ditolak. Aktivitas akan dikembalikan ke Revisi tanpa nilai final.
+              </p>
+            )}
+            {needsNilai && !selectedRentangNilai && (
+              <p className="text-xs text-navy-600 bg-navy-50 border border-navy-100 rounded-lg px-3 py-2">
+                Pilih salah satu badge rentang nilai untuk menyelesaikan aktivitas.
+              </p>
+            )}
+          </div>
+        )}
+
+        {hint && !isKetua && (
+          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            {hint}
+          </p>
+        )}
+
+        {isKetua && aktivitas.status === "REVIEW" && (
+          <p className="text-xs text-navy-600 bg-navy-50 border border-navy-100 rounded-lg px-3 py-2">
+            Setujui atau tolak setiap bukti, lalu klik Verifikasi selesai. Aktivitas menjadi
+            Selesai jika semua bukti disetujui, atau Revisi jika ada bukti ditolak.
+          </p>
+        )}
+      </div>
+    </FormSheet>
+  );
+}

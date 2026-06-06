@@ -5,6 +5,7 @@
 
 import { z } from 'zod';
 import { JenisBahan } from '@/infrastructure/database/prisma/generated-client';
+import { AKTIVITAS_NILAI_RANGE_VALUES } from '@/shared/constants/task.constants';
 
 export const JenisBahanEnum = z.nativeEnum(JenisBahan);
 
@@ -12,7 +13,17 @@ export const createLampiranSchema = z
   .object({
     jenis: JenisBahanEnum,
     judul: z.string().min(1).max(500),
-    url: z.string().url().max(2000).optional().or(z.literal('')),
+    url: z
+      .string()
+      .url()
+      .max(2000)
+      // Hanya izinkan protokol http/https — blokir javascript:, data:, vbscript:, dll.
+      .refine(
+        (v) => { try { const p = new URL(v).protocol; return p === 'http:' || p === 'https:'; } catch { return false; } },
+        { message: 'URL harus menggunakan protokol http atau https' },
+      )
+      .optional()
+      .or(z.literal('')),
     filePath: z.string().max(500).optional(),
     originalFileName: z.string().max(255).optional(),
     mimeType: z.string().max(100).optional(),
@@ -37,4 +48,8 @@ export const proposeAktivitasSchema = z.object({
 
 export const rejectProposalSchema = z.object({
   rejectionReason: z.string().min(1).max(2000),
+});
+
+export const verifyAktivitasSchema = z.object({
+  rentangNilai: z.enum(AKTIVITAS_NILAI_RANGE_VALUES).optional(),
 });

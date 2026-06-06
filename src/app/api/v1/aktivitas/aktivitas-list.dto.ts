@@ -20,7 +20,7 @@ interface AktivitasListRow {
   origin: string;
   approvalStatus: string | null;
   tipePeriode: string;
-  jenisAktivitas: string | null;
+  output: string | null;
   jumlahTarget: DecimalLike | number | string | null;
   satuanTarget: string | null;
   buktiUrl: string | null;
@@ -28,6 +28,9 @@ interface AktivitasListRow {
   startDate: Date | null;
   dueDate: Date | null;
   completedAt: Date | null;
+  rentangNilai: string | null;
+  dinilaiById: string | null;
+  dinilaiAt: Date | null;
   sortOrder: number;
   createdAt: Date;
   updatedAt: Date;
@@ -44,6 +47,11 @@ interface AktivitasListRow {
         nip: string;
       };
     }>;
+    // Relasi menuju tim: RKAnggota → Proyek → RKKetua → Tim
+    proyek?: {
+      id: string;
+      rkKetua?: { timId: string; tim?: { id: string; name: string } | null } | null;
+    } | null;
   };
   kegiatan: {
     id: string;
@@ -73,7 +81,7 @@ export function toAktivitasListItemDto(row: AktivitasListRow) {
     origin: row.origin,
     approvalStatus: row.approvalStatus,
     tipePeriode: row.tipePeriode,
-    jenisAktivitas: row.jenisAktivitas,
+    output: row.output,
     jumlahTarget: decimalToNumber(row.jumlahTarget),
     satuanTarget: row.satuanTarget,
     buktiUrl: row.buktiUrl,
@@ -81,6 +89,9 @@ export function toAktivitasListItemDto(row: AktivitasListRow) {
     startDate: row.startDate,
     dueDate: row.dueDate,
     completedAt: row.completedAt,
+    rentangNilai: row.rentangNilai,
+    dinilaiById: row.dinilaiById,
+    dinilaiAt: row.dinilaiAt,
     sortOrder: row.sortOrder,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -98,5 +109,9 @@ export function toAktivitasListItemDto(row: AktivitasListRow) {
       },
     },
     kegiatan: row.kegiatan,
+    // Tim diekstrak dari hierarki RKAnggota → Proyek → RKKetua → Tim
+    tim: row.rkAnggota.proyek?.rkKetua?.tim
+      ? { id: row.rkAnggota.proyek.rkKetua.tim.id, name: row.rkAnggota.proyek.rkKetua.tim.name }
+      : null,
   };
 }

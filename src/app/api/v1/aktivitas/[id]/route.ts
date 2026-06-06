@@ -59,6 +59,12 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         { status: 400 },
       );
     }
+    if (Object.keys(v.data).length === 0) {
+      return NextResponse.json(
+        { error: 'Minimal satu field harus dikirim untuk mengubah aktivitas' },
+        { status: 400 },
+      );
+    }
     const repo = new PrismaAktivitasRepository(prisma);
     const useCase = new UpdateAktivitasUseCase(repo);
     const { startDate, dueDate, completedAt, ...rest } = v.data;

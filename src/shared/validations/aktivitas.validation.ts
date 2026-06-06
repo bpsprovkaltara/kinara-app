@@ -14,6 +14,11 @@ export const AktivitasStatusEnum = z.enum([
   'BLOCKED',
 ]);
 
+const CreatableAktivitasStatusEnum = AktivitasStatusEnum.refine(
+  (status) => status !== 'DONE' && status !== 'REVIEW',
+  'Status DONE dan REVIEW harus melalui endpoint workflow',
+);
+
 export const JenisAktivitasEnum = z.enum([
   'LAPORAN',
   'PRESENTASI',
@@ -28,6 +33,8 @@ export const createAktivitasSchema = z
   .object({
     rkAnggotaId: z.string().uuid('Invalid RK Anggota ID'),
     kegiatanId: z.string().uuid('Invalid Kegiatan ID').optional().nullable(),
+    siklusId: z.string().uuid('Invalid Siklus ID').optional().nullable(),
+    kategoriPekerjaanId: z.string().uuid('Invalid Kategori Pekerjaan ID').optional().nullable(),
     code: z
       .string()
       .max(50)
@@ -36,8 +43,8 @@ export const createAktivitasSchema = z
       .transform((v) => (v === '' ? undefined : v)),
     name: z.string().min(1).max(500),
     description: z.string().max(2000).optional(),
-    status: AktivitasStatusEnum.optional().default('TODO'),
-    jenisAktivitas: JenisAktivitasEnum.optional(),
+    status: CreatableAktivitasStatusEnum.optional().default('TODO'),
+    output: JenisAktivitasEnum.optional(),
     jumlahTarget: z.coerce.number().min(0).optional(),
     satuanTarget: SatuanTargetEnum.optional(),
     buktiUrl: z
@@ -63,7 +70,7 @@ export const updateAktivitasSchema = z
     name: z.string().min(1).max(500),
     description: z.string().max(2000).optional(),
     status: AktivitasStatusEnum,
-    jenisAktivitas: JenisAktivitasEnum.nullable().optional(),
+    output: JenisAktivitasEnum.nullable().optional(),
     jumlahTarget: z.preprocess(
       (v) => (v === '' || v === undefined ? undefined : v === null ? null : Number(v)),
       z.number().min(0).nullable().optional(),
@@ -104,6 +111,9 @@ export const AktivitasIdSchema = z.object({
 export const AktivitasListQuerySchema = z.object({
   rkAnggotaId: z.string().uuid('Invalid RK Anggota ID').optional(),
   kegiatanId: z.string().uuid('Invalid Kegiatan ID').optional(),
+  pegawaiId: z.string().uuid('Invalid Pegawai ID').optional(),
+  timId: z.string().uuid('Invalid Tim ID').optional(),
+  siklusId: z.string().uuid('Invalid Siklus ID').optional(),
   status: AktivitasStatusEnum.optional(),
   page: z.coerce.number().int().min(1, 'Page must be greater than 0').optional().default(1),
   limit: z.coerce
@@ -122,7 +132,35 @@ export const bulkCreateAktivitasSchema = z.object({
     .max(50, 'Maximum 50 per bulk operation'),
 });
 
+/**
+ * Skema per-item untuk delegasi tugas dari ketua ke anggota.
+ * Diperluas dari createAktivitasSchema dengan tambahan siklusId dan kategoriPekerjaanId.
+ * Target boleh berupa RK Anggota yang sudah ada atau pegawai aktif yang akan
+ * dibuatkan RK Anggota otomatis oleh endpoint bulk.
+ */
+export const delegasiAktivitasItemSchema = createAktivitasSchema
+  .omit({ rkAnggotaId: true })
+  .extend({
+    rkAnggotaId: z.string().uuid('Invalid RK Anggota ID').optional(),
+    pegawaiId: z.string().uuid('Invalid Pegawai ID').optional(),
+    siklusId: z.string().uuid().optional().nullable(),
+    kategoriPekerjaanId: z.string().uuid().optional().nullable(),
+  })
+  .refine((data) => !!data.rkAnggotaId || !!data.pegawaiId, {
+    message: 'Pilih RK Anggota atau pegawai tujuan',
+    path: ['rkAnggotaId'],
+  });
+
+/** Skema bulk delegasi: array min 1, maks 200 tugas per operasi. */
+export const bulkDelegasiSchema = z.object({
+  tasks: z
+    .array(delegasiAktivitasItemSchema)
+    .min(1, 'Minimal satu tugas')
+    .max(200, 'Maksimal 200 per operasi'),
+});
+
 export type CreateAktivitasInput = z.infer<typeof createAktivitasSchema>;
 export type UpdateAktivitasInput = z.infer<typeof updateAktivitasSchema>;
 export type BulkCreateAktivitasInput = z.infer<typeof bulkCreateAktivitasSchema>;
 export type AktivitasListQueryInput = z.infer<typeof AktivitasListQuerySchema>;
+export type BulkDelegasiInput = z.infer<typeof bulkDelegasiSchema>;

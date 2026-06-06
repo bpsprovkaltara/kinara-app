@@ -9,10 +9,11 @@ import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveVerifyAktivitasCompletionUseCase } from '@/application/composition/aktivitas-lampiran';
 import { canAccessAktivitas, getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
+import { verifyAktivitasSchema } from '@/shared/validations/aktivitas-lampiran.validation';
 
 /** POST — Membuat resource. */
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
@@ -25,8 +26,17 @@ export async function POST(
     const access = await canAccessAktivitas(prisma, pegawaiId, id);
     if (!access.isKetua) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
+    const body = await request.json().catch(() => ({}));
+    const v = verifyAktivitasSchema.safeParse(body);
+    if (!v.success) {
+      return NextResponse.json({ error: 'Rentang nilai aktivitas wajib dipilih' }, { status: 400 });
+    }
+
     const useCase = resolveVerifyAktivitasCompletionUseCase();
-    const result = await useCase.execute(id);
+    const result = await useCase.execute(id, {
+      rentangNilai: v.data.rentangNilai,
+      dinilaiById: pegawaiId,
+    });
     if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
     await invalidatePlanningViews();
 

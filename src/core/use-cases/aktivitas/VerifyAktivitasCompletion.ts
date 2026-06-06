@@ -14,7 +14,10 @@ export class VerifyAktivitasCompletionUseCase {
   ) {}
 
   /** Menjalankan logika use case. */
-  async execute(aktivitasId: string) {
+  async execute(
+    aktivitasId: string,
+    penilaian: { rentangNilai?: string; dinilaiById: string },
+  ) {
     try {
       const aktivitas = await this.aktivitasRepo.findById(aktivitasId);
       if (!aktivitas) return { success: false as const, error: 'Aktivitas tidak ditemukan' };
@@ -37,10 +40,16 @@ export class VerifyAktivitasCompletionUseCase {
       if (approved === 0) {
         return { success: false as const, error: 'Belum ada lampiran yang disetujui' };
       }
+      if (!penilaian.rentangNilai) {
+        return { success: false as const, error: 'Rentang nilai aktivitas wajib dipilih' };
+      }
 
       const updated = await this.aktivitasRepo.update(aktivitasId, {
         status: 'DONE',
         completedAt: new Date(),
+        rentangNilai: penilaian.rentangNilai,
+        dinilaiById: penilaian.dinilaiById,
+        dinilaiAt: new Date(),
       });
       return { success: true as const, aktivitas: updated, outcome: 'DONE' as const };
     } catch (e) {

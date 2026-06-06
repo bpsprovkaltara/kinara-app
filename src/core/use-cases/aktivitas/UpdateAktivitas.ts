@@ -27,6 +27,37 @@ export class UpdateAktivitasUseCase {
       if (!existing || existing.isDeleted) {
         return { success: false, error: 'Aktivitas tidak ditemukan' };
       }
+
+      if (req.data.status === 'DONE') {
+        return {
+          success: false,
+          error: 'Gunakan endpoint verifikasi untuk menyelesaikan aktivitas',
+        };
+      }
+      if (req.data.status === 'REVIEW') {
+        return {
+          success: false,
+          error: 'Gunakan endpoint submit review untuk mengajukan aktivitas',
+        };
+      }
+
+      if (
+        req.data.kegiatanId !== undefined &&
+        req.data.kegiatanId !== null &&
+        req.data.kegiatanId !== existing.kegiatanId
+      ) {
+        const match = await this.repo.assertKegiatanProyekMatch(
+          existing.rkAnggotaId,
+          req.data.kegiatanId,
+        );
+        if (!match) {
+          return {
+            success: false,
+            error: 'Kegiatan harus berada di proyek yang sama dengan RK Anggota',
+          };
+        }
+      }
+
       if (req.data.code && req.data.code !== existing.code) {
         const dup = await this.repo.codeExists(existing.rkAnggotaId, existing.kegiatanId, req.data.code, req.id);
         if (dup) return { success: false, error: 'Kode aktivitas sudah dipakai' };
@@ -34,16 +65,22 @@ export class UpdateAktivitasUseCase {
 
       // Auto-manage completedAt based on status transitions
       const newStatus = req.data.status ?? existing.status;
-      let completedAt = req.data.completedAt;
-      if (completedAt === undefined) {
+      const updateData: UpdateAktivitasDTO = { ...req.data };
+      if (updateData.completedAt === undefined) {
         if (newStatus === 'DONE' && !existing.completedAt) {
-          completedAt = new Date();
+          updateData.completedAt = new Date();
         } else if (newStatus !== 'DONE' && existing.completedAt) {
-          completedAt = null;
+          updateData.completedAt = null;
         }
       }
+      if (newStatus !== 'DONE' && existing.status === 'DONE') {
+        updateData.completedAt = null;
+        updateData.rentangNilai = null;
+        updateData.dinilaiById = null;
+        updateData.dinilaiAt = null;
+      }
 
-      const aktivitas = await this.repo.update(req.id, { ...req.data, completedAt });
+      const aktivitas = await this.repo.update(req.id, updateData);
       return { success: true, aktivitas };
     } catch (error) {
       return {

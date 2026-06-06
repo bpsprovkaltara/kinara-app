@@ -22,7 +22,7 @@ export interface AktivitasProps {
   carryOverFromId?: string | null;
   carryOverCount?: number;
   originalDueDate?: Date | null;
-  jenisAktivitas?: string;
+  output?: string;
   jumlahTarget?: number;
   satuanTarget?: string;
   buktiUrl?: string;
@@ -30,6 +30,9 @@ export interface AktivitasProps {
   startDate?: Date;
   dueDate?: Date;
   completedAt?: Date;
+  rentangNilai?: string | null;
+  dinilaiById?: string | null;
+  dinilaiAt?: Date | null;
   sortOrder: number;
   createdAt: Date;
   updatedAt: Date;
@@ -118,8 +121,8 @@ export class Aktivitas {
   get status() {
     return this.props.status;
   }
-  get jenisAktivitas() {
-    return this.props.jenisAktivitas;
+  get output() {
+    return this.props.output;
   }
   get jumlahTarget() {
     return this.props.jumlahTarget;
@@ -141,6 +144,15 @@ export class Aktivitas {
   }
   get completedAt() {
     return this.props.completedAt;
+  }
+  get rentangNilai() {
+    return this.props.rentangNilai;
+  }
+  get dinilaiById() {
+    return this.props.dinilaiById;
+  }
+  get dinilaiAt() {
+    return this.props.dinilaiAt;
   }
   get sortOrder() {
     return this.props.sortOrder;

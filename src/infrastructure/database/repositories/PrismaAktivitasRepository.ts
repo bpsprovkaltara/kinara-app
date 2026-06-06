@@ -12,6 +12,7 @@ import {
   OriginAktivitas,
   ApprovalStatus,
   TipePeriode,
+  RentangNilaiAktivitas,
 } from '@/infrastructure/database/prisma/generated-client';
 import {
   IAktivitasRepository,
@@ -55,7 +56,7 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
       name: data.name,
       description: data.description,
       status: data.status,
-      jenisAktivitas: data.jenisAktivitas ?? undefined,
+      output: data.output ?? undefined,
       jumlahTarget: data.jumlahTarget ? Number(data.jumlahTarget) : undefined,
       satuanTarget: data.satuanTarget ?? undefined,
       buktiUrl: data.buktiUrl ?? undefined,
@@ -63,6 +64,9 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
       startDate: data.startDate ?? undefined,
       dueDate: data.dueDate ?? undefined,
       completedAt: data.completedAt ?? undefined,
+      rentangNilai: data.rentangNilai ?? undefined,
+      dinilaiById: data.dinilaiById ?? undefined,
+      dinilaiAt: data.dinilaiAt ?? undefined,
       sortOrder: data.sortOrder,
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
@@ -116,7 +120,7 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
         origin: (data.origin || 'TOP_DOWN') as OriginAktivitas,
         approvalStatus: data.approvalStatus as ApprovalStatus | undefined,
         tipePeriode: (data.tipePeriode || 'PERIODIK') as TipePeriode,
-        jenisAktivitas: data.jenisAktivitas as JenisAktivitas | undefined,
+        output: data.output as JenisAktivitas | undefined,
         jumlahTarget: data.jumlahTarget,
         satuanTarget: data.satuanTarget as SatuanTarget | undefined,
         buktiUrl: data.buktiUrl || null,
@@ -141,11 +145,16 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
           data: {
             rkAnggotaId: item.rkAnggotaId,
             kegiatanId: item.kegiatanId ?? null,
+            siklusId: item.siklusId ?? null,
+            kategoriPekerjaanId: item.kategoriPekerjaanId ?? null,
             code,
             name: item.name,
             description: item.description,
             status: (item.status || 'TODO') as StatusAktivitas,
-            jenisAktivitas: item.jenisAktivitas as JenisAktivitas | undefined,
+            origin: (item.origin || 'TOP_DOWN') as OriginAktivitas,
+            approvalStatus: item.approvalStatus as ApprovalStatus | undefined,
+            tipePeriode: (item.tipePeriode || 'PERIODIK') as TipePeriode,
+            output: item.output as JenisAktivitas | undefined,
             jumlahTarget: item.jumlahTarget,
             satuanTarget: item.satuanTarget as SatuanTarget | undefined,
             buktiUrl: item.buktiUrl || null,
@@ -240,8 +249,8 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     if (data.name !== undefined) updateData.name = data.name;
     if (data.description !== undefined) updateData.description = data.description;
     if (data.status !== undefined) updateData.status = data.status as StatusAktivitas;
-    if (data.jenisAktivitas !== undefined)
-      updateData.jenisAktivitas = data.jenisAktivitas as JenisAktivitas | null;
+    if (data.output !== undefined)
+      updateData.output = data.output as JenisAktivitas | null;
     if (data.jumlahTarget !== undefined) updateData.jumlahTarget = data.jumlahTarget;
     if (data.satuanTarget !== undefined)
       updateData.satuanTarget = data.satuanTarget as SatuanTarget | null;
@@ -250,6 +259,10 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     if (data.startDate !== undefined) updateData.startDate = data.startDate;
     if (data.dueDate !== undefined) updateData.dueDate = data.dueDate;
     if (data.completedAt !== undefined) updateData.completedAt = data.completedAt;
+    if (data.rentangNilai !== undefined)
+      updateData.rentangNilai = data.rentangNilai as RentangNilaiAktivitas | null;
+    if (data.dinilaiById !== undefined) updateData.dinilaiById = data.dinilaiById;
+    if (data.dinilaiAt !== undefined) updateData.dinilaiAt = data.dinilaiAt;
     if (data.sortOrder !== undefined) updateData.sortOrder = data.sortOrder;
     if (data.kegiatanId !== undefined) updateData.kegiatanId = data.kegiatanId;
     if (data.siklusId !== undefined) updateData.siklusId = data.siklusId;
