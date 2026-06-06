@@ -44,6 +44,8 @@ export const proposeAktivitasSchema = z.object({
   description: z.string().max(2000).optional(),
   dueDate: z.string().optional(),
   tipePeriode: z.enum(['PERIODIK', 'LINTAS_PERIODE']).optional().default('PERIODIK'),
+  jumlahTarget: z.coerce.number().min(0).optional(),
+  satuanTarget: z.enum(['DOKUMEN', 'KEGIATAN', 'LAPORAN', 'ORANG']).optional(),
 });
 
 export const rejectProposalSchema = z.object({

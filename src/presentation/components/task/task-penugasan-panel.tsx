@@ -128,6 +128,8 @@ export function TaskPenugasanPanel({
   const [proposeName, setProposeName] = useState("");
   const [proposeRkId, setProposeRkId] = useState("");
   const [proposeKategoriId, setProposeKategoriId] = useState("");
+  const [proposeJumlahTarget, setProposeJumlahTarget] = useState("");
+  const [proposeSatuanTarget, setProposeSatuanTarget] = useState("");
   const [pelaksanaanAktivitas, setPelaksanaanAktivitas] =
     useState<AktivitasPelaksanaanRow | null>(null);
   const [pelaksanaanOpen, setPelaksanaanOpen] = useState(false);
@@ -173,9 +175,13 @@ export function TaskPenugasanPanel({
       siklusId: activeSiklus?.id,
       kategoriPekerjaanId: proposeKategoriId || undefined,
       name: proposeName,
+      jumlahTarget: proposeJumlahTarget ? Number(proposeJumlahTarget) : undefined,
+      satuanTarget: proposeSatuanTarget || undefined,
     });
     setProposeOpen(false);
     setProposeName("");
+    setProposeJumlahTarget("");
+    setProposeSatuanTarget("");
   }
 
   if (myTims.length === 0) {
@@ -397,6 +403,34 @@ export function TaskPenugasanPanel({
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>Jumlah target (opsional)</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={proposeJumlahTarget}
+                  onChange={(e) => setProposeJumlahTarget(e.target.value)}
+                  placeholder="Contoh: 2"
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label>Satuan target (opsional)</Label>
+                <Select value={proposeSatuanTarget || "none"} onValueChange={(v) => setProposeSatuanTarget(v === "none" ? "" : v)}>
+                  <SelectTrigger className="mt-1">
+                    <SelectValue placeholder="— Pilih —" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">— Tidak ada —</SelectItem>
+                    <SelectItem value="DOKUMEN">Dokumen</SelectItem>
+                    <SelectItem value="KEGIATAN">Kegiatan</SelectItem>
+                    <SelectItem value="LAPORAN">Laporan</SelectItem>
+                    <SelectItem value="ORANG">Orang</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </div>
           <DialogFooter>

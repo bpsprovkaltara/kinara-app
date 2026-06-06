@@ -77,7 +77,7 @@ const SIKLUS_STATUS_CLASS: Record<string, string> = {
 };
 
 function rowDefault(): TugasRow {
-  return { name: "", output: "", dueDate: undefined, kategoriPekerjaanId: "" };
+  return { name: "", output: "", dueDate: undefined, kategoriPekerjaanId: "", jumlahTarget: "", satuanTarget: "" };
 }
 
 /**
@@ -616,6 +616,38 @@ export function DelegasiAktivitasSheet({
                   </Select>
                 </div>
               )}
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <Label className="text-xs text-navy-500">Jumlah Target</Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={row.jumlahTarget}
+                    onChange={(e) => updateRow(idx, { jumlahTarget: e.target.value })}
+                    placeholder="Contoh: 2"
+                    className="h-9"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-navy-500">Satuan Target</Label>
+                  <Select
+                    value={row.satuanTarget || "none"}
+                    onValueChange={(v) => updateRow(idx, { satuanTarget: v === "none" ? "" : v })}
+                  >
+                    <SelectTrigger className="h-9">
+                      <SelectValue placeholder="— Pilih —" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">— Tidak ada —</SelectItem>
+                      <SelectItem value="DOKUMEN">Dokumen</SelectItem>
+                      <SelectItem value="KEGIATAN">Kegiatan</SelectItem>
+                      <SelectItem value="LAPORAN">Laporan</SelectItem>
+                      <SelectItem value="ORANG">Orang</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
             </div>
           ))}
 

@@ -15,6 +15,8 @@ describe("buildDelegasiAktivitasTasks", () => {
           output: "LAPORAN",
           dueDate: new Date("2026-06-10T08:00:00.000Z"),
           kategoriPekerjaanId: "kategori-1",
+          jumlahTarget: "",
+          satuanTarget: "",
         },
       ],
     });
@@ -28,6 +30,42 @@ describe("buildDelegasiAktivitasTasks", () => {
         name: "Susun bahan rapat",
         output: "LAPORAN",
         dueDate: "2026-06-10",
+        jumlahTarget: undefined,
+        satuanTarget: undefined,
+      },
+    ]);
+  });
+
+  it("builds RK-based delegation payload with target fields", () => {
+    const tasks = buildDelegasiAktivitasTasks({
+      targetMode: "rk",
+      rkAnggotaId: "rk-1",
+      pegawaiId: "pegawai-1",
+      kegiatanId: "kegiatan-1",
+      siklusId: "siklus-1",
+      rows: [
+        {
+          name: "Buat laporan bulanan",
+          output: "LAPORAN",
+          dueDate: new Date("2026-06-30T08:00:00.000Z"),
+          kategoriPekerjaanId: "kategori-1",
+          jumlahTarget: "3",
+          satuanTarget: "LAPORAN",
+        },
+      ],
+    });
+
+    expect(tasks).toEqual([
+      {
+        rkAnggotaId: "rk-1",
+        kegiatanId: "kegiatan-1",
+        siklusId: "siklus-1",
+        kategoriPekerjaanId: "kategori-1",
+        name: "Buat laporan bulanan",
+        output: "LAPORAN",
+        dueDate: "2026-06-30",
+        jumlahTarget: 3,
+        satuanTarget: "LAPORAN",
       },
     ]);
   });
@@ -43,6 +81,8 @@ describe("buildDelegasiAktivitasTasks", () => {
           output: "",
           dueDate: undefined,
           kategoriPekerjaanId: "",
+          jumlahTarget: "",
+          satuanTarget: "",
         },
       ],
     });
@@ -56,6 +96,8 @@ describe("buildDelegasiAktivitasTasks", () => {
         name: "Verifikasi lapangan",
         output: undefined,
         dueDate: undefined,
+        jumlahTarget: undefined,
+        satuanTarget: undefined,
       },
     ]);
   });
@@ -71,6 +113,8 @@ describe("buildDelegasiAktivitasTasks", () => {
           output: "LAPORAN",
           dueDate: undefined,
           kategoriPekerjaanId: "kategori-1",
+          jumlahTarget: "",
+          satuanTarget: "",
         },
       ],
     });
