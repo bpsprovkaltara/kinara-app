@@ -71,6 +71,9 @@ export interface UpdateTimInput {
 
 export interface TimFilters {
   search?: string;
+  ketuaPegawaiId?: string;
+  page?: number;
+  limit?: number;
 }
 
 // --- Query Keys ---
@@ -93,6 +96,9 @@ export function useTimList(filters: TimFilters = {}, options: { enabled?: boolea
     queryFn: () => {
       const params: Record<string, string> = {};
       if (filters.search) params.search = filters.search;
+      if (filters.ketuaPegawaiId) params.ketuaPegawaiId = filters.ketuaPegawaiId;
+      if (filters.page) params.page = String(filters.page);
+      if (filters.limit) params.limit = String(filters.limit);
       return apiGet<Tim[]>("/tim", params);
     },
     enabled: options.enabled,

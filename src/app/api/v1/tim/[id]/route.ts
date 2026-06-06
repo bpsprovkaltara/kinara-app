@@ -12,6 +12,7 @@ import { ValidationError } from '@/application/errors/ValidationError';
 import { ok } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
+import { hasAdminRole } from '@/shared/utils/has-admin-role';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -39,12 +40,17 @@ export async function GET(request: NextRequest, { params }: Params) {
 }
 
 // PATCH /api/v1/tim/:id
-/** PATCH — Memperbarui resource. */
+/** PATCH — Memperbarui resource. Hanya PPK dan ADMIN_HR yang diizinkan mengubah tim. */
 export async function PATCH(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Gate: hanya PPK dan ADMIN_HR yang boleh mengubah tim
+    if (!hasAdminRole(session)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     const { id } = await params;
@@ -67,12 +73,17 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 }
 
 // DELETE /api/v1/tim/:id
-/** DELETE — Menghapus resource (soft delete bila berlaku). */
+/** DELETE — Menghapus resource (soft delete bila berlaku). Hanya PPK dan ADMIN_HR yang diizinkan menghapus tim. */
 export async function DELETE(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Gate: hanya PPK dan ADMIN_HR yang boleh menghapus tim
+    if (!hasAdminRole(session)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     const { id } = await params;

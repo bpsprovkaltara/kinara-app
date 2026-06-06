@@ -11,6 +11,8 @@ import { CreateSiklusPenugasanUseCase } from '@/core/use-cases/siklus-penugasan/
 import { ReleaseSiklusPenugasanUseCase } from '@/core/use-cases/siklus-penugasan/ReleaseSiklusPenugasan';
 import { CloseSiklusPenugasanUseCase } from '@/core/use-cases/siklus-penugasan/CloseSiklusPenugasan';
 import { OpenCyclesForActiveTimsUseCase } from '@/core/use-cases/siklus-penugasan/OpenCyclesForActiveTims';
+import { ReleaseDueScheduledCyclesUseCase } from '@/core/use-cases/siklus-penugasan/ReleaseDueScheduledCycles';
+import { CloseDueCyclesForActiveTimsUseCase } from '@/core/use-cases/siklus-penugasan/CloseDueCyclesForActiveTims';
 
 function siklusRepo() {
   return new PrismaSiklusPenugasanRepository(prisma);
@@ -34,4 +36,12 @@ export function resolveCloseSiklusPenugasanUseCase() {
 
 export function resolveOpenCyclesForActiveTimsUseCase() {
   return new OpenCyclesForActiveTimsUseCase(prisma);
+}
+
+export function resolveReleaseDueScheduledCyclesUseCase() {
+  return new ReleaseDueScheduledCyclesUseCase(siklusRepo());
+}
+
+export function resolveCloseDueCyclesForActiveTimsUseCase() {
+  return new CloseDueCyclesForActiveTimsUseCase(prisma);
 }

@@ -1,0 +1,170 @@
+/**
+ * Unit tests: CloseDueCyclesForActiveTims
+ * Fokus: carry-over dalam bulan yang sama, berhenti di batas bulan.
+ *
+ * Menggunakan PrismaClient nyata (test DB) karena use case memanggil Prisma langsung.
+ */
+
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import {
+  createTestHierarchy,
+  createTestPegawai,
+  createTestUser,
+  cleanupTestData,
+} from '../../utils/test-helpers';
+import { PrismaSiklusPenugasanRepository } from '@/infrastructure/database/repositories/PrismaSiklusPenugasanRepository';
+import { PrismaAktivitasRepository } from '@/infrastructure/database/repositories/PrismaAktivitasRepository';
+import { CreateSiklusPenugasanUseCase } from '@/core/use-cases/siklus-penugasan/CreateSiklusPenugasan';
+import { ReleaseSiklusPenugasanUseCase } from '@/core/use-cases/siklus-penugasan/ReleaseSiklusPenugasan';
+import { CreateAktivitasUseCase } from '@/core/use-cases/aktivitas/CreateAktivitas';
+import { CloseDueCyclesForActiveTimsUseCase } from '@/core/use-cases/siklus-penugasan/CloseDueCyclesForActiveTims';
+
+const prisma = new PrismaClient();
+
+describe('CloseDueCyclesForActiveTims', () => {
+  let timId: string;
+  let periodeId: string;
+  let ketuaPegawaiId: string;
+  let rkAnggotaId: string;
+
+  beforeAll(async () => {
+    await cleanupTestData(prisma);
+    const h = await createTestHierarchy(prisma);
+    timId = h.tim.id;
+    periodeId = h.periode.id;
+    ketuaPegawaiId = h.pegawai.id;
+
+    // Anggota tim
+    const anggotaUser = await createTestUser(prisma);
+    const anggotaPegawai = await createTestPegawai(prisma, anggotaUser.id, {
+      unitKerjaId: h.unitKerja.id,
+    });
+    await prisma.anggotaTim.create({
+      data: { timId, pegawaiId: anggotaPegawai.id, isKetua: false },
+    });
+    const rka = await prisma.rKAnggota.create({
+      data: {
+        proyekId: h.proyek.id,
+        code: 'RKA-CLOSE-TEST',
+        name: 'RK Anggota Close Test',
+        status: 'DRAFT',
+        anggota: { create: { pegawaiId: anggotaPegawai.id } },
+      },
+    });
+    rkAnggotaId = rka.id;
+  });
+
+  afterAll(async () => {
+    await cleanupTestData(prisma);
+    await prisma.$disconnect();
+  });
+
+  it('carry-over: tugas PERIODIK pindah ke siklus berikut dalam bulan yang sama', async () => {
+    const siklusRepo = new PrismaSiklusPenugasanRepository(prisma);
+    const aktivitasRepo = new PrismaAktivitasRepository(prisma);
+    const createSiklus = new CreateSiklusPenugasanUseCase(siklusRepo);
+    const releaseSiklus = new ReleaseSiklusPenugasanUseCase(siklusRepo);
+    const createAktivitas = new CreateAktivitasUseCase(aktivitasRepo);
+
+    // Siklus minggu-1 Juli 2026 (Minggu 5 Jul – Sabtu 11 Jul)
+    const w1Start = new Date('2026-07-05');
+    const w1End = new Date('2026-07-11');
+    const s1 = await createSiklus.execute({
+      timId,
+      periodeKinerjaId: periodeId,
+      jenis: 'MINGGUAN',
+      startDate: w1Start,
+      endDate: w1End,
+    });
+    expect(s1.success).toBe(true);
+
+    await releaseSiklus.execute(s1.siklus!.id, ketuaPegawaiId);
+
+    // Buat siklus minggu-2 (Minggu 12 Jul – Sabtu 18 Jul)
+    const w2Start = new Date('2026-07-12');
+    const w2End = new Date('2026-07-18');
+    const s2 = await createSiklus.execute({
+      timId,
+      periodeKinerjaId: periodeId,
+      jenis: 'MINGGUAN',
+      startDate: w2Start,
+      endDate: w2End,
+    });
+    expect(s2.success).toBe(true);
+
+    // Buat tugas PERIODIK yang belum selesai di siklus 1
+    const akt = await createAktivitas.execute({
+      rkAnggotaId,
+      siklusId: s1.siklus!.id,
+      name: 'Tugas carry-over Juli',
+      status: 'IN_PROGRESS',
+      tipePeriode: 'PERIODIK',
+    });
+    expect(akt.success).toBe(true);
+    const aktId = akt.aktivitas!.id;
+
+    // Jalankan close-due dengan tanggal 12 Jul (endDate s1 = 11 Jul sudah lewat)
+    const closeUseCase = new CloseDueCyclesForActiveTimsUseCase(prisma);
+    const result = await closeUseCase.execute(new Date('2026-07-12'), 'MINGGUAN');
+
+    expect(result.success).toBe(true);
+    expect(result.closed).toBeGreaterThanOrEqual(1);
+
+    // Tugas harus pindah ke siklus 2
+    const after = await aktivitasRepo.findById(aktId);
+    expect(after?.siklusId).toBe(s2.siklus!.id);
+  });
+
+  it('batas bulan: tidak carry-over dan tidak buat siklus baru jika sudah lintas bulan', async () => {
+    const siklusRepo = new PrismaSiklusPenugasanRepository(prisma);
+    const aktivitasRepo = new PrismaAktivitasRepository(prisma);
+    const createSiklus = new CreateSiklusPenugasanUseCase(siklusRepo);
+    const releaseSiklus = new ReleaseSiklusPenugasanUseCase(siklusRepo);
+    const createAktivitas = new CreateAktivitasUseCase(aktivitasRepo);
+
+    // Siklus minggu terakhir Juli 2026 (Minggu 26 Jul – Sabtu 1 Agt 2026)
+    // Sabtu 1 Agt adalah lintas bulan
+    const w4Start = new Date('2026-07-26');
+    const w4End = new Date('2026-08-01'); // lintas bulan
+    const s4 = await createSiklus.execute({
+      timId,
+      periodeKinerjaId: periodeId,
+      jenis: 'MINGGUAN',
+      startDate: w4Start,
+      endDate: w4End,
+    });
+    expect(s4.success).toBe(true);
+    await releaseSiklus.execute(s4.siklus!.id, ketuaPegawaiId);
+
+    // Tugas PERIODIK
+    const akt = await createAktivitas.execute({
+      rkAnggotaId,
+      siklusId: s4.siklus!.id,
+      name: 'Tugas batas bulan',
+      status: 'TODO',
+      tipePeriode: 'PERIODIK',
+    });
+    const aktId = akt.aktivitas!.id;
+
+    // Jumlah siklus sebelum close
+    const beforeCount = await prisma.siklusPenugasan.count({
+      where: { timId, jenis: 'MINGGUAN', deletedAt: null },
+    });
+
+    // Close pada 2 Agt (endDate = 1 Agt sudah lewat)
+    const closeUseCase = new CloseDueCyclesForActiveTimsUseCase(prisma);
+    const result = await closeUseCase.execute(new Date('2026-08-02'), 'MINGGUAN');
+    expect(result.success).toBe(true);
+
+    // Siklus baru tidak dibuat (next Sunday = 2 Agt, bulan Agustus ≠ Juli)
+    const afterCount = await prisma.siklusPenugasan.count({
+      where: { timId, jenis: 'MINGGUAN', deletedAt: null },
+    });
+    expect(afterCount).toBe(beforeCount); // tidak bertambah
+
+    // Tugas tetap di siklus aslinya (carry-over tidak terjadi karena tidak ada siklus berikut)
+    const after = await aktivitasRepo.findById(aktId);
+    expect(after?.siklusId).toBe(s4.siklus!.id);
+  });
+});

@@ -182,6 +182,8 @@ Schema di `prisma/schema.prisma` (534 baris). UUID primary keys. Run `npm run db
 | `JenisJabatan`     | JPT, ADMINISTRATOR, PENGAWAS, PELAKSANA, FUNGSIONAL |
 | `JenisPeriode`     | TAHUNAN, BULANAN                                    |
 | `StatusPegawai`    | AKTIF, CUTI, PENSIUN, PINDAH, NON_AKTIF             |
+| `JenisSiklus`      | MINGGUAN, BULANAN                                   |
+| `StatusSiklus`     | DRAFT, DIRILIS, BERJALAN, DITUTUP                   |
 
 
 ### Performance Management Hierarchy
@@ -219,6 +221,7 @@ PeriodeKinerja
 | **Kegiatan**       | Sub-aktivitas Proyek    | code, name, proyekId                    |
 | **KegiatanRKAnggota** | M2M join Kegiatan ↔ RKAnggota | kegiatanId, rkAnggotaId        |
 | **Aktivitas**      | Work item               | code, name, status, kegiatanRKAnggotaId |
+| **SiklusPenugasan** | Siklus penugasan periodik | jenis (MINGGUAN/BULANAN), status, startDate, endDate, scheduledReleaseAt |
 
 
 ### Authorization Rules
@@ -280,6 +283,8 @@ Semua endpoint memerlukan authentication via NextAuth session. Base path: `/api/
 | Organizations | `GET/POST /organizations`      | —                                    | —                                                                    |
 | Unit Kerja    | `GET /unit-kerja`              | —                                    | —                                                                    |
 | Anggota Tim   | `GET /anggota-tim/check-ketua` | —                                    | Cek status ketua                                                     |
+| Siklus Penugasan | `GET/POST /siklus-penugasan` | —                                    | `POST /siklus-penugasan/[id]/release`, `POST /siklus-penugasan/[id]/close`, `POST /siklus-penugasan/[id]/schedule-release` |
+| Cron Penugasan | `POST /cron/penugasan/open-cycles` | —                                | `POST /cron/penugasan/release-scheduled`, `POST /cron/penugasan/close-cycles` — semua butuh header `x-cron-secret` |
 
 
 ## Adding a New Domain Module

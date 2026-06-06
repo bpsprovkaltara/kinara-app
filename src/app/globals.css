@@ -79,3 +79,17 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Nonaktifkan animasi masuk, aurora, dan grid untuk pengguna yang memilih reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-aurora,
+  .animate-grid-pan,
+  .animate-grid-sweep {
+    animation: none !important;
+  }
+  .animate-fade-up {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

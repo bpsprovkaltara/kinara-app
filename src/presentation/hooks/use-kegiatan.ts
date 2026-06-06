@@ -27,6 +27,7 @@ interface Kegiatan {
 
 interface KegiatanFilters {
   proyekId?: string;
+  timId?: string;
   search?: string;
   page?: number;
   limit?: number;
@@ -48,11 +49,12 @@ interface KegiatanRKAnggotaJoin {
 }
 
 /** Hook React Query: useKegiatanList. */
-export function useKegiatanList(filters: KegiatanFilters = {}) {
+export function useKegiatanList(filters: KegiatanFilters = {}, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: keys.list(filters),
     queryFn: () =>
       apiGet<Kegiatan[]>("/kegiatan", filters as Record<string, any>),
+    enabled: options.enabled,
   });
 }
 

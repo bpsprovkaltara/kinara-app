@@ -1,11 +1,39 @@
 import { defineConfig } from 'vitest/config';
 import path from 'path';
+import fs from 'fs';
+
+/**
+ * Muat variabel dari `.env.test` (jika ada) agar integration test memakai DB
+ * terisolasi (`kinara_test`), bukan DB development. Tanpa dependency dotenv:
+ * parser sederhana key=value dengan dukungan tanda kutip dan komentar `#`.
+ */
+function loadTestEnv(): Record<string, string> {
+  const file = path.resolve(__dirname, '.env.test');
+  if (!fs.existsSync(file)) return {};
+  const env: Record<string, string> = {};
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    if (!line.trim() || line.trim().startsWith('#')) continue;
+    const match = line.match(/^\s*([\w.-]+)\s*=\s*(.*)\s*$/);
+    if (!match) continue;
+    let value = match[2].trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    env[match[1]] = value;
+  }
+  return env;
+}
 
 export default defineConfig({
   test: {
     environment: 'node',
     globals: true,
+    env: loadTestEnv(),
     setupFiles: ['./tests/setup.ts'],
+    globalSetup: ['./tests/global-setup.ts'],
     pool: 'forks',
     poolOptions: {
       forks: {

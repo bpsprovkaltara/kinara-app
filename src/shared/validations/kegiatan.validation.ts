@@ -52,6 +52,7 @@ const optionalSearchSchema = z.preprocess(
 
 export const KegiatanListQuerySchema = z.object({
   proyekId: z.string().uuid('Invalid proyek ID').optional(),
+  timId: z.string().uuid('Invalid Tim ID').optional(),
   search: optionalSearchSchema,
   page: z.coerce.number().int().min(1, 'Page must be greater than 0').optional().default(1),
   limit: z.coerce

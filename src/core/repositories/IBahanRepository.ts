@@ -3,7 +3,7 @@
  * Tanggung jawab: Kontrak akses data Bahan Repository (implementasi di infrastructure).
  */
 
-import { Bahan } from '../entities/Bahan';
+import { Bahan, BahanScope } from '../entities/Bahan';
 
 export interface CreateBahanDTO {
   unitKerjaId: string;
@@ -14,6 +14,8 @@ export interface CreateBahanDTO {
   mimeType?: string;
   sizeBytes?: bigint;
   tags?: string[];
+  scope?: BahanScope;
+  faviconUrl?: string;
   createdById?: string;
 }
 
@@ -25,6 +27,8 @@ export interface UpdateBahanDTO {
   mimeType?: string | null;
   sizeBytes?: bigint | null;
   tags?: string[];
+  scope?: BahanScope;
+  faviconUrl?: string | null;
 }
 
 export interface BahanFilters {
@@ -34,6 +38,13 @@ export interface BahanFilters {
   includeDeleted?: boolean;
   page?: number;
   limit?: number;
+  /** Filter berdasarkan scope bahan (PERSONAL / UNIT). */
+  scope?: BahanScope;
+  /**
+   * ID pegawai yang sedang login; diperlukan untuk memfilter bahan PERSONAL
+   * agar hanya bahan milik viewer sendiri yang tampil.
+   */
+  viewerPegawaiId?: string;
 }
 
 export interface AttachBahanDTO {
@@ -65,6 +76,10 @@ export interface IBahanRepository {
   attachToKegiatan(kegiatanId: string, data: AttachBahanDTO): Promise<BahanLinkRow>;
   listByKegiatan(kegiatanId: string): Promise<BahanLinkRow[]>;
   detachFromKegiatan(kegiatanId: string, bahanId: string): Promise<void>;
+
+  attachToTim(timId: string, data: AttachBahanDTO): Promise<BahanLinkRow>;
+  listByTim(timId: string): Promise<BahanLinkRow[]>;
+  detachFromTim(timId: string, bahanId: string): Promise<void>;
 
   listDistinctTags(unitKerjaId: string, search?: string): Promise<string[]>;
 }

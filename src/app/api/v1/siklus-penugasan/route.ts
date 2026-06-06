@@ -5,7 +5,10 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import { createSiklusSchema } from '@/shared/validations/siklus-penugasan.validation';
+import {
+  createSiklusSchema,
+  listSiklusSchema,
+} from '@/shared/validations/siklus-penugasan.validation';
 import {
   resolveCreateSiklusPenugasanUseCase,
   resolveListSiklusPenugasanUseCase,
@@ -13,6 +16,7 @@ import {
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { isKetuaTim } from '@/shared/utils/check-authorization';
 import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
+import { hasAdminRole } from '@/shared/utils/has-admin-role';
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
@@ -21,13 +25,54 @@ export async function GET(request: NextRequest) {
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const sp = request.nextUrl.searchParams;
-    const useCase = resolveListSiklusPenugasanUseCase();
-    const result = await useCase.execute({
+    const query = listSiklusSchema.safeParse({
       timId: sp.get('timId') || undefined,
+      timIds: sp.get('timIds') || undefined,
       jenis: sp.get('jenis') || undefined,
       status: sp.get('status') || undefined,
       periodeKinerjaId: sp.get('periodeKinerjaId') || undefined,
     });
+    if (!query.success) {
+      return NextResponse.json(
+        { error: 'Invalid filters', details: query.error.errors },
+        { status: 400 },
+      );
+    }
+    const pegawaiId = getPegawaiIdFromSession(session);
+    if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
+
+    const filters = { ...query.data };
+    if (!hasAdminRole(session)) {
+      const requestedTimIds = [
+        ...(filters.timId ? [filters.timId] : []),
+        ...(filters.timIds ?? []),
+      ];
+      const memberships = await prisma.anggotaTim.findMany({
+        where: {
+          pegawaiId,
+          deletedAt: null,
+          ...(requestedTimIds.length > 0 ? { timId: { in: requestedTimIds } } : {}),
+        },
+        select: { timId: true },
+      });
+      const accessibleTimIds = memberships.map((m) => m.timId);
+
+      if (requestedTimIds.length > 0) {
+        const accessible = new Set(accessibleTimIds);
+        const hasForbiddenTim = requestedTimIds.some((timId) => !accessible.has(timId));
+        if (hasForbiddenTim) {
+          return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        }
+      } else {
+        if (accessibleTimIds.length === 0) {
+          return NextResponse.json({ success: true, data: [], total: 0 });
+        }
+        filters.timIds = accessibleTimIds;
+      }
+    }
+
+    const useCase = resolveListSiklusPenugasanUseCase();
+    const result = await useCase.execute(filters);
     if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
 
     return NextResponse.json({

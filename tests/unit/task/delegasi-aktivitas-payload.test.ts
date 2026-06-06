@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import { buildDelegasiAktivitasTasks } from "@/presentation/components/task/delegasi-aktivitas-payload";
+
+describe("buildDelegasiAktivitasTasks", () => {
+  it("builds RK-based delegation payload without pegawai target", () => {
+    const tasks = buildDelegasiAktivitasTasks({
+      targetMode: "rk",
+      rkAnggotaId: "rk-1",
+      pegawaiId: "pegawai-1",
+      kegiatanId: "kegiatan-1",
+      siklusId: "siklus-1",
+      rows: [
+        {
+          name: "  Susun bahan rapat  ",
+          output: "LAPORAN",
+          dueDate: new Date("2026-06-10T08:00:00.000Z"),
+          kategoriPekerjaanId: "kategori-1",
+        },
+      ],
+    });
+
+    expect(tasks).toEqual([
+      {
+        rkAnggotaId: "rk-1",
+        kegiatanId: "kegiatan-1",
+        siklusId: "siklus-1",
+        kategoriPekerjaanId: "kategori-1",
+        name: "Susun bahan rapat",
+        output: "LAPORAN",
+        dueDate: "2026-06-10",
+      },
+    ]);
+  });
+
+  it("builds kegiatan-based delegation payload with pegawai target", () => {
+    const tasks = buildDelegasiAktivitasTasks({
+      targetMode: "kegiatan",
+      pegawaiId: "pegawai-1",
+      kegiatanId: "kegiatan-1",
+      rows: [
+        {
+          name: "Verifikasi lapangan",
+          output: "",
+          dueDate: undefined,
+          kategoriPekerjaanId: "",
+        },
+      ],
+    });
+
+    expect(tasks).toEqual([
+      {
+        pegawaiId: "pegawai-1",
+        kegiatanId: "kegiatan-1",
+        siklusId: undefined,
+        kategoriPekerjaanId: undefined,
+        name: "Verifikasi lapangan",
+        output: undefined,
+        dueDate: undefined,
+      },
+    ]);
+  });
+
+  it("ignores blank task rows", () => {
+    const tasks = buildDelegasiAktivitasTasks({
+      targetMode: "kegiatan",
+      pegawaiId: "pegawai-1",
+      kegiatanId: "kegiatan-1",
+      rows: [
+        {
+          name: "   ",
+          output: "LAPORAN",
+          dueDate: undefined,
+          kategoriPekerjaanId: "kategori-1",
+        },
+      ],
+    });
+
+    expect(tasks).toEqual([]);
+  });
+});

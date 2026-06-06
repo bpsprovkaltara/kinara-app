@@ -20,6 +20,7 @@ const rkAnggotaAccessSelect = {
   },
   proyek: {
     select: {
+      // rkKetua bisa null jika proyek belum terhubung — select tanpa NonNullable
       rkKetua: {
         select: {
           tim: {
@@ -34,7 +35,7 @@ const rkAnggotaAccessSelect = {
       },
     },
   },
-} as const;
+};
 
 function evaluateRkAnggotaAccess(
   rkAnggota: {
@@ -42,14 +43,16 @@ function evaluateRkAnggotaAccess(
     proyek: {
       rkKetua: {
         tim: { anggota: { pegawaiId: string; isKetua: boolean }[] };
-      };
-    };
+      } | null;
+    } | null;
   } | null | undefined,
   pegawaiId: string,
 ): { isOwner: boolean; isKetua: boolean } {
   if (!rkAnggota) return { isOwner: false, isKetua: false };
   const isOwner = rkAnggota.anggota.some((a) => a.pegawaiId === pegawaiId);
-  const isKetua = rkAnggota.proyek.rkKetua.tim.anggota.some(
+  // Traversal null-safe: proyek atau rkKetua bisa null jika data tidak lengkap
+  const timAnggota = rkAnggota.proyek?.rkKetua?.tim?.anggota ?? [];
+  const isKetua = timAnggota.some(
     (a) => a.pegawaiId === pegawaiId && a.isKetua,
   );
   return { isOwner, isKetua };

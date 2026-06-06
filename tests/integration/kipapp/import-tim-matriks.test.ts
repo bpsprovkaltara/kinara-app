@@ -13,8 +13,12 @@ describe('KIPAPP import tim_matriks', () => {
   beforeAll(async () => {
     await seedWilayahKaltara(prisma);
     await seedJabatanKipapp(prisma);
-    await prisma.kipappRawPayload.deleteMany();
-    await prisma.kipappImportBatch.deleteMany();
+    await prisma.kipappRawPayload.deleteMany({
+      where: { scope: 'tim_matriks', externalKey: 'contoh_tim2' },
+    });
+    await prisma.kipappImportBatch.deleteMany({
+      where: { source: 'test', scope: 'tim_matriks', payloads: { none: {} } },
+    });
   });
 
   afterAll(async () => {

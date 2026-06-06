@@ -3,6 +3,9 @@
  * Tanggung jawab: Model domain Bahan — logika bisnis dan invariant.
  */
 
+/** Ruang lingkup visibilitas bahan: pribadi atau unit kerja. */
+export type BahanScope = 'PERSONAL' | 'UNIT';
+
 export interface BahanProps {
   id: string;
   unitKerjaId: string;
@@ -13,6 +16,8 @@ export interface BahanProps {
   mimeType?: string | null;
   sizeBytes?: bigint | null;
   tags: string[];
+  scope: BahanScope;
+  faviconUrl?: string | null;
   createdById?: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -41,6 +46,10 @@ export class Bahan {
   get mimeType() { return this.props.mimeType ?? undefined; }
   get sizeBytes() { return this.props.sizeBytes ?? undefined; }
   get tags() { return this.props.tags; }
+  /** Ruang lingkup bahan: PERSONAL atau UNIT. */
+  get scope() { return this.props.scope; }
+  /** URL favicon hasil fetch metadata otomatis. */
+  get faviconUrl() { return this.props.faviconUrl ?? undefined; }
   get createdById() { return this.props.createdById ?? undefined; }
   get createdAt() { return this.props.createdAt; }
   get updatedAt() { return this.props.updatedAt; }

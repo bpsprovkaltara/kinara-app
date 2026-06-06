@@ -269,9 +269,10 @@ function EditRKKetuaDialog({
   const updateMutation = useUpdateRKKetua();
   const { data: session } = useSession();
 
+  // Hanya PPK yang berwenang menyetujui atau meminta revisi RK Ketua
   const canApprove = useMemo(() => {
     const role = (session?.user as any)?.pegawai?.role;
-    return role === "ADMIN_HR" || role === "PPK" || role === "ATASAN";
+    return role === "PPK";
   }, [session]);
 
   const filteredStatusOptions = useMemo(() => {

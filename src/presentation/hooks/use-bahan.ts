@@ -16,6 +16,10 @@ export interface BahanData {
   mimeType?: string | null;
   sizeBytes?: number | null;
   tags: string[];
+  /** Ruang lingkup visibilitas bahan: pribadi atau unit kerja. */
+  scope: 'PERSONAL' | 'UNIT';
+  /** URL favicon yang difetch dari metadata URL. */
+  faviconUrl?: string | null;
   createdAt: string;
   updatedAt: string;
   unitKerja?: { id: string; code: string; name: string };
@@ -35,6 +39,14 @@ export interface BahanFilters {
   search?: string;
   page?: number | string;
   limit?: number | string;
+  scope?: 'PERSONAL' | 'UNIT';
+}
+
+/** Hasil dari endpoint fetch-metadata. */
+export interface BahanMetadata {
+  judul?: string;
+  deskripsi?: string;
+  faviconUrl?: string;
 }
 
 const keys = {
@@ -43,6 +55,7 @@ const keys = {
   list: (filters: BahanFilters) => [...keys.lists(), filters] as const,
   proyek: (proyekId: string) => [...keys.all, "proyek", proyekId] as const,
   kegiatan: (kegiatanId: string) => [...keys.all, "kegiatan", kegiatanId] as const,
+  tim: (timId: string) => [...keys.all, "tim", timId] as const,
 };
 
 /** Hook React Query: useBahanList. */
@@ -94,6 +107,8 @@ export function useUpdateBahan() {
       mimeType?: string | null;
       sizeBytes?: number | null;
       tags?: string[];
+      scope?: 'PERSONAL' | 'UNIT';
+      faviconUrl?: string | null;
     }) => apiPatch<BahanData>(`/bahan/${id}`, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.lists() }),
   });
@@ -161,5 +176,44 @@ export function useDetachKegiatanBahan(kegiatanId: string) {
   return useMutation({
     mutationFn: (bahanId: string) => apiDelete(`/kegiatan/${kegiatanId}/bahan/${bahanId}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.kegiatan(kegiatanId) }),
+  });
+}
+
+/** Hook React Query: useTimBahanList — daftar bahan terlampir pada tim. */
+export function useTimBahanList(timId: string) {
+  return useQuery({
+    queryKey: keys.tim(timId),
+    queryFn: () => apiGet<BahanLinkData[]>(`/tim/${timId}/bahan`),
+    enabled: !!timId,
+  });
+}
+
+/** Hook React Query: useAttachTimBahan — lampirkan bahan ke tim. */
+export function useAttachTimBahan(timId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { bahanId: string; catatan?: string }) =>
+      apiPost<BahanLinkData>(`/tim/${timId}/bahan`, data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.tim(timId) }),
+  });
+}
+
+/** Hook React Query: useDetachTimBahan — lepaskan bahan dari tim. */
+export function useDetachTimBahan(timId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (bahanId: string) => apiDelete(`/tim/${timId}/bahan/${bahanId}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.tim(timId) }),
+  });
+}
+
+/**
+ * Hook React Query: useFetchBahanMetadata — fetch OpenGraph/favicon dari URL.
+ * Dipanggil sebagai mutation agar bisa dipanggil onBlur dari input URL.
+ */
+export function useFetchBahanMetadata() {
+  return useMutation({
+    mutationFn: (url: string) =>
+      apiPost<BahanMetadata>('/bahan/fetch-metadata', { url }),
   });
 }

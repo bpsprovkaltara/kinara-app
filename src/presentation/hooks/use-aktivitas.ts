@@ -4,6 +4,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 
 interface Aktivitas {
@@ -18,7 +19,7 @@ interface Aktivitas {
   siklusId?: string | null;
   kategoriPekerjaanId?: string | null;
   tipePeriode?: string;
-  jenisAktivitas?: string | null;
+  output?: string | null;
   jumlahTarget?: number | null;
   satuanTarget?: string | null;
   buktiUrl?: string;
@@ -26,14 +27,49 @@ interface Aktivitas {
   startDate?: string | null;
   dueDate?: string | null;
   completedAt?: string | null;
+  rentangNilai?: string | null;
+  dinilaiById?: string | null;
+  dinilaiAt?: string | null;
   sortOrder: number;
   createdAt: string;
   updatedAt: string;
 }
 
+export type LampiranStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+export interface AktivitasLampiran {
+  id: string;
+  aktivitasId: string;
+  jenis: string;
+  judul: string;
+  url?: string | null;
+  filePath?: string | null;
+  originalFileName?: string | null;
+  mimeType?: string | null;
+  sizeBytes?: number | null;
+  status: LampiranStatus;
+  catatanRevisi?: string | null;
+  verifiedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateAktivitasLampiranInput {
+  jenis: string;
+  judul: string;
+  url?: string;
+  filePath?: string;
+  originalFileName?: string;
+  mimeType?: string;
+  sizeBytes?: number;
+}
+
 interface AktivitasFilters {
   rkAnggotaId?: string;
   kegiatanId?: string;
+  pegawaiId?: string;
+  timId?: string;
+  siklusId?: string;
   status?: string;
   page?: number;
   limit?: number;
@@ -48,11 +84,15 @@ const keys = {
 };
 
 /** Hook React Query: useAktivitasList. */
-export function useAktivitasList(filters: AktivitasFilters = {}) {
+export function useAktivitasList(
+  filters: AktivitasFilters = {},
+  options: { enabled?: boolean } = {},
+) {
   return useQuery({
     queryKey: keys.list(filters),
     queryFn: () =>
       apiGet<Aktivitas[]>("/aktivitas", filters as Record<string, any>),
+    enabled: options.enabled,
   });
 }
 
@@ -126,9 +166,9 @@ export function useSubmitAktivitasReview() {
 /** Hook React Query: useAktivitasLampiran. */
 export function useAktivitasLampiran(aktivitasId: string) {
   return useQuery({
-    queryKey: ['aktivitas-lampiran', aktivitasId],
+    queryKey: ["aktivitas-lampiran", aktivitasId],
     queryFn: () =>
-      apiGet<unknown[]>(`/aktivitas/${aktivitasId}/lampiran`),
+      apiGet<AktivitasLampiran[]>(`/aktivitas/${aktivitasId}/lampiran`),
     enabled: !!aktivitasId,
   });
 }
@@ -157,25 +197,37 @@ export function useRejectAktivitasProposal() {
 export function useVerifyAktivitas() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => apiPost<Aktivitas>(`/aktivitas/${id}/verify`, {}),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.lists() }),
+    mutationFn: ({
+      id,
+      rentangNilai,
+    }: {
+      id: string;
+      rentangNilai?: string;
+    }) => apiPost<Aktivitas>(`/aktivitas/${id}/verify`, { rentangNilai }),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: keys.lists() });
+      queryClient.invalidateQueries({ queryKey: ["aktivitas-lampiran", id] });
+      queryClient.invalidateQueries({ queryKey: keys.detail(id) });
+    },
   });
+}
+
+function invalidateLampiranQueries(
+  queryClient: ReturnType<typeof useQueryClient>,
+  aktivitasId: string,
+) {
+  queryClient.invalidateQueries({ queryKey: ["aktivitas-lampiran", aktivitasId] });
+  queryClient.invalidateQueries({ queryKey: keys.lists() });
+  queryClient.invalidateQueries({ queryKey: keys.detail(aktivitasId) });
 }
 
 /** Hook React Query: useCreateAktivitasLampiran. */
 export function useCreateAktivitasLampiran(aktivitasId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: {
-      jenisBukti: string;
-      fileUrl?: string;
-      linkUrl?: string;
-      keterangan?: string;
-    }) => apiPost(`/aktivitas/${aktivitasId}/lampiran`, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['aktivitas-lampiran', aktivitasId] });
-      queryClient.invalidateQueries({ queryKey: keys.lists() });
-    },
+    mutationFn: (data: CreateAktivitasLampiranInput) =>
+      apiPost<AktivitasLampiran>(`/aktivitas/${aktivitasId}/lampiran`, data),
+    onSuccess: () => invalidateLampiranQueries(queryClient, aktivitasId),
   });
 }
 
@@ -184,9 +236,65 @@ export function useApproveAktivitasLampiran(aktivitasId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (lampiranId: string) =>
-      apiPost(`/aktivitas/${aktivitasId}/lampiran/${lampiranId}/approve`, {}),
+      apiPost<AktivitasLampiran>(
+        `/aktivitas/${aktivitasId}/lampiran/${lampiranId}/approve`,
+        {},
+      ),
+    onSuccess: () => invalidateLampiranQueries(queryClient, aktivitasId),
+  });
+}
+
+/** Tipe payload per-tugas untuk bulk delegasi. */
+export interface BulkDelegasiTask {
+  rkAnggotaId?: string;
+  pegawaiId?: string;
+  kegiatanId?: string | null;
+  siklusId?: string | null;
+  kategoriPekerjaanId?: string | null;
+  name: string;
+  description?: string;
+  status?: string;
+  output?: string;
+  jumlahTarget?: number;
+  satuanTarget?: string;
+  startDate?: string;
+  dueDate?: string;
+  sortOrder?: number;
+}
+
+/**
+ * Hook React Query: useBulkCreateAktivitas.
+ * Mutasi POST /aktivitas/bulk — delegasi banyak tugas sekaligus dari ketua ke anggota.
+ * Invalidasi daftar aktivitas setelah berhasil.
+ */
+export function useBulkCreateAktivitas() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (tasks: BulkDelegasiTask[]) =>
+      apiPost<Aktivitas[]>('/aktivitas/bulk', { tasks }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['aktivitas-lampiran', aktivitasId] });
+      queryClient.invalidateQueries({ queryKey: keys.lists() });
+      toast.success('Tugas berhasil didelegasikan');
     },
+    onError: () => toast.error('Gagal mendelegasikan tugas'),
+  });
+}
+
+/** Hook React Query: useRejectAktivitasLampiran. */
+export function useRejectAktivitasLampiran(aktivitasId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      lampiranId,
+      catatanRevisi,
+    }: {
+      lampiranId: string;
+      catatanRevisi: string;
+    }) =>
+      apiPost<AktivitasLampiran>(
+        `/aktivitas/${aktivitasId}/lampiran/${lampiranId}/reject`,
+        { catatanRevisi },
+      ),
+    onSuccess: () => invalidateLampiranQueries(queryClient, aktivitasId),
   });
 }

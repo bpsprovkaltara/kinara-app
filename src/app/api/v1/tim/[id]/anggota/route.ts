@@ -11,7 +11,7 @@ import { PrismaPegawaiRepository } from '@/infrastructure/database/repositories/
 import { AddAnggotaTimUseCase } from '@/core/use-cases/tim/AddAnggotaTim';
 import { AddAnggotaTimSchema } from '@/shared/validations/tim.validation';
 import { auth } from '@/infrastructure/auth/auth';
-import { isKetuaTim } from '@/shared/utils/check-authorization';
+import { hasAdminRole } from '@/shared/utils/has-admin-role';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -62,7 +62,7 @@ export async function GET(request: NextRequest, { params }: Params) {
 }
 
 // POST /api/v1/tim/:id/anggota - Add anggota to tim
-/** POST — Membuat resource. */
+/** POST — Membuat resource. Hanya PPK dan ADMIN_HR yang diizinkan menambah anggota tim. */
 export async function POST(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -72,25 +72,10 @@ export async function POST(request: NextRequest, { params }: Params) {
 
     const { id: timId } = await params;
 
-
-    const role = session.user.pegawai.role;
-    const pegawaiId = session.user.pegawai.id;
-    
-    console.log("[POST anggota] RBAC Check:", {
-      email: session.user.email,
-      role,
-      pegawaiId,
-      timId
-    });
-
-    const isAuthorized = ['PPK', 'ADMIN_HR', 'ATASAN'].includes(role);
-    const isKetua = await isKetuaTim(prisma, pegawaiId, timId);
-
-    console.log("[POST anggota] RBAC Result:", { isAuthorized, isKetua });
-
-    if (!isAuthorized && !isKetua) {
+    // Gate: hanya PPK dan ADMIN_HR yang boleh mengelola komposisi tim
+    if (!hasAdminRole(session)) {
       return NextResponse.json(
-        { error: 'Forbidden: Hanya Admin, Admin HR, atau Ketua Tim yang dapat menambah anggota' },
+        { error: 'Forbidden: Hanya PPK atau ADMIN_HR yang dapat menambah anggota tim' },
         { status: 403 }
       );
     }

@@ -24,6 +24,7 @@ function parseListQuery(searchParams: URLSearchParams) {
   return RKAnggotaListQuerySchema.safeParse({
     proyekId: searchParams.get('proyekId') || undefined,
     pegawaiId: searchParams.get('pegawaiId') || undefined,
+    timId: searchParams.get('timId') || undefined,
     search: searchParams.get('search') || undefined,
     status: searchParams.get('status') || undefined,
     page: searchParams.get('page') || undefined,
@@ -52,13 +53,14 @@ export async function GET(request: NextRequest) {
         { status: 400 },
       );
     }
-    const { proyekId, pegawaiId: anggotaPegawaiId, search, status, page, limit } = query.data;
+    const { proyekId, pegawaiId: anggotaPegawaiId, timId, search, status, page, limit } = query.data;
 
     const filters: Prisma.RKAnggotaWhereInput = {
       ...(proyekId ? { proyekId } : {}),
       ...(anggotaPegawaiId
         ? { anggota: { some: { pegawaiId: anggotaPegawaiId, deletedAt: null } } }
         : {}),
+      ...(timId ? { proyek: { rkKetua: { timId } } } : {}),
       ...(status ? { status } : {}),
       ...(search
         ? {

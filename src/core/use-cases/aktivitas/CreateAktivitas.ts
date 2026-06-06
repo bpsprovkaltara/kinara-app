@@ -24,6 +24,13 @@ export class CreateAktivitasUseCase {
   /** Menjalankan logika use case. */
   async execute(req: CreateAktivitasRequest): Promise<CreateAktivitasResponse> {
     try {
+      if (req.status === 'DONE' || req.status === 'REVIEW') {
+        return {
+          success: false,
+          error: 'Aktivitas tidak dapat dibuat langsung dengan status DONE atau REVIEW',
+        };
+      }
+
       if (req.kegiatanId) {
         const match = await this.repo.assertKegiatanProyekMatch(
           req.rkAnggotaId,

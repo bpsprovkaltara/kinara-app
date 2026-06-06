@@ -28,6 +28,7 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/presentation/components/ui/dialog";
+import { FormSheet } from "@/presentation/components/shared/form-sheet";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -620,15 +621,38 @@ export default function PegawaiDetailPage() {
           </DialogContent>
         </Dialog>
 
-        <Dialog open={editOpen} onOpenChange={setEditOpen}>
-          <DialogContent className="sm:max-w-lg rounded-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Edit Pegawai</DialogTitle>
-              <DialogDescription>
-                Ubah data pegawai. NIP, Email, dan password tidak dapat diubah di sini.
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handleSubmit(handleUpdate)} className="space-y-4 py-2">
+        <FormSheet
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          title="Edit Pegawai"
+          description="Ubah data pegawai. NIP, Email, dan password tidak dapat diubah di sini."
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setEditOpen(false)}>
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                form="edit-pegawai-form"
+                disabled={updateMutation.isPending}
+              >
+                {updateMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Menyimpan...
+                  </>
+                ) : (
+                  "Simpan Perubahan"
+                )}
+              </Button>
+            </>
+          }
+        >
+            <form
+              id="edit-pegawai-form"
+              onSubmit={handleSubmit(handleUpdate)}
+              className="space-y-4"
+            >
               {formError && (
                 <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">
                   {formError}
@@ -881,26 +905,7 @@ export default function PegawaiDetailPage() {
                 </div>
               </div>
             </form>
-            <DialogFooter>
-              <Button variant="ghost" onClick={() => setEditOpen(false)}>
-                Batal
-              </Button>
-              <Button
-                onClick={handleSubmit(handleUpdate)}
-                disabled={updateMutation.isPending}
-              >
-                {updateMutation.isPending ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Menyimpan...
-                  </>
-                ) : (
-                  "Simpan Perubahan"
-                )}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        </FormSheet>
       </div>
     </>
   );

@@ -16,10 +16,17 @@ export interface CreateSiklusDTO {
 
 export interface SiklusFilters {
   timId?: string;
+  timIds?: string[];
   jenis?: string;
   status?: string;
   periodeKinerjaId?: string;
   includeDeleted?: boolean;
+}
+
+export interface CloseSiklusWithCarryOverResult {
+  siklus: SiklusPenugasan;
+  carryOverCount: number;
+  incompleteCount: number;
 }
 
 export interface ISiklusPenugasanRepository {
@@ -30,4 +37,13 @@ export interface ISiklusPenugasanRepository {
   save(entity: SiklusPenugasan): Promise<SiklusPenugasan>;
   count(filters?: SiklusFilters): Promise<number>;
   findNextSiklus(timId: string, jenis: string, afterEndDate: Date): Promise<SiklusPenugasan | null>;
+  /** Cari siklus DRAFT yang jadwal rilisnya sudah lewat (scheduledReleaseAt <= now). */
+  findDueScheduled(now: Date): Promise<SiklusPenugasan[]>;
+  /** Cari siklus DIRILIS/BERJALAN yang endDate-nya sudah lewat (endDate < today). */
+  findEndedOpenCycles(today: Date): Promise<SiklusPenugasan[]>;
+  /** Tutup siklus dan carry-over aktivitas incomplete dalam satu transaksi database. */
+  closeWithCarryOver?(
+    siklusId: string,
+    catatanPenutupan?: string,
+  ): Promise<CloseSiklusWithCarryOverResult>;
 }

@@ -17,7 +17,7 @@ export interface CreateAktivitasDTO {
   origin?: string;
   approvalStatus?: string | null;
   tipePeriode?: string;
-  jenisAktivitas?: string;
+  output?: string;
   jumlahTarget?: number;
   satuanTarget?: string;
   buktiUrl?: string;
@@ -41,7 +41,7 @@ export interface UpdateAktivitasDTO {
   carryOverFromId?: string | null;
   carryOverCount?: number;
   originalDueDate?: Date | null;
-  jenisAktivitas?: string | null;
+  output?: string | null;
   jumlahTarget?: number | null;
   satuanTarget?: string | null;
   buktiUrl?: string;
@@ -49,6 +49,9 @@ export interface UpdateAktivitasDTO {
   startDate?: Date | null;
   dueDate?: Date | null;
   completedAt?: Date | null;
+  rentangNilai?: string | null;
+  dinilaiById?: string | null;
+  dinilaiAt?: Date | null;
   sortOrder?: number;
   kegiatanId?: string | null;
 }

@@ -12,6 +12,8 @@ export interface SiklusPenugasanProps {
   endDate: Date;
   status: string;
   releaseDeadline?: Date | null;
+  /** Waktu rilis terjadwal; dikosongkan saat siklus benar-benar dirilis. */
+  scheduledReleaseAt?: Date | null;
   releasedAt?: Date | null;
   releasedById?: string | null;
   catatanPenutupan?: string | null;
@@ -39,22 +41,39 @@ export class SiklusPenugasan {
   get status() { return this.props.status; }
   get startDate() { return this.props.startDate; }
   get endDate() { return this.props.endDate; }
+  get scheduledReleaseAt() { return this.props.scheduledReleaseAt ?? null; }
 
   canRelease(): boolean {
     return this.props.status === 'DRAFT';
+  }
+
+  /**
+   * Jadwalkan rilis otomatis pada waktu `at`.
+   * Hanya berlaku saat status DRAFT; `at` harus di masa depan.
+   */
+  scheduleRelease(at: Date): SiklusPenugasan {
+    if (!this.canRelease()) throw new Error('Siklus tidak dapat dijadwalkan pada status ini');
+    if (at <= new Date()) throw new Error('Waktu jadwal rilis harus di masa depan');
+    return new SiklusPenugasan({
+      ...this.props,
+      scheduledReleaseAt: at,
+      updatedAt: new Date(),
+    });
   }
 
   canClose(): boolean {
     return this.props.status === 'DIRILIS' || this.props.status === 'BERJALAN';
   }
 
-  release(releasedById: string): SiklusPenugasan {
+  release(releasedById: string | null): SiklusPenugasan {
     if (!this.canRelease()) throw new Error('Siklus tidak dapat dirilis pada status ini');
     return new SiklusPenugasan({
       ...this.props,
       status: 'DIRILIS',
       releasedAt: new Date(),
       releasedById,
+      // Bersihkan jadwal rilis karena siklus sudah dirilis secara nyata
+      scheduledReleaseAt: null,
       updatedAt: new Date(),
     });
   }
@@ -75,6 +94,7 @@ export class SiklusPenugasan {
       startDate: this.props.startDate.toISOString().slice(0, 10),
       endDate: this.props.endDate.toISOString().slice(0, 10),
       releaseDeadline: this.props.releaseDeadline?.toISOString() ?? null,
+      scheduledReleaseAt: this.props.scheduledReleaseAt?.toISOString() ?? null,
       releasedAt: this.props.releasedAt?.toISOString() ?? null,
       createdAt: this.props.createdAt.toISOString(),
       updatedAt: this.props.updatedAt.toISOString(),

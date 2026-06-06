@@ -56,9 +56,9 @@ Open [http://localhost:3000](http://localhost:3000).
 
 | Role | Email | Password |
 |---|---|---|
-| PPK (admin) | admin@kinara.dev | Admin123! |
-| Ketua tim | ketua@kinara.dev | Ketua123! |
-| Anggota | anggota@kinara.dev | Anggota123! |
+| PPK (admin) | admin@kinara.dev | admin |
+| Ketua tim 1-4 | ketua1@kinara.dev ... ketua4@kinara.dev | ketua1 ... ketua4 |
+| Anggota 1-12 | anggota1@kinara.dev ... anggota12@kinara.dev | anggota1 ... anggota12 |
 
 ## Environment variables
 

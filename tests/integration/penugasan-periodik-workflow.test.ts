@@ -273,10 +273,11 @@ describe('Penugasan periodik — full workflow', () => {
         fx.ketuaPegawaiId,
       );
 
+      // Sertakan penilaian (rentangNilai wajib di use case yang sudah diperbarui)
       const verify = await new VerifyAktivitasCompletionUseCase(
         aktivitasRepo,
         lampiranRepo,
-      ).execute(aktivitasId);
+      ).execute(aktivitasId, { rentangNilai: 'NILAI_95_100', dinilaiById: fx.ketuaPegawaiId });
       expect(verify.success).toBe(true);
       expect(verify.outcome).toBe('DONE');
       expect(verify.aktivitas!.status).toBe('DONE');

@@ -20,6 +20,9 @@ function parseListQuery(searchParams: URLSearchParams) {
   return AktivitasListQuerySchema.safeParse({
     rkAnggotaId: searchParams.get('rkAnggotaId') || undefined,
     kegiatanId: searchParams.get('kegiatanId') || undefined,
+    pegawaiId: searchParams.get('pegawaiId') || undefined,
+    timId: searchParams.get('timId') || undefined,
+    siklusId: searchParams.get('siklusId') || undefined,
     status: searchParams.get('status') || undefined,
     page: searchParams.get('page') || undefined,
     limit: searchParams.get('limit') || undefined,
@@ -43,14 +46,35 @@ export async function GET(request: NextRequest) {
         { status: 400 },
       );
     }
-    const { rkAnggotaId, kegiatanId, status, page, limit } = query.data;
+    const {
+      rkAnggotaId,
+      kegiatanId,
+      pegawaiId: assignedPegawaiId,
+      timId,
+      siklusId,
+      status,
+      page,
+      limit,
+    } = query.data;
 
-    const filters: Prisma.AktivitasWhereInput = {
-      ...(rkAnggotaId ? { rkAnggotaId } : {}),
-      ...(kegiatanId ? { kegiatanId } : {}),
-      ...(status ? { status } : {}),
-      deletedAt: null,
-    };
+    const filterParts: Prisma.AktivitasWhereInput[] = [{ deletedAt: null }];
+    if (rkAnggotaId) filterParts.push({ rkAnggotaId });
+    if (kegiatanId) filterParts.push({ kegiatanId });
+    if (siklusId) filterParts.push({ siklusId });
+    if (status) filterParts.push({ status });
+    if (assignedPegawaiId) {
+      filterParts.push({
+        rkAnggota: {
+          anggota: { some: { pegawaiId: assignedPegawaiId, deletedAt: null } },
+        },
+      });
+    }
+    if (timId) {
+      // Filter via relasi: Aktivitas → RKAnggota → Proyek → RKKetua → Tim.
+      filterParts.push({ rkAnggota: { proyek: { rkKetua: { timId } } } });
+    }
+
+    const filters: Prisma.AktivitasWhereInput = { AND: filterParts };
     const where: Prisma.AktivitasWhereInput = {
       AND: [filters, buildAktivitasListScope(session)],
     };
@@ -74,7 +98,7 @@ export async function GET(request: NextRequest) {
           origin: true,
           approvalStatus: true,
           tipePeriode: true,
-          jenisAktivitas: true,
+          output: true,
           jumlahTarget: true,
           satuanTarget: true,
           buktiUrl: true,
@@ -82,6 +106,9 @@ export async function GET(request: NextRequest) {
           startDate: true,
           dueDate: true,
           completedAt: true,
+          rentangNilai: true,
+          dinilaiById: true,
+          dinilaiAt: true,
           sortOrder: true,
           createdAt: true,
           updatedAt: true,
@@ -96,6 +123,13 @@ export async function GET(request: NextRequest) {
                 select: {
                   pegawaiId: true,
                   pegawai: { select: { id: true, namaLengkap: true, nip: true } },
+                },
+              },
+              // Relasi ke tim: RKAnggota → Proyek → RKKetua → Tim
+              proyek: {
+                select: {
+                  id: true,
+                  rkKetua: { select: { timId: true, tim: { select: { id: true, name: true } } } },
                 },
               },
             },
@@ -143,6 +177,29 @@ export async function POST(request: NextRequest) {
     const decision = await evaluateCreateAktivitasAccess(prisma, pegawaiId, v.data.rkAnggotaId);
     if (!decision.allowed) {
       return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
+    }
+
+    if (v.data.siklusId && v.data.dueDate) {
+      const siklus = await prisma.siklusPenugasan.findFirst({
+        where: { id: v.data.siklusId, deletedAt: null },
+        select: { startDate: true, endDate: true },
+      });
+      if (!siklus) {
+        return NextResponse.json({ error: 'Siklus penugasan tidak ditemukan' }, { status: 404 });
+      }
+      const dueDate = new Date(v.data.dueDate);
+      if (Number.isNaN(dueDate.getTime())) {
+        return NextResponse.json({ error: 'Format dueDate tidak valid' }, { status: 400 });
+      }
+      const due = dueDate.toISOString().slice(0, 10);
+      const start = siklus.startDate.toISOString().slice(0, 10);
+      const end = siklus.endDate.toISOString().slice(0, 10);
+      if (due < start || due > end) {
+        return NextResponse.json(
+          { error: 'dueDate aktivitas harus berada dalam rentang siklus' },
+          { status: 400 },
+        );
+      }
     }
 
     const repository = new PrismaAktivitasRepository(prisma);

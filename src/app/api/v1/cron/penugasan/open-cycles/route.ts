@@ -5,6 +5,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveOpenCyclesForActiveTimsUseCase } from '@/application/composition/siklus-penugasan';
+import { prisma } from '@/infrastructure/database/prisma/client';
+import { withCronAdvisoryLock } from '@/shared/utils/cron-advisory-lock';
 
 /** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
@@ -17,9 +19,15 @@ export async function POST(request: NextRequest) {
     const sp = request.nextUrl.searchParams;
     const jenis = (sp.get('jenis') === 'BULANAN' ? 'BULANAN' : 'MINGGUAN') as 'MINGGUAN' | 'BULANAN';
 
-    const useCase = resolveOpenCyclesForActiveTimsUseCase();
-    const result = await useCase.execute(jenis);
-    return NextResponse.json(result);
+    const lockKey = jenis === 'MINGGUAN' ? 91_001 : 91_002;
+    const locked = await withCronAdvisoryLock(prisma, lockKey, async () => {
+      const useCase = resolveOpenCyclesForActiveTimsUseCase();
+      return useCase.execute(jenis);
+    });
+    if (!locked.acquired) {
+      return NextResponse.json({ error: 'Cron job already running' }, { status: 409 });
+    }
+    return NextResponse.json(locked.result);
   } catch (error) {
     console.error('Open cycles cron error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

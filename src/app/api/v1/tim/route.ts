@@ -13,6 +13,7 @@ import { created, ok } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
+import { hasAdminRole } from '@/shared/utils/has-admin-role';
 
 function getScopedTimFilters(session: any) {
   const role = session?.user?.pegawai?.role;
@@ -34,6 +35,7 @@ export async function GET(request: NextRequest) {
 
     const query = TimListQuerySchema.safeParse({
       search: request.nextUrl.searchParams.get('search') || undefined,
+      ketuaPegawaiId: request.nextUrl.searchParams.get('ketuaPegawaiId') || undefined,
       page: request.nextUrl.searchParams.get('page') || undefined,
       limit: request.nextUrl.searchParams.get('limit') || undefined,
     });
@@ -41,11 +43,12 @@ export async function GET(request: NextRequest) {
       throw new ValidationError('Invalid filters', query.error.errors);
     }
 
-    const { search, page, limit } = query.data;
+    const { search, ketuaPegawaiId, page, limit } = query.data;
     const useCase = resolveListTimUseCase();
     const result = await useCase.execute({
       filters: {
         name: search,
+        ketuaPegawaiId,
         page,
         limit,
         ...getScopedTimFilters(session),
@@ -64,12 +67,17 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/v1/tim - Create new tim
-/** POST — Membuat resource. */
+/** POST — Membuat resource. Hanya PPK dan ADMIN_HR yang diizinkan membuat tim. */
 export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Gate: hanya PPK dan ADMIN_HR yang boleh membuat tim
+    if (!hasAdminRole(session)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     const body = await request.json();

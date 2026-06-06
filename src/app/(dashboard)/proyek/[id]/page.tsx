@@ -137,7 +137,7 @@ function KegiatanExpandedRow({
     name: "",
     status: "TODO",
     dueDate: "",
-    jenisAktivitas: "",
+    output: "",
   });
   const [assignOpen, setAssignOpen] = useState(false);
   const [assignRKId, setAssignRKId] = useState("");
@@ -154,10 +154,10 @@ function KegiatanExpandedRow({
         name: aktForm.name,
         status: aktForm.status as any,
         dueDate: aktForm.dueDate || undefined,
-        jenisAktivitas: (aktForm.jenisAktivitas as any) || undefined,
+        output: (aktForm.output as any) || undefined,
       });
       setAddAktivitasOpen(false);
-      setAktForm({ rkAnggotaId: "", name: "", status: "TODO", dueDate: "", jenisAktivitas: "" });
+      setAktForm({ rkAnggotaId: "", name: "", status: "TODO", dueDate: "", output: "" });
     } catch {}
   }
 
@@ -169,7 +169,7 @@ function KegiatanExpandedRow({
         name: aktForm.name,
         status: aktForm.status as any,
         dueDate: aktForm.dueDate === '' ? null : aktForm.dueDate || undefined,
-        jenisAktivitas: aktForm.jenisAktivitas === '' ? null : (aktForm.jenisAktivitas as any) || undefined,
+        output: aktForm.output === '' ? null : (aktForm.output as any) || undefined,
       });
       setEditAktivitasOpen(false);
     } catch {}
@@ -239,7 +239,7 @@ function KegiatanExpandedRow({
               variant="outline"
               className="h-7 text-xs"
               onClick={() => {
-                setAktForm({ rkAnggotaId: krgaList[0]?.rkAnggotaId ?? krgaList[0]?.id ?? "", name: "", status: "TODO", dueDate: "", jenisAktivitas: "" });
+                setAktForm({ rkAnggotaId: krgaList[0]?.rkAnggotaId ?? krgaList[0]?.id ?? "", name: "", status: "TODO", dueDate: "", output: "" });
                 setAddAktivitasOpen(true);
               }}
             >
@@ -296,7 +296,7 @@ function KegiatanExpandedRow({
                               name: akt.name,
                               status: akt.status,
                               dueDate: akt.dueDate ? akt.dueDate.split("T")[0] : "",
-                              jenisAktivitas: akt.jenisAktivitas ?? "",
+                              output: akt.output ?? "",
                             });
                             setEditAktivitasOpen(true);
                           }}
@@ -387,8 +387,8 @@ function KegiatanExpandedRow({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Jenis Aktivitas</Label>
-                <Select value={aktForm.jenisAktivitas} onValueChange={(v) => setAktForm((f) => ({ ...f, jenisAktivitas: v }))}>
+                <Label>Output</Label>
+                <Select value={aktForm.output} onValueChange={(v) => setAktForm((f) => ({ ...f, output: v }))}>
                   <SelectTrigger className="rounded-xl border-warm-200 mt-1">
                     <SelectValue placeholder="Pilih Jenis" />
                   </SelectTrigger>

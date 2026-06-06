@@ -96,6 +96,7 @@ const config: Config = {
       },
       fontFamily: {
         sans: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
+        serif: ["var(--font-fraunces)", "Georgia", "serif"],
       },
       keyframes: {
         "pulse-once": {
@@ -103,9 +104,31 @@ const config: Config = {
           "40%": { transform: "scale(1.15)", boxShadow: "0 0 0 6px rgba(217, 119, 6, 0)" },
           "60%": { transform: "scale(1.1)", boxShadow: "0 0 0 0 rgba(217, 119, 6, 0)" },
         },
+        "fade-up": {
+          "0%": { opacity: "0", transform: "translateY(12px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
+        "aurora": {
+          "0%, 100%": { transform: "translate(0,0) scale(1)" },
+          "50%": { transform: "translate(4%, -3%) scale(1.08)" },
+        },
+        // Drift halus pola grid agar terasa hidup tanpa mengganggu
+        "grid-pan": {
+          "0%": { backgroundPosition: "0px 0px" },
+          "100%": { backgroundPosition: "56px 56px" },
+        },
+        // Sheen diagonal yang menyapu grid untuk efek shimmer elegan
+        "grid-sweep": {
+          "0%": { backgroundPosition: "200% 0" },
+          "100%": { backgroundPosition: "-100% 0" },
+        },
       },
       animation: {
         "pulse-once": "pulse-once 1.2s ease-out 0.8s 1",
+        "fade-up": "fade-up 0.6s ease-out both",
+        "aurora": "aurora 22s ease-in-out infinite",
+        "grid-pan": "grid-pan 24s linear infinite",
+        "grid-sweep": "grid-sweep 9s ease-in-out infinite",
       },
     },
   },

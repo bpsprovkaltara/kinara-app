@@ -12,12 +12,12 @@ import { RemoveAnggotaTimUseCase } from "@/core/use-cases/tim/RemoveAnggotaTim";
 import { UpdateAnggotaTimUseCase } from "@/core/use-cases/tim/UpdateAnggotaTim";
 import { UpdateAnggotaTimSchema } from "@/shared/validations/tim.validation";
 import { auth } from "@/infrastructure/auth/auth";
-import { isKetuaTim } from "@/shared/utils/check-authorization";
+import { hasAdminRole } from "@/shared/utils/has-admin-role";
 
 type Params = { params: Promise<{ id: string; anggotaId: string }> };
 
 // PATCH /api/v1/tim/:id/anggota/:anggotaId
-/** PATCH — Memperbarui resource. */
+/** PATCH — Memperbarui resource. Hanya PPK dan ADMIN_HR yang diizinkan mengubah keanggotaan tim. */
 export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -25,17 +25,12 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id: timId, anggotaId } = await params;
+    const { anggotaId } = await params;
 
-    const role = session.user.pegawai.role;
-    const pegawaiId = session.user.pegawai.id;
-    
-    const isAuthorized = ['PPK', 'ADMIN_HR', 'ATASAN'].includes(role);
-    const isKetua = await isKetuaTim(prisma, pegawaiId, timId);
-
-    if (!isAuthorized && !isKetua) {
+    // Gate: hanya PPK dan ADMIN_HR yang boleh mengubah komposisi tim
+    if (!hasAdminRole(session)) {
       return NextResponse.json(
-        { error: "Forbidden: Hanya Admin, Admin HR, atau Ketua Tim yang dapat mengelola anggota" },
+        { error: "Forbidden: Hanya PPK atau ADMIN_HR yang dapat mengelola anggota tim" },
         { status: 403 }
       );
     }
@@ -78,7 +73,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 }
 
 // DELETE /api/v1/tim/:id/anggota/:anggotaId
-/** DELETE — Menghapus resource (soft delete bila berlaku). */
+/** DELETE — Menghapus resource (soft delete bila berlaku). Hanya PPK dan ADMIN_HR yang diizinkan menghapus anggota tim. */
 export async function DELETE(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
@@ -87,23 +82,17 @@ export async function DELETE(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id: timId, anggotaId } = await params;
+    const { anggotaId } = await params;
 
-    const role = session.user.pegawai.role;
-    const currentPegawaiId = session.user.pegawai.id;
-    
-    const isAuthorized = ['PPK', 'ADMIN_HR', 'ATASAN'].includes(role);
-    const isKetua = await isKetuaTim(prisma, currentPegawaiId, timId);
-
-    if (!isAuthorized && !isKetua) {
+    // Gate: hanya PPK dan ADMIN_HR yang boleh menghapus anggota tim
+    if (!hasAdminRole(session)) {
       return NextResponse.json(
-        { error: "Forbidden: Hanya Admin, Admin HR, atau Ketua Tim yang dapat menghapus anggota" },
+        { error: "Forbidden: Hanya PPK atau ADMIN_HR yang dapat menghapus anggota tim" },
         { status: 403 }
       );
     }
 
     console.log("[DELETE anggota] Attempting to remove:", {
-      timId,
       anggotaId,
       user: session.user?.email,
     });

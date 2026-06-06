@@ -1,6 +1,8 @@
 /**
  * Modul: Repository: PrismaBahanRepository
  * Tanggung jawab: Implementasi Prisma untuk Bahan Repository; filter soft delete.
+ *   - scope PERSONAL: hanya tampil ke createdById yang cocok dengan viewerPegawaiId.
+ *   - scope UNIT: tampil ke semua anggota unit kerja.
  */
 
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
@@ -28,6 +30,23 @@ function buildBahanWhere(filters: BahanFilters = {}) {
   if (!filters.includeDeleted) where.deletedAt = null;
 
   const and: Record<string, unknown>[] = [];
+
+  // Filter scope: jika ada viewerPegawaiId maka PERSONAL hanya terlihat oleh creator.
+  if (filters.scope) {
+    // Filter eksplisit berdasarkan scope yang diminta
+    and.push({ scope: filters.scope });
+    if (filters.scope === 'PERSONAL' && filters.viewerPegawaiId) {
+      and.push({ createdById: filters.viewerPegawaiId });
+    }
+  } else if (filters.viewerPegawaiId) {
+    // Tanpa filter scope: tampilkan UNIT + PERSONAL milik viewer
+    and.push({
+      OR: [
+        { scope: 'UNIT' },
+        { scope: 'PERSONAL', createdById: filters.viewerPegawaiId },
+      ],
+    });
+  }
 
   if (filters.tag) {
     and.push({ tags: { has: filters.tag.trim().toLowerCase() } });
@@ -61,6 +80,8 @@ export class PrismaBahanRepository implements IBahanRepository {
     mimeType: string | null;
     sizeBytes: bigint | null;
     tags: string[];
+    scope: 'PERSONAL' | 'UNIT';
+    faviconUrl: string | null;
     createdById: string | null;
     createdAt: Date;
     updatedAt: Date;
@@ -77,6 +98,8 @@ export class PrismaBahanRepository implements IBahanRepository {
       mimeType: data.mimeType,
       sizeBytes: data.sizeBytes,
       tags: data.tags ?? [],
+      scope: data.scope,
+      faviconUrl: data.faviconUrl,
       createdById: data.createdById,
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
@@ -113,6 +136,8 @@ export class PrismaBahanRepository implements IBahanRepository {
         mimeType: data.mimeType,
         sizeBytes: data.sizeBytes,
         tags: data.tags ?? [],
+        scope: data.scope ?? 'UNIT',
+        faviconUrl: data.faviconUrl,
         createdById: data.createdById,
       },
       include: bahanInclude,
@@ -151,6 +176,8 @@ export class PrismaBahanRepository implements IBahanRepository {
     if (data.mimeType !== undefined) updateData.mimeType = data.mimeType;
     if (data.sizeBytes !== undefined) updateData.sizeBytes = data.sizeBytes;
     if (data.tags !== undefined) updateData.tags = data.tags;
+    if (data.scope !== undefined) updateData.scope = data.scope;
+    if (data.faviconUrl !== undefined) updateData.faviconUrl = data.faviconUrl;
 
     const row = await this.prisma.bahan.update({
       where: { id },
@@ -225,6 +252,34 @@ export class PrismaBahanRepository implements IBahanRepository {
 
   async detachFromKegiatan(kegiatanId: string, bahanId: string): Promise<void> {
     await this.prisma.kegiatanBahan.deleteMany({ where: { kegiatanId, bahanId } });
+  }
+
+  async attachToTim(timId: string, data: AttachBahanDTO): Promise<BahanLinkRow> {
+    const row = await this.prisma.timBahan.upsert({
+      where: { timId_bahanId: { timId, bahanId: data.bahanId } },
+      create: {
+        timId,
+        bahanId: data.bahanId,
+        catatan: data.catatan,
+        addedById: data.addedById,
+      },
+      update: { catatan: data.catatan, addedById: data.addedById },
+      include: bahanLinkInclude,
+    });
+    return this.toLink(row);
+  }
+
+  async listByTim(timId: string): Promise<BahanLinkRow[]> {
+    const rows = await this.prisma.timBahan.findMany({
+      where: { timId, bahan: { deletedAt: null } },
+      include: bahanLinkInclude,
+      orderBy: { addedAt: 'desc' },
+    });
+    return rows.map((r) => this.toLink(r));
+  }
+
+  async detachFromTim(timId: string, bahanId: string): Promise<void> {
+    await this.prisma.timBahan.deleteMany({ where: { timId, bahanId } });
   }
 
   async listDistinctTags(unitKerjaId: string, search?: string): Promise<string[]> {

@@ -16,6 +16,19 @@ export class CloseSiklusPenugasanUseCase {
   /** Menjalankan logika use case. */
   async execute(siklusId: string, catatanPenutupan?: string) {
     try {
+      if (this.siklusRepo.closeWithCarryOver) {
+        const result = await this.siklusRepo.closeWithCarryOver(
+          siklusId,
+          catatanPenutupan,
+        );
+        return {
+          success: true as const,
+          siklus: result.siklus,
+          carryOverCount: result.carryOverCount,
+          incompleteCount: result.incompleteCount,
+        };
+      }
+
       const siklus = await this.siklusRepo.findById(siklusId);
       if (!siklus) return { success: false as const, error: 'Siklus tidak ditemukan' };
 

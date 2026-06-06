@@ -159,6 +159,7 @@ model Pegawai {
   proyekPics                ProyekPIC[]
   siklusReleased            SiklusPenugasan[]   @relation("SiklusReleasedBy")
   aktivitasApproved         Aktivitas[]         @relation("AktivitasApprovedBy")
+  aktivitasDinilai          Aktivitas[]         @relation("AktivitasDinilaiBy")
   aktivitasLampiranVerified AktivitasLampiran[] @relation("LampiranVerifiedBy")
   aktivitasLampiranUploaded AktivitasLampiran[] @relation("LampiranUploadedBy")
   atasan                    Pegawai?            @relation("PegawaiHierarchy", fields: [atasanId], references: [id])
@@ -214,6 +215,7 @@ model Tim {
   iku         IKU[]
   rkKetua          RKKetua[]
   siklusPenugasan  SiklusPenugasan[]
+  bahan            TimBahan[]
   unitKerja        UnitKerja?        @relation(fields: [unitKerjaId], references: [id])
   periode          PeriodeKinerja?   @relation(fields: [periodeId], references: [id])
 
@@ -423,9 +425,12 @@ model Aktivitas {
   startDate           DateTime?          @map("start_date") @db.Date
   dueDate             DateTime?          @map("due_date") @db.Date
   completedAt         DateTime?          @map("completed_at")
+  rentangNilai        RentangNilaiAktivitas? @map("rentang_nilai")
+  dinilaiById         String?            @map("dinilai_by_id")
+  dinilaiAt           DateTime?          @map("dinilai_at")
   buktiFilePath       String?            @map("bukti_file_path") @db.VarChar(500)
   buktiUrl            String?            @map("bukti_url") @db.VarChar(2000)
-  jenisAktivitas      JenisAktivitas?    @map("jenis_aktivitas")
+  output              JenisAktivitas?    @map("jenis_aktivitas")
   jumlahTarget        Decimal?           @map("jumlah_target") @db.Decimal(10, 2)
   satuanTarget        SatuanTarget?      @map("satuan_target")
   sortOrder           Float              @default(65535) @map("sort_order")
@@ -437,6 +442,7 @@ model Aktivitas {
   siklus              SiklusPenugasan?   @relation(fields: [siklusId], references: [id])
   kategoriPekerjaan   KategoriPekerjaan? @relation(fields: [kategoriPekerjaanId], references: [id])
   approvedBy          Pegawai?           @relation("AktivitasApprovedBy", fields: [approvedById], references: [id])
+  dinilaiBy           Pegawai?           @relation("AktivitasDinilaiBy", fields: [dinilaiById], references: [id])
   carryOverFrom       Aktivitas?         @relation("AktivitasCarryOver", fields: [carryOverFromId], references: [id])
   carryOverChildren   Aktivitas[]        @relation("AktivitasCarryOver")
   lampiran            AktivitasLampiran[]
@@ -446,6 +452,8 @@ model Aktivitas {
   @@index([kegiatanId])
   @@index([siklusId])
   @@index([approvalStatus])
+  @@index([rentangNilai])
+  @@index([dinilaiById])
   @@index([rkAnggotaId, deletedAt])
   @@index([kegiatanId, deletedAt])
   @@index([status, deletedAt])
@@ -462,10 +470,11 @@ model SiklusPenugasan {
   startDate        DateTime        @map("start_date") @db.Date
   endDate          DateTime        @map("end_date") @db.Date
   status           StatusSiklus    @default(DRAFT)
-  releaseDeadline  DateTime?       @map("release_deadline")
-  releasedAt       DateTime?       @map("released_at")
-  releasedById     String?         @map("released_by_id")
-  catatanPenutupan String?         @map("catatan_penutupan")
+  releaseDeadline      DateTime?       @map("release_deadline")
+  scheduledReleaseAt   DateTime?       @map("scheduled_release_at")
+  releasedAt           DateTime?       @map("released_at")
+  releasedById         String?         @map("released_by_id")
+  catatanPenutupan     String?         @map("catatan_penutupan")
   createdAt        DateTime        @default(now()) @map("created_at")
   updatedAt        DateTime        @updatedAt @map("updated_at")
   deletedAt        DateTime?       @map("deleted_at")
@@ -536,6 +545,8 @@ model Bahan {
   mimeType      String?         @map("mime_type")
   sizeBytes     BigInt?         @map("size_bytes")
   tags          String[]
+  scope         BahanScope      @default(UNIT)
+  faviconUrl    String?         @map("favicon_url") @db.VarChar(2000)
   createdById   String?         @map("created_by_id")
   createdAt     DateTime        @default(now()) @map("created_at")
   updatedAt     DateTime        @updatedAt @map("updated_at")
@@ -543,6 +554,7 @@ model Bahan {
   unitKerja     UnitKerja       @relation(fields: [unitKerjaId], references: [id])
   proyekLinks   ProyekBahan[]
   kegiatanLinks KegiatanBahan[]
+  timLinks      TimBahan[]
 
   @@index([unitKerjaId, deletedAt])
   @@index([tags], type: Gin)
@@ -577,6 +589,21 @@ model KegiatanBahan {
   @@unique([kegiatanId, bahanId])
   @@index([bahanId])
   @@map("kegiatan_bahan")
+}
+
+model TimBahan {
+  id        String   @id @default(uuid())
+  timId     String   @map("tim_id")
+  bahanId   String   @map("bahan_id")
+  catatan   String?
+  addedById String?  @map("added_by_id")
+  addedAt   DateTime @default(now()) @map("added_at")
+  tim       Tim      @relation(fields: [timId], references: [id], onDelete: Cascade)
+  bahan     Bahan    @relation(fields: [bahanId], references: [id])
+
+  @@unique([timId, bahanId])
+  @@index([bahanId])
+  @@map("tim_bahan")
 }
 
 model KipappRawPayload {
@@ -703,6 +730,15 @@ enum StatusAktivitas {
   BLOCKED
 }
 
+enum RentangNilaiAktivitas {
+  NILAI_95_100
+  NILAI_90_95
+  NILAI_85_90
+  NILAI_80_85
+  NILAI_75_80
+  NILAI_70_75
+}
+
 enum JenisSiklus {
   MINGGUAN
   BULANAN
@@ -772,6 +808,11 @@ enum JenisBahan {
   FOTO
   VIDEO
   LAINNYA
+}
+
+enum BahanScope {
+  PERSONAL
+  UNIT
 }
 
 enum JenisSatker {
