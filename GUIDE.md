@@ -233,9 +233,12 @@ Lalu cek apakah tabel seperti `users`, `organizations`, `tim`, `iku`, dan relasi
 
 | Peran       | Email                 | Password    |
 | ----------- | --------------------- | ----------- |
-| Admin (PPK) | `admin@kinara.dev`   | `Admin123!` |
-| Ketua tim   | `ketua@kinara.dev`   | `Ketua123!` |
-| Anggota     | `anggota@kinara.dev` | `Anggota123!` |
+| Admin (PPK) | `admin@kinara.dev`   | `admin` |
+| Ketua tim 1 | `ketua1@kinara.dev`  | `ketua1` |
+| Ketua tim 2 | `ketua2@kinara.dev`  | `ketua2` |
+| Ketua tim 3 | `ketua3@kinara.dev`  | `ketua3` |
+| Ketua tim 4 | `ketua4@kinara.dev`  | `ketua4` |
+| Anggota 1-12 | `anggota1@kinara.dev` sampai `anggota12@kinara.dev` | sesuai email, mis. `anggota1` |
 
 
 ---
@@ -1770,7 +1773,7 @@ Memastikan aksi remove anggota tim bekerja end-to-end:
 ### A. Uji via browser (utama)
 
 1. Login di `http://localhost:3000/login` menggunakan:
-  - `admin@kinara.dev` / `Admin123!`
+  - `admin@kinara.dev` / `admin`
 2. Buka halaman `http://localhost:3000/tim`.
 3. Buka DevTools (`Console` dan `Network`).
 4. Pilih tim, buka kelola anggota, lalu klik tombol remove (`❌`) pada salah satu anggota.
@@ -1789,7 +1792,7 @@ Kriteria lulus:
 # 1) Login dan simpan cookie
 curl -X POST http://localhost:3000/api/auth/signin/credentials \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@kinara.dev","password":"Admin123!"}' \
+  -d '{"email":"admin@kinara.dev","password":"admin"}' \
   -c cookies.txt
 
 # 2) Ambil daftar tim
@@ -1849,3 +1852,64 @@ WHERE tim_id = 'YOUR_TIM_ID' AND deleted_at IS NULL;
 3. Verifikasi konsistensi data di database.
 4. Jika perlu, reset data lokal dengan `pnpm run db:push` lalu `pnpm run db:seed`.
 
+---
+
+## Cron Penugasan Periodik
+
+Endpoint cron memerlukan header `x-cron-secret` yang cocok dengan env `CRON_SECRET`.
+Semua cron bersifat idempoten — aman dijalankan berulang kali.
+
+```bash
+# Set variabel bantu
+CRON_SECRET="your-cron-secret"
+BASE="http://localhost:3000/api/v1/cron/penugasan"
+
+# 1. Buka siklus baru (Minggu pagi untuk MINGGUAN, tanggal 1 untuk BULANAN)
+curl -X POST "$BASE/open-cycles?jenis=MINGGUAN" \
+  -H "x-cron-secret: $CRON_SECRET"
+
+curl -X POST "$BASE/open-cycles?jenis=BULANAN" \
+  -H "x-cron-secret: $CRON_SECRET"
+
+# 2. Rilis siklus yang jadwal rilisnya sudah tiba
+#    (jalankan setiap jam atau beberapa kali sehari)
+curl -X POST "$BASE/release-scheduled" \
+  -H "x-cron-secret: $CRON_SECRET"
+
+# 3. Tutup siklus yang endDate-nya sudah lewat + carry-over tugas belum selesai
+#    (jalankan Minggu malam untuk MINGGUAN, atau tanggal 1 tiap bulan untuk BULANAN)
+curl -X POST "$BASE/close-cycles?jenis=MINGGUAN" \
+  -H "x-cron-secret: $CRON_SECRET"
+
+curl -X POST "$BASE/close-cycles?jenis=BULANAN" \
+  -H "x-cron-secret: $CRON_SECRET"
+```
+
+### Uji manual jadwal rilis
+
+```bash
+# 1. Login sebagai ketua (dapatkan cookies)
+curl -X POST http://localhost:3000/api/auth/callback/credentials \
+  -H "Content-Type: application/json" \
+  -d '{"email":"ketua1@kinara.dev","password":"ketua1"}' \
+  -c cookies.txt
+
+# 2. Jadwalkan rilis siklus pada waktu lampau (untuk tes cron)
+curl -X POST "http://localhost:3000/api/v1/siklus-penugasan/{SIKLUS_ID}/schedule-release" \
+  -b cookies.txt \
+  -H "Content-Type: application/json" \
+  -d '{"scheduledReleaseAt":"2026-06-01T00:00:00Z"}'
+
+# 3. Panggil cron release-scheduled — siklus harus berubah ke DIRILIS
+curl -X POST "$BASE/release-scheduled" \
+  -H "x-cron-secret: $CRON_SECRET"
+```
+
+### Konvensi minggu
+
+Siklus MINGGUAN menggunakan **Minggu–Sabtu** (bukan ISO Senin–Minggu).
+`getWeekBounds(date)` di `src/shared/utils/siklus-dates.ts` mengembalikan
+`{ start: Date (Minggu), end: Date (Sabtu) }`.
+
+`getWeekBoundsForNthWeek(year, month, n)` mengembalikan batas minggu ke-n
+(1-based) dalam bulan tersebut, berguna untuk UI "pilih siklus minggu ke-N".
