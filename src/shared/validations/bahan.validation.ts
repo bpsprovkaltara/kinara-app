@@ -21,6 +21,16 @@ export const CreateBahanSchema = z.object({
   mimeType: z.string().max(100).optional(),
   sizeBytes: z.coerce.bigint().optional(),
   tags: z.array(tagSchema).optional().default([]),
+  /** Ruang lingkup visibilitas bahan. */
+  scope: z.enum(['PERSONAL', 'UNIT']).default('UNIT'),
+  /** URL favicon halaman yang difetch otomatis dari metadata URL. */
+  faviconUrl: z
+    .string()
+    .url()
+    .max(2000)
+    .optional()
+    .or(z.literal(''))
+    .transform((v) => (v === '' ? undefined : v)),
 });
 
 export const UpdateBahanSchema = CreateBahanSchema.partial().omit({ unitKerjaId: true });
@@ -36,6 +46,8 @@ export const BahanListQuerySchema = z.object({
   search: z.string().trim().min(1).max(100).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
+  /** Filter berdasarkan scope bahan. */
+  scope: z.enum(['PERSONAL', 'UNIT']).optional(),
 });
 
 export type CreateBahanInput = z.infer<typeof CreateBahanSchema>;

@@ -42,9 +42,9 @@ describe('Bahan attach proyek & kegiatan', () => {
   });
 
   afterAll(async () => {
-    await prisma.proyekBahan.deleteMany();
-    await prisma.kegiatanBahan.deleteMany();
-    await prisma.bahan.deleteMany();
+    await prisma.proyekBahan.deleteMany({ where: { bahanId } });
+    await prisma.kegiatanBahan.deleteMany({ where: { bahanId } });
+    await prisma.bahan.deleteMany({ where: { id: bahanId } });
     await cleanupTestData(prisma);
     await prisma.$disconnect();
   });
@@ -97,7 +97,7 @@ describe('Bahan attach proyek & kegiatan', () => {
     expect((await repo.listByProyek(proyek2.id)).length).toBeGreaterThan(0);
 
     await prisma.proyekBahan.deleteMany({ where: { proyekId: proyek2.id } });
-    await prisma.proyek.delete({ where: { id: proyek2.id } });
     await prisma.proyekPIC.deleteMany({ where: { proyekId: proyek2.id } });
+    await prisma.proyek.delete({ where: { id: proyek2.id } });
   });
 });
