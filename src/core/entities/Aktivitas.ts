@@ -33,6 +33,9 @@ export interface AktivitasProps {
   rentangNilai?: string | null;
   dinilaiById?: string | null;
   dinilaiAt?: Date | null;
+  submittedForReviewAt?: Date | null;
+  reviewedByKetuaAt?: Date | null;
+  autoAssessedAt?: Date | null;
   sortOrder: number;
   createdAt: Date;
   updatedAt: Date;
@@ -109,6 +112,10 @@ export class Aktivitas {
   canSubmitForReview(): boolean {
     return ['IN_PROGRESS', 'REVISI'].includes(this.props.status) && this.isActiveTask();
   }
+
+  canMarkReviewed(): boolean {
+    return this.props.status === 'REVIEW';
+  }
   get code() {
     return this.props.code;
   }
@@ -153,6 +160,15 @@ export class Aktivitas {
   }
   get dinilaiAt() {
     return this.props.dinilaiAt;
+  }
+  get submittedForReviewAt() {
+    return this.props.submittedForReviewAt;
+  }
+  get reviewedByKetuaAt() {
+    return this.props.reviewedByKetuaAt;
+  }
+  get autoAssessedAt() {
+    return this.props.autoAssessedAt;
   }
   get sortOrder() {
     return this.props.sortOrder;

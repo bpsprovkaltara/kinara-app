@@ -21,6 +21,7 @@ type StatusType =
   | "TODO"
   | "IN_PROGRESS"
   | "REVIEW"
+  | "REVIEWED"
   | "DONE"
   | "BLOCKED";
 
@@ -80,6 +81,10 @@ const statusConfig: Record<StatusType, { label: string; className: string }> = {
   REVIEW: {
     label: "Review",
     className: "bg-violet-50 text-violet-700 border-violet-200",
+  },
+  REVIEWED: {
+    label: "Sudah Direview",
+    className: "bg-indigo-50 text-indigo-700 border-indigo-200",
   },
   DONE: {
     label: "Done",
