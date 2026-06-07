@@ -12,11 +12,15 @@
  *     findNextSiklus sendiri — jika tidak ada siklus berikut, carry-over tidak terjadi.
  *
  * Idempoten: siklus yang sudah DITUTUP tidak akan diproses ulang.
+ * Auto-assess: aktivitas non-DONE dinilai otomatis sebelum siklus ditutup.
+ * Auto-generate laporan: saat menutup siklus BULANAN, laporan dihasilkan oleh
+ *   CloseSiklusPenugasanUseCase (best-effort).
  */
 
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { PrismaSiklusPenugasanRepository } from '@/infrastructure/database/repositories/PrismaSiklusPenugasanRepository';
 import { PrismaAktivitasRepository } from '@/infrastructure/database/repositories/PrismaAktivitasRepository';
+import { PrismaLaporanBulananRepository } from '@/infrastructure/database/repositories/PrismaLaporanBulananRepository';
 import { CloseSiklusPenugasanUseCase } from './CloseSiklusPenugasan';
 import { CreateSiklusPenugasanUseCase } from './CreateSiklusPenugasan';
 import { AutoAssessSiklusAktivitasUseCase } from '@/core/use-cases/aktivitas/AutoAssessSiklusAktivitas';
@@ -30,7 +34,9 @@ export class CloseDueCyclesForActiveTimsUseCase {
   async execute(today = new Date(), jenis?: 'MINGGUAN' | 'BULANAN') {
     const repo = new PrismaSiklusPenugasanRepository(this.prisma);
     const aktivitasRepo = new PrismaAktivitasRepository(this.prisma);
-    const closeUseCase = new CloseSiklusPenugasanUseCase(repo, aktivitasRepo);
+    // Wiring laporan repo agar laporan BULANAN di-generate otomatis saat close
+    const laporanRepo = new PrismaLaporanBulananRepository(this.prisma);
+    const closeUseCase = new CloseSiklusPenugasanUseCase(repo, aktivitasRepo, laporanRepo, this.prisma);
     const createUseCase = new CreateSiklusPenugasanUseCase(repo);
     const autoAssessUseCase = new AutoAssessSiklusAktivitasUseCase(aktivitasRepo);
 
@@ -87,7 +93,7 @@ export class CloseDueCyclesForActiveTimsUseCase {
       const autoResult = await autoAssessUseCase.execute(siklus.id, today);
       totalAutoAssessed += autoResult.assessed;
 
-      // Tutup siklus (carry-over dilakukan oleh CloseSiklusPenugasanUseCase)
+      // Tutup siklus; carry-over dan auto-generate laporan ditangani use case close.
       const result = await closeUseCase.execute(siklus.id, 'Otomatis ditutup oleh sistem');
       if (result.success) {
         closed.push(siklus.id);

@@ -284,6 +284,7 @@ Semua endpoint memerlukan authentication via NextAuth session. Base path: `/api/
 | Unit Kerja    | `GET /unit-kerja`              | —                                    | —                                                                    |
 | Anggota Tim   | `GET /anggota-tim/check-ketua` | —                                    | Cek status ketua                                                     |
 | Siklus Penugasan | `GET/POST /siklus-penugasan` | —                                    | `POST /siklus-penugasan/[id]/release`, `POST /siklus-penugasan/[id]/close`, `POST /siklus-penugasan/[id]/schedule-release` |
+| Laporan Bulanan  | `GET/POST /laporan-bulanan`  | `GET/DELETE /laporan-bulanan/[id]`   | — |
 | Cron Penugasan | `POST /cron/penugasan/open-cycles` | —                                | `POST /cron/penugasan/release-scheduled`, `POST /cron/penugasan/close-cycles` — semua butuh header `x-cron-secret` |
 
 
@@ -369,6 +370,8 @@ Seed includes: 1 Organization, 1 UnitKerja, 1 PeriodeKinerja, 1 Tim with 2 Anggo
 | `/pegawai/[id]`    | Detail pegawai                         |
 | `/rencana-kinerja` | Overview rencana kinerja               |
 | `/capaian`         | Capaian kinerja                        |
+| `/laporan-bulanan` | Daftar laporan bulanan                 |
+| `/laporan-bulanan/[id]` | Detail laporan bulanan (print)    |
 
 
 ## UI Components

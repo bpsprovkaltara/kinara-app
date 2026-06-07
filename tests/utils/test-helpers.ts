@@ -353,3 +353,23 @@ export const cleanupTestData = async (prisma: TestPrismaClient) => {
 
   await Promise.all(operations);
 };
+
+const testLaporanBulananWhere = {
+  OR: [
+    { tim: testTimWhere },
+    { pegawai: testPegawaiWhere },
+    { periode: testPeriodeWhere },
+  ],
+};
+
+/**
+ * Membersihkan data laporan bulanan test.
+ * Dipanggil terpisah karena tabel ini baru (memerlukan migrasi teraplikasi).
+ */
+export const cleanupLaporanBulananTestData = async (prisma: PrismaClient) => {
+  try {
+    await (prisma as any).laporanBulanan.deleteMany({ where: testLaporanBulananWhere });
+  } catch {
+    // Tabel belum ada jika migrasi belum diterapkan — abaikan
+  }
+};

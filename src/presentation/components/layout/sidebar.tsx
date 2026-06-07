@@ -26,6 +26,7 @@ import {
   ChevronLeft,
   ChevronRight,
   UserPlus,
+  BarChart3,
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { cn } from "@/shared/utils/cn";
@@ -101,10 +102,13 @@ function buildNavGroups(role: string | undefined, isKetuaTim: boolean) {
     ],
   });
 
-  if (isPPK || isAtasan || isAdminHR) {
+  if (isPPK || isAtasan || isAdminHR || isKetuaTim) {
     groups.push({
       label: "Monitoring",
-      items: [{ href: "/capaian", label: "Capaian", icon: TrendingUp }],
+      items: [
+        ...(isPPK || isAtasan || isAdminHR ? [{ href: "/capaian", label: "Capaian", icon: TrendingUp }] : []),
+        { href: "/laporan-bulanan", label: "Laporan Bulanan", icon: BarChart3 },
+      ],
     });
   }
 
