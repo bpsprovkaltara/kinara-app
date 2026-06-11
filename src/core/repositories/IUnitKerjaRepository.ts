@@ -3,6 +3,8 @@
  *
  * Defines the contract for unit kerja data access.
  * Implementation will be in the infrastructure layer.
+ *
+ * Versi V2: tambah method untuk hierarki satker lintas unit.
  */
 
 import { UnitKerja } from '../entities/UnitKerja';
@@ -19,6 +21,7 @@ export interface CreateUnitKerjaDTO {
   email?: string;
   timezone?: string;
   createdById?: string;
+  indukId?: string;
 }
 
 export interface UpdateUnitKerjaDTO {
@@ -32,11 +35,13 @@ export interface UpdateUnitKerjaDTO {
   phone?: string | null;
   email?: string | null;
   timezone?: string | null;
+  indukId?: string | null;
 }
 
 export interface UnitKerjaFilters {
   name?: string;
   code?: string;
+  indukId?: string;
   includeDeleted?: boolean;
   page?: number;
   limit?: number;
@@ -51,4 +56,6 @@ export interface IUnitKerjaRepository {
   restore(id: string): Promise<UnitKerja>;
   codeExists(code: string, excludeId?: string): Promise<boolean>;
   count(filters: UnitKerjaFilters): Promise<number>;
+  /** Cari semua satker turunan langsung dari indukId (Kab/Kota di bawah Prov) */
+  findTurunan(indukId: string): Promise<UnitKerja[]>;
 }

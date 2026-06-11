@@ -1,0 +1,64 @@
+/**
+ * API Route: POST /api/v1/iku/[id]/revisi/approve
+ *
+ * PPK Prov menyetujui usulan revisi target IKU anak.
+ * Efek: target := targetUsulan, status DISETUJUI.
+ */
+
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/infrastructure/auth/auth";
+import { IKUIdSchema } from "@/shared/validations/iku.validation";
+import { resolveApproveRevisiTargetIKUUseCase } from "@/application/composition/iku";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { AuthorizationError } from "@/application/errors/AuthorizationError";
+import { ok } from "@/interface-adapters/http/api-response";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { getUnitKerjaIdFromSession } from "@/shared/utils/unit-scope";
+
+/** POST /api/v1/iku/[id]/revisi/approve — PPK Prov setujui revisi target IKU */
+export async function POST(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Hanya PPK yang boleh menyetujui revisi
+    const role = session.user?.pegawai?.role;
+    if (role !== "PPK") {
+      throw new AuthorizationError("Hanya PPK yang dapat menyetujui revisi target IKU");
+    }
+
+    const pegawaiId = session.user?.pegawai?.id;
+    if (!pegawaiId) {
+      throw new AuthorizationError("Pegawai tidak ditemukan di session");
+    }
+
+    const unitKerjaId = getUnitKerjaIdFromSession(session);
+    if (!unitKerjaId) {
+      throw new AuthorizationError("Unit kerja tidak ditemukan di session");
+    }
+
+    const { id } = await params;
+    const idValidation = IKUIdSchema.safeParse({ id });
+    if (!idValidation.success) {
+      throw new ValidationError("ID tidak valid", idValidation.error.errors);
+    }
+
+    const useCase = resolveApproveRevisiTargetIKUUseCase();
+    const result = await useCase.execute({
+      ikuId: id,
+      actorPegawaiId: pegawaiId,
+      actorUnitKerjaId: unitKerjaId,
+    });
+
+    if (!result.ok) {
+      throw result.error;
+    }
+
+    return ok(result.value.iku.toJSON());
+  });
+}

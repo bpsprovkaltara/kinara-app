@@ -14,6 +14,7 @@ import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { hasAdminRole } from '@/shared/utils/has-admin-role';
+import { buildPaginationMeta } from '@/shared/utils/pagination';
 
 function getScopedTimFilters(session: any) {
   const role = session?.user?.pegawai?.role;
@@ -36,6 +37,7 @@ export async function GET(request: NextRequest) {
     const query = TimListQuerySchema.safeParse({
       search: request.nextUrl.searchParams.get('search') || undefined,
       ketuaPegawaiId: request.nextUrl.searchParams.get('ketuaPegawaiId') || undefined,
+      isActive: request.nextUrl.searchParams.get('isActive') || undefined,
       page: request.nextUrl.searchParams.get('page') || undefined,
       limit: request.nextUrl.searchParams.get('limit') || undefined,
     });
@@ -43,12 +45,13 @@ export async function GET(request: NextRequest) {
       throw new ValidationError('Invalid filters', query.error.errors);
     }
 
-    const { search, ketuaPegawaiId, page, limit } = query.data;
+    const { search, ketuaPegawaiId, isActive, page, limit } = query.data;
     const useCase = resolveListTimUseCase();
     const result = await useCase.execute({
       filters: {
         name: search,
         ketuaPegawaiId,
+        isActive,
         page,
         limit,
         ...getScopedTimFilters(session),
@@ -59,10 +62,10 @@ export async function GET(request: NextRequest) {
       throw result.error;
     }
 
-    return ok(
-      result.value.data.map((tim) => tim.toJSON()),
-      { total: result.value.total },
-    );
+    return ok(result.value.data.map((tim) => tim.toJSON()), {
+      total: result.value.total,
+      pagination: buildPaginationMeta({ page, limit, total: result.value.total }),
+    });
   });
 }
 

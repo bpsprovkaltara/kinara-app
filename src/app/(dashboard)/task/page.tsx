@@ -8,6 +8,7 @@
 
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
+import dynamic from "next/dynamic";
 import {
   Plus,
   Search,
@@ -25,6 +26,7 @@ import {
 import { cn } from "@/shared/utils/cn";
 
 import { StatCard } from "@/presentation/components/shared/stat-card";
+import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
 import { Input } from "@/presentation/components/ui/input";
@@ -72,23 +74,36 @@ import {
   type CreateAktivitasInput,
   type UpdateAktivitasInput,
 } from "@/shared/validations/aktivitas.validation";
-import { TaskTableView } from "@/presentation/components/task/task-table-view";
-import { TaskKanbanView } from "@/presentation/components/task/task-kanban-view";
-import { TaskCalendarView } from "@/presentation/components/task/task-calendar-view";
-import {
-  AktivitasPelaksanaanSheet,
-  type AktivitasPelaksanaanRow,
-} from "@/presentation/components/task/aktivitas-pelaksanaan-sheet";
+import type { AktivitasPelaksanaanRow } from "@/presentation/components/task/aktivitas-pelaksanaan-sheet";
 import { useTimList } from "@/presentation/hooks/use-tim";
 import { useSiklusPenugasan } from "@/presentation/hooks/use-siklus-penugasan";
 import {
   FilterChip,
   type FilterChipOption,
 } from "@/presentation/components/shared/filter-chip";
+import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 
 type ViewMode = "table" | "kanban" | "calendar";
 /** Skop pelaksana: semua / tugas saya / tugas anggota */
 type AssigneeScope = "all" | "mine" | "members";
+const PAGE_LIMIT = 20;
+
+const TaskTableView = dynamic(
+  () => import("@/presentation/components/task/task-table-view").then((m) => m.TaskTableView),
+);
+const TaskKanbanView = dynamic(
+  () => import("@/presentation/components/task/task-kanban-view").then((m) => m.TaskKanbanView),
+);
+const TaskCalendarView = dynamic(
+  () => import("@/presentation/components/task/task-calendar-view").then((m) => m.TaskCalendarView),
+);
+const AktivitasPelaksanaanSheet = dynamic(
+  () =>
+    import("@/presentation/components/task/aktivitas-pelaksanaan-sheet").then(
+      (m) => m.AktivitasPelaksanaanSheet,
+    ),
+  { ssr: false },
+);
 
 const viewModes: { value: ViewMode; label: string; icon: typeof List }[] = [
   { value: "table", label: "Table", icon: List },
@@ -243,8 +258,10 @@ export default function TaskPage() {
 
   const [activeView, setActiveView] = useState<ViewMode>("table");
   const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearch = useDebouncedValue(searchQuery.trim(), 300);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [kegiatanFilter, setKegiatanFilter] = useState<string>("all");
+  const [page, setPage] = useState(1);
   // Filter server-side: tim dan siklus
   const [timFilter, setTimFilter] = useState<string>("all");
   const [siklusFilter, setSiklusFilter] = useState<string>("all");
@@ -268,7 +285,11 @@ export default function TaskPage() {
     pegawaiId,
     timId: timFilter !== "all" ? timFilter : undefined,
     siklusId: siklusFilter !== "all" ? siklusFilter : undefined,
-    limit: 100,
+    status: statusFilter !== "all" ? statusFilter : undefined,
+    kegiatanId: kegiatanFilter !== "all" ? kegiatanFilter : undefined,
+    search: debouncedSearch || undefined,
+    page,
+    limit: PAGE_LIMIT,
   }, {
     enabled: !!pegawaiId && sessionStatus !== "loading",
   });
@@ -279,22 +300,22 @@ export default function TaskPage() {
   );
   const siklusList = useMemo(() => siklusRes?.data ?? [], [siklusRes?.data]);
 
-  const { data: kegiatanRes } = useKegiatanList();
+  const { data: kegiatanRes } = useKegiatanList({ limit: 100 });
   const kegiatanList = useMemo(() => kegiatanRes?.data ?? [], [kegiatanRes?.data]);
   const createMutation = useCreateAktivitas();
   const updateMutation = useUpdateAktivitas();
   const deleteMutation = useDeleteAktivitas();
 
   const aktivitasList = useMemo(() => aktivitasRes?.data ?? [], [aktivitasRes?.data]);
+  const totalAktivitas =
+    aktivitasRes?.pagination?.total ?? aktivitasRes?.total ?? aktivitasList.length;
+  const totalPages =
+    aktivitasRes?.pagination?.totalPages ?? Math.max(1, Math.ceil(totalAktivitas / PAGE_LIMIT));
 
-  // Opsi kegiatan dipersempit dari hasil aktivitas yang sudah difilter tim/siklus
+  // Opsi kegiatan memakai lookup ringan agar filter tetap tersedia meski halaman aktivitas berganti.
   const kegiatanOptions = useMemo(() => {
-    const map = new Map<string, { id: string; code: string; name: string }>();
-    for (const a of aktivitasList as any[]) {
-      if (a.kegiatan?.id) map.set(a.kegiatan.id, a.kegiatan);
-    }
-    return Array.from(map.values());
-  }, [aktivitasList]);
+    return kegiatanList.map((k: any) => ({ id: k.id, code: k.code, name: k.name }));
+  }, [kegiatanList]);
 
   // Daftar tim untuk dropdown filter
   const timList = useMemo(() => timRes?.data ?? [], [timRes?.data]);
@@ -308,31 +329,6 @@ export default function TaskPage() {
   const filteredList = useMemo(() => {
     let result = aktivitasList;
 
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      result = result.filter((a: any) => {
-        const kegiatan = kegiatanList.find((k: any) => k.id === a.kegiatanId);
-        const rk = a.rkAnggota?.rkAnggota;
-        return (
-          a.name.toLowerCase().includes(q) ||
-          a.code?.toLowerCase().includes(q) ||
-          a.description?.toLowerCase().includes(q) ||
-          kegiatan?.name.toLowerCase().includes(q) ||
-          kegiatan?.code.toLowerCase().includes(q) ||
-          rk?.name?.toLowerCase().includes(q) ||
-          rk?.code?.toLowerCase().includes(q)
-        );
-      });
-    }
-
-    if (statusFilter !== "all") {
-      result = result.filter((a: any) => a.status === statusFilter);
-    }
-
-    if (kegiatanFilter !== "all") {
-      result = result.filter((a: any) => a.kegiatanId === kegiatanFilter);
-    }
-
     // Filter per pelaksana — hanya berlaku ketika pengguna adalah ketua tim
     if (isKetuaTim && assigneeScope !== "all" && pegawaiId) {
       result = result.filter((a: any) => {
@@ -344,7 +340,18 @@ export default function TaskPage() {
     }
 
     return result;
-  }, [aktivitasList, searchQuery, statusFilter, kegiatanFilter, kegiatanList, isKetuaTim, assigneeScope, pegawaiId]);
+  }, [aktivitasList, isKetuaTim, assigneeScope, pegawaiId]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [
+    assigneeScope,
+    debouncedSearch,
+    kegiatanFilter,
+    siklusFilter,
+    statusFilter,
+    timFilter,
+  ]);
 
   const handleViewTabKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -623,7 +630,7 @@ export default function TaskPage() {
               </div>
               <div className="flex items-center gap-3 shrink-0">
                 <span className="text-sm text-navy-400 whitespace-nowrap">
-                  {filteredList.length} aktivitas
+                  {filteredList.length} dari {totalAktivitas} aktivitas
                 </span>
                 <Button
                   onClick={() => openCreate()}
@@ -802,6 +809,16 @@ export default function TaskPage() {
             onDelete={handleDelete}
             onDateChange={handleDateChange}
             onQuickCreate={handleQuickCreate}
+          />
+        )}
+        {aktivitasList.length > 0 && (
+          <ListPagination
+            currentCount={aktivitasList.length}
+            itemLabel="aktivitas"
+            page={page}
+            total={totalAktivitas}
+            totalPages={totalPages}
+            onPageChange={setPage}
           />
         )}
         <FormSheet

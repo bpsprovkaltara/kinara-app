@@ -1,6 +1,8 @@
 /**
  * Modul: Entity: Tim
  * Tanggung jawab: Model domain Tim — logika bisnis dan invariant.
+ *
+ * Versi V2: mendukung hierarki Tim fungsional Prov ↔ Kab/Kota via indukTimId.
  */
 
 export interface TimProps {
@@ -11,6 +13,10 @@ export interface TimProps {
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date;
+  unitKerjaId?: string;
+  periodeId?: string;
+  // Hierarki Tim lintas satker
+  indukTimId?: string;
   anggota?: any[];
   iku?: { id: string; code: string; name: string }[];
 }
@@ -49,6 +55,16 @@ export class Tim {
   }
   get deletedAt(): Date | undefined {
     return this.props.deletedAt;
+  }
+  get unitKerjaId(): string | undefined {
+    return this.props.unitKerjaId;
+  }
+  get periodeId(): string | undefined {
+    return this.props.periodeId;
+  }
+  /** Tim fungsional Prov yang menjadi induk tim ini (Tim Kab/Kota) */
+  get indukTimId(): string | undefined {
+    return this.props.indukTimId;
   }
 
   get isDeleted(): boolean {

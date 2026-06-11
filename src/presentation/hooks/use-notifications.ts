@@ -16,12 +16,18 @@ export interface Notification {
   createdAt: string;
 }
 
+interface NotificationsListOptions {
+  limit?: number;
+}
+
 /** Hook React Query: useNotificationsList. */
-export function useNotificationsList() {
+export function useNotificationsList(options: NotificationsListOptions = {}) {
+  const limit = options.limit ?? 10;
+
   return useQuery<ApiResponse<Notification[]>>({
-    queryKey: ["notifications"],
-    queryFn: () => apiGet<Notification[]>("/notifications"),
-    refetchInterval: 15000, 
+    queryKey: ["notifications", { limit }],
+    queryFn: () => apiGet<Notification[]>("/notifications", { limit: String(limit) }),
+    refetchInterval: 60000,
   });
 }
 

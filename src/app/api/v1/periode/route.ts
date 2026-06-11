@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth/auth";
 import { getCachedPeriodeKinerja } from "@/application/services/cached-data-service";
 import { PeriodeListQuerySchema } from "@/shared/validations/periode.validation";
+import { buildPaginationMeta } from "@/shared/utils/pagination";
 
 // GET /api/v1/periode - List PeriodeKinerja
 /** GET — Daftar/filter resource. */
@@ -37,6 +38,11 @@ export async function GET(request: NextRequest) {
       success: true,
       data: periods,
       total,
+      pagination: buildPaginationMeta({
+        page: query.data.page,
+        limit: query.data.limit,
+        total,
+      }),
     });
   } catch (error) {
     console.error("Error fetching periode:", error);

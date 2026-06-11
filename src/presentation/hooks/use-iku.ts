@@ -34,8 +34,8 @@ export interface IKUFilters {
   periodeId?: string;
   timId?: string;
   search?: string;
-  page?: string;
-  limit?: string;
+  page?: string | number;
+  limit?: string | number;
 }
 
 export interface IKUListResponse {
@@ -62,8 +62,8 @@ export function useIKUList(filters: IKUFilters = {}) {
       if (filters.periodeId) params.periodeId = filters.periodeId;
       if (filters.timId) params.timId = filters.timId;
       if (filters.search) params.search = filters.search;
-      if (filters.page) params.page = filters.page;
-      if (filters.limit) params.limit = filters.limit;
+      if (filters.page) params.page = String(filters.page);
+      if (filters.limit) params.limit = String(filters.limit);
       return apiGet<IKUData[]>('/iku', params);
     },
   });

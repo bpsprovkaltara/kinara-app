@@ -24,6 +24,7 @@ function parseListQuery(searchParams: URLSearchParams) {
     timId: searchParams.get('timId') || undefined,
     siklusId: searchParams.get('siklusId') || undefined,
     status: searchParams.get('status') || undefined,
+    search: searchParams.get('search') || undefined,
     page: searchParams.get('page') || undefined,
     limit: searchParams.get('limit') || undefined,
   });
@@ -53,6 +54,7 @@ export async function GET(request: NextRequest) {
       timId,
       siklusId,
       status,
+      search,
       page,
       limit,
     } = query.data;
@@ -62,6 +64,19 @@ export async function GET(request: NextRequest) {
     if (kegiatanId) filterParts.push({ kegiatanId });
     if (siklusId) filterParts.push({ siklusId });
     if (status) filterParts.push({ status });
+    if (search) {
+      filterParts.push({
+        OR: [
+          { code: { contains: search, mode: 'insensitive' } },
+          { name: { contains: search, mode: 'insensitive' } },
+          { description: { contains: search, mode: 'insensitive' } },
+          { kegiatan: { code: { contains: search, mode: 'insensitive' } } },
+          { kegiatan: { name: { contains: search, mode: 'insensitive' } } },
+          { rkAnggota: { code: { contains: search, mode: 'insensitive' } } },
+          { rkAnggota: { name: { contains: search, mode: 'insensitive' } } },
+        ],
+      });
+    }
     if (assignedPegawaiId) {
       filterParts.push({
         rkAnggota: {

@@ -71,6 +71,7 @@ interface AktivitasFilters {
   timId?: string;
   siklusId?: string;
   status?: string;
+  search?: string;
   page?: number;
   limit?: number;
 }

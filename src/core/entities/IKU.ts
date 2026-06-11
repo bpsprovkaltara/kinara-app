@@ -3,12 +3,24 @@
  *
  * Core business entity representing a Key Performance Indicator.
  * This is framework-agnostic and contains only business logic.
+ *
+ * Versi V2: mendukung hierarki induk–anak lintas satker (cascade).
+ * IKU induk (Prov) memiliki indukIkuId = null.
+ * IKU anak (Kab/Kota) memiliki indukIkuId yang menunjuk ke IKU induk.
  */
+
+export type StatusPenurunan =
+  | 'DITUGASKAN'
+  | 'DITERIMA'
+  | 'USULAN_REVISI'
+  | 'DISETUJUI'
+  | 'DITOLAK';
 
 export interface IKUProps {
   id: string;
   periodeId: string;
   timId?: string;
+  unitKerjaId?: string;
   code: string;
   name: string;
   description?: string;
@@ -17,6 +29,15 @@ export interface IKUProps {
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date;
+  // Relasi cascade lintas satker
+  indukIkuId?: string;
+  statusPenurunan?: StatusPenurunan;
+  targetUsulan?: number;
+  assignedById?: string;
+  assignedAt?: Date;
+  approvedById?: string;
+  approvedAt?: Date;
+  // Include data
   tim?: { id: string; name: string };
   _count?: { rkKetua?: number };
 }
@@ -45,6 +66,7 @@ export class IKU {
   get id(): string { return this.props.id; }
   get periodeId(): string { return this.props.periodeId; }
   get timId(): string | undefined { return this.props.timId; }
+  get unitKerjaId(): string | undefined { return this.props.unitKerjaId; }
   get code(): string { return this.props.code; }
   get name(): string { return this.props.name; }
   get description(): string | undefined { return this.props.description; }
@@ -54,8 +76,108 @@ export class IKU {
   get updatedAt(): Date { return this.props.updatedAt; }
   get deletedAt(): Date | undefined { return this.props.deletedAt; }
 
+  // Getters cascade
+  get indukIkuId(): string | undefined { return this.props.indukIkuId; }
+  get statusPenurunan(): StatusPenurunan | undefined { return this.props.statusPenurunan; }
+  get targetUsulan(): number | undefined { return this.props.targetUsulan; }
+  get assignedById(): string | undefined { return this.props.assignedById; }
+  get assignedAt(): Date | undefined { return this.props.assignedAt; }
+  get approvedById(): string | undefined { return this.props.approvedById; }
+  get approvedAt(): Date | undefined { return this.props.approvedAt; }
+
   get isDeleted(): boolean {
     return this.props.deletedAt !== undefined && this.props.deletedAt !== null;
+  }
+
+  /** Apakah IKU ini adalah IKU induk (tidak memiliki parent) — milik Provinsi */
+  isInduk(): boolean {
+    return !this.props.indukIkuId;
+  }
+
+  /** Apakah IKU ini adalah IKU anak yang baru diturunkan (status DITUGASKAN) */
+  isDitugaskan(): boolean {
+    return this.props.statusPenurunan === 'DITUGASKAN';
+  }
+
+  /**
+   * Menandai IKU anak sebagai DITERIMA.
+   * Guard: hanya bisa dari status DITUGASKAN atau DITOLAK.
+   */
+  terima(): IKU {
+    if (!this.props.statusPenurunan) {
+      throw new Error('IKU induk tidak dapat diterima — hanya IKU anak');
+    }
+    if (this.props.statusPenurunan !== 'DITUGASKAN' && this.props.statusPenurunan !== 'DITOLAK') {
+      throw new Error(`Tidak dapat terima dari status ${this.props.statusPenurunan}`);
+    }
+    return new IKU({
+      ...this.props,
+      statusPenurunan: 'DITERIMA',
+      updatedAt: new Date(),
+    });
+  }
+
+  /**
+   * PPK Kab/Kota mengajukan revisi target.
+   * Guard: hanya bisa dari DITUGASKAN, DITERIMA, atau DITOLAK.
+   */
+  ajukanRevisi(targetUsulan: number): IKU {
+    if (!this.props.statusPenurunan) {
+      throw new Error('IKU induk tidak dapat mengajukan revisi');
+    }
+    const boleh: StatusPenurunan[] = ['DITUGASKAN', 'DITERIMA', 'DITOLAK'];
+    if (!boleh.includes(this.props.statusPenurunan)) {
+      throw new Error(`Tidak dapat ajukan revisi dari status ${this.props.statusPenurunan}`);
+    }
+    if (targetUsulan < 0 || targetUsulan > 100) {
+      throw new Error('Target usulan harus antara 0 dan 100');
+    }
+    return new IKU({
+      ...this.props,
+      statusPenurunan: 'USULAN_REVISI',
+      targetUsulan,
+      updatedAt: new Date(),
+    });
+  }
+
+  /**
+   * PPK Prov menyetujui revisi target.
+   * Guard: hanya bisa dari USULAN_REVISI.
+   * Efek: target := targetUsulan, targetUsulan dibersihkan, status DISETUJUI.
+   */
+  setujuiRevisi(approverId: string): IKU {
+    if (this.props.statusPenurunan !== 'USULAN_REVISI') {
+      throw new Error('Hanya usulan revisi yang dapat disetujui');
+    }
+    if (this.props.targetUsulan === undefined) {
+      throw new Error('targetUsulan tidak ada');
+    }
+    return new IKU({
+      ...this.props,
+      target: this.props.targetUsulan,
+      targetUsulan: undefined,
+      statusPenurunan: 'DISETUJUI',
+      approvedById: approverId,
+      approvedAt: new Date(),
+      updatedAt: new Date(),
+    });
+  }
+
+  /**
+   * PPK Prov menolak revisi target.
+   * Guard: hanya bisa dari USULAN_REVISI.
+   * Efek: target tetap, targetUsulan dibersihkan, status DITOLAK.
+   */
+  tolakRevisi(): IKU {
+    if (this.props.statusPenurunan !== 'USULAN_REVISI') {
+      throw new Error('Hanya usulan revisi yang dapat ditolak');
+    }
+    return new IKU({
+      ...this.props,
+      targetUsulan: undefined,
+      statusPenurunan: 'DITOLAK',
+      updatedAt: new Date(),
+    });
   }
 
   // Business methods

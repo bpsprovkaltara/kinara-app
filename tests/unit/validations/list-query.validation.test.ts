@@ -104,6 +104,7 @@ describe("list query validation", () => {
       kegiatanId: uuid,
       pegawaiId: uuid,
       status: "IN_PROGRESS",
+      search: "  laporan  ",
       page: "2",
       limit: "10",
     });
@@ -113,6 +114,7 @@ describe("list query validation", () => {
       kegiatanId: uuid,
       pegawaiId: uuid,
       status: "IN_PROGRESS",
+      search: "laporan",
       page: 2,
       limit: 10,
     });
@@ -164,8 +166,9 @@ describe("list query validation", () => {
       page: 2,
       limit: 20,
     });
-    expect(TimListQuerySchema.parse({ search: "  tim inti  " })).toEqual({
+    expect(TimListQuerySchema.parse({ search: "  tim inti  ", isActive: "true" })).toEqual({
       search: "tim inti",
+      isActive: true,
       page: 1,
       limit: 20,
     });
@@ -197,6 +200,7 @@ describe("list query validation", () => {
   it("rejects invalid supporting list filters", () => {
     expect(RKKetuaListQuerySchema.safeParse({ timId: "not-a-uuid" }).success).toBe(false);
     expect(TimListQuerySchema.safeParse({ page: "0" }).success).toBe(false);
+    expect(TimListQuerySchema.safeParse({ isActive: "yes" }).success).toBe(false);
     expect(TimListQuerySchema.safeParse({ ketuaPegawaiId: "not-a-uuid" }).success).toBe(false);
     expect(UnitKerjaListQuerySchema.safeParse({ limit: "101" }).success).toBe(false);
     expect(BahanListQuerySchema.safeParse({ unitKerjaId: "not-a-uuid" }).success).toBe(false);

@@ -6,7 +6,8 @@
  * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
  */
 
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CreateTimSchema, UpdateTimSchema, type CreateTimInput, type UpdateTimInput } from "@/shared/validations/tim.validation";
@@ -29,11 +30,9 @@ import {
 
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
+import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import { AvatarGroup } from "@/presentation/components/shared/avatar-group";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
-import { AddMemberDialog } from "@/presentation/components/shared/add-member-dialog";
-import { RemoveMemberDialog } from "@/presentation/components/shared/remove-member-dialog";
-import { MemberManagementPanel } from "@/presentation/components/shared/member-management-panel";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
 import { Input } from "@/presentation/components/ui/input";
@@ -86,14 +85,30 @@ import {
 import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
 import { useIKUList } from "@/presentation/hooks/use-iku";
 import { useSession } from "next-auth/react";
+import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 
 type CreateFormValues = CreateTimInput;
 type UpdateFormValues = UpdateTimInput;
+const PAGE_LIMIT = 20;
+
+const AddMemberDialog = dynamic(() =>
+  import("@/presentation/components/shared/add-member-dialog").then((m) => m.AddMemberDialog),
+);
+const RemoveMemberDialog = dynamic(() =>
+  import("@/presentation/components/shared/remove-member-dialog").then((m) => m.RemoveMemberDialog),
+);
+const MemberManagementPanel = dynamic(() =>
+  import("@/presentation/components/shared/member-management-panel").then(
+    (m) => m.MemberManagementPanel,
+  ),
+);
 
 // --- Main Page Component ---
 export default function TimManagementPage() {
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search.trim(), 300);
   const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -117,7 +132,21 @@ export default function TimManagementPage() {
   }, [session]);
 
   // Queries
-  const timRes = useTimList({});
+  const timFilters = useMemo(
+    () => ({
+      search: debouncedSearch || undefined,
+      isActive:
+        filterStatus === "active"
+          ? true
+          : filterStatus === "inactive"
+            ? false
+            : undefined,
+      page,
+      limit: PAGE_LIMIT,
+    }),
+    [debouncedSearch, filterStatus, page],
+  );
+  const timRes = useTimList(timFilters);
   const pegawaiRes = usePegawaiList({ status: "AKTIF" });
   const anggotaRes = useAnggotaTimList(selectedTimId ?? "");
   const ikuRes = useIKUList({});
@@ -131,6 +160,9 @@ export default function TimManagementPage() {
   const removeMutation = useRemoveAnggotaTim();
 
   const timList = useMemo(() => timRes.data?.data ?? [], [timRes.data?.data]);
+  const totalTim = timRes.data?.pagination?.total ?? timRes.data?.total ?? timList.length;
+  const totalPages =
+    timRes.data?.pagination?.totalPages ?? Math.max(1, Math.ceil(totalTim / PAGE_LIMIT));
   const pegawaiList = useMemo(
     () => pegawaiRes.data?.data ?? [],
     [pegawaiRes.data?.data],
@@ -143,21 +175,6 @@ export default function TimManagementPage() {
     [timList, selectedTimId],
   );
   const anggotaList = anggotaRes.data?.data ?? [];
-
-  // Filtered teams
-  const filteredTeams = useMemo(() => {
-    let result = timList;
-    if (search) {
-      const q = search.toLowerCase();
-      result = result.filter((t: Tim) => t.name.toLowerCase().includes(q));
-    }
-    if (filterStatus === "active") {
-      result = result.filter((t: Tim) => t.isActive);
-    } else if (filterStatus === "inactive") {
-      result = result.filter((t: Tim) => !t.isActive);
-    }
-    return result;
-  }, [timList, search, filterStatus]);
 
   // Forms
   const createForm = useForm<CreateFormValues>({
@@ -201,7 +218,7 @@ export default function TimManagementPage() {
 
   // Statistics
   const stats = useMemo(() => {
-    const total = timList.length;
+    const total = totalTim;
     const active = timList.filter((t: Tim) => t.isActive).length;
     const totalAnggota = timList.reduce(
       (sum: number, t: Tim) => sum + (t.anggota?.length ?? 0),
@@ -212,7 +229,11 @@ export default function TimManagementPage() {
       0,
     );
     return { total, active, totalAnggota, totalRK };
-  }, [timList]);
+  }, [timList, totalTim]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, filterStatus]);
 
   // Handlers
   const handleCreateStep1Submit = async () => {
@@ -463,9 +484,12 @@ export default function TimManagementPage() {
               <SelectItem value="inactive">Tidak Aktif</SelectItem>
             </SelectContent>
           </Select>
-          {filterStatus !== "all" && (
+          {(filterStatus !== "all" || search) && (
             <button
-              onClick={() => setFilterStatus("all")}
+              onClick={() => {
+                setFilterStatus("all");
+                setSearch("");
+              }}
               className="inline-flex items-center gap-1 text-xs text-navy-400 hover:text-red-500 transition-colors whitespace-nowrap"
             >
               <X className="h-3 w-3" />
@@ -490,7 +514,7 @@ export default function TimManagementPage() {
             <p className="text-sm text-navy-500">Memuat data tim...</p>
           </div>
         </Card>
-      ) : filteredTeams.length === 0 ? (
+      ) : timList.length === 0 ? (
         <Card className="border-warm-200">
           <EmptyState
             icon={Users2}
@@ -535,7 +559,7 @@ export default function TimManagementPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredTeams.map((tim: Tim) => {
+                {timList.map((tim: Tim) => {
                   const ketuaList = tim.anggota?.filter((a) => a.isKetua) ?? [];
                   const memberNames =
                     tim.anggota?.slice(0, 3).map((a) => a.pegawai.namaLengkap) ?? [];
@@ -666,12 +690,14 @@ export default function TimManagementPage() {
             </Table>
           </div>
 
-          {/* Footer */}
-          <div className="flex items-center justify-between px-6 py-3 border-t border-warm-100">
-            <p className="text-xs text-navy-400">
-              Menampilkan {filteredTeams.length} dari {timList.length} tim
-            </p>
-          </div>
+          <ListPagination
+            currentCount={timList.length}
+            itemLabel="tim"
+            page={page}
+            total={totalTim}
+            totalPages={totalPages}
+            onPageChange={setPage}
+          />
         </Card>
       )}
 

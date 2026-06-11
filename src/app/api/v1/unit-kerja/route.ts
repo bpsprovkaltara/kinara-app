@@ -12,6 +12,7 @@ import { CreateUnitKerjaSchema, UnitKerjaListQuerySchema } from '@/shared/valida
 import { auth } from '@/infrastructure/auth/auth';
 import { getCachedUnitKerja } from '@/application/services/cached-data-service';
 import { invalidateReferenceData } from '@/infrastructure/cache/api-cache-invalidation';
+import { buildPaginationMeta } from '@/shared/utils/pagination';
 
 // GET /api/v1/unit-kerja - List unit kerja
 /** GET — Daftar/filter resource. */
@@ -37,7 +38,12 @@ export async function GET(request: NextRequest) {
     const { search, page, limit } = query.data;
     const { data, total } = await getCachedUnitKerja({ name: search, page, limit });
 
-    return NextResponse.json({ success: true, data, total });
+    return NextResponse.json({
+      success: true,
+      data,
+      total,
+      pagination: buildPaginationMeta({ page, limit, total }),
+    });
   } catch (error) {
     console.error('Error fetching unit kerja:', error);
     return NextResponse.json(

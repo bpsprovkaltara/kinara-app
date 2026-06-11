@@ -72,6 +72,7 @@ export interface UpdateTimInput {
 export interface TimFilters {
   search?: string;
   ketuaPegawaiId?: string;
+  isActive?: boolean;
   page?: number;
   limit?: number;
 }
@@ -97,6 +98,7 @@ export function useTimList(filters: TimFilters = {}, options: { enabled?: boolea
       const params: Record<string, string> = {};
       if (filters.search) params.search = filters.search;
       if (filters.ketuaPegawaiId) params.ketuaPegawaiId = filters.ketuaPegawaiId;
+      if (filters.isActive !== undefined) params.isActive = String(filters.isActive);
       if (filters.page) params.page = String(filters.page);
       if (filters.limit) params.limit = String(filters.limit);
       return apiGet<Tim[]>("/tim", params);

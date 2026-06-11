@@ -9,6 +9,7 @@ import { auth } from '@/infrastructure/auth/auth';
 import { BahanListQuerySchema, CreateBahanSchema } from '@/shared/validations/bahan.validation';
 import { resolveCreateBahanUseCase, resolveListBahanUseCase } from '@/application/composition/bahan';
 import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
+import { buildPaginationMeta } from '@/shared/utils/pagination';
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
@@ -43,6 +44,11 @@ export async function GET(request: NextRequest) {
       success: true,
       data: result.data.map((b) => b.toJSON()),
       total: result.total,
+      pagination: buildPaginationMeta({
+        page: query.data.page,
+        limit: query.data.limit,
+        total: result.total,
+      }),
     });
   } catch (error) {
     console.error('List bahan error:', error);

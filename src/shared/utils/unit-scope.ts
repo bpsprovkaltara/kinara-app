@@ -1,0 +1,77 @@
+/**
+ * Modul: Util: unit-scope.ts
+ * Tanggung jawab: Menghitung lingkup unit yang boleh diakses-tulis/baca oleh aktor.
+ *
+ * Aturan:
+ * - Pegawai biasa / PPK Kab/Kota: write & read = [unit sendiri]
+ * - PPK / Kepala Prov (jenisSatker = PROVINSI atau memiliki turunan):
+ *   write = [unit sendiri], read = [unit sendiri, ...semua turunan langsung]
+ *
+ * Digunakan di route IKU untuk memfilter akses lintas satker.
+ */
+
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+
+export interface UnitScope {
+  /** Unit yang boleh di-CRUD (write). */
+  writeUnitIds: string[];
+  /** Unit yang boleh dibaca termasuk turunan untuk oversight. */
+  readUnitIds: string[];
+  /** True jika aktor adalah satker provinsi (memiliki turunan). */
+  isProvinsi: boolean;
+}
+
+/**
+ * Menghitung lingkup unit aktor berdasarkan struktur hierarki UnitKerja.
+ *
+ * @param prisma - instance PrismaClient
+ * @param pegawaiUnitKerjaId - unitKerjaId pegawai yang sedang login
+ * @returns UnitScope dengan writeUnitIds, readUnitIds, dan isProvinsi
+ */
+export async function unitScopeOf(
+  prisma: PrismaClient,
+  pegawaiUnitKerjaId: string | undefined | null,
+): Promise<UnitScope> {
+  // Jika pegawai tidak memiliki unit kerja, tidak ada akses
+  if (!pegawaiUnitKerjaId) {
+    return { writeUnitIds: [], readUnitIds: [], isProvinsi: false };
+  }
+
+  // Ambil data unit kerja aktor beserta unit turunan langsung
+  const unitKerja = await prisma.unitKerja.findUnique({
+    where: { id: pegawaiUnitKerjaId },
+    include: {
+      turunan: {
+        where: { deletedAt: null },
+        select: { id: true },
+      },
+    },
+  });
+
+  if (!unitKerja) {
+    return { writeUnitIds: [], readUnitIds: [], isProvinsi: false };
+  }
+
+  const writeUnitIds = [pegawaiUnitKerjaId];
+  const isProvinsi =
+    unitKerja.jenisSatker === 'PROVINSI' ||
+    (unitKerja.turunan && unitKerja.turunan.length > 0);
+
+  if (isProvinsi) {
+    // PPK Prov dapat membaca semua satker turunan untuk oversight
+    const turunanIds = unitKerja.turunan.map((t: { id: string }) => t.id);
+    const readUnitIds = [pegawaiUnitKerjaId, ...turunanIds];
+    return { writeUnitIds, readUnitIds, isProvinsi: true };
+  }
+
+  // Kab/Kota: write = read = unit sendiri
+  return { writeUnitIds, readUnitIds: writeUnitIds, isProvinsi: false };
+}
+
+/**
+ * Helper: ambil unitKerjaId dari session user.
+ * Kompatibel dengan shape session yang ada (src/types/next-auth.d.ts).
+ */
+export function getUnitKerjaIdFromSession(session: any): string | undefined {
+  return session?.user?.pegawai?.unitKerja?.id;
+}

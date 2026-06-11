@@ -7,6 +7,9 @@
 import { beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import { mockDeep, mockReset, DeepMockProxy } from 'vitest-mock-extended';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+// Node 17 tidak punya Request/Response/Headers global; polyfill agar route-handler tests bisa berjalan
+import { Request, Response, Headers, fetch } from 'node-fetch-native';
+if (!globalThis.Request) Object.assign(globalThis, { Request, Response, Headers, fetch });
 
 // Mock Prisma Client
 export type MockPrismaContext = {

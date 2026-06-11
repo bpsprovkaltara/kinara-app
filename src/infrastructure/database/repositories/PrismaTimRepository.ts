@@ -117,6 +117,10 @@ export class PrismaTimRepository implements ITimRepository {
       where.unitKerjaId = filters.unitKerjaId;
     }
 
+    if (filters.isActive !== undefined) {
+      where.isActive = filters.isActive;
+    }
+
     if (filters.anggotaPegawaiId) {
       where.AND = [
         ...(where.AND ?? []),
@@ -264,6 +268,10 @@ export class PrismaTimRepository implements ITimRepository {
 
     if (filters.unitKerjaId) {
       where.unitKerjaId = filters.unitKerjaId;
+    }
+
+    if (filters.isActive !== undefined) {
+      where.isActive = filters.isActive;
     }
 
     if (filters.anggotaPegawaiId) {

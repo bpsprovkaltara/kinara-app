@@ -2,6 +2,8 @@
  * Prisma Implementation: UnitKerjaRepository
  *
  * Implements the IUnitKerjaRepository interface using Prisma.
+ *
+ * Versi V2: tambah findTurunan untuk hierarki satker lintas unit.
  */
 
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
@@ -33,6 +35,8 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
       updatedAt: data.updatedAt,
       deletedAt: data.deletedAt ?? undefined,
       createdById: data.createdById ?? undefined,
+      jenisSatker: data.jenisSatker ?? undefined,
+      indukId: data.indukId ?? undefined,
     });
   }
 
@@ -50,6 +54,7 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
         email: data.email,
         timezone: data.timezone,
         createdById: data.createdById,
+        indukId: data.indukId,
       },
     });
 
@@ -75,6 +80,10 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
       where.code = { contains: filters.code, mode: 'insensitive' };
     }
 
+    if (filters.indukId !== undefined) {
+      where.indukId = filters.indukId;
+    }
+
     if (!filters.includeDeleted) {
       where.deletedAt = null;
     }
@@ -87,14 +96,6 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
       orderBy: [{ sortOrder: 'asc' }, { code: 'asc' }],
       skip: (page - 1) * limit,
       take: limit,
-      include: {
-        kepala: {
-          select: { id: true, name: true },
-        },
-        _count: {
-          select: { pegawai: true },
-        },
-      },
     });
 
     return data.map((d) => this.toDomain(d));
@@ -113,6 +114,7 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
     if (data.phone !== undefined) updateData.phone = data.phone;
     if (data.email !== undefined) updateData.email = data.email;
     if (data.timezone !== undefined) updateData.timezone = data.timezone;
+    if (data.indukId !== undefined) updateData.indukId = data.indukId;
 
     const unitKerja = await this.prisma.unitKerja.update({
       where: { id },
@@ -164,5 +166,14 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
     }
 
     return this.prisma.unitKerja.count({ where });
+  }
+
+  /** Ambil semua satker turunan langsung (Kab/Kota) dari indukId (Prov) */
+  async findTurunan(indukId: string): Promise<UnitKerja[]> {
+    const data = await this.prisma.unitKerja.findMany({
+      where: { indukId, deletedAt: null },
+      orderBy: [{ sortOrder: 'asc' }, { code: 'asc' }],
+    });
+    return data.map((d) => this.toDomain(d));
   }
 }

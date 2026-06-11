@@ -30,6 +30,7 @@ export const CreateIKUSchema = z.object({
     .min(0, "Target must be at least 0")
     .max(100, "Target cannot exceed 100"),
   sortOrder: z.number().optional(),
+  unitKerjaId: z.string().uuid().optional(),
 });
 
 export const UpdateIKUSchema = z

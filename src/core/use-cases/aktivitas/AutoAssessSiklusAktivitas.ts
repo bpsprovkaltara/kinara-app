@@ -32,6 +32,8 @@ export class AutoAssessSiklusAktivitasUseCase {
     for (const a of targets) {
       // Guard defensif: skip jika ternyata sudah DONE
       if (a.status === 'DONE') continue;
+      // PERIODIK: carry-over oleh CloseSiklusPenugasan, bukan auto-assess
+      if (a.tipePeriode === 'PERIODIK') continue;
 
       const rentangNilai = computeAutoScore(
         a.status,

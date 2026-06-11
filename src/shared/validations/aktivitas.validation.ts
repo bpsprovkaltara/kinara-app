@@ -116,6 +116,7 @@ export const AktivitasListQuerySchema = z.object({
   timId: z.string().uuid('Invalid Tim ID').optional(),
   siklusId: z.string().uuid('Invalid Siklus ID').optional(),
   status: AktivitasStatusEnum.optional(),
+  search: z.string().trim().min(1).max(100).optional(),
   page: z.coerce.number().int().min(1, 'Page must be greater than 0').optional().default(1),
   limit: z.coerce
     .number()

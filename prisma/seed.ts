@@ -16,6 +16,7 @@ import {
 import { seedJabatanKipapp } from "./seeds/jabatan-kipapp-mapping";
 import { seedKategoriPekerjaan } from "./seeds/kategori-pekerjaan";
 import { seedWilayahKaltara } from "./seeds/wilayah-kaltara";
+import { seedUnitKerjaHierarchy } from "./seeds/unit-kerja-hierarchy";
 
 const prisma = new PrismaClient();
 
@@ -741,6 +742,7 @@ async function main() {
   await seedWilayahKaltara(prisma);
   await seedJabatanKipapp(prisma);
   await seedKategoriPekerjaan(prisma);
+  await seedUnitKerjaHierarchy(prisma);
 
   const bahanByJudul = await ensureBahan(unitKerja.id, adminUser.id);
   const kategoriRows = await prisma.kategoriPekerjaan.findMany({ where: { deletedAt: null } });

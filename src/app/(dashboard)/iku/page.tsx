@@ -22,6 +22,7 @@ import { cn } from "@/shared/utils/cn";
 
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
+import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
@@ -69,6 +70,9 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CreateIKUSchema, UpdateIKUSchema, type CreateIKUInput, type UpdateIKUInput } from "@/shared/validations/iku.validation";
 import { FormError } from "@/presentation/components/ui/form-error";
+import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
+
+const PAGE_LIMIT = 20;
 
 // --- Create Dialog ---
 function CreateIKUDialog({
@@ -506,8 +510,10 @@ export default function IKUPage() {
   const [editItem, setEditItem] = useState<IKU | null>(null);
   const [deleteItem, setDeleteItem] = useState<IKU | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearch = useDebouncedValue(searchQuery.trim(), 300);
   const [filterTimId, setFilterTimId] = useState<string>("all");
   const [filterPeriodeId, setFilterPeriodeId] = useState<string>("all");
+  const [page, setPage] = useState(1);
 
   const { data: periodeResPage } = usePeriodeList();
   const periodeListPage = useMemo(() => periodeResPage?.data ?? [], [periodeResPage?.data]);
@@ -529,8 +535,11 @@ export default function IKUPage() {
     const filters: Record<string, string | undefined> = {};
     if (filterTimId !== "all") filters.timId = filterTimId;
     if (filterPeriodeId !== "all") filters.periodeId = filterPeriodeId;
+    if (debouncedSearch) filters.search = debouncedSearch;
+    filters.page = String(page);
+    filters.limit = String(PAGE_LIMIT);
     return filters;
-  }, [filterTimId, filterPeriodeId]);
+  }, [debouncedSearch, filterPeriodeId, filterTimId, page]);
 
   const { data: ikuRes, isLoading } = useIKUList(apiFilters);
   const { data: timRes } = useTimList();
@@ -538,18 +547,11 @@ export default function IKUPage() {
   const ikuList = useMemo(() => ikuRes?.data ?? [], [ikuRes?.data]);
   const timList = useMemo(() => timRes?.data ?? [], [timRes?.data]);
   const total = ikuRes?.total ?? 0;
+  const totalPages = ikuRes?.pagination?.totalPages ?? Math.max(1, Math.ceil(total / PAGE_LIMIT));
 
-  // Client-side search filter
-  const filteredData = useMemo(() => {
-    if (!searchQuery.trim()) return ikuList;
-    const q = searchQuery.toLowerCase();
-    return ikuList.filter(
-      (iku) =>
-        iku.name.toLowerCase().includes(q) ||
-        iku.code.toLowerCase().includes(q) ||
-        iku.tim?.name?.toLowerCase().includes(q),
-    );
-  }, [ikuList, searchQuery]);
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, filterPeriodeId, filterTimId]);
 
   // Stats
   const stats = useMemo(() => {
@@ -664,7 +666,7 @@ export default function IKUPage() {
               <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
               <span className="ml-2 text-sm text-navy-500">Memuat data...</span>
             </div>
-          ) : filteredData.length === 0 ? (
+          ) : ikuList.length === 0 ? (
             <EmptyState
               icon={FileText}
               title="Belum ada IKU"
@@ -706,7 +708,7 @@ export default function IKUPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredData.map((iku) => (
+                  {ikuList.map((iku) => (
                     <TableRow key={iku.id} className="hover:bg-warm-50/50">
                       <TableCell className="px-6 py-4">
                         <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-navy-800 text-white text-xs font-bold whitespace-nowrap">
@@ -792,12 +794,15 @@ export default function IKUPage() {
           )}
 
           {/* Footer */}
-          {filteredData.length > 0 && (
-            <div className="flex items-center justify-between px-6 py-3 border-t border-warm-100">
-              <p className="text-xs text-navy-400">
-                Menampilkan {filteredData.length} dari {total} IKU
-              </p>
-            </div>
+          {ikuList.length > 0 && (
+            <ListPagination
+              currentCount={ikuList.length}
+              itemLabel="IKU"
+              page={page}
+              total={total}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
           )}
         </Card>
 

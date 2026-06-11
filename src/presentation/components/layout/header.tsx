@@ -45,12 +45,14 @@ export function Header({ title, description, onMenuClick }: HeaderProps) {
   const [popoverOpen, setPopoverOpen] = useState(false);
   const router = useRouter();
 
-  const { data: notificationData, isLoading } = useNotificationsList();
+  const { data: notificationData, isLoading } = useNotificationsList({ limit: 10 });
   const markRead = useMarkNotificationRead();
   const markAllRead = useMarkAllNotificationsRead();
 
   const notifications = (notificationData?.data ?? []) as Notification[];
-  const unreadCount = notifications.filter((n: Notification) => !n.isRead).length;
+  const unreadCount =
+    notificationData?.unreadCount ??
+    notifications.filter((n: Notification) => !n.isRead).length;
 
   const handleSearchClick = () => {
     window.dispatchEvent(new CustomEvent("open-global-search"));

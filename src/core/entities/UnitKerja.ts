@@ -2,7 +2,7 @@
  * Domain Entity: UnitKerja
  *
  * Core business entity representing a work unit (departemen/bagian).
- * Flat structure (no hierarchy).
+ * Mendukung hierarki eksplisit melalui indukId (BPS Prov → Kab/Kota).
  */
 
 export interface UnitKerjaProps {
@@ -22,6 +22,9 @@ export interface UnitKerjaProps {
   updatedAt: Date;
   deletedAt?: Date;
   createdById?: string;
+  jenisSatker?: string;
+  // Hierarki lintas satker
+  indukId?: string;
 }
 
 export class UnitKerja {
@@ -86,9 +89,21 @@ export class UnitKerja {
   get createdById(): string | undefined {
     return this.props.createdById;
   }
+  get jenisSatker(): string | undefined {
+    return this.props.jenisSatker;
+  }
+  /** Satker pembina (induk) — BPS Prov untuk Kab/Kota */
+  get indukId(): string | undefined {
+    return this.props.indukId;
+  }
 
   get isDeleted(): boolean {
     return this.props.deletedAt !== undefined && this.props.deletedAt !== null;
+  }
+
+  /** Apakah unit ini adalah satker provinsi (memiliki turunan atau bertipe PROVINSI) */
+  isProvinsi(): boolean {
+    return this.props.jenisSatker === 'PROVINSI';
   }
 
   update(

@@ -61,18 +61,18 @@ model Session {
 }
 
 model Wilayah {
-  id              String      @id @default(uuid())
-  kipappWilayahId String?     @unique @map("kipapp_wilayah_id")
-  kodeBps         String?     @unique @map("kode_bps")
+  id              String       @id @default(uuid())
+  kipappWilayahId String?      @unique @map("kipapp_wilayah_id")
+  kodeBps         String?      @unique @map("kode_bps")
   nama            String
   jenis           JenisWilayah
-  parentId        String?     @map("parent_id")
-  parent          Wilayah?    @relation("WilayahHierarchy", fields: [parentId], references: [id])
-  children        Wilayah[]   @relation("WilayahHierarchy")
+  parentId        String?      @map("parent_id")
+  parent          Wilayah?     @relation("WilayahHierarchy", fields: [parentId], references: [id])
+  children        Wilayah[]    @relation("WilayahHierarchy")
   unitKerja       UnitKerja[]
-  createdAt       DateTime    @default(now()) @map("created_at")
-  updatedAt       DateTime    @updatedAt @map("updated_at")
-  deletedAt       DateTime?   @map("deleted_at")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+  deletedAt       DateTime?    @map("deleted_at")
 
   @@index([parentId])
   @@map("wilayah")
@@ -98,6 +98,8 @@ model UnitKerja {
   kodeBps           String?      @map("kode_bps")
   jenisSatker       JenisSatker? @map("jenis_satker")
   wilayahId         String?      @map("wilayah_id")
+  /// Satker pembina — BPS Prov untuk Kab/Kota (hierarki eksplisit)
+  indukId           String?      @map("induk_id")
   pegawai           Pegawai[]
   bahan             Bahan[]
   tim               Tim[]
@@ -105,8 +107,11 @@ model UnitKerja {
   createdBy         User?        @relation("UnitKerjaCreatedBy", fields: [createdById], references: [id])
   kepala            User?        @relation("UnitKerjaKepala", fields: [kepalaId], references: [id])
   wilayah           Wilayah?     @relation(fields: [wilayahId], references: [id])
+  induk             UnitKerja?        @relation("UnitKerjaHierarchy", fields: [indukId], references: [id])
+  turunan           UnitKerja[]       @relation("UnitKerjaHierarchy")
 
   @@unique([code, deletedAt])
+  @@index([indukId, deletedAt])
   @@map("unit_kerja")
 }
 
@@ -213,17 +218,24 @@ model Tim {
   kipappLevel Int?           @map("kipapp_level")
   unitKerjaId String?        @map("unit_kerja_id")
   periodeId   String?        @map("periode_id")
+  /// Tim fungsional Prov yang menjadi induk Tim Kab/Kota sektor sama
+  indukTimId  String?        @map("induk_tim_id")
   anggota     AnggotaTim[]
   iku         IKU[]
   rkKetua          RKKetua[]
   siklusPenugasan  SiklusPenugasan[]
   laporanBulanan   LaporanBulanan[]
   bahan            TimBahan[]
+  penugasanSumber  PenugasanTarget[] @relation("PenugasanSumber")
+  penugasanTarget  PenugasanTarget[] @relation("PenugasanTarget")
   unitKerja        UnitKerja?        @relation(fields: [unitKerjaId], references: [id])
   periode          PeriodeKinerja?   @relation(fields: [periodeId], references: [id])
+  indukTim         Tim?              @relation("TimHierarchy", fields: [indukTimId], references: [id])
+  turunan          Tim[]             @relation("TimHierarchy")
 
   @@index([deletedAt, createdAt])
   @@index([isActive, deletedAt])
+  @@index([indukTimId, deletedAt])
   @@map("tim")
 }
 
@@ -246,28 +258,45 @@ model AnggotaTim {
 }
 
 model IKU {
-  id              String         @id @default(uuid())
-  periodeId       String         @map("periode_id")
+  id              String           @id @default(uuid())
+  periodeId       String           @map("periode_id")
   code            String
-  name            String         @db.VarChar(500)
+  name            String           @db.VarChar(500)
   description     String?
-  target          Decimal        @db.Decimal(5, 2)
-  sortOrder       Float          @default(65535) @map("sort_order")
-  createdAt       DateTime       @default(now()) @map("created_at")
-  updatedAt       DateTime       @updatedAt @map("updated_at")
-  deletedAt       DateTime?      @map("deleted_at")
-  timId           String?        @map("tim_id")
-  kipappRkKetuaId String?        @unique @map("kipapp_rk_ketua_id")
-  unitKerjaId     String?        @map("unit_kerja_id")
-  periode         PeriodeKinerja @relation(fields: [periodeId], references: [id], onDelete: Cascade)
-  tim             Tim?           @relation(fields: [timId], references: [id])
-  unitKerja       UnitKerja?     @relation(fields: [unitKerjaId], references: [id])
+  target          Decimal          @db.Decimal(5, 2)
+  sortOrder       Float            @default(65535) @map("sort_order")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+  deletedAt       DateTime?        @map("deleted_at")
+  timId           String?          @map("tim_id")
+  kipappRkKetuaId String?          @unique @map("kipapp_rk_ketua_id")
+  unitKerjaId     String?          @map("unit_kerja_id")
+  /// IKU induk Provinsi yang menjadi sumber penurunan (null = IKU induk)
+  indukIkuId      String?          @map("induk_iku_id")
+  /// Status workflow penurunan: null = IKU induk Prov, non-null = IKU anak Kab/Kota
+  statusPenurunan StatusPenurunan? @map("status_penurunan")
+  /// Target usulan Kab/Kota saat mengajukan revisi, menunggu approval PPK Prov
+  targetUsulan    Decimal?         @map("target_usulan") @db.Decimal(5, 2)
+  /// PPK Prov yang menurunkan IKU ini ke Kab/Kota
+  assignedById    String?          @map("assigned_by_id")
+  assignedAt      DateTime?        @map("assigned_at")
+  /// PPK Prov yang menyetujui revisi target Kab/Kota
+  approvedById    String?          @map("approved_by_id")
+  approvedAt      DateTime?        @map("approved_at")
+  periode         PeriodeKinerja   @relation(fields: [periodeId], references: [id], onDelete: Cascade)
+  tim             Tim?             @relation(fields: [timId], references: [id])
+  unitKerja       UnitKerja?       @relation(fields: [unitKerjaId], references: [id])
+  indukIku        IKU?             @relation("IKUCascade", fields: [indukIkuId], references: [id])
+  turunan         IKU[]            @relation("IKUCascade")
   rkKetua         RKKetua[]
+  penugasanTarget PenugasanTarget[]
 
-  @@unique([periodeId, code, deletedAt])
+  @@unique([periodeId, unitKerjaId, code, deletedAt])
   @@index([periodeId, deletedAt])
   @@index([timId, deletedAt])
   @@index([unitKerjaId, deletedAt])
+  @@index([indukIkuId, deletedAt])
+  @@index([statusPenurunan, deletedAt])
   @@map("iku")
 }
 
@@ -285,6 +314,7 @@ model RKKetua {
   deletedAt       DateTime? @map("deleted_at")
   kipappRkKetuaId String?   @unique @map("kipapp_rk_ketua_id")
   proyek          Proyek[]
+  penugasanSumber PenugasanTarget[]
   iku             IKU       @relation(fields: [ikuId], references: [id], onDelete: Cascade)
   tim             Tim       @relation(fields: [timId], references: [id], onDelete: Cascade)
 
@@ -407,50 +437,50 @@ model Kegiatan {
 }
 
 model Aktivitas {
-  id                  String             @id @default(uuid())
-  rkAnggotaId         String             @map("rk_anggota_id")
-  kegiatanId          String?            @map("kegiatan_id")
-  siklusId            String?            @map("siklus_id")
-  kategoriPekerjaanId String?            @map("kategori_pekerjaan_id")
+  id                  String                 @id @default(uuid())
+  rkAnggotaId         String                 @map("rk_anggota_id")
+  kegiatanId          String?                @map("kegiatan_id")
+  siklusId            String?                @map("siklus_id")
+  kategoriPekerjaanId String?                @map("kategori_pekerjaan_id")
   code                String
-  name                String             @db.VarChar(500)
+  name                String                 @db.VarChar(500)
   description         String?
-  status              StatusAktivitas    @default(TODO)
-  origin              OriginAktivitas    @default(TOP_DOWN)
-  approvalStatus      ApprovalStatus?    @map("approval_status")
-  approvedById        String?            @map("approved_by_id")
-  approvedAt          DateTime?          @map("approved_at")
-  rejectionReason     String?            @map("rejection_reason")
-  tipePeriode         TipePeriode        @default(PERIODIK) @map("tipe_periode")
-  carryOverFromId     String?            @map("carry_over_from_id")
-  carryOverCount      Int                @default(0) @map("carry_over_count")
-  originalDueDate     DateTime?          @map("original_due_date") @db.Date
-  startDate           DateTime?          @map("start_date") @db.Date
-  dueDate             DateTime?          @map("due_date") @db.Date
-  completedAt         DateTime?          @map("completed_at")
+  status              StatusAktivitas        @default(TODO)
+  origin              OriginAktivitas        @default(TOP_DOWN)
+  approvalStatus      ApprovalStatus?        @map("approval_status")
+  approvedById        String?                @map("approved_by_id")
+  approvedAt          DateTime?              @map("approved_at")
+  rejectionReason     String?                @map("rejection_reason")
+  tipePeriode         TipePeriode            @default(PERIODIK) @map("tipe_periode")
+  carryOverFromId     String?                @map("carry_over_from_id")
+  carryOverCount      Int                    @default(0) @map("carry_over_count")
+  originalDueDate     DateTime?              @map("original_due_date") @db.Date
+  startDate           DateTime?              @map("start_date") @db.Date
+  dueDate             DateTime?              @map("due_date") @db.Date
+  completedAt         DateTime?              @map("completed_at")
   rentangNilai        RentangNilaiAktivitas? @map("rentang_nilai")
-  dinilaiById         String?            @map("dinilai_by_id")
-  dinilaiAt           DateTime?          @map("dinilai_at")
-  submittedForReviewAt DateTime?         @map("submitted_for_review_at")
-  reviewedByKetuaAt   DateTime?          @map("reviewed_by_ketua_at")
-  autoAssessedAt      DateTime?          @map("auto_assessed_at")
-  buktiFilePath       String?            @map("bukti_file_path") @db.VarChar(500)
-  buktiUrl            String?            @map("bukti_url") @db.VarChar(2000)
-  output              JenisAktivitas?    @map("jenis_aktivitas")
-  jumlahTarget        Decimal?           @map("jumlah_target") @db.Decimal(10, 2)
-  satuanTarget        SatuanTarget?      @map("satuan_target")
-  sortOrder           Float              @default(65535) @map("sort_order")
-  createdAt           DateTime           @default(now()) @map("created_at")
-  updatedAt           DateTime           @updatedAt @map("updated_at")
-  deletedAt           DateTime?          @map("deleted_at")
-  rkAnggota           RKAnggota          @relation(fields: [rkAnggotaId], references: [id], onDelete: Cascade)
-  kegiatan            Kegiatan?          @relation(fields: [kegiatanId], references: [id])
-  siklus              SiklusPenugasan?   @relation(fields: [siklusId], references: [id])
-  kategoriPekerjaan   KategoriPekerjaan? @relation(fields: [kategoriPekerjaanId], references: [id])
-  approvedBy          Pegawai?           @relation("AktivitasApprovedBy", fields: [approvedById], references: [id])
-  dinilaiBy           Pegawai?           @relation("AktivitasDinilaiBy", fields: [dinilaiById], references: [id])
-  carryOverFrom       Aktivitas?         @relation("AktivitasCarryOver", fields: [carryOverFromId], references: [id])
-  carryOverChildren   Aktivitas[]        @relation("AktivitasCarryOver")
+  dinilaiById         String?                @map("dinilai_by_id")
+  dinilaiAt           DateTime?              @map("dinilai_at")
+  submittedForReviewAt DateTime?             @map("submitted_for_review_at")
+  reviewedByKetuaAt   DateTime?              @map("reviewed_by_ketua_at")
+  autoAssessedAt      DateTime?              @map("auto_assessed_at")
+  buktiFilePath       String?                @map("bukti_file_path") @db.VarChar(500)
+  buktiUrl            String?                @map("bukti_url") @db.VarChar(2000)
+  output              JenisAktivitas?        @map("jenis_aktivitas")
+  jumlahTarget        Decimal?               @map("jumlah_target") @db.Decimal(10, 2)
+  satuanTarget        SatuanTarget?          @map("satuan_target")
+  sortOrder           Float                  @default(65535) @map("sort_order")
+  createdAt           DateTime               @default(now()) @map("created_at")
+  updatedAt           DateTime               @updatedAt @map("updated_at")
+  deletedAt           DateTime?              @map("deleted_at")
+  rkAnggota           RKAnggota              @relation(fields: [rkAnggotaId], references: [id], onDelete: Cascade)
+  kegiatan            Kegiatan?              @relation(fields: [kegiatanId], references: [id])
+  siklus              SiklusPenugasan?       @relation(fields: [siklusId], references: [id])
+  kategoriPekerjaan   KategoriPekerjaan?     @relation(fields: [kategoriPekerjaanId], references: [id])
+  approvedBy          Pegawai?               @relation("AktivitasApprovedBy", fields: [approvedById], references: [id])
+  dinilaiBy           Pegawai?               @relation("AktivitasDinilaiBy", fields: [dinilaiById], references: [id])
+  carryOverFrom       Aktivitas?             @relation("AktivitasCarryOver", fields: [carryOverFromId], references: [id])
+  carryOverChildren   Aktivitas[]            @relation("AktivitasCarryOver")
   lampiran            AktivitasLampiran[]
 
   @@unique([rkAnggotaId, kegiatanId, code, deletedAt])
@@ -497,18 +527,18 @@ model SiklusPenugasan {
 }
 
 model KategoriPekerjaan {
-  id                String     @id @default(uuid())
+  id                String      @id @default(uuid())
   kode              String
   nama              String
   deskripsi         String?
-  defaultJenisBukti JenisBahan @map("default_jenis_bukti")
-  wajibFile         Boolean    @default(true) @map("wajib_file")
-  wajibLink         Boolean    @default(false) @map("wajib_link")
-  minLampiran       Int        @default(1) @map("min_lampiran")
-  isActive          Boolean    @default(true) @map("is_active")
-  createdAt         DateTime   @default(now()) @map("created_at")
-  updatedAt         DateTime   @updatedAt @map("updated_at")
-  deletedAt         DateTime?  @map("deleted_at")
+  defaultJenisBukti JenisBahan  @map("default_jenis_bukti")
+  wajibFile         Boolean     @default(true) @map("wajib_file")
+  wajibLink         Boolean     @default(false) @map("wajib_link")
+  minLampiran       Int         @default(1) @map("min_lampiran")
+  isActive          Boolean     @default(true) @map("is_active")
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+  deletedAt         DateTime?   @map("deleted_at")
   aktivitas         Aktivitas[]
 
   @@unique([kode, deletedAt])
@@ -610,6 +640,40 @@ model TimBahan {
   @@unique([timId, bahanId])
   @@index([bahanId])
   @@map("tim_bahan")
+}
+
+model PenugasanTarget {
+  id              String          @id @default(uuid())
+  sumberTimId     String          @map("sumber_tim_id")
+  targetTimId     String          @map("target_tim_id")
+  /// Konteks IKU anak Kab/Kota (opsional)
+  ikuId           String?         @map("iku_id")
+  /// RK Ketua Prov sumber (opsional)
+  rkKetuaSumberId String?         @map("rk_ketua_sumber_id")
+  judul           String
+  deskripsi       String?
+  targetNilai     Decimal?        @map("target_nilai") @db.Decimal(10, 2)
+  satuan          SatuanTarget?
+  dueDate         DateTime?       @map("due_date") @db.Date
+  status          StatusPenurunan @default(DITUGASKAN)
+  /// Target usulan Tim Kab/Kota saat mengajukan revisi
+  targetUsulan    Decimal?        @map("target_usulan") @db.Decimal(10, 2)
+  /// Ketua Tim Prov yang membuat penugasan
+  assignedById    String          @map("assigned_by_id")
+  approvedById    String?         @map("approved_by_id")
+  approvedAt      DateTime?       @map("approved_at")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+  deletedAt       DateTime?       @map("deleted_at")
+  sumberTim       Tim             @relation("PenugasanSumber", fields: [sumberTimId], references: [id])
+  targetTim       Tim             @relation("PenugasanTarget", fields: [targetTimId], references: [id])
+  iku             IKU?            @relation(fields: [ikuId], references: [id])
+  rkKetuaSumber   RKKetua?        @relation(fields: [rkKetuaSumberId], references: [id])
+
+  @@index([sumberTimId, deletedAt])
+  @@index([targetTimId, deletedAt])
+  @@index([status, deletedAt])
+  @@map("penugasan_target")
 }
 
 model KipappRawPayload {
@@ -825,6 +889,20 @@ enum BahanScope {
 enum JenisSatker {
   PROVINSI
   KABKOTA
+}
+
+/// Status workflow penurunan IKU dan penugasan target lintas satker
+enum StatusPenurunan {
+  /// Baru diturunkan Prov — target = seed induk
+  DITUGASKAN
+  /// PPK / Ketua Kab/Kota terima target apa adanya
+  DITERIMA
+  /// PPK / Ketua Kab/Kota ajukan target baru (targetUsulan terisi), tunggu approval Prov
+  USULAN_REVISI
+  /// PPK / Ketua Prov setujui revisi — target := targetUsulan
+  DISETUJUI
+  /// PPK / Ketua Prov tolak revisi — target tetap, targetUsulan dibersihkan
+  DITOLAK
 }
 
 model Notification {

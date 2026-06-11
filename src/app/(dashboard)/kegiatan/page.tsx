@@ -25,6 +25,7 @@ import { MultiSelectCombobox } from "@/presentation/components/shared/multi-sele
 
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
+import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
 import { Input } from "@/presentation/components/ui/input";
@@ -70,6 +71,9 @@ import {
 } from "@/presentation/hooks/use-kegiatan";
 import { useProyekList } from "@/presentation/hooks/use-proyek";
 import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
+import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
+
+const PAGE_LIMIT = 20;
 
 const EMPTY_FORM = {
   proyekId: "",
@@ -81,6 +85,8 @@ const EMPTY_FORM = {
 
 export default function KegiatanPage() {
   const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearch = useDebouncedValue(searchQuery.trim(), 300);
+  const [page, setPage] = useState(1);
   const [proyekFilter, setProyekFilter] = useState<string>("all");
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -91,12 +97,18 @@ export default function KegiatanPage() {
   const [selectedRKAnggotaIds, setSelectedRKAnggotaIds] = useState<string[]>([]);
   const [editTab, setEditTab] = useState<"data" | "bahan">("data");
 
-  const apiFilters: Record<string, string> = {};
-  if (proyekFilter !== "all") apiFilters.proyekId = proyekFilter;
-  if (searchQuery) apiFilters.search = searchQuery;
+  const apiFilters = useMemo(() => {
+    const filters: Record<string, string | number> = {
+      page,
+      limit: PAGE_LIMIT,
+    };
+    if (proyekFilter !== "all") filters.proyekId = proyekFilter;
+    if (debouncedSearch) filters.search = debouncedSearch;
+    return filters;
+  }, [debouncedSearch, page, proyekFilter]);
 
   const { data: kegiatanRes, isLoading } = useKegiatanList(apiFilters);
-  const { data: proyekRes } = useProyekList({});
+  const { data: proyekRes } = useProyekList({ limit: "100" });
   const createMutation = useCreateKegiatan();
   const updateMutation = useUpdateKegiatan();
   const deleteMutation = useDeleteKegiatan();
@@ -105,6 +117,9 @@ export default function KegiatanPage() {
 
   const kegiatanList = useMemo(() => kegiatanRes?.data ?? [], [kegiatanRes?.data]);
   const proyekList = proyekRes?.data ?? [];
+  const totalKegiatan = kegiatanRes?.pagination?.total ?? kegiatanRes?.total ?? kegiatanList.length;
+  const totalPages =
+    kegiatanRes?.pagination?.totalPages ?? Math.max(1, Math.ceil(totalKegiatan / PAGE_LIMIT));
 
   const { data: rkAnggotaRes } = useRKAnggotaList(
     { proyekId: form.proyekId },
@@ -127,6 +142,10 @@ export default function KegiatanPage() {
   }, [createOpen, rkAnggotaList, selectedRKAnggotaIds.length]);
 
   const hasFilter = proyekFilter !== "all";
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, proyekFilter]);
 
   function openCreate() {
     setForm({ ...EMPTY_FORM, proyekId: proyekFilter !== "all" ? proyekFilter : "" });
@@ -226,7 +245,7 @@ export default function KegiatanPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <StatCard
             title="Total Kegiatan"
-            value={kegiatanList.length}
+            value={totalKegiatan}
             icon={ClipboardList}
             iconColor="text-navy-500"
             iconBgColor="bg-navy-50"
@@ -453,11 +472,14 @@ export default function KegiatanPage() {
           )}
 
           {kegiatanList.length > 0 && (
-            <div className="flex items-center justify-between px-6 py-3 border-t border-warm-100">
-              <p className="text-xs text-navy-400">
-                Menampilkan {kegiatanList.length} kegiatan
-              </p>
-            </div>
+            <ListPagination
+              currentCount={kegiatanList.length}
+              itemLabel="kegiatan"
+              page={page}
+              total={totalKegiatan}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
           )}
         </Card>
       </div>

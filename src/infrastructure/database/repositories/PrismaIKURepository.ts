@@ -2,6 +2,9 @@
  * Prisma Implementation: IKURepository
  *
  * Implements the IIKURepository interface using Prisma.
+ *
+ * Versi V2: mendukung cascade IKU lintas satker — findChildren, findChildByUnit,
+ * dan field-field penurunan (statusPenurunan, targetUsulan, assignedById, dst).
  */
 
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
@@ -21,6 +24,7 @@ export class PrismaIKURepository implements IIKURepository {
       id: data.id,
       periodeId: data.periodeId,
       timId: data.timId ?? undefined,
+      unitKerjaId: data.unitKerjaId ?? undefined,
       code: data.code,
       name: data.name,
       description: data.description ?? undefined,
@@ -29,6 +33,15 @@ export class PrismaIKURepository implements IIKURepository {
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
       deletedAt: data.deletedAt ?? undefined,
+      // Field cascade
+      indukIkuId: data.indukIkuId ?? undefined,
+      statusPenurunan: data.statusPenurunan ?? undefined,
+      targetUsulan: data.targetUsulan != null ? Number(data.targetUsulan) : undefined,
+      assignedById: data.assignedById ?? undefined,
+      assignedAt: data.assignedAt ?? undefined,
+      approvedById: data.approvedById ?? undefined,
+      approvedAt: data.approvedAt ?? undefined,
+      // Include data
       tim: data.tim ?? undefined,
       _count: data._count ?? undefined,
     });
@@ -41,11 +54,16 @@ export class PrismaIKURepository implements IIKURepository {
       data: {
         periodeId: data.periodeId,
         timId: data.timId,
+        unitKerjaId: data.unitKerjaId,
         code,
         name: data.name,
         description: data.description,
         target: data.target,
         sortOrder: data.sortOrder ?? 65535,
+        indukIkuId: data.indukIkuId,
+        statusPenurunan: data.statusPenurunan,
+        assignedById: data.assignedById,
+        assignedAt: data.assignedAt,
       },
     });
     return this.toDomain(result);
@@ -73,6 +91,19 @@ export class PrismaIKURepository implements IIKURepository {
     }
     if (filters?.timId) {
       where.timId = filters.timId;
+    }
+    if (filters?.unitKerjaId) {
+      where.unitKerjaId = filters.unitKerjaId;
+    }
+    // Filter by multiple unitKerjaId (untuk PPK Prov melihat semua turunan)
+    if (filters?.unitKerjaIds && filters.unitKerjaIds.length > 0) {
+      where.unitKerjaId = { in: filters.unitKerjaIds };
+    }
+    if (filters?.indukIkuId !== undefined) {
+      where.indukIkuId = filters.indukIkuId;
+    }
+    if (filters?.statusPenurunan) {
+      where.statusPenurunan = filters.statusPenurunan;
     }
     if (!filters?.includeDeleted) {
       where.deletedAt = null;
@@ -114,6 +145,13 @@ export class PrismaIKURepository implements IIKURepository {
     if (data.description !== undefined) updateData.description = data.description;
     if (data.target !== undefined) updateData.target = data.target;
     if (data.sortOrder !== undefined) updateData.sortOrder = data.sortOrder;
+    // Field cascade
+    if (data.statusPenurunan !== undefined) updateData.statusPenurunan = data.statusPenurunan;
+    if (data.targetUsulan !== undefined) updateData.targetUsulan = data.targetUsulan;
+    if (data.assignedById !== undefined) updateData.assignedById = data.assignedById;
+    if (data.assignedAt !== undefined) updateData.assignedAt = data.assignedAt;
+    if (data.approvedById !== undefined) updateData.approvedById = data.approvedById;
+    if (data.approvedAt !== undefined) updateData.approvedAt = data.approvedAt;
 
     const result = await this.prisma.iKU.update({
       where: { id },
@@ -148,13 +186,18 @@ export class PrismaIKURepository implements IIKURepository {
   async codeExists(
     periodeId: string,
     code: string,
-    excludeId?: string
+    excludeId?: string,
+    unitKerjaId?: string,
   ): Promise<boolean> {
     const where: any = {
       periodeId,
       code,
       deletedAt: null,
     };
+    // Jika unitKerjaId disertakan, cek per unit (unique constraint baru)
+    if (unitKerjaId !== undefined) {
+      where.unitKerjaId = unitKerjaId;
+    }
     if (excludeId) {
       where.id = { not: excludeId };
     }
@@ -184,6 +227,18 @@ export class PrismaIKURepository implements IIKURepository {
     if (filters?.timId) {
       where.timId = filters.timId;
     }
+    if (filters?.unitKerjaId) {
+      where.unitKerjaId = filters.unitKerjaId;
+    }
+    if (filters?.unitKerjaIds && filters.unitKerjaIds.length > 0) {
+      where.unitKerjaId = { in: filters.unitKerjaIds };
+    }
+    if (filters?.indukIkuId !== undefined) {
+      where.indukIkuId = filters.indukIkuId;
+    }
+    if (filters?.statusPenurunan) {
+      where.statusPenurunan = filters.statusPenurunan;
+    }
     if (!filters?.includeDeleted) {
       where.deletedAt = null;
     }
@@ -195,5 +250,25 @@ export class PrismaIKURepository implements IIKURepository {
     }
 
     return this.prisma.iKU.count({ where });
+  }
+
+  /** Ambil semua IKU anak dari IKU induk tertentu */
+  async findChildren(indukIkuId: string): Promise<IKU[]> {
+    const results = await this.prisma.iKU.findMany({
+      where: { indukIkuId, deletedAt: null },
+      include: {
+        tim: { select: { id: true, name: true }, where: { deletedAt: null } },
+        _count: { select: { rkKetua: true } },
+      },
+    });
+    return results.map((r) => this.toDomain(r));
+  }
+
+  /** Cari IKU anak milik unit kerja tertentu dari IKU induk tertentu */
+  async findChildByUnit(indukIkuId: string, unitKerjaId: string): Promise<IKU | null> {
+    const result = await this.prisma.iKU.findFirst({
+      where: { indukIkuId, unitKerjaId, deletedAt: null },
+    });
+    return result ? this.toDomain(result) : null;
   }
 }

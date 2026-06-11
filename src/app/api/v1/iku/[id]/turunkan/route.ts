@@ -1,0 +1,70 @@
+/**
+ * API Route: POST /api/v1/iku/[id]/turunkan
+ *
+ * PPK Prov menurunkan IKU ke semua satker Kab/Kota turunan.
+ * Idempoten: Kab/Kota yang sudah punya IKU anak di-skip.
+ */
+
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/infrastructure/auth/auth";
+import { IKUIdSchema } from "@/shared/validations/iku.validation";
+import { resolveTurunkanIKUUseCase } from "@/application/composition/iku";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { AuthorizationError } from "@/application/errors/AuthorizationError";
+import { ok } from "@/interface-adapters/http/api-response";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { getUnitKerjaIdFromSession } from "@/shared/utils/unit-scope";
+
+/** POST /api/v1/iku/[id]/turunkan — Turunkan IKU induk ke semua Kab/Kota */
+export async function POST(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Hanya PPK yang boleh menurunkan IKU
+    const role = session.user?.pegawai?.role;
+    if (role !== "PPK") {
+      throw new AuthorizationError("Hanya PPK yang dapat menurunkan IKU");
+    }
+
+    const pegawaiId = session.user?.pegawai?.id;
+    if (!pegawaiId) {
+      throw new AuthorizationError("Pegawai tidak ditemukan di session");
+    }
+
+    const unitKerjaId = getUnitKerjaIdFromSession(session);
+    if (!unitKerjaId) {
+      throw new AuthorizationError("Unit kerja tidak ditemukan di session");
+    }
+
+    const { id } = await params;
+    const idValidation = IKUIdSchema.safeParse({ id });
+    if (!idValidation.success) {
+      throw new ValidationError("ID tidak valid", idValidation.error.errors);
+    }
+
+    const useCase = resolveTurunkanIKUUseCase();
+    const result = await useCase.execute({
+      ikuId: id,
+      actorPegawaiId: pegawaiId,
+      actorUnitKerjaId: unitKerjaId,
+    });
+
+    if (!result.ok) {
+      throw result.error;
+    }
+
+    return ok(
+      {
+        created: result.value.created.map((iku) => iku.toJSON()),
+        skipped: result.value.skipped,
+      },
+      { message: `Berhasil menurunkan IKU ke ${result.value.created.length} satker, ${result.value.skipped} dilewati` },
+    );
+  });
+}
