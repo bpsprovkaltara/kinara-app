@@ -1,13 +1,6 @@
 /**
  * Modul: Error: NotFoundError.ts
- * Tanggung jawab: Error terketik application layer.
+ * Tanggung jawab: Re-export error domain core.
  */
 
-import { AppError } from "./AppError";
-
-export class NotFoundError extends AppError {
-  constructor(message = "Resource not found", details?: unknown) {
-    super("NOT_FOUND", message, details);
-    this.name = "NotFoundError";
-  }
-}
+export { NotFoundError } from "@/core/errors/domain-error";

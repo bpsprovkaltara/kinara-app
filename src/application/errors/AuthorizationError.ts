@@ -1,13 +1,6 @@
 /**
  * Modul: Error: AuthorizationError.ts
- * Tanggung jawab: Error terketik application layer.
+ * Tanggung jawab: Re-export error domain core.
  */
 
-import { AppError } from "./AppError";
-
-export class AuthorizationError extends AppError {
-  constructor(message = "Forbidden", details?: unknown) {
-    super("AUTHORIZATION_ERROR", message, details);
-    this.name = "AuthorizationError";
-  }
-}
+export { AuthorizationError } from "@/core/errors/domain-error";

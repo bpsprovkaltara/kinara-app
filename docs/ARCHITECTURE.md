@@ -750,10 +750,11 @@ Evolusi arsitektur V2 sudah berjalan bertahap. Status saat ini:
 | Domain `iku`, `tim` routes refactored | ✅ Pilot | thin handlers, no direct `new Repository()` |
 | Domain `kegiatan`, `aktivitas` | ✅ Done | new architecture, full V2 pattern |
 | `wilayah`, `jabatan`, `bahan`, KIPAPP ingest | ✅ Done | CRUD master + import manual |
-| Sisa domain (non-pilot) | ⏳ Pending | Masih pola lama — jadwal bertahap |
+| `pegawai`, `proyek`, `rk-ketua`, `rk-anggota`, `unit-kerja`, `tim/anggota` | ✅ Done | composition root + `withErrorMapping`, no direct `new Repository()` |
+| Sisa domain (non-pilot) | ✅ Done | Seluruh route `api/v1` memakai pola V2 |
 
 > [!NOTE]
-> Endpoint non-pilot masih menggunakan pola lama (`new PrismaRepository(prisma)` di dalam route handler). `src/shared/utils/check-authorization.ts` dipertahankan sebagai compatibility layer sementara.
+> Tidak ada lagi route handler yang membuat `new PrismaRepository(prisma)` langsung — semua resolve via `src/application/composition/`. `src/shared/utils/check-authorization.ts` masih dipertahankan sebagai helper otorisasi bersama (dipakai lintas route, termasuk modul V2); konsolidasi penuh ke `application/policies/` adalah langkah lanjutan terpisah.
 
 ---
 

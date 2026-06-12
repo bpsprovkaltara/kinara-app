@@ -50,8 +50,8 @@ Clean Architecture dengan pemisahan layer yang ketat. Dependency mengalir ke dal
 Selain struktur utama di atas, codebase sudah mengadopsi boundary tambahan secara bertahap:
 
 - `**src/application/**`
-  - `composition/` untuk dependency wiring domain pilot (contoh: `iku`, `tim`)
-  - `errors/` untuk typed application error (`ValidationError`, `AuthorizationError`, dst.)
+  - `composition/` untuk dependency wiring seluruh domain (semua route `api/v1` resolve use case dari sini)
+  - `errors/` re-export error domain dari `core/errors/domain-error.ts` (`ValidationError`, `AuthorizationError`, dst. — hierarki aslinya hidup di core agar use case boleh melemparnya)
   - `policies/` untuk authorization policy lintas hierarki resource
 - `**src/interface-adapters/http/**`
   - centralized HTTP error mapper (`map-error-to-http.ts`)
