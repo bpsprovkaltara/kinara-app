@@ -6,8 +6,12 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/infrastructure/database/prisma/client";
-import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
+import { resolvePegawaiRepository } from "@/application/composition/pegawai";
+import { ValidationError } from "@/application/errors/ValidationError";
+import { AuthorizationError } from "@/application/errors/AuthorizationError";
+import { NotFoundError } from "@/application/errors/NotFoundError";
+import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { ok } from "@/interface-adapters/http/api-response";
 import { ToggleActiveSchema } from "@/shared/validations/pegawai.validation";
 import { auth } from "@/infrastructure/auth/auth";
 
@@ -20,14 +24,14 @@ function hasAdminRole(session: any): boolean {
 
 /** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     if (!hasAdminRole(session)) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      throw new AuthorizationError("Forbidden");
     }
 
     const { id } = await params;
@@ -35,34 +39,24 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const validation = ToggleActiveSchema.safeParse(body);
 
     if (!validation.success) {
-      return NextResponse.json(
-        { error: "Validation failed", details: validation.error.errors },
-        { status: 400 },
-      );
+      throw new ValidationError("Validation failed", validation.error.errors);
     }
 
-    const repository = new PrismaPegawaiRepository(prisma);
+    const repository = resolvePegawaiRepository();
     const pegawai = await repository.findById(id);
 
     if (!pegawai) {
-      return NextResponse.json({ error: "Pegawai tidak ditemukan" }, { status: 404 });
+      throw new NotFoundError("Pegawai tidak ditemukan");
     }
 
     if (pegawai.deletedAt) {
-      return NextResponse.json(
-        { error: "Tidak dapat mengubah status pegawai yang sudah dihapus" },
-        { status: 400 },
+      throw new ValidationError(
+        "Tidak dapat mengubah status pegawai yang sudah dihapus",
       );
     }
 
     const updated = await repository.toggleActive(id, validation.data.isActive);
 
-    return NextResponse.json({ success: true, data: updated.toJSON() });
-  } catch (error) {
-    console.error("Error toggling pegawai active status:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
-  }
+    return ok(updated.toJSON());
+  });
 }

@@ -6,9 +6,16 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
-import { PrismaRKKetuaRepository } from '@/infrastructure/database/repositories/PrismaRKKetuaRepository';
-import { UpdateRKKetuaUseCase } from '@/core/use-cases/rk-ketua/UpdateRKKetua';
-import { DeleteRKKetuaUseCase } from '@/core/use-cases/rk-ketua/DeleteRKKetua';
+import {
+  resolveRKKetuaRepository,
+  resolveUpdateRKKetuaUseCase,
+  resolveDeleteRKKetuaUseCase,
+} from '@/application/composition/rk-ketua';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { NotFoundError } from '@/application/errors/NotFoundError';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok } from '@/interface-adapters/http/api-response';
 import { UpdateRKKetuaSchema } from '@/shared/validations/rk-ketua.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
@@ -19,34 +26,28 @@ type Params = { params: Promise<{ id: string }> };
 // GET /api/v1/rk-ketua/:id
 /** GET — Detail satu resource. */
 export async function GET(request: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { id } = await params;
-    const repository = new PrismaRKKetuaRepository(prisma);
+    const repository = resolveRKKetuaRepository();
     const rkKetua = await repository.findByIdInScope(id, buildRKKetuaListScope(session));
 
     if (!rkKetua) {
-      return NextResponse.json({ error: 'RK Ketua not found' }, { status: 404 });
+      throw new NotFoundError('RK Ketua not found');
     }
 
-    return NextResponse.json({ success: true, data: rkKetua.toJSON() });
-  } catch (error) {
-    console.error('Error fetching RK Ketua:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+    return ok(rkKetua.toJSON());
+  });
 }
 
 // PATCH /api/v1/rk-ketua/:id
 /** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -63,10 +64,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const validation = UpdateRKKetuaSchema.safeParse(body);
 
     if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: validation.error.errors },
-        { status: 400 }
-      );
+      throw new ValidationError('Validation failed', validation.error.errors);
     }
 
     const rkKetua = await prisma.rKKetua.findUnique({
@@ -83,13 +81,13 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     });
 
     if (!rkKetua) {
-      return NextResponse.json({ error: 'RK Ketua not found' }, { status: 404 });
+      throw new NotFoundError('RK Ketua not found');
     }
 
     const isOwner = rkKetua.tim.anggota.length > 0;
-    
+
     if (!isAdmin && !isOwner) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError('Forbidden');
     }
 
     const updateData = { ...validation.data };
@@ -98,21 +96,19 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if (requestedStatus === 'DISETUJUI' || requestedStatus === 'REVISI') {
       // Hanya PPK yang boleh menyetujui atau meminta revisi
       if (!isPPK) {
-        return NextResponse.json(
-          { error: 'Hanya PPK yang dapat menyetujui atau meminta revisi rencana kinerja ketua' },
-          { status: 403 }
+        throw new AuthorizationError(
+          'Hanya PPK yang dapat menyetujui atau meminta revisi rencana kinerja ketua',
         );
       }
     } else if (isOwner && !isAdmin) {
       updateData.status = 'DIAJUKAN';
     }
 
-    const repository = new PrismaRKKetuaRepository(prisma);
-    const useCase = new UpdateRKKetuaUseCase(repository);
+    const useCase = resolveUpdateRKKetuaUseCase();
     const result = await useCase.execute({ id, data: updateData });
 
     if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+      throw new ValidationError(result.error ?? 'Gagal memperbarui RK Ketua');
     }
 
     if (updateData.status && updateData.status !== rkKetua.status) {
@@ -153,42 +149,29 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     await invalidatePlanningViews();
 
-    return NextResponse.json({ success: true, data: result.rkKetua?.toJSON() });
-  } catch (error) {
-    console.error('Error updating RK Ketua:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+    return ok(result.rkKetua?.toJSON());
+  });
 }
 
 // DELETE /api/v1/rk-ketua/:id
 /** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(request: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { id } = await params;
-    const repository = new PrismaRKKetuaRepository(prisma);
-    const useCase = new DeleteRKKetuaUseCase(repository);
+    const useCase = resolveDeleteRKKetuaUseCase();
     const result = await useCase.execute({ id });
 
     if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+      throw new ValidationError(result.error ?? 'Gagal menghapus RK Ketua');
     }
 
     await invalidatePlanningViews();
 
     return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error('Error deleting RK Ketua:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+  });
 }

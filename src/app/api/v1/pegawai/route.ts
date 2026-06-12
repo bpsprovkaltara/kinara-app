@@ -8,8 +8,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
 import { prisma } from '@/infrastructure/database/prisma/client';
-import { PrismaPegawaiRepository } from '@/infrastructure/database/repositories/PrismaPegawaiRepository';
-import { CreatePegawaiUseCase } from '@/core/use-cases/pegawai/CreatePegawai';
+import { resolveCreatePegawaiUseCase } from '@/application/composition/pegawai';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok, created } from '@/interface-adapters/http/api-response';
 import { createPegawaiSchema, pegawaiFilterSchema } from '@/shared/validations/pegawai.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { invalidateDashboardAndSearch } from '@/infrastructure/cache/api-cache-invalidation';
@@ -30,14 +33,14 @@ function canListPegawai(session: any): boolean {
 // GET /api/v1/pegawai - List pegawai with pagination
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     if (!canListPegawai(session)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError('Forbidden');
     }
 
     const searchParams = request.nextUrl.searchParams;
@@ -52,10 +55,7 @@ export async function GET(request: NextRequest) {
 
     const validation = pegawaiFilterSchema.safeParse(filterInput);
     if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Invalid filters', details: validation.error.errors },
-        { status: 400 }
-      );
+      throw new ValidationError('Invalid filters', validation.error.errors);
     }
 
     const { page, limit } = validation.data;
@@ -113,66 +113,42 @@ export async function GET(request: NextRequest) {
       prisma.pegawai.count({ where }),
     ]);
 
-    return NextResponse.json({
-      success: true,
-      data: data.map(toPegawaiListItemDto),
+    return ok(data.map(toPegawaiListItemDto), {
       total,
       pagination: buildPaginationMeta({ page, limit, total }),
     });
-  } catch (error) {
-    console.error('Error fetching pegawai:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+  });
 }
 
 // POST /api/v1/pegawai - Create new pegawai with user account
 /** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     if (!hasAdminRole(session)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError('Forbidden');
     }
 
     const body = await request.json();
     const validation = createPegawaiSchema.safeParse(body);
 
     if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: validation.error.errors },
-        { status: 400 }
-      );
+      throw new ValidationError('Validation failed', validation.error.errors);
     }
 
-    const repository = new PrismaPegawaiRepository(prisma);
-    const useCase = new CreatePegawaiUseCase(repository);
+    const useCase = resolveCreatePegawaiUseCase();
     const result = await useCase.execute(validation.data);
 
     if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+      throw new ValidationError(result.error ?? 'Gagal membuat pegawai');
     }
 
     await invalidateDashboardAndSearch();
 
-    return NextResponse.json(
-      {
-        success: true,
-        data: result.pegawai?.toJSON(),
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    console.error('Error creating pegawai:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+    return created(result.pegawai?.toJSON());
+  });
 }

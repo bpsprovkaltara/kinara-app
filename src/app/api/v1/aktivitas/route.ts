@@ -6,8 +6,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
 import { prisma } from '@/infrastructure/database/prisma/client';
-import { PrismaAktivitasRepository } from '@/infrastructure/database/repositories/PrismaAktivitasRepository';
-import { CreateAktivitasUseCase } from '@/core/use-cases/aktivitas/CreateAktivitas';
+import { resolveCreateAktivitasUseCase } from '@/application/composition/aktivitas';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { NotFoundError } from '@/application/errors/NotFoundError';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok, created } from '@/interface-adapters/http/api-response';
 import { AktivitasListQuerySchema, createAktivitasSchema } from '@/shared/validations/aktivitas.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
@@ -32,7 +36,7 @@ function parseListQuery(searchParams: URLSearchParams) {
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const pegawaiId = getPegawaiIdFromSession(session);
@@ -42,10 +46,7 @@ export async function GET(request: NextRequest) {
 
     const query = parseListQuery(request.nextUrl.searchParams);
     if (!query.success) {
-      return NextResponse.json(
-        { error: 'Invalid filters', details: query.error.errors },
-        { status: 400 },
-      );
+      throw new ValidationError('Invalid filters', query.error.errors);
     }
     const {
       rkAnggotaId,
@@ -157,21 +158,16 @@ export async function GET(request: NextRequest) {
       prisma.aktivitas.count({ where }),
     ]);
 
-    return NextResponse.json({
-      success: true,
-      data: data.map(toAktivitasListItemDto),
+    return ok(data.map(toAktivitasListItemDto), {
       total,
       pagination: buildPaginationMeta({ page, limit, total }),
     });
-  } catch (error) {
-    console.error('Error fetching aktivitas:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+  });
 }
 
 /** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const pegawaiId = getPegawaiIdFromSession(session);
@@ -182,16 +178,13 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const v = createAktivitasSchema.safeParse(body);
     if (!v.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: v.error.errors },
-        { status: 400 },
-      );
+      throw new ValidationError('Validation failed', v.error.errors);
     }
 
     const { evaluateCreateAktivitasAccess } = await import('@/application/policies/access-aktivitas-policy');
     const decision = await evaluateCreateAktivitasAccess(prisma, pegawaiId, v.data.rkAnggotaId);
     if (!decision.allowed) {
-      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError(decision.reason || 'Forbidden');
     }
 
     if (v.data.siklusId && v.data.dueDate) {
@@ -200,41 +193,31 @@ export async function POST(request: NextRequest) {
         select: { startDate: true, endDate: true },
       });
       if (!siklus) {
-        return NextResponse.json({ error: 'Siklus penugasan tidak ditemukan' }, { status: 404 });
+        throw new NotFoundError('Siklus penugasan tidak ditemukan');
       }
       const dueDate = new Date(v.data.dueDate);
       if (Number.isNaN(dueDate.getTime())) {
-        return NextResponse.json({ error: 'Format dueDate tidak valid' }, { status: 400 });
+        throw new ValidationError('Format dueDate tidak valid');
       }
       const due = dueDate.toISOString().slice(0, 10);
       const start = siklus.startDate.toISOString().slice(0, 10);
       const end = siklus.endDate.toISOString().slice(0, 10);
       if (due < start || due > end) {
-        return NextResponse.json(
-          { error: 'dueDate aktivitas harus berada dalam rentang siklus' },
-          { status: 400 },
-        );
+        throw new ValidationError('dueDate aktivitas harus berada dalam rentang siklus');
       }
     }
 
-    const repository = new PrismaAktivitasRepository(prisma);
-    const useCase = new CreateAktivitasUseCase(repository);
+    const useCase = resolveCreateAktivitasUseCase();
     const { startDate, dueDate, ...rest } = v.data;
     const result = await useCase.execute({
       ...rest,
       startDate: startDate ? new Date(startDate) : undefined,
       dueDate: dueDate ? new Date(dueDate) : undefined,
     });
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    if (!result.success) throw new ValidationError(result.error ?? 'Gagal membuat aktivitas');
 
     await invalidatePlanningViews();
 
-    return NextResponse.json(
-      { success: true, data: result.aktivitas?.toJSON() },
-      { status: 201 },
-    );
-  } catch (error) {
-    console.error('Error creating aktivitas:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+    return created(result.aktivitas?.toJSON());
+  });
 }

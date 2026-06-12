@@ -19,6 +19,11 @@ function siklusRepo() {
   return new PrismaSiklusPenugasanRepository(prisma);
 }
 
+/** Resolver repository siklus penugasan untuk operasi entity langsung (schedule-release) di route. */
+export function resolveSiklusPenugasanRepository() {
+  return siklusRepo();
+}
+
 export function resolveListSiklusPenugasanUseCase() {
   return new ListSiklusPenugasanUseCase(siklusRepo());
 }

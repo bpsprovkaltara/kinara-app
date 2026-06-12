@@ -7,8 +7,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
 import { prisma } from '@/infrastructure/database/prisma/client';
-import { PrismaRKAnggotaRepository } from '@/infrastructure/database/repositories/PrismaRKAnggotaRepository';
-import { CreateRKAnggotaUseCase } from '@/core/use-cases/rk-anggota/CreateRKAnggota';
+import { resolveCreateRKAnggotaUseCase } from '@/application/composition/rk-anggota';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { NotFoundError } from '@/application/errors/NotFoundError';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok, created } from '@/interface-adapters/http/api-response';
 import {
   CreateRKAnggotaSchema,
   RKAnggotaListQuerySchema,
@@ -35,7 +39,7 @@ function parseListQuery(searchParams: URLSearchParams) {
 // GET /api/v1/rk-anggota - List all RK Anggota
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -48,10 +52,7 @@ export async function GET(request: NextRequest) {
 
     const query = parseListQuery(request.nextUrl.searchParams);
     if (!query.success) {
-      return NextResponse.json(
-        { error: 'Invalid filters', details: query.error.errors },
-        { status: 400 },
-      );
+      throw new ValidationError('Invalid filters', query.error.errors);
     }
     const { proyekId, pegawaiId: anggotaPegawaiId, timId, search, status, page, limit } = query.data;
 
@@ -125,25 +126,14 @@ export async function GET(request: NextRequest) {
     ]);
     const pagination = buildPaginationMeta({ page, limit, total });
 
-    return NextResponse.json({
-      success: true,
-      data: data.map(toRKAnggotaListItemDto),
-      total,
-      pagination,
-    });
-  } catch (error) {
-    console.error('Error fetching RK Anggota:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+    return ok(data.map(toRKAnggotaListItemDto), { total, pagination });
+  });
 }
 
 // POST /api/v1/rk-anggota - Create new RK Anggota
 /** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -166,10 +156,7 @@ export async function POST(request: NextRequest) {
     const validation = CreateRKAnggotaSchema.safeParse(body);
 
     if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: validation.error.errors },
-        { status: 400 }
-      );
+      throw new ValidationError('Validation failed', validation.error.errors);
     }
 
     // Authorization: Check access to the parent Proyek
@@ -203,14 +190,13 @@ export async function POST(request: NextRequest) {
         });
 
         if (!proyek) {
-          return NextResponse.json({ error: 'Proyek not found' }, { status: 404 });
+          throw new NotFoundError('Proyek not found');
         }
 
         const isKetua = (proyek.rkKetua?.tim?.anggota?.length ?? 0) > 0;
         if (!isKetua) {
-          return NextResponse.json(
-            { error: 'Forbidden: Hanya Ketua Tim yang dapat mendaftarkan anggota lain' },
-            { status: 403 }
+          throw new AuthorizationError(
+            'Forbidden: Hanya Ketua Tim yang dapat mendaftarkan anggota lain',
           );
         }
       } else {
@@ -220,7 +206,7 @@ export async function POST(request: NextRequest) {
           select: { id: true },
         });
         if (!proyekExists) {
-          return NextResponse.json({ error: 'Proyek not found' }, { status: 404 });
+          throw new NotFoundError('Proyek not found');
         }
       }
     } else {
@@ -230,32 +216,19 @@ export async function POST(request: NextRequest) {
         select: { id: true },
       });
       if (!proyekExists) {
-        return NextResponse.json({ error: 'Proyek not found' }, { status: 404 });
+        throw new NotFoundError('Proyek not found');
       }
     }
 
-    const repository = new PrismaRKAnggotaRepository(prisma);
-    const useCase = new CreateRKAnggotaUseCase(repository);
+    const useCase = resolveCreateRKAnggotaUseCase();
     const result = await useCase.execute(validation.data);
 
     if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+      throw new ValidationError(result.error ?? 'Gagal membuat RK Anggota');
     }
 
     await invalidatePlanningViews();
 
-    return NextResponse.json(
-      {
-        success: true,
-        data: result.rkAnggota?.toJSON(),
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    console.error('Error creating RK Anggota:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+    return created(result.rkAnggota?.toJSON());
+  });
 }

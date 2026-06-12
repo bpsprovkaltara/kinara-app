@@ -6,9 +6,15 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
-import { PrismaProyekRepository } from '@/infrastructure/database/repositories/PrismaProyekRepository';
-import { UpdateProyekUseCase } from '@/core/use-cases/proyek/UpdateProyek';
-import { DeleteProyekUseCase } from '@/core/use-cases/proyek/DeleteProyek';
+import {
+  resolveUpdateProyekUseCase,
+  resolveDeleteProyekUseCase,
+} from '@/application/composition/proyek';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { NotFoundError } from '@/application/errors/NotFoundError';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok } from '@/interface-adapters/http/api-response';
 import { UpdateProyekSchema } from '@/shared/validations/proyek.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
@@ -21,7 +27,7 @@ type Params = { params: Promise<{ id: string }> };
 // GET /api/v1/proyek/:id - with relations
 /** GET — Detail satu resource. */
 export async function GET(request: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -72,30 +78,21 @@ export async function GET(request: NextRequest, { params }: Params) {
     });
 
     if (!data) {
-      return NextResponse.json({ error: 'Proyek not found' }, { status: 404 });
+      throw new NotFoundError('Proyek not found');
     }
 
     const primaryPic = data.pics?.find((p) => p.isPrimary) ?? data.pics?.[0];
-    return NextResponse.json({
-      success: true,
-      data: {
-        ...data,
-        pic: primaryPic?.pegawai ?? null,
-      },
+    return ok({
+      ...data,
+      pic: primaryPic?.pegawai ?? null,
     });
-  } catch (error) {
-    console.error('Error fetching proyek:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+  });
 }
 
 // PATCH /api/v1/proyek/:id
 /** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -111,15 +108,12 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const validation = UpdateProyekSchema.safeParse(body);
 
     if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: validation.error.errors },
-        { status: 400 }
-      );
+      throw new ValidationError('Validation failed', validation.error.errors);
     }
 
     const decision = await evaluateProyekEditAccessPolicy(prisma, pegawaiId, id);
     if (!decision.allowed) {
-      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError(decision.reason || 'Forbidden');
     }
 
     const proyek = await prisma.proyek.findUnique({
@@ -138,15 +132,14 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     });
 
     if (!proyek) {
-      return NextResponse.json({ error: 'Proyek not found' }, { status: 404 });
+      throw new NotFoundError('Proyek not found');
     }
 
-    const repository = new PrismaProyekRepository(prisma);
-    const useCase = new UpdateProyekUseCase(repository);
+    const useCase = resolveUpdateProyekUseCase();
     const result = await useCase.execute({ id, data: validation.data });
 
     if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+      throw new ValidationError(result.error ?? 'Gagal memperbarui proyek');
     }
 
     // Trigger Notifications
@@ -185,20 +178,14 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     await invalidatePlanningViews();
 
-    return NextResponse.json({ success: true, data: result.proyek?.toJSON() });
-  } catch (error) {
-    console.error('Error updating proyek:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+    return ok(result.proyek?.toJSON());
+  });
 }
 
 // DELETE /api/v1/proyek/:id
 /** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(request: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -213,25 +200,18 @@ export async function DELETE(request: NextRequest, { params }: Params) {
 
     const decision = await evaluateProyekEditAccessPolicy(prisma, pegawaiId, id);
     if (!decision.allowed) {
-      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError(decision.reason || 'Forbidden');
     }
 
-    const repository = new PrismaProyekRepository(prisma);
-    const useCase = new DeleteProyekUseCase(repository);
+    const useCase = resolveDeleteProyekUseCase();
     const result = await useCase.execute({ id });
 
     if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+      throw new ValidationError(result.error ?? 'Gagal menghapus proyek');
     }
 
     await invalidatePlanningViews();
 
     return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error('Error deleting proyek:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+  });
 }

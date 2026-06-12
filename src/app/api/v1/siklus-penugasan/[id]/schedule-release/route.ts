@@ -11,7 +11,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
-import { PrismaSiklusPenugasanRepository } from '@/infrastructure/database/repositories/PrismaSiklusPenugasanRepository';
+import { resolveSiklusPenugasanRepository } from '@/application/composition/siklus-penugasan';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { NotFoundError } from '@/application/errors/NotFoundError';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok } from '@/interface-adapters/http/api-response';
 import { scheduleReleaseSchema } from '@/shared/validations/siklus-penugasan.validation';
 import { getPegawaiIdFromSession, isKetuaTim } from '@/shared/utils/check-authorization';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
@@ -21,7 +26,7 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  try {
+  return withErrorMapping(async () => {
     // 1. Auth check
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -34,10 +39,7 @@ export async function POST(
     const body = await request.json().catch(() => ({}));
     const parsed = scheduleReleaseSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: parsed.error.issues },
-        { status: 400 },
-      );
+      throw new ValidationError('Validation failed', parsed.error.issues);
     }
 
     // 3. Cek akses & keberadaan siklus
@@ -45,29 +47,30 @@ export async function POST(
       where: { id },
       select: { timId: true },
     });
-    if (!siklusRow) return NextResponse.json({ error: 'Siklus tidak ditemukan' }, { status: 404 });
+    if (!siklusRow) throw new NotFoundError('Siklus tidak ditemukan');
 
     const ketua = await isKetuaTim(prisma, pegawaiId, siklusRow.timId);
-    if (!ketua) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!ketua) throw new AuthorizationError('Forbidden');
 
     // 4. Eksekusi via repository (entity.scheduleRelease)
-    const repo = new PrismaSiklusPenugasanRepository(prisma);
+    const repo = resolveSiklusPenugasanRepository();
     const siklus = await repo.findById(id);
-    if (!siklus) return NextResponse.json({ error: 'Siklus tidak ditemukan' }, { status: 404 });
+    if (!siklus) throw new NotFoundError('Siklus tidak ditemukan');
 
     const scheduledAt = new Date(parsed.data.scheduledReleaseAt);
-    const updated = siklus.scheduleRelease(scheduledAt);
+    let updated;
+    try {
+      updated = siklus.scheduleRelease(scheduledAt);
+    } catch (error) {
+      // Entity melempar Error biasa untuk pelanggaran aturan bisnis — tetap 400
+      if (error instanceof Error) throw new ValidationError(error.message);
+      throw error;
+    }
     const saved = await repo.save(updated);
 
     await invalidatePlanningViews();
 
     // 5. Map response
-    return NextResponse.json({ success: true, data: saved.toJSON() });
-  } catch (error) {
-    if (error instanceof Error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
-    console.error('Schedule release error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+    return ok(saved.toJSON());
+  });
 }

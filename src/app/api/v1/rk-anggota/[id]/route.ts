@@ -6,9 +6,16 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
-import { PrismaRKAnggotaRepository } from '@/infrastructure/database/repositories/PrismaRKAnggotaRepository';
-import { UpdateRKAnggotaUseCase } from '@/core/use-cases/rk-anggota/UpdateRKAnggota';
-import { DeleteRKAnggotaUseCase } from '@/core/use-cases/rk-anggota/DeleteRKAnggota';
+import {
+  resolveRKAnggotaRepository,
+  resolveUpdateRKAnggotaUseCase,
+  resolveDeleteRKAnggotaUseCase,
+} from '@/application/composition/rk-anggota';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { NotFoundError } from '@/application/errors/NotFoundError';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok } from '@/interface-adapters/http/api-response';
 import { UpdateRKAnggotaSchema } from '@/shared/validations/rk-anggota.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
@@ -21,7 +28,7 @@ type Params = { params: Promise<{ id: string }> };
 // GET /api/v1/rk-anggota/:id
 /** GET — Detail satu resource. */
 export async function GET(request: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -34,27 +41,21 @@ export async function GET(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
 
-    const repository = new PrismaRKAnggotaRepository(prisma);
+    const repository = resolveRKAnggotaRepository();
     const rkAnggota = await repository.findByIdInScope(id, buildRKAnggotaListScope(session));
 
     if (!rkAnggota) {
-      return NextResponse.json({ error: 'RK Anggota not found' }, { status: 404 });
+      throw new NotFoundError('RK Anggota not found');
     }
 
-    return NextResponse.json({ success: true, data: rkAnggota.toJSON() });
-  } catch (error) {
-    console.error('Error fetching RK Anggota:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+    return ok(rkAnggota.toJSON());
+  });
 }
 
 // PATCH /api/v1/rk-anggota/:id
 /** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -70,17 +71,14 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     // Authorization: Check access to this RK Anggota
     const decision = await evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, id);
     if (!decision.allowed) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError('Forbidden');
     }
 
     const body = await request.json();
     const validation = UpdateRKAnggotaSchema.safeParse(body);
 
     if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: validation.error.errors },
-        { status: 400 }
-      );
+      throw new ValidationError('Validation failed', validation.error.errors);
     }
 
     const updateData = { ...validation.data };
@@ -91,9 +89,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     if (requestedStatus === 'DISETUJUI') {
       if (!isKetua) {
-        return NextResponse.json(
-          { error: 'Hanya Ketua Tim yang dapat menyetujui rencana kinerja' },
-          { status: 403 }
+        throw new AuthorizationError(
+          'Hanya Ketua Tim yang dapat menyetujui rencana kinerja',
         );
       }
     } else if (isOwner && !isKetua) {
@@ -123,15 +120,14 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     });
 
     if (!rkAnggota) {
-      return NextResponse.json({ error: 'RK Anggota not found' }, { status: 404 });
+      throw new NotFoundError('RK Anggota not found');
     }
 
-    const repository = new PrismaRKAnggotaRepository(prisma);
-    const useCase = new UpdateRKAnggotaUseCase(repository);
+    const useCase = resolveUpdateRKAnggotaUseCase();
     const result = await useCase.execute({ id, data: updateData });
 
     if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+      throw new ValidationError(result.error ?? 'Gagal memperbarui RK Anggota');
     }
 
     // Trigger Notifications
@@ -170,20 +166,14 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     await invalidatePlanningViews();
 
-    return NextResponse.json({ success: true, data: result.rkAnggota?.toJSON() });
-  } catch (error) {
-    console.error('Error updating RK Anggota:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+    return ok(result.rkAnggota?.toJSON());
+  });
 }
 
 // DELETE /api/v1/rk-anggota/:id
 /** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(request: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -199,25 +189,18 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     // Authorization: Check access to this RK Anggota
     const decision = await evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, id);
     if (!decision.allowed) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError('Forbidden');
     }
 
-    const repository = new PrismaRKAnggotaRepository(prisma);
-    const useCase = new DeleteRKAnggotaUseCase(repository);
+    const useCase = resolveDeleteRKAnggotaUseCase();
     const result = await useCase.execute({ id });
 
     if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+      throw new ValidationError(result.error ?? 'Gagal menghapus RK Anggota');
     }
 
     await invalidatePlanningViews();
 
     return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error('Error deleting RK Anggota:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+  });
 }

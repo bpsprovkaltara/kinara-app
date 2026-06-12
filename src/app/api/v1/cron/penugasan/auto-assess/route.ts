@@ -14,12 +14,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { withCronAdvisoryLock } from '@/shared/utils/cron-advisory-lock';
-import { PrismaAktivitasRepository } from '@/infrastructure/database/repositories/PrismaAktivitasRepository';
-import { AutoAssessSiklusAktivitasUseCase } from '@/core/use-cases/aktivitas/AutoAssessSiklusAktivitas';
+import { resolveAutoAssessSiklusAktivitasUseCase } from '@/application/composition/aktivitas';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 
 /** POST — Jalankan auto-assessment recovery cron. */
 export async function POST(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const secret = request.headers.get('x-cron-secret');
     if (!process.env.CRON_SECRET || secret !== process.env.CRON_SECRET) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
@@ -29,8 +29,7 @@ export async function POST(request: NextRequest) {
     const siklusId = sp.get('siklusId') || null;
 
     const locked = await withCronAdvisoryLock(prisma, 91_007, async () => {
-      const aktivitasRepo = new PrismaAktivitasRepository(prisma);
-      const useCase = new AutoAssessSiklusAktivitasUseCase(aktivitasRepo);
+      const useCase = resolveAutoAssessSiklusAktivitasUseCase();
       const now = new Date();
 
       // Jika siklusId eksplisit diberikan, proses hanya siklus itu
@@ -73,8 +72,5 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Cron job already running' }, { status: 409 });
     }
     return NextResponse.json(locked.result);
-  } catch (error) {
-    console.error('Auto-assess cron error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+  });
 }

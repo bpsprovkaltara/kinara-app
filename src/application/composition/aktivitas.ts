@@ -1,0 +1,41 @@
+/**
+ * Modul: Composition: aktivitas.ts
+ * Tanggung jawab: Wiring dependency use case + repository (composition root).
+ */
+
+import { prisma } from "@/infrastructure/database/prisma/client";
+import { PrismaAktivitasRepository } from "@/infrastructure/database/repositories/PrismaAktivitasRepository";
+import { CreateAktivitasUseCase } from "@/core/use-cases/aktivitas/CreateAktivitas";
+import { UpdateAktivitasUseCase } from "@/core/use-cases/aktivitas/UpdateAktivitas";
+import { DeleteAktivitasUseCase } from "@/core/use-cases/aktivitas/DeleteAktivitas";
+import { MarkAktivitasAsReviewedUseCase } from "@/core/use-cases/aktivitas/MarkAktivitasAsReviewed";
+import { AutoAssessSiklusAktivitasUseCase } from "@/core/use-cases/aktivitas/AutoAssessSiklusAktivitas";
+
+function buildRepository() {
+  return new PrismaAktivitasRepository(prisma);
+}
+
+/** Resolver repository aktivitas untuk query scoped (findByIdInScope) di route. */
+export function resolveAktivitasRepository() {
+  return buildRepository();
+}
+
+export function resolveCreateAktivitasUseCase() {
+  return new CreateAktivitasUseCase(buildRepository());
+}
+
+export function resolveUpdateAktivitasUseCase() {
+  return new UpdateAktivitasUseCase(buildRepository());
+}
+
+export function resolveDeleteAktivitasUseCase() {
+  return new DeleteAktivitasUseCase(buildRepository());
+}
+
+export function resolveMarkAktivitasAsReviewedUseCase() {
+  return new MarkAktivitasAsReviewedUseCase(buildRepository());
+}
+
+export function resolveAutoAssessSiklusAktivitasUseCase() {
+  return new AutoAssessSiklusAktivitasUseCase(buildRepository());
+}

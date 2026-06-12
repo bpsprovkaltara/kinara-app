@@ -7,8 +7,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
 import { prisma } from '@/infrastructure/database/prisma/client';
-import { PrismaProyekRepository } from '@/infrastructure/database/repositories/PrismaProyekRepository';
-import { CreateProyekUseCase } from '@/core/use-cases/proyek/CreateProyek';
+import { resolveCreateProyekUseCase } from '@/application/composition/proyek';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok, created } from '@/interface-adapters/http/api-response';
 import { CreateProyekSchema, ProyekListQuerySchema } from '@/shared/validations/proyek.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
@@ -32,7 +35,7 @@ function parseListQuery(searchParams: URLSearchParams) {
 // GET /api/v1/proyek - List all proyek with relations
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -40,10 +43,7 @@ export async function GET(request: NextRequest) {
 
     const query = parseListQuery(request.nextUrl.searchParams);
     if (!query.success) {
-      return NextResponse.json(
-        { error: 'Invalid filters', details: query.error.errors },
-        { status: 400 },
-      );
+      throw new ValidationError('Invalid filters', query.error.errors);
     }
     const { rkKetuaId, picId, search, status, page, limit } = query.data;
 
@@ -110,25 +110,14 @@ export async function GET(request: NextRequest) {
     ]);
     const pagination = buildPaginationMeta({ page, limit, total });
 
-    return NextResponse.json({
-      success: true,
-      data: data.map(toProyekListItemDto),
-      total,
-      pagination,
-    });
-  } catch (error) {
-    console.error('Error fetching proyek:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+    return ok(data.map(toProyekListItemDto), { total, pagination });
+  });
 }
 
 // POST /api/v1/proyek - Create new proyek
 /** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -143,23 +132,19 @@ export async function POST(request: NextRequest) {
     const validation = CreateProyekSchema.safeParse(body);
 
     if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: validation.error.errors },
-        { status: 400 }
-      );
+      throw new ValidationError('Validation failed', validation.error.errors);
     }
 
     const decision = await evaluateProyekAccessPolicy(prisma, pegawaiId, validation.data.rkKetuaId);
     if (!decision.allowed) {
-      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError(decision.reason || 'Forbidden');
     }
 
-    const repository = new PrismaProyekRepository(prisma);
-    const useCase = new CreateProyekUseCase(repository);
+    const useCase = resolveCreateProyekUseCase();
     const result = await useCase.execute(validation.data);
 
     if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+      throw new ValidationError(result.error ?? 'Gagal membuat proyek');
     }
 
     // Trigger Notification
@@ -181,18 +166,6 @@ export async function POST(request: NextRequest) {
 
     await invalidatePlanningViews();
 
-    return NextResponse.json(
-      {
-        success: true,
-        data: result.proyek?.toJSON(),
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    console.error('Error creating proyek:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+    return created(result.proyek?.toJSON());
+  });
 }

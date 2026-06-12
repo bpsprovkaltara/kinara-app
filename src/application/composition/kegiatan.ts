@@ -27,6 +27,11 @@ const noopJoinRepo = {
   findByPair: async () => null,
 };
 
+/** Resolver repository kegiatan untuk query scoped (findByIdInScope) di route. */
+export function resolveKegiatanRepository() {
+  return buildRepo();
+}
+
 export function resolveCreateKegiatanUseCase() {
   return new CreateKegiatanUseCase(buildRepo());
 }

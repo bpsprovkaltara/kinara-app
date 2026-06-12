@@ -5,9 +5,10 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
-import { PrismaUnitKerjaRepository } from '@/infrastructure/database/repositories/PrismaUnitKerjaRepository';
-import { CreateUnitKerjaUseCase } from '@/core/use-cases/unit-kerja/CreateUnitKerja';
+import { resolveCreateUnitKerjaUseCase } from '@/application/composition/unit-kerja';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok, created } from '@/interface-adapters/http/api-response';
 import { CreateUnitKerjaSchema, UnitKerjaListQuerySchema } from '@/shared/validations/unit-kerja.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { getCachedUnitKerja } from '@/application/services/cached-data-service';
@@ -17,7 +18,7 @@ import { buildPaginationMeta } from '@/shared/utils/pagination';
 // GET /api/v1/unit-kerja - List unit kerja
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -29,34 +30,23 @@ export async function GET(request: NextRequest) {
       limit: request.nextUrl.searchParams.get('limit') || undefined,
     });
     if (!query.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: query.error.errors },
-        { status: 400 },
-      );
+      throw new ValidationError('Validation failed', query.error.errors);
     }
 
     const { search, page, limit } = query.data;
     const { data, total } = await getCachedUnitKerja({ name: search, page, limit });
 
-    return NextResponse.json({
-      success: true,
-      data,
+    return ok(data, {
       total,
       pagination: buildPaginationMeta({ page, limit, total }),
     });
-  } catch (error) {
-    console.error('Error fetching unit kerja:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+  });
 }
 
 // POST /api/v1/unit-kerja - Create new unit kerja
 /** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -66,14 +56,10 @@ export async function POST(request: NextRequest) {
     const validation = CreateUnitKerjaSchema.safeParse(body);
 
     if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: validation.error.errors },
-        { status: 400 }
-      );
+      throw new ValidationError('Validation failed', validation.error.errors);
     }
 
-    const repository = new PrismaUnitKerjaRepository(prisma);
-    const useCase = new CreateUnitKerjaUseCase(repository);
+    const useCase = resolveCreateUnitKerjaUseCase();
     const result = await useCase.execute({
       name: validation.data.name,
       code: validation.data.code,
@@ -89,20 +75,11 @@ export async function POST(request: NextRequest) {
     });
 
     if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+      throw new ValidationError(result.error ?? 'Gagal membuat unit kerja');
     }
 
     await invalidateReferenceData(['UNIT_KERJA']);
 
-    return NextResponse.json(
-      { success: true, data: result.unitKerja?.toJSON() },
-      { status: 201 }
-    );
-  } catch (error) {
-    console.error('Error creating unit kerja:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+    return created(result.unitKerja?.toJSON());
+  });
 }

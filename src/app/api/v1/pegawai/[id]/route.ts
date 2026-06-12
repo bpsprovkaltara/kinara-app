@@ -6,11 +6,16 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
-import { PrismaPegawaiRepository } from '@/infrastructure/database/repositories/PrismaPegawaiRepository';
-import { GetPegawaiUseCase } from '@/core/use-cases/pegawai/GetPegawai';
-import { UpdatePegawaiUseCase } from '@/core/use-cases/pegawai/UpdatePegawai';
-import { DeletePegawaiUseCase } from '@/core/use-cases/pegawai/DeletePegawai';
+import {
+  resolveGetPegawaiUseCase,
+  resolveUpdatePegawaiUseCase,
+  resolveDeletePegawaiUseCase,
+} from '@/application/composition/pegawai';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { NotFoundError } from '@/application/errors/NotFoundError';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok } from '@/interface-adapters/http/api-response';
 import { updatePegawaiSchema } from '@/shared/validations/pegawai.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { invalidateDashboardAndSearch } from '@/infrastructure/cache/api-cache-invalidation';
@@ -25,46 +30,39 @@ function hasAdminRole(session: any): boolean {
 // GET /api/v1/pegawai/:id
 /** GET — Detail satu resource. */
 export async function GET(request: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     if (!hasAdminRole(session)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError('Forbidden');
     }
 
     const { id } = await params;
-    const repository = new PrismaPegawaiRepository(prisma);
-    const useCase = new GetPegawaiUseCase(repository);
+    const useCase = resolveGetPegawaiUseCase();
     const result = await useCase.execute({ id });
 
     if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 404 });
+      throw new NotFoundError(result.error ?? 'Pegawai tidak ditemukan');
     }
 
-    return NextResponse.json({ success: true, data: result.pegawai?.toJSON() });
-  } catch (error) {
-    console.error('Error fetching pegawai:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+    return ok(result.pegawai?.toJSON());
+  });
 }
 
 // PATCH /api/v1/pegawai/:id
 /** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     if (!hasAdminRole(session)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError('Forbidden');
     }
 
     const { id } = await params;
@@ -72,64 +70,45 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const validation = updatePegawaiSchema.safeParse(body);
 
     if (!validation.success) {
-      console.error('[API VALIDATION ERROR]', JSON.stringify(validation.error.errors, null, 2));
-      console.log('Received body:', body);
-      return NextResponse.json(
-        { error: 'Validation failed', details: validation.error.errors },
-        { status: 400 }
-      );
+      throw new ValidationError('Validation failed', validation.error.errors);
     }
 
-    const repository = new PrismaPegawaiRepository(prisma);
-    const useCase = new UpdatePegawaiUseCase(repository);
+    const useCase = resolveUpdatePegawaiUseCase();
     const result = await useCase.execute({ id, data: validation.data });
 
     if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+      throw new ValidationError(result.error ?? 'Gagal memperbarui pegawai');
     }
 
     await invalidateDashboardAndSearch();
 
-    return NextResponse.json({ success: true, data: result.pegawai?.toJSON() });
-  } catch (error) {
-    console.error('Error updating pegawai:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+    return ok(result.pegawai?.toJSON());
+  });
 }
 
 // DELETE /api/v1/pegawai/:id
 /** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(request: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     if (!hasAdminRole(session)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError('Forbidden');
     }
 
     const { id } = await params;
-    const repository = new PrismaPegawaiRepository(prisma);
-    const useCase = new DeletePegawaiUseCase(repository);
+    const useCase = resolveDeletePegawaiUseCase();
     const result = await useCase.execute({ id });
 
     if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+      throw new ValidationError(result.error ?? 'Gagal menghapus pegawai');
     }
 
     await invalidateDashboardAndSearch();
 
     return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error('Error deleting pegawai:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+  });
 }
