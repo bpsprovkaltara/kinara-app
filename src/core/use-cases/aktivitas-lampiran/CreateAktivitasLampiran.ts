@@ -4,6 +4,8 @@
  */
 
 import { IAktivitasLampiranRepository, CreateLampiranDTO } from '@/core/repositories/IAktivitasLampiranRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: CreateAktivitasLampiranUseCase. */
 export class CreateAktivitasLampiranUseCase {
@@ -12,9 +14,9 @@ export class CreateAktivitasLampiranUseCase {
   async execute(data: CreateLampiranDTO) {
     try {
       const lampiran = await this.repo.create(data);
-      return { success: true as const, lampiran };
+      return ok({ lampiran });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

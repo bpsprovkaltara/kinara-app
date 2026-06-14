@@ -4,13 +4,11 @@
  */
 
 import { IKegiatanRepository } from '../../repositories/IKegiatanRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface DeleteKegiatanRequest {
   id: string;
-}
-export interface DeleteKegiatanResponse {
-  success: boolean;
-  error?: string;
 }
 
 /** Use case: DeleteKegiatanUseCase. */
@@ -18,19 +16,16 @@ export class DeleteKegiatanUseCase {
   constructor(private repo: IKegiatanRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(req: DeleteKegiatanRequest): Promise<DeleteKegiatanResponse> {
+  async execute(req: DeleteKegiatanRequest) {
     try {
       const existing = await this.repo.findById(req.id);
       if (!existing || existing.isDeleted) {
-        return { success: false, error: 'Kegiatan tidak ditemukan' };
+        return err(domainErrorFromMessage('Kegiatan tidak ditemukan'));
       }
       await this.repo.softDelete(req.id);
-      return { success: true };
+      return ok({});
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to delete kegiatan',
-      };
+      return err(unexpectedDomainError(error, 'Failed to delete kegiatan'));
     }
   }
 }

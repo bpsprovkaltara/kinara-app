@@ -13,6 +13,7 @@ import { ok } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { hasAdminRole } from '@/shared/utils/has-admin-role';
+import { unwrap } from '@/interface-adapters/http/unwrap';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -27,15 +28,12 @@ export async function GET(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
     const useCase = resolveGetTimUseCase();
-    const result = await useCase.execute({ id });
+    const result = unwrap(await useCase.execute({ id }));
 
-    if (!result.ok) {
-      throw result.error;
-    }
 
     await invalidatePlanningViews();
 
-    return ok(result.value.tim.toJSON());
+    return ok(result.tim.toJSON());
   });
 }
 
@@ -62,13 +60,10 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveUpdateTimUseCase();
-    const result = await useCase.execute({ id, data: validation.data });
+    const result = unwrap(await useCase.execute({ id, data: validation.data }));
 
-    if (!result.ok) {
-      throw result.error;
-    }
 
-    return ok(result.value.tim.toJSON());
+    return ok(result.tim.toJSON());
   });
 }
 
@@ -88,11 +83,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
     const useCase = resolveDeleteTimUseCase();
-    const result = await useCase.execute({ id });
+    const result = unwrap(await useCase.execute({ id }));
 
-    if (!result.ok) {
-      throw result.error;
-    }
 
     await invalidatePlanningViews();
 

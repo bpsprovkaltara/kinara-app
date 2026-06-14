@@ -19,6 +19,7 @@ import { invalidateDashboardAndSearch } from '@/infrastructure/cache/api-cache-i
 import { buildPaginationMeta } from '@/shared/utils/pagination';
 import { buildPegawaiListScope } from '@/shared/utils/api-list-scope';
 import { toPegawaiListItemDto } from './pegawai-list.dto';
+import { unwrap } from '@/interface-adapters/http/unwrap';
 
 function hasAdminRole(session: any): boolean {
   const role = session?.user?.pegawai?.role;
@@ -141,11 +142,8 @@ export async function POST(request: NextRequest) {
     }
 
     const useCase = resolveCreatePegawaiUseCase();
-    const result = await useCase.execute(validation.data);
+    const result = unwrap(await useCase.execute(validation.data));
 
-    if (!result.success) {
-      throw new ValidationError(result.error ?? 'Gagal membuat pegawai');
-    }
 
     await invalidateDashboardAndSearch();
 

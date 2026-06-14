@@ -8,27 +8,21 @@ import {
   IAktivitasRepository,
   CreateAktivitasDTO,
 } from '../../repositories/IAktivitasRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface CreateAktivitasRequest extends CreateAktivitasDTO {}
 
-export interface CreateAktivitasResponse {
-  success: boolean;
-  aktivitas?: Aktivitas;
-  error?: string;
-}
 
 /** Use case: CreateAktivitasUseCase. */
 export class CreateAktivitasUseCase {
   constructor(private repo: IAktivitasRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(req: CreateAktivitasRequest): Promise<CreateAktivitasResponse> {
+  async execute(req: CreateAktivitasRequest) {
     try {
       if (req.status === 'DONE' || req.status === 'REVIEW') {
-        return {
-          success: false,
-          error: 'Aktivitas tidak dapat dibuat langsung dengan status DONE atau REVIEW',
-        };
+        return err(domainErrorFromMessage('Aktivitas tidak dapat dibuat langsung dengan status DONE atau REVIEW'));
       }
 
       if (req.kegiatanId) {
@@ -37,10 +31,7 @@ export class CreateAktivitasUseCase {
           req.kegiatanId,
         );
         if (!match) {
-          return {
-            success: false,
-            error: 'Kegiatan harus berada di proyek yang sama dengan RK Anggota',
-          };
+          return err(domainErrorFromMessage('Kegiatan harus berada di proyek yang sama dengan RK Anggota'));
         }
       }
       if (req.code) {
@@ -50,16 +41,13 @@ export class CreateAktivitasUseCase {
           req.code,
         );
         if (exists) {
-          return { success: false, error: 'Kode aktivitas sudah dipakai' };
+          return err(domainErrorFromMessage('Kode aktivitas sudah dipakai'));
         }
       }
       const aktivitas = await this.repo.create(req);
-      return { success: true, aktivitas };
+      return ok({ aktivitas });
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to create aktivitas',
-      };
+      return err(unexpectedDomainError(error, 'Failed to create aktivitas'));
     }
   }
 }

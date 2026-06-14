@@ -4,15 +4,13 @@
  */
 
 import { IAnggotaTimRepository } from "../../repositories/IAnggotaTimRepository";
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface RemoveAnggotaTimRequest {
   id: string;
 }
 
-export interface RemoveAnggotaTimResponse {
-  success: boolean;
-  error?: string;
-}
 
 /** Use case: RemoveAnggotaTimUseCase. */
 export class RemoveAnggotaTimUseCase {
@@ -21,7 +19,7 @@ export class RemoveAnggotaTimUseCase {
   /** Menjalankan logika use case. */
   async execute(
     request: RemoveAnggotaTimRequest,
-  ): Promise<RemoveAnggotaTimResponse> {
+  ) {
     try {
       console.log("[RemoveAnggotaTimUseCase] Finding anggota:", request.id);
       const anggotaTim = await this.anggotaTimRepository.findById(request.id);
@@ -31,7 +29,7 @@ export class RemoveAnggotaTimUseCase {
           "[RemoveAnggotaTimUseCase] Anggota not found:",
           request.id,
         );
-        return { success: false, error: "Anggota tim not found" };
+        return err(domainErrorFromMessage("Anggota tim not found"));
       }
 
       if (anggotaTim.isDeleted) {
@@ -39,7 +37,7 @@ export class RemoveAnggotaTimUseCase {
           "[RemoveAnggotaTimUseCase] Anggota already deleted:",
           request.id,
         );
-        return { success: false, error: "Anggota tim is already deleted" };
+        return err(domainErrorFromMessage("Anggota tim is already deleted"));
       }
 
       console.log(
@@ -52,16 +50,10 @@ export class RemoveAnggotaTimUseCase {
         "[RemoveAnggotaTimUseCase] Successfully removed anggota:",
         request.id,
       );
-      return { success: true };
+      return ok({});
     } catch (error) {
       console.error("[RemoveAnggotaTimUseCase] Error:", error);
-      return {
-        success: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to remove anggota tim",
-      };
+      return err(unexpectedDomainError(error, "Failed to remove anggota tim"));
     }
   }
 }

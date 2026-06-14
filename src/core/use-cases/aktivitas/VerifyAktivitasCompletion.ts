@@ -5,6 +5,16 @@
 
 import { IAktivitasRepository } from '@/core/repositories/IAktivitasRepository';
 import { IAktivitasLampiranRepository } from '@/core/repositories/IAktivitasLampiranRepository';
+import type { Aktivitas } from '@/core/entities/Aktivitas';
+import type { DomainError } from '@/core/errors/domain-error';
+import { err, ok } from '@/shared-kernel/result';
+import type { Result } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
+
+type VerifyAktivitasCompletionResult = Result<
+  { aktivitas: Aktivitas; outcome: 'REVISI' | 'DONE' },
+  DomainError
+>;
 
 /** Use case: VerifyAktivitasCompletionUseCase. */
 export class VerifyAktivitasCompletionUseCase {
@@ -17,31 +27,31 @@ export class VerifyAktivitasCompletionUseCase {
   async execute(
     aktivitasId: string,
     penilaian: { rentangNilai?: string; dinilaiById: string },
-  ) {
+  ): Promise<VerifyAktivitasCompletionResult> {
     try {
       const aktivitas = await this.aktivitasRepo.findById(aktivitasId);
-      if (!aktivitas) return { success: false as const, error: 'Aktivitas tidak ditemukan' };
+      if (!aktivitas) return err(domainErrorFromMessage('Aktivitas tidak ditemukan'));
       if (!['REVIEW', 'REVIEWED'].includes(aktivitas.status)) {
-        return { success: false as const, error: 'Aktivitas tidak dalam status REVIEW atau REVIEWED' };
+        return err(domainErrorFromMessage('Aktivitas tidak dalam status REVIEW atau REVIEWED'));
       }
 
       const hasRejected = await this.lampiranRepo.hasRejectedByAktivitas(aktivitasId);
       if (hasRejected) {
         const updated = await this.aktivitasRepo.update(aktivitasId, { status: 'REVISI' });
-        return { success: true as const, aktivitas: updated, outcome: 'REVISI' as const };
+        return ok({ aktivitas: updated, outcome: 'REVISI' as const });
       }
 
       const pending = await this.lampiranRepo.countPendingByAktivitas(aktivitasId);
       if (pending > 0) {
-        return { success: false as const, error: 'Masih ada lampiran yang belum diverifikasi' };
+        return err(domainErrorFromMessage('Masih ada lampiran yang belum diverifikasi'));
       }
 
       const approved = await this.lampiranRepo.countApprovedByAktivitas(aktivitasId);
       if (approved === 0) {
-        return { success: false as const, error: 'Belum ada lampiran yang disetujui' };
+        return err(domainErrorFromMessage('Belum ada lampiran yang disetujui'));
       }
       if (!penilaian.rentangNilai) {
-        return { success: false as const, error: 'Rentang nilai aktivitas wajib dipilih' };
+        return err(domainErrorFromMessage('Rentang nilai aktivitas wajib dipilih'));
       }
 
       const updated = await this.aktivitasRepo.update(aktivitasId, {
@@ -51,9 +61,9 @@ export class VerifyAktivitasCompletionUseCase {
         dinilaiById: penilaian.dinilaiById,
         dinilaiAt: new Date(),
       });
-      return { success: true as const, aktivitas: updated, outcome: 'DONE' as const };
+      return ok({ aktivitas: updated, outcome: 'DONE' as const });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

@@ -17,10 +17,11 @@ import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok } from '@/interface-adapters/http/api-response';
 import { UpdateProyekSchema } from '@/shared/validations/proyek.validation';
 import { auth } from '@/infrastructure/auth/auth';
-import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { evaluateProyekEditAccessPolicy } from '@/application/policies/access-proyek-policy';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildProyekListScope } from '@/shared/utils/api-list-scope';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -136,17 +137,14 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveUpdateProyekUseCase();
-    const result = await useCase.execute({ id, data: validation.data });
+    const result = unwrap(await useCase.execute({ id, data: validation.data }));
 
-    if (!result.success) {
-      throw new ValidationError(result.error ?? 'Gagal memperbarui proyek');
-    }
 
     // Trigger Notifications
     if (validation.data.status && validation.data.status !== proyek.status) {
       const { createNotification } = await import('@/application/services/notification-service');
       const statusText = validation.data.status === 'SELESAI' ? 'selesai' : validation.data.status.toLowerCase();
-      
+
       // Notify the PIC
       if (proyek.pics?.[0]?.pegawai?.userId) {
         await createNotification(
@@ -204,11 +202,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveDeleteProyekUseCase();
-    const result = await useCase.execute({ id });
+    const result = unwrap(await useCase.execute({ id }));
 
-    if (!result.success) {
-      throw new ValidationError(result.error ?? 'Gagal menghapus proyek');
-    }
 
     await invalidatePlanningViews();
 

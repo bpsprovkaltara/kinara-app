@@ -18,10 +18,11 @@ import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok } from '@/interface-adapters/http/api-response';
 import { UpdateRKAnggotaSchema } from '@/shared/validations/rk-anggota.validation';
 import { auth } from '@/infrastructure/auth/auth';
-import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { evaluateRKAnggotaAccessPolicy } from '@/application/policies/access-rk-anggota-policy';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildRKAnggotaListScope } from '@/shared/utils/api-list-scope';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -124,11 +125,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveUpdateRKAnggotaUseCase();
-    const result = await useCase.execute({ id, data: updateData });
+    const result = unwrap(await useCase.execute({ id, data: updateData }));
 
-    if (!result.success) {
-      throw new ValidationError(result.error ?? 'Gagal memperbarui RK Anggota');
-    }
 
     // Trigger Notifications
     if (updateData.status && updateData.status !== rkAnggota.status) {
@@ -193,11 +191,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveDeleteRKAnggotaUseCase();
-    const result = await useCase.execute({ id });
+    const result = unwrap(await useCase.execute({ id }));
 
-    if (!result.success) {
-      throw new ValidationError(result.error ?? 'Gagal menghapus RK Anggota');
-    }
 
     await invalidatePlanningViews();
 

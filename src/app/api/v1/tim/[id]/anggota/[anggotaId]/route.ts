@@ -16,6 +16,7 @@ import { ok } from "@/interface-adapters/http/api-response";
 import { UpdateAnggotaTimSchema } from "@/shared/validations/tim.validation";
 import { auth } from "@/infrastructure/auth/auth";
 import { hasAdminRole } from "@/shared/utils/has-admin-role";
+import { unwrap } from '@/interface-adapters/http/unwrap';
 
 type Params = { params: Promise<{ id: string; anggotaId: string }> };
 
@@ -44,14 +45,11 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveUpdateAnggotaTimUseCase();
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       id: anggotaId,
       isKetua: validation.data.isKetua,
-    });
+    }));
 
-    if (!result.success) {
-      throw new ValidationError(result.error ?? "Gagal memperbarui anggota tim");
-    }
 
     return ok(result.anggotaTim?.toJSON());
   });
@@ -76,11 +74,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveRemoveAnggotaTimUseCase();
-    const result = await useCase.execute({ id: anggotaId });
+    const result = unwrap(await useCase.execute({ id: anggotaId }));
 
-    if (!result.success) {
-      throw new ValidationError(result.error ?? "Gagal menghapus anggota tim");
-    }
 
     return ok(null);
   });

@@ -16,31 +16,22 @@ type ListIKUValue = {
   data: IKU[];
   total: number;
 };
-type ListIKUResponse = Result<ListIKUValue, AppError> & {
-  success: boolean;
-  data?: IKU[];
-  total?: number;
-  error?: string;
-};
+type ListIKUResponse = Result<ListIKUValue, AppError>;
 
 /** Use case: ListIKUUseCase. */
 export class ListIKUUseCase {
   constructor(private ikuRepository: IIKURepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(request: ListIKURequest): Promise<ListIKUResponse> {
+  async execute(request: ListIKURequest) {
     try {
       const data = await this.ikuRepository.findAll(request.filters);
       const total = await this.ikuRepository.count(request.filters);
 
-      return { ...ok({ data, total }), success: true, data, total } as ListIKUResponse;
+      return ok({ data, total });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to fetch IKU list';
-      return {
-        ...err(new AppError('APPLICATION_ERROR', message)),
-        success: false,
-        error: message,
-      } as ListIKUResponse;
+      return err(new AppError('APPLICATION_ERROR', message));
     }
   }
 }

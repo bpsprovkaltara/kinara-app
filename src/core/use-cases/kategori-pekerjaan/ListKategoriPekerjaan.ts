@@ -4,6 +4,8 @@
  */
 
 import { IKategoriPekerjaanRepository, KategoriPekerjaanFilters } from '@/core/repositories/IKategoriPekerjaanRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: ListKategoriPekerjaanUseCase. */
 export class ListKategoriPekerjaanUseCase {
@@ -12,9 +14,9 @@ export class ListKategoriPekerjaanUseCase {
   async execute(filters: KategoriPekerjaanFilters = {}) {
     try {
       const data = await this.repo.findAll({ ...filters, isActive: filters.isActive ?? true });
-      return { success: true as const, data };
+      return ok({ data });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

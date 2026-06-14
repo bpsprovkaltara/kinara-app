@@ -23,7 +23,7 @@ Clean Architecture yang sudah ada membuat migrasi ini **sedang**, bukan rewrite 
 | Composition root yang sudah ada | 10 domain (aktivitas-lampiran, bahan, iku, jabatan, kategori-pekerjaan, kegiatan, penugasan-target, siklus-penugasan, tim, wilayah) | Jadi providers `@Module` |
 | Domain use-case **tanpa** composition root | 6 (aktivitas, pegawai, proyek, rk-anggota, rk-ketua, unit-kerja) | Composition dibuat **langsung sebagai providers Nest** saat domain dimigrasi |
 | `infrastructure/auth/**` (NextAuth v5) | 5 file | **Ganti** → Passport JWT + Guard (opsi B1, cookie httpOnly) |
-| Helper otorisasi (`has-admin-role`, `unit-scope`, `api-list-scope`, `check-authorization`) | 4 file | **Port hampir tanpa ubahan** — semuanya menerima `SessionLike`, cukup samakan shape `request.user` (§1.4) |
+| Helper otorisasi (`has-admin-role`, `unit-scope`, `api-list-scope`, `application/policies/*`, `interface-adapters/http/session`) | beberapa file | **Port hampir tanpa ubahan** — scoping menerima `SessionLike`, policy akses menerima `pegawaiId`, cukup samakan shape `request.user` (§1.4) |
 | `interface-adapters/http/**` (map-error, with-error-mapping, api-response, with-api-telemetry) | 4 file | Filter + helper + interceptor (§4) |
 | Cron endpoints (`x-cron-secret` + advisory lock Postgres) | 4 route | Tetap HTTP + Guard + port `withCronAdvisoryLock` (§1.8) |
 | Tes use-case (`tests/api/*.test.ts`, Prisma test DB nyata) | portable | Ikut `packages/core`, jalan tanpa ubahan |
@@ -56,9 +56,9 @@ NextAuth v5 menulis cookie JWE terenkripsi (`authjs.session-token`, bisa chunked
 
 20 file `src/shared/validations` sudah bersih dari tipe Prisma → pindah ke `packages/contracts`, dipakai web (form) dan api (`ZodValidationPipe`). Jangan rewrite ke class-validator. Zod 3.24 — cek kompatibilitas versi `nestjs-zod` saat scaffold.
 
-### 1.4 Shape `request.user` = `SessionLike` — supaya helper otorisasi port tanpa ubahan
+### 1.4 Shape `request.user` = `SessionLike` — supaya helper scoping port tanpa ubahan
 
-`api-list-scope.ts` (buildProyek/Kegiatan/RKAnggota/RKKetua/Tim/Aktivitas/PegawaiListScope), `unit-scope.ts`, `has-admin-role.ts`, dan `check-authorization.ts` semuanya menerima objek `SessionLike { user?: { pegawai?: { id, role, unitKerja: { id } } } }`. Keputusan: `JwtStrategy.validate()` mengembalikan payload utuh, dan decorator `@CurrentSession()` membungkus `request.user` menjadi `{ user: request.user }` — sehingga **semua helper scoping dipanggil persis seperti sekarang**. Helper-helper ini pindah ke `apps/api/src/auth/policies` (mereka mengimpor tipe `Prisma` untuk where-clause → bukan kandidat `packages/core`).
+`api-list-scope.ts` (buildProyek/Kegiatan/RKAnggota/RKKetua/Tim/Aktivitas/PegawaiListScope), `unit-scope.ts`, dan `has-admin-role.ts` menerima objek `SessionLike { user?: { pegawai?: { id, role, unitKerja: { id } } } }`. Keputusan: `JwtStrategy.validate()` mengembalikan payload utuh, dan decorator `@CurrentSession()` membungkus `request.user` menjadi `{ user: request.user }` — sehingga **helper scoping dipanggil persis seperti sekarang**. Policy resource yang sekarang berada di `src/application/policies/` menerima `pegawaiId` eksplisit; controller Nest mengambilnya lewat helper setara `requirePegawaiId()` dari boundary HTTP.
 
 ### 1.5 Cache: Redis-only invalidation, **dengan audit risiko fetch-tag di frontend**
 
@@ -113,7 +113,7 @@ apps/
         jwt.strategy.ts                          # baca cookie kinara_token; validate() → payload SessionLike-compatible
         guards/ {jwt-auth.guard.ts, roles.guard.ts, cron-secret.guard.ts}
         decorators/ {current-user.decorator.ts, current-session.decorator.ts, roles.decorator.ts}
-        policies/                                # port has-admin-role, unit-scope, api-list-scope, check-authorization (+ src/application/policies)
+        policies/                                # port has-admin-role, unit-scope, api-list-scope (+ src/application/policies)
       common/
         filters/app-exception.filter.ts          # port map-error-to-http (mapping identik)
         interceptors/telemetry.interceptor.ts    # port with-api-telemetry (Server-Timing, X-Cache, log saat API_PROFILE/slow)
@@ -164,7 +164,7 @@ Prinsip: NestJS jalan paralel di `:4000`. Next.js `rewrites` (mode **`beforeFile
 
 - **H1**: Scaffold NestJS; `PrismaService` (OnModuleInit/Destroy); `AppExceptionFilter` (mapping identik §1.9); `ZodValidationPipe` (nestjs-zod); helper `api-response`; `TelemetryInterceptor` global (port `with-api-telemetry`: header `Server-Timing`, `X-Cache`, log saat `API_PROFILE=true` atau lambat).
 - **H2**: `CacheModule` (redis provider + cache-aside + invalidation Redis-only: `invalidateDashboardAndSearch`, `invalidatePlanningViews`, `invalidateReferenceData` minus `revalidateTag`).
-- **H3–H4**: Auth B1 (§1.2): `AuthService.validateUser` (port `authorize()`), `POST /auth/login` set cookie httpOnly, `POST /auth/logout`, `GET /auth/me`, `JwtStrategy` (cookie extractor), `JwtAuthGuard`, `RolesGuard` + `@Roles('PPK','ADMIN_HR')` (port `hasAdminRole`), port `unit-scope`/`api-list-scope`/`check-authorization` ke `auth/policies` dengan shape `SessionLike` (§1.4).
+- **H3–H4**: Auth B1 (§1.2): `AuthService.validateUser` (port `authorize()`), `POST /auth/login` set cookie httpOnly, `POST /auth/logout`, `GET /auth/me`, `JwtStrategy` (cookie extractor), `JwtAuthGuard`, `RolesGuard` + `@Roles('PPK','ADMIN_HR')` (port `hasAdminRole`), port `unit-scope`/`api-list-scope` ke `auth/policies` dengan shape `SessionLike`, lalu port policy resource dari `src/application/policies/` dengan `pegawaiId` eksplisit (§1.4).
 - **H5**: e2e supertest: login sukses/gagal, guard 401/403, `GET /auth/me` shape = shape sesi NextAuth saat ini.
 - **Exit gate**: login via curl → cookie ter-set → endpoint dummy terproteksi 200/401/403 benar; payload `auth/me` field-by-field sama dengan `session.user` NextAuth.
 - **Rollback**: `apps/api` belum menerima traffic produksi — tidak perlu rollback.

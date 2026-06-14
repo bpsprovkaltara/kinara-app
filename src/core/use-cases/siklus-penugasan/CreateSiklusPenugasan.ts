@@ -4,6 +4,8 @@
  */
 
 import { ISiklusPenugasanRepository, CreateSiklusDTO } from '@/core/repositories/ISiklusPenugasanRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: CreateSiklusPenugasanUseCase. */
 export class CreateSiklusPenugasanUseCase {
@@ -13,12 +15,12 @@ export class CreateSiklusPenugasanUseCase {
     try {
       const existing = await this.repo.findOpenByTim(data.timId, data.jenis, data.startDate);
       if (existing) {
-        return { success: false as const, error: 'Siklus untuk periode ini sudah ada' };
+        return err(domainErrorFromMessage('Siklus untuk periode ini sudah ada'));
       }
       const siklus = await this.repo.create(data);
-      return { success: true as const, siklus };
+      return ok({ siklus });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

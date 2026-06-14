@@ -10,6 +10,8 @@ import { ISiklusPenugasanRepository } from '@/core/repositories/ISiklusPenugasan
 import { IAktivitasRepository } from '@/core/repositories/IAktivitasRepository';
 import { ILaporanBulananRepository } from '@/core/repositories/ILaporanBulananRepository';
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: CloseSiklusPenugasanUseCase. */
 export class CloseSiklusPenugasanUseCase {
@@ -38,7 +40,7 @@ export class CloseSiklusPenugasanUseCase {
         incompleteCount = result.incompleteCount;
       } else {
         const siklus = await this.siklusRepo.findById(siklusId);
-        if (!siklus) return { success: false as const, error: 'Siklus tidak ditemukan' };
+        if (!siklus) return err(domainErrorFromMessage('Siklus tidak ditemukan'));
 
         const closed = siklus.close(catatanPenutupan);
         closedSiklus = await this.siklusRepo.save(closed);
@@ -71,14 +73,9 @@ export class CloseSiklusPenugasanUseCase {
         });
       }
 
-      return {
-        success: true as const,
-        siklus: closedSiklus,
-        carryOverCount,
-        incompleteCount,
-      };
+      return ok({ siklus: closedSiklus, carryOverCount, incompleteCount });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 

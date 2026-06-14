@@ -40,8 +40,8 @@ describe('CloseSiklusPenugasanUseCase', () => {
       aktivitasRepo,
     ).execute('siklus-1', 'catatan');
 
-    expect(result.success).toBe(true);
-    expect(result.carryOverCount).toBe(2);
+    expect(result.ok).toBe(true);
+    expect(result.value.carryOverCount).toBe(2);
     expect(atomicClose).toHaveBeenCalledWith('siklus-1', 'catatan');
     expect(siklusRepo.findById).not.toHaveBeenCalled();
     expect(aktivitasRepo.carryOverToSiklus).not.toHaveBeenCalled();

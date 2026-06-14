@@ -48,11 +48,11 @@ describe('Proyek CRUD Operations', () => {
         endDate: new Date('2026-12-31'),
       });
 
-      expect(result.success).toBe(true);
-      expect(result.proyek).toBeDefined();
-      expect(result.proyek?.code).toBe('PRJ-NEW-01');
-      expect(result.proyek?.name).toBe('Sistem Informasi Kinerja');
-      expect(result.proyek?.status).toBe('DRAFT');
+      expect(result.ok).toBe(true);
+      expect(result.value.proyek).toBeDefined();
+      expect(result.value.proyek?.code).toBe('PRJ-NEW-01');
+      expect(result.value.proyek?.name).toBe('Sistem Informasi Kinerja');
+      expect(result.value.proyek?.status).toBe('DRAFT');
     });
 
     it('should create proyek with all status types', async () => {
@@ -72,8 +72,8 @@ describe('Proyek CRUD Operations', () => {
           endDate: new Date('2026-12-31'),
         });
 
-        expect(result.success).toBe(true);
-        expect(result.proyek?.status).toBe(status);
+        expect(result.ok).toBe(true);
+        expect(result.value.proyek?.status).toBe(status);
       }
     });
 
@@ -91,8 +91,8 @@ describe('Proyek CRUD Operations', () => {
         endDate: new Date('2026-12-31'),
       });
 
-      expect(result.success).toBe(false);
-      expect(result.error).toBeDefined();
+      expect(result.ok).toBe(false);
+      expect(result.error.message).toBeDefined();
     });
 
     it('should fail with end date before start date', async () => {
@@ -109,8 +109,8 @@ describe('Proyek CRUD Operations', () => {
         endDate: new Date('2026-01-01'), // End before start
       });
 
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('date');
+      expect(result.ok).toBe(false);
+      expect(result.error.message).toContain('date');
     });
   });
 
@@ -148,8 +148,8 @@ describe('Proyek CRUD Operations', () => {
         filters: { rkKetuaId: testData.rkKetua.id },
       });
 
-      expect(result.success).toBe(true);
-      expect(result.data.length).toBeGreaterThanOrEqual(2);
+      expect(result.ok).toBe(true);
+      expect(result.value.data.length).toBeGreaterThanOrEqual(2);
     });
 
     it('should filter proyek by PIC', async () => {
@@ -160,8 +160,8 @@ describe('Proyek CRUD Operations', () => {
         filters: { picId: testData.pegawai.id },
       });
 
-      expect(result.success).toBe(true);
-      result.data.forEach((proyek: any) => {
+      expect(result.ok).toBe(true);
+      result.value.data.forEach((proyek: any) => {
         expect(proyek.picId).toBe(testData.pegawai.id);
       });
     });
@@ -177,8 +177,8 @@ describe('Proyek CRUD Operations', () => {
         },
       });
 
-      expect(result.success).toBe(true);
-      result.data.forEach((proyek: any) => {
+      expect(result.ok).toBe(true);
+      result.value.data.forEach((proyek: any) => {
         expect(proyek.status).toBe('BERJALAN');
       });
     });
@@ -191,10 +191,10 @@ describe('Proyek CRUD Operations', () => {
 
       const result = await useCase.execute({ id: testData.proyek.id });
 
-      expect(result.success).toBe(true);
-      expect(result.proyek).toBeDefined();
-      expect(result.proyek?.id).toBe(testData.proyek.id);
-      expect(result.proyek?.code).toBe(testData.proyek.code);
+      expect(result.ok).toBe(true);
+      expect(result.value.proyek).toBeDefined();
+      expect(result.value.proyek?.id).toBe(testData.proyek.id);
+      expect(result.value.proyek?.code).toBe(testData.proyek.code);
     });
 
     it('should return error for non-existent proyek', async () => {
@@ -203,8 +203,8 @@ describe('Proyek CRUD Operations', () => {
 
       const result = await useCase.execute({ id: 'non-existent-id' });
 
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('not found');
+      expect(result.ok).toBe(false);
+      expect(result.error.message).toContain('not found');
     });
   });
 
@@ -227,12 +227,12 @@ describe('Proyek CRUD Operations', () => {
       // Update to BERJALAN
       const updateUseCase = new UpdateProyekUseCase(repository);
       const result = await updateUseCase.execute({
-        id: created.proyek!.id,
+        id: created.value.proyek!.id,
         data: { status: 'BERJALAN' },
       });
 
-      expect(result.success).toBe(true);
-      expect(result.proyek?.status).toBe('BERJALAN');
+      expect(result.ok).toBe(true);
+      expect(result.value.proyek?.status).toBe('BERJALAN');
     });
 
     it('should update proyek name and description', async () => {
@@ -251,16 +251,16 @@ describe('Proyek CRUD Operations', () => {
 
       const updateUseCase = new UpdateProyekUseCase(repository);
       const result = await updateUseCase.execute({
-        id: created.proyek!.id,
+        id: created.value.proyek!.id,
         data: {
           name: 'Updated Name',
           description: 'Updated description',
         },
       });
 
-      expect(result.success).toBe(true);
-      expect(result.proyek?.name).toBe('Updated Name');
-      expect(result.proyek?.description).toBe('Updated description');
+      expect(result.ok).toBe(true);
+      expect(result.value.proyek?.name).toBe('Updated Name');
+      expect(result.value.proyek?.description).toBe('Updated description');
     });
 
     it('should update proyek dates', async () => {
@@ -281,14 +281,14 @@ describe('Proyek CRUD Operations', () => {
 
       const updateUseCase = new UpdateProyekUseCase(repository);
       const result = await updateUseCase.execute({
-        id: created.proyek!.id,
+        id: created.value.proyek!.id,
         data: {
           endDate: newEndDate,
         },
       });
 
-      expect(result.success).toBe(true);
-      expect(result.proyek?.endDate?.toISOString()).toBe(
+      expect(result.ok).toBe(true);
+      expect(result.value.proyek?.endDate?.toISOString()).toBe(
         newEndDate.toISOString()
       );
     });
@@ -319,12 +319,12 @@ describe('Proyek CRUD Operations', () => {
 
       const updateUseCase = new UpdateProyekUseCase(repository);
       const result = await updateUseCase.execute({
-        id: created.proyek!.id,
+        id: created.value.proyek!.id,
         data: { picId: newPegawai.id },
       });
 
-      expect(result.success).toBe(true);
-      expect(result.proyek?.picId).toBe(newPegawai.id);
+      expect(result.ok).toBe(true);
+      expect(result.value.proyek?.picId).toBe(newPegawai.id);
     });
   });
 
@@ -344,16 +344,16 @@ describe('Proyek CRUD Operations', () => {
       });
 
       const deleteUseCase = new DeleteProyekUseCase(repository);
-      const result = await deleteUseCase.execute({ id: created.proyek!.id });
+      const result = await deleteUseCase.execute({ id: created.value.proyek!.id });
 
-      expect(result.success).toBe(true);
+      expect(result.ok).toBe(true);
 
       // Verify soft delete
       const getUseCase = new GetProyekUseCase(repository);
-      const getResult = await getUseCase.execute({ id: created.proyek!.id });
+      const getResult = await getUseCase.execute({ id: created.value.proyek!.id });
 
-      expect(getResult.success).toBe(false);
-      expect(getResult.error).toContain('not found');
+      expect(getResult.ok).toBe(false);
+      expect(getResult.error.message).toContain('not found');
     });
 
     it('should cascade delete related RK Anggota', async () => {
@@ -373,7 +373,7 @@ describe('Proyek CRUD Operations', () => {
       // Create RK Anggota
       await prisma.rKAnggota.create({
         data: {
-          proyekId: created.proyek!.id,
+          proyekId: created.value.proyek!.id,
           code: 'RKA-CASCADE',
           name: 'Cascade RK',
           status: 'DRAFT',
@@ -386,13 +386,13 @@ describe('Proyek CRUD Operations', () => {
       });
 
       const deleteUseCase = new DeleteProyekUseCase(repository);
-      const result = await deleteUseCase.execute({ id: created.proyek!.id });
+      const result = await deleteUseCase.execute({ id: created.value.proyek!.id });
 
-      expect(result.success).toBe(true);
+      expect(result.ok).toBe(true);
 
       // Verify RK Anggota also deleted
       const rkAnggota = await prisma.rKAnggota.findFirst({
-        where: { proyekId: created.proyek!.id, deletedAt: null },
+        where: { proyekId: created.value.proyek!.id, deletedAt: null },
       });
 
       expect(rkAnggota).toBeNull();
@@ -416,25 +416,25 @@ describe('Proyek CRUD Operations', () => {
         endDate: new Date('2026-12-31'),
       });
 
-      expect(created.proyek?.status).toBe('DRAFT');
+      expect(created.value.proyek?.status).toBe('DRAFT');
 
       // Move to BERJALAN
       const berjalan = await updateUseCase.execute({
-        id: created.proyek!.id,
+        id: created.value.proyek!.id,
         data: { status: 'BERJALAN' },
       });
 
-      expect(berjalan.success).toBe(true);
-      expect(berjalan.proyek?.status).toBe('BERJALAN');
+      expect(berjalan.ok).toBe(true);
+      expect(berjalan.value.proyek?.status).toBe('BERJALAN');
 
       // Mark as SELESAI
       const selesai = await updateUseCase.execute({
-        id: created.proyek!.id,
+        id: created.value.proyek!.id,
         data: { status: 'SELESAI' },
       });
 
-      expect(selesai.success).toBe(true);
-      expect(selesai.proyek?.status).toBe('SELESAI');
+      expect(selesai.ok).toBe(true);
+      expect(selesai.value.proyek?.status).toBe('SELESAI');
     });
 
     it('should allow cancelling proyek', async () => {
@@ -453,12 +453,12 @@ describe('Proyek CRUD Operations', () => {
       });
 
       const cancelled = await updateUseCase.execute({
-        id: created.proyek!.id,
+        id: created.value.proyek!.id,
         data: { status: 'DIBATALKAN' },
       });
 
-      expect(cancelled.success).toBe(true);
-      expect(cancelled.proyek?.status).toBe('DIBATALKAN');
+      expect(cancelled.ok).toBe(true);
+      expect(cancelled.value.proyek?.status).toBe('DIBATALKAN');
     });
   });
 });

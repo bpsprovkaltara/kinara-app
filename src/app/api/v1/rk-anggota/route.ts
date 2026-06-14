@@ -18,11 +18,12 @@ import {
   RKAnggotaListQuerySchema,
 } from '@/shared/validations/rk-anggota.validation';
 import { auth } from '@/infrastructure/auth/auth';
-import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
 import { buildRKAnggotaListScope } from '@/shared/utils/api-list-scope';
 import { toRKAnggotaListItemDto } from './rk-anggota-list.dto';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 
 function parseListQuery(searchParams: URLSearchParams) {
   return RKAnggotaListQuerySchema.safeParse({
@@ -221,11 +222,8 @@ export async function POST(request: NextRequest) {
     }
 
     const useCase = resolveCreateRKAnggotaUseCase();
-    const result = await useCase.execute(validation.data);
+    const result = unwrap(await useCase.execute(validation.data));
 
-    if (!result.success) {
-      throw new ValidationError(result.error ?? 'Gagal membuat RK Anggota');
-    }
 
     await invalidatePlanningViews();
 

@@ -88,22 +88,37 @@ let h: Awaited<ReturnType<typeof createTestHierarchy>>;
 
 async function expectCrudCycle(label: string, steps: {
   create: () => Promise<{ success: boolean; id?: string; error?: string }>;
-  list: () => Promise<{ success: boolean }>;
-  get: (id: string) => Promise<{ success: boolean }>;
-  update: (id: string) => Promise<{ success: boolean }>;
-  delete: (id: string) => Promise<{ success: boolean }>;
-  getAfterDelete: (id: string) => Promise<{ success: boolean }>;
+  list: () => Promise<{ ok: boolean } | { success: boolean }>;
+  get: (id: string) => Promise<{ ok: boolean } | { success: boolean }>;
+  update: (id: string) => Promise<{ ok: boolean } | { success: boolean }>;
+  delete: (id: string) => Promise<{ ok: boolean } | { success: boolean }>;
+  getAfterDelete: (id: string) => Promise<{ ok: boolean } | { success: boolean }>;
 }) {
   const created = await steps.create();
   expect(created.success, `${label}: create — ${created.error ?? ''}`).toBe(true);
   const id = created.id!;
   expect(id.length).toBeGreaterThan(0);
 
-  expect((await steps.list()).success, `${label}: list`).toBe(true);
-  expect((await steps.get(id)).success, `${label}: get`).toBe(true);
-  expect((await steps.update(id)).success, `${label}: update`).toBe(true);
-  expect((await steps.delete(id)).success, `${label}: delete`).toBe(true);
-  expect((await steps.getAfterDelete(id)).success, `${label}: get after delete`).toBe(false);
+  expect(stepSucceeded(await steps.list()), `${label}: list`).toBe(true);
+  expect(stepSucceeded(await steps.get(id)), `${label}: get`).toBe(true);
+  expect(stepSucceeded(await steps.update(id)), `${label}: update`).toBe(true);
+  expect(stepSucceeded(await steps.delete(id)), `${label}: delete`).toBe(true);
+  expect(stepSucceeded(await steps.getAfterDelete(id)), `${label}: get after delete`).toBe(false);
+}
+
+function stepSucceeded(result: { ok: boolean } | { success: boolean }): boolean {
+  return 'ok' in result ? result.ok : result.success;
+}
+
+function toCrudStep<T extends Record<string, any>, K extends keyof T>(
+  result: { ok: true; value: T } | { ok: false; error: Error },
+  key: K,
+) {
+  return {
+    success: result.ok,
+    id: result.ok ? result.value[key]?.id : undefined,
+    error: result.ok ? undefined : result.error.message,
+  };
 }
 
 describe('CRUD comprehensive (use-case + DB)', () => {
@@ -128,7 +143,7 @@ describe('CRUD comprehensive (use-case + DB)', () => {
           name: 'IKU Comprehensive',
           target: 75,
         });
-        return { success: r.success, id: r.iku?.id, error: r.error };
+        return toCrudStep(r, 'iku');
       },
       list: async () =>
         new ListIKUUseCase(repo).execute({ filters: { periodeId: h.periode.id } }),
@@ -138,7 +153,7 @@ describe('CRUD comprehensive (use-case + DB)', () => {
       delete: async (id) => new DeleteIKUUseCase(repo).execute({ id }),
       getAfterDelete: async (id) => {
         const r = await new GetIKUUseCase(repo).execute({ id });
-        return { success: r.success && !r.iku?.isDeleted };
+        return { success: r.ok && !r.value.iku?.isDeleted };
       },
     });
   });
@@ -153,7 +168,7 @@ describe('CRUD comprehensive (use-case + DB)', () => {
           code: 'RKK-COMP',
           name: 'RK Ketua Comprehensive',
         });
-        return { success: r.success, id: r.rkKetua?.id, error: r.error };
+        return toCrudStep(r, 'rkKetua');
       },
       list: async () => new ListRKKetuaUseCase(repo).execute({ filters: { ikuId: h.iku.id } }),
       get: async (id) => new GetRKKetuaUseCase(repo).execute({ id }),
@@ -174,7 +189,7 @@ describe('CRUD comprehensive (use-case + DB)', () => {
           name: 'RK Anggota Comprehensive',
           pegawaiIds: [h.pegawai.id],
         });
-        return { success: r.success, id: r.rkAnggota?.id, error: r.error };
+        return toCrudStep(r, 'rkAnggota');
       },
       list: async () =>
         new ListRKAnggotaUseCase(repo).execute({ filters: { proyekId: h.proyek.id } }),
@@ -195,7 +210,7 @@ describe('CRUD comprehensive (use-case + DB)', () => {
           code: 'KEG-COMP',
           name: 'Kegiatan Comprehensive',
         });
-        return { success: r.success, id: r.kegiatan?.id, error: r.error };
+        return toCrudStep(r, 'kegiatan');
       },
       list: async () =>
         new ListKegiatanUseCase(repo).execute({ filters: { proyekId: h.proyek.id } }),
@@ -223,22 +238,22 @@ describe('CRUD comprehensive (use-case + DB)', () => {
       name: 'RK for Aktivitas',
       pegawaiIds: [h.pegawai.id],
     });
-    expect(keg.success && rk.success).toBe(true);
+    expect(keg.ok && rk.ok).toBe(true);
 
     await expectCrudCycle('Aktivitas', {
       create: async () => {
         const r = await new CreateAktivitasUseCase(aktRepo).execute({
-          rkAnggotaId: rk.rkAnggota!.id,
-          kegiatanId: keg.kegiatan!.id,
+          rkAnggotaId: rk.value.rkAnggota!.id,
+          kegiatanId: keg.value.kegiatan!.id,
           code: 'AKT-COMP',
           name: 'Aktivitas Comprehensive',
           status: 'TODO',
         });
-        return { success: r.success, id: r.aktivitas?.id, error: r.error };
+        return toCrudStep(r, 'aktivitas');
       },
       list: async () =>
         new ListAktivitasUseCase(aktRepo).execute({
-          filters: { kegiatanId: keg.kegiatan!.id },
+          filters: { kegiatanId: keg.value.kegiatan!.id },
         }),
       get: async (id) => new GetAktivitasUseCase(aktRepo).execute({ id }),
       update: async (id) =>
@@ -258,7 +273,7 @@ describe('CRUD comprehensive (use-case + DB)', () => {
           url: 'https://example.com/comp',
           tags: ['crud'],
         });
-        return { success: r.success, id: r.bahan?.id, error: r.error };
+        return toCrudStep(r, 'bahan');
       },
       list: async () => new ListBahanUseCase(repo).execute({ unitKerjaId: h.unitKerja.id }),
       get: async (id) => new GetBahanUseCase(repo).execute(id),
@@ -284,7 +299,7 @@ describe('CRUD comprehensive (use-case + DB)', () => {
           tanggalMasuk: new Date('2022-01-01'),
           password: 'Test123!',
         });
-        return { success: r.success, id: r.pegawai?.id, error: r.error };
+        return toCrudStep(r, 'pegawai');
       },
       list: async () =>
         new ListPegawaiUseCase(repo).execute({ filters: { unitKerjaId: h.unitKerja.id } }),
@@ -304,7 +319,7 @@ describe('CRUD comprehensive (use-case + DB)', () => {
           nama: `Jabatan CRUD ${Date.now()}`,
           jenisJabatan: 'FUNGSIONAL',
         });
-        return { success: r.success, id: r.jabatan?.id, error: r.error };
+        return toCrudStep(r, 'jabatan');
       },
       list: async () => new ListJabatanUseCase(repo).execute({}),
       get: async (id) => new GetJabatanUseCase(repo).execute(id),
@@ -324,7 +339,7 @@ describe('CRUD comprehensive (use-case + DB)', () => {
           jenis: 'KABUPATEN',
           kodeBps: `99${Date.now().toString().slice(-6)}`,
         });
-        return { success: r.success, id: r.wilayah?.id, error: r.error };
+        return toCrudStep(r, 'wilayah');
       },
       list: async () => new ListWilayahUseCase(repo).execute({ jenis: 'KABUPATEN' }),
       get: async (id) => new GetWilayahUseCase(repo).execute(id),
@@ -346,16 +361,16 @@ describe('CRUD comprehensive (use-case + DB)', () => {
       startDate: start,
       endDate: end,
     });
-    expect(created.success, created.error).toBe(true);
-    const id = created.siklus!.id;
+    expect(created.ok, created.ok ? undefined : created.error.message).toBe(true);
+    const id = created.value.siklus!.id;
 
     const list = await new ListSiklusPenugasanUseCase(repo).execute({ timId: h.tim.id });
-    expect(list.success).toBe(true);
-    expect(list.data.some((s) => s.id === id)).toBe(true);
+    expect(list.ok).toBe(true);
+    expect(list.value.data.some((s) => s.id === id)).toBe(true);
 
     const released = await new ReleaseSiklusPenugasanUseCase(repo).execute(id);
-    expect(released.success, released.error).toBe(true);
-    expect(released.siklus?.status).toBe('DIRILIS');
+    expect(released.ok, released.ok ? undefined : released.error.message).toBe(true);
+    expect(released.value.siklus?.status).toBe('DIRILIS');
   });
 
   it('Unit kerja (create + update)', async () => {
@@ -365,21 +380,21 @@ describe('CRUD comprehensive (use-case + DB)', () => {
       code,
       name: 'Unit Kerja CRUD',
     });
-    expect(created.success, created.error).toBe(true);
-    const id = created.unitKerja!.id;
+    expect(created.ok, created.ok ? undefined : created.error.message).toBe(true);
+    const id = created.value.unitKerja!.id;
 
     const updated = await new UpdateUnitKerjaUseCase(repo).execute({
       id,
       data: { name: 'Unit Kerja Updated' },
     });
-    expect(updated.success, updated.error).toBe(true);
-    expect(updated.unitKerja?.name).toBe('Unit Kerja Updated');
+    expect(updated.ok, updated.ok ? undefined : updated.error.message).toBe(true);
+    expect(updated.value.unitKerja?.name).toBe('Unit Kerja Updated');
   });
 
   it('Kategori pekerjaan (read-only list)', async () => {
     const repo = new PrismaKategoriPekerjaanRepository(prisma);
     const result = await new ListKategoriPekerjaanUseCase(repo).execute({});
-    expect(result.success).toBe(true);
-    expect(result.data.length).toBeGreaterThan(0);
+    expect(result.ok).toBe(true);
+    expect(result.value.data.length).toBeGreaterThan(0);
   });
 });

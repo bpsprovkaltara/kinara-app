@@ -20,6 +20,7 @@ import { UpdateRKKetuaSchema } from '@/shared/validations/rk-ketua.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildRKKetuaListScope } from '@/shared/utils/api-list-scope';
+import { unwrap } from '@/interface-adapters/http/unwrap';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -105,11 +106,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveUpdateRKKetuaUseCase();
-    const result = await useCase.execute({ id, data: updateData });
+    const result = unwrap(await useCase.execute({ id, data: updateData }));
 
-    if (!result.success) {
-      throw new ValidationError(result.error ?? 'Gagal memperbarui RK Ketua');
-    }
 
     if (updateData.status && updateData.status !== rkKetua.status) {
       const { createNotification } = await import('@/application/services/notification-service');
@@ -164,11 +162,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
     const useCase = resolveDeleteRKKetuaUseCase();
-    const result = await useCase.execute({ id });
+    const result = unwrap(await useCase.execute({ id }));
 
-    if (!result.success) {
-      throw new ValidationError(result.error ?? 'Gagal menghapus RK Ketua');
-    }
 
     await invalidatePlanningViews();
 

@@ -4,6 +4,8 @@
  */
 
 import { IJabatanRepository, UpdateJabatanDTO } from '@/core/repositories/IJabatanRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: UpdateJabatanUseCase. */
 export class UpdateJabatanUseCase {
@@ -12,9 +14,9 @@ export class UpdateJabatanUseCase {
   async execute(id: string, data: UpdateJabatanDTO) {
     try {
       const row = await this.repo.update(id, data);
-      return { success: true as const, jabatan: row };
+      return ok({ jabatan: row });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

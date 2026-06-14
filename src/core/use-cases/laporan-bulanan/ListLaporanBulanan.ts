@@ -4,6 +4,8 @@
  */
 
 import { ILaporanBulananRepository, LaporanBulananFilters } from '@/core/repositories/ILaporanBulananRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: ListLaporanBulananUseCase. */
 export class ListLaporanBulananUseCase {
@@ -16,9 +18,9 @@ export class ListLaporanBulananUseCase {
         this.repo.findAll(filters),
         this.repo.count(filters),
       ]);
-      return { success: true as const, data, total };
+      return ok({ data, total });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Gagal memuat laporan' };
+      return err(unexpectedDomainError(e, 'Gagal memuat laporan'));
     }
   }
 }

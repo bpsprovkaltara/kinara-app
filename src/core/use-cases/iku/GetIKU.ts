@@ -14,37 +14,25 @@ export interface GetIKURequest {
 }
 
 type GetIKUValue = { iku: IKU };
-type GetIKUResponse = Result<GetIKUValue, AppError> & {
-  success: boolean;
-  iku?: IKU;
-  error?: string;
-};
+type GetIKUResponse = Result<GetIKUValue, AppError>;
 
 /** Use case: GetIKUUseCase. */
 export class GetIKUUseCase {
   constructor(private ikuRepository: IIKURepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(request: GetIKURequest): Promise<GetIKUResponse> {
+  async execute(request: GetIKURequest) {
     try {
       const iku = await this.ikuRepository.findById(request.id);
 
       if (!iku) {
-        return {
-          ...err(new NotFoundError('IKU not found')),
-          success: false,
-          error: 'IKU not found',
-        } as GetIKUResponse;
+        return err(new NotFoundError('IKU not found'));
       }
 
-      return { ...ok({ iku }), success: true, iku } as GetIKUResponse;
+      return ok({ iku });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to fetch IKU';
-      return {
-        ...err(new AppError('APPLICATION_ERROR', message)),
-        success: false,
-        error: message,
-      } as GetIKUResponse;
+      return err(new AppError('APPLICATION_ERROR', message));
     }
   }
 }

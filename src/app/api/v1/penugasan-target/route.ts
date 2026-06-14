@@ -20,6 +20,7 @@ import { AuthorizationError } from "@/application/errors/AuthorizationError";
 import { ok, created } from "@/interface-adapters/http/api-response";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { prisma } from "@/infrastructure/database/prisma/client";
+import { unwrap } from '@/interface-adapters/http/unwrap';
 
 /** GET /api/v1/penugasan-target — Daftar penugasan target */
 export async function GET(request: NextRequest) {
@@ -58,16 +59,13 @@ export async function GET(request: NextRequest) {
     const allowedTimIds = memberships.map((m) => m.timId);
 
     const useCase = resolveListPenugasanTargetUseCase();
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       filters: { ...validation.data, allowedTimIds },
-    });
+    }));
 
-    if (!result.ok) {
-      throw result.error;
-    }
 
-    return ok(result.value.data.map((pt) => pt.toJSON()), {
-      total: result.value.total,
+    return ok(result.data.map((pt) => pt.toJSON()), {
+      total: result.total,
     });
   });
 }
@@ -92,16 +90,13 @@ export async function POST(request: NextRequest) {
     }
 
     const useCase = resolveCreatePenugasanTargetUseCase();
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       ...validation.data,
       satuan: validation.data.satuan,
       actorPegawaiId: pegawaiId,
-    });
+    }));
 
-    if (!result.ok) {
-      throw result.error;
-    }
 
-    return created(result.value.penugasanTarget.toJSON());
+    return created(result.penugasanTarget.toJSON());
   });
 }

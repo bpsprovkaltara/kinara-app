@@ -25,6 +25,7 @@ import { CloseSiklusPenugasanUseCase } from './CloseSiklusPenugasan';
 import { CreateSiklusPenugasanUseCase } from './CreateSiklusPenugasan';
 import { AutoAssessSiklusAktivitasUseCase } from '@/core/use-cases/aktivitas/AutoAssessSiklusAktivitas';
 import { getWeekBounds, addDays } from '@/shared/utils/siklus-dates';
+import { err, ok } from '@/shared-kernel/result';
 
 /** Use case: CloseDueCyclesForActiveTimsUseCase. */
 export class CloseDueCyclesForActiveTimsUseCase {
@@ -95,19 +96,13 @@ export class CloseDueCyclesForActiveTimsUseCase {
 
       // Tutup siklus; carry-over dan auto-generate laporan ditangani use case close.
       const result = await closeUseCase.execute(siklus.id, 'Otomatis ditutup oleh sistem');
-      if (result.success) {
+      if (result.ok) {
         closed.push(siklus.id);
       } else {
-        errors.push({ id: siklus.id, error: result.error ?? 'Unknown error' });
+        errors.push({ id: siklus.id, error: result.error.message ?? 'Unknown error' });
       }
     }
 
-    return {
-      success: true as const,
-      total: endedCycles.length,
-      closed: closed.length,
-      totalAutoAssessed,
-      errors,
-    };
+    return ok({ total: endedCycles.length, closed: closed.length, totalAutoAssessed, errors });
   }
 }

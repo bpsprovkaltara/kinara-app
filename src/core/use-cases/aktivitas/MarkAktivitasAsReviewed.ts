@@ -7,6 +7,8 @@
  */
 
 import { IAktivitasRepository } from '@/core/repositories/IAktivitasRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: MarkAktivitasAsReviewedUseCase. */
 export class MarkAktivitasAsReviewedUseCase {
@@ -16,18 +18,18 @@ export class MarkAktivitasAsReviewedUseCase {
   async execute(aktivitasId: string) {
     try {
       const aktivitas = await this.aktivitasRepo.findById(aktivitasId);
-      if (!aktivitas) return { success: false as const, error: 'Aktivitas tidak ditemukan' };
+      if (!aktivitas) return err(domainErrorFromMessage('Aktivitas tidak ditemukan'));
       if (!aktivitas.canMarkReviewed()) {
-        return { success: false as const, error: 'Aktivitas tidak dalam status REVIEW' };
+        return err(domainErrorFromMessage('Aktivitas tidak dalam status REVIEW'));
       }
 
       const updated = await this.aktivitasRepo.update(aktivitasId, {
         status: 'REVIEWED',
         reviewedByKetuaAt: new Date(),
       });
-      return { success: true as const, aktivitas: updated };
+      return ok({ aktivitas: updated });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

@@ -4,6 +4,8 @@
  */
 
 import { IBahanRepository, UpdateBahanDTO } from '../../repositories/IBahanRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: UpdateBahanUseCase. */
 export class UpdateBahanUseCase {
@@ -12,9 +14,9 @@ export class UpdateBahanUseCase {
   async execute(id: string, data: UpdateBahanDTO) {
     try {
       const bahan = await this.repo.update(id, data);
-      return { success: true as const, bahan };
+      return ok({ bahan });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

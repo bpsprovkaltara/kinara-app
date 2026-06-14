@@ -6,32 +6,29 @@
 
 import { UnitKerja } from '../../entities/UnitKerja';
 import { IUnitKerjaRepository, UpdateUnitKerjaDTO } from '../../repositories/IUnitKerjaRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface UpdateUnitKerjaRequest {
   id: string;
   data: UpdateUnitKerjaDTO;
 }
 
-export interface UpdateUnitKerjaResponse {
-  success: boolean;
-  unitKerja?: UnitKerja;
-  error?: string;
-}
 
 /** Use case: UpdateUnitKerjaUseCase. */
 export class UpdateUnitKerjaUseCase {
   constructor(private repository: IUnitKerjaRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(request: UpdateUnitKerjaRequest): Promise<UpdateUnitKerjaResponse> {
+  async execute(request: UpdateUnitKerjaRequest) {
     try {
       const existing = await this.repository.findById(request.id);
       if (!existing) {
-        return { success: false, error: 'Unit kerja tidak ditemukan' };
+        return err(domainErrorFromMessage('Unit kerja tidak ditemukan'));
       }
 
       if (existing.isDeleted) {
-        return { success: false, error: 'Tidak dapat mengubah unit kerja yang sudah dihapus' };
+        return err(domainErrorFromMessage('Tidak dapat mengubah unit kerja yang sudah dihapus'));
       }
 
       if (request.data.code && request.data.code !== existing.code) {
@@ -40,17 +37,14 @@ export class UpdateUnitKerjaUseCase {
           request.id
         );
         if (codeExists) {
-          return { success: false, error: 'Kode unit kerja sudah digunakan' };
+          return err(domainErrorFromMessage('Kode unit kerja sudah digunakan'));
         }
       }
 
       const unitKerja = await this.repository.update(request.id, request.data);
-      return { success: true, unitKerja };
+      return ok({ unitKerja });
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Gagal mengubah unit kerja',
-      };
+      return err(unexpectedDomainError(error, 'Gagal mengubah unit kerja'));
     }
   }
 }

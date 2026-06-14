@@ -12,9 +12,10 @@ import { resolveCreateTimUseCase, resolveListTimUseCase } from '@/application/co
 import { created, ok } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
-import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { hasAdminRole } from '@/shared/utils/has-admin-role';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 
 function getScopedTimFilters(session: any) {
   const role = session?.user?.pegawai?.role;
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
 
     const { search, ketuaPegawaiId, isActive, page, limit } = query.data;
     const useCase = resolveListTimUseCase();
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       filters: {
         name: search,
         ketuaPegawaiId,
@@ -56,15 +57,12 @@ export async function GET(request: NextRequest) {
         limit,
         ...getScopedTimFilters(session),
       },
-    });
+    }));
 
-    if (!result.ok) {
-      throw result.error;
-    }
 
-    return ok(result.value.data.map((tim) => tim.toJSON()), {
-      total: result.value.total,
-      pagination: buildPaginationMeta({ page, limit, total: result.value.total }),
+    return ok(result.data.map((tim) => tim.toJSON()), {
+      total: result.total,
+      pagination: buildPaginationMeta({ page, limit, total: result.total }),
     });
   });
 }
@@ -91,14 +89,11 @@ export async function POST(request: NextRequest) {
     }
 
     const useCase = resolveCreateTimUseCase();
-    const result = await useCase.execute(validation.data);
+    const result = unwrap(await useCase.execute(validation.data));
 
-    if (!result.ok) {
-      throw result.error;
-    }
 
     await invalidatePlanningViews();
 
-    return created(result.value.tim.toJSON());
+    return created(result.tim.toJSON());
   });
 }

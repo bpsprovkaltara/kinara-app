@@ -15,8 +15,9 @@ import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { AddAnggotaRKAnggotaSchema } from '@/shared/validations/rk-anggota.validation';
 import { auth } from '@/infrastructure/auth/auth';
-import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { evaluateRKAnggotaAccessPolicy } from '@/application/policies/access-rk-anggota-policy';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -59,13 +60,10 @@ export async function POST(request: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveAddAnggotaRKAnggotaUseCase();
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       rkAnggotaId: id,
       pegawaiIds: validation.data.pegawaiIds,
-    });
-    if (!result.success) {
-      throw new ValidationError(result.error ?? 'Gagal menambah anggota');
-    }
+    }));
 
     return created(result.anggota?.map((a) => a.toJSON()));
   });

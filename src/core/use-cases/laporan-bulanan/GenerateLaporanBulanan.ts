@@ -16,6 +16,8 @@ import { ILaporanBulananRepository } from '@/core/repositories/ILaporanBulananRe
 import { LaporanBulananBuilder } from '@/core/services/LaporanBulananBuilder';
 import type { LaporanScope } from '@/core/entities/LaporanBulanan';
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface GenerateLaporanBulananInput {
   scope: LaporanScope;
@@ -47,13 +49,13 @@ export class GenerateLaporanBulananUseCase {
     try {
       // Validasi scope vs target
       if (input.scope === 'TIM' && !input.timId) {
-        return { success: false as const, error: 'timId wajib diisi untuk scope TIM' };
+        return err(domainErrorFromMessage('timId wajib diisi untuk scope TIM'));
       }
       if (input.scope === 'PEGAWAI' && !input.pegawaiId) {
-        return { success: false as const, error: 'pegawaiId wajib diisi untuk scope PEGAWAI' };
+        return err(domainErrorFromMessage('pegawaiId wajib diisi untuk scope PEGAWAI'));
       }
       if (input.bulan < 1 || input.bulan > 12) {
-        return { success: false as const, error: 'Bulan harus antara 1 dan 12' };
+        return err(domainErrorFromMessage('Bulan harus antara 1 dan 12'));
       }
 
       // Bangun snapshot sesuai scope
@@ -126,9 +128,9 @@ export class GenerateLaporanBulananUseCase {
         });
       }
 
-      return { success: true as const, laporan };
+      return ok({ laporan });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Gagal generate laporan' };
+      return err(unexpectedDomainError(e, 'Gagal generate laporan'));
     }
   }
 }

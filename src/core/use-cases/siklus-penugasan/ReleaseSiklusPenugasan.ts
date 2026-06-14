@@ -4,6 +4,8 @@
  */
 
 import { ISiklusPenugasanRepository } from '@/core/repositories/ISiklusPenugasanRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: ReleaseSiklusPenugasanUseCase. */
 export class ReleaseSiklusPenugasanUseCase {
@@ -12,12 +14,12 @@ export class ReleaseSiklusPenugasanUseCase {
   async execute(siklusId: string, releasedById: string | null) {
     try {
       const siklus = await this.repo.findById(siklusId);
-      if (!siklus) return { success: false as const, error: 'Siklus tidak ditemukan' };
+      if (!siklus) return err(domainErrorFromMessage('Siklus tidak ditemukan'));
       const released = siklus.release(releasedById);
       const saved = await this.repo.save(released);
-      return { success: true as const, siklus: saved };
+      return ok({ siklus: saved });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

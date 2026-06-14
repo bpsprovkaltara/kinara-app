@@ -1287,26 +1287,31 @@ beforeAll(async () => {
 | Hierarchy   | Check parent resource ownership | ✅/❌               |
 
 
-### 7.3 Testing Authorization Helpers
+### 7.3 Testing Authorization Policies
 
-Test the functions in `src/shared/utils/check-authorization.ts` directly:
+Test policy functions in `src/application/policies/` directly:
 
 ```typescript
-import { canAccessRKAnggota, canAccessIKIAnggota, canAccessTaskItem } from '@/shared/utils/check-authorization';
+import { evaluateRKAnggotaAccessPolicy } from '@/application/policies/access-rk-anggota-policy';
+import { isKetuaTim } from '@/application/policies/team-membership';
 
 it('ketua should access all team RK Anggota', async () => {
-  const result = await canAccessRKAnggota(prisma, ketuaTim.id, rkAnggotaId);
-  expect(result.canAccess).toBe(true);
-  expect(result.isKetua).toBe(true);
+  const result = await evaluateRKAnggotaAccessPolicy(prisma, ketuaTim.id, rkAnggotaId);
+  expect(result.allowed).toBe(true);
+  expect(result.context?.isKetua).toBe(true);
 });
 
 it('anggota should only access own RK Anggota', async () => {
-  const ownResult = await canAccessRKAnggota(prisma, anggotaTim.id, ownRkAnggotaId);
-  expect(ownResult.canAccess).toBe(true);
-  expect(ownResult.isOwner).toBe(true);
+  const ownResult = await evaluateRKAnggotaAccessPolicy(prisma, anggotaTim.id, ownRkAnggotaId);
+  expect(ownResult.allowed).toBe(true);
+  expect(ownResult.context?.isOwner).toBe(true);
 
-  const otherResult = await canAccessRKAnggota(prisma, anggotaTim.id, otherRkAnggotaId);
-  expect(otherResult.canAccess).toBe(false);
+  const otherResult = await evaluateRKAnggotaAccessPolicy(prisma, anggotaTim.id, otherRkAnggotaId);
+  expect(otherResult.allowed).toBe(false);
+});
+
+it('ketua helper should require active chair membership', async () => {
+  await expect(isKetuaTim(prisma, ketuaTim.id, tim.id)).resolves.toBe(true);
 });
 ```
 

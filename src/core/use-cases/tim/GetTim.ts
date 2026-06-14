@@ -14,27 +14,23 @@ export interface GetTimRequest {
 }
 
 type GetTimValue = { tim: Tim };
-type GetTimResponse = Result<GetTimValue, AppError> & {
-  success: boolean;
-  tim?: Tim;
-  error?: string;
-};
+type GetTimResponse = Result<GetTimValue, AppError>;
 
 /** Use case: GetTimUseCase. */
 export class GetTimUseCase {
   constructor(private timRepository: ITimRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(request: GetTimRequest): Promise<GetTimResponse> {
+  async execute(request: GetTimRequest) {
     try {
       const tim = await this.timRepository.findById(request.id);
       if (!tim || tim.isDeleted) {
-        return { ...err(new NotFoundError('Tim not found')), success: false, error: 'Tim not found' } as GetTimResponse;
+        return err(new NotFoundError('Tim not found'));
       }
-      return { ...ok({ tim }), success: true, tim } as GetTimResponse;
+      return ok({ tim });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to get tim';
-      return { ...err(new AppError('APPLICATION_ERROR', message)), success: false, error: message } as GetTimResponse;
+      return err(new AppError('APPLICATION_ERROR', message));
     }
   }
 }

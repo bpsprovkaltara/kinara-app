@@ -15,6 +15,7 @@ import { ok } from "@/interface-adapters/http/api-response";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { getUnitKerjaIdFromSession } from "@/shared/utils/unit-scope";
 import { z } from "zod";
+import { unwrap } from '@/interface-adapters/http/unwrap';
 
 const AjukanRevisiSchema = z.object({
   targetUsulan: z
@@ -58,16 +59,13 @@ export async function POST(
     }
 
     const useCase = resolveAjukanRevisiTargetIKUUseCase();
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       ikuId: id,
       targetUsulan: validation.data.targetUsulan,
       actorUnitKerjaId: unitKerjaId,
-    });
+    }));
 
-    if (!result.ok) {
-      throw result.error;
-    }
 
-    return ok(result.value.iku.toJSON());
+    return ok(result.iku.toJSON());
   });
 }

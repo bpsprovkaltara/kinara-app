@@ -4,6 +4,8 @@
  */
 
 import { IAktivitasRepository } from '@/core/repositories/IAktivitasRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: ApproveAktivitasProposalUseCase. */
 export class ApproveAktivitasProposalUseCase {
@@ -12,9 +14,9 @@ export class ApproveAktivitasProposalUseCase {
   async execute(aktivitasId: string, approvedById: string, siklusId?: string | null) {
     try {
       const aktivitas = await this.repo.findById(aktivitasId);
-      if (!aktivitas) return { success: false as const, error: 'Aktivitas tidak ditemukan' };
+      if (!aktivitas) return err(domainErrorFromMessage('Aktivitas tidak ditemukan'));
       if (aktivitas.origin !== 'BOTTOM_UP' || aktivitas.approvalStatus !== 'USULAN') {
-        return { success: false as const, error: 'Bukan usulan yang menunggu persetujuan' };
+        return err(domainErrorFromMessage('Bukan usulan yang menunggu persetujuan'));
       }
       const updated = await this.repo.update(aktivitasId, {
         approvalStatus: 'DISETUJUI',
@@ -24,9 +26,9 @@ export class ApproveAktivitasProposalUseCase {
         siklusId: siklusId ?? aktivitas.siklusId ?? null,
         status: 'TODO',
       });
-      return { success: true as const, aktivitas: updated };
+      return ok({ aktivitas: updated });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

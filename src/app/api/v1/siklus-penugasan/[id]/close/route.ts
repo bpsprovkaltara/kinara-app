@@ -8,8 +8,11 @@ import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveCloseSiklusPenugasanUseCase } from '@/application/composition/siklus-penugasan';
 import { closeSiklusSchema } from '@/shared/validations/siklus-penugasan.validation';
-import { getPegawaiIdFromSession, isKetuaTim } from '@/shared/utils/check-authorization';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { isKetuaTim } from '@/application/policies/team-membership';
 
 /** POST — Membuat resource. */
 export async function POST(
@@ -33,8 +36,7 @@ export async function POST(
     if (!ketua) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
     const useCase = resolveCloseSiklusPenugasanUseCase();
-    const result = await useCase.execute(id, v.success ? v.data.catatanPenutupan : undefined);
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    const result = unwrap(await useCase.execute(id, v.success ? v.data.catatanPenutupan : undefined));
     await invalidatePlanningViews();
 
     return NextResponse.json({
@@ -45,6 +47,6 @@ export async function POST(
     });
   } catch (error) {
     console.error('Close siklus error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return mapErrorToHttp(error);
   }
 }

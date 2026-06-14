@@ -51,8 +51,8 @@ describe('Aktivitas workflow guards', () => {
       status: 'DONE',
     });
 
-    expect(result.success).toBe(false);
-    expect(result.error).toContain('DONE');
+    expect(result.ok).toBe(false);
+    expect(result.error.message).toContain('DONE');
     expect(repo.create).not.toHaveBeenCalled();
   });
 
@@ -83,10 +83,10 @@ describe('Aktivitas workflow guards', () => {
     const done = await useCase.execute({ id: 'aktivitas-1', data: { status: 'DONE' } });
     const review = await useCase.execute({ id: 'aktivitas-1', data: { status: 'REVIEW' } });
 
-    expect(done.success).toBe(false);
-    expect(done.error).toContain('verifikasi');
-    expect(review.success).toBe(false);
-    expect(review.error).toContain('submit review');
+    expect(done.ok).toBe(false);
+    expect(done.error.message).toContain('verifikasi');
+    expect(review.ok).toBe(false);
+    expect(review.error.message).toContain('submit review');
     expect(repo.update).not.toHaveBeenCalled();
   });
 
@@ -100,8 +100,8 @@ describe('Aktivitas workflow guards', () => {
       data: { kegiatanId: 'kegiatan-proyek-lain' },
     });
 
-    expect(result.success).toBe(false);
-    expect(result.error).toContain('proyek yang sama');
+    expect(result.ok).toBe(false);
+    expect(result.error.message).toContain('proyek yang sama');
     expect(repo.assertKegiatanProyekMatch).toHaveBeenCalledWith(
       'rk-anggota-1',
       'kegiatan-proyek-lain',
@@ -127,7 +127,7 @@ describe('Aktivitas workflow guards', () => {
       data: { status: 'IN_PROGRESS' },
     });
 
-    expect(result.success).toBe(true);
+    expect(result.ok).toBe(true);
     expect(repo.update).toHaveBeenCalledWith(
       'aktivitas-1',
       expect.objectContaining({

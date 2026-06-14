@@ -5,48 +5,35 @@
  */
 
 import { IPegawaiRepository } from '../../repositories/IPegawaiRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface DeletePegawaiRequest {
   id: string;
 }
 
-export interface DeletePegawaiResponse {
-  success: boolean;
-  error?: string;
-}
 
 /** Use case: DeletePegawaiUseCase. */
 export class DeletePegawaiUseCase {
   constructor(private pegawaiRepository: IPegawaiRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(request: DeletePegawaiRequest): Promise<DeletePegawaiResponse> {
+  async execute(request: DeletePegawaiRequest) {
     try {
       const pegawai = await this.pegawaiRepository.findById(request.id);
       if (!pegawai) {
-        return {
-          success: false,
-          error: 'Pegawai tidak ditemukan',
-        };
+        return err(domainErrorFromMessage('Pegawai tidak ditemukan'));
       }
 
       if (pegawai.isDeleted) {
-        return {
-          success: false,
-          error: 'Pegawai sudah dihapus',
-        };
+        return err(domainErrorFromMessage('Pegawai sudah dihapus'));
       }
 
       await this.pegawaiRepository.softDelete(request.id);
 
-      return {
-        success: true,
-      };
+      return ok({});
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Gagal menghapus pegawai',
-      };
+      return err(unexpectedDomainError(error, 'Gagal menghapus pegawai'));
     }
   }
 }

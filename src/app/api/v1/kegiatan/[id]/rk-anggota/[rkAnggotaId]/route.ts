@@ -6,6 +6,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { resolveUnassignRKAnggotaUseCase } from '@/application/composition/kegiatan';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
 
 type Params = { params: Promise<{ id: string; rkAnggotaId: string }> };
 
@@ -16,11 +18,10 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id, rkAnggotaId } = await params;
     const useCase = resolveUnassignRKAnggotaUseCase();
-    const result = await useCase.execute({ kegiatanId: id, rkAnggotaId });
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    const result = unwrap(await useCase.execute({ kegiatanId: id, rkAnggotaId }));
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error unassigning rk-anggota:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return mapErrorToHttp(error);
   }
 }

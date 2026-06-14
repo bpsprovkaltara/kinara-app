@@ -244,7 +244,8 @@ kinara-app/
 │   │   │   └── ConflictError.ts
 │   │   └── policies/          # Authorization policies
 │   │       ├── access-rk-anggota-policy.ts
-│   │       └── access-aktivitas-policy.ts
+│   │       ├── access-aktivitas-policy.ts
+│   │       └── team-membership.ts
 │   │
 │   ├── core/                  # [CORE LAYER] ★ Pure business logic, no deps ★
 │   │   ├── entities/          # Domain entity classes (13 entities)
@@ -295,6 +296,8 @@ kinara-app/
 │   │   └── http/
 │   │       ├── api-response.ts       # ok(), created(), noContent() helpers
 │   │       ├── map-error-to-http.ts  # AppError → HTTP status code
+│   │       ├── session.ts            # getPegawaiIdFromSession(), requirePegawaiId()
+│   │       ├── unwrap.ts             # Result<T,E> → value atau throw DomainError
 │   │       └── with-error-mapping.ts # Handler wrapper (try/catch + mapError)
 │   │
 │   ├── presentation/          # [PRESENTATION LAYER] React UI
@@ -317,12 +320,12 @@ kinara-app/
 │   │
 │   ├── shared/                # Cross-cutting concerns
 │   │   ├── validations/       # Zod schemas per domain (12 schema files)
-│   │   ├── utils/             # cn(), password helpers, check-authorization
+│   │   ├── utils/             # cn(), password helpers, cache/upload helpers
 │   │   ├── lib/               # API client (apiGet, apiPost, apiPatch, apiDelete)
 │   │   └── constants/         # Enum → label/color mappings
 │   │
 │   ├── shared-kernel/         # Tiny cross-cutting primitives
-│   │   └── result.ts          # Result<T,E> type + ok()/err() factories
+│   │   └── result.ts          # Result<T,E> + Ok/Err guards + ok()/err()
 │   │
 │   └── types/                 # Global TypeScript type declarations
 │       └── next-auth.d.ts     # Session type augmentation
@@ -410,7 +413,7 @@ sequenceDiagram
     Route->>Route: auth() — 401 if missing session
     Route->>Route: hasAdminRole() — 403 if insufficient role
     Route->>Route: CreateIKUSchema.safeParse(body) — 400 if invalid
-    Route->>UC: resolveCreateIKUUseCase().execute(data)
+    Route->>UC: unwrap(await resolveCreateIKUUseCase().execute(data))
     UC->>Repo: codeExists(periodeId, code)
     Repo->>DB: SELECT COUNT(*) WHERE deletedAt IS NULL
     DB-->>Repo: 0
@@ -419,6 +422,7 @@ sequenceDiagram
     DB-->>Repo: row
     Repo-->>UC: IKU entity
     UC-->>Route: Result.ok({ iku })
+    Route->>Route: unwrap(result) → iku atau throw DomainError
     Route-->>Browser: 201 { success: true, data: {...} }
 ```
 
@@ -441,19 +445,19 @@ Client Browser
   │       ├─ b. Zod validation: CreateIKUSchema.safeParse(body)
   │       ├─ c. Role check: hasAdminRole(session)  [authorization]
   │       ├─ d. resolveCreateIKUUseCase()  [composition root — V2 pilot]
-  │       └─ e. useCase.execute(validatedData)
+  │       └─ e. unwrap(await useCase.execute(validatedData))
   │
   ├─ 5. Use Case (src/core/use-cases/iku/CreateIKU.ts)
-  │       ├─ Business validation: codeExists() → ConflictError jika duplikat
-  │       └─ ikuRepository.create(dto) → return Result<{iku}, AppError>
+  │       ├─ Business validation: codeExists() → err(ConflictError) jika duplikat
+  │       └─ ikuRepository.create(dto) → return Result<{iku}, DomainError>
   │
   ├─ 6. Repository (src/infrastructure/database/repositories/PrismaIKURepository.ts)
   │       ├─ prisma.iKU.create({ data: ... })
   │       └─ toDomain(result) → domain entity IKU
   │
   ├─ 7. Interface Adapter (src/interface-adapters/http/)
-  │       ├─ Success → ok(data) → 201 Created
-  │       └─ Error  → mapErrorToHttp(error) → 400/403/404/409/500
+  │       ├─ Success → unwrap(result) + ok()/created()
+  │       └─ Error  → unwrap(result) throw DomainError → mapErrorToHttp(error)
   │
   └─ 8. TanStack Query menerima response
           └── invalidateQueries(['iku']) → UI re-render otomatis
@@ -746,6 +750,9 @@ Evolusi arsitektur V2 sudah berjalan bertahap. Status saat ini:
 | Composition root `kegiatan` | ✅ Pilot | `src/application/composition/kegiatan.ts` |
 | Policy `access-rk-anggota` | ✅ Done | `src/application/policies/access-rk-anggota-policy.ts` |
 | Policy `access-aktivitas` | ✅ Done | `src/application/policies/access-aktivitas-policy.ts` |
+| Policy helper `team-membership` | ✅ Done | `src/application/policies/team-membership.ts` |
+| HTTP session helper | ✅ Done | `src/interface-adapters/http/session.ts` |
+| HTTP `unwrap` helper | ✅ Done | `src/interface-adapters/http/unwrap.ts` |
 | Result<T,E> primitive | ✅ Done | `src/shared-kernel/result.ts` |
 | Domain `iku`, `tim` routes refactored | ✅ Pilot | thin handlers, no direct `new Repository()` |
 | Domain `kegiatan`, `aktivitas` | ✅ Done | new architecture, full V2 pattern |
@@ -754,7 +761,7 @@ Evolusi arsitektur V2 sudah berjalan bertahap. Status saat ini:
 | Sisa domain (non-pilot) | ✅ Done | Seluruh route `api/v1` memakai pola V2 |
 
 > [!NOTE]
-> Tidak ada lagi route handler yang membuat `new PrismaRepository(prisma)` langsung — semua resolve via `src/application/composition/`. `src/shared/utils/check-authorization.ts` masih dipertahankan sebagai helper otorisasi bersama (dipakai lintas route, termasuk modul V2); konsolidasi penuh ke `application/policies/` adalah langkah lanjutan terpisah.
+> Tidak ada lagi route handler yang membuat `new PrismaRepository(prisma)` langsung — semua resolve via `src/application/composition/`. Use case mengembalikan `Result<T, DomainError>` murni; route memanggil `unwrap()` di bawah `withErrorMapping`. Sumber kebenaran otorisasi ada di `src/application/policies/`, dengan parsing session tetap berada di boundary HTTP.
 
 ---
 

@@ -52,10 +52,10 @@ describe('Tim CRUD Operations', () => {
         ketuaPegawaiId: testData.pegawai.id,
       });
 
-      expect(result.success).toBe(true);
-      expect(result.tim).toBeDefined();
-      expect(result.tim?.name).toBe('Tim Pengembangan Aplikasi');
-      expect(result.tim?.isActive).toBe(true);
+      expect(result.ok).toBe(true);
+      expect(result.value.tim).toBeDefined();
+      expect(result.value.tim?.name).toBe('Tim Pengembangan Aplikasi');
+      expect(result.value.tim?.isActive).toBe(true);
     });
 
     it('should create tim without description', async () => {
@@ -71,8 +71,8 @@ describe('Tim CRUD Operations', () => {
         ketuaPegawaiId: testData.pegawai.id,
       });
 
-      expect(result.success).toBe(true);
-      expect(result.tim?.name).toBe('Tim Minimal');
+      expect(result.ok).toBe(true);
+      expect(result.value.tim?.name).toBe('Tim Minimal');
     });
 
     it('should create inactive tim', async () => {
@@ -88,8 +88,8 @@ describe('Tim CRUD Operations', () => {
         ketuaPegawaiId: testData.pegawai.id,
       });
 
-      expect(result.success).toBe(true);
-      expect(result.tim?.isActive).toBe(false);
+      expect(result.ok).toBe(true);
+      expect(result.value.tim?.isActive).toBe(false);
     });
   });
 
@@ -102,9 +102,9 @@ describe('Tim CRUD Operations', () => {
         filters: {},
       });
 
-      expect(result.success).toBe(true);
-      expect(result.data.length).toBeGreaterThan(0);
-      expect(result.total).toBeGreaterThan(0);
+      expect(result.ok).toBe(true);
+      expect(result.value.data.length).toBeGreaterThan(0);
+      expect(result.value.total).toBeGreaterThan(0);
     });
 
     it('should filter active tim only', async () => {
@@ -115,8 +115,8 @@ describe('Tim CRUD Operations', () => {
         filters: {},
       });
 
-      expect(result.success).toBe(true);
-      expect(result.data.length).toBeGreaterThan(0);
+      expect(result.ok).toBe(true);
+      expect(result.value.data.length).toBeGreaterThan(0);
     });
   });
 
@@ -127,9 +127,9 @@ describe('Tim CRUD Operations', () => {
 
       const result = await useCase.execute({ id: testData.tim.id });
 
-      expect(result.success).toBe(true);
-      expect(result.tim).toBeDefined();
-      expect(result.tim?.id).toBe(testData.tim.id);
+      expect(result.ok).toBe(true);
+      expect(result.value.tim).toBeDefined();
+      expect(result.value.tim?.id).toBe(testData.tim.id);
     });
 
     it('should return error for non-existent tim', async () => {
@@ -138,8 +138,8 @@ describe('Tim CRUD Operations', () => {
 
       const result = await useCase.execute({ id: 'non-existent-id' });
 
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('not found');
+      expect(result.ok).toBe(false);
+      expect(result.error.message).toContain('not found');
     });
   });
 
@@ -156,9 +156,9 @@ describe('Tim CRUD Operations', () => {
         },
       });
 
-      expect(result.success).toBe(true);
-      expect(result.tim?.name).toBe('Updated Tim Name');
-      expect(result.tim?.description).toBe('Updated description');
+      expect(result.ok).toBe(true);
+      expect(result.value.tim?.name).toBe('Updated Tim Name');
+      expect(result.value.tim?.description).toBe('Updated description');
     });
 
     it('should activate/deactivate tim', async () => {
@@ -180,21 +180,21 @@ describe('Tim CRUD Operations', () => {
       // Deactivate
       const updateUseCase = new UpdateTimUseCase(repository);
       const deactivated = await updateUseCase.execute({
-        id: created.tim!.id,
+        id: created.value.tim!.id,
         data: { isActive: false },
       });
 
-      expect(deactivated.success).toBe(true);
-      expect(deactivated.tim?.isActive).toBe(false);
+      expect(deactivated.ok).toBe(true);
+      expect(deactivated.value.tim?.isActive).toBe(false);
 
       // Activate again
       const activated = await updateUseCase.execute({
-        id: created.tim!.id,
+        id: created.value.tim!.id,
         data: { isActive: true },
       });
 
-      expect(activated.success).toBe(true);
-      expect(activated.tim?.isActive).toBe(true);
+      expect(activated.ok).toBe(true);
+      expect(activated.value.tim?.isActive).toBe(true);
     });
   });
 
@@ -217,15 +217,15 @@ describe('Tim CRUD Operations', () => {
 
       // Delete
       const deleteUseCase = new DeleteTimUseCase(repository);
-      const result = await deleteUseCase.execute({ id: created.tim!.id });
+      const result = await deleteUseCase.execute({ id: created.value.tim!.id });
 
-      expect(result.success).toBe(true);
+      expect(result.ok).toBe(true);
 
       // Verify soft delete
       const getUseCase = new GetTimUseCase(repository);
-      const getResult = await getUseCase.execute({ id: created.tim!.id });
+      const getResult = await getUseCase.execute({ id: created.value.tim!.id });
 
-      expect(getResult.success).toBe(false);
+      expect(getResult.ok).toBe(false);
     });
   });
 
@@ -245,7 +245,8 @@ describe('Tim CRUD Operations', () => {
         ikuIds: [testData.iku.id],
         ketuaPegawaiId: testData.pegawai.id,
       });
-      newTim = timResult.tim;
+      if (!timResult.ok) throw new Error(timResult.error.message);
+      newTim = timResult.value.tim;
 
       // Create new pegawai
       newPegawai = await createTestPegawai(prisma, undefined, {
@@ -269,11 +270,11 @@ describe('Tim CRUD Operations', () => {
         isKetua: false,
       });
 
-      expect(result.success).toBe(true);
-      expect(result.anggotaTim).toBeDefined();
-      expect(result.anggotaTim?.timId).toBe(newTim.id);
-      expect(result.anggotaTim?.pegawaiId).toBe(newPegawai.id);
-      expect(result.anggotaTim?.isKetua).toBe(false);
+      expect(result.ok).toBe(true);
+      expect(result.value.anggotaTim).toBeDefined();
+      expect(result.value.anggotaTim?.timId).toBe(newTim.id);
+      expect(result.value.anggotaTim?.pegawaiId).toBe(newPegawai.id);
+      expect(result.value.anggotaTim?.isKetua).toBe(false);
     });
 
     it('should add ketua to tim', async () => {
@@ -293,8 +294,8 @@ describe('Tim CRUD Operations', () => {
         isKetua: true,
       });
 
-      expect(result.success).toBe(true);
-      expect(result.anggotaTim?.isKetua).toBe(true);
+      expect(result.ok).toBe(true);
+      expect(result.value.anggotaTim?.isKetua).toBe(true);
     });
 
     it('should prevent adding duplicate member', async () => {
@@ -316,8 +317,8 @@ describe('Tim CRUD Operations', () => {
         isKetua: false,
       });
 
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('already a member');
+      expect(result.ok).toBe(false);
+      expect(result.error.message).toContain('already a member');
     });
 
     it('should remove member from tim', async () => {
@@ -340,14 +341,14 @@ describe('Tim CRUD Operations', () => {
       // Remove member
       const removeRepo = new PrismaAnggotaTimRepository(prisma);
       const removeUseCase = new RemoveAnggotaTimUseCase(removeRepo);
-      const result = await removeUseCase.execute({ id: added.anggotaTim!.id });
+      const result = await removeUseCase.execute({ id: added.value.anggotaTim!.id });
 
-      expect(result.success).toBe(true);
+      expect(result.ok).toBe(true);
 
       // Verify removal
       const anggota = await prisma.anggotaTim.findFirst({
         where: {
-          id: added.anggotaTim!.id,
+          id: added.value.anggotaTim!.id,
           deletedAt: null,
         },
       });

@@ -11,8 +11,11 @@ import {
   resolveCreateAktivitasLampiranUseCase,
   resolveListAktivitasLampiranUseCase,
 } from '@/application/composition/aktivitas-lampiran';
-import { canAccessAktivitas, getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { evaluateAktivitasAccessPolicy } from '@/application/policies/access-aktivitas-policy';
 
 /** GET — Daftar/filter resource. */
 export async function GET(
@@ -26,12 +29,11 @@ export async function GET(
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
     const { id } = await params;
-    const access = await canAccessAktivitas(prisma, pegawaiId, id);
-    if (!access.canAccess) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const access = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
+    if (!access.allowed) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
     const useCase = resolveListAktivitasLampiranUseCase();
-    const result = await useCase.execute(id);
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    const result = unwrap(await useCase.execute(id));
 
     return NextResponse.json({
       success: true,
@@ -39,7 +41,7 @@ export async function GET(
     });
   } catch (error) {
     console.error('List lampiran error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return mapErrorToHttp(error);
   }
 }
 
@@ -55,8 +57,8 @@ export async function POST(
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
     const { id: aktivitasId } = await params;
-    const access = await canAccessAktivitas(prisma, pegawaiId, aktivitasId);
-    if (!access.canAccess) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const access = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, aktivitasId);
+    if (!access.allowed) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
     const body = await request.json();
     const v = createLampiranSchema.safeParse(body);
@@ -65,7 +67,7 @@ export async function POST(
     }
 
     const useCase = resolveCreateAktivitasLampiranUseCase();
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       aktivitasId,
       jenis: v.data.jenis,
       judul: v.data.judul,
@@ -75,13 +77,12 @@ export async function POST(
       mimeType: v.data.mimeType,
       sizeBytes: v.data.sizeBytes != null ? BigInt(v.data.sizeBytes) : undefined,
       uploadedById: pegawaiId,
-    });
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    }));
     await invalidatePlanningViews();
 
     return NextResponse.json({ success: true, data: result.lampiran?.toJSON() }, { status: 201 });
   } catch (error) {
     console.error('Create lampiran error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return mapErrorToHttp(error);
   }
 }

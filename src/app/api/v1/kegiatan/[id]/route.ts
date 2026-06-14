@@ -16,11 +16,12 @@ import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok } from '@/interface-adapters/http/api-response';
-import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { evaluateKegiatanEditAccessPolicy } from '@/application/policies/access-kegiatan-policy';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildKegiatanListScope } from '@/shared/utils/api-list-scope';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -60,10 +61,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveUpdateKegiatanUseCase();
-    const result = await useCase.execute({ id, data: v.data });
-    if (!result.success) throw new ValidationError(result.error ?? 'Gagal memperbarui kegiatan');
-    await invalidatePlanningViews();
-    return ok(result.kegiatan?.toJSON());
+    const result = unwrap(await useCase.execute({ id, data: v.data }));
+        return ok(result.kegiatan?.toJSON());
   });
 }
 
@@ -85,9 +84,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveDeleteKegiatanUseCase();
-    const result = await useCase.execute({ id });
-    if (!result.success) throw new ValidationError(result.error ?? 'Gagal menghapus kegiatan');
-    await invalidatePlanningViews();
-    return NextResponse.json({ success: true });
+    const result = unwrap(await useCase.execute({ id }));
+        return NextResponse.json({ success: true });
   });
 }

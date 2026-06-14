@@ -7,13 +7,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveSubmitAktivitasForReviewUseCase } from '@/application/composition/aktivitas-lampiran';
-import {
-  canAccessAktivitas,
-  getPegawaiIdFromSession,
-  getTimIdFromAktivitas,
-} from '@/shared/utils/check-authorization';
 import { notifyTimKetua } from '@/shared/utils/create-notification';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { getTimIdFromAktivitas } from '@/application/policies/team-membership';
+import { evaluateAktivitasAccessPolicy } from '@/application/policies/access-aktivitas-policy';
 
 /** POST — Membuat resource. */
 export async function POST(
@@ -27,12 +27,11 @@ export async function POST(
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
     const { id } = await params;
-    const access = await canAccessAktivitas(prisma, pegawaiId, id);
-    if (!access.canAccess) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const access = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
+    if (!access.allowed) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
     const useCase = resolveSubmitAktivitasForReviewUseCase();
-    const result = await useCase.execute(id);
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    const result = unwrap(await useCase.execute(id));
 
     const timId = await getTimIdFromAktivitas(prisma, id);
     if (timId) {
@@ -48,6 +47,6 @@ export async function POST(
     return NextResponse.json({ success: true, data: result.aktivitas?.toJSON() });
   } catch (error) {
     console.error('Submit review error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return mapErrorToHttp(error);
   }
 }

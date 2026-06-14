@@ -8,8 +8,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveBahanRepository } from '@/application/composition/bahan';
-import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { evaluateTimBahanAccessPolicy } from '@/application/policies/access-tim-bahan-policy';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 
 type Params = { params: Promise<{ id: string; bahanId: string }> };
 

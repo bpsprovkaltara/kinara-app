@@ -5,14 +5,11 @@
 
 import { Kegiatan } from '../../entities/Kegiatan';
 import { IKegiatanRepository } from '../../repositories/IKegiatanRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface GetKegiatanRequest {
   id: string;
-}
-export interface GetKegiatanResponse {
-  success: boolean;
-  kegiatan?: Kegiatan;
-  error?: string;
 }
 
 /** Use case: GetKegiatanUseCase. */
@@ -20,18 +17,15 @@ export class GetKegiatanUseCase {
   constructor(private repo: IKegiatanRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(req: GetKegiatanRequest): Promise<GetKegiatanResponse> {
+  async execute(req: GetKegiatanRequest) {
     try {
       const kegiatan = await this.repo.findById(req.id);
       if (!kegiatan || kegiatan.isDeleted) {
-        return { success: false, error: 'Kegiatan tidak ditemukan' };
+        return err(domainErrorFromMessage('Kegiatan tidak ditemukan'));
       }
-      return { success: true, kegiatan };
+      return ok({ kegiatan });
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to get kegiatan',
-      };
+      return err(unexpectedDomainError(error, 'Failed to get kegiatan'));
     }
   }
 }

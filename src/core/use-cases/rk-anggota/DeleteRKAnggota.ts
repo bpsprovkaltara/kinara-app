@@ -4,33 +4,28 @@
  */
 
 import { IRKAnggotaRepository } from '../../repositories/IRKAnggotaRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface DeleteRKAnggotaRequest {
   id: string;
 }
 
-export interface DeleteRKAnggotaResponse {
-  success: boolean;
-  error?: string;
-}
 
 /** Use case: DeleteRKAnggotaUseCase. */
 export class DeleteRKAnggotaUseCase {
   constructor(private rkAnggotaRepository: IRKAnggotaRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(request: DeleteRKAnggotaRequest): Promise<DeleteRKAnggotaResponse> {
+  async execute(request: DeleteRKAnggotaRequest) {
     try {
       const rkAnggota = await this.rkAnggotaRepository.findById(request.id);
-      if (!rkAnggota) return { success: false, error: 'RK Anggota not found' };
-      if (rkAnggota.isDeleted) return { success: false, error: 'RK Anggota is already deleted' };
+      if (!rkAnggota) return err(domainErrorFromMessage('RK Anggota not found'));
+      if (rkAnggota.isDeleted) return err(domainErrorFromMessage('RK Anggota is already deleted'));
       await this.rkAnggotaRepository.softDelete(request.id);
-      return { success: true };
+      return ok({});
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to delete rk anggota',
-      };
+      return err(unexpectedDomainError(error, 'Failed to delete rk anggota'));
     }
   }
 }

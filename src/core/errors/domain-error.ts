@@ -51,3 +51,44 @@ export class ConflictError extends DomainError {
     this.name = "ConflictError";
   }
 }
+
+/**
+ * Mengklasifikasikan pesan kegagalan use case lama ke hierarki DomainError.
+ * Helper ini menjaga codemod Result tetap konsisten; use case baru tetap boleh
+ * memakai subclass spesifik langsung saat jenis error sudah jelas.
+ */
+export function domainErrorFromMessage(message: string): DomainError {
+  const normalized = message.toLowerCase();
+
+  if (normalized.includes("tidak ditemukan") || normalized.includes("not found")) {
+    return new NotFoundError(message);
+  }
+
+  if (
+    normalized.includes("tidak berhak") ||
+    normalized.includes("tidak berwenang") ||
+    normalized.includes("forbidden") ||
+    normalized.includes("unauthorized") ||
+    normalized.includes("hanya ketua")
+  ) {
+    return new AuthorizationError(message);
+  }
+
+  if (
+    normalized.includes("sudah ada") ||
+    normalized.includes("sudah digunakan") ||
+    normalized.includes("sudah dipakai") ||
+    normalized.includes("already exists") ||
+    normalized.includes("duplicate")
+  ) {
+    return new ConflictError(message);
+  }
+
+  return new ValidationError(message);
+}
+
+/** Membungkus exception tak terduga agar boundary HTTP mendapat kode stabil. */
+export function unexpectedDomainError(error: unknown, fallbackMessage: string): DomainError {
+  const message = error instanceof Error ? error.message : fallbackMessage;
+  return new DomainError("APPLICATION_ERROR", message);
+}

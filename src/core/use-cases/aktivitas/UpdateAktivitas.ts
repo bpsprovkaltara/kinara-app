@@ -5,15 +5,12 @@
 
 import { Aktivitas } from '../../entities/Aktivitas';
 import { IAktivitasRepository, UpdateAktivitasDTO } from '../../repositories/IAktivitasRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface UpdateAktivitasRequest {
   id: string;
   data: UpdateAktivitasDTO;
-}
-export interface UpdateAktivitasResponse {
-  success: boolean;
-  aktivitas?: Aktivitas;
-  error?: string;
 }
 
 /** Use case: UpdateAktivitasUseCase. */
@@ -21,24 +18,18 @@ export class UpdateAktivitasUseCase {
   constructor(private repo: IAktivitasRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(req: UpdateAktivitasRequest): Promise<UpdateAktivitasResponse> {
+  async execute(req: UpdateAktivitasRequest) {
     try {
       const existing = await this.repo.findById(req.id);
       if (!existing || existing.isDeleted) {
-        return { success: false, error: 'Aktivitas tidak ditemukan' };
+        return err(domainErrorFromMessage('Aktivitas tidak ditemukan'));
       }
 
       if (req.data.status === 'DONE') {
-        return {
-          success: false,
-          error: 'Gunakan endpoint verifikasi untuk menyelesaikan aktivitas',
-        };
+        return err(domainErrorFromMessage('Gunakan endpoint verifikasi untuk menyelesaikan aktivitas'));
       }
       if (req.data.status === 'REVIEW') {
-        return {
-          success: false,
-          error: 'Gunakan endpoint submit review untuk mengajukan aktivitas',
-        };
+        return err(domainErrorFromMessage('Gunakan endpoint submit review untuk mengajukan aktivitas'));
       }
 
       if (
@@ -51,16 +42,13 @@ export class UpdateAktivitasUseCase {
           req.data.kegiatanId,
         );
         if (!match) {
-          return {
-            success: false,
-            error: 'Kegiatan harus berada di proyek yang sama dengan RK Anggota',
-          };
+          return err(domainErrorFromMessage('Kegiatan harus berada di proyek yang sama dengan RK Anggota'));
         }
       }
 
       if (req.data.code && req.data.code !== existing.code) {
         const dup = await this.repo.codeExists(existing.rkAnggotaId, existing.kegiatanId, req.data.code, req.id);
-        if (dup) return { success: false, error: 'Kode aktivitas sudah dipakai' };
+        if (dup) return err(domainErrorFromMessage('Kode aktivitas sudah dipakai'));
       }
 
       // Auto-manage completedAt based on status transitions
@@ -81,12 +69,9 @@ export class UpdateAktivitasUseCase {
       }
 
       const aktivitas = await this.repo.update(req.id, updateData);
-      return { success: true, aktivitas };
+      return ok({ aktivitas });
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to update aktivitas',
-      };
+      return err(unexpectedDomainError(error, 'Failed to update aktivitas'));
     }
   }
 }

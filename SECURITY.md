@@ -36,7 +36,7 @@ Acknowledgement within **48 hours**, status update within **7 days**. If a fix r
 
 - Route-level: all `/api/v1/*` and `/dashboard/*` require a valid session, enforced by NextAuth middleware (`middleware.ts` → `src/infrastructure/auth/middleware.ts`).
 - Domain-level: role checked per route handler. Roles: `PPK`, `ADMIN_HR`, `ATASAN`, `PEGAWAI`, `AUDITOR`.
-- Hierarchy traversal: `canAccessRKAnggota()` and `canAccessTaskItem()` in `src/shared/utils/check-authorization.ts` verify ownership or team leadership before granting write access.
+- Hierarchy traversal: `evaluateRKAnggotaAccessPolicy()`, `evaluateAktivitasAccessPolicy()`, and helpers in `src/application/policies/team-membership.ts` verify ownership or team leadership before granting write access.
 
 ### Input validation
 

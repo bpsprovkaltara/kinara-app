@@ -14,6 +14,7 @@ import { AuthorizationError } from "@/application/errors/AuthorizationError";
 import { ok } from "@/interface-adapters/http/api-response";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { getUnitKerjaIdFromSession } from "@/shared/utils/unit-scope";
+import { unwrap } from '@/interface-adapters/http/unwrap';
 
 /** POST /api/v1/iku/[id]/turunkan — Turunkan IKU induk ke semua Kab/Kota */
 export async function POST(
@@ -49,22 +50,19 @@ export async function POST(
     }
 
     const useCase = resolveTurunkanIKUUseCase();
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       ikuId: id,
       actorPegawaiId: pegawaiId,
       actorUnitKerjaId: unitKerjaId,
-    });
+    }));
 
-    if (!result.ok) {
-      throw result.error;
-    }
 
     return ok(
       {
-        created: result.value.created.map((iku) => iku.toJSON()),
-        skipped: result.value.skipped,
+        created: result.created.map((iku) => iku.toJSON()),
+        skipped: result.skipped,
       },
-      { message: `Berhasil menurunkan IKU ke ${result.value.created.length} satker, ${result.value.skipped} dilewati` },
+      { message: `Berhasil menurunkan IKU ke ${result.created.length} satker, ${result.skipped} dilewati` },
     );
   });
 }

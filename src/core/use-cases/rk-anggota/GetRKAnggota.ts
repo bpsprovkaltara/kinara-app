@@ -5,33 +5,27 @@
 
 import { RKAnggota } from '../../entities/RKAnggota';
 import { IRKAnggotaRepository } from '../../repositories/IRKAnggotaRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface GetRKAnggotaRequest {
   id: string;
 }
 
-export interface GetRKAnggotaResponse {
-  success: boolean;
-  rkAnggota?: RKAnggota;
-  error?: string;
-}
 
 /** Use case: GetRKAnggotaUseCase. */
 export class GetRKAnggotaUseCase {
   constructor(private rkAnggotaRepository: IRKAnggotaRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(request: GetRKAnggotaRequest): Promise<GetRKAnggotaResponse> {
+  async execute(request: GetRKAnggotaRequest) {
     try {
       const rkAnggota = await this.rkAnggotaRepository.findById(request.id);
-      if (!rkAnggota) return { success: false, error: 'RK Anggota not found' };
-      if (rkAnggota.isDeleted) return { success: false, error: 'RK Anggota not found' };
-      return { success: true, rkAnggota };
+      if (!rkAnggota) return err(domainErrorFromMessage('RK Anggota not found'));
+      if (rkAnggota.isDeleted) return err(domainErrorFromMessage('RK Anggota not found'));
+      return ok({ rkAnggota });
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to get rk anggota',
-      };
+      return err(unexpectedDomainError(error, 'Failed to get rk anggota'));
     }
   }
 }

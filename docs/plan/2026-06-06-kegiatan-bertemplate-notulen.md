@@ -39,9 +39,9 @@ kurasi non-destruktif (pin/reorder/ringkasan) oleh notulis/ketua/admin.
   `use-<domain>.ts`.
 - **Route baru pakai gaya terbaru** sesuai CLAUDE.md: `withErrorMapping` + `AppError`
   (`src/interface-adapters/http/*`, `src/application/errors/*`) + `ok/created/noContent`.
-- **Auth**: `getPegawaiIdFromSession`, admin `PPK/ADMIN_HR`, gate ketua
-  `isKetuaTim(prisma, pegawaiId, timId)` (`src/shared/utils/check-authorization.ts`); traversal
-  Kegiatan→Proyek→RKKetua→Tim mengikuti `src/application/policies/access-kegiatan-policy.ts`.
+- **Auth**: `getPegawaiIdFromSession` berada di boundary HTTP, admin `PPK/ADMIN_HR`, gate ketua
+  `isKetuaTim(prisma, pegawaiId, timId)` berada di `src/application/policies/team-membership.ts`;
+  traversal Kegiatan→Proyek→RKKetua→Tim mengikuti `src/application/policies/access-kegiatan-policy.ts`.
 - **Export bahan**: reuse `CreateBahanUseCase` (`src/core/use-cases/bahan/CreateBahan.ts`) +
   `PrismaBahanRepository.attachToKegiatan(kegiatanId, {bahanId, catatan, addedById})`. `CreateBahanDTO`
   butuh `unitKerjaId` → resolusi via Kegiatan→Proyek→RKKetua→Tim.unitKerjaId.

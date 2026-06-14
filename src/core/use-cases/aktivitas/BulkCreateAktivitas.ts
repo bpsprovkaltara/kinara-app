@@ -8,14 +8,11 @@ import {
   IAktivitasRepository,
   CreateAktivitasDTO,
 } from '../../repositories/IAktivitasRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface BulkCreateAktivitasRequest {
   tasks: CreateAktivitasDTO[];
-}
-export interface BulkCreateAktivitasResponse {
-  success: boolean;
-  data?: Aktivitas[];
-  error?: string;
 }
 
 /** Use case: BulkCreateAktivitasUseCase. */
@@ -23,15 +20,12 @@ export class BulkCreateAktivitasUseCase {
   constructor(private repo: IAktivitasRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(req: BulkCreateAktivitasRequest): Promise<BulkCreateAktivitasResponse> {
+  async execute(req: BulkCreateAktivitasRequest) {
     try {
       const data = await this.repo.createMany(req.tasks);
-      return { success: true, data };
+      return ok({ data });
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to bulk create aktivitas',
-      };
+      return err(unexpectedDomainError(error, 'Failed to bulk create aktivitas'));
     }
   }
 }

@@ -72,3 +72,47 @@ export async function evaluateRKAnggotaAccessPolicy(
     context: { isOwner, isKetua, isAdmin: false },
   };
 }
+
+/**
+ * Daftar RK Anggota yang boleh dibaca aktor.
+ * Ketua tim mendapat semua RK Anggota pada tim yang diketuai; anggota biasa
+ * hanya mendapat RK Anggota yang menautkan dirinya di relasi M2M.
+ */
+export async function listAccessibleRKAnggotaIds(
+  prisma: PrismaClient,
+  pegawaiId: string,
+): Promise<string[]> {
+  const timMemberships = await prisma.anggotaTim.findMany({
+    where: { pegawaiId, deletedAt: null },
+    select: { timId: true, isKetua: true },
+  });
+
+  const timIds = timMemberships.map((membership) => membership.timId);
+  const isKetuaAnyTim = timMemberships.some((membership) => membership.isKetua);
+
+  if (timIds.length === 0) {
+    return [];
+  }
+
+  if (isKetuaAnyTim) {
+    const list = await prisma.rKAnggota.findMany({
+      where: {
+        proyek: { rkKetua: { timId: { in: timIds } } },
+        deletedAt: null,
+      },
+      select: { id: true },
+    });
+
+    return list.map((rkAnggota) => rkAnggota.id);
+  }
+
+  const list = await prisma.rKAnggota.findMany({
+    where: {
+      anggota: { some: { pegawaiId, deletedAt: null } },
+      deletedAt: null,
+    },
+    select: { id: true },
+  });
+
+  return list.map((rkAnggota) => rkAnggota.id);
+}

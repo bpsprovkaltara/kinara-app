@@ -9,29 +9,23 @@ import {
   IPegawaiRepository,
   CreatePegawaiDTO,
 } from "../../repositories/IPegawaiRepository";
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface CreatePegawaiRequest extends CreatePegawaiDTO {}
 
-export interface CreatePegawaiResponse {
-  success: boolean;
-  pegawai?: Pegawai;
-  error?: string;
-}
 
 /** Use case: CreatePegawaiUseCase. */
 export class CreatePegawaiUseCase {
   constructor(private pegawaiRepository: IPegawaiRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(request: CreatePegawaiRequest): Promise<CreatePegawaiResponse> {
+  async execute(request: CreatePegawaiRequest) {
     try {
       // Business Rule: NIP must be unique
       const nipExists = await this.pegawaiRepository.nipExists(request.nip);
       if (nipExists) {
-        return {
-          success: false,
-          error: "NIP sudah terdaftar",
-        };
+        return err(domainErrorFromMessage("NIP sudah terdaftar"));
       }
 
       // Business Rule: NIP BPS must be unique (if provided)
@@ -40,10 +34,7 @@ export class CreatePegawaiUseCase {
           request.nipBps,
         );
         if (nipBpsExists) {
-          return {
-            success: false,
-            error: "NIP BPS sudah terdaftar",
-          };
+          return err(domainErrorFromMessage("NIP BPS sudah terdaftar"));
         }
       }
 
@@ -52,23 +43,14 @@ export class CreatePegawaiUseCase {
         request.email,
       );
       if (emailExists) {
-        return {
-          success: false,
-          error: "Email sudah terdaftar",
-        };
+        return err(domainErrorFromMessage("Email sudah terdaftar"));
       }
 
       const pegawai = await this.pegawaiRepository.create(request);
 
-      return {
-        success: true,
-        pegawai,
-      };
+      return ok({ pegawai });
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : "Gagal membuat pegawai",
-      };
+      return err(unexpectedDomainError(error, "Gagal membuat pegawai"));
     }
   }
 }

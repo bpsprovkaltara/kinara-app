@@ -18,8 +18,9 @@ import { NotFoundError } from '@/application/errors/NotFoundError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok } from '@/interface-adapters/http/api-response';
 import { scheduleReleaseSchema } from '@/shared/validations/siklus-penugasan.validation';
-import { getPegawaiIdFromSession, isKetuaTim } from '@/shared/utils/check-authorization';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { isKetuaTim } from '@/application/policies/team-membership';
 
 /** POST — Jadwalkan rilis siklus. */
 export async function POST(

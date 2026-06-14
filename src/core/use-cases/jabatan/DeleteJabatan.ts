@@ -4,6 +4,8 @@
  */
 
 import { IJabatanRepository, JabatanFilters } from '@/core/repositories/IJabatanRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: DeleteJabatanUseCase. */
 export class DeleteJabatanUseCase {
@@ -12,9 +14,9 @@ export class DeleteJabatanUseCase {
   async execute(id: string) {
     try {
       await this.repo.softDelete(id);
-      return { success: true as const };
+      return ok({});
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

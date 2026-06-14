@@ -11,6 +11,7 @@
 
 import type { ISiklusPenugasanRepository } from '@/core/repositories/ISiklusPenugasanRepository';
 import { ReleaseSiklusPenugasanUseCase } from './ReleaseSiklusPenugasan';
+import { err, ok } from '@/shared-kernel/result';
 
 /** Use case: ReleaseDueScheduledCyclesUseCase. */
 export class ReleaseDueScheduledCyclesUseCase {
@@ -29,18 +30,13 @@ export class ReleaseDueScheduledCyclesUseCase {
     for (const siklus of due) {
       // Rilis otomatis tidak memiliki aktor Pegawai nyata.
       const result = await releaseUseCase.execute(siklus.id, null);
-      if (result.success) {
+      if (result.ok) {
         released.push(siklus.id);
       } else {
-        errors.push({ id: siklus.id, error: result.error ?? 'Unknown error' });
+        errors.push({ id: siklus.id, error: result.error.message ?? 'Unknown error' });
       }
     }
 
-    return {
-      success: true as const,
-      total: due.length,
-      released: released.length,
-      errors,
-    };
+    return ok({ total: due.length, released: released.length, errors });
   }
 }

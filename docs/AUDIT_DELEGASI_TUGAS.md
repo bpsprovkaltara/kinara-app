@@ -17,7 +17,7 @@ Modul delegasi tugas ketua tim sudah berjalan pada happy-path: ketua tim dapat m
 | Repository | `src/infrastructure/database/repositories/PrismaSiklusPenugasanRepository.ts`, `PrismaAktivitasRepository.ts` |
 | API routes | `src/app/api/v1/siklus-penugasan/**`, `src/app/api/v1/cron/penugasan/**`, `src/app/api/v1/aktivitas/bulk/route.ts` |
 | UI komponen | `src/presentation/components/task/siklus-management-card.tsx`, `bulk-delegasi-kegiatan-sheet.tsx`, `delegasi-aktivitas-sheet.tsx` |
-| Utilitas | `src/shared/utils/check-authorization.ts`, `src/application/policies/access-aktivitas-policy.ts`, `src/application/policies/access-rk-anggota-policy.ts` |
+| Utilitas | `src/application/policies/access-aktivitas-policy.ts`, `src/application/policies/access-rk-anggota-policy.ts`, `src/application/policies/team-membership.ts` |
 
 ---
 

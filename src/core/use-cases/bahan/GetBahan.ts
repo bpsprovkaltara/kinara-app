@@ -4,6 +4,8 @@
  */
 
 import { IBahanRepository } from '../../repositories/IBahanRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: GetBahanUseCase. */
 export class GetBahanUseCase {
@@ -11,7 +13,7 @@ export class GetBahanUseCase {
   /** Menjalankan logika use case. */
   async execute(id: string) {
     const bahan = await this.repo.findById(id);
-    if (!bahan) return { success: false as const, error: 'Bahan not found' };
-    return { success: true as const, bahan };
+    if (!bahan) return err(domainErrorFromMessage('Bahan not found'));
+    return ok({ bahan });
   }
 }

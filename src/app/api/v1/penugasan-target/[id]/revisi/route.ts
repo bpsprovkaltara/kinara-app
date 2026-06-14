@@ -15,6 +15,7 @@ import { ValidationError } from "@/application/errors/ValidationError";
 import { AuthorizationError } from "@/application/errors/AuthorizationError";
 import { ok } from "@/interface-adapters/http/api-response";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { unwrap } from '@/interface-adapters/http/unwrap';
 
 /** POST /api/v1/penugasan-target/[id]/revisi */
 export async function POST(
@@ -45,16 +46,13 @@ export async function POST(
     }
 
     const useCase = resolveAjukanRevisiPenugasanTargetUseCase();
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       penugasanTargetId: id,
       targetUsulan: validation.data.targetUsulan,
       actorPegawaiId: pegawaiId,
-    });
+    }));
 
-    if (!result.ok) {
-      throw result.error;
-    }
 
-    return ok(result.value.penugasanTarget.toJSON());
+    return ok(result.penugasanTarget.toJSON());
   });
 }

@@ -5,15 +5,12 @@
 
 import { IKegiatanRKAnggotaRepository } from '../../repositories/IKegiatanRKAnggotaRepository';
 import { KegiatanRKAnggota } from '../../entities/KegiatanRKAnggota';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface AssignRKAnggotaRequest {
   kegiatanId: string;
   rkAnggotaIds: string[];
-}
-export interface AssignRKAnggotaResponse {
-  success: boolean;
-  data?: KegiatanRKAnggota[];
-  error?: string;
 }
 
 /** Use case: AssignRKAnggotaUseCase. */
@@ -21,15 +18,12 @@ export class AssignRKAnggotaUseCase {
   constructor(private repo: IKegiatanRKAnggotaRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(req: AssignRKAnggotaRequest): Promise<AssignRKAnggotaResponse> {
+  async execute(req: AssignRKAnggotaRequest) {
     try {
       const data = await this.repo.assign(req);
-      return { success: true, data };
+      return ok({ data });
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to assign RK Anggota',
-      };
+      return err(unexpectedDomainError(error, 'Failed to assign RK Anggota'));
     }
   }
 }

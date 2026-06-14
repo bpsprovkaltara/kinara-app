@@ -11,6 +11,8 @@ import {
   resolveCreateJabatanUseCase,
   resolveListJabatanUseCase,
 } from '@/application/composition/jabatan';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
@@ -33,8 +35,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const result = await resolveListJabatanUseCase().execute(query.data);
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    const result = unwrap(await resolveListJabatanUseCase().execute(query.data));
 
     return NextResponse.json({
       success: true,
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error('Jabatan list error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return mapErrorToHttp(error);
   }
 }
 
@@ -59,12 +60,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Validation failed', details: v.error.errors }, { status: 400 });
     }
 
-    const result = await resolveCreateJabatanUseCase().execute(v.data);
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    const result = unwrap(await resolveCreateJabatanUseCase().execute(v.data));
 
     return NextResponse.json({ success: true, data: result.jabatan?.toJSON() }, { status: 201 });
   } catch (error) {
     console.error('Create jabatan error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return mapErrorToHttp(error);
   }
 }

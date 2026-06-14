@@ -5,28 +5,25 @@
 
 import { RKAnggota } from '../../entities/RKAnggota';
 import { IRKAnggotaRepository, UpdateRKAnggotaDTO } from '../../repositories/IRKAnggotaRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface UpdateRKAnggotaRequest {
   id: string;
   data: UpdateRKAnggotaDTO;
 }
 
-export interface UpdateRKAnggotaResponse {
-  success: boolean;
-  rkAnggota?: RKAnggota;
-  error?: string;
-}
 
 /** Use case: UpdateRKAnggotaUseCase. */
 export class UpdateRKAnggotaUseCase {
   constructor(private rkAnggotaRepository: IRKAnggotaRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(request: UpdateRKAnggotaRequest): Promise<UpdateRKAnggotaResponse> {
+  async execute(request: UpdateRKAnggotaRequest) {
     try {
       const existing = await this.rkAnggotaRepository.findById(request.id);
-      if (!existing) return { success: false, error: 'RK Anggota not found' };
-      if (existing.isDeleted) return { success: false, error: 'Cannot update deleted rk anggota' };
+      if (!existing) return err(domainErrorFromMessage('RK Anggota not found'));
+      if (existing.isDeleted) return err(domainErrorFromMessage('Cannot update deleted rk anggota'));
 
       // Validate code uniqueness if code is being changed
       if (request.data.code && request.data.code !== existing.code) {
@@ -37,17 +34,14 @@ export class UpdateRKAnggotaUseCase {
         );
 
         if (codeExists) {
-          return { success: false, error: 'RK Anggota code already exists' };
+          return err(domainErrorFromMessage('RK Anggota code already exists'));
         }
       }
 
       const rkAnggota = await this.rkAnggotaRepository.update(request.id, request.data);
-      return { success: true, rkAnggota };
+      return ok({ rkAnggota });
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to update rk anggota',
-      };
+      return err(unexpectedDomainError(error, 'Failed to update rk anggota'));
     }
   }
 }
