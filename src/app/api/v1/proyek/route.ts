@@ -14,12 +14,13 @@ import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { CreateProyekSchema, ProyekListQuerySchema } from '@/shared/validations/proyek.validation';
 import { auth } from '@/infrastructure/auth/auth';
-import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { evaluateProyekAccessPolicy } from '@/application/policies/access-proyek-policy';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
 import { buildProyekListScope } from '@/shared/utils/api-list-scope';
 import { toProyekListItemDto } from './proyek-list.dto';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 
 function parseListQuery(searchParams: URLSearchParams) {
   return ProyekListQuerySchema.safeParse({
@@ -141,11 +142,8 @@ export async function POST(request: NextRequest) {
     }
 
     const useCase = resolveCreateProyekUseCase();
-    const result = await useCase.execute(validation.data);
+    const result = unwrap(await useCase.execute(validation.data));
 
-    if (!result.success) {
-      throw new ValidationError(result.error ?? 'Gagal membuat proyek');
-    }
 
     // Trigger Notification
     if (result.proyek) {

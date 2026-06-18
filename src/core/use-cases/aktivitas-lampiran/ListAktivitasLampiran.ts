@@ -4,6 +4,8 @@
  */
 
 import { IAktivitasLampiranRepository } from '@/core/repositories/IAktivitasLampiranRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: ListAktivitasLampiranUseCase. */
 export class ListAktivitasLampiranUseCase {
@@ -12,9 +14,9 @@ export class ListAktivitasLampiranUseCase {
   async execute(aktivitasId: string) {
     try {
       const data = await this.repo.findByAktivitasId(aktivitasId);
-      return { success: true as const, data };
+      return ok({ data });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

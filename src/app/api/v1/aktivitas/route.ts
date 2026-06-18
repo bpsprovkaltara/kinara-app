@@ -14,11 +14,12 @@ import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { AktivitasListQuerySchema, createAktivitasSchema } from '@/shared/validations/aktivitas.validation';
 import { auth } from '@/infrastructure/auth/auth';
-import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
 import { buildAktivitasListScope } from '@/shared/utils/api-list-scope';
 import { toAktivitasListItemDto } from './aktivitas-list.dto';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 
 function parseListQuery(searchParams: URLSearchParams) {
   return AktivitasListQuerySchema.safeParse({
@@ -209,14 +210,11 @@ export async function POST(request: NextRequest) {
 
     const useCase = resolveCreateAktivitasUseCase();
     const { startDate, dueDate, ...rest } = v.data;
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       ...rest,
       startDate: startDate ? new Date(startDate) : undefined,
       dueDate: dueDate ? new Date(dueDate) : undefined,
-    });
-    if (!result.success) throw new ValidationError(result.error ?? 'Gagal membuat aktivitas');
-
-    await invalidatePlanningViews();
+    }));
 
     return created(result.aktivitas?.toJSON());
   });

@@ -14,13 +14,14 @@ import {
   resolveDeleteLaporanBulananUseCase,
 } from '@/application/composition/laporan-bulanan';
 import { evaluateLaporanBulananAccessPolicy } from '@/application/policies/access-laporan-bulanan-policy';
-import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { hasAdminRole } from '@/shared/utils/has-admin-role';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { ok, noContent } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { AppError } from '@/application/errors/AppError';
 import type { LaporanScope } from '@/core/entities/LaporanBulanan';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 
 /** GET — Detail laporan bulanan. */
 export async function GET(
@@ -42,10 +43,9 @@ export async function GET(
     const useCase = resolveGetLaporanBulananUseCase();
 
     // 4. Eksekusi
-    const result = await useCase.execute(id);
-    if (!result.success) throw new AppError('NOT_FOUND', result.error ?? 'Laporan tidak ditemukan');
+    const result = unwrap(await useCase.execute(id));
 
-    // Otorisasi: cek akses ke laporan yang ditemukan
+    // Otorisasi: cek akses ke laporan yang ditemukan.
     if (!hasAdminRole(session)) {
       const laporan = result.laporan;
       const decision = await evaluateLaporanBulananAccessPolicy(
@@ -83,10 +83,9 @@ export async function DELETE(
 
     // 3. Resolve use case (Get untuk cek keberadaan + otorisasi)
     const getUseCase = resolveGetLaporanBulananUseCase();
-    const found = await getUseCase.execute(id);
-    if (!found.success) throw new AppError('NOT_FOUND', found.error ?? 'Laporan tidak ditemukan');
+    const found = unwrap(await getUseCase.execute(id));
 
-    // Otorisasi: hanya admin atau ketua tim ybs yang bisa hapus
+    // Otorisasi: hanya admin atau ketua tim ybs yang bisa hapus.
     if (!hasAdminRole(session)) {
       const laporan = found.laporan;
       const decision = await evaluateLaporanBulananAccessPolicy(
@@ -103,8 +102,7 @@ export async function DELETE(
 
     // 4. Eksekusi delete
     const deleteUseCase = resolveDeleteLaporanBulananUseCase();
-    const result = await deleteUseCase.execute(id);
-    if (!result.success) throw new AppError('APPLICATION_ERROR', result.error ?? 'Gagal menghapus laporan');
+    unwrap(await deleteUseCase.execute(id));
 
     // 5. Map respons
     return noContent();

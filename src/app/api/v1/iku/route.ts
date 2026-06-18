@@ -27,6 +27,7 @@ import { invalidatePlanningViews } from "@/infrastructure/cache/api-cache-invali
 import { unitScopeOf, getUnitKerjaIdFromSession } from "@/shared/utils/unit-scope";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { buildPaginationMeta } from "@/shared/utils/pagination";
+import { unwrap } from '@/interface-adapters/http/unwrap';
 
 function hasAdminRole(session: any): boolean {
   const role = session?.user?.pegawai?.role;
@@ -70,22 +71,19 @@ export async function GET(request: NextRequest) {
     const scope = await unitScopeOf(prisma, unitKerjaId);
 
     const useCase = resolveListIKUUseCase();
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       filters: {
         ...validation.data,
         // PPK Prov melihat semua unit di bawahnya; Kab/Kota hanya unit sendiri
         unitKerjaIds: scope.readUnitIds.length > 0 ? scope.readUnitIds : undefined,
       },
-    });
+    }));
 
-    if (!result.ok) {
-      throw result.error;
-    }
 
     const { page, limit } = validation.data;
-    return ok(result.value.data.map((iku) => iku.toJSON()), {
-      total: result.value.total,
-      pagination: buildPaginationMeta({ page, limit, total: result.value.total }),
+    return ok(result.data.map((iku) => iku.toJSON()), {
+      total: result.total,
+      pagination: buildPaginationMeta({ page, limit, total: result.total }),
     });
   });
 }
@@ -129,17 +127,14 @@ export async function POST(request: NextRequest) {
     }
 
     const useCase = resolveCreateIKUUseCase();
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       ...validation.data,
       timId: validation.data.timId ?? undefined,
-    });
+    }));
 
-    if (!result.ok) {
-      throw result.error;
-    }
 
     await invalidatePlanningViews();
 
-    return created(result.value.iku.toJSON());
+    return created(result.iku.toJSON());
   });
 }

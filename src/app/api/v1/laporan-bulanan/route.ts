@@ -18,12 +18,13 @@ import {
   resolveListLaporanBulananUseCase,
   resolveGenerateLaporanBulananUseCase,
 } from '@/application/composition/laporan-bulanan';
-import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { hasAdminRole } from '@/shared/utils/has-admin-role';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { AppError } from '@/application/errors/AppError';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 
 /** GET — Daftar laporan bulanan dengan filter. */
 export async function GET(request: NextRequest) {
@@ -79,11 +80,10 @@ export async function GET(request: NextRequest) {
     const useCase = resolveListLaporanBulananUseCase();
 
     // 4. Eksekusi
-    const result = await useCase.execute(filters);
-    if (!result.success) throw new AppError('APPLICATION_ERROR', result.error ?? 'Gagal memuat laporan');
+    const result = unwrap(await useCase.execute(filters));
 
     // 5. Map respons
-    return ok(result.data.map((l) => l.toJSON()), { total: result.total });
+    return ok(result.data.map((laporan) => laporan.toJSON()), { total: result.total });
   });
 }
 
@@ -139,7 +139,7 @@ export async function POST(request: NextRequest) {
     const useCase = resolveGenerateLaporanBulananUseCase();
 
     // 4. Eksekusi
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       scope: input.scope,
       timId: input.timId ?? null,
       pegawaiId: input.pegawaiId ?? null,
@@ -148,8 +148,7 @@ export async function POST(request: NextRequest) {
       periodeKinerjaId: input.periodeKinerjaId ?? null,
       siklusPenugasanId: input.siklusPenugasanId ?? null,
       generatedById: pegawaiId,
-    });
-    if (!result.success) throw new AppError('APPLICATION_ERROR', result.error ?? 'Gagal generate laporan');
+    }));
 
     // 5. Map respons
     return created(result.laporan.toJSON());

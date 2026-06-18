@@ -5,30 +5,27 @@
 
 import { Proyek } from '../../entities/Proyek';
 import { IProyekRepository } from '../../repositories/IProyekRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface GetProyekRequest {
   id: string;
 }
 
-export interface GetProyekResponse {
-  success: boolean;
-  proyek?: Proyek;
-  error?: string;
-}
 
 /** Use case: GetProyekUseCase. */
 export class GetProyekUseCase {
   constructor(private proyekRepository: IProyekRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(request: GetProyekRequest): Promise<GetProyekResponse> {
+  async execute(request: GetProyekRequest) {
     try {
       const proyek = await this.proyekRepository.findById(request.id);
-      if (!proyek) return { success: false, error: 'Proyek not found' };
-      if (proyek.isDeleted) return { success: false, error: 'Proyek not found' };
-      return { success: true, proyek };
+      if (!proyek) return err(domainErrorFromMessage('Proyek not found'));
+      if (proyek.isDeleted) return err(domainErrorFromMessage('Proyek not found'));
+      return ok({ proyek });
     } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : 'Failed to get proyek' };
+      return err(unexpectedDomainError(error, 'Failed to get proyek'));
     }
   }
 }

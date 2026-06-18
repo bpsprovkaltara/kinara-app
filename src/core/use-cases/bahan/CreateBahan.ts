@@ -5,6 +5,8 @@
 
 import { Bahan } from '../../entities/Bahan';
 import { IBahanRepository, CreateBahanDTO } from '../../repositories/IBahanRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: CreateBahanUseCase. */
 export class CreateBahanUseCase {
@@ -13,9 +15,9 @@ export class CreateBahanUseCase {
   async execute(req: CreateBahanDTO) {
     try {
       const bahan = await this.repo.create(req);
-      return { success: true as const, bahan };
+      return ok({ bahan });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

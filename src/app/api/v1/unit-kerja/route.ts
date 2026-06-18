@@ -14,6 +14,7 @@ import { auth } from '@/infrastructure/auth/auth';
 import { getCachedUnitKerja } from '@/application/services/cached-data-service';
 import { invalidateReferenceData } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
+import { unwrap } from '@/interface-adapters/http/unwrap';
 
 // GET /api/v1/unit-kerja - List unit kerja
 /** GET — Daftar/filter resource. */
@@ -60,7 +61,7 @@ export async function POST(request: NextRequest) {
     }
 
     const useCase = resolveCreateUnitKerjaUseCase();
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       name: validation.data.name,
       code: validation.data.code,
       sortOrder: validation.data.sortOrder,
@@ -72,11 +73,8 @@ export async function POST(request: NextRequest) {
       email: validation.data.email ?? undefined,
       timezone: validation.data.timezone ?? undefined,
       createdById: session.user.id,
-    });
+    }));
 
-    if (!result.success) {
-      throw new ValidationError(result.error ?? 'Gagal membuat unit kerja');
-    }
 
     await invalidateReferenceData(['UNIT_KERJA']);
 

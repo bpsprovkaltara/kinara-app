@@ -4,6 +4,8 @@
  */
 
 import { ISiklusPenugasanRepository, SiklusFilters } from '@/core/repositories/ISiklusPenugasanRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: ListSiklusPenugasanUseCase. */
 export class ListSiklusPenugasanUseCase {
@@ -15,9 +17,9 @@ export class ListSiklusPenugasanUseCase {
         this.repo.findAll(filters),
         this.repo.count(filters),
       ]);
-      return { success: true as const, data, total };
+      return ok({ data, total });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

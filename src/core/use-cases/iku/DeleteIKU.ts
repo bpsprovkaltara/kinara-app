@@ -14,33 +14,30 @@ export interface DeleteIKURequest {
 }
 
 type DeleteIKUValue = { deleted: true };
-type DeleteIKUResponse = Result<DeleteIKUValue, AppError> & {
-  success: boolean;
-  error?: string;
-};
+type DeleteIKUResponse = Result<DeleteIKUValue, AppError>;
 
 /** Use case: DeleteIKUUseCase. */
 export class DeleteIKUUseCase {
   constructor(private ikuRepository: IIKURepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(request: DeleteIKURequest): Promise<DeleteIKUResponse> {
+  async execute(request: DeleteIKURequest) {
     try {
       const existing = await this.ikuRepository.findById(request.id);
 
       if (!existing) {
-        return { ...err(new NotFoundError('IKU not found')), success: false, error: 'IKU not found' } as DeleteIKUResponse;
+        return err(new NotFoundError('IKU not found'));
       }
 
       if (existing.isDeleted) {
-        return { ...err(new ValidationError('IKU is already deleted')), success: false, error: 'IKU is already deleted' } as DeleteIKUResponse;
+        return err(new ValidationError('IKU is already deleted'));
       }
 
       await this.ikuRepository.softDelete(request.id);
-      return { ...ok({ deleted: true }), success: true } as DeleteIKUResponse;
+      return ok({ deleted: true });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to delete IKU';
-      return { ...err(new AppError('APPLICATION_ERROR', message)), success: false, error: message } as DeleteIKUResponse;
+      return err(new AppError('APPLICATION_ERROR', message));
     }
   }
 }

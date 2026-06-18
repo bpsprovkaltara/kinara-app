@@ -4,30 +4,28 @@
  */
 
 import { IRKKetuaRepository } from '../../repositories/IRKKetuaRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface DeleteRKKetuaRequest {
   id: string;
 }
 
-export interface DeleteRKKetuaResponse {
-  success: boolean;
-  error?: string;
-}
 
 /** Use case: DeleteRKKetuaUseCase. */
 export class DeleteRKKetuaUseCase {
   constructor(private rkKetuaRepository: IRKKetuaRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(request: DeleteRKKetuaRequest): Promise<DeleteRKKetuaResponse> {
+  async execute(request: DeleteRKKetuaRequest) {
     try {
       const rkKetua = await this.rkKetuaRepository.findById(request.id);
-      if (!rkKetua) return { success: false, error: 'RK Ketua not found' };
-      if (rkKetua.isDeleted) return { success: false, error: 'RK Ketua is already deleted' };
+      if (!rkKetua) return err(domainErrorFromMessage('RK Ketua not found'));
+      if (rkKetua.isDeleted) return err(domainErrorFromMessage('RK Ketua is already deleted'));
       await this.rkKetuaRepository.softDelete(request.id);
-      return { success: true };
+      return ok({});
     } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : 'Failed to delete rk ketua' };
+      return err(unexpectedDomainError(error, 'Failed to delete rk ketua'));
     }
   }
 }

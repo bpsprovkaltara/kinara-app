@@ -8,8 +8,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { BahanListQuerySchema, CreateBahanSchema } from '@/shared/validations/bahan.validation';
 import { resolveCreateBahanUseCase, resolveListBahanUseCase } from '@/application/composition/bahan';
-import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
@@ -37,8 +39,7 @@ export async function GET(request: NextRequest) {
     const viewerPegawaiId = getPegawaiIdFromSession(session) ?? undefined;
 
     const useCase = resolveListBahanUseCase();
-    const result = await useCase.execute({ ...query.data, viewerPegawaiId });
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    const result = unwrap(await useCase.execute({ ...query.data, viewerPegawaiId }));
 
     return NextResponse.json({
       success: true,
@@ -52,7 +53,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error('List bahan error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return mapErrorToHttp(error);
   }
 }
 
@@ -69,12 +70,11 @@ export async function POST(request: NextRequest) {
     }
 
     const useCase = resolveCreateBahanUseCase();
-    const result = await useCase.execute({ ...v.data, createdById: session.user?.id });
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    const result = unwrap(await useCase.execute({ ...v.data, createdById: session.user?.id }));
 
     return NextResponse.json({ success: true, data: result.bahan?.toJSON() }, { status: 201 });
   } catch (error) {
     console.error('Create bahan error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return mapErrorToHttp(error);
   }
 }

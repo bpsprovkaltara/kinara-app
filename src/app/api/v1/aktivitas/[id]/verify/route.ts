@@ -7,9 +7,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveVerifyAktivitasCompletionUseCase } from '@/application/composition/aktivitas-lampiran';
-import { canAccessAktivitas, getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { verifyAktivitasSchema } from '@/shared/validations/aktivitas-lampiran.validation';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { evaluateAktivitasAccessPolicy } from '@/application/policies/access-aktivitas-policy';
 
 /** POST — Membuat resource. */
 export async function POST(
@@ -23,8 +26,8 @@ export async function POST(
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
     const { id } = await params;
-    const access = await canAccessAktivitas(prisma, pegawaiId, id);
-    if (!access.isKetua) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const access = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
+    if (!access.context?.isKetua) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
     const body = await request.json().catch(() => ({}));
     const v = verifyAktivitasSchema.safeParse(body);
@@ -33,11 +36,10 @@ export async function POST(
     }
 
     const useCase = resolveVerifyAktivitasCompletionUseCase();
-    const result = await useCase.execute(id, {
+    const result = unwrap(await useCase.execute(id, {
       rentangNilai: v.data.rentangNilai,
       dinilaiById: pegawaiId,
-    });
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    }));
     await invalidatePlanningViews();
 
     return NextResponse.json({
@@ -47,6 +49,6 @@ export async function POST(
     });
   } catch (error) {
     console.error('Verify aktivitas error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return mapErrorToHttp(error);
   }
 }

@@ -71,19 +71,19 @@ describe("CRUD — IKU", () => {
       name: "IKU CRUD Test",
       target: 80,
     });
-    expect(created.success).toBe(true);
-    const id = created.iku!.id;
+    expect(created.ok).toBe(true);
+    const id = created.value.iku!.id;
 
     expect(
       (await new ListIKUUseCase(repo).execute({ filters: { periodeId: h.periode.id } }))
-        .success,
+        .ok,
     ).toBe(true);
-    expect((await new GetIKUUseCase(repo).execute({ id })).success).toBe(true);
+    expect((await new GetIKUUseCase(repo).execute({ id })).ok).toBe(true);
     expect(
       (await new UpdateIKUUseCase(repo).execute({ id, data: { name: "IKU Updated" } }))
-        .success,
+        .ok,
     ).toBe(true);
-    expect((await new DeleteIKUUseCase(repo).execute({ id })).success).toBe(true);
+    expect((await new DeleteIKUUseCase(repo).execute({ id })).ok).toBe(true);
   });
 });
 
@@ -105,18 +105,18 @@ describe("CRUD — RK Ketua", () => {
       code: "RKK-CRUD",
       name: "RK Ketua CRUD",
     });
-    expect(created.success).toBe(true);
-    const id = created.rkKetua!.id;
+    expect(created.ok).toBe(true);
+    const id = created.value.rkKetua!.id;
 
     expect(
-      (await new ListRKKetuaUseCase(repo).execute({ filters: { ikuId: h.iku.id } })).success,
+      (await new ListRKKetuaUseCase(repo).execute({ filters: { ikuId: h.iku.id } })).ok,
     ).toBe(true);
-    expect((await new GetRKKetuaUseCase(repo).execute({ id })).success).toBe(true);
+    expect((await new GetRKKetuaUseCase(repo).execute({ id })).ok).toBe(true);
     expect(
       (await new UpdateRKKetuaUseCase(repo).execute({ id, data: { name: "RK Updated" } }))
-        .success,
+        .ok,
     ).toBe(true);
-    expect((await new DeleteRKKetuaUseCase(repo).execute({ id })).success).toBe(true);
+    expect((await new DeleteRKKetuaUseCase(repo).execute({ id })).ok).toBe(true);
   });
 });
 
@@ -138,19 +138,19 @@ describe("CRUD — RK Anggota", () => {
       name: "RK Anggota CRUD",
       pegawaiIds: [h.pegawai.id],
     });
-    expect(created.success).toBe(true);
-    const id = created.rkAnggota!.id;
+    expect(created.ok).toBe(true);
+    const id = created.value.rkAnggota!.id;
 
     expect(
       (await new ListRKAnggotaUseCase(repo).execute({ filters: { proyekId: h.proyek.id } }))
-        .success,
+        .ok,
     ).toBe(true);
-    expect((await new GetRKAnggotaUseCase(repo).execute({ id })).success).toBe(true);
+    expect((await new GetRKAnggotaUseCase(repo).execute({ id })).ok).toBe(true);
     expect(
       (await new UpdateRKAnggotaUseCase(repo).execute({ id, data: { name: "RKA Updated" } }))
-        .success,
+        .ok,
     ).toBe(true);
-    expect((await new DeleteRKAnggotaUseCase(repo).execute({ id })).success).toBe(true);
+    expect((await new DeleteRKAnggotaUseCase(repo).execute({ id })).ok).toBe(true);
   });
 });
 
@@ -171,19 +171,19 @@ describe("CRUD — Kegiatan", () => {
       code: "KEG-CRUD",
       name: "Kegiatan CRUD",
     });
-    expect(created.success).toBe(true);
-    const id = created.kegiatan!.id;
+    expect(created.ok).toBe(true);
+    const id = created.value.kegiatan!.id;
 
     expect(
       (await new ListKegiatanUseCase(repo).execute({ filters: { proyekId: h.proyek.id } }))
-        .success,
+        .ok,
     ).toBe(true);
-    expect((await new GetKegiatanUseCase(repo).execute({ id })).success).toBe(true);
+    expect((await new GetKegiatanUseCase(repo).execute({ id })).ok).toBe(true);
     expect(
       (await new UpdateKegiatanUseCase(repo).execute({ id, data: { name: "Keg Updated" } }))
-        .success,
+        .ok,
     ).toBe(true);
-    expect((await new DeleteKegiatanUseCase(repo).execute({ id })).success).toBe(true);
+    expect((await new DeleteKegiatanUseCase(repo).execute({ id })).ok).toBe(true);
   });
 });
 
@@ -215,25 +215,25 @@ describe("CRUD — Aktivitas", () => {
     });
 
     const created = await new CreateAktivitasUseCase(aktRepo).execute({
-      rkAnggotaId: rk.rkAnggota!.id,
-      kegiatanId: keg.kegiatan!.id,
+      rkAnggotaId: rk.value.rkAnggota!.id,
+      kegiatanId: keg.value.kegiatan!.id,
       code: "AKT-CRUD",
       name: "Aktivitas CRUD",
       status: "TODO",
     });
-    expect(created.success).toBe(true);
-    const id = created.aktivitas!.id;
+    expect(created.ok).toBe(true);
+    const id = created.value.aktivitas!.id;
 
     expect(
-      (await new ListAktivitasUseCase(aktRepo).execute({ filters: { kegiatanId: keg.kegiatan!.id } }))
-        .success,
+      (await new ListAktivitasUseCase(aktRepo).execute({ filters: { kegiatanId: keg.value.kegiatan!.id } }))
+        .ok,
     ).toBe(true);
-    expect((await new GetAktivitasUseCase(aktRepo).execute({ id })).success).toBe(true);
+    expect((await new GetAktivitasUseCase(aktRepo).execute({ id })).ok).toBe(true);
     expect(
       (await new UpdateAktivitasUseCase(aktRepo).execute({ id, data: { name: "Akt Updated" } }))
-        .success,
+        .ok,
     ).toBe(true);
-    expect((await new DeleteAktivitasUseCase(aktRepo).execute({ id })).success).toBe(true);
+    expect((await new DeleteAktivitasUseCase(aktRepo).execute({ id })).ok).toBe(true);
   });
 });
 
@@ -255,16 +255,16 @@ describe("CRUD — Bahan", () => {
       url: "https://example.com/doc",
       tags: ["template"],
     });
-    expect(created.success).toBe(true);
-    const id = created.bahan!.id;
+    expect(created.ok).toBe(true);
+    const id = created.value.bahan!.id;
 
     expect(
-      (await new ListBahanUseCase(repo).execute({ unitKerjaId: h.unitKerja.id })).success,
+      (await new ListBahanUseCase(repo).execute({ unitKerjaId: h.unitKerja.id })).ok,
     ).toBe(true);
-    expect((await new GetBahanUseCase(repo).execute(id)).success).toBe(true);
+    expect((await new GetBahanUseCase(repo).execute(id)).ok).toBe(true);
     expect(
-      (await new UpdateBahanUseCase(repo).execute(id, { judul: "Bahan Updated" })).success,
+      (await new UpdateBahanUseCase(repo).execute(id, { judul: "Bahan Updated" })).ok,
     ).toBe(true);
-    expect((await new DeleteBahanUseCase(repo).execute(id)).success).toBe(true);
+    expect((await new DeleteBahanUseCase(repo).execute(id)).ok).toBe(true);
   });
 });

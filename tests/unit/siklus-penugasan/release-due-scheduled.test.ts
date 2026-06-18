@@ -58,10 +58,10 @@ describe('ReleaseDueScheduledCyclesUseCase', () => {
     const useCase = new ReleaseDueScheduledCyclesUseCase(repo);
     const result = await useCase.execute(now);
 
-    expect(result.success).toBe(true);
-    expect(result.total).toBe(2);
-    expect(result.released).toBe(2);
-    expect(result.errors.length).toBe(0);
+    expect(result.ok).toBe(true);
+    expect(result.value.total).toBe(2);
+    expect(result.value.released).toBe(2);
+    expect(result.value.errors.length).toBe(0);
     // Setelah dirilis, siklus harus statusnya DIRILIS dan scheduledReleaseAt dikosongkan
     const saved1 = await repo.findById('siklus-1');
     expect(saved1?.status).toBe('DIRILIS');
@@ -75,8 +75,8 @@ describe('ReleaseDueScheduledCyclesUseCase', () => {
     const useCase = new ReleaseDueScheduledCyclesUseCase(repo);
     const result = await useCase.execute(new Date());
 
-    expect(result.released).toBe(0);
-    expect(result.total).toBe(0);
+    expect(result.value.released).toBe(0);
+    expect(result.value.total).toBe(0);
   });
 
   it('melaporkan error individual tanpa menghentikan proses', async () => {
@@ -98,9 +98,9 @@ describe('ReleaseDueScheduledCyclesUseCase', () => {
     const useCase = new ReleaseDueScheduledCyclesUseCase(repo);
     const result = await useCase.execute(new Date());
 
-    expect(result.released).toBe(0);
+    expect(result.value.released).toBe(0);
     // Error dicatat per siklus
-    expect(result.errors.length).toBe(1);
-    expect(result.errors[0].id).toBe('released-siklus');
+    expect(result.value.errors.length).toBe(1);
+    expect(result.value.errors[0].id).toBe('released-siklus');
   });
 });

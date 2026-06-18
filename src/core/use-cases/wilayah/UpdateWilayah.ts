@@ -4,6 +4,8 @@
  */
 
 import { IWilayahRepository, UpdateWilayahDTO } from '@/core/repositories/IWilayahRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: UpdateWilayahUseCase. */
 export class UpdateWilayahUseCase {
@@ -12,9 +14,9 @@ export class UpdateWilayahUseCase {
   async execute(id: string, data: UpdateWilayahDTO) {
     try {
       const row = await this.repo.update(id, data);
-      return { success: true as const, wilayah: row };
+      return ok({ wilayah: row });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

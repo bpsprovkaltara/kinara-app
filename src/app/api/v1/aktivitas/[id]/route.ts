@@ -19,7 +19,8 @@ import { updateAktivitasSchema } from '@/shared/validations/aktivitas.validation
 import { auth } from '@/infrastructure/auth/auth';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildAktivitasListScope } from '@/shared/utils/api-list-scope';
-import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -65,7 +66,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
     const useCase = resolveUpdateAktivitasUseCase();
     const { startDate, dueDate, completedAt, ...rest } = v.data;
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       id,
       data: {
         ...rest,
@@ -73,10 +74,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         dueDate: dueDate === null ? null : dueDate ? new Date(dueDate) : undefined,
         completedAt: completedAt === null ? null : completedAt ? new Date(completedAt) : undefined,
       },
-    });
-    if (!result.success) throw new ValidationError(result.error ?? 'Gagal memperbarui aktivitas');
-    await invalidatePlanningViews();
-    return ok(result.aktivitas?.toJSON());
+    }));
+        return ok(result.aktivitas?.toJSON());
   });
 }
 
@@ -95,9 +94,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveDeleteAktivitasUseCase();
-    const result = await useCase.execute({ id });
-    if (!result.success) throw new ValidationError(result.error ?? 'Gagal menghapus aktivitas');
-    await invalidatePlanningViews();
-    return NextResponse.json({ success: true });
+    const result = unwrap(await useCase.execute({ id }));
+        return NextResponse.json({ success: true });
   });
 }

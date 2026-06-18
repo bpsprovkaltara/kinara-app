@@ -91,13 +91,13 @@ describe('Laporan Bulanan', () => {
         bulan: BULAN,
       });
 
-      expect(result.success).toBe(true);
-      expect(result.laporan).toBeDefined();
-      expect(result.laporan?.scope).toBe('TIM');
-      expect(result.laporan?.timId).toBe(testData.tim.id);
-      expect(result.laporan?.tahun).toBe(TAHUN);
-      expect(result.laporan?.bulan).toBe(BULAN);
-      expect(result.laporan?.judul).toContain(TAHUN.toString());
+      expect(result.ok).toBe(true);
+      expect(result.value.laporan).toBeDefined();
+      expect(result.value.laporan?.scope).toBe('TIM');
+      expect(result.value.laporan?.timId).toBe(testData.tim.id);
+      expect(result.value.laporan?.tahun).toBe(TAHUN);
+      expect(result.value.laporan?.bulan).toBe(BULAN);
+      expect(result.value.laporan?.judul).toContain(TAHUN.toString());
     });
 
     it('harus memiliki total 3 aktivitas dan 2 selesai', async () => {
@@ -111,11 +111,11 @@ describe('Laporan Bulanan', () => {
         bulan: BULAN,
       });
 
-      expect(result.success).toBe(true);
+      expect(result.ok).toBe(true);
       // Karena idempotent, ini akan memperbarui laporan yang sudah ada
-      expect(result.laporan?.totalAktivitas).toBe(3);
-      expect(result.laporan?.aktivitasSelesai).toBe(2);
-      expect(result.laporan?.persenPenyelesaian).toBeCloseTo(66.67, 0);
+      expect(result.value.laporan?.totalAktivitas).toBe(3);
+      expect(result.value.laporan?.aktivitasSelesai).toBe(2);
+      expect(result.value.laporan?.persenPenyelesaian).toBeCloseTo(66.67, 0);
     });
   });
 
@@ -131,9 +131,9 @@ describe('Laporan Bulanan', () => {
         bulan: BULAN,
       });
 
-      expect(result.success).toBe(true);
-      expect(result.laporan?.scope).toBe('PEGAWAI');
-      expect(result.laporan?.pegawaiId).toBe(testData.pegawai.id);
+      expect(result.ok).toBe(true);
+      expect(result.value.laporan?.scope).toBe('PEGAWAI');
+      expect(result.value.laporan?.pegawaiId).toBe(testData.pegawai.id);
     });
 
     it('harus memuat aktivitas milik pegawai dengan benar', async () => {
@@ -147,9 +147,9 @@ describe('Laporan Bulanan', () => {
         bulan: BULAN,
       });
 
-      expect(result.success).toBe(true);
-      expect(result.laporan?.totalAktivitas).toBe(3);
-      expect(result.laporan?.aktivitasSelesai).toBe(2);
+      expect(result.ok).toBe(true);
+      expect(result.value.laporan?.totalAktivitas).toBe(3);
+      expect(result.value.laporan?.aktivitasSelesai).toBe(2);
     });
   });
 
@@ -175,8 +175,8 @@ describe('Laporan Bulanan', () => {
         bulan: BULAN,
       });
 
-      expect(listResult.success).toBe(true);
-      expect(listResult.total).toBe(1); // Hanya 1 laporan
+      expect(listResult.ok).toBe(true);
+      expect(listResult.value.total).toBe(1); // Hanya 1 laporan
     });
 
     it('generate ulang tidak menduplikat laporan PEGAWAI', async () => {
@@ -199,8 +199,8 @@ describe('Laporan Bulanan', () => {
         bulan: BULAN,
       });
 
-      expect(listResult.success).toBe(true);
-      expect(listResult.total).toBe(1);
+      expect(listResult.ok).toBe(true);
+      expect(listResult.value.total).toBe(1);
     });
   });
 
@@ -218,16 +218,16 @@ describe('Laporan Bulanan', () => {
         tahun: TAHUN,
         bulan: 5, // Bulan Mei (berbeda dari BULAN=6)
       });
-      expect(generateResult.success).toBe(true);
-      const laporanId = generateResult.laporan!.id;
+      expect(generateResult.ok).toBe(true);
+      const laporanId = generateResult.value.laporan!.id;
 
       // Hapus
       const deleteResult = await deleteUseCase.execute(laporanId);
-      expect(deleteResult.success).toBe(true);
+      expect(deleteResult.ok).toBe(true);
 
       // Tidak ditemukan lagi
       const getResult = await getUseCase.execute(laporanId);
-      expect(getResult.success).toBe(false);
+      expect(getResult.ok).toBe(false);
     });
   });
 
@@ -243,12 +243,12 @@ describe('Laporan Bulanan', () => {
         tahun: TAHUN,
         bulan: BULAN,
       });
-      expect(generateResult.success).toBe(true);
+      expect(generateResult.ok).toBe(true);
 
-      const getResult = await getUseCase.execute(generateResult.laporan!.id);
-      expect(getResult.success).toBe(true);
-      expect(getResult.laporan?.snapshot).toBeDefined();
-      expect(typeof getResult.laporan?.snapshot).toBe('object');
+      const getResult = await getUseCase.execute(generateResult.value.laporan!.id);
+      expect(getResult.ok).toBe(true);
+      expect(getResult.value.laporan?.snapshot).toBeDefined();
+      expect(typeof getResult.value.laporan?.snapshot).toBe('object');
     });
   });
 
@@ -264,8 +264,8 @@ describe('Laporan Bulanan', () => {
         bulan: BULAN,
       });
 
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('timId');
+      expect(result.ok).toBe(false);
+      expect(result.error.message).toContain('timId');
     });
 
     it('harus gagal jika bulan di luar range 1-12', async () => {
@@ -279,7 +279,7 @@ describe('Laporan Bulanan', () => {
         bulan: 13,
       });
 
-      expect(result.success).toBe(false);
+      expect(result.ok).toBe(false);
     });
   });
 });

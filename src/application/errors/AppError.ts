@@ -1,23 +1,9 @@
 /**
  * Modul: Error: AppError.ts
- * Tanggung jawab: Error terketik application layer.
+ * Tanggung jawab: Re-export error domain core sebagai AppError application layer.
  */
 
-export type AppErrorCode =
-  | "VALIDATION_ERROR"
-  | "AUTHORIZATION_ERROR"
-  | "NOT_FOUND"
-  | "CONFLICT"
-  | "APPLICATION_ERROR";
-
-export class AppError extends Error {
-  readonly code: AppErrorCode;
-  readonly details?: unknown;
-
-  constructor(code: AppErrorCode, message: string, details?: unknown) {
-    super(message);
-    this.name = "AppError";
-    this.code = code;
-    this.details = details;
-  }
-}
+export {
+  DomainError as AppError,
+  type DomainErrorCode as AppErrorCode,
+} from "@/core/errors/domain-error";

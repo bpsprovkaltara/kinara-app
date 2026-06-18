@@ -16,31 +16,27 @@ export interface UpdateTimRequest {
 }
 
 type UpdateTimValue = { tim: Tim };
-type UpdateTimResponse = Result<UpdateTimValue, AppError> & {
-  success: boolean;
-  tim?: Tim;
-  error?: string;
-};
+type UpdateTimResponse = Result<UpdateTimValue, AppError>;
 
 /** Use case: UpdateTimUseCase. */
 export class UpdateTimUseCase {
   constructor(private timRepository: ITimRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(request: UpdateTimRequest): Promise<UpdateTimResponse> {
+  async execute(request: UpdateTimRequest) {
     try {
       const existing = await this.timRepository.findById(request.id);
       if (!existing) {
-        return { ...err(new NotFoundError('Tim not found')), success: false, error: 'Tim not found' } as UpdateTimResponse;
+        return err(new NotFoundError('Tim not found'));
       }
       if (existing.isDeleted) {
-        return { ...err(new ValidationError('Cannot update deleted tim')), success: false, error: 'Cannot update deleted tim' } as UpdateTimResponse;
+        return err(new ValidationError('Cannot update deleted tim'));
       }
       const tim = await this.timRepository.update(request.id, request.data);
-      return { ...ok({ tim }), success: true, tim } as UpdateTimResponse;
+      return ok({ tim });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to update tim';
-      return { ...err(new AppError('APPLICATION_ERROR', message)), success: false, error: message } as UpdateTimResponse;
+      return err(new AppError('APPLICATION_ERROR', message));
     }
   }
 }

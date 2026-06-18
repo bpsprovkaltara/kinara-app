@@ -4,6 +4,8 @@
  */
 
 import { ILaporanBulananRepository } from '@/core/repositories/ILaporanBulananRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: GetLaporanBulananUseCase. */
 export class GetLaporanBulananUseCase {
@@ -13,10 +15,10 @@ export class GetLaporanBulananUseCase {
   async execute(id: string) {
     try {
       const laporan = await this.repo.findById(id);
-      if (!laporan) return { success: false as const, error: 'Laporan tidak ditemukan' };
-      return { success: true as const, laporan };
+      if (!laporan) return err(domainErrorFromMessage('Laporan tidak ditemukan'));
+      return ok({ laporan });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Gagal memuat laporan' };
+      return err(unexpectedDomainError(e, 'Gagal memuat laporan'));
     }
   }
 }

@@ -8,13 +8,15 @@ import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
 import { auth } from '@/infrastructure/auth/auth';
 import { CreateKegiatanSchema, KegiatanListQuerySchema } from '@/shared/validations/kegiatan.validation';
 import { resolveCreateKegiatanUseCase } from '@/application/composition/kegiatan';
-import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { evaluateKegiatanAccessPolicy } from '@/application/policies/access-kegiatan-policy';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
 import { buildKegiatanListScope } from '@/shared/utils/api-list-scope';
 import { toKegiatanListItemDto } from './kegiatan-list.dto';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 
 function parseListQuery(searchParams: URLSearchParams) {
   return KegiatanListQuerySchema.safeParse({
@@ -101,7 +103,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error('Error listing kegiatan:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return mapErrorToHttp(error);
   }
 }
 
@@ -131,13 +133,12 @@ export async function POST(request: NextRequest) {
     }
 
     const useCase = resolveCreateKegiatanUseCase();
-    const result = await useCase.execute(v.data);
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    const result = unwrap(await useCase.execute(v.data));
     await invalidatePlanningViews();
 
     return NextResponse.json({ success: true, data: result.kegiatan?.toJSON() }, { status: 201 });
   } catch (error) {
     console.error('Error creating kegiatan:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return mapErrorToHttp(error);
   }
 }

@@ -4,6 +4,8 @@
  */
 
 import { IAktivitasRepository, CreateAktivitasDTO } from '@/core/repositories/IAktivitasRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: ProposeAktivitasUseCase. */
 export class ProposeAktivitasUseCase {
@@ -13,7 +15,7 @@ export class ProposeAktivitasUseCase {
     try {
       if (data.kegiatanId) {
         const ok = await this.repo.assertKegiatanProyekMatch(data.rkAnggotaId, data.kegiatanId);
-        if (!ok) return { success: false as const, error: 'Kegiatan tidak sesuai proyek RK Anggota' };
+        if (!ok) return err(domainErrorFromMessage('Kegiatan tidak sesuai proyek RK Anggota'));
       }
       const aktivitas = await this.repo.create({
         ...data,
@@ -21,9 +23,9 @@ export class ProposeAktivitasUseCase {
         approvalStatus: 'USULAN',
         status: 'TODO',
       });
-      return { success: true as const, aktivitas };
+      return ok({ aktivitas });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

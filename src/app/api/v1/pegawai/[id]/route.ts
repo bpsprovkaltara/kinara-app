@@ -19,6 +19,7 @@ import { ok } from '@/interface-adapters/http/api-response';
 import { updatePegawaiSchema } from '@/shared/validations/pegawai.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { invalidateDashboardAndSearch } from '@/infrastructure/cache/api-cache-invalidation';
+import { unwrap } from '@/interface-adapters/http/unwrap';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -42,11 +43,8 @@ export async function GET(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
     const useCase = resolveGetPegawaiUseCase();
-    const result = await useCase.execute({ id });
+    const result = unwrap(await useCase.execute({ id }));
 
-    if (!result.success) {
-      throw new NotFoundError(result.error ?? 'Pegawai tidak ditemukan');
-    }
 
     return ok(result.pegawai?.toJSON());
   });
@@ -74,11 +72,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveUpdatePegawaiUseCase();
-    const result = await useCase.execute({ id, data: validation.data });
+    const result = unwrap(await useCase.execute({ id, data: validation.data }));
 
-    if (!result.success) {
-      throw new ValidationError(result.error ?? 'Gagal memperbarui pegawai');
-    }
 
     await invalidateDashboardAndSearch();
 
@@ -101,11 +96,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
     const useCase = resolveDeletePegawaiUseCase();
-    const result = await useCase.execute({ id });
+    const result = unwrap(await useCase.execute({ id }));
 
-    if (!result.success) {
-      throw new ValidationError(result.error ?? 'Gagal menghapus pegawai');
-    }
 
     await invalidateDashboardAndSearch();
 

@@ -28,7 +28,7 @@ Temuan kritis dicatat sebagai backlog perbaikan.
 | Entity + invariants | `src/core/entities/Aktivitas.ts` | `isActiveTask()`, `canSubmitForReview()`, `update()/softDelete()/restore()` |
 | Use cases | `src/core/use-cases/aktivitas/*` | Create, Update, Get, List, Delete, BulkCreate, Propose, Approve/RejectProposal, SubmitForReview, VerifyCompletion |
 | Policy | `src/application/policies/access-aktivitas-policy.ts` | `evaluateAktivitasAccessPolicy`, `evaluateCreateAktivitasAccess` → `isOwner \|\| isKetua \|\| isAdmin` |
-| Authz helper (lama) | `src/shared/utils/check-authorization.ts` | `canAccessAktivitas`, `isKetuaTim` — dipakai verify/submit-review |
+| Policy authz | `src/application/policies/access-aktivitas-policy.ts`, `src/application/policies/team-membership.ts` | `evaluateAktivitasAccessPolicy`, `evaluateCreateAktivitasAccess`, `isKetuaTim` — sumber kebenaran route aktivitas |
 | List scope | `src/shared/utils/api-list-scope.ts` | `buildAktivitasListScope` → `buildRKAnggotaListScope` |
 | API | `src/app/api/v1/aktivitas/route.ts`, `[id]/route.ts`, `[id]/verify/route.ts`, `[id]/submit-review`, `[id]/approve-proposal`, `[id]/reject-proposal`, `propose`, `bulk` | |
 | Validasi | `src/shared/validations/aktivitas.validation.ts`, `aktivitas-lampiran.validation.ts` | |
@@ -97,7 +97,7 @@ Tandai **(BUG)** untuk skenario yang saat ini **gagal/menyalahi ekspektasi** (li
 
 **evaluateCreateAktivitasAccess** — [P0] matriks sama berbasis `rkAnggotaId`; rkAnggota not found.
 
-**check-authorization helpers** — [P0] `isKetuaTim` true **hanya** saat `isKetua=true` & tim aktif; `canAccessAktivitas` mengembalikan `{canAccess,isOwner,isKetua}` benar untuk owner-bukan-ketua.
+**Policy helpers** — [P0] `isKetuaTim` true **hanya** saat `isKetua=true` & tim aktif; `evaluateAktivitasAccessPolicy` mengembalikan `{allowed,context:{isOwner,isKetua,isAdmin}}` benar untuk owner-bukan-ketua.
 
 ### A4. Integration — API Routes (pola `tests/api/*.test.ts`, mock repo/session)
 
@@ -187,13 +187,12 @@ penilaian kinerja salah/timpang.
 → **Dampak:** task IN_PROGRESS/REVISI tetap membawa skor & penilai lama → data penilaian menyesatkan.
 → **Rekomendasi:** saat status keluar dari DONE, reset trio penilaian.
 
-**#5 [HIGH] Dua jalur authorization paralel untuk resource yang sama.**
-verify & submit-review pakai `canAccessAktivitas`/`isKetua` (`check-authorization.ts`), sedangkan
-PATCH/DELETE/POST pakai `evaluateAktivitasAccessPolicy` (`access-aktivitas-policy.ts`).
-`getAccessibleRKAnggotaIds` bahkan ditandai deprecated namun masih dalam util yang sama.
-→ **Dampak:** logika otorisasi ganda → rawan drift; menyalahi aturan V2 di `CLAUDE.md` (resolve via
-composition + policy).
-→ **Rekomendasi:** konsolidasikan semua route aktivitas ke policy tunggal; pensiunkan helper lama.
+**#5 [RESOLVED] Jalur authorization aktivitas sudah dikonsolidasikan.**
+verify, submit-review, PATCH/DELETE/POST memakai `evaluateAktivitasAccessPolicy`
+atau `evaluateCreateAktivitasAccess` (`access-aktivitas-policy.ts`), sedangkan
+helper keanggotaan kecil berada di `team-membership.ts`.
+→ **Status:** helper lama sudah dipensiunkan; route aktivitas sekarang membaca keputusan dari policy
+yang sama sehingga risiko drift berkurang.
 
 ### Sedang
 

@@ -6,17 +6,14 @@
 import { AnggotaTim } from '../../entities/AnggotaTim';
 import { IAnggotaTimRepository } from '../../repositories/IAnggotaTimRepository';
 import { IPegawaiRepository } from '../../repositories/IPegawaiRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface UpdateAnggotaTimRequest {
   id: string;
   isKetua: boolean;
 }
 
-export interface UpdateAnggotaTimResponse {
-  success: boolean;
-  anggotaTim?: AnggotaTim;
-  error?: string;
-}
 
 /** Use case: UpdateAnggotaTimUseCase. */
 export class UpdateAnggotaTimUseCase {
@@ -26,11 +23,11 @@ export class UpdateAnggotaTimUseCase {
   ) {}
 
   /** Menjalankan logika use case. */
-  async execute(request: UpdateAnggotaTimRequest): Promise<UpdateAnggotaTimResponse> {
+  async execute(request: UpdateAnggotaTimRequest) {
     try {
       const existing = await this.anggotaTimRepository.findById(request.id);
       if (!existing) {
-        return { success: false, error: 'Anggota tim tidak ditemukan' };
+        return err(domainErrorFromMessage('Anggota tim tidak ditemukan'));
       }
 
       // If setting as ketua, demote existing ketua first (only one ketua allowed)
@@ -50,12 +47,9 @@ export class UpdateAnggotaTimUseCase {
         isKetua: request.isKetua,
       });
 
-      return { success: true, anggotaTim };
+      return ok({ anggotaTim });
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Gagal mengubah role anggota tim',
-      };
+      return err(unexpectedDomainError(error, 'Gagal mengubah role anggota tim'));
     }
   }
 }

@@ -9,11 +9,11 @@ import { proposeAktivitasSchema } from '@/shared/validations/aktivitas-lampiran.
 import { resolveProposeAktivitasUseCase } from '@/application/composition/aktivitas-lampiran';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { evaluateCreateAktivitasAccess } from '@/application/policies/access-aktivitas-policy';
-import {
-  getPegawaiIdFromSession,
-  getTimIdFromRKAnggota,
-} from '@/shared/utils/check-authorization';
 import { notifyTimKetua } from '@/shared/utils/create-notification';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { getTimIdFromRKAnggota } from '@/application/policies/team-membership';
 
 /** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
     }
 
     const useCase = resolveProposeAktivitasUseCase();
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       rkAnggotaId: v.data.rkAnggotaId,
       kegiatanId: v.data.kegiatanId,
       siklusId: v.data.siklusId,
@@ -46,8 +46,7 @@ export async function POST(request: NextRequest) {
       tipePeriode: v.data.tipePeriode,
       jumlahTarget: v.data.jumlahTarget,
       satuanTarget: v.data.satuanTarget,
-    });
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    }));
 
     const timId = await getTimIdFromRKAnggota(prisma, v.data.rkAnggotaId);
     if (timId) {
@@ -61,6 +60,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, data: result.aktivitas?.toJSON() }, { status: 201 });
   } catch (error) {
     console.error('Propose aktivitas error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return mapErrorToHttp(error);
   }
 }

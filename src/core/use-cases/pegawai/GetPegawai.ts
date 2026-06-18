@@ -6,49 +6,34 @@
 
 import { Pegawai } from '../../entities/Pegawai';
 import { IPegawaiRepository } from '../../repositories/IPegawaiRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface GetPegawaiRequest {
   id: string;
 }
 
-export interface GetPegawaiResponse {
-  success: boolean;
-  pegawai?: Pegawai;
-  error?: string;
-}
 
 /** Use case: GetPegawaiUseCase. */
 export class GetPegawaiUseCase {
   constructor(private pegawaiRepository: IPegawaiRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(request: GetPegawaiRequest): Promise<GetPegawaiResponse> {
+  async execute(request: GetPegawaiRequest) {
     try {
       const pegawai = await this.pegawaiRepository.findById(request.id);
 
       if (!pegawai) {
-        return {
-          success: false,
-          error: 'Pegawai tidak ditemukan',
-        };
+        return err(domainErrorFromMessage('Pegawai tidak ditemukan'));
       }
 
       if (pegawai.isDeleted) {
-        return {
-          success: false,
-          error: 'Pegawai tidak ditemukan',
-        };
+        return err(domainErrorFromMessage('Pegawai tidak ditemukan'));
       }
 
-      return {
-        success: true,
-        pegawai,
-      };
+      return ok({ pegawai });
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Gagal mengambil data pegawai',
-      };
+      return err(unexpectedDomainError(error, 'Gagal mengambil data pegawai'));
     }
   }
 }

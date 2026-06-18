@@ -12,18 +12,14 @@ import { AppError } from '@/application/errors/AppError';
 export interface CreateIKURequest extends CreateIKUDTO {}
 
 type CreateIKUValue = { iku: IKU };
-type CreateIKUResponse = Result<CreateIKUValue, AppError> & {
-  success: boolean;
-  iku?: IKU;
-  error?: string;
-};
+type CreateIKUResponse = Result<CreateIKUValue, AppError>;
 
 /** Use case: CreateIKUUseCase. */
 export class CreateIKUUseCase {
   constructor(private ikuRepository: IIKURepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(request: CreateIKURequest): Promise<CreateIKUResponse> {
+  async execute(request: CreateIKURequest) {
     try {
       // Only validate if code is provided (otherwise auto-generated in repo)
       if (request.code) {
@@ -33,23 +29,15 @@ export class CreateIKUUseCase {
         );
 
         if (codeExists) {
-          return {
-            ...err(new ConflictError('IKU code already exists in this period')),
-            success: false,
-            error: 'IKU code already exists in this period',
-          } as CreateIKUResponse;
+          return err(new ConflictError('IKU code already exists in this period'));
         }
       }
 
       const iku = await this.ikuRepository.create(request);
-      return { ...ok({ iku }), success: true, iku } as CreateIKUResponse;
+      return ok({ iku });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to create IKU';
-      return {
-        ...err(new AppError('APPLICATION_ERROR', message)),
-        success: false,
-        error: message,
-      } as CreateIKUResponse;
+      return err(new AppError('APPLICATION_ERROR', message));
     }
   }
 }

@@ -14,6 +14,7 @@ import { AuthorizationError } from "@/application/errors/AuthorizationError";
 import { ok } from "@/interface-adapters/http/api-response";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { getUnitKerjaIdFromSession } from "@/shared/utils/unit-scope";
+import { unwrap } from '@/interface-adapters/http/unwrap';
 
 /** POST /api/v1/iku/[id]/revisi/reject — PPK Prov tolak revisi target IKU */
 export async function POST(
@@ -44,15 +45,12 @@ export async function POST(
     }
 
     const useCase = resolveRejectRevisiTargetIKUUseCase();
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       ikuId: id,
       actorUnitKerjaId: unitKerjaId,
-    });
+    }));
 
-    if (!result.ok) {
-      throw result.error;
-    }
 
-    return ok(result.value.iku.toJSON());
+    return ok(result.iku.toJSON());
   });
 }

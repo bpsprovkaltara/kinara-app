@@ -8,6 +8,7 @@ import { PrismaSiklusPenugasanRepository } from '@/infrastructure/database/repos
 import { CreateSiklusPenugasanUseCase } from './CreateSiklusPenugasan';
 import { getWeekBounds, getMonthBounds, addDays } from '@/shared/utils/siklus-dates';
 import { notifyTimKetua } from '@/shared/utils/create-notification';
+import { err, ok } from '@/shared-kernel/result';
 
 /** Use case: OpenCyclesForActiveTimsUseCase. */
 export class OpenCyclesForActiveTimsUseCase {
@@ -44,7 +45,7 @@ export class OpenCyclesForActiveTimsUseCase {
         endDate: bounds.end,
         releaseDeadline,
       });
-      if (result.success) {
+      if (result.ok) {
         opened.push(tim.id);
         await notifyTimKetua(this.prisma, tim.id, {
           title: 'Rilis penugasan diperlukan',
@@ -54,6 +55,6 @@ export class OpenCyclesForActiveTimsUseCase {
       }
     }
 
-    return { success: true as const, opened: opened.length, skipped: skipped.length };
+    return ok({ opened: opened.length, skipped: skipped.length });
   }
 }

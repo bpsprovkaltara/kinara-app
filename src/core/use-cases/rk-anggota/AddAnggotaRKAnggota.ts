@@ -5,32 +5,26 @@
 
 import { IAnggotaRKAnggotaRepository } from '../../repositories/IAnggotaRKAnggotaRepository';
 import { AnggotaRKAnggota } from '../../entities/AnggotaRKAnggota';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface AddAnggotaRKAnggotaRequest {
   rkAnggotaId: string;
   pegawaiIds: string[];
 }
 
-export interface AddAnggotaRKAnggotaResponse {
-  success: boolean;
-  anggota?: AnggotaRKAnggota[];
-  error?: string;
-}
 
 /** Use case: AddAnggotaRKAnggotaUseCase. */
 export class AddAnggotaRKAnggotaUseCase {
   constructor(private repo: IAnggotaRKAnggotaRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(req: AddAnggotaRKAnggotaRequest): Promise<AddAnggotaRKAnggotaResponse> {
+  async execute(req: AddAnggotaRKAnggotaRequest) {
     try {
       const anggota = await this.repo.add(req);
-      return { success: true, anggota };
+      return ok({ anggota });
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to add anggota',
-      };
+      return err(unexpectedDomainError(error, 'Failed to add anggota'));
     }
   }
 }

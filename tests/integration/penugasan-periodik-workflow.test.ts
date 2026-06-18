@@ -118,9 +118,9 @@ describe('Penugasan periodik — full workflow', () => {
 
   it('lists active kategori pekerjaan', async () => {
     const result = await new ListKategoriPekerjaanUseCase(kategoriRepo).execute({ isActive: true });
-    expect(result.success).toBe(true);
-    expect(result.data!.length).toBeGreaterThan(0);
-    expect(result.data!.some((k) => k.kode === 'DOKUMEN_LAPORAN')).toBe(true);
+    expect(result.ok).toBe(true);
+    expect(result.value.data!.length).toBeGreaterThan(0);
+    expect(result.value.data!.some((k) => k.kode === 'DOKUMEN_LAPORAN')).toBe(true);
   });
 
   it('creates siklus mingguan in DRAFT', async () => {
@@ -132,9 +132,9 @@ describe('Penugasan periodik — full workflow', () => {
       startDate: start,
       endDate: end,
     });
-    expect(result.success, result.error).toBe(true);
-    expect(result.siklus!.status).toBe('DRAFT');
-    siklusMingguanId = result.siklus!.id;
+    expect(result.ok, result.ok ? undefined : result.error.message).toBe(true);
+    expect(result.value.siklus!.status).toBe('DRAFT');
+    siklusMingguanId = result.value.siklus!.id;
   });
 
   it('rejects duplicate siklus for same tim/jenis/startDate', async () => {
@@ -146,8 +146,8 @@ describe('Penugasan periodik — full workflow', () => {
       startDate: start,
       endDate: end,
     });
-    expect(dup.success).toBe(false);
-    expect(dup.error).toContain('sudah ada');
+    expect(dup.ok).toBe(false);
+    expect(dup.error.message).toContain('sudah ada');
   });
 
   it('releases siklus to DIRILIS', async () => {
@@ -155,9 +155,9 @@ describe('Penugasan periodik — full workflow', () => {
       siklusMingguanId,
       fx.ketuaPegawaiId,
     );
-    expect(result.success).toBe(true);
-    expect(result.siklus!.status).toBe('DIRILIS');
-    const json = result.siklus!.toJSON();
+    expect(result.ok).toBe(true);
+    expect(result.value.siklus!.status).toBe('DIRILIS');
+    const json = result.value.siklus!.toJSON();
     expect(json.releasedAt).toBeTruthy();
   });
 
@@ -171,9 +171,9 @@ describe('Penugasan periodik — full workflow', () => {
       origin: 'TOP_DOWN',
       tipePeriode: 'PERIODIK',
     });
-    expect(result.success, result.error).toBe(true);
-    expect(result.aktivitas!.origin).toBe('TOP_DOWN');
-    expect(result.aktivitas!.siklusId).toBe(siklusMingguanId);
+    expect(result.ok, result.ok ? undefined : result.error.message).toBe(true);
+    expect(result.value.aktivitas!.origin).toBe('TOP_DOWN');
+    expect(result.value.aktivitas!.siklusId).toBe(siklusMingguanId);
   });
 
   it('anggota proposes bottom-up task (USULAN)', async () => {
@@ -183,9 +183,9 @@ describe('Penugasan periodik — full workflow', () => {
       name: 'Tugas insidental usulan anggota',
       description: 'Belum terpikirkan ketua',
     });
-    expect(result.success).toBe(true);
-    expect(result.aktivitas!.origin).toBe('BOTTOM_UP');
-    expect(result.aktivitas!.approvalStatus).toBe('USULAN');
+    expect(result.ok).toBe(true);
+    expect(result.value.aktivitas!.origin).toBe('BOTTOM_UP');
+    expect(result.value.aktivitas!.approvalStatus).toBe('USULAN');
   });
 
   it('ketua approves bottom-up proposal', async () => {
@@ -200,8 +200,8 @@ describe('Penugasan periodik — full workflow', () => {
       fx.ketuaPegawaiId,
       siklusMingguanId,
     );
-    expect(result.success).toBe(true);
-    expect(result.aktivitas!.approvalStatus).toBe('DISETUJUI');
+    expect(result.ok).toBe(true);
+    expect(result.value.aktivitas!.approvalStatus).toBe('DISETUJUI');
   });
 
   it('ketua rejects bottom-up proposal with reason', async () => {
@@ -209,15 +209,15 @@ describe('Penugasan periodik — full workflow', () => {
       rkAnggotaId: fx.rkAnggotaId,
       name: 'Usulan yang ditolak',
     });
-    expect(proposed.success).toBe(true);
+    expect(proposed.ok).toBe(true);
 
     const result = await new RejectAktivitasProposalUseCase(aktivitasRepo).execute(
-      proposed.aktivitas!.id,
+      proposed.value.aktivitas!.id,
       fx.ketuaPegawaiId,
       'Tugas sudah tercakup di penugasan lain',
     );
-    expect(result.success).toBe(true);
-    expect(result.aktivitas!.approvalStatus).toBe('DITOLAK');
+    expect(result.ok).toBe(true);
+    expect(result.value.aktivitas!.approvalStatus).toBe('DITOLAK');
   });
 
   describe('lampiran & verifikasi', () => {
@@ -231,16 +231,16 @@ describe('Penugasan periodik — full workflow', () => {
         status: 'IN_PROGRESS',
         origin: 'TOP_DOWN',
       });
-      expect(created.success, created.error).toBe(true);
-      aktivitasId = created.aktivitas!.id;
+      expect(created.ok, created.ok ? undefined : created.error.message).toBe(true);
+      aktivitasId = created.value.aktivitas!.id;
 
       const result = await new SubmitAktivitasForReviewUseCase(
         aktivitasRepo,
         lampiranRepo,
         kategoriRepo,
       ).execute(aktivitasId);
-      expect(result.success).toBe(false);
-      expect(result.error).toMatch(/Minimal/i);
+      expect(result.ok).toBe(false);
+      expect(result.error.message).toMatch(/Minimal/i);
     });
 
     it('creates lampiran and submits for review', async () => {
@@ -253,15 +253,15 @@ describe('Penugasan periodik — full workflow', () => {
         sizeBytes: BigInt(1024),
         uploadedById: fx.anggotaPegawaiId,
       });
-      expect(lampiran.success).toBe(true);
+      expect(lampiran.ok).toBe(true);
 
       const submit = await new SubmitAktivitasForReviewUseCase(
         aktivitasRepo,
         lampiranRepo,
         kategoriRepo,
       ).execute(aktivitasId);
-      expect(submit.success).toBe(true);
-      expect(submit.aktivitas!.status).toBe('REVIEW');
+      expect(submit.ok).toBe(true);
+      expect(submit.value.aktivitas!.status).toBe('REVIEW');
     });
 
     it('ketua approves lampiran and verifies aktivitas to DONE', async () => {
@@ -278,9 +278,9 @@ describe('Penugasan periodik — full workflow', () => {
         aktivitasRepo,
         lampiranRepo,
       ).execute(aktivitasId, { rentangNilai: 'NILAI_95_100', dinilaiById: fx.ketuaPegawaiId });
-      expect(verify.success).toBe(true);
-      expect(verify.outcome).toBe('DONE');
-      expect(verify.aktivitas!.status).toBe('DONE');
+      expect(verify.ok).toBe(true);
+      expect(verify.value.outcome).toBe('DONE');
+      expect(verify.value.aktivitas!.status).toBe('DONE');
     });
 
     it('rejecting lampiran sends aktivitas to REVISI on verify', async () => {
@@ -290,7 +290,7 @@ describe('Penugasan periodik — full workflow', () => {
         name: 'Aktivitas revisi bukti',
         status: 'IN_PROGRESS',
       });
-      const id = created.aktivitas!.id;
+      const id = created.value.aktivitas!.id;
 
       const lampiran = await new CreateAktivitasLampiranUseCase(lampiranRepo).execute({
         aktivitasId: id,
@@ -306,7 +306,7 @@ describe('Penugasan periodik — full workflow', () => {
       ).execute(id);
 
       await new RejectAktivitasLampiranUseCase(lampiranRepo).execute(
-        lampiran.lampiran!.id,
+        lampiran.value.lampiran!.id,
         fx.ketuaPegawaiId,
         'Foto tidak terbaca',
       );
@@ -315,8 +315,8 @@ describe('Penugasan periodik — full workflow', () => {
         aktivitasRepo,
         lampiranRepo,
       ).execute(id);
-      expect(verify.outcome).toBe('REVISI');
-      expect(verify.aktivitas!.status).toBe('REVISI');
+      expect(verify.value.outcome).toBe('REVISI');
+      expect(verify.value.aktivitas!.status).toBe('REVISI');
     });
   });
 
@@ -331,10 +331,10 @@ describe('Penugasan periodik — full workflow', () => {
       startDate: week1.start,
       endDate: week1.end,
     });
-    expect(s1.success, s1.error).toBe(true);
+    expect(s1.ok, s1.ok ? undefined : s1.error.message).toBe(true);
 
     await new ReleaseSiklusPenugasanUseCase(siklusRepo).execute(
-      s1.siklus!.id,
+      s1.value.siklus!.id,
       fx.ketuaPegawaiId,
     );
 
@@ -345,27 +345,27 @@ describe('Penugasan periodik — full workflow', () => {
       startDate: week2.start,
       endDate: week2.end,
     });
-    expect(s2.success, s2.error).toBe(true);
+    expect(s2.ok, s2.ok ? undefined : s2.error.message).toBe(true);
 
     const incomplete = await new CreateAktivitasUseCase(aktivitasRepo).execute({
       rkAnggotaId: fx.rkAnggotaId,
-      siklusId: s1.siklus!.id,
+      siklusId: s1.value.siklus!.id,
       name: 'Tugas belum selesai minggu 1',
       status: 'IN_PROGRESS',
       tipePeriode: 'PERIODIK',
       dueDate: week1.end,
     });
-    const aktivitasId = incomplete.aktivitas!.id;
+    const aktivitasId = incomplete.value.aktivitas!.id;
 
     const close = await new CloseSiklusPenugasanUseCase(siklusRepo, aktivitasRepo).execute(
-      s1.siklus!.id,
+      s1.value.siklus!.id,
       'Ada tugas yang dilanjutkan',
     );
-    expect(close.success).toBe(true);
-    expect(close.carryOverCount).toBeGreaterThanOrEqual(1);
+    expect(close.ok).toBe(true);
+    expect(close.value.carryOverCount).toBeGreaterThanOrEqual(1);
 
     const after = await aktivitasRepo.findById(aktivitasId);
-    expect(after!.siklusId).toBe(s2.siklus!.id);
+    expect(after!.siklusId).toBe(s2.value.siklus!.id);
     expect(after!.carryOverCount).toBeGreaterThanOrEqual(1);
     expect(after!.status).toBe('TODO');
   });
@@ -386,27 +386,27 @@ describe('Penugasan periodik — full workflow', () => {
       startDate: week4.start,
       endDate: week4.end,
     });
-    expect(s3.success && s4.success).toBe(true);
+    expect(s3.ok && s4.ok).toBe(true);
 
     await new ReleaseSiklusPenugasanUseCase(siklusRepo).execute(
-      s3.siklus!.id,
+      s3.value.siklus!.id,
       fx.ketuaPegawaiId,
     );
 
     const lintas = await new CreateAktivitasUseCase(aktivitasRepo).execute({
       rkAnggotaId: fx.rkAnggotaId,
-      siklusId: s3.siklus!.id,
+      siklusId: s3.value.siklus!.id,
       name: 'Proyek lintas 3 minggu',
       status: 'IN_PROGRESS',
       tipePeriode: 'LINTAS_PERIODE',
       dueDate: addDays(week3.end, 14),
     });
-    const lintasId = lintas.aktivitas!.id;
+    const lintasId = lintas.value.aktivitas!.id;
 
-    await new CloseSiklusPenugasanUseCase(siklusRepo, aktivitasRepo).execute(s3.siklus!.id);
+    await new CloseSiklusPenugasanUseCase(siklusRepo, aktivitasRepo).execute(s3.value.siklus!.id);
 
     const after = await aktivitasRepo.findById(lintasId);
-    expect(after!.siklusId).toBe(s3.siklus!.id);
+    expect(after!.siklusId).toBe(s3.value.siklus!.id);
     expect(after!.tipePeriode).toBe('LINTAS_PERIODE');
   });
 });

@@ -42,7 +42,7 @@ Clean Architecture dengan pemisahan layer yang ketat. Dependency mengalir ke dal
 - `**src/infrastructure/**` — Implementasi interface core. Prisma repositories, NextAuth v5 config, auth middleware.
 - `**src/app/**` — Next.js 15 App Router. Pages, layouts, API routes (`api/v1/`). Thin controller yang mendelegasikan ke use case.
 - `**src/presentation/**` — Komponen UI reusable (shadcn/ui + custom), React hooks (TanStack Query), dan providers (session, query).
-- `**src/shared/**` — Utility (`cn.ts`, `password.ts`, `check-authorization.ts`), Zod validation schema, constants, dan API client.
+- `**src/shared/**` — Utility (`cn.ts`, `password.ts`), Zod validation schema, constants, dan API client.
 - `**src/types/**` — TypeScript declaration files (next-auth type augmentation).
 
 ### Incremental V2 (active)
@@ -50,23 +50,25 @@ Clean Architecture dengan pemisahan layer yang ketat. Dependency mengalir ke dal
 Selain struktur utama di atas, codebase sudah mengadopsi boundary tambahan secara bertahap:
 
 - `**src/application/**`
-  - `composition/` untuk dependency wiring domain pilot (contoh: `iku`, `tim`)
-  - `errors/` untuk typed application error (`ValidationError`, `AuthorizationError`, dst.)
-  - `policies/` untuk authorization policy lintas hierarki resource
+  - `composition/` untuk dependency wiring seluruh domain (semua route `api/v1` resolve use case dari sini)
+  - `errors/` re-export error domain dari `core/errors/domain-error.ts` (`ValidationError`, `AuthorizationError`, dst. — hierarki aslinya hidup di core agar use case boleh melemparnya)
+  - `policies/` untuk authorization policy lintas hierarki resource (`access-*`, `team-membership.ts`)
 - `**src/interface-adapters/http/**`
   - centralized HTTP error mapper (`map-error-to-http.ts`)
   - route wrapper (`with-error-mapping.ts`)
   - response helper (`api-response.ts`)
+  - session helper (`session.ts`) untuk `getPegawaiIdFromSession()` / `requirePegawaiId()`
+  - `unwrap.ts` untuk menerjemahkan `Result` use case menjadi throw `DomainError` di boundary HTTP
 - `**src/shared-kernel/**`
-  - primitive lintas domain (saat ini `Result`)
+  - primitive lintas domain (`Result`, `ok`, `err`, `isOk`, `isErr`)
 
 Aturan implementasi route baru (wajib untuk endpoint baru / refactor):
 
 1. auth check
 2. validasi input (Zod)
 3. resolve use case via composition root
-4. eksekusi use case
-5. map response/error via adapter helper (hindari try/catch manual berulang)
+4. eksekusi use case dan `unwrap(await useCase.execute(...))`
+5. map response/error via adapter helper (`withErrorMapping` + `mapErrorToHttp`; hindari try/catch manual berulang)
 
 ### Key Patterns
 
@@ -78,7 +80,8 @@ Aturan implementasi route baru (wajib untuk endpoint baru / refactor):
 - **Zod Validation**: Semua input API divalidasi via schema di `src/shared/validations/`.
 - **API Client**: `src/shared/lib/api-client.ts` menyediakan typed fetch wrapper (`apiGet`, `apiPost`, `apiPatch`, `apiDelete`) untuk panggilan ke `/api/v1/`*.
 - **React Query Hooks**: `src/presentation/hooks/use-<domain>.ts` membungkus API client dengan TanStack Query untuk data fetching dan mutations.
-- **Authorization Check**: `src/shared/utils/check-authorization.ts` menyediakan helper untuk cek akses berdasarkan hierarki tim (isOwner / isKetua).
+- **Result Use Case**: Use case mengembalikan `Promise<Result<T, DomainError>>`; kegagalan terduga tidak di-throw dari core, tetapi dikembalikan dengan `err(new DomainErrorSubclass(...))`.
+- **Authorization Policy**: Route memanggil policy di `src/application/policies/` dan helper session di `src/interface-adapters/http/session.ts`; tidak ada helper otorisasi di `src/shared/utils/`.
 
 ```
 src/
@@ -253,7 +256,7 @@ PeriodeKinerja
 - **IKU**: Hanya PPK/ADMIN_HR (CRUD) — dicek via `hasAdminRole()` di route handler
 - **RK Ketua & Proyek**: Ketua Tim (CRUD), Anggota Tim (READ only)
 - **RK Anggota s.d. Aktivitas**: Ketua Tim (CRUD semua anggota), Anggota Tim (CRUD milik sendiri)
-- Authorization helper di `src/shared/utils/check-authorization.ts`: `canAccessRKAnggota()`, `canAccessAktivitas()` — traverse hierarki ke atas untuk cek `isOwner || isKetua`
+- Authorization policy di `src/application/policies/`: `evaluateRKAnggotaAccessPolicy()`, `evaluateAktivitasAccessPolicy()`, `evaluateProyekAccessPolicy()`, `team-membership.ts` — traverse hierarki ke atas untuk cek `allowed` + `context.isOwner/isKetua`
 
 ### IKU (Performance Indicators)
 
@@ -485,4 +488,3 @@ Bahasa komentar: **Indonesia**. Identifier: **Inggris**. Jangan mengomentari kod
 - Unique constraint selalu include `deletedAt` untuk mendukung soft delete
 - `sortOrder` default `65535` (fractional indexing ready)
 - API versioning: `/api/v1/`
-

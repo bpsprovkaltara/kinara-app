@@ -4,6 +4,8 @@
  */
 
 import { IAktivitasLampiranRepository } from '@/core/repositories/IAktivitasLampiranRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: RejectAktivitasLampiranUseCase. */
 export class RejectAktivitasLampiranUseCase {
@@ -12,11 +14,11 @@ export class RejectAktivitasLampiranUseCase {
   async execute(lampiranId: string, verifiedById: string, catatanRevisi: string) {
     try {
       const lampiran = await this.repo.findById(lampiranId);
-      if (!lampiran) return { success: false as const, error: 'Lampiran tidak ditemukan' };
+      if (!lampiran) return err(domainErrorFromMessage('Lampiran tidak ditemukan'));
       const updated = await this.repo.save(lampiran.reject(verifiedById, catatanRevisi));
-      return { success: true as const, lampiran: updated };
+      return ok({ lampiran: updated });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

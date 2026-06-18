@@ -6,6 +6,8 @@
 import { IAktivitasRepository } from '@/core/repositories/IAktivitasRepository';
 import { IAktivitasLampiranRepository } from '@/core/repositories/IAktivitasLampiranRepository';
 import { IKategoriPekerjaanRepository } from '@/core/repositories/IKategoriPekerjaanRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: SubmitAktivitasForReviewUseCase. */
 export class SubmitAktivitasForReviewUseCase {
@@ -19,9 +21,9 @@ export class SubmitAktivitasForReviewUseCase {
   async execute(aktivitasId: string) {
     try {
       const aktivitas = await this.aktivitasRepo.findById(aktivitasId);
-      if (!aktivitas) return { success: false as const, error: 'Aktivitas tidak ditemukan' };
+      if (!aktivitas) return err(domainErrorFromMessage('Aktivitas tidak ditemukan'));
       if (!aktivitas.canSubmitForReview()) {
-        return { success: false as const, error: 'Status aktivitas tidak dapat diajukan untuk review' };
+        return err(domainErrorFromMessage('Status aktivitas tidak dapat diajukan untuk review'));
       }
 
       let minLampiran = 1;
@@ -33,19 +35,16 @@ export class SubmitAktivitasForReviewUseCase {
       const lampiran = await this.lampiranRepo.findByAktivitasId(aktivitasId);
       const activeCount = lampiran.filter((l) => l.status !== 'REJECTED').length;
       if (activeCount < minLampiran) {
-        return {
-          success: false as const,
-          error: `Minimal ${minLampiran} bukti dukung diperlukan sebelum submit review`,
-        };
+        return err(domainErrorFromMessage(`Minimal ${minLampiran} bukti dukung diperlukan sebelum submit review`));
       }
 
       const updated = await this.aktivitasRepo.update(aktivitasId, {
         status: 'REVIEW',
         submittedForReviewAt: new Date(),
       });
-      return { success: true as const, aktivitas: updated };
+      return ok({ aktivitas: updated });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

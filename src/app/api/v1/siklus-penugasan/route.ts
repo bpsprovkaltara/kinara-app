@@ -14,9 +14,11 @@ import {
   resolveListSiklusPenugasanUseCase,
 } from '@/application/composition/siklus-penugasan';
 import { prisma } from '@/infrastructure/database/prisma/client';
-import { isKetuaTim } from '@/shared/utils/check-authorization';
-import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { hasAdminRole } from '@/shared/utils/has-admin-role';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { isKetuaTim } from '@/application/policies/team-membership';
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
@@ -72,8 +74,7 @@ export async function GET(request: NextRequest) {
     }
 
     const useCase = resolveListSiklusPenugasanUseCase();
-    const result = await useCase.execute(filters);
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    const result = unwrap(await useCase.execute(filters));
 
     return NextResponse.json({
       success: true,
@@ -82,7 +83,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error('List siklus error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return mapErrorToHttp(error);
   }
 }
 
@@ -104,19 +105,18 @@ export async function POST(request: NextRequest) {
     if (!ketua) return NextResponse.json({ error: 'Hanya ketua tim yang dapat membuat siklus' }, { status: 403 });
 
     const useCase = resolveCreateSiklusPenugasanUseCase();
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       timId: v.data.timId,
       periodeKinerjaId: v.data.periodeKinerjaId,
       jenis: v.data.jenis,
       startDate: new Date(v.data.startDate),
       endDate: new Date(v.data.endDate),
       releaseDeadline: v.data.releaseDeadline ? new Date(v.data.releaseDeadline) : null,
-    });
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    }));
 
     return NextResponse.json({ success: true, data: result.siklus?.toJSON() }, { status: 201 });
   } catch (error) {
     console.error('Create siklus error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return mapErrorToHttp(error);
   }
 }

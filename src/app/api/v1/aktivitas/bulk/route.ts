@@ -8,9 +8,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { bulkDelegasiSchema } from '@/shared/validations/aktivitas.validation';
 import { auth } from '@/infrastructure/auth/auth';
-import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 
 type TxClient = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];
 type BulkDelegasiTask = (typeof bulkDelegasiSchema)['_output']['tasks'][number];

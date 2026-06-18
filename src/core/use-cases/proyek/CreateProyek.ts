@@ -5,6 +5,8 @@
 
 import { Proyek } from '../../entities/Proyek';
 import { IProyekRepository, CreateProyekDTO } from '../../repositories/IProyekRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface CreateProyekRequest {
   rkKetuaId: string;
@@ -18,18 +20,13 @@ export interface CreateProyekRequest {
   sortOrder?: number;
 }
 
-export interface CreateProyekResponse {
-  success: boolean;
-  proyek?: Proyek;
-  error?: string;
-}
 
 /** Use case: CreateProyekUseCase. */
 export class CreateProyekUseCase {
   constructor(private proyekRepository: IProyekRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(request: CreateProyekRequest): Promise<CreateProyekResponse> {
+  async execute(request: CreateProyekRequest) {
     try {
       // Only validate if code is provided (otherwise auto-generated in repo)
       if (request.code) {
@@ -38,24 +35,18 @@ export class CreateProyekUseCase {
           request.code
         );
         if (codeExists) {
-          return {
-            success: false,
-            error: 'Proyek code already exists in this RK Ketua',
-          };
+          return err(domainErrorFromMessage('Proyek code already exists in this RK Ketua'));
         }
       }
 
       if (request.startDate && request.endDate && request.startDate > request.endDate) {
-        return {
-          success: false,
-          error: 'Start date must be before end date',
-        };
+        return err(domainErrorFromMessage('Start date must be before end date'));
       }
 
       const proyek = await this.proyekRepository.create(request);
-      return { success: true, proyek };
+      return ok({ proyek });
     } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : 'Failed to create proyek' };
+      return err(unexpectedDomainError(error, 'Failed to create proyek'));
     }
   }
 }

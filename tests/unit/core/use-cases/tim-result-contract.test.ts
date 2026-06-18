@@ -21,7 +21,7 @@ describe("Tim use case Result contract", () => {
     });
 
     expect(result.ok).toBe(true);
-    expect(result.success).toBe(true);
+    expect(result.ok).toBe(true);
   });
 
   it("CreateTim returns err result when repository fails", async () => {
@@ -39,8 +39,8 @@ describe("Tim use case Result contract", () => {
     });
 
     expect(result.ok).toBe(false);
-    expect(result.success).toBe(false);
-    expect(result.error).toContain("Failed to create tim");
+    expect(result.ok).toBe(false);
+    expect(result.error.message).toContain("Failed to create tim");
   });
 
   it("ListTim returns ok result on success", async () => {
@@ -53,7 +53,7 @@ describe("Tim use case Result contract", () => {
     const result = await useCase.execute({ filters: {} });
 
     expect(result.ok).toBe(true);
-    expect(result.success).toBe(true);
-    expect(result.total).toBe(0);
+    expect(result.ok).toBe(true);
+    expect(result.value.total).toBe(0);
   });
 });

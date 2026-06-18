@@ -19,6 +19,7 @@ import { auth } from '@/infrastructure/auth/auth';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
 import { buildRKKetuaListScope } from '@/shared/utils/api-list-scope';
+import { unwrap } from '@/interface-adapters/http/unwrap';
 
 function parseListQuery(searchParams: URLSearchParams) {
   return RKKetuaListQuerySchema.safeParse({
@@ -109,11 +110,8 @@ export async function POST(request: NextRequest) {
     const dataWithStatus = { ...validation.data, status: statusOverride };
 
     const useCase = resolveCreateRKKetuaUseCase();
-    const result = await useCase.execute(dataWithStatus);
+    const result = unwrap(await useCase.execute(dataWithStatus));
 
-    if (!result.success) {
-      throw new ValidationError(result.error ?? 'Gagal membuat RK Ketua');
-    }
 
     await invalidatePlanningViews();
 

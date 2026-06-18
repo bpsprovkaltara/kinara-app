@@ -5,15 +5,12 @@
 
 import { Kegiatan } from '../../entities/Kegiatan';
 import { IKegiatanRepository, UpdateKegiatanDTO } from '../../repositories/IKegiatanRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface UpdateKegiatanRequest {
   id: string;
   data: UpdateKegiatanDTO;
-}
-export interface UpdateKegiatanResponse {
-  success: boolean;
-  kegiatan?: Kegiatan;
-  error?: string;
 }
 
 /** Use case: UpdateKegiatanUseCase. */
@@ -21,23 +18,20 @@ export class UpdateKegiatanUseCase {
   constructor(private repo: IKegiatanRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(req: UpdateKegiatanRequest): Promise<UpdateKegiatanResponse> {
+  async execute(req: UpdateKegiatanRequest) {
     try {
       const existing = await this.repo.findById(req.id);
       if (!existing || existing.isDeleted) {
-        return { success: false, error: 'Kegiatan tidak ditemukan' };
+        return err(domainErrorFromMessage('Kegiatan tidak ditemukan'));
       }
       if (req.data.code && req.data.code !== existing.code) {
         const dup = await this.repo.codeExists(existing.proyekId, req.data.code, req.id);
-        if (dup) return { success: false, error: 'Kode kegiatan sudah dipakai di proyek ini' };
+        if (dup) return err(domainErrorFromMessage('Kode kegiatan sudah dipakai di proyek ini'));
       }
       const kegiatan = await this.repo.update(req.id, req.data);
-      return { success: true, kegiatan };
+      return ok({ kegiatan });
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to update kegiatan',
-      };
+      return err(unexpectedDomainError(error, 'Failed to update kegiatan'));
     }
   }
 }

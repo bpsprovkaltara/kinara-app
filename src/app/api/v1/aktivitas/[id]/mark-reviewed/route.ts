@@ -15,7 +15,9 @@ import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok } from '@/interface-adapters/http/api-response';
-import { canAccessAktivitas, getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { evaluateAktivitasAccessPolicy } from '@/application/policies/access-aktivitas-policy';
 
 /** POST — Tandai aktivitas sudah direview oleh ketua tim. */
 export async function POST(
@@ -29,14 +31,11 @@ export async function POST(
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
     const { id } = await params;
-    const access = await canAccessAktivitas(prisma, pegawaiId, id);
-    if (!access.isKetua) throw new AuthorizationError('Forbidden');
+    const access = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
+    if (!access.context?.isKetua) throw new AuthorizationError('Forbidden');
 
     const useCase = resolveMarkAktivitasAsReviewedUseCase();
-    const result = await useCase.execute(id);
-    if (!result.success) {
-      throw new ValidationError(result.error ?? 'Gagal menandai aktivitas');
-    }
+    const result = unwrap(await useCase.execute(id));
 
     return ok(result.aktivitas?.toJSON());
   });

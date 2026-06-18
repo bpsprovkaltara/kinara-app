@@ -1,13 +1,6 @@
 /**
  * Modul: Error: ValidationError.ts
- * Tanggung jawab: Error terketik application layer.
+ * Tanggung jawab: Re-export error domain core.
  */
 
-import { AppError } from "./AppError";
-
-export class ValidationError extends AppError {
-  constructor(message = "Validation failed", details?: unknown) {
-    super("VALIDATION_ERROR", message, details);
-    this.name = "ValidationError";
-  }
-}
+export { ValidationError } from "@/core/errors/domain-error";

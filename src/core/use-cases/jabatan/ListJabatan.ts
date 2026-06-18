@@ -4,6 +4,8 @@
  */
 
 import { IJabatanRepository, JabatanFilters } from '@/core/repositories/IJabatanRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: ListJabatanUseCase. */
 export class ListJabatanUseCase {
@@ -12,9 +14,9 @@ export class ListJabatanUseCase {
   async execute(filters: JabatanFilters = {}) {
     try {
       const [data, total] = await Promise.all([this.repo.findAll(filters), this.repo.count(filters)]);
-      return { success: true as const, data, total };
+      return ok({ data, total });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

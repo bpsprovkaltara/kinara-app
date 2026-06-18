@@ -5,15 +5,11 @@
 
 import { Kegiatan } from '../../entities/Kegiatan';
 import { IKegiatanRepository, KegiatanFilters } from '../../repositories/IKegiatanRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface ListKegiatanRequest {
   filters?: KegiatanFilters;
-}
-export interface ListKegiatanResponse {
-  success: boolean;
-  data: Kegiatan[];
-  total: number;
-  error?: string;
 }
 
 /** Use case: ListKegiatanUseCase. */
@@ -21,19 +17,14 @@ export class ListKegiatanUseCase {
   constructor(private repo: IKegiatanRepository) {}
 
   /** Menjalankan logika use case. */
-  async execute(req: ListKegiatanRequest = {}): Promise<ListKegiatanResponse> {
+  async execute(req: ListKegiatanRequest = {}) {
     try {
       const filters = { ...req.filters, includeDeleted: req.filters?.includeDeleted || false };
       const data = await this.repo.findAll(filters);
       const total = await this.repo.count(filters);
-      return { success: true, data, total };
+      return ok({ data, total });
     } catch (error) {
-      return {
-        success: false,
-        data: [],
-        total: 0,
-        error: error instanceof Error ? error.message : 'Failed to list kegiatan',
-      };
+      return err(unexpectedDomainError(error, 'Failed to list kegiatan'));
     }
   }
 }

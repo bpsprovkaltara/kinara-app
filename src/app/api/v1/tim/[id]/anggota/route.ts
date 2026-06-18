@@ -14,6 +14,7 @@ import { ok, created } from '@/interface-adapters/http/api-response';
 import { AddAnggotaTimSchema } from '@/shared/validations/tim.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { hasAdminRole } from '@/shared/utils/has-admin-role';
+import { unwrap } from '@/interface-adapters/http/unwrap';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -78,14 +79,11 @@ export async function POST(request: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveAddAnggotaTimUseCase();
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       timId,
       ...validation.data,
-    });
+    }));
 
-    if (!result.success) {
-      throw new ValidationError(result.error ?? 'Gagal menambah anggota tim');
-    }
 
     return created(result.anggotaTim?.toJSON());
   });

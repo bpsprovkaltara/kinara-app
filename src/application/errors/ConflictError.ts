@@ -1,13 +1,6 @@
 /**
  * Modul: Error: ConflictError.ts
- * Tanggung jawab: Error terketik application layer.
+ * Tanggung jawab: Re-export error domain core.
  */
 
-import { AppError } from "./AppError";
-
-export class ConflictError extends AppError {
-  constructor(message = "Conflict", details?: unknown) {
-    super("CONFLICT", message, details);
-    this.name = "ConflictError";
-  }
-}
+export { ConflictError } from "@/core/errors/domain-error";

@@ -4,6 +4,8 @@
  */
 
 import { IWilayahRepository, WilayahFilters } from '@/core/repositories/IWilayahRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: GetWilayahUseCase. */
 export class GetWilayahUseCase {
@@ -12,10 +14,10 @@ export class GetWilayahUseCase {
   async execute(id: string) {
     try {
       const row = await this.repo.findById(id);
-      if (!row) return { success: false as const, error: "Not found" };
-      return { success: true as const, wilayah: row };
+      if (!row) return err(domainErrorFromMessage("Not found"));
+      return ok({ wilayah: row });
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Failed' };
+      return err(unexpectedDomainError(e, 'Failed'));
     }
   }
 }

@@ -8,8 +8,8 @@ import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { AttachBahanSchema } from '@/shared/validations/bahan.validation';
 import { resolveBahanRepository } from '@/application/composition/bahan';
-import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { evaluateProyekEditAccessPolicy } from '@/application/policies/access-proyek-policy';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 
 type Params = { params: Promise<{ id: string }> };
 

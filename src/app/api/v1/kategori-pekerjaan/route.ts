@@ -6,6 +6,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { resolveListKategoriPekerjaanUseCase } from '@/application/composition/kategori-pekerjaan';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
@@ -18,8 +20,7 @@ export async function GET(request: NextRequest) {
     const isActive = sp.get('isActive') === 'false' ? false : true;
 
     const useCase = resolveListKategoriPekerjaanUseCase();
-    const result = await useCase.execute({ search, isActive });
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    const result = unwrap(await useCase.execute({ search, isActive }));
 
     return NextResponse.json({
       success: true,
@@ -27,6 +28,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error('List kategori pekerjaan error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return mapErrorToHttp(error);
   }
 }

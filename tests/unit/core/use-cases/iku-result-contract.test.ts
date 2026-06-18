@@ -19,7 +19,7 @@ describe("IKU use case Result contract", () => {
     });
 
     expect(result.ok).toBe(true);
-    expect(result.success).toBe(true);
+    expect(result.ok).toBe(true);
   });
 
   it("CreateIKU returns err result on conflict", async () => {
@@ -36,8 +36,8 @@ describe("IKU use case Result contract", () => {
     });
 
     expect(result.ok).toBe(false);
-    expect(result.success).toBe(false);
-    expect(result.error).toContain("already exists");
+    expect(result.ok).toBe(false);
+    expect(result.error.message).toContain("already exists");
   });
 
   it("ListIKU returns ok result on success", async () => {
@@ -50,7 +50,7 @@ describe("IKU use case Result contract", () => {
     const result = await useCase.execute({ filters: {} });
 
     expect(result.ok).toBe(true);
-    expect(result.success).toBe(true);
-    expect(result.total).toBe(0);
+    expect(result.ok).toBe(true);
+    expect(result.value.total).toBe(0);
   });
 });

@@ -10,8 +10,9 @@ import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { auth } from '@/infrastructure/auth/auth';
-import { getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { evaluateRKAnggotaAccessPolicy } from '@/application/policies/access-rk-anggota-policy';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 
 type Params = { params: Promise<{ id: string; pegawaiId: string }> };
 
@@ -30,10 +31,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveRemoveAnggotaRKAnggotaUseCase();
-    const result = await useCase.execute({ rkAnggotaId: id, pegawaiId });
-    if (!result.success) {
-      throw new ValidationError(result.error ?? 'Gagal menghapus anggota');
-    }
-    return NextResponse.json({ success: true });
+    const result = unwrap(await useCase.execute({ rkAnggotaId: id, pegawaiId }));
+        return NextResponse.json({ success: true });
   });
 }

@@ -7,8 +7,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveApproveAktivitasLampiranUseCase } from '@/application/composition/aktivitas-lampiran';
-import { canAccessAktivitas, getPegawaiIdFromSession } from '@/shared/utils/check-authorization';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
+import { unwrap } from '@/interface-adapters/http/unwrap';
+import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { evaluateAktivitasAccessPolicy } from '@/application/policies/access-aktivitas-policy';
 
 /** POST — Membuat resource. */
 export async function POST(
@@ -22,17 +25,16 @@ export async function POST(
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
     const { id, lampiranId } = await params;
-    const access = await canAccessAktivitas(prisma, pegawaiId, id);
-    if (!access.isKetua) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const access = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
+    if (!access.context?.isKetua) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
     const useCase = resolveApproveAktivitasLampiranUseCase();
-    const result = await useCase.execute(lampiranId, pegawaiId);
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
+    const result = unwrap(await useCase.execute(lampiranId, pegawaiId));
     await invalidatePlanningViews();
 
     return NextResponse.json({ success: true, data: result.lampiran?.toJSON() });
   } catch (error) {
     console.error('Approve lampiran error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return mapErrorToHttp(error);
   }
 }

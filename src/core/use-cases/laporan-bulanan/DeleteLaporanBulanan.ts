@@ -4,6 +4,8 @@
  */
 
 import { ILaporanBulananRepository } from '@/core/repositories/ILaporanBulananRepository';
+import { err, ok } from '@/shared-kernel/result';
+import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: DeleteLaporanBulananUseCase. */
 export class DeleteLaporanBulananUseCase {
@@ -13,12 +15,12 @@ export class DeleteLaporanBulananUseCase {
   async execute(id: string) {
     try {
       const laporan = await this.repo.findById(id);
-      if (!laporan) return { success: false as const, error: 'Laporan tidak ditemukan' };
+      if (!laporan) return err(domainErrorFromMessage('Laporan tidak ditemukan'));
 
       await this.repo.softDelete(id);
-      return { success: true as const };
+      return ok({});
     } catch (e) {
-      return { success: false as const, error: e instanceof Error ? e.message : 'Gagal menghapus laporan' };
+      return err(unexpectedDomainError(e, 'Gagal menghapus laporan'));
     }
   }
 }

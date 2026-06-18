@@ -77,9 +77,9 @@ describe('CloseDueCyclesForActiveTims', () => {
       startDate: w1Start,
       endDate: w1End,
     });
-    expect(s1.success).toBe(true);
+    expect(s1.ok).toBe(true);
 
-    await releaseSiklus.execute(s1.siklus!.id, ketuaPegawaiId);
+    await releaseSiklus.execute(s1.value.siklus!.id, ketuaPegawaiId);
 
     // Buat siklus minggu-2 (Minggu 12 Jul – Sabtu 18 Jul)
     const w2Start = new Date('2026-07-12');
@@ -91,31 +91,31 @@ describe('CloseDueCyclesForActiveTims', () => {
       startDate: w2Start,
       endDate: w2End,
     });
-    expect(s2.success).toBe(true);
+    expect(s2.ok).toBe(true);
 
     // Buat tugas PERIODIK yang belum selesai di siklus 1
     const akt = await createAktivitas.execute({
       rkAnggotaId,
-      siklusId: s1.siklus!.id,
+      siklusId: s1.value.siklus!.id,
       name: 'Tugas carry-over Juli',
       status: 'IN_PROGRESS',
       tipePeriode: 'PERIODIK',
     });
-    expect(akt.success).toBe(true);
-    const aktId = akt.aktivitas!.id;
+    expect(akt.ok).toBe(true);
+    const aktId = akt.value.aktivitas!.id;
 
     // Jalankan close-due dengan tanggal 12 Jul (endDate s1 = 11 Jul sudah lewat)
     const closeUseCase = new CloseDueCyclesForActiveTimsUseCase(prisma);
     const result = await closeUseCase.execute(new Date('2026-07-12'), 'MINGGUAN');
 
-    expect(result.success).toBe(true);
-    expect(result.closed).toBeGreaterThanOrEqual(1);
+    expect(result.ok).toBe(true);
+    expect(result.value.closed).toBeGreaterThanOrEqual(1);
 
     // Tugas selesai otomatis sehingga tidak perlu dipindah ke siklus berikut.
     const after = await aktivitasRepo.findById(aktId);
-    expect(after?.siklusId).toBe(s1.siklus!.id);
+    expect(after?.siklusId).toBe(s1.value.siklus!.id);
     expect(after?.status).toBe('DONE');
-    expect(result.totalAutoAssessed).toBeGreaterThanOrEqual(1);
+    expect(result.value.totalAutoAssessed).toBeGreaterThanOrEqual(1);
   });
 
   it('batas bulan: tidak carry-over dan tidak buat siklus baru jika sudah lintas bulan', async () => {
@@ -136,18 +136,18 @@ describe('CloseDueCyclesForActiveTims', () => {
       startDate: w4Start,
       endDate: w4End,
     });
-    expect(s4.success).toBe(true);
-    await releaseSiklus.execute(s4.siklus!.id, ketuaPegawaiId);
+    expect(s4.ok).toBe(true);
+    await releaseSiklus.execute(s4.value.siklus!.id, ketuaPegawaiId);
 
     // Tugas PERIODIK
     const akt = await createAktivitas.execute({
       rkAnggotaId,
-      siklusId: s4.siklus!.id,
+      siklusId: s4.value.siklus!.id,
       name: 'Tugas batas bulan',
       status: 'TODO',
       tipePeriode: 'PERIODIK',
     });
-    const aktId = akt.aktivitas!.id;
+    const aktId = akt.value.aktivitas!.id;
 
     // Jumlah siklus sebelum close
     const beforeCount = await prisma.siklusPenugasan.count({
@@ -157,7 +157,7 @@ describe('CloseDueCyclesForActiveTims', () => {
     // Close pada 2 Agt (endDate = 1 Agt sudah lewat)
     const closeUseCase = new CloseDueCyclesForActiveTimsUseCase(prisma);
     const result = await closeUseCase.execute(new Date('2026-08-02'), 'MINGGUAN');
-    expect(result.success).toBe(true);
+    expect(result.ok).toBe(true);
 
     // Siklus baru tidak dibuat (next Sunday = 2 Agt, bulan Agustus ≠ Juli)
     const afterCount = await prisma.siklusPenugasan.count({
@@ -167,6 +167,6 @@ describe('CloseDueCyclesForActiveTims', () => {
 
     // Tugas tetap di siklus aslinya (carry-over tidak terjadi karena tidak ada siklus berikut)
     const after = await aktivitasRepo.findById(aktId);
-    expect(after?.siklusId).toBe(s4.siklus!.id);
+    expect(after?.siklusId).toBe(s4.value.siklus!.id);
   });
 });

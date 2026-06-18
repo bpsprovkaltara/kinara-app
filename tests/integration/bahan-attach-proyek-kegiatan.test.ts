@@ -37,8 +37,8 @@ describe('Bahan attach proyek & kegiatan', () => {
       url: 'https://example.com/template.pdf',
       tags: ['template'],
     });
-    if (!created.success || !created.bahan) throw new Error('setup bahan failed');
-    bahanId = created.bahan.id;
+    if (!created.ok || !created.value.bahan) throw new Error('setup bahan failed');
+    bahanId = created.value.bahan.id;
   });
 
   afterAll(async () => {

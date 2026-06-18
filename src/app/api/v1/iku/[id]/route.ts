@@ -19,6 +19,7 @@ import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { unitScopeOf, getUnitKerjaIdFromSession } from '@/shared/utils/unit-scope';
 import { prisma } from '@/infrastructure/database/prisma/client';
+import { unwrap } from '@/interface-adapters/http/unwrap';
 
 function hasAdminRole(session: any): boolean {
   const role = session?.user?.pegawai?.role;
@@ -53,16 +54,13 @@ export async function GET(
     }
 
     const useCase = resolveGetIKUUseCase();
-    const result = await useCase.execute({ id });
+    const result = unwrap(await useCase.execute({ id }));
 
-    if (!result.ok) {
-      throw result.error;
-    }
 
     // PPK Prov boleh membaca IKU turunan — verifikasi readUnitIds
     const actorUnitKerjaId = getUnitKerjaIdFromSession(session);
     const scope = await unitScopeOf(prisma, actorUnitKerjaId);
-    const ikuUnitKerjaId = result.value.iku.unitKerjaId;
+    const ikuUnitKerjaId = result.iku.unitKerjaId;
 
     if (
       ikuUnitKerjaId &&
@@ -72,7 +70,7 @@ export async function GET(
       throw new AuthorizationError('Tidak berwenang mengakses IKU ini');
     }
 
-    return ok(result.value.iku.toJSON());
+    return ok(result.iku.toJSON());
   });
 }
 
@@ -107,15 +105,12 @@ export async function PATCH(
 
     // Ambil IKU terlebih dahulu untuk cek unit kerja
     const getUseCase = resolveGetIKUUseCase();
-    const getResult = await getUseCase.execute({ id });
-    if (!getResult.ok) {
-      throw getResult.error;
-    }
+    const getResult = unwrap(await getUseCase.execute({ id }));
 
     // PPK Kab/Kota hanya boleh mengubah IKU unit sendiri
     const actorUnitKerjaId = getUnitKerjaIdFromSession(session);
     const scope = await unitScopeOf(prisma, actorUnitKerjaId);
-    const ikuUnitKerjaId = getResult.value.iku.unitKerjaId;
+    const ikuUnitKerjaId = getResult.iku.unitKerjaId;
 
     if (
       ikuUnitKerjaId &&
@@ -125,16 +120,13 @@ export async function PATCH(
     }
 
     const useCase = resolveUpdateIKUUseCase();
-    const result = await useCase.execute({
+    const result = unwrap(await useCase.execute({
       id,
       data: validation.data,
-    });
+    }));
 
-    if (!result.ok) {
-      throw result.error;
-    }
 
-    return ok(result.value.iku.toJSON());
+    return ok(result.iku.toJSON());
   });
 }
 
@@ -162,15 +154,12 @@ export async function DELETE(
 
     // Ambil IKU untuk cek unit kerja sebelum hapus
     const getUseCase = resolveGetIKUUseCase();
-    const getResult = await getUseCase.execute({ id });
-    if (!getResult.ok) {
-      throw getResult.error;
-    }
+    const getResult = unwrap(await getUseCase.execute({ id }));
 
     // PPK Kab/Kota hanya boleh menghapus IKU unit sendiri
     const actorUnitKerjaId = getUnitKerjaIdFromSession(session);
     const scope = await unitScopeOf(prisma, actorUnitKerjaId);
-    const ikuUnitKerjaId = getResult.value.iku.unitKerjaId;
+    const ikuUnitKerjaId = getResult.iku.unitKerjaId;
 
     if (
       ikuUnitKerjaId &&
@@ -180,11 +169,8 @@ export async function DELETE(
     }
 
     const useCase = resolveDeleteIKUUseCase();
-    const result = await useCase.execute({ id });
+    const result = unwrap(await useCase.execute({ id }));
 
-    if (!result.ok) {
-      throw result.error;
-    }
 
     await invalidatePlanningViews();
 
