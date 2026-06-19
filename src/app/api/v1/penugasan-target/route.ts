@@ -21,6 +21,7 @@ import { ok, created } from "@/interface-adapters/http/api-response";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { unwrap } from '@/interface-adapters/http/unwrap';
+import { getMemberTimIds } from "@/application/policies/team-membership";
 
 /** GET /api/v1/penugasan-target — Daftar penugasan target */
 export async function GET(request: NextRequest) {
@@ -52,11 +53,7 @@ export async function GET(request: NextRequest) {
     // Scope keamanan (cegah IDOR): aktor hanya boleh melihat penugasan yang
     // menyentuh tim keanggotaannya. allowedTimIds dipaksa dari server, tidak
     // bisa di-override lewat query param. Tanpa tim → daftar kosong.
-    const memberships = await prisma.anggotaTim.findMany({
-      where: { pegawaiId, deletedAt: null },
-      select: { timId: true },
-    });
-    const allowedTimIds = memberships.map((m) => m.timId);
+    const allowedTimIds = await getMemberTimIds(prisma, pegawaiId);
 
     const useCase = resolveListPenugasanTargetUseCase();
     const result = unwrap(await useCase.execute({

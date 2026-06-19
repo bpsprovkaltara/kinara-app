@@ -18,6 +18,23 @@ export async function isKetuaTim(
   return membership !== null;
 }
 
+/**
+ * Mengembalikan daftar timId tempat pegawai menjadi anggota (aktif).
+ * Dipakai route untuk memaksa scope keamanan dari server (cegah IDOR);
+ * pemanggil tidak boleh meng-override daftar ini lewat query param.
+ */
+export async function getMemberTimIds(
+  prisma: PrismaClient,
+  pegawaiId: string,
+): Promise<string[]> {
+  const memberships = await prisma.anggotaTim.findMany({
+    where: { pegawaiId, deletedAt: null },
+    select: { timId: true },
+  });
+
+  return memberships.map((m) => m.timId);
+}
+
 export async function getTimIdFromRKAnggota(
   prisma: PrismaClient,
   rkAnggotaId: string,
