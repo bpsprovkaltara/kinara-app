@@ -93,18 +93,11 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    console.log("[CREATE IKU] Request body:", JSON.stringify(body, null, 2));
-
     const validation = CreateIKUSchema.safeParse(body);
 
     if (!validation.success) {
       throw new ValidationError("Validation failed", validation.error.errors);
     }
-
-    console.log(
-      "[CREATE IKU] Validation passed:",
-      JSON.stringify(validation.data, null, 2),
-    );
 
     // Verifikasi aktor hanya boleh membuat IKU untuk unit kerjanya sendiri
     const actorUnitKerjaId = getUnitKerjaIdFromSession(session);

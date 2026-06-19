@@ -385,15 +385,10 @@ export default function TimManagementPage() {
   const handleRemoveMember = async (anggotaId: string) => {
     if (!selectedTim) return;
     try {
-      console.log("[UI] Removing member:", {
-        timId: selectedTim.id,
-        anggotaId,
-      });
       await removeMutation.mutateAsync({
         timId: selectedTim.id,
         anggotaId,
       });
-      console.log("[UI] Remove successful, closing dialog and refreshing");
       setRemoveMemberOpen(false);
       setMemberToRemove(null);
       // Force refresh anggota list
