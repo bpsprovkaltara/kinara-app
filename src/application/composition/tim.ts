@@ -66,3 +66,8 @@ export function resolveUpdateAnggotaTimUseCase() {
 export function resolveRemoveAnggotaTimUseCase() {
   return new RemoveAnggotaTimUseCase(buildAnggotaRepository());
 }
+
+/** Mengekspos repository AnggotaTim untuk operasi read langsung di route (tanpa use case). */
+export function resolveAnggotaTimRepository() {
+  return buildAnggotaRepository();
+}

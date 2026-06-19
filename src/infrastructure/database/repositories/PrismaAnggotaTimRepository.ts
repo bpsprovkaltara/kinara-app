@@ -10,6 +10,7 @@ import {
   CreateAnggotaTimDTO,
   UpdateAnggotaTimDTO,
   AnggotaTimFilters,
+  AnggotaTimWithPegawaiView,
 } from "@/core/repositories/IAnggotaTimRepository";
 import { AnggotaTim } from "@/core/entities/AnggotaTim";
 
@@ -147,5 +148,32 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
     return this.prisma.anggotaTim.count({
       where,
     });
+  }
+
+  /**
+   * Ambil daftar anggota aktif pada tim beserta detail pegawai ringkas.
+   * Query persis seperti query raw di route GET /tim/:id/anggota sebelum refactor.
+   */
+  async listByTimWithPegawai(timId: string): Promise<AnggotaTimWithPegawaiView[]> {
+    const rows = await this.prisma.anggotaTim.findMany({
+      where: {
+        timId,
+        deletedAt: null,
+        pegawai: { status: 'AKTIF' },
+      },
+      include: {
+        pegawai: {
+          select: {
+            id: true,
+            nip: true,
+            namaLengkap: true,
+            jabatan: true,
+          },
+        },
+      },
+      orderBy: [{ isKetua: 'desc' }, { createdAt: 'asc' }],
+    });
+
+    return rows as AnggotaTimWithPegawaiView[];
   }
 }

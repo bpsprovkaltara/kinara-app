@@ -5,8 +5,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
-import { resolveAddAnggotaTimUseCase } from '@/application/composition/tim';
+import { resolveAddAnggotaTimUseCase, resolveAnggotaTimRepository } from '@/application/composition/tim';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
@@ -29,27 +28,7 @@ export async function GET(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
 
-    const data = await prisma.anggotaTim.findMany({
-      where: {
-        timId: id,
-        deletedAt: null,
-        pegawai: {
-          status: 'AKTIF'
-        }
-      },
-      include: {
-        pegawai: {
-          select: {
-            id: true,
-            nip: true,
-            namaLengkap: true,
-            jabatan: true,
-          },
-        },
-      },
-      orderBy: [{ isKetua: 'desc' }, { createdAt: 'asc' }],
-    });
-
+    const data = await resolveAnggotaTimRepository().listByTimWithPegawai(id);
     return ok(data, { total: data.length });
   });
 }
