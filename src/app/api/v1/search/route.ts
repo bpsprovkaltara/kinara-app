@@ -4,18 +4,11 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { auth } from '@/infrastructure/auth/auth';
 import { cacheAside, getCacheVersion } from '@/infrastructure/cache/cache-aside';
 import { withApiTelemetry } from '@/interface-adapters/http/with-api-telemetry';
-import {
-  buildAktivitasListScope,
-  buildPegawaiListScope,
-  buildProyekListScope,
-  buildRKAnggotaListScope,
-  buildRKKetuaListScope,
-  buildTimListScope,
-} from '@/shared/utils/api-list-scope';
+import { resolveGlobalSearchUseCase } from '@/application/composition/search';
+import { unwrap } from '@/interface-adapters/http/unwrap';
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
@@ -43,6 +36,15 @@ export async function GET(request: NextRequest) {
       }
 
       const q = query.trim();
+
+      // Derive scope domain dari session sebelum masuk cacheAside.
+      // Fail-closed: tanpa pegawai → '__no_pegawai__' (identik dengan perilaku lama).
+      const scope = {
+        pegawaiId: session.user?.pegawai?.id ?? '__no_pegawai__',
+        role: session.user?.pegawai?.role ?? '',
+        unitKerjaId: session.user?.pegawai?.unitKerja?.id ?? null,
+      };
+
       const searchVersion = await getCacheVersion('search');
       const cached = await cacheAside({
         key: [
@@ -56,108 +58,7 @@ export async function GET(request: NextRequest) {
         ].join(':'),
         ttlSeconds: 60,
         load: async () => {
-
-          const [proyek, rkAnggota, rkKetua, tim, pegawai, aktivitas] = await Promise.all([
-            prisma.proyek.findMany({
-              where: {
-                AND: [
-                  {
-                    OR: [
-                      { name: { contains: q, mode: 'insensitive' } },
-                      { code: { contains: q, mode: 'insensitive' } },
-                    ],
-                    deletedAt: null,
-                  },
-                  buildProyekListScope(session),
-                ],
-              },
-              take: limit,
-              select: { id: true, name: true, code: true },
-            }),
-            prisma.rKAnggota.findMany({
-              where: {
-                AND: [
-                  {
-                    OR: [
-                      { name: { contains: q, mode: 'insensitive' } },
-                      { code: { contains: q, mode: 'insensitive' } },
-                    ],
-                    deletedAt: null,
-                  },
-                  buildRKAnggotaListScope(session),
-                ],
-              },
-              take: limit,
-              select: { id: true, name: true, code: true },
-            }),
-            prisma.rKKetua.findMany({
-              where: {
-                AND: [
-                  {
-                    OR: [
-                      { name: { contains: q, mode: 'insensitive' } },
-                      { code: { contains: q, mode: 'insensitive' } },
-                    ],
-                    deletedAt: null,
-                  },
-                  buildRKKetuaListScope(session),
-                ],
-              },
-              take: limit,
-              select: { id: true, name: true, code: true },
-            }),
-            prisma.tim.findMany({
-              where: {
-                AND: [
-                  { name: { contains: q, mode: 'insensitive' }, deletedAt: null },
-                  buildTimListScope(session),
-                ],
-              },
-              take: limit,
-              select: { id: true, name: true },
-            }),
-            prisma.pegawai.findMany({
-              where: {
-                AND: [
-                  {
-                    OR: [
-                      { namaLengkap: { contains: q, mode: 'insensitive' } },
-                      { nip: { contains: q, mode: 'insensitive' } },
-                    ],
-                    deletedAt: null,
-                  },
-                  buildPegawaiListScope(session),
-                ],
-              },
-              take: limit,
-              select: { id: true, namaLengkap: true, nip: true, jabatan: true },
-            }),
-            prisma.aktivitas.findMany({
-              where: {
-                AND: [
-                  {
-                    OR: [
-                      { name: { contains: q, mode: 'insensitive' } },
-                      { code: { contains: q, mode: 'insensitive' } },
-                    ],
-                    deletedAt: null,
-                  },
-                  buildAktivitasListScope(session),
-                ],
-              },
-              take: limit,
-              select: { id: true, name: true, code: true, status: true },
-            }),
-          ]);
-
-          return {
-            proyek,
-            rkAnggota,
-            rkKetua,
-            tim,
-            pegawai,
-            aktivitas,
-          };
+          return unwrap(await resolveGlobalSearchUseCase().execute({ q, limit, scope }));
         },
       });
 

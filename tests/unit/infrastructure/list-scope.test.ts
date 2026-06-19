@@ -1,0 +1,96 @@
+/**
+ * Tes ekuivalensi scope builder infra domain vs. logika api-list-scope lama.
+ * Memastikan output where-clause identik setelah migrasi ke builder domain-scope.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { buildProyekScopeWhere } from '@/infrastructure/database/repositories/proyek-list-scope';
+import { buildRKAnggotaScopeWhere } from '@/infrastructure/database/repositories/rk-anggota-list-scope';
+import { buildRKKetuaScopeWhere } from '@/infrastructure/database/repositories/rk-ketua-list-scope';
+import { buildTimScopeWhere } from '@/infrastructure/database/repositories/tim-list-scope';
+import { buildAktivitasScopeWhere } from '@/infrastructure/database/repositories/aktivitas-list-scope';
+import { buildPegawaiScopeWhere } from '@/infrastructure/database/repositories/pegawai-list-scope';
+import { buildKegiatanScopeWhere } from '@/infrastructure/database/repositories/kegiatan-list-scope';
+
+const adminScope = { pegawaiId: 'pegawai-admin', role: 'PPK', unitKerjaId: 'unit-1' };
+const atasanScope = { pegawaiId: 'pegawai-atasan', role: 'ATASAN', unitKerjaId: 'unit-1' };
+const pegawaiScope = { pegawaiId: 'pegawai-1', role: 'PEGAWAI', unitKerjaId: 'unit-1' };
+
+describe('api list scopes', () => {
+  it('does not restrict admin project lists', () => {
+    expect(buildProyekScopeWhere(adminScope)).toEqual({});
+  });
+
+  it('scopes atasan project lists to their unit involvement', () => {
+    expect(buildProyekScopeWhere(atasanScope)).toEqual({
+      OR: [
+        { pics: { some: { pegawai: { unitKerjaId: 'unit-1' } } } },
+        {
+          rkKetua: {
+            tim: {
+              anggota: {
+                some: { pegawai: { unitKerjaId: 'unit-1' }, deletedAt: null },
+              },
+            },
+          },
+        },
+      ],
+    });
+  });
+
+  it('scopes pegawai project lists to direct involvement', () => {
+    expect(buildProyekScopeWhere(pegawaiScope)).toEqual({
+      OR: [
+        { pics: { some: { pegawaiId: 'pegawai-1' } } },
+        { rkAnggota: { some: { anggota: { some: { pegawaiId: 'pegawai-1', deletedAt: null } } } } },
+        { rkKetua: { tim: { anggota: { some: { pegawaiId: 'pegawai-1', deletedAt: null } } } } },
+      ],
+    });
+  });
+
+  it('scopes dependent lists through their parent resources', () => {
+    // Kegiatan scope kini di infra (domain object), harus ekuivalen dengan
+    // proyek scope pegawai yang sama.
+    expect(buildKegiatanScopeWhere(pegawaiScope)).toEqual({
+      proyek: buildProyekScopeWhere(pegawaiScope),
+    });
+    expect(buildRKAnggotaScopeWhere(pegawaiScope)).toEqual({
+      OR: [
+        { anggota: { some: { pegawaiId: 'pegawai-1', deletedAt: null } } },
+        {
+          proyek: {
+            rkKetua: {
+              tim: {
+                anggota: {
+                  some: { pegawaiId: 'pegawai-1', isKetua: true, deletedAt: null },
+                },
+              },
+            },
+          },
+        },
+      ],
+    });
+    expect(buildAktivitasScopeWhere(pegawaiScope)).toEqual({
+      rkAnggota: buildRKAnggotaScopeWhere(pegawaiScope),
+    });
+    expect(buildRKKetuaScopeWhere(pegawaiScope)).toEqual({
+      tim: {
+        anggota: {
+          some: { pegawaiId: 'pegawai-1', deletedAt: null },
+        },
+      },
+    });
+    expect(buildTimScopeWhere(pegawaiScope)).toEqual({
+      anggota: {
+        some: { pegawaiId: 'pegawai-1', deletedAt: null },
+      },
+    });
+  });
+
+  it('scopes atasan pegawai lists to their unit', () => {
+    expect(buildPegawaiScopeWhere(atasanScope)).toEqual({ unitKerjaId: 'unit-1' });
+    expect(buildRKKetuaScopeWhere(atasanScope)).toEqual({ tim: { unitKerjaId: 'unit-1' } });
+    expect(buildTimScopeWhere(atasanScope)).toEqual({ unitKerjaId: 'unit-1' });
+    expect(buildPegawaiScopeWhere(adminScope)).toEqual({});
+  });
+});
