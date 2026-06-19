@@ -11,6 +11,10 @@ import {
   RKKetuaFilters,
 } from '@/core/repositories/IRKKetuaRepository';
 import { RKKetua } from '@/core/entities/RKKetua';
+import {
+  RKKetuaListScope,
+  buildRKKetuaScopeWhere,
+} from './rk-ketua-list-scope';
 
 const includeShape = {
   iku: { select: { id: true, code: true, name: true } },
@@ -70,11 +74,12 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
 
   async findByIdInScope(
     id: string,
-    scope: Prisma.RKKetuaWhereInput,
+    scope: RKKetuaListScope,
   ): Promise<RKKetua | null> {
+    const scopeWhere = buildRKKetuaScopeWhere(scope);
     const result = await this.prisma.rKKetua.findFirst({
       where: {
-        AND: [{ id, deletedAt: null }, scope],
+        AND: [{ id, deletedAt: null }, scopeWhere],
       },
       include: includeShape,
     });
@@ -102,8 +107,9 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
 
   async findAllInScope(
     filters: RKKetuaFilters,
-    scope: Prisma.RKKetuaWhereInput,
+    scope: RKKetuaListScope,
   ): Promise<RKKetua[]> {
+    const scopeWhere = buildRKKetuaScopeWhere(scope);
     const where: Prisma.RKKetuaWhereInput = {
       ...(filters.ikuId ? { ikuId: filters.ikuId } : {}),
       ...(filters.timId ? { timId: filters.timId } : {}),
@@ -113,7 +119,7 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
     const limit = filters.limit || 20;
 
     const results = await this.prisma.rKKetua.findMany({
-      where: { AND: [where, scope] },
+      where: { AND: [where, scopeWhere] },
       orderBy: { createdAt: 'desc' },
       skip: (page - 1) * limit,
       take: limit,
@@ -184,13 +190,14 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
 
   async countInScope(
     filters: RKKetuaFilters,
-    scope: Prisma.RKKetuaWhereInput,
+    scope: RKKetuaListScope,
   ): Promise<number> {
+    const scopeWhere = buildRKKetuaScopeWhere(scope);
     const where: Prisma.RKKetuaWhereInput = {
       ...(filters.ikuId ? { ikuId: filters.ikuId } : {}),
       ...(filters.timId ? { timId: filters.timId } : {}),
       ...(!filters.includeDeleted ? { deletedAt: null } : {}),
     };
-    return this.prisma.rKKetua.count({ where: { AND: [where, scope] } });
+    return this.prisma.rKKetua.count({ where: { AND: [where, scopeWhere] } });
   }
 }

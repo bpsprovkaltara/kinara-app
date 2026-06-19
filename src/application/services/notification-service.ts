@@ -99,6 +99,75 @@ export async function notifyProyekStatusChanged({
 }
 
 /**
+ * Mengirim notifikasi ke semua PPK saat RK Ketua diajukan.
+ * Best-effort — kegagalan dicatat di console, tidak dilempar.
+ */
+export async function notifyRKKetuaSubmitted({
+  rkKetuaName,
+  rkKetuaCode,
+}: {
+  rkKetuaName: string;
+  rkKetuaCode: string;
+}): Promise<void> {
+  try {
+    // Notifikasi pengajuan hanya dikirim ke PPK — approver satu-satunya
+    const admins = await prisma.pegawai.findMany({
+      where: { role: 'PPK', deletedAt: null },
+      select: { userId: true },
+    });
+
+    for (const admin of admins) {
+      if (admin.userId) {
+        await createNotification(
+          admin.userId,
+          'Rencana Kinerja Ketua Diajukan',
+          `Rencana Kinerja Ketua "${rkKetuaName}" (${rkKetuaCode}) telah diajukan dan memerlukan review.`,
+          '/rk-ketua',
+        ).catch((err) => console.error('notifyRKKetuaSubmitted error:', err));
+      }
+    }
+  } catch (err) {
+    console.error('notifyRKKetuaSubmitted error:', err);
+  }
+}
+
+/**
+ * Mengirim notifikasi ke ketua tim saat RK Ketua disetujui atau perlu revisi.
+ * Best-effort — kegagalan dicatat di console, tidak dilempar.
+ */
+export async function notifyRKKetuaReviewed({
+  timId,
+  status,
+  rkKetuaName,
+  rkKetuaCode,
+}: {
+  timId: string;
+  status: string;
+  rkKetuaName: string;
+  rkKetuaCode: string;
+}): Promise<void> {
+  try {
+    const ketua = await prisma.anggotaTim.findFirst({
+      where: { timId, isKetua: true, deletedAt: null },
+      select: { pegawai: { select: { userId: true } } },
+    });
+
+    const ownerUserId = ketua?.pegawai?.userId;
+    if (ownerUserId) {
+      const statusText = status === 'DISETUJUI' ? 'disetujui' : 'memerlukan revisi';
+      await createNotification(
+        ownerUserId,
+        `Rencana Kinerja Ketua ${status === 'DISETUJUI' ? 'Disetujui' : 'Perlu Revisi'}`,
+        `Rencana Kinerja Ketua "${rkKetuaName}" (${rkKetuaCode}) telah ${statusText}.`,
+        '/rk-ketua',
+      ).catch((err) => console.error('notifyRKKetuaReviewed error:', err));
+    }
+  } catch (err) {
+    console.error('notifyRKKetuaReviewed error:', err);
+  }
+}
+
+/**
  * Mengirim notifikasi ke Pegawai yang baru ditugaskan sebagai PIC proyek.
  * Best-effort — kegagalan dicatat di console, tidak dilempar.
  */
