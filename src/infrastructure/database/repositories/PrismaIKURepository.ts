@@ -13,6 +13,7 @@ import {
   CreateIKUDTO,
   UpdateIKUDTO,
   IKUFilters,
+  RencanaKinerjaIKUView,
 } from '@/core/repositories/IIKURepository';
 import { IKU } from '@/core/entities/IKU';
 
@@ -270,5 +271,147 @@ export class PrismaIKURepository implements IIKURepository {
       where: { indukIkuId, unitKerjaId, deletedAt: null },
     });
     return result ? this.toDomain(result) : null;
+  }
+
+  /**
+   * Ambil hierarki lengkap rencana kinerja untuk periode tertentu.
+   * Query nested: IKU → Tim → RKKetua → Proyek (PIC) → RKAnggota (anggota + jumlah aktivitas).
+   * Target Decimal dikonversi ke number sebelum dikembalikan.
+   */
+  async findRencanaKinerjaHierarchy(periodeId: string): Promise<RencanaKinerjaIKUView[]> {
+    const ikuList = await this.prisma.iKU.findMany({
+      where: {
+        periodeId,
+        deletedAt: null,
+      },
+      orderBy: { sortOrder: 'asc' },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        target: true,
+        description: true,
+        tim: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        rkKetua: {
+          where: { deletedAt: null },
+          orderBy: { sortOrder: 'asc' },
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            status: true,
+            description: true,
+            tim: {
+              select: {
+                id: true,
+                name: true,
+                anggota: {
+                  where: { deletedAt: null },
+                  select: {
+                    id: true,
+                    isKetua: true,
+                    pegawai: {
+                      select: {
+                        id: true,
+                        namaLengkap: true,
+                        jabatan: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            proyek: {
+              where: { deletedAt: null },
+              orderBy: { sortOrder: 'asc' },
+              select: {
+                id: true,
+                code: true,
+                name: true,
+                status: true,
+                description: true,
+                startDate: true,
+                endDate: true,
+                pics: {
+                  where: { isPrimary: true },
+                  take: 1,
+                  select: {
+                    pegawai: {
+                      select: {
+                        id: true,
+                        namaLengkap: true,
+                        jabatan: true,
+                      },
+                    },
+                  },
+                },
+                rkAnggota: {
+                  where: { deletedAt: null },
+                  orderBy: { sortOrder: 'asc' },
+                  select: {
+                    id: true,
+                    code: true,
+                    name: true,
+                    status: true,
+                    description: true,
+                    anggota: {
+                      where: { deletedAt: null },
+                      select: {
+                        pegawai: {
+                          select: {
+                            id: true,
+                            namaLengkap: true,
+                            jabatan: true,
+                          },
+                        },
+                      },
+                    },
+                    _count: {
+                      select: {
+                        aktivitas: {
+                          where: { deletedAt: null },
+                        },
+                      },
+                    },
+                  },
+                },
+                _count: {
+                  select: {
+                    rkAnggota: {
+                      where: { deletedAt: null },
+                    },
+                  },
+                },
+              },
+            },
+            _count: {
+              select: {
+                proyek: {
+                  where: { deletedAt: null },
+                },
+              },
+            },
+          },
+        },
+        _count: {
+          select: {
+            rkKetua: {
+              where: { deletedAt: null },
+            },
+          },
+        },
+      },
+    });
+
+    // Konversi Decimal target ke number agar cocok dengan RencanaKinerjaIKUView
+    return ikuList.map((iku) => ({
+      ...iku,
+      target: Number(iku.target),
+    })) as RencanaKinerjaIKUView[];
   }
 }
