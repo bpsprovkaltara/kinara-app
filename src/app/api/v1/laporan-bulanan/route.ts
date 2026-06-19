@@ -19,6 +19,11 @@ import {
   resolveGenerateLaporanBulananUseCase,
 } from '@/application/composition/laporan-bulanan';
 import { isAdminOrHR } from '@/application/policies/role-policy';
+import {
+  getKetuaTimIds,
+  isKetuaTim,
+  isKetuaOfPegawai,
+} from '@/application/policies/team-membership';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
@@ -58,13 +63,8 @@ export async function GET(request: NextRequest) {
     if (!isAdminOrHR(session)) {
       // Jika tidak ada filter spesifik, kembalikan laporan milik pegawai atau tim mereka
       if (!filters.timId && !filters.pegawaiId) {
-        // Dapatkan tim yang diikuti pegawai
-        const timIds = await prisma.anggotaTim
-          .findMany({
-            where: { pegawaiId, isKetua: true, deletedAt: null },
-            select: { timId: true },
-          })
-          .then((rows) => rows.map((r) => r.timId));
+        // Dapatkan tim yang diketuai pegawai
+        const timIds = await getKetuaTimIds(prisma, pegawaiId);
 
         // Non-admin tanpa filter: tampilkan semua laporan dari tim yang diketuai + laporan pribadi
         // Implementasi sederhana: filter ke pegawaiId saja untuk anggota biasa
@@ -109,25 +109,14 @@ export async function POST(request: NextRequest) {
     // Otorisasi: admin atau ketua tim ybs
     if (!isAdminOrHR(session)) {
       if (input.scope === 'TIM' && input.timId) {
-        const isKetua = await prisma.anggotaTim.findFirst({
-          where: { timId: input.timId, pegawaiId, isKetua: true, deletedAt: null },
-        });
+        const isKetua = await isKetuaTim(prisma, pegawaiId, input.timId);
         if (!isKetua) {
           throw new AppError('AUTHORIZATION_ERROR', 'Hanya ketua tim yang dapat generate laporan tim');
         }
       } else if (input.scope === 'PEGAWAI' && input.pegawaiId) {
         // Pegawai hanya bisa generate laporan dirinya sendiri atau anggotanya (jika ketua)
         if (input.pegawaiId !== pegawaiId) {
-          const isKetuaOfTarget = await prisma.anggotaTim.findFirst({
-            where: {
-              pegawaiId,
-              isKetua: true,
-              deletedAt: null,
-              tim: {
-                anggota: { some: { pegawaiId: input.pegawaiId, deletedAt: null } },
-              },
-            },
-          });
+          const isKetuaOfTarget = await isKetuaOfPegawai(prisma, pegawaiId, input.pegawaiId);
           if (!isKetuaOfTarget) {
             throw new AppError('AUTHORIZATION_ERROR', 'Tidak berwenang generate laporan pegawai lain');
           }

@@ -74,3 +74,45 @@ export async function getTimIdFromAktivitas(
 
   return aktivitas?.rkAnggota?.proyek?.rkKetua?.timId ?? null;
 }
+
+/**
+ * Mengembalikan daftar timId tempat pegawai menjadi KETUA tim (aktif).
+ * Dipakai route laporan-bulanan untuk menentukan cakupan akses ketua:
+ * jika daftar kosong maka pegawai bukan ketua manapun, filter dibatasi ke dirinya sendiri.
+ */
+export async function getKetuaTimIds(
+  prisma: PrismaClient,
+  pegawaiId: string,
+): Promise<string[]> {
+  const rows = await prisma.anggotaTim.findMany({
+    where: { pegawaiId, isKetua: true, deletedAt: null },
+    select: { timId: true },
+  });
+
+  return rows.map((r) => r.timId);
+}
+
+/**
+ * Mengembalikan true bila `ketuaPegawaiId` adalah ketua dari tim yang
+ * beranggotakan `targetPegawaiId` (aktif di kedua sisi).
+ * Dipakai route laporan-bulanan scope=PEGAWAI untuk memverifikasi bahwa
+ * ketua boleh generate laporan bagi anggotanya.
+ */
+export async function isKetuaOfPegawai(
+  prisma: PrismaClient,
+  ketuaPegawaiId: string,
+  targetPegawaiId: string,
+): Promise<boolean> {
+  const membership = await prisma.anggotaTim.findFirst({
+    where: {
+      pegawaiId: ketuaPegawaiId,
+      isKetua: true,
+      deletedAt: null,
+      tim: {
+        anggota: { some: { pegawaiId: targetPegawaiId, deletedAt: null } },
+      },
+    },
+  });
+
+  return membership !== null;
+}
