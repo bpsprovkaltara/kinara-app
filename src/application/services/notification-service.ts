@@ -168,6 +168,99 @@ export async function notifyRKKetuaReviewed({
 }
 
 /**
+ * Mengirim notifikasi ke Ketua Tim saat RK Anggota diajukan.
+ * Ketua Tim ditentukan dari tim yang memiliki proyek terkait RK Anggota.
+ * Best-effort — kegagalan dicatat di console, tidak dilempar.
+ */
+export async function notifyRKAnggotaSubmitted({
+  rkAnggotaId,
+  rkAnggotaName,
+  rkAnggotaCode,
+}: {
+  rkAnggotaId: string;
+  rkAnggotaName: string;
+  rkAnggotaCode: string;
+}): Promise<void> {
+  try {
+    // Ambil Ketua Tim dari relasi RKAnggota → Proyek → RKKetua → Tim → AnggotaTim (isKetua)
+    const rkAnggota = await prisma.rKAnggota.findUnique({
+      where: { id: rkAnggotaId },
+      select: {
+        proyek: {
+          select: {
+            rkKetua: {
+              select: {
+                tim: {
+                  select: {
+                    anggota: {
+                      where: { isKetua: true, deletedAt: null },
+                      take: 1,
+                      select: { pegawai: { select: { userId: true } } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const ketuaTimUserId = rkAnggota?.proyek?.rkKetua?.tim?.anggota?.[0]?.pegawai?.userId;
+    if (ketuaTimUserId) {
+      await createNotification(
+        ketuaTimUserId,
+        'Rencana Kinerja Anggota Diajukan',
+        `Rencana Kinerja Anggota "${rkAnggotaName}" (${rkAnggotaCode}) telah diajukan dan memerlukan review.`,
+        '/rk-anggota',
+      ).catch((err) => console.error('notifyRKAnggotaSubmitted error:', err));
+    }
+  } catch (err) {
+    console.error('notifyRKAnggotaSubmitted error:', err);
+  }
+}
+
+/**
+ * Mengirim notifikasi ke semua anggota RK Anggota saat status disetujui atau perlu revisi.
+ * Best-effort — kegagalan dicatat di console, tidak dilempar.
+ */
+export async function notifyRKAnggotaReviewed({
+  rkAnggotaId,
+  status,
+  rkAnggotaName,
+  rkAnggotaCode,
+}: {
+  rkAnggotaId: string;
+  status: string;
+  rkAnggotaName: string;
+  rkAnggotaCode: string;
+}): Promise<void> {
+  try {
+    // Notify semua anggota M2M (AnggotaRKAnggota) yang aktif
+    const members = await prisma.anggotaRKAnggota.findMany({
+      where: { rkAnggotaId, deletedAt: null },
+      select: { pegawai: { select: { userId: true } } },
+    });
+
+    const statusText = status === 'DISETUJUI' ? 'disetujui' : 'memerlukan revisi';
+    const statusTitle = status === 'DISETUJUI' ? 'Disetujui' : 'Perlu Revisi';
+
+    for (const member of members) {
+      if (member.pegawai?.userId) {
+        await createNotification(
+          member.pegawai.userId,
+          `Rencana Kinerja Anggota ${statusTitle}`,
+          `Rencana Kinerja Anggota "${rkAnggotaName}" (${rkAnggotaCode}) telah ${statusText}.`,
+          '/rk-anggota',
+        ).catch((err) => console.error('notifyRKAnggotaReviewed error:', err));
+      }
+    }
+  } catch (err) {
+    console.error('notifyRKAnggotaReviewed error:', err);
+  }
+}
+
+/**
  * Mengirim notifikasi ke Pegawai yang baru ditugaskan sebagai PIC proyek.
  * Best-effort — kegagalan dicatat di console, tidak dilempar.
  */

@@ -10,6 +10,8 @@ export interface AnggotaRKAnggotaSummary {
     id: string;
     namaLengkap: string;
     nip: string;
+    /** Jabatan pegawai — dibutuhkan DTO list FE. */
+    jabatan: string;
   };
 }
 
