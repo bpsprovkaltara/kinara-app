@@ -16,12 +16,12 @@ import { prisma } from '@/infrastructure/database/prisma/client';
 import { withCronAdvisoryLock } from '@/shared/utils/cron-advisory-lock';
 import { resolveAutoAssessSiklusAktivitasUseCase } from '@/application/composition/aktivitas';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { isValidCronSecret } from '@/interface-adapters/http/cron-auth';
 
 /** POST — Jalankan auto-assessment recovery cron. */
 export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
-    const secret = request.headers.get('x-cron-secret');
-    if (!process.env.CRON_SECRET || secret !== process.env.CRON_SECRET) {
+    if (!isValidCronSecret(request.headers.get('x-cron-secret'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

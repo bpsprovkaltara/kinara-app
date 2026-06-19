@@ -14,13 +14,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { resolveCloseDueCyclesForActiveTimsUseCase } from '@/application/composition/siklus-penugasan';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { withCronAdvisoryLock } from '@/shared/utils/cron-advisory-lock';
+import { isValidCronSecret } from '@/interface-adapters/http/cron-auth';
 
 /** POST — Jalankan close-cycles cron. */
 export async function POST(request: NextRequest) {
   try {
     // Verifikasi cron secret sebelum menjalankan proses
-    const secret = request.headers.get('x-cron-secret');
-    if (!process.env.CRON_SECRET || secret !== process.env.CRON_SECRET) {
+    if (!isValidCronSecret(request.headers.get('x-cron-secret'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

@@ -89,7 +89,7 @@ export const authConfig: NextAuthConfig = {
     async session({ session, token }) {
       if (token && session.user) {
         session.user.id = token.id as string;
-        session.user.pegawai = token.pegawai as any;
+        session.user.pegawai = token.pegawai;
       }
       return session;
     },
