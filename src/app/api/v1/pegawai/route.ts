@@ -2,13 +2,11 @@
  * API Route: Pegawai
  *
  * Handles list and create operations for Pegawai.
- * Authorization: PPK or ADMIN_HR role required.
+ * Authorization: canAccessPegawai (semua role) untuk GET; PPK/ADMIN_HR untuk POST.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
-import { prisma } from '@/infrastructure/database/prisma/client';
-import { resolveCreatePegawaiUseCase } from '@/application/composition/pegawai';
+import { resolveCreatePegawaiUseCase, resolveListPegawaiUseCase } from '@/application/composition/pegawai';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
@@ -17,7 +15,6 @@ import { createPegawaiSchema, pegawaiFilterSchema } from '@/shared/validations/p
 import { auth } from '@/infrastructure/auth/auth';
 import { invalidateDashboardAndSearch } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
-import { buildPegawaiListScope } from '@/shared/utils/api-list-scope';
 import { toPegawaiListItemDto } from './pegawai-list.dto';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { isAdminOrHR, canAccessPegawai } from '@/application/policies/role-policy';
@@ -50,64 +47,60 @@ export async function GET(request: NextRequest) {
       throw new ValidationError('Invalid filters', validation.error.errors);
     }
 
-    const { page, limit } = validation.data;
-    const filters: Prisma.PegawaiWhereInput = {
-      ...(validation.data.unitKerjaId ? { unitKerjaId: validation.data.unitKerjaId } : {}),
-      ...(validation.data.status ? { status: validation.data.status } : {}),
-      ...(validation.data.jenisJabatan ? { jenisJabatan: validation.data.jenisJabatan } : {}),
-      ...(validation.data.search
-        ? {
-            OR: [
-              { namaLengkap: { contains: validation.data.search, mode: 'insensitive' } },
-              { nip: { contains: validation.data.search, mode: 'insensitive' } },
-              { nipBps: { contains: validation.data.search, mode: 'insensitive' } },
-              { email: { contains: validation.data.search, mode: 'insensitive' } },
-            ],
-          }
-        : {}),
-      deletedAt: null,
-    };
-    const where: Prisma.PegawaiWhereInput = {
-      AND: [filters, buildPegawaiListScope(session)],
+    const { unitKerjaId, status, jenisJabatan, search, page, limit } = validation.data;
+
+    // Derive scope domain dari session — fail-closed: session tanpa pegawai → scope
+    // yang tidak menemukan apa pun (placeholder UUID tidak ada di DB).
+    const pegawai = session.user?.pegawai;
+    const scope = {
+      pegawaiId: pegawai?.id ?? '__no_pegawai__',
+      role: pegawai?.role ?? '',
+      unitKerjaId: pegawai?.unitKerja?.id ?? null,
     };
 
-    const [data, total] = await Promise.all([
-      prisma.pegawai.findMany({
-        where,
-        orderBy: { createdAt: 'desc' },
-        skip: (page - 1) * limit,
-        take: limit,
-        select: {
-          id: true,
-          userId: true,
-          unitKerjaId: true,
-          role: true,
-          nip: true,
-          nipBps: true,
-          namaLengkap: true,
-          email: true,
-          nomorHp: true,
-          jabatan: true,
-          jenisJabatan: true,
-          golongan: true,
-          eselon: true,
-          atasanId: true,
-          tanggalMasuk: true,
-          status: true,
-          foto: true,
-          createdAt: true,
-          updatedAt: true,
-          unitKerja: { select: { id: true, name: true, code: true } },
-          user: { select: { id: true, email: true, name: true, isActive: true } },
-          atasan: { select: { id: true, namaLengkap: true, jabatan: true } },
-        },
+    const useCase = resolveListPegawaiUseCase();
+    const result = unwrap(
+      await useCase.execute({
+        filters: { unitKerjaId, status, jenisJabatan, search, page, limit, scope },
       }),
-      prisma.pegawai.count({ where }),
-    ]);
+    );
 
-    return ok(data.map(toPegawaiListItemDto), {
-      total,
-      pagination: buildPaginationMeta({ page, limit, total }),
+    // Map entity → DTO agar shape JSON identik dengan versi lama (null→undefined).
+    // Entity PegawaiProps menyimpan optional fields sebagai undefined; DTO row
+    // mengharapkan null — konversi dilakukan di sini sebelum masuk toPegawaiListItemDto.
+    const items = result.data.map((entity) => {
+      const props = entity.toJSON();
+      return toPegawaiListItemDto({
+        id: props.id,
+        userId: props.userId,
+        unitKerjaId: props.unitKerjaId,
+        role: props.role,
+        nip: props.nip,
+        nipBps: props.nipBps ?? null,
+        namaLengkap: props.namaLengkap,
+        email: props.email,
+        nomorHp: props.nomorHp ?? null,
+        jabatan: props.jabatan,
+        jenisJabatan: props.jenisJabatan,
+        golongan: props.golongan,
+        eselon: props.eselon ?? null,
+        atasanId: props.atasanId ?? null,
+        tanggalMasuk: props.tanggalMasuk,
+        status: props.status,
+        foto: props.foto ?? null,
+        createdAt: props.createdAt,
+        updatedAt: props.updatedAt,
+        unitKerja: props.unitKerja ?? { id: '', name: '', code: '' },
+        user: props.user
+          ? { id: props.user.id, email: props.user.email, name: props.user.name ?? null, isActive: props.user.isActive ?? false }
+          : { id: '', email: '', name: null, isActive: false },
+        atasan: props.atasan ?? null,
+      });
+    });
+
+    return ok(items, {
+      total: result.total,
+      pagination: buildPaginationMeta({ page, limit, total: result.total }),
     });
   });
 }

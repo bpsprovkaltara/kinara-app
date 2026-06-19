@@ -40,6 +40,19 @@ export class Pegawai {
     this.validate();
   }
 
+  /**
+   * Factory: rekonstruksi entitas dari record DB tanpa validasi.
+   * Dipakai oleh repository layer saat memuat data persisted agar record lama
+   * (NIP pra-migrasi, dll.) tidak melempar error konstruksi.
+   */
+  static fromRecord(props: PegawaiProps): Pegawai {
+    const instance = Object.create(Pegawai.prototype) as Pegawai;
+    // Akses private 'props' melalui type assertion karena reconstitution
+    // tidak melalui constructor (bypass validate())
+    (instance as unknown as { props: PegawaiProps }).props = props;
+    return instance;
+  }
+
   private validate(): void {
     if (!this.props.nip || this.props.nip.trim().length === 0) {
       throw new Error("NIP is required");

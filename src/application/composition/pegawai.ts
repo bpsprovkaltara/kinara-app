@@ -6,6 +6,7 @@
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
 import { CreatePegawaiUseCase } from "@/core/use-cases/pegawai/CreatePegawai";
+import { ListPegawaiUseCase } from "@/core/use-cases/pegawai/ListPegawai";
 import { GetPegawaiUseCase } from "@/core/use-cases/pegawai/GetPegawai";
 import { UpdatePegawaiUseCase } from "@/core/use-cases/pegawai/UpdatePegawai";
 import { DeletePegawaiUseCase } from "@/core/use-cases/pegawai/DeletePegawai";
@@ -21,6 +22,10 @@ export function resolvePegawaiRepository() {
 
 export function resolveCreatePegawaiUseCase() {
   return new CreatePegawaiUseCase(buildRepository());
+}
+
+export function resolveListPegawaiUseCase() {
+  return new ListPegawaiUseCase(buildRepository());
 }
 
 export function resolveGetPegawaiUseCase() {
