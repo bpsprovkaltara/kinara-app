@@ -6,6 +6,7 @@
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { PrismaAktivitasRepository } from "@/infrastructure/database/repositories/PrismaAktivitasRepository";
 import { CreateAktivitasUseCase } from "@/core/use-cases/aktivitas/CreateAktivitas";
+import { ListAktivitasUseCase } from "@/core/use-cases/aktivitas/ListAktivitas";
 import { UpdateAktivitasUseCase } from "@/core/use-cases/aktivitas/UpdateAktivitas";
 import { DeleteAktivitasUseCase } from "@/core/use-cases/aktivitas/DeleteAktivitas";
 import { MarkAktivitasAsReviewedUseCase } from "@/core/use-cases/aktivitas/MarkAktivitasAsReviewed";
@@ -18,6 +19,10 @@ function buildRepository() {
 /** Resolver repository aktivitas untuk query scoped (findByIdInScope) di route. */
 export function resolveAktivitasRepository() {
   return buildRepository();
+}
+
+export function resolveListAktivitasUseCase() {
+  return new ListAktivitasUseCase(buildRepository());
 }
 
 export function resolveCreateAktivitasUseCase() {

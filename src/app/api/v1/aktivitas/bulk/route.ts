@@ -11,6 +11,8 @@ import { auth } from '@/infrastructure/auth/auth';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { isAdminOrHR } from '@/application/policies/role-policy';
+import type { AuthSession } from '@/interface-adapters/http/session';
 
 type TxClient = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];
 type BulkDelegasiTask = (typeof bulkDelegasiSchema)['_output']['tasks'][number];
@@ -19,8 +21,6 @@ type RequesterContext = {
   pegawaiId: string;
   isAdmin: boolean;
 };
-
-const ADMIN_ROLES = ['PPK', 'ADMIN_HR'];
 
 class BulkDelegasiError extends Error {
   constructor(
@@ -382,13 +382,10 @@ export async function POST(request: NextRequest) {
     }
 
     // 3. Resolve target pegawai/RK dan buat aktivitas dalam satu transaksi.
-    const pegawai = await prisma.pegawai.findUnique({
-      where: { id: pegawaiId },
-      select: { role: true },
-    });
+    // Role diambil dari session — tidak perlu raw prisma.pegawai.findUnique.
     const requester = {
       pegawaiId,
-      isAdmin: ADMIN_ROLES.includes(pegawai?.role ?? ''),
+      isAdmin: isAdminOrHR(session as AuthSession),
     };
     const data = await prisma.$transaction(async (tx) => {
       const tasks = await resolveTaskTargets(tx, v.data.tasks, requester);

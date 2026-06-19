@@ -19,15 +19,35 @@ import {
   CreateAktivitasDTO,
   UpdateAktivitasDTO,
   AktivitasFilters,
+  AktivitasListScope,
 } from '@/core/repositories/IAktivitasRepository';
+import { buildAktivitasScopeWhere } from './aktivitas-list-scope';
 import { Aktivitas } from '@/core/entities/Aktivitas';
 
+/**
+ * Shape include standar untuk kueri Aktivitas.
+ * Mencakup rkAnggota.anggota.pegawaiId + rkAnggota.proyek untuk kebutuhan
+ * DTO list (tim, assigned pegawai) tanpa mengubah bentuk JSON response.
+ */
 const aktivitasInclude = {
   rkAnggota: {
-    include: {
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      proyekId: true,
       anggota: {
-        include: {
+        where: { deletedAt: null },
+        select: {
+          pegawaiId: true,
           pegawai: { select: { id: true, namaLengkap: true, nip: true } },
+        },
+      },
+      // Relasi ke tim: RKAnggota → Proyek → RKKetua → Tim (dibutuhkan toAktivitasListItemDto)
+      proyek: {
+        select: {
+          id: true,
+          rkKetua: { select: { timId: true, tim: { select: { id: true, name: true } } } },
         },
       },
     },
@@ -81,8 +101,12 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
             name: data.rkAnggota.name,
             proyekId: data.rkAnggota.proyekId,
             anggota: data.rkAnggota.anggota.map((a: any) => ({
+              // pegawaiId diteruskan agar DTO list dapat memetakan anggota + filter scope.
+              pegawaiId: a.pegawaiId,
               pegawai: a.pegawai,
             })),
+            // Propagasi relasi proyek → tim agar toAktivitasListItemDto dapat mengekstrak tim.
+            proyek: data.rkAnggota.proyek ?? undefined,
           }
         : undefined,
       kegiatan: data.kegiatan ?? undefined,
@@ -212,11 +236,13 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
 
   async findByIdInScope(
     id: string,
-    scope: Prisma.AktivitasWhereInput,
+    scope: AktivitasListScope,
   ): Promise<Aktivitas | null> {
+    // Konversi scope domain ke klausa WHERE Prisma di lapisan infra.
+    const scopeWhere = buildAktivitasScopeWhere(scope);
     const r = await this.prisma.aktivitas.findFirst({
       where: {
-        AND: [{ id, deletedAt: null }, scope],
+        AND: [{ id, deletedAt: null }, scopeWhere],
       },
       include: aktivitasInclude,
     });
@@ -224,15 +250,7 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
   }
 
   async findAll(filters: AktivitasFilters = {}): Promise<Aktivitas[]> {
-    const where: any = {};
-    if (filters.rkAnggotaId) where.rkAnggotaId = filters.rkAnggotaId;
-    if (filters.kegiatanId) where.kegiatanId = filters.kegiatanId;
-    if (filters.siklusId) where.siklusId = filters.siklusId;
-    if (filters.status) where.status = filters.status;
-    if (filters.approvalStatus) where.approvalStatus = filters.approvalStatus;
-    if (filters.origin) where.origin = filters.origin;
-    if (!filters.includeDeleted) where.deletedAt = null;
-
+    const where = this.buildWhere(filters);
     const page = filters.page || 1;
     const limit = filters.limit || 20;
 
@@ -244,6 +262,60 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
       take: limit,
     });
     return results.map((r: any) => this.toDomain(r));
+  }
+
+  /**
+   * Membangun klausa WHERE dari AktivitasFilters.
+   * Digunakan bersama oleh findAll dan count agar konsisten.
+   */
+  private buildWhere(filters: AktivitasFilters): Prisma.AktivitasWhereInput {
+    const parts: Prisma.AktivitasWhereInput[] = [];
+
+    if (!filters.includeDeleted) parts.push({ deletedAt: null });
+    if (filters.rkAnggotaId) parts.push({ rkAnggotaId: filters.rkAnggotaId });
+    if (filters.kegiatanId) parts.push({ kegiatanId: filters.kegiatanId });
+    if (filters.siklusId) parts.push({ siklusId: filters.siklusId });
+    if (filters.status) parts.push({ status: filters.status as Prisma.EnumStatusAktivitasFilter });
+    if (filters.approvalStatus) parts.push({ approvalStatus: filters.approvalStatus as Prisma.EnumApprovalStatusNullableFilter });
+    if (filters.origin) parts.push({ origin: filters.origin as Prisma.EnumOriginAktivitasFilter });
+
+    // Filter pegawai yang terhubung sebagai anggota RK Anggota
+    if (filters.pegawaiId) {
+      parts.push({
+        rkAnggota: { anggota: { some: { pegawaiId: filters.pegawaiId, deletedAt: null } } },
+      });
+    }
+
+    // Filter tim melalui hierarki: Aktivitas → RKAnggota → Proyek → RKKetua
+    if (filters.timId) {
+      parts.push({ rkAnggota: { proyek: { rkKetua: { timId: filters.timId } } } });
+    }
+
+    // Pencarian teks: code, name, description + relasi kegiatan + rk-anggota
+    if (filters.search) {
+      const search = filters.search;
+      parts.push({
+        OR: [
+          { code: { contains: search, mode: 'insensitive' } },
+          { name: { contains: search, mode: 'insensitive' } },
+          { description: { contains: search, mode: 'insensitive' } },
+          { kegiatan: { code: { contains: search, mode: 'insensitive' } } },
+          { kegiatan: { name: { contains: search, mode: 'insensitive' } } },
+          { rkAnggota: { code: { contains: search, mode: 'insensitive' } } },
+          { rkAnggota: { name: { contains: search, mode: 'insensitive' } } },
+        ],
+      });
+    }
+
+    // Scope pembatasan akses (admin → {}, selain admin → filter rkAnggota)
+    if (filters.scope) {
+      const scopeWhere = buildAktivitasScopeWhere(filters.scope);
+      if (Object.keys(scopeWhere).length > 0) {
+        parts.push(scopeWhere);
+      }
+    }
+
+    return parts.length > 0 ? { AND: parts } : {};
   }
 
   async update(id: string, data: UpdateAktivitasDTO): Promise<Aktivitas> {
@@ -349,14 +421,7 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
   }
 
   async count(filters: AktivitasFilters = {}): Promise<number> {
-    const where: any = {};
-    if (filters.rkAnggotaId) where.rkAnggotaId = filters.rkAnggotaId;
-    if (filters.kegiatanId) where.kegiatanId = filters.kegiatanId;
-    if (filters.siklusId) where.siklusId = filters.siklusId;
-    if (filters.status) where.status = filters.status;
-    if (filters.approvalStatus) where.approvalStatus = filters.approvalStatus;
-    if (filters.origin) where.origin = filters.origin;
-    if (!filters.includeDeleted) where.deletedAt = null;
+    const where = this.buildWhere(filters);
     return this.prisma.aktivitas.count({ where });
   }
 

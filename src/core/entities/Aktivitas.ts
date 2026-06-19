@@ -46,8 +46,15 @@ export interface AktivitasProps {
     name: string;
     proyekId?: string;
     anggota: Array<{
+      /** pegawaiId dibutuhkan oleh DTO list untuk filter dan mapping tim. */
+      pegawaiId: string;
       pegawai: { id: string; namaLengkap: string; nip: string };
     }>;
+    /** Relasi menuju tim: RKAnggota → Proyek → RKKetua → Tim (opsional — tidak selalu di-load). */
+    proyek?: {
+      id: string;
+      rkKetua?: { timId: string; tim?: { id: string; name: string } | null } | null;
+    } | null;
   };
   kegiatan?: {
     id: string;

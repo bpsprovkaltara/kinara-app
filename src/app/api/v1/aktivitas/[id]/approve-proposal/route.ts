@@ -1,6 +1,8 @@
 /**
  * Modul: API: /api/v1/aktivitas/[id]/approve-proposal
  * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ * Tidak ada raw prisma.<model>.<query> di sini — pengiriman notifikasi
+ * menggunakan data anggota yang sudah dibawa oleh entity hasil use case.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -14,7 +16,7 @@ import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { evaluateAktivitasAccessPolicy } from '@/application/policies/access-aktivitas-policy';
 
-/** POST — Membuat resource. */
+/** POST — Menyetujui usulan aktivitas BOTTOM_UP dari anggota. */
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -35,11 +37,10 @@ export async function POST(
     const useCase = resolveApproveAktivitasProposalUseCase();
     const result = unwrap(await useCase.execute(id, pegawaiId, siklusId));
 
-    const aktivitas = await prisma.aktivitas.findUnique({
-      where: { id },
-      select: { rkAnggota: { select: { anggota: { select: { pegawaiId: true } } } } },
-    });
-    const ownerIds = aktivitas?.rkAnggota.anggota.map((a) => a.pegawaiId) ?? [];
+    // Kirim notifikasi ke setiap anggota RK Anggota yang memiliki aktivitas ini.
+    // Data anggota sudah dibawa oleh entity hasil use case (repo include rkAnggota.anggota),
+    // sehingga tidak perlu raw prisma.aktivitas.findUnique tambahan.
+    const ownerIds = result.aktivitas?.rkAnggota?.anggota?.map((a) => a.pegawaiId) ?? [];
     for (const ownerId of ownerIds) {
       await notifyPegawaiById(prisma, ownerId, {
         title: 'Usulan disetujui',

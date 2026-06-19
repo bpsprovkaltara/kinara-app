@@ -18,25 +18,29 @@ import { ok } from '@/interface-adapters/http/api-response';
 import { updateAktivitasSchema } from '@/shared/validations/aktivitas.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
-import { buildAktivitasListScope } from '@/shared/utils/api-list-scope';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import type { AuthSession } from '@/interface-adapters/http/session';
 
 type Params = { params: Promise<{ id: string }> };
 
 /** GET — Detail satu resource. */
 export async function GET(_request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
-    const session = await auth();
+    const session = await auth() as AuthSession | null;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id } = await params;
-    const pegawaiId = getPegawaiIdFromSession(session);
-    if (!pegawaiId) {
-      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
-    }
+
+    // Scope domain fail-closed: session tanpa pegawai → tidak menemukan apa pun.
+    const pegawai = session.user?.pegawai;
+    const scope = {
+      pegawaiId: pegawai?.id ?? '__no_pegawai__',
+      role: pegawai?.role ?? '',
+      unitKerjaId: pegawai?.unitKerja?.id ?? null,
+    };
 
     const repo = resolveAktivitasRepository();
-    const aktivitas = await repo.findByIdInScope(id, buildAktivitasListScope(session));
+    const aktivitas = await repo.findByIdInScope(id, scope);
     if (!aktivitas) throw new NotFoundError('Aktivitas tidak ditemukan');
     return ok(aktivitas.toJSON());
   });
@@ -48,7 +52,11 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id } = await params;
-    const pegawaiId = (session.user as any)?.pegawai?.id;
+    // getPegawaiIdFromSession mengambil ID dari shape session yang telah di-augmentasi NextAuth.
+    const pegawaiId = getPegawaiIdFromSession(session);
+    if (!pegawaiId) {
+      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
+    }
 
     const { evaluateAktivitasAccessPolicy } = await import('@/application/policies/access-aktivitas-policy');
     const decision = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
@@ -85,7 +93,11 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id } = await params;
-    const pegawaiId = (session.user as any)?.pegawai?.id;
+    // getPegawaiIdFromSession mengambil ID dari shape session yang telah di-augmentasi NextAuth.
+    const pegawaiId = getPegawaiIdFromSession(session);
+    if (!pegawaiId) {
+      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
+    }
 
     const { evaluateAktivitasAccessPolicy } = await import('@/application/policies/access-aktivitas-policy');
     const decision = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
