@@ -9,6 +9,7 @@ import {
   CreateKegiatanDTO,
   UpdateKegiatanDTO,
   KegiatanFilters,
+  KegiatanRKAnggotaJoinView,
 } from '@/core/repositories/IKegiatanRepository';
 import { buildKegiatanScopeWhere, type KegiatanListScope } from './kegiatan-list-scope';
 import { Kegiatan } from '@/core/entities/Kegiatan';
@@ -160,6 +161,37 @@ export class PrismaKegiatanRepository implements IKegiatanRepository {
 
   async count(filters: KegiatanFilters = {}): Promise<number> {
     return this.prisma.kegiatan.count({ where: this.buildWhere(filters) });
+  }
+
+  /**
+   * Read-model legacy: ambil daftar RK Anggota milik proyek dari sebuah kegiatan.
+   * Dipakai route GET/POST /kegiatan/[id]/rk-anggota (join lama via proyekId).
+   * Mengembalikan null bila kegiatan tidak ditemukan (dipetakan ke NotFoundError di route).
+   */
+  async listRKAnggotaJoinByKegiatan(kegiatanId: string): Promise<KegiatanRKAnggotaJoinView[] | null> {
+    const kegiatan = await this.prisma.kegiatan.findFirst({
+      where: { id: kegiatanId, deletedAt: null },
+      select: { proyekId: true },
+    });
+    if (!kegiatan) return null;
+
+    const rkAnggotaList = await this.prisma.rKAnggota.findMany({
+      where: { proyekId: kegiatan.proyekId, deletedAt: null },
+      include: {
+        anggota: {
+          where: { deletedAt: null },
+          include: { pegawai: { select: { id: true, namaLengkap: true, nip: true } } },
+        },
+      },
+      orderBy: { code: 'asc' },
+    });
+
+    return rkAnggotaList.map((rka) => ({
+      id: rka.id,
+      kegiatanId,
+      rkAnggotaId: rka.id,
+      rkAnggota: rka,
+    }));
   }
 
   /**

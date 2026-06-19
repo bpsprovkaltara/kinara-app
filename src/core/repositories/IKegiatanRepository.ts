@@ -54,6 +54,17 @@ export interface KegiatanFilters {
   scope?: KegiatanListScope;
 }
 
+/**
+ * Read-model legacy: RK Anggota milik proyek dari sebuah kegiatan (join lama).
+ * rkAnggota = passthrough objek relasi (tipe Prisma, tidak dipetakan ke domain entity).
+ */
+export interface KegiatanRKAnggotaJoinView {
+  id: string;
+  kegiatanId: string;
+  rkAnggotaId: string;
+  rkAnggota: unknown;
+}
+
 export interface IKegiatanRepository {
   create(data: CreateKegiatanDTO): Promise<Kegiatan>;
   findById(id: string): Promise<Kegiatan | null>;
@@ -64,4 +75,6 @@ export interface IKegiatanRepository {
   codeExists(proyekId: string, code: string, excludeId?: string): Promise<boolean>;
   generateNextCode(proyekId: string): Promise<string>;
   count(filters?: KegiatanFilters): Promise<number>;
+  /** Null bila kegiatan tidak ditemukan (untuk pemetaan 404 di route). */
+  listRKAnggotaJoinByKegiatan(kegiatanId: string): Promise<KegiatanRKAnggotaJoinView[] | null>;
 }
