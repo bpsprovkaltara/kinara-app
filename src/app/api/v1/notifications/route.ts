@@ -4,16 +4,22 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { auth } from '@/infrastructure/auth/auth';
 import { buildPaginationMeta, normalizePagination } from '@/shared/utils/pagination';
+import {
+  resolveListNotificationsUseCase,
+  resolveMarkAllNotificationsReadUseCase,
+} from '@/application/composition/notification';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok } from '@/interface-adapters/http/api-response';
+import { unwrap } from '@/interface-adapters/http/unwrap';
 
 // GET /api/v1/notifications - Get current user notifications
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
-    if (!session || !session.user?.id) {
+    if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -21,63 +27,37 @@ export async function GET(request: NextRequest) {
       defaultLimit: 10,
       maxLimit: 50,
     });
-    const where = { userId: session.user.id };
 
     // Badge membutuhkan jumlah unread global, sementara popover cukup mengambil item terbaru.
-    const [notifications, total, unreadCount] = await Promise.all([
-      prisma.notification.findMany({
-        where,
-        orderBy: {
-          createdAt: 'desc',
-        },
+    const result = unwrap(
+      await resolveListNotificationsUseCase().execute({
+        userId: session.user.id,
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.notification.count({ where }),
-      prisma.notification.count({ where: { ...where, isRead: false } }),
-    ]);
-
-    return NextResponse.json({
-      success: true,
-      data: notifications,
-      total,
-      unreadCount,
-      pagination: buildPaginationMeta({ page, limit, total }),
-    });
-  } catch (error) {
-    console.error('Error fetching notifications:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
     );
-  }
+
+    return ok(result.data.map((n) => n.toJSON()), {
+      total: result.total,
+      unreadCount: result.unreadCount,
+      pagination: buildPaginationMeta({ page, limit, total: result.total }),
+    });
+  });
 }
 
 // PATCH /api/v1/notifications - Mark all notifications as read
 /** PATCH — Memperbarui resource. */
-export async function PATCH(request: NextRequest) {
-  try {
+export async function PATCH(_request: NextRequest) {
+  return withErrorMapping(async () => {
     const session = await auth();
-    if (!session || !session.user?.id) {
+    if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    await prisma.notification.updateMany({
-      where: {
-        userId: session.user.id,
-        isRead: false,
-      },
-      data: {
-        isRead: true,
-      },
-    });
-
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error('Error updating all notifications:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+    const result = unwrap(
+      await resolveMarkAllNotificationsReadUseCase().execute({ userId: session.user.id }),
     );
-  }
+
+    return ok({ count: result.count });
+  });
 }
