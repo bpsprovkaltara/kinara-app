@@ -10,6 +10,7 @@ import {
   UpdateKegiatanDTO,
   KegiatanFilters,
 } from '@/core/repositories/IKegiatanRepository';
+import { buildKegiatanScopeWhere, type KegiatanListScope } from './kegiatan-list-scope';
 import { Kegiatan } from '@/core/entities/Kegiatan';
 
 const includeShape = {
@@ -75,11 +76,11 @@ export class PrismaKegiatanRepository implements IKegiatanRepository {
 
   async findByIdInScope(
     id: string,
-    scope: Prisma.KegiatanWhereInput,
+    scope: KegiatanListScope,
   ): Promise<Kegiatan | null> {
     const result = await this.prisma.kegiatan.findFirst({
       where: {
-        AND: [{ id, deletedAt: null }, scope],
+        AND: [{ id, deletedAt: null }, buildKegiatanScopeWhere(scope)],
       },
       include: includeShape,
     });
@@ -87,16 +88,11 @@ export class PrismaKegiatanRepository implements IKegiatanRepository {
   }
 
   async findAll(filters: KegiatanFilters = {}): Promise<Kegiatan[]> {
-    const where: any = {};
-    if (filters.proyekId) where.proyekId = filters.proyekId;
-    if (filters.search) where.name = { contains: filters.search, mode: 'insensitive' };
-    if (!filters.includeDeleted) where.deletedAt = null;
-
-    const page = filters.page || 1;
-    const limit = filters.limit || 20;
+    const page = filters.page ?? 1;
+    const limit = filters.limit ?? 20;
 
     const rows = await this.prisma.kegiatan.findMany({
-      where,
+      where: this.buildWhere(filters),
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
       skip: (page - 1) * limit,
       take: limit,
@@ -163,10 +159,38 @@ export class PrismaKegiatanRepository implements IKegiatanRepository {
   }
 
   async count(filters: KegiatanFilters = {}): Promise<number> {
-    const where: any = {};
-    if (filters.proyekId) where.proyekId = filters.proyekId;
-    if (filters.search) where.name = { contains: filters.search, mode: 'insensitive' };
-    if (!filters.includeDeleted) where.deletedAt = null;
-    return this.prisma.kegiatan.count({ where });
+    return this.prisma.kegiatan.count({ where: this.buildWhere(filters) });
+  }
+
+  /**
+   * Membangun klausa WHERE Prisma dari KegiatanFilters domain.
+   * Mendukung: proyekId, timId, search (OR code/name/description), scope, soft delete.
+   */
+  private buildWhere(filters: KegiatanFilters): Prisma.KegiatanWhereInput {
+    const conditions: Prisma.KegiatanWhereInput[] = [];
+
+    if (!filters.includeDeleted) {
+      conditions.push({ deletedAt: null });
+    }
+    if (filters.proyekId) {
+      conditions.push({ proyekId: filters.proyekId });
+    }
+    if (filters.timId) {
+      conditions.push({ proyek: { rkKetua: { timId: filters.timId } } });
+    }
+    if (filters.search) {
+      conditions.push({
+        OR: [
+          { code: { contains: filters.search, mode: 'insensitive' } },
+          { name: { contains: filters.search, mode: 'insensitive' } },
+          { description: { contains: filters.search, mode: 'insensitive' } },
+        ],
+      });
+    }
+    if (filters.scope) {
+      conditions.push(buildKegiatanScopeWhere(filters.scope));
+    }
+
+    return conditions.length > 0 ? { AND: conditions } : {};
   }
 }

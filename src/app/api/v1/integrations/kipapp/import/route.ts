@@ -9,11 +9,7 @@ import { prisma } from '@/infrastructure/database/prisma/client';
 import { kipappImportSchema } from '@/shared/validations/kipapp.validation';
 import { importKipappPayload } from '@/application/services/kipapp/kipapp-import-service';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
-
-function hasAdminRole(session: { user?: { pegawai?: { role?: string } } }): boolean {
-  const role = session.user?.pegawai?.role;
-  return role === 'PPK' || role === 'ADMIN_HR';
-}
+import { isAdminOrHR } from '@/application/policies/role-policy';
 
 /** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
@@ -22,7 +18,7 @@ export async function POST(request: NextRequest) {
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    if (!hasAdminRole(session)) {
+    if (!isAdminOrHR(session)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

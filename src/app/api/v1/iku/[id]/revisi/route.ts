@@ -13,7 +13,7 @@ import { ValidationError } from "@/application/errors/ValidationError";
 import { AuthorizationError } from "@/application/errors/AuthorizationError";
 import { ok } from "@/interface-adapters/http/api-response";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
-import { getUnitKerjaIdFromSession } from "@/shared/utils/unit-scope";
+import { getUnitKerjaIdFromSession } from "@/application/policies/unit-scope-policy";
 import { z } from "zod";
 import { unwrap } from '@/interface-adapters/http/unwrap';
 

@@ -17,19 +17,10 @@ import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { ok } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
-import { unitScopeOf, getUnitKerjaIdFromSession } from '@/shared/utils/unit-scope';
+import { unitScopeOf, getUnitKerjaIdFromSession } from '@/application/policies/unit-scope-policy';
+import { isPPK, canAccessIKU } from '@/application/policies/role-policy';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-
-function hasAdminRole(session: any): boolean {
-  const role = session?.user?.pegawai?.role;
-  return role === 'PPK';
-}
-
-function canReadIKU(session: any): boolean {
-  const role = session?.user?.pegawai?.role;
-  return ['PPK', 'ADMIN_HR', 'ATASAN'].includes(role);
-}
 
 // GET /api/v1/iku/[id] - Get single IKU
 /** GET — Detail satu resource. PPK Prov dapat membaca IKU turunan. */
@@ -43,7 +34,7 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!canReadIKU(session)) {
+    if (!canAccessIKU(session)) {
       throw new AuthorizationError('Forbidden');
     }
 
@@ -86,7 +77,7 @@ export async function PATCH(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!hasAdminRole(session)) {
+    if (!isPPK(session)) {
       throw new AuthorizationError('Forbidden');
     }
 
@@ -142,7 +133,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!hasAdminRole(session)) {
+    if (!isPPK(session)) {
       throw new AuthorizationError('Forbidden');
     }
 

@@ -6,7 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { CreateJabatanSchema, JabatanListQuerySchema } from '@/shared/validations/jabatan.validation';
-import { hasAdminRole } from '@/shared/utils/has-admin-role';
+import { isAdminOrHR } from '@/application/policies/role-policy';
 import {
   resolveCreateJabatanUseCase,
   resolveListJabatanUseCase,
@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (!hasAdminRole(session)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!isAdminOrHR(session)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
     const v = CreateJabatanSchema.safeParse(await request.json());
     if (!v.success) {

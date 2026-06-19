@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildAktivitasListScope,
-  buildKegiatanListScope,
   buildPegawaiListScope,
   buildProyekListScope,
   buildRKAnggotaListScope,
   buildRKKetuaListScope,
   buildTimListScope,
 } from '@/shared/utils/api-list-scope';
+import { buildKegiatanScopeWhere } from '@/infrastructure/database/repositories/kegiatan-list-scope';
 
 const adminSession = {
   user: {
@@ -60,7 +60,11 @@ describe('api list scopes', () => {
   });
 
   it('scopes dependent lists through their parent resources', () => {
-    expect(buildKegiatanListScope(pegawaiSession)).toEqual({
+    // Kegiatan scope kini di infra (domain object), harus ekuivalen dengan
+    // proyek scope pegawai yang sama.
+    expect(
+      buildKegiatanScopeWhere({ pegawaiId: 'pegawai-1', role: 'PEGAWAI', unitKerjaId: 'unit-1' }),
+    ).toEqual({
       proyek: buildProyekListScope(pegawaiSession),
     });
     expect(buildRKAnggotaListScope(pegawaiSession)).toEqual({

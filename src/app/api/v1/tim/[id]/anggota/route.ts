@@ -13,7 +13,7 @@ import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { AddAnggotaTimSchema } from '@/shared/validations/tim.validation';
 import { auth } from '@/infrastructure/auth/auth';
-import { hasAdminRole } from '@/shared/utils/has-admin-role';
+import { isAdminOrHR } from '@/application/policies/role-policy';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 
 type Params = { params: Promise<{ id: string }> };
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const { id: timId } = await params;
 
     // Gate: hanya PPK dan ADMIN_HR yang boleh mengelola komposisi tim
-    if (!hasAdminRole(session)) {
+    if (!isAdminOrHR(session)) {
       throw new AuthorizationError(
         'Forbidden: Hanya PPK atau ADMIN_HR yang dapat menambah anggota tim',
       );

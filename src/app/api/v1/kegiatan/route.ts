@@ -4,141 +4,89 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
 import { auth } from '@/infrastructure/auth/auth';
 import { CreateKegiatanSchema, KegiatanListQuerySchema } from '@/shared/validations/kegiatan.validation';
-import { resolveCreateKegiatanUseCase } from '@/application/composition/kegiatan';
+import {
+  resolveCreateKegiatanUseCase,
+  resolveListKegiatanUseCase,
+} from '@/application/composition/kegiatan';
 import { evaluateKegiatanAccessPolicy } from '@/application/policies/access-kegiatan-policy';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
-import { buildKegiatanListScope } from '@/shared/utils/api-list-scope';
-import { toKegiatanListItemDto } from './kegiatan-list.dto';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok, created } from '@/interface-adapters/http/api-response';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
-import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
-
-function parseListQuery(searchParams: URLSearchParams) {
-  return KegiatanListQuerySchema.safeParse({
-    proyekId: searchParams.get('proyekId') || undefined,
-    timId: searchParams.get('timId') || undefined,
-    search: searchParams.get('search') || undefined,
-    page: searchParams.get('page') || undefined,
-    limit: searchParams.get('limit') || undefined,
-  });
-}
+import { requirePegawaiId } from '@/interface-adapters/http/session';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import type { AuthSession } from '@/interface-adapters/http/session';
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
-  try {
-    const session = await auth();
+  return withErrorMapping(async () => {
+    const session = await auth() as AuthSession | null;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const query = parseListQuery(request.nextUrl.searchParams);
-    if (!query.success) {
-      return NextResponse.json(
-        { error: 'Invalid filters', details: query.error.errors },
-        { status: 400 },
-      );
-    }
-    const { proyekId, timId, search, page, limit } = query.data;
-
-    const filters: Prisma.KegiatanWhereInput = {
-      ...(proyekId ? { proyekId } : {}),
-      ...(timId ? { proyek: { rkKetua: { timId } } } : {}),
-      ...(search
-        ? {
-            OR: [
-              { code: { contains: search, mode: 'insensitive' } },
-              { name: { contains: search, mode: 'insensitive' } },
-              { description: { contains: search, mode: 'insensitive' } },
-            ],
-          }
-        : {}),
-      deletedAt: null,
-    };
-    const where: Prisma.KegiatanWhereInput = {
-      AND: [filters, buildKegiatanListScope(session)],
-    };
-
-    const [data, total] = await Promise.all([
-      prisma.kegiatan.findMany({
-        where,
-        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
-        skip: (page - 1) * limit,
-        take: limit,
-        select: {
-          id: true,
-          proyekId: true,
-          code: true,
-          name: true,
-          description: true,
-          lokasi: true,
-          output: true,
-          metode: true,
-          catatan: true,
-          startDate: true,
-          endDate: true,
-          sortOrder: true,
-          createdAt: true,
-          updatedAt: true,
-          proyek: { select: { id: true, code: true, name: true } },
-          _count: {
-            select: {
-              aktivitas: {
-                where: { deletedAt: null },
-              },
-            },
-          },
-        },
-      }),
-      prisma.kegiatan.count({ where }),
-    ]);
-
-    return NextResponse.json({
-      success: true,
-      data: data.map(toKegiatanListItemDto),
-      total,
-      pagination: buildPaginationMeta({ page, limit, total }),
+    const searchParams = request.nextUrl.searchParams;
+    const validation = KegiatanListQuerySchema.safeParse({
+      proyekId: searchParams.get('proyekId') || undefined,
+      timId: searchParams.get('timId') || undefined,
+      search: searchParams.get('search') || undefined,
+      page: searchParams.get('page') || undefined,
+      limit: searchParams.get('limit') || undefined,
     });
-  } catch (error) {
-    console.error('Error listing kegiatan:', error);
-    return mapErrorToHttp(error);
-  }
+    if (!validation.success) {
+      throw new ValidationError('Invalid filters', validation.error.errors);
+    }
+
+    const { proyekId, timId, search, page, limit } = validation.data;
+
+    // Derive scope domain dari session untuk pembatasan akses list.
+    // Selalu kirim scope (fail-closed): session tanpa pegawai → scope
+    // role kosong yang di-resolve repo menjadi "tidak melihat apa pun".
+    const pegawai = session.user?.pegawai;
+    const scope = {
+      pegawaiId: pegawai?.id ?? '__no_pegawai__',
+      role: pegawai?.role ?? '',
+      unitKerjaId: pegawai?.unitKerja?.id ?? null,
+    };
+
+    const useCase = resolveListKegiatanUseCase();
+    const result = unwrap(
+      await useCase.execute({ filters: { proyekId, timId, search, page, limit, scope } }),
+    );
+
+    return ok(result.data.map((k) => k.toJSON()), {
+      total: result.total,
+      pagination: buildPaginationMeta({ page, limit, total: result.total }),
+    });
+  });
 }
 
 /** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await request.json();
     const v = CreateKegiatanSchema.safeParse(body);
     if (!v.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: v.error.errors },
-        { status: 400 },
-      );
+      throw new ValidationError('Validation failed', v.error.errors);
     }
 
-    const pegawaiId = getPegawaiIdFromSession(session);
-    if (!pegawaiId) {
-      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
-    }
+    const pegawaiId = requirePegawaiId(session);
 
     const decision = await evaluateKegiatanAccessPolicy(prisma, pegawaiId, v.data.proyekId);
     if (!decision.allowed) {
-      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError(decision.reason || 'Forbidden');
     }
 
     const useCase = resolveCreateKegiatanUseCase();
     const result = unwrap(await useCase.execute(v.data));
     await invalidatePlanningViews();
 
-    return NextResponse.json({ success: true, data: result.kegiatan?.toJSON() }, { status: 201 });
-  } catch (error) {
-    console.error('Error creating kegiatan:', error);
-    return mapErrorToHttp(error);
-  }
+    return created(result.kegiatan?.toJSON());
+  });
 }

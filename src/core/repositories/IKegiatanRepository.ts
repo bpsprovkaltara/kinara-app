@@ -32,12 +32,26 @@ export interface UpdateKegiatanDTO {
   sortOrder?: number;
 }
 
+/**
+ * Scope domain untuk pembatasan akses list Kegiatan.
+ * Bebas tipe Prisma; dipakai core dan diselesaikan infra.
+ */
+export interface KegiatanListScope {
+  pegawaiId: string;
+  role: string;
+  unitKerjaId: string | null;
+}
+
 export interface KegiatanFilters {
   proyekId?: string;
+  /** Filter berdasarkan tim yang mengampu proyek (via proyek.rkKetua.timId). */
+  timId?: string;
   search?: string;
   includeDeleted?: boolean;
   page?: number;
   limit?: number;
+  /** Scope domain untuk pembatasan akses list sesuai peran aktor. */
+  scope?: KegiatanListScope;
 }
 
 export interface IKegiatanRepository {

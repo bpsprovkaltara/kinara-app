@@ -8,20 +8,16 @@ import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { reprocessKipappRawPayload } from '@/application/services/kipapp/kipapp-import-service';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
+import { isAdminOrHR } from '@/application/policies/role-policy';
 
 type Params = { params: Promise<{ id: string }> };
-
-function hasAdminRole(session: { user?: { pegawai?: { role?: string } } }): boolean {
-  const role = session.user?.pegawai?.role;
-  return role === 'PPK' || role === 'ADMIN_HR';
-}
 
 /** POST — Membuat resource. */
 export async function POST(_request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (!hasAdminRole(session)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!isAdminOrHR(session)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
     const { id } = await params;
     const result = await reprocessKipappRawPayload(prisma, id, session.user?.id);

@@ -1,9 +1,14 @@
+/**
+ * Tes: Kegiatan entity toJSON
+ * Memverifikasi bahwa entity Kegiatan mempropagasi rkAnggotaCount
+ * (dipetakan dari _count.aktivitas di repository) ke output toJSON().
+ */
 import { describe, expect, it } from "vitest";
-import { toKegiatanListItemDto } from "@/app/api/v1/kegiatan/kegiatan-list.dto";
+import { Kegiatan } from "@/core/entities/Kegiatan";
 
-describe("toKegiatanListItemDto", () => {
-  it("maps compact kegiatan rows and exposes activity count", () => {
-    const dto = toKegiatanListItemDto({
+describe("Kegiatan.toJSON — propagasi rkAnggotaCount", () => {
+  it("memetakan rkAnggotaCount dan proyek ke output toJSON", () => {
+    const kegiatan = new Kegiatan({
       id: "kegiatan-1",
       proyekId: "proyek-1",
       code: "KEG-01",
@@ -18,15 +23,14 @@ describe("toKegiatanListItemDto", () => {
       sortOrder: 1,
       createdAt: new Date("2026-01-01T00:00:00.000Z"),
       updatedAt: new Date("2026-01-02T00:00:00.000Z"),
-      proyek: {
-        id: "proyek-1",
-        code: "PRY-01",
-        name: "Proyek Satu",
-      },
-      _count: { aktivitas: 4 },
+      proyek: { id: "proyek-1", code: "PRY-01", name: "Proyek Satu" },
+      // rkAnggotaCount dipetakan dari _count.aktivitas oleh PrismaKegiatanRepository.toDomain
+      rkAnggotaCount: 4,
     });
 
-    expect(dto).toMatchObject({
+    const json = kegiatan.toJSON();
+
+    expect(json).toMatchObject({
       id: "kegiatan-1",
       proyek: { id: "proyek-1" },
       rkAnggotaCount: 4,

@@ -1,26 +1,30 @@
 /**
  * NextAuth Type Extensions
  *
- * Extends NextAuth types to include custom fields.
+ * Memperluas tipe NextAuth untuk menyertakan field kustom.
+ * `SessionPegawai` adalah sumber tunggal shape pegawai di session/JWT.
  */
 
 import 'next-auth';
 
+/** Shape data Pegawai yang disimpan di dalam session dan JWT. */
+export interface SessionPegawai {
+  id: string;
+  nip: string;
+  namaLengkap: string;
+  jabatan: string;
+  role: string;
+  unitKerja?: {
+    id: string;
+    code: string;
+    name: string;
+  };
+}
+
 declare module 'next-auth' {
   interface User {
     id: string;
-    pegawai?: {
-      id: string;
-      nip: string;
-      namaLengkap: string;
-      jabatan: string;
-      role: string;
-      unitKerja?: {
-        id: string;
-        code: string;
-        name: string;
-      };
-    };
+    pegawai?: SessionPegawai;
   }
 
   interface Session {
@@ -29,18 +33,7 @@ declare module 'next-auth' {
       email: string;
       name: string;
       image?: string;
-      pegawai?: {
-        id: string;
-        nip: string;
-        namaLengkap: string;
-        jabatan: string;
-        role: string;
-        unitKerja?: {
-          id: string;
-          code: string;
-          name: string;
-        };
-      };
+      pegawai?: SessionPegawai;
     };
   }
 }
@@ -48,6 +41,6 @@ declare module 'next-auth' {
 declare module 'next-auth/jwt' {
   interface JWT {
     id: string;
-    pegawai?: any;
+    pegawai?: SessionPegawai;
   }
 }

@@ -20,13 +20,9 @@ import { updatePegawaiSchema } from '@/shared/validations/pegawai.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { invalidateDashboardAndSearch } from '@/infrastructure/cache/api-cache-invalidation';
 import { unwrap } from '@/interface-adapters/http/unwrap';
+import { isAdminOrHR } from '@/application/policies/role-policy';
 
 type Params = { params: Promise<{ id: string }> };
-
-function hasAdminRole(session: any): boolean {
-  const role = session?.user?.pegawai?.role;
-  return role === 'PPK' || role === 'ADMIN_HR';
-}
 
 // GET /api/v1/pegawai/:id
 /** GET — Detail satu resource. */
@@ -37,7 +33,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!hasAdminRole(session)) {
+    if (!isAdminOrHR(session)) {
       throw new AuthorizationError('Forbidden');
     }
 
@@ -59,7 +55,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!hasAdminRole(session)) {
+    if (!isAdminOrHR(session)) {
       throw new AuthorizationError('Forbidden');
     }
 
@@ -90,7 +86,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!hasAdminRole(session)) {
+    if (!isAdminOrHR(session)) {
       throw new AuthorizationError('Forbidden');
     }
 

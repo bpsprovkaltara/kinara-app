@@ -1,3 +1,4 @@
+import type { Session } from 'next-auth';
 import { AuthorizationError } from "@/application/errors/AuthorizationError";
 
 /**
@@ -5,6 +6,9 @@ import { AuthorizationError } from "@/application/errors/AuthorizationError";
  * Tanggung jawab: Mengambil identitas Pegawai dari session NextAuth pada
  *   boundary HTTP, sebelum route memanggil use case atau policy.
  */
+
+/** Alias tipe Session NextAuth yang sudah di-augmentasi untuk dipakai di route. */
+export type AuthSession = Session;
 
 export function getPegawaiIdFromSession(session: unknown): string | null {
   const candidate = session as { user?: { pegawai?: { id?: unknown } } } | null | undefined;
@@ -19,4 +23,12 @@ export function requirePegawaiId(session: unknown): string {
   if (!pegawaiId) throw new AuthorizationError("Pegawai tidak ditemukan di session");
 
   return pegawaiId;
+}
+
+/**
+ * Mengambil role pegawai dari session yang sudah diketahui bertipe `AuthSession`.
+ * Mengembalikan `undefined` bila field pegawai tidak ada.
+ */
+export function getRoleFromSession(session: AuthSession): string | undefined {
+  return session.user?.pegawai?.role;
 }

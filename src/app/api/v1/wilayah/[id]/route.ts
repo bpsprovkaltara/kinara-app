@@ -6,7 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { UpdateWilayahSchema } from '@/shared/validations/wilayah.validation';
-import { hasAdminRole } from '@/shared/utils/has-admin-role';
+import { isAdminOrHR } from '@/application/policies/role-policy';
 import {
   resolveGetWilayahUseCase,
   resolveUpdateWilayahUseCase,
@@ -36,7 +36,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (!hasAdminRole(session)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!isAdminOrHR(session)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     const { id } = await params;
     const v = UpdateWilayahSchema.safeParse(await request.json());
     if (!v.success) {
@@ -55,7 +55,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   try {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (!hasAdminRole(session)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!isAdminOrHR(session)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     const { id } = await params;
     const result = unwrap(await resolveDeleteWilayahUseCase().execute(id));
     return NextResponse.json({ success: true });

@@ -6,18 +6,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
-
-function hasAdminRole(session: { user?: { pegawai?: { role?: string } } }): boolean {
-  const role = session.user?.pegawai?.role;
-  return role === 'PPK' || role === 'ADMIN_HR';
-}
+import { isAdminOrHR } from '@/application/policies/role-policy';
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (!hasAdminRole(session)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!isAdminOrHR(session)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
     const sp = request.nextUrl.searchParams;
     const scope = sp.get('scope') || undefined;

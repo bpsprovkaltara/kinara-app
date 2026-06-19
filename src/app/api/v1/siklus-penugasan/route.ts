@@ -14,7 +14,7 @@ import {
   resolveListSiklusPenugasanUseCase,
 } from '@/application/composition/siklus-penugasan';
 import { prisma } from '@/infrastructure/database/prisma/client';
-import { hasAdminRole } from '@/shared/utils/has-admin-role';
+import { isAdminOrHR } from '@/application/policies/role-policy';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
     const filters = { ...query.data };
-    if (!hasAdminRole(session)) {
+    if (!isAdminOrHR(session)) {
       const requestedTimIds = [
         ...(filters.timId ? [filters.timId] : []),
         ...(filters.timIds ?? []),

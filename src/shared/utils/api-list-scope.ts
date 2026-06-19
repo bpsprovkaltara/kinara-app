@@ -71,15 +71,6 @@ export function buildProyekListScope(session: SessionLike): Prisma.ProyekWhereIn
   };
 }
 
-/** Util: buildKegiatanListScope. */
-export function buildKegiatanListScope(session: SessionLike): Prisma.KegiatanWhereInput {
-  if (isAdmin(session)) return {};
-
-  return {
-    proyek: buildProyekListScope(session),
-  };
-}
-
 /** Util: buildRKAnggotaListScope. */
 export function buildRKAnggotaListScope(session: SessionLike): Prisma.RKAnggotaWhereInput {
   if (isAdmin(session)) return {};

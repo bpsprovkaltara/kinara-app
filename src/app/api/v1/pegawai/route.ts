@@ -20,16 +20,7 @@ import { buildPaginationMeta } from '@/shared/utils/pagination';
 import { buildPegawaiListScope } from '@/shared/utils/api-list-scope';
 import { toPegawaiListItemDto } from './pegawai-list.dto';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-
-function hasAdminRole(session: any): boolean {
-  const role = session?.user?.pegawai?.role;
-  return role === 'PPK' || role === 'ADMIN_HR';
-}
-
-function canListPegawai(session: any): boolean {
-  const role = session?.user?.pegawai?.role;
-  return ['PPK', 'ADMIN_HR', 'ATASAN'].includes(role);
-}
+import { isAdminOrHR, canAccessPegawai } from '@/application/policies/role-policy';
 
 // GET /api/v1/pegawai - List pegawai with pagination
 /** GET — Daftar/filter resource. */
@@ -40,7 +31,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!canListPegawai(session)) {
+    if (!canAccessPegawai(session)) {
       throw new AuthorizationError('Forbidden');
     }
 
@@ -130,7 +121,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!hasAdminRole(session)) {
+    if (!isAdminOrHR(session)) {
       throw new AuthorizationError('Forbidden');
     }
 

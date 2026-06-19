@@ -1,5 +1,5 @@
 /**
- * Modul: Util: unit-scope.ts
+ * Modul: Policy: unit-scope-policy.ts
  * Tanggung jawab: Menghitung lingkup unit yang boleh diakses-tulis/baca oleh aktor.
  *
  * Aturan:
@@ -68,10 +68,19 @@ export async function unitScopeOf(
   return { writeUnitIds, readUnitIds: writeUnitIds, isProvinsi: false };
 }
 
+/** Shape minimal session yang dibutuhkan oleh helper ini. */
+type SessionWithUnitKerja = {
+  user?: {
+    pegawai?: {
+      unitKerja?: { id?: string | null } | null;
+    } | null;
+  } | null;
+} | null | undefined;
+
 /**
  * Helper: ambil unitKerjaId dari session user.
  * Kompatibel dengan shape session yang ada (src/types/next-auth.d.ts).
  */
-export function getUnitKerjaIdFromSession(session: any): string | undefined {
-  return session?.user?.pegawai?.unitKerja?.id;
+export function getUnitKerjaIdFromSession(session: SessionWithUnitKerja): string | undefined {
+  return session?.user?.pegawai?.unitKerja?.id ?? undefined;
 }

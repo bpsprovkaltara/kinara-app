@@ -18,7 +18,7 @@ import {
   resolveListLaporanBulananUseCase,
   resolveGenerateLaporanBulananUseCase,
 } from '@/application/composition/laporan-bulanan';
-import { hasAdminRole } from '@/shared/utils/has-admin-role';
+import { isAdminOrHR } from '@/application/policies/role-policy';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
     const filters = { ...query.data };
 
     // Batasi akses untuk non-admin: hanya laporan yang bisa diakses
-    if (!hasAdminRole(session)) {
+    if (!isAdminOrHR(session)) {
       // Jika tidak ada filter spesifik, kembalikan laporan milik pegawai atau tim mereka
       if (!filters.timId && !filters.pegawaiId) {
         // Dapatkan tim yang diikuti pegawai
@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
     const input = v.data;
 
     // Otorisasi: admin atau ketua tim ybs
-    if (!hasAdminRole(session)) {
+    if (!isAdminOrHR(session)) {
       if (input.scope === 'TIM' && input.timId) {
         const isKetua = await prisma.anggotaTim.findFirst({
           where: { timId: input.timId, pegawaiId, isKetua: true, deletedAt: null },
