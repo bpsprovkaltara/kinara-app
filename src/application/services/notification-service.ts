@@ -1,6 +1,7 @@
 /**
  * Modul: notification-service.ts
- * Tanggung jawab: Modul sumber application/services/notification-service.ts.
+ * Tanggung jawab: Helper pengiriman notifikasi ke pengguna;
+ *   dipakai di route/service layer sebagai operasi best-effort (tidak menggagalkan request).
  */
 
 import { prisma } from '@/infrastructure/database/prisma/client';
@@ -23,5 +24,108 @@ export async function createNotification(
   } catch (error) {
     console.error('Error creating notification:', error);
     throw error;
+  }
+}
+
+/**
+ * Mengirim notifikasi ke PIC proyek saat status berubah.
+ * Jika status baru SELESAI, semua anggota RK Anggota proyek juga dinotifikasi
+ * (kecuali PIC utama agar tidak duplikasi).
+ * Semua operasi ini best-effort — kegagalan dicatat di console, tidak dilempar.
+ */
+export async function notifyProyekStatusChanged({
+  proyekId,
+  newStatus,
+  previousStatus,
+  proyekName,
+  proyekCode,
+}: {
+  proyekId: string;
+  newStatus: string;
+  previousStatus: string;
+  proyekName: string;
+  proyekCode: string;
+}): Promise<void> {
+  if (newStatus === previousStatus) return;
+
+  try {
+    // Ambil PIC utama proyek untuk notifikasi status
+    const proyek = await prisma.proyek.findUnique({
+      where: { id: proyekId },
+      select: {
+        pics: {
+          where: { isPrimary: true },
+          take: 1,
+          select: { pegawai: { select: { userId: true } } },
+        },
+      },
+    });
+
+    const statusText = newStatus === 'SELESAI' ? 'selesai' : newStatus.toLowerCase();
+    const picUserId = proyek?.pics?.[0]?.pegawai?.userId;
+
+    if (picUserId) {
+      await createNotification(
+        picUserId,
+        `Status Proyek Diperbarui: ${newStatus}`,
+        `Proyek "${proyekName}" (${proyekCode}) kini berstatus ${statusText}.`,
+        '/proyek',
+      ).catch((err) => console.error('notifyProyekStatusChanged PIC error:', err));
+    }
+
+    // Broadcast ke semua anggota RK Anggota jika proyek selesai
+    if (newStatus === 'SELESAI') {
+      const members = await prisma.anggotaRKAnggota.findMany({
+        where: { rkAnggota: { proyekId }, deletedAt: null },
+        select: { pegawai: { select: { userId: true } } },
+      });
+
+      for (const member of members) {
+        const memberUserId = member.pegawai?.userId;
+        // Hindari duplikasi notifikasi ke PIC
+        if (memberUserId && memberUserId !== picUserId) {
+          await createNotification(
+            memberUserId,
+            'Proyek Selesai',
+            `Proyek "${proyekName}" (${proyekCode}) di mana Anda terlibat telah selesai.`,
+            '/proyek',
+          ).catch((err) => console.error('notifyProyekStatusChanged member error:', err));
+        }
+      }
+    }
+  } catch (err) {
+    console.error('notifyProyekStatusChanged error:', err);
+  }
+}
+
+/**
+ * Mengirim notifikasi ke Pegawai yang baru ditugaskan sebagai PIC proyek.
+ * Best-effort — kegagalan dicatat di console, tidak dilempar.
+ */
+export async function notifyProyekPicAssigned({
+  picId,
+  proyekName,
+  proyekCode,
+}: {
+  picId: string;
+  proyekName: string;
+  proyekCode: string;
+}): Promise<void> {
+  try {
+    const pegawai = await prisma.pegawai.findUnique({
+      where: { id: picId },
+      select: { userId: true },
+    });
+
+    if (pegawai?.userId) {
+      await createNotification(
+        pegawai.userId,
+        'Ditugaskan Sebagai PIC Proyek',
+        `Anda ditugaskan sebagai PIC untuk proyek baru: "${proyekName}" (${proyekCode}).`,
+        '/proyek',
+      ).catch((err) => console.error('notifyProyekPicAssigned error:', err));
+    }
+  } catch (err) {
+    console.error('notifyProyekPicAssigned error:', err);
   }
 }

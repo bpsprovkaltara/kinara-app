@@ -35,6 +35,13 @@ export class ApiError extends Error {
 const BASE_URL = "/api/v1";
 
 async function handleResponse<T>(response: Response): Promise<ApiResponse<T>> {
+  // 204 No Content (mis. DELETE via noContent()) — tidak ada body untuk
+  // diparse. Kembalikan envelope sukses agar kompatibel dengan pemanggil
+  // yang sebelumnya menerima { success: true }.
+  if (response.status === 204) {
+    return { success: true } as ApiResponse<T>;
+  }
+
   // Check if the response is JSON
   const contentType = response.headers.get("content-type");
   const isJson = contentType?.includes("application/json");

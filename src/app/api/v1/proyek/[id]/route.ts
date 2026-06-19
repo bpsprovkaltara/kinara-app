@@ -1,113 +1,67 @@
 /**
- * API Route: Proyek [id]
- *
- * Handles GET, PATCH, DELETE for a specific Proyek.
+ * Modul: API: /api/v1/proyek/[id]
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import {
+  resolveProyekRepository,
   resolveUpdateProyekUseCase,
   resolveDeleteProyekUseCase,
+  resolveGetProyekUseCase,
 } from '@/application/composition/proyek';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
-import { ok } from '@/interface-adapters/http/api-response';
+import { ok, noContent } from '@/interface-adapters/http/api-response';
+import { unwrap } from '@/interface-adapters/http/unwrap';
 import { UpdateProyekSchema } from '@/shared/validations/proyek.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { evaluateProyekEditAccessPolicy } from '@/application/policies/access-proyek-policy';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
-import { buildProyekListScope } from '@/shared/utils/api-list-scope';
-import { unwrap } from '@/interface-adapters/http/unwrap';
-import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { requirePegawaiId } from '@/interface-adapters/http/session';
+import type { AuthSession } from '@/interface-adapters/http/session';
 
 type Params = { params: Promise<{ id: string }> };
 
-// GET /api/v1/proyek/:id - with relations
-/** GET — Detail satu resource. */
-export async function GET(request: NextRequest, { params }: Params) {
+/** GET — Detail satu resource (read-model kaya dengan relasi dalam). */
+export async function GET(_request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
-    const session = await auth();
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
+    const session = await auth() as AuthSession | null;
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id } = await params;
 
-    const data = await prisma.proyek.findFirst({
-      where: {
-        AND: [{ id, deletedAt: null }, buildProyekListScope(session)],
-      },
-      include: {
-        rkKetua: {
-          select: {
-            id: true,
-            code: true,
-            name: true,
-            tim: {
-              select: {
-                id: true,
-                name: true,
-                anggota: {
-                  where: { deletedAt: null },
-                  select: { pegawaiId: true },
-                },
-              },
-            },
-            iku: { select: { id: true, code: true, name: true } },
-          },
-        },
-        pics: {
-          include: {
-            pegawai: {
-              select: {
-                id: true,
-                userId: true,
-                namaLengkap: true,
-                jabatan: true,
-              },
-            },
-          },
-          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
-        },
-        _count: {
-          select: { rkAnggota: true, kegiatan: true },
-        },
-      },
-    });
+    // Scope domain fail-closed: session tanpa pegawai → tidak menemukan apa pun
+    const pegawai = session.user?.pegawai;
+    const scope = {
+      pegawaiId: pegawai?.id ?? '__no_pegawai__',
+      role: pegawai?.role ?? '',
+      unitKerjaId: pegawai?.unitKerja?.id ?? null,
+    };
 
-    if (!data) {
-      throw new NotFoundError('Proyek not found');
-    }
+    const repository = resolveProyekRepository();
+    const view = await repository.findDetailByIdInScope(id, scope);
+    if (!view) throw new NotFoundError('Proyek not found');
 
-    const primaryPic = data.pics?.find((p) => p.isPrimary) ?? data.pics?.[0];
-    return ok({
-      ...data,
-      pic: primaryPic?.pegawai ?? null,
-    });
+    // Shape JSON identik dengan endpoint sebelumnya: {...data, pic}
+    // ProyekDetailView sudah menyertakan field `pic` dan semua relasi dalam.
+    return ok(view);
   });
 }
 
-// PATCH /api/v1/proyek/:id
 /** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const pegawaiId = getPegawaiIdFromSession(session);
-    if (!pegawaiId) {
-      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
-    }
+    const pegawaiId = requirePegawaiId(session);
 
     const { id } = await params;
     const body = await request.json();
     const validation = UpdateProyekSchema.safeParse(body);
-
     if (!validation.success) {
       throw new ValidationError('Validation failed', validation.error.errors);
     }
@@ -117,61 +71,23 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       throw new AuthorizationError(decision.reason || 'Forbidden');
     }
 
-    const proyek = await prisma.proyek.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        status: true,
-        name: true,
-        code: true,
-        pics: {
-          where: { isPrimary: true },
-          take: 1,
-          select: { pegawai: { select: { userId: true } } },
-        },
-      }
-    });
-
-    if (!proyek) {
-      throw new NotFoundError('Proyek not found');
-    }
+    // Ambil status sebelumnya via use case agar tidak perlu raw prisma di route
+    const prevResult = unwrap(await resolveGetProyekUseCase().execute({ id }));
+    const previousStatus = prevResult.proyek.status;
 
     const useCase = resolveUpdateProyekUseCase();
     const result = unwrap(await useCase.execute({ id, data: validation.data }));
 
-
-    // Trigger Notifications
-    if (validation.data.status && validation.data.status !== proyek.status) {
-      const { createNotification } = await import('@/application/services/notification-service');
-      const statusText = validation.data.status === 'SELESAI' ? 'selesai' : validation.data.status.toLowerCase();
-
-      // Notify the PIC
-      if (proyek.pics?.[0]?.pegawai?.userId) {
-        await createNotification(
-          proyek.pics[0].pegawai.userId,
-          `Status Proyek Diperbarui: ${validation.data.status}`,
-          `Proyek "${proyek.name}" (${proyek.code}) kini berstatus ${statusText}.`,
-          '/proyek'
-        ).catch(err => console.error(err));
-      }
-
-      // If status is SELESAI, notify all pegawai in RK Anggota under this project
-      if (validation.data.status === 'SELESAI') {
-        const members = await prisma.anggotaRKAnggota.findMany({
-          where: { rkAnggota: { proyekId: id }, deletedAt: null },
-          include: { pegawai: true }
-        });
-        for (const member of members) {
-          if (member.pegawai?.userId && member.pegawai.userId !== proyek.pics?.[0]?.pegawai?.userId) {
-            await createNotification(
-              member.pegawai.userId,
-              'Proyek Selesai',
-              `Proyek "${proyek.name}" (${proyek.code}) di mana Anda terlibat telah selesai.`,
-              '/proyek'
-            ).catch(err => console.error(err));
-          }
-        }
-      }
+    // Notifikasi perubahan status — best-effort
+    if (validation.data.status && validation.data.status !== previousStatus) {
+      const { notifyProyekStatusChanged } = await import('@/application/services/notification-service');
+      await notifyProyekStatusChanged({
+        proyekId: id,
+        newStatus: validation.data.status,
+        previousStatus,
+        proyekName: prevResult.proyek.name,
+        proyekCode: prevResult.proyek.code,
+      });
     }
 
     await invalidatePlanningViews();
@@ -180,19 +96,13 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   });
 }
 
-// DELETE /api/v1/proyek/:id
 /** DELETE — Menghapus resource (soft delete bila berlaku). */
-export async function DELETE(request: NextRequest, { params }: Params) {
+export async function DELETE(_request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const pegawaiId = getPegawaiIdFromSession(session);
-    if (!pegawaiId) {
-      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
-    }
+    const pegawaiId = requirePegawaiId(session);
 
     const { id } = await params;
 
@@ -202,11 +112,10 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveDeleteProyekUseCase();
-    const result = unwrap(await useCase.execute({ id }));
-
+    unwrap(await useCase.execute({ id }));
 
     await invalidatePlanningViews();
 
-    return NextResponse.json({ success: true });
+    return noContent();
   });
 }
