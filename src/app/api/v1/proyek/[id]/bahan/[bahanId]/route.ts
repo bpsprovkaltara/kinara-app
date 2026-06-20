@@ -9,12 +9,15 @@ import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveBahanRepository } from '@/application/composition/bahan';
 import { evaluateProyekEditAccessPolicy } from '@/application/policies/access-proyek-policy';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { noContent } from '@/interface-adapters/http/api-response';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
 
 type Params = { params: Promise<{ id: string; bahanId: string }> };
 
 /** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(_req: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const pegawaiId = getPegawaiIdFromSession(session);
@@ -23,13 +26,10 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
     const { id: proyekId, bahanId } = await params;
     const decision = await evaluateProyekEditAccessPolicy(prisma, pegawaiId, proyekId);
     if (!decision.allowed) {
-      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError(decision.reason || 'Forbidden');
     }
 
     await resolveBahanRepository().detachFromProyek(proyekId, bahanId);
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error('Detach proyek bahan error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+    return noContent();
+  });
 }

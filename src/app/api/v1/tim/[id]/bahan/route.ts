@@ -12,26 +12,27 @@ import { AttachBahanSchema } from '@/shared/validations/bahan.validation';
 import { resolveBahanRepository } from '@/application/composition/bahan';
 import { evaluateTimBahanAccessPolicy } from '@/application/policies/access-tim-bahan-policy';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok, created } from '@/interface-adapters/http/api-response';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
 
 type Params = { params: Promise<{ id: string }> };
 
 /** GET — Daftar bahan terlampir pada tim. */
 export async function GET(_req: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id: timId } = await params;
     const data = await resolveBahanRepository().listByTim(timId);
-    return NextResponse.json({ success: true, data, total: data.length });
-  } catch (error) {
-    console.error('List tim bahan error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+    return ok(data, { total: data.length });
+  });
 }
 
 /** POST — Lampirkan bahan ke tim (semua anggota aktif diizinkan). */
 export async function POST(request: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const pegawaiId = getPegawaiIdFromSession(session);
@@ -40,21 +41,18 @@ export async function POST(request: NextRequest, { params }: Params) {
     const { id: timId } = await params;
     const decision = await evaluateTimBahanAccessPolicy(prisma, pegawaiId, timId);
     if (!decision.allowed) {
-      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError(decision.reason || 'Forbidden');
     }
 
     const v = AttachBahanSchema.safeParse(await request.json());
     if (!v.success) {
-      return NextResponse.json({ error: 'Validation failed', details: v.error.errors }, { status: 400 });
+      throw new ValidationError('Validation failed', v.error.errors);
     }
 
     const link = await resolveBahanRepository().attachToTim(timId, {
       ...v.data,
       addedById: session.user?.id,
     });
-    return NextResponse.json({ success: true, data: link }, { status: 201 });
-  } catch (error) {
-    console.error('Attach tim bahan error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+    return created(link);
+  });
 }

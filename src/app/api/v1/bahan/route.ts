@@ -10,12 +10,14 @@ import { BahanListQuerySchema, CreateBahanSchema } from '@/shared/validations/ba
 import { resolveCreateBahanUseCase, resolveListBahanUseCase } from '@/application/composition/bahan';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok, created } from '@/interface-adapters/http/api-response';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { ValidationError } from '@/application/errors/ValidationError';
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
@@ -29,10 +31,7 @@ export async function GET(request: NextRequest) {
       scope: sp.get('scope') || undefined,
     });
     if (!query.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: query.error.errors },
-        { status: 400 },
-      );
+      throw new ValidationError('Validation failed', query.error.errors);
     }
 
     // Teruskan pegawaiId viewer agar bahan PERSONAL hanya terlihat oleh pembuatnya.
@@ -41,9 +40,7 @@ export async function GET(request: NextRequest) {
     const useCase = resolveListBahanUseCase();
     const result = unwrap(await useCase.execute({ ...query.data, viewerPegawaiId }));
 
-    return NextResponse.json({
-      success: true,
-      data: result.data.map((b) => b.toJSON()),
+    return ok(result.data.map((b) => b.toJSON()), {
       total: result.total,
       pagination: buildPaginationMeta({
         page: query.data.page,
@@ -51,30 +48,24 @@ export async function GET(request: NextRequest) {
         total: result.total,
       }),
     });
-  } catch (error) {
-    console.error('List bahan error:', error);
-    return mapErrorToHttp(error);
-  }
+  });
 }
 
 /** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await request.json();
     const v = CreateBahanSchema.safeParse(body);
     if (!v.success) {
-      return NextResponse.json({ error: 'Validation failed', details: v.error.errors }, { status: 400 });
+      throw new ValidationError('Validation failed', v.error.errors);
     }
 
     const useCase = resolveCreateBahanUseCase();
     const result = unwrap(await useCase.execute({ ...v.data, createdById: session.user?.id }));
 
-    return NextResponse.json({ success: true, data: result.bahan?.toJSON() }, { status: 201 });
-  } catch (error) {
-    console.error('Create bahan error:', error);
-    return mapErrorToHttp(error);
-  }
+    return created(result.bahan?.toJSON());
+  });
 }
