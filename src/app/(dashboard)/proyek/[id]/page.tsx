@@ -15,29 +15,12 @@ import { z } from "zod";
 
 import { AddMemberDialog } from "@/presentation/components/shared/add-member-dialog";
 import { Button } from "@/presentation/components/ui/button";
-import { Input } from "@/presentation/components/ui/input";
-import { Label } from "@/presentation/components/ui/label";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@/presentation/components/ui/tabs";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/presentation/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/presentation/components/ui/select";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -53,8 +36,6 @@ import {
   ClipboardList,
   Paperclip,
 } from "lucide-react";
-import { format } from "date-fns";
-import { DatePicker } from "@/presentation/components/ui/date-picker";
 import {
   useProyek,
   useUpdateProyek,
@@ -80,6 +61,15 @@ import { ProyekDetailHeader } from "@/presentation/components/proyek/proyek-deta
 import { ProyekAnggotaTab } from "@/presentation/components/proyek/proyek-anggota-tab";
 import { ProyekRkAnggotaTab } from "@/presentation/components/proyek/proyek-rk-anggota-tab";
 import { ProyekKegiatanTab } from "@/presentation/components/proyek/proyek-kegiatan-tab";
+import { ProyekDetailEditDialog } from "@/presentation/components/proyek/proyek-detail-edit-dialog";
+import { ProyekDetailDeleteDialog } from "@/presentation/components/proyek/proyek-detail-delete-dialog";
+import { ProyekRkCreateDialog } from "@/presentation/components/proyek/proyek-rk-create-dialog";
+import { ProyekRkEditDialog } from "@/presentation/components/proyek/proyek-rk-edit-dialog";
+import { ProyekRkDeleteDialog } from "@/presentation/components/proyek/proyek-rk-delete-dialog";
+import { ProyekKegiatanCreateDialog, type KegiatanFormState } from "@/presentation/components/proyek/proyek-kegiatan-create-dialog";
+import { ProyekKegiatanEditDialog } from "@/presentation/components/proyek/proyek-kegiatan-edit-dialog";
+import { ProyekKegiatanDeleteDialog } from "@/presentation/components/proyek/proyek-kegiatan-delete-dialog";
+import { type RKFormState } from "@/presentation/components/proyek/proyek-rk-create-dialog";
 
 // --- Edit form schema ---
 const updateProyekSchema = z.object({
@@ -124,12 +114,12 @@ export default function ProyekDetailPage() {
   const [editRKOpen, setEditRKOpen] = useState(false);
   const [deleteRKOpen, setDeleteRKOpen] = useState(false);
   const [selectedRK, setSelectedRK] = useState<any>(null);
-  const [rkForm, setRKForm] = useState({
+  const [rkForm, setRKForm] = useState<RKFormState>({
     pegawaiId: "",
     code: "",
     name: "",
     description: "",
-    status: "DRAFT" as const,
+    status: "DRAFT",
   });
 
   // Kegiatan CRUD states
@@ -503,412 +493,60 @@ export default function ProyekDetailPage() {
         </Tabs>
 
         {/* ==================== EDIT DIALOG ==================== */}
-        <Dialog open={editOpen} onOpenChange={setEditOpen}>
-          <DialogContent className="sm:max-w-lg rounded-2xl">
-            <DialogHeader>
-              <DialogTitle>Edit Proyek</DialogTitle>
-              <DialogDescription>
-                Ubah informasi proyek {proyek.code}.
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handleUpdate} className="space-y-4 py-2">
-              <div>
-                <Label className="text-navy-700 mb-1.5">Nama Proyek</Label>
-                <Input
-                  placeholder="Nama proyek"
-                  className="rounded-xl border-warm-200"
-                  {...editForm.register("name")}
-                />
-                {editForm.formState.errors.name && (
-                  <p className="text-xs text-red-500 mt-1">
-                    {editForm.formState.errors.name.message}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
-                <textarea
-                  rows={3}
-                  placeholder="Deskripsi singkat proyek"
-                  className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
-                  {...editForm.register("description")}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-navy-700 mb-1.5">Status</Label>
-                  <Select
-                    value={editForm.watch("status")}
-                    onValueChange={(v) =>
-                      editForm.setValue(
-                        "status",
-                        v as UpdateFormValues["status"],
-                      )
-                    }
-                  >
-                    <SelectTrigger className="rounded-xl border-warm-200">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="DRAFT">Draft</SelectItem>
-                      <SelectItem value="BERJALAN">Berjalan</SelectItem>
-                      <SelectItem value="SELESAI">Selesai</SelectItem>
-                      <SelectItem value="DIBATALKAN">Dibatalkan</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label className="text-navy-700 mb-1.5">PIC</Label>
-                  <Select
-                    value={editForm.watch("picId")}
-                    onValueChange={(v) => editForm.setValue("picId", v)}
-                  >
-                    <SelectTrigger className="rounded-xl border-warm-200">
-                      <SelectValue placeholder="Pilih Pegawai" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {picPegawaiList.map((p: any) => (
-                        <SelectItem key={p.id} value={p.id}>
-                          {p.namaLengkap} - {p.jabatan}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-navy-700 mb-1.5">Tanggal Mulai</Label>
-                  <DatePicker
-                    date={
-                      editForm.watch("startDate")
-                        ? new Date(editForm.watch("startDate")!)
-                        : undefined
-                    }
-                    onSelect={(date) =>
-                      editForm.setValue(
-                        "startDate",
-                        date ? format(date, "yyyy-MM-dd") : "",
-                      )
-                    }
-                    className="rounded-xl border-warm-200"
-                  />
-                </div>
-                <div>
-                  <Label className="text-navy-700 mb-1.5">
-                    Tanggal Selesai
-                  </Label>
-                  <DatePicker
-                    date={
-                      editForm.watch("endDate")
-                        ? new Date(editForm.watch("endDate")!)
-                        : undefined
-                    }
-                    onSelect={(date) =>
-                      editForm.setValue(
-                        "endDate",
-                        date ? format(date, "yyyy-MM-dd") : "",
-                      )
-                    }
-                    className="rounded-xl border-warm-200"
-                  />
-                </div>
-              </div>
-
-              {updateMutation.isError && (
-                <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
-                  Gagal mengubah proyek. Silakan coba lagi.
-                </p>
-              )}
-
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setEditOpen(false)}
-                >
-                  Batal
-                </Button>
-                <Button type="submit" disabled={updateMutation.isPending}>
-                  {updateMutation.isPending ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Menyimpan...
-                    </>
-                  ) : (
-                    "Simpan Perubahan"
-                  )}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+        <ProyekDetailEditDialog
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          proyekCode={proyek.code}
+          onSubmit={handleUpdate}
+          register={editForm.register}
+          watch={editForm.watch}
+          setValue={editForm.setValue}
+          errors={editForm.formState.errors}
+          picPegawaiList={picPegawaiList}
+          isPending={updateMutation.isPending}
+          isError={updateMutation.isError}
+        />
 
         {/* ==================== DELETE DIALOG ==================== */}
-        <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-          <DialogContent className="sm:max-w-md rounded-2xl">
-            <DialogHeader>
-              <DialogTitle className="text-red-600">Hapus Proyek</DialogTitle>
-              <DialogDescription>
-                Apakah Anda yakin ingin menghapus proyek{" "}
-                <strong>{proyek.name}</strong>? Semua RK Anggota, IKI Anggota,
-                dan Task Item terkait juga akan terhapus.
-              </DialogDescription>
-            </DialogHeader>
-            {deleteMutation.isError && (
-              <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
-                Gagal menghapus proyek. Silakan coba lagi.
-              </p>
-            )}
-            <DialogFooter>
-              <Button variant="ghost" onClick={() => setDeleteOpen(false)}>
-                Batal
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={handleDelete}
-                disabled={deleteMutation.isPending}
-              >
-                {deleteMutation.isPending ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Menghapus...
-                  </>
-                ) : (
-                  "Hapus Proyek"
-                )}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <ProyekDetailDeleteDialog
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          namaProyek={proyek.name}
+          onConfirm={handleDelete}
+          isPending={deleteMutation.isPending}
+          isError={deleteMutation.isError}
+        />
 
         {/* ==================== CREATE RK ANGGOTA DIALOG ==================== */}
-        <Dialog open={createRKOpen} onOpenChange={setCreateRKOpen}>
-          <DialogContent className="sm:max-w-lg rounded-2xl">
-            <DialogHeader>
-              <DialogTitle>Tambah RK Anggota</DialogTitle>
-              <DialogDescription>
-                Buat Rencana Kinerja Anggota baru untuk proyek ini.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-2">
-              <div>
-                <Label className="text-navy-700 mb-1.5">Pegawai</Label>
-                <Select
-                  value={rkForm.pegawaiId}
-                  onValueChange={(v) => setRKForm({ ...rkForm, pegawaiId: v })}
-                >
-                  <SelectTrigger className="rounded-xl border-warm-200">
-                    <SelectValue placeholder="Pilih Pegawai" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {teamPegawaiList.map((p: any) => (
-                      <SelectItem key={p.id} value={p.id}>
-                        {p.namaLengkap} - {p.jabatan}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label className="text-navy-700 mb-1.5">Kode</Label>
-                <Input
-                  placeholder="RKA-001"
-                  className="rounded-xl border-warm-200"
-                  value={rkForm.code}
-                  onChange={(e) =>
-                    setRKForm({ ...rkForm, code: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <Label className="text-navy-700 mb-1.5">Nama</Label>
-                <Input
-                  placeholder="Nama RK Anggota"
-                  className="rounded-xl border-warm-200"
-                  value={rkForm.name}
-                  onChange={(e) =>
-                    setRKForm({ ...rkForm, name: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
-                <textarea
-                  rows={3}
-                  placeholder="Deskripsi (opsional)"
-                  className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
-                  value={rkForm.description}
-                  onChange={(e) =>
-                    setRKForm({ ...rkForm, description: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <Label className="text-navy-700 mb-1.5">Status</Label>
-                <Select
-                  value={rkForm.status}
-                  onValueChange={(v: any) =>
-                    setRKForm({ ...rkForm, status: v })
-                  }
-                >
-                  <SelectTrigger className="rounded-xl border-warm-200">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="DRAFT">Draft</SelectItem>
-                    <SelectItem value="DIAJUKAN">Diajukan</SelectItem>
-                    <SelectItem value="DISETUJUI">Disetujui</SelectItem>
-                    <SelectItem value="REVISI">Revisi</SelectItem>
-                    <SelectItem value="FINAL">Final</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="ghost" onClick={() => setCreateRKOpen(false)}>
-                Batal
-              </Button>
-              <Button
-                onClick={submitCreateRK}
-                disabled={createRKMutation.isPending}
-              >
-                {createRKMutation.isPending ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Menyimpan...
-                  </>
-                ) : (
-                  "Simpan"
-                )}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <ProyekRkCreateDialog
+          open={createRKOpen}
+          onOpenChange={setCreateRKOpen}
+          rkForm={rkForm}
+          setRKForm={setRKForm}
+          teamPegawaiList={teamPegawaiList}
+          onSubmit={submitCreateRK}
+          isPending={createRKMutation.isPending}
+        />
 
         {/* ==================== EDIT RK ANGGOTA DIALOG ==================== */}
-        <Dialog open={editRKOpen} onOpenChange={setEditRKOpen}>
-          <DialogContent className="sm:max-w-lg rounded-2xl">
-            <DialogHeader>
-              <DialogTitle>Edit RK Anggota</DialogTitle>
-              <DialogDescription>
-                Ubah informasi RK Anggota {selectedRK?.code}.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-2">
-              <div>
-                <Label className="text-navy-700 mb-1.5">Kode</Label>
-                <Input
-                  placeholder="RKA-001"
-                  className="rounded-xl border-warm-200"
-                  value={rkForm.code}
-                  onChange={(e) =>
-                    setRKForm({ ...rkForm, code: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <Label className="text-navy-700 mb-1.5">Nama</Label>
-                <Input
-                  placeholder="Nama RK Anggota"
-                  className="rounded-xl border-warm-200"
-                  value={rkForm.name}
-                  onChange={(e) =>
-                    setRKForm({ ...rkForm, name: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
-                <textarea
-                  rows={3}
-                  placeholder="Deskripsi (opsional)"
-                  className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
-                  value={rkForm.description}
-                  onChange={(e) =>
-                    setRKForm({ ...rkForm, description: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <Label className="text-navy-700 mb-1.5">Status</Label>
-                <Select
-                  value={rkForm.status}
-                  onValueChange={(v: any) =>
-                    setRKForm({ ...rkForm, status: v })
-                  }
-                >
-                  <SelectTrigger className="rounded-xl border-warm-200">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="DRAFT">Draft</SelectItem>
-                    <SelectItem value="DIAJUKAN">Diajukan</SelectItem>
-                    <SelectItem value="DISETUJUI">Disetujui</SelectItem>
-                    <SelectItem value="REVISI">Revisi</SelectItem>
-                    <SelectItem value="FINAL">Final</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="ghost" onClick={() => setEditRKOpen(false)}>
-                Batal
-              </Button>
-              <Button
-                onClick={submitEditRK}
-                disabled={updateRKMutation.isPending}
-              >
-                {updateRKMutation.isPending ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Menyimpan...
-                  </>
-                ) : (
-                  "Simpan Perubahan"
-                )}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <ProyekRkEditDialog
+          open={editRKOpen}
+          onOpenChange={setEditRKOpen}
+          selectedRKCode={selectedRK?.code}
+          rkForm={rkForm}
+          setRKForm={setRKForm}
+          onSubmit={submitEditRK}
+          isPending={updateRKMutation.isPending}
+        />
 
         {/* ==================== DELETE RK ANGGOTA DIALOG ==================== */}
-        <Dialog open={deleteRKOpen} onOpenChange={setDeleteRKOpen}>
-          <DialogContent className="sm:max-w-md rounded-2xl">
-            <DialogHeader>
-              <DialogTitle className="text-red-600">
-                Hapus RK Anggota
-              </DialogTitle>
-              <DialogDescription>
-                Apakah Anda yakin ingin menghapus RK Anggota{" "}
-                <strong>{selectedRK?.name}</strong>? Semua IKI Anggota dan Task
-                Item terkait juga akan terhapus.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button variant="ghost" onClick={() => setDeleteRKOpen(false)}>
-                Batal
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={submitDeleteRK}
-                disabled={deleteRKMutation.isPending}
-              >
-                {deleteRKMutation.isPending ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Menghapus...
-                  </>
-                ) : (
-                  "Hapus"
-                )}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <ProyekRkDeleteDialog
+          open={deleteRKOpen}
+          onOpenChange={setDeleteRKOpen}
+          namaRK={selectedRK?.name}
+          onConfirm={submitDeleteRK}
+          isPending={deleteRKMutation.isPending}
+        />
 
         {/* ==================== ADD MEMBER DIALOG ==================== */}
         <AddMemberDialog
@@ -938,134 +576,33 @@ export default function ProyekDetailPage() {
 
         {/* ==================== KEGIATAN DIALOGS ==================== */}
         {/* Create Kegiatan */}
-        <Dialog open={kegiatanCreateOpen} onOpenChange={setKegiatanCreateOpen}>
-          <DialogContent className="sm:max-w-md rounded-2xl">
-            <DialogHeader>
-              <DialogTitle>Tambah Kegiatan</DialogTitle>
-              <DialogDescription>Tambahkan kegiatan baru untuk proyek ini.</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-3 py-2">
-              <div>
-                <Label>Nama Kegiatan <span className="text-red-500">*</span></Label>
-                <Input className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.name} onChange={(e) => setKegiatanForm((f) => ({ ...f, name: e.target.value }))} placeholder="Nama kegiatan" />
-              </div>
-              <div>
-                <Label>Deskripsi</Label>
-                <textarea rows={2} className="w-full px-4 py-2.5 mt-1 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 outline-none resize-none focus:border-ring focus:ring-1 focus:ring-ring transition-all" value={kegiatanForm.description} onChange={(e) => setKegiatanForm((f) => ({ ...f, description: e.target.value }))} placeholder="Deskripsi singkat" />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label>Lokasi</Label>
-                  <Input className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.lokasi} onChange={(e) => setKegiatanForm((f) => ({ ...f, lokasi: e.target.value }))} />
-                </div>
-                <div>
-                  <Label>Output</Label>
-                  <Input className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.output} onChange={(e) => setKegiatanForm((f) => ({ ...f, output: e.target.value }))} />
-                </div>
-              </div>
-              <div>
-                <Label>Metode</Label>
-                <Input className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.metode} onChange={(e) => setKegiatanForm((f) => ({ ...f, metode: e.target.value }))} />
-              </div>
-              <div>
-                <Label>Catatan</Label>
-                <textarea rows={2} className="w-full px-4 py-2.5 mt-1 rounded-xl border border-warm-200 text-sm outline-none resize-none" value={kegiatanForm.catatan} onChange={(e) => setKegiatanForm((f) => ({ ...f, catatan: e.target.value }))} />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label>Mulai</Label>
-                  <Input type="date" className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.startDate} onChange={(e) => setKegiatanForm((f) => ({ ...f, startDate: e.target.value }))} />
-                </div>
-                <div>
-                  <Label>Selesai</Label>
-                  <Input type="date" className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.endDate} onChange={(e) => setKegiatanForm((f) => ({ ...f, endDate: e.target.value }))} />
-                </div>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="ghost" onClick={() => setKegiatanCreateOpen(false)}>Batal</Button>
-              <Button onClick={handleCreateKegiatan} disabled={!kegiatanForm.name || createKegiatanMutation.isPending}>
-                {createKegiatanMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                Tambah
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <ProyekKegiatanCreateDialog
+          open={kegiatanCreateOpen}
+          onOpenChange={setKegiatanCreateOpen}
+          kegiatanForm={kegiatanForm}
+          setKegiatanForm={setKegiatanForm}
+          onSubmit={handleCreateKegiatan}
+          isPending={createKegiatanMutation.isPending}
+        />
 
         {/* Edit Kegiatan */}
-        <Dialog open={kegiatanEditOpen} onOpenChange={setKegiatanEditOpen}>
-          <DialogContent className="sm:max-w-md rounded-2xl">
-            <DialogHeader>
-              <DialogTitle>Edit Kegiatan</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-3 py-2">
-              <div>
-                <Label>Nama Kegiatan</Label>
-                <Input className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.name} onChange={(e) => setKegiatanForm((f) => ({ ...f, name: e.target.value }))} />
-              </div>
-              <div>
-                <Label>Deskripsi</Label>
-                <textarea rows={2} className="w-full px-4 py-2.5 mt-1 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 outline-none resize-none focus:border-ring focus:ring-1 focus:ring-ring transition-all" value={kegiatanForm.description} onChange={(e) => setKegiatanForm((f) => ({ ...f, description: e.target.value }))} />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label>Lokasi</Label>
-                  <Input className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.lokasi} onChange={(e) => setKegiatanForm((f) => ({ ...f, lokasi: e.target.value }))} />
-                </div>
-                <div>
-                  <Label>Output</Label>
-                  <Input className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.output} onChange={(e) => setKegiatanForm((f) => ({ ...f, output: e.target.value }))} />
-                </div>
-              </div>
-              <div>
-                <Label>Metode</Label>
-                <Input className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.metode} onChange={(e) => setKegiatanForm((f) => ({ ...f, metode: e.target.value }))} />
-              </div>
-              <div>
-                <Label>Catatan</Label>
-                <textarea rows={2} className="w-full px-4 py-2.5 mt-1 rounded-xl border border-warm-200 text-sm outline-none resize-none" value={kegiatanForm.catatan} onChange={(e) => setKegiatanForm((f) => ({ ...f, catatan: e.target.value }))} />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label>Mulai</Label>
-                  <Input type="date" className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.startDate} onChange={(e) => setKegiatanForm((f) => ({ ...f, startDate: e.target.value }))} />
-                </div>
-                <div>
-                  <Label>Selesai</Label>
-                  <Input type="date" className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.endDate} onChange={(e) => setKegiatanForm((f) => ({ ...f, endDate: e.target.value }))} />
-                </div>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="ghost" onClick={() => setKegiatanEditOpen(false)}>Batal</Button>
-              <Button onClick={handleUpdateKegiatan} disabled={!kegiatanForm.name || updateKegiatanMutation.isPending}>
-                {updateKegiatanMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                Simpan
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <ProyekKegiatanEditDialog
+          open={kegiatanEditOpen}
+          onOpenChange={setKegiatanEditOpen}
+          kegiatanForm={kegiatanForm}
+          setKegiatanForm={setKegiatanForm}
+          onSubmit={handleUpdateKegiatan}
+          isPending={updateKegiatanMutation.isPending}
+        />
 
         {/* Delete Kegiatan */}
-        <Dialog open={kegiatanDeleteOpen} onOpenChange={setKegiatanDeleteOpen}>
-          <DialogContent className="sm:max-w-sm rounded-2xl">
-            <DialogHeader>
-              <DialogTitle>Hapus Kegiatan</DialogTitle>
-              <DialogDescription>
-                Hapus &ldquo;{selectedKegiatan?.name}&rdquo;? Semua aktivitas di dalam kegiatan ini akan ikut dihapus.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button variant="ghost" onClick={() => setKegiatanDeleteOpen(false)}>Batal</Button>
-              <Button variant="destructive" onClick={handleDeleteKegiatan} disabled={deleteKegiatanMutation.isPending}>
-                {deleteKegiatanMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                Hapus
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <ProyekKegiatanDeleteDialog
+          open={kegiatanDeleteOpen}
+          onOpenChange={setKegiatanDeleteOpen}
+          namaKegiatan={selectedKegiatan?.name}
+          onConfirm={handleDeleteKegiatan}
+          isPending={deleteKegiatanMutation.isPending}
+        />
       </div>
     </>
   );
