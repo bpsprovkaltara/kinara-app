@@ -13,54 +13,53 @@ import {
   resolveDeleteWilayahUseCase,
 } from '@/application/composition/wilayah';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok, noContent } from '@/interface-adapters/http/api-response';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
 
 type Params = { params: Promise<{ id: string }> };
 
 /** GET — Detail satu resource. */
 export async function GET(_req: NextRequest, { params }: Params) {
-  try {
-    const session = await auth();
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const session = await auth();
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  return withErrorMapping(async () => {
     const { id } = await params;
     const result = unwrap(await resolveGetWilayahUseCase().execute(id));
-    return NextResponse.json({ success: true, data: result.wilayah?.toJSON() });
-  } catch (error) {
-    console.error('Get wilayah error:', error);
-    return mapErrorToHttp(error);
-  }
+    return ok(result.wilayah?.toJSON());
+  });
 }
 
 /** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
-  try {
-    const session = await auth();
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (!isAdminOrHR(session)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  const session = await auth();
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  return withErrorMapping(async () => {
+    if (!isAdminOrHR(session)) throw new AuthorizationError('Forbidden');
+
     const { id } = await params;
     const v = UpdateWilayahSchema.safeParse(await request.json());
     if (!v.success) {
-      return NextResponse.json({ error: 'Validation failed', details: v.error.errors }, { status: 400 });
+      throw new ValidationError('Validation failed', v.error.errors);
     }
     const result = unwrap(await resolveUpdateWilayahUseCase().execute(id, v.data));
-    return NextResponse.json({ success: true, data: result.wilayah?.toJSON() });
-  } catch (error) {
-    console.error('Update wilayah error:', error);
-    return mapErrorToHttp(error);
-  }
+    return ok(result.wilayah?.toJSON());
+  });
 }
 
 /** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(_req: NextRequest, { params }: Params) {
-  try {
-    const session = await auth();
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (!isAdminOrHR(session)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  const session = await auth();
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  return withErrorMapping(async () => {
+    if (!isAdminOrHR(session)) throw new AuthorizationError('Forbidden');
+
     const { id } = await params;
-    const result = unwrap(await resolveDeleteWilayahUseCase().execute(id));
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error('Delete wilayah error:', error);
-    return mapErrorToHttp(error);
-  }
+    unwrap(await resolveDeleteWilayahUseCase().execute(id));
+    return noContent();
+  });
 }

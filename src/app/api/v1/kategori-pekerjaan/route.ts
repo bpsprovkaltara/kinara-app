@@ -7,14 +7,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { resolveListKategoriPekerjaanUseCase } from '@/application/composition/kategori-pekerjaan';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok } from '@/interface-adapters/http/api-response';
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
-  try {
-    const session = await auth();
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const session = await auth();
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+  return withErrorMapping(async () => {
     const sp = request.nextUrl.searchParams;
     const search = sp.get('search') || undefined;
     const isActive = sp.get('isActive') === 'false' ? false : true;
@@ -22,12 +23,6 @@ export async function GET(request: NextRequest) {
     const useCase = resolveListKategoriPekerjaanUseCase();
     const result = unwrap(await useCase.execute({ search, isActive }));
 
-    return NextResponse.json({
-      success: true,
-      data: result.data.map((k) => k.toJSON()),
-    });
-  } catch (error) {
-    console.error('List kategori pekerjaan error:', error);
-    return mapErrorToHttp(error);
-  }
+    return ok(result.data.map((k) => k.toJSON()));
+  });
 }
