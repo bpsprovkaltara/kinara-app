@@ -11,28 +11,27 @@ import { prisma } from '@/infrastructure/database/prisma/client';
 import { evaluateCreateAktivitasAccess } from '@/application/policies/access-aktivitas-policy';
 import { notifyTimKetua } from '@/shared/utils/create-notification';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { getTimIdFromRKAnggota } from '@/application/policies/team-membership';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { created } from '@/interface-adapters/http/api-response';
 
-/** POST — Membuat resource. */
+/** POST — Mengajukan usulan aktivitas baru (BOTTOM_UP) dari anggota. */
 export async function POST(request: NextRequest) {
-  try {
-    const session = await auth();
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const pegawaiId = getPegawaiIdFromSession(session);
-    if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
+  const session = await auth();
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const pegawaiId = getPegawaiIdFromSession(session);
+  if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
+  return withErrorMapping(async () => {
     const body = await request.json();
     const v = proposeAktivitasSchema.safeParse(body);
-    if (!v.success) {
-      return NextResponse.json({ error: 'Validation failed', details: v.error.errors }, { status: 400 });
-    }
+    if (!v.success) throw new ValidationError('Validation failed', v.error.errors);
 
     const decision = await evaluateCreateAktivitasAccess(prisma, pegawaiId, v.data.rkAnggotaId);
-    if (!decision.allowed) {
-      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
-    }
+    if (!decision.allowed) throw new AuthorizationError(decision.reason || 'Forbidden');
 
     const useCase = resolveProposeAktivitasUseCase();
     const result = unwrap(await useCase.execute({
@@ -57,9 +56,6 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    return NextResponse.json({ success: true, data: result.aktivitas?.toJSON() }, { status: 201 });
-  } catch (error) {
-    console.error('Propose aktivitas error:', error);
-    return mapErrorToHttp(error);
-  }
+    return created(result.aktivitas?.toJSON());
+  });
 }

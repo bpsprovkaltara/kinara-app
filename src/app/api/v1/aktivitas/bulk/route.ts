@@ -13,6 +13,12 @@ import type { PrismaClient } from '@/infrastructure/database/prisma/generated-cl
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { isAdminOrHR } from '@/application/policies/role-policy';
 import type { AuthSession } from '@/interface-adapters/http/session';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { NotFoundError } from '@/application/errors/NotFoundError';
+import { ConflictError } from '@/application/errors/ConflictError';
+import { created } from '@/interface-adapters/http/api-response';
 
 type TxClient = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];
 type BulkDelegasiTask = (typeof bulkDelegasiSchema)['_output']['tasks'][number];
@@ -21,15 +27,6 @@ type RequesterContext = {
   pegawaiId: string;
   isAdmin: boolean;
 };
-
-class BulkDelegasiError extends Error {
-  constructor(
-    message: string,
-    public readonly status: number,
-  ) {
-    super(message);
-  }
-}
 
 const aktivitasInclude = {
   rkAnggota: {
@@ -117,11 +114,11 @@ async function assertRequesterCanUseRKAnggota(
   });
 
   if (!rkAnggota) {
-    throw new BulkDelegasiError('RK Anggota not found', 404);
+    throw new NotFoundError('RK Anggota not found');
   }
 
   if (pegawaiId && !rkAnggota.anggota.some((anggota) => anggota.pegawaiId === pegawaiId)) {
-    throw new BulkDelegasiError('Pegawai tidak terhubung ke RK Anggota yang dipilih', 400);
+    throw new ValidationError('Pegawai tidak terhubung ke RK Anggota yang dipilih');
   }
 
   if (kegiatanId) {
@@ -130,9 +127,8 @@ async function assertRequesterCanUseRKAnggota(
       select: { proyekId: true },
     });
     if (!kegiatan || kegiatan.proyekId !== rkAnggota.proyekId) {
-      throw new BulkDelegasiError(
+      throw new ValidationError(
         'Kegiatan harus berada di proyek yang sama dengan RK Anggota',
-        400,
       );
     }
   }
@@ -144,7 +140,7 @@ async function assertRequesterCanUseRKAnggota(
     (anggota) => anggota.pegawaiId === requester.pegawaiId && anggota.isKetua,
   );
   if (!isOwner && !isKetua) {
-    throw new BulkDelegasiError('Forbidden', 403);
+    throw new AuthorizationError('Forbidden');
   }
 }
 
@@ -154,10 +150,10 @@ async function resolveRKAnggotaForPegawai(
   task: BulkDelegasiTask,
 ): Promise<string> {
   if (!task.kegiatanId) {
-    throw new BulkDelegasiError('kegiatanId wajib diisi saat target menggunakan pegawaiId', 400);
+    throw new ValidationError('kegiatanId wajib diisi saat target menggunakan pegawaiId');
   }
   if (!task.pegawaiId) {
-    throw new BulkDelegasiError('pegawaiId wajib diisi saat target tidak memakai RK Anggota', 400);
+    throw new ValidationError('pegawaiId wajib diisi saat target tidak memakai RK Anggota');
   }
   const targetPegawaiId = task.pegawaiId;
 
@@ -176,7 +172,7 @@ async function resolveRKAnggotaForPegawai(
     },
   });
   if (!kegiatan) {
-    throw new BulkDelegasiError('Kegiatan not found', 404);
+    throw new NotFoundError('Kegiatan not found');
   }
 
   const requesterMembership = await tx.anggotaTim.findFirst({
@@ -189,9 +185,8 @@ async function resolveRKAnggotaForPegawai(
     select: { id: true },
   });
   if (!requester.isAdmin && !requesterMembership) {
-    throw new BulkDelegasiError(
+    throw new AuthorizationError(
       'Forbidden: hanya ketua tim kegiatan yang boleh membuat RK Anggota otomatis',
-      403,
     );
   }
 
@@ -207,7 +202,7 @@ async function resolveRKAnggotaForPegawai(
     },
   });
   if (!targetMembership) {
-    throw new BulkDelegasiError('Pegawai tujuan harus anggota aktif pada tim kegiatan', 403);
+    throw new AuthorizationError('Pegawai tujuan harus anggota aktif pada tim kegiatan');
   }
 
   const existing = await tx.rKAnggota.findMany({
@@ -220,9 +215,8 @@ async function resolveRKAnggotaForPegawai(
     take: 2,
   });
   if (existing.length > 1) {
-    throw new BulkDelegasiError(
+    throw new ConflictError(
       'Pegawai tujuan memiliki lebih dari satu RK Anggota aktif pada proyek ini',
-      409,
     );
   }
   if (existing.length === 1) {
@@ -272,7 +266,7 @@ async function resolveTaskTargets(
 function ensureDateString(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
-    throw new BulkDelegasiError('Format dueDate tidak valid', 400);
+    throw new ValidationError('Format dueDate tidak valid');
   }
   return date.toISOString().slice(0, 10);
 }
@@ -294,7 +288,7 @@ async function validateDueDatesWithinSiklus(
     if (!task.siklusId) continue;
     const siklus = siklusMap.get(task.siklusId);
     if (!siklus) {
-      throw new BulkDelegasiError('Siklus penugasan tidak ditemukan', 404);
+      throw new NotFoundError('Siklus penugasan tidak ditemukan');
     }
     if (!task.dueDate) continue;
 
@@ -302,7 +296,7 @@ async function validateDueDatesWithinSiklus(
     const startDate = siklus.startDate.toISOString().slice(0, 10);
     const endDate = siklus.endDate.toISOString().slice(0, 10);
     if (dueDate < startDate || dueDate > endDate) {
-      throw new BulkDelegasiError('dueDate aktivitas harus berada dalam rentang siklus', 400);
+      throw new ValidationError('dueDate aktivitas harus berada dalam rentang siklus');
     }
   }
 }
@@ -360,25 +354,22 @@ async function createAktivitasMany(tx: TxClient, tasks: Awaited<ReturnType<typeo
  * Setiap rkAnggotaId unik diperiksa akses-nya terlebih dahulu.
  */
 export async function POST(request: NextRequest) {
-  try {
-    // 1. Autentikasi sesi
-    const session = await auth();
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    const pegawaiId = getPegawaiIdFromSession(session);
-    if (!pegawaiId) {
-      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
-    }
+  // 1. Autentikasi sesi — guard 401 di luar wrapper agar konsisten
+  const session = await auth();
+  if (!session) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  const pegawaiId = getPegawaiIdFromSession(session);
+  if (!pegawaiId) {
+    return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
+  }
 
+  return withErrorMapping(async () => {
     // 2. Validasi body request
     const body = await request.json();
     const v = bulkDelegasiSchema.safeParse(body);
     if (!v.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: v.error.errors },
-        { status: 400 },
-      );
+      throw new ValidationError('Validation failed', v.error.errors);
     }
 
     // 3. Resolve target pegawai/RK dan buat aktivitas dalam satu transaksi.
@@ -396,18 +387,6 @@ export async function POST(request: NextRequest) {
     // 4. Invalidasi cache planning view dan balas sukses
     await invalidatePlanningViews();
 
-    return NextResponse.json(
-      {
-        success: true,
-        data,
-      },
-      { status: 201 },
-    );
-  } catch (error) {
-    if (error instanceof BulkDelegasiError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
-    }
-    console.error('Error bulk creating aktivitas:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+    return created(data);
+  });
 }

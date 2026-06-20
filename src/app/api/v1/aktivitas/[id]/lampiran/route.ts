@@ -13,36 +13,33 @@ import {
 } from '@/application/composition/aktivitas-lampiran';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { evaluateAktivitasAccessPolicy } from '@/application/policies/access-aktivitas-policy';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { ok, created } from '@/interface-adapters/http/api-response';
 
 /** GET — Daftar/filter resource. */
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  try {
-    const session = await auth();
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const pegawaiId = getPegawaiIdFromSession(session);
-    if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
+  const session = await auth();
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const pegawaiId = getPegawaiIdFromSession(session);
+  if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
+  return withErrorMapping(async () => {
     const { id } = await params;
     const access = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
-    if (!access.allowed) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!access.allowed) throw new AuthorizationError('Forbidden');
 
     const useCase = resolveListAktivitasLampiranUseCase();
     const result = unwrap(await useCase.execute(id));
 
-    return NextResponse.json({
-      success: true,
-      data: result.data.map((l) => l.toJSON()),
-    });
-  } catch (error) {
-    console.error('List lampiran error:', error);
-    return mapErrorToHttp(error);
-  }
+    return ok(result.data.map((l) => l.toJSON()));
+  });
 }
 
 /** POST — Membuat resource. */
@@ -50,21 +47,19 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  try {
-    const session = await auth();
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const pegawaiId = getPegawaiIdFromSession(session);
-    if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
+  const session = await auth();
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const pegawaiId = getPegawaiIdFromSession(session);
+  if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
+  return withErrorMapping(async () => {
     const { id: aktivitasId } = await params;
     const access = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, aktivitasId);
-    if (!access.allowed) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!access.allowed) throw new AuthorizationError('Forbidden');
 
     const body = await request.json();
     const v = createLampiranSchema.safeParse(body);
-    if (!v.success) {
-      return NextResponse.json({ error: 'Validation failed', details: v.error.errors }, { status: 400 });
-    }
+    if (!v.success) throw new ValidationError('Validation failed', v.error.errors);
 
     const useCase = resolveCreateAktivitasLampiranUseCase();
     const result = unwrap(await useCase.execute({
@@ -80,9 +75,6 @@ export async function POST(
     }));
     await invalidatePlanningViews();
 
-    return NextResponse.json({ success: true, data: result.lampiran?.toJSON() }, { status: 201 });
-  } catch (error) {
-    console.error('Create lampiran error:', error);
-    return mapErrorToHttp(error);
-  }
+    return created(result.lampiran?.toJSON());
+  });
 }

@@ -9,32 +9,31 @@ import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveApproveAktivitasLampiranUseCase } from '@/application/composition/aktivitas-lampiran';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { evaluateAktivitasAccessPolicy } from '@/application/policies/access-aktivitas-policy';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { ok } from '@/interface-adapters/http/api-response';
 
-/** POST — Membuat resource. */
+/** POST — Menyetujui lampiran aktivitas oleh ketua tim. */
 export async function POST(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string; lampiranId: string }> },
 ) {
-  try {
-    const session = await auth();
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const pegawaiId = getPegawaiIdFromSession(session);
-    if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
+  const session = await auth();
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const pegawaiId = getPegawaiIdFromSession(session);
+  if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
+  return withErrorMapping(async () => {
     const { id, lampiranId } = await params;
     const access = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
-    if (!access.context?.isKetua) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!access.context?.isKetua) throw new AuthorizationError('Forbidden');
 
     const useCase = resolveApproveAktivitasLampiranUseCase();
     const result = unwrap(await useCase.execute(lampiranId, pegawaiId));
     await invalidatePlanningViews();
 
-    return NextResponse.json({ success: true, data: result.lampiran?.toJSON() });
-  } catch (error) {
-    console.error('Approve lampiran error:', error);
-    return mapErrorToHttp(error);
-  }
+    return ok(result.lampiran?.toJSON());
+  });
 }

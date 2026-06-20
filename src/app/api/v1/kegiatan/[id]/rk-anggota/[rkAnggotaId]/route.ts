@@ -7,21 +7,20 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { resolveUnassignRKAnggotaUseCase } from '@/application/composition/kegiatan';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { noContent } from '@/interface-adapters/http/api-response';
 
 type Params = { params: Promise<{ id: string; rkAnggotaId: string }> };
 
 /** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(_request: NextRequest, { params }: Params) {
-  try {
-    const session = await auth();
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const session = await auth();
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  return withErrorMapping(async () => {
     const { id, rkAnggotaId } = await params;
     const useCase = resolveUnassignRKAnggotaUseCase();
-    const result = unwrap(await useCase.execute({ kegiatanId: id, rkAnggotaId }));
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error('Error unassigning rk-anggota:', error);
-    return mapErrorToHttp(error);
-  }
+    unwrap(await useCase.execute({ kegiatanId: id, rkAnggotaId }));
+    return noContent();
+  });
 }
