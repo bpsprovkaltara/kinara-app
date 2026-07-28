@@ -64,9 +64,10 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
     return this.toDomain(result);
   }
 
+  /** Soft-delete: jangan kembalikan baris yang sudah dihapus. */
   async findById(id: string): Promise<RKKetua | null> {
-    const result = await this.prisma.rKKetua.findUnique({
-      where: { id },
+    const result = await this.prisma.rKKetua.findFirst({
+      where: { id, deletedAt: null },
       include: includeShape,
     });
     return result ? this.toDomain(result) : null;

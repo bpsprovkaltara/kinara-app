@@ -226,9 +226,10 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     return `${prefix}-${(max + 1).toString().padStart(2, '0')}`;
   }
 
+  /** Soft-delete: jangan kembalikan baris yang sudah dihapus. */
   async findById(id: string): Promise<Aktivitas | null> {
-    const r = await this.prisma.aktivitas.findUnique({
-      where: { id },
+    const r = await this.prisma.aktivitas.findFirst({
+      where: { id, deletedAt: null },
       include: aktivitasInclude,
     });
     return r ? this.toDomain(r) : null;

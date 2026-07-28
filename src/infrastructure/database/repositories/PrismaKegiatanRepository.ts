@@ -67,9 +67,10 @@ export class PrismaKegiatanRepository implements IKegiatanRepository {
     return this.toDomain(result);
   }
 
+  /** Soft-delete: jangan kembalikan baris yang sudah dihapus. */
   async findById(id: string): Promise<Kegiatan | null> {
-    const result = await this.prisma.kegiatan.findUnique({
-      where: { id },
+    const result = await this.prisma.kegiatan.findFirst({
+      where: { id, deletedAt: null },
       include: includeShape,
     });
     return result ? this.toDomain(result) : null;

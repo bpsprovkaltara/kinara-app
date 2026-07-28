@@ -70,9 +70,10 @@ export class PrismaIKURepository implements IIKURepository {
     return this.toDomain(result);
   }
 
+  /** Soft-delete: jangan kembalikan baris yang sudah dihapus. */
   async findById(id: string): Promise<IKU | null> {
-    const result = await this.prisma.iKU.findUnique({
-      where: { id },
+    const result = await this.prisma.iKU.findFirst({
+      where: { id, deletedAt: null },
       include: {
         tim: {
           select: { id: true, name: true },

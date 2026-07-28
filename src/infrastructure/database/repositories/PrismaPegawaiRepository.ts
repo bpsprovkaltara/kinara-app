@@ -160,9 +160,10 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     return this.toDomain(result);
   }
 
+  /** Soft-delete: jangan kembalikan baris yang sudah dihapus. */
   async findById(id: string): Promise<Pegawai | null> {
-    const record = await this.prisma.pegawai.findUnique({
-      where: { id },
+    const record = await this.prisma.pegawai.findFirst({
+      where: { id, deletedAt: null },
       include: this.includeRelations,
     });
 

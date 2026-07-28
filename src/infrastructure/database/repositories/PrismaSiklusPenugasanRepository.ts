@@ -119,6 +119,30 @@ export class PrismaSiklusPenugasanRepository implements ISiklusPenugasanReposito
     return this.toDomain(row);
   }
 
+  async releaseDraft(id: string, releasedById: string | null) {
+    return this.prisma.$transaction(async (tx) => {
+      const releasedAt = new Date();
+      const update = await tx.siklusPenugasan.updateMany({
+        where: { id, status: 'DRAFT', deletedAt: null },
+        data: {
+          status: 'DIRILIS',
+          scheduledReleaseAt: null,
+          releasedAt,
+          releasedById,
+        },
+      });
+
+      const row = await tx.siklusPenugasan.findFirst({
+        where: { id, deletedAt: null },
+        include: { tim: { select: { id: true, name: true } } },
+      });
+      return {
+        siklus: row ? this.toDomain(row) : null,
+        transitioned: update.count === 1,
+      };
+    });
+  }
+
   async findDueScheduled(now: Date): Promise<SiklusPenugasan[]> {
     // Cari siklus DRAFT yang jadwal rilisnya sudah tiba
     const rows = await this.prisma.siklusPenugasan.findMany({

@@ -58,7 +58,7 @@ async function main() {
 
   console.log(`All anggota in tim "${anggota.tim.name}":`);
   console.log('');
-  allAnggota.forEach((a, i) => {
+  allAnggota.forEach((a: (typeof allAnggota)[number], i: number) => {
     const status = a.deletedAt ? '❌ DELETED' : '✅ ACTIVE';
     console.log(`${i + 1}. ${a.pegawai.namaLengkap} - ${status}`);
     console.log(`   ID: ${a.id}`);

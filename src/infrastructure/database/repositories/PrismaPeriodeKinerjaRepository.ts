@@ -48,9 +48,10 @@ export class PrismaPeriodeKinerjaRepository implements IPeriodeKinerjaRepository
     return this.toDomain(result);
   }
 
+  /** Soft-delete: jangan kembalikan baris yang sudah dihapus. */
   async findById(id: string): Promise<PeriodeKinerja | null> {
-    const result = await this.prisma.periodeKinerja.findUnique({
-      where: { id },
+    const result = await this.prisma.periodeKinerja.findFirst({
+      where: { id, deletedAt: null },
     });
     return result ? this.toDomain(result) : null;
   }

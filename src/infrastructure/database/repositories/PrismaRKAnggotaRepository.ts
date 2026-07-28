@@ -85,9 +85,10 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
     return this.toDomain(result);
   }
 
+  /** Soft-delete: jangan kembalikan baris yang sudah dihapus. */
   async findById(id: string): Promise<RKAnggota | null> {
-    const result = await this.prisma.rKAnggota.findUnique({
-      where: { id },
+    const result = await this.prisma.rKAnggota.findFirst({
+      where: { id, deletedAt: null },
       include: includeShape,
     });
     return result ? this.toDomain(result) : null;

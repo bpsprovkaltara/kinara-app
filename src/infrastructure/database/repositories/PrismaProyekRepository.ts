@@ -130,9 +130,10 @@ export class PrismaProyekRepository implements IProyekRepository {
     return this.toDomain(result);
   }
 
+  /** Soft-delete: jangan kembalikan baris yang sudah dihapus. */
   async findById(id: string): Promise<Proyek | null> {
-    const result = await this.prisma.proyek.findUnique({
-      where: { id },
+    const result = await this.prisma.proyek.findFirst({
+      where: { id, deletedAt: null },
       include: proyekInclude,
     });
     return result ? this.toDomain(result) : null;

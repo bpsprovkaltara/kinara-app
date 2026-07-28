@@ -76,9 +76,10 @@ export class PrismaTimRepository implements ITimRepository {
     return this.toDomain(result);
   }
 
+  /** Soft-delete: jangan kembalikan baris yang sudah dihapus. */
   async findById(id: string): Promise<Tim | null> {
-    const result = await this.prisma.tim.findUnique({
-      where: { id },
+    const result = await this.prisma.tim.findFirst({
+      where: { id, deletedAt: null },
       include: {
         anggota: {
           where: { deletedAt: null },

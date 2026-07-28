@@ -71,7 +71,7 @@ export const DEMO_ACCOUNTS: DemoAccountFixture[] = [
     kind: "admin",
     roleLabel: "Admin (PPK)",
     email: "admin@kinara.dev",
-    password: "admin",
+    password: "admin123",
     name: "Administrator Kinara",
     pegawai: {
       nip: "197801012001121001",
@@ -303,7 +303,9 @@ export function validateDemoSeedFixture() {
     emails.add(account.email);
     nips.add(account.pegawai.nip);
 
-    const expectedPassword = account.email.replace("@kinara.dev", "");
+    // Password admin harus memenuhi minimum schema login; akun bernomor tetap
+    // menggunakan local-part agar fixture mudah diingat saat development.
+    const expectedPassword = account.key === "admin" ? "admin123" : account.email.replace("@kinara.dev", "");
     if (account.password !== expectedPassword) {
       throw new Error(`Password ${account.email} harus mudah diingat: ${expectedPassword}`);
     }
