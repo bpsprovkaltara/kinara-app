@@ -2,28 +2,37 @@
  * Auth Middleware
  *
  * Protects routes and checks authentication.
+ * Cron di /api/v1/cron/* dikecualikan dari session gate — auth-nya via x-cron-secret
+ * di route handler (isValidCronSecret), bukan cookie NextAuth.
  */
 
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
-import { auth } from './auth';
+import { resolveAuthSession } from './bearer-auth';
 import {
   clearAuthSessionCookiesOnResponse,
   getAuthSecret,
   hasAuthSessionCookie,
   isSecureAuthCookie,
 } from './session-cookies';
+import { isCronApiPath, isPublicMobileLogin, isSessionProtectedPath } from './protected-paths';
+
+export { isCronApiPath, isSessionProtectedPath } from './protected-paths';
 
 /**
  * Resolusi session untuk middleware tanpa memicu log JWTSessionError.
  * Cookie ada tapi tidak terdekripsi → anggap logout + tandai stale untuk dibersihkan.
  */
 async function resolveMiddlewareSession(request: NextRequest) {
+  const authorization = request.headers.get('authorization');
+  if (authorization) {
+    return { session: await resolveAuthSession(authorization, async () => null), staleSession: false };
+  }
   const hasSessionCookie = hasAuthSessionCookie(request.cookies.getAll());
 
   if (!hasSessionCookie) {
-    return { session: await auth(), staleSession: false };
+    return { session: null, staleSession: false };
   }
 
   const secret = getAuthSecret();
@@ -41,7 +50,10 @@ async function resolveMiddlewareSession(request: NextRequest) {
     return { session: null, staleSession: true };
   }
 
-  return { session: await auth(), staleSession: false };
+  return {
+    session: { user: { id: String(token.id ?? token.sub ?? '') }, expires: new Date(Number(token.exp ?? 0) * 1000).toISOString() },
+    staleSession: false,
+  };
 }
 
 export async function authMiddleware(request: NextRequest) {
@@ -50,11 +62,25 @@ export async function authMiddleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const { session, staleSession } = await resolveMiddlewareSession(request);
+  if (isPublicMobileLogin(request.nextUrl.pathname, request.method)) {
+    return NextResponse.next();
+  }
+
+  // Cron: lewati session gate; secret dicek di route handler
+  if (isCronApiPath(request.nextUrl.pathname)) {
+    return NextResponse.next();
+  }
+
+  let sessionResolution: Awaited<ReturnType<typeof resolveMiddlewareSession>>;
+  try {
+    sessionResolution = await resolveMiddlewareSession(request);
+  } catch {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
+  }
+  const { session, staleSession } = sessionResolution;
 
   const isAuthPage = request.nextUrl.pathname.startsWith('/login');
-  const isProtectedRoute = request.nextUrl.pathname.startsWith('/dashboard') ||
-                           request.nextUrl.pathname.startsWith('/api/v1');
+  const isProtectedRoute = isSessionProtectedPath(request.nextUrl.pathname);
 
   // Redirect authenticated users away from login page
   if (isAuthPage && session) {

@@ -92,3 +92,7 @@ export function unexpectedDomainError(error: unknown, fallbackMessage: string): 
   const message = error instanceof Error ? error.message : fallbackMessage;
   return new DomainError("APPLICATION_ERROR", message);
 }
+
+/** Alias historis — use case lama memakai AppError; sama dengan DomainError. */
+export { DomainError as AppError };
+export type { DomainErrorCode as AppErrorCode };
