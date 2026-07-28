@@ -33,6 +33,17 @@ function resolveTestDatabaseUrl(): string | undefined {
 
 export default async function setup() {
   const url = resolveTestDatabaseUrl();
+  if (!url) {
+    throw new Error('DATABASE_URL test wajib tersedia sebelum global setup');
+  }
+
+  const databaseName = decodeURIComponent(new URL(url).pathname.slice(1));
+  if (databaseName !== 'kinara_test') {
+    throw new Error(
+      `Global setup menolak membersihkan database selain kinara_test (diterima: ${databaseName || 'tidak diketahui'})`,
+    );
+  }
+
   const prisma = new PrismaClient(url ? { datasourceUrl: url } : undefined);
   try {
     // Mulai dari kondisi bersih: kosongkan seluruh tabel aplikasi agar tidak ada

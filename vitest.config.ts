@@ -34,6 +34,7 @@ export default defineConfig({
     env: loadTestEnv(),
     setupFiles: ['./tests/setup.ts'],
     globalSetup: ['./tests/global-setup.ts'],
+    exclude: ['tests/e2e/**', 'node_modules/**'],
     pool: 'forks',
     poolOptions: {
       forks: {
@@ -43,10 +44,28 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
+      thresholds: {
+        lines: 80,
+        functions: 80,
+        branches: 80,
+        statements: 80,
+      },
       exclude: [
         'node_modules/**',
         '.next/**',
+        'prisma/**',
+        'scratch/**',
+        'scripts/**',
+        'src/app/**/page.tsx',
+        'src/app/**/layout.tsx',
+        'src/app/**/loading.tsx',
+        'src/components/**',
+        'src/infrastructure/database/prisma/generated-client/**',
+        'src/presentation/**',
         'tests/**',
+        '*.mjs',
+        'check-*.ts',
+        'next-env.d.ts',
         '**/*.config.ts',
         '**/types/**',
       ],
