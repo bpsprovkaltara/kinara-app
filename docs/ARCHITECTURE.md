@@ -349,7 +349,7 @@ kinara-app/
 ├── docs/
 │   └── ARCHITECTURE.md        # Detail arsitektur teknis mendalam (V2 rollout)
 │
-├── docker-compose.yml         # PostgreSQL 16 + Redis 7
+├── docker-compose.yml         # Infrastruktur production/staging saja
 ├── Dockerfile                 # Production container image
 ├── middleware.ts              # Re-export dari infrastructure/auth/middleware
 ├── next.config.ts
@@ -721,13 +721,15 @@ Setiap domain baru wajib mengikuti urutan berikut:
 
 ## 7. Infrastructure Services
 
-### Docker Compose
+### Docker Compose production/staging
 
 ```yaml
 services:
-  postgres:   # PostgreSQL 16 Alpine — localhost:5432
-  redis:      # Redis 7 Alpine — localhost:6379 (opsional untuk dev)
+  postgres:   # PostgreSQL 16 Alpine pada network internal deployment
+  redis:      # Redis 7 Alpine pada network internal deployment
 ```
+
+Development dan test memakai PostgreSQL 16 yang berjalan langsung pada host.
 
 ### Environment Variables
 
@@ -736,6 +738,7 @@ services:
 | `DATABASE_URL` | PostgreSQL connection string | `postgresql://postgres:postgres@localhost:5432/kinara?schema=public` |
 | `NEXTAUTH_SECRET` | JWT signing secret (min 32 char) | `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | Base URL aplikasi | `http://localhost:3000` |
+| `CRON_SECRET` | Secret header `x-cron-secret` untuk `/api/v1/cron/*` (wajib di production) | `openssl rand -hex 32` |
 | `REDIS_URL` | Redis connection (opsional) | `redis://localhost:6379/0` |
 | `UPLOAD_DIR` | Direktori upload file | `./uploads` |
 | `NODE_ENV` | Environment mode | `development` / `production` |
@@ -765,16 +768,16 @@ Evolusi arsitektur V2 sudah berjalan bertahap. Status saat ini:
 | `wilayah`, `jabatan`, `bahan`, KIPAPP ingest | ✅ Done | CRUD master + import manual |
 | `pegawai`, `proyek`, `rk-ketua`, `rk-anggota`, `unit-kerja`, `tim/anggota` | ✅ Done | composition root + `withErrorMapping`, no direct `new Repository()` |
 | Sisa domain (non-pilot) | ✅ Done | Seluruh route `api/v1` memakai pola V2 |
-| Domain `siklus-penugasan`, `penugasan-target`, `laporan-bulanan` | ✅ Done | composition root + `withErrorMapping`, 0 raw prisma |
-| Domain `notification` (full stack) | ✅ Done | entity + repo + use-case (List / MarkAll / MarkOne) |
-| Read-model use-cases | ✅ Done | `GetDashboardMetrics`, `GlobalSearch`, `GetRencanaKinerjaHierarchy` + `withApiTelemetry` + `cacheAside` |
+| Domain `siklus-penugasan`, `penugasan-target`, `laporan-bulanan` | ✅ Done | composition root + `withErrorMapping`; cron open/close inject repo (laporan masih terima PrismaClient opsional untuk builder) |
+| Domain `notification` (full stack) | ✅ Done | entity + repo + use-case (List / MarkAll / MarkOne) + `INotificationPort` |
+| Read-model use-cases | ✅ Done | `GetDashboardMetrics`, `GlobalSearch`, `GetRencanaKinerjaHierarchy` + `withApiTelemetry` + `cacheAside` + `mapErrorToHttp` |
 | Policy `role-policy` (`isPPK`, `isAdminOrHR`, …) | ✅ Done | `src/application/policies/role-policy.ts` (gantikan `hasAdminRole`) |
 | Policy `access-kegiatan`, `access-siklus`, `unit-scope` | ✅ Done | `src/application/policies/` |
 | Infra list-scope builders | ✅ Done | `*-list-scope.ts` (proyek/rk-anggota/rk-ketua/aktivitas/pegawai/kegiatan/tim) |
-| Cron auth timing-safe `cron-auth` | ✅ Done | `isValidCronSecret` / `crypto.timingSafeEqual` |
+| Cron auth timing-safe `cron-auth` | ✅ Done | `isValidCronSecret` / `crypto.timingSafeEqual`; middleware **mengecualikan** `/api/v1/cron` dari session gate |
 
 > [!NOTE]
-> **Fase 3 konformansi route TUNTAS** — 0 raw prisma di seluruh route `api/v1` domain + read-model (cron & integrations terpisah). Tidak ada lagi route handler yang membuat `new PrismaRepository(prisma)` langsung — semua resolve via `src/application/composition/`. Use case mengembalikan `Result<T, DomainError>` murni; route memanggil `unwrap()` di bawah `withErrorMapping`. Sumber kebenaran otorisasi ada di `src/application/policies/`, dengan parsing session tetap berada di boundary HTTP.
+> **Fase 3 konformansi route ~90%** — mayoritas route `api/v1` memakai composition + `withErrorMapping` + `unwrap`. Outlier yang masih ada: upload FS, sebagian KIPAPP raw prisma di batches, dan `CloseSiklus`/`GenerateLaporan` yang masih menerima PrismaClient untuk builder snapshot. Soft-delete uniqueness aktif memakai **partial unique index** (`WHERE deleted_at IS NULL`) — jangan andalkan `@@unique([..., deletedAt])` (NULL tidak collides di PostgreSQL).
 
 ### 8.1 Read-model (agregat read-only)
 

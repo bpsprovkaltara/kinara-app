@@ -43,13 +43,16 @@ Three-stage build in `Dockerfile`:
 | `builder` | `node:22-alpine` | `npm run build`, then `npm prune --omit=dev` |
 | `runner` | `node:22-alpine` | Minimal image. Runs as non-root `nextjs` (uid 1001) |
 
-### Infrastructure only (local/staging)
+### Infrastructure production/staging
 
 ```bash
-docker-compose up -d          # Start PostgreSQL 16 + Redis 7
-docker-compose down           # Stop containers (data persists in volumes)
-docker-compose down -v        # Stop + destroy volumes (data lost)
+POSTGRES_USER=kinara POSTGRES_PASSWORD='<secret>' POSTGRES_DB=kinara \
+  docker compose --profile production up -d
+docker compose --profile production down       # data persists in volumes
+docker compose --profile production down -v    # destructive: removes volumes
 ```
+
+Compose tidak digunakan untuk development/test. Kedua environment tersebut memakai PostgreSQL host-local dengan database terpisah.
 
 ### Run application
 
