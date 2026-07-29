@@ -9,9 +9,7 @@ import { PenugasanTarget } from '../../entities/PenugasanTarget';
 import { IPenugasanTargetRepository, CreatePenugasanTargetDTO } from '../../repositories/IPenugasanTargetRepository';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { Result, err, ok } from '@/shared-kernel/result';
-import { AppError } from '@/application/errors/AppError';
-import { AuthorizationError } from '@/application/errors/AuthorizationError';
-import { ValidationError } from '@/application/errors/ValidationError';
+import { AppError, AuthorizationError, ValidationError } from '@/core/errors/domain-error';
 
 export interface CreatePenugasanTargetRequest extends Omit<CreatePenugasanTargetDTO, 'assignedById'> {
   actorPegawaiId: string;

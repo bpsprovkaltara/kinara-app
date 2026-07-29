@@ -1,6 +1,6 @@
 /**
  * Modul: API: /api/v1/cron/penugasan/open-cycles
- * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ * Tanggung jawab: Endpoint cron — buka siklus untuk tim aktif. Auth via x-cron-secret.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -8,16 +8,19 @@ import { resolveOpenCyclesForActiveTimsUseCase } from '@/application/composition
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { withCronAdvisoryLock } from '@/shared/utils/cron-advisory-lock';
 import { isValidCronSecret } from '@/interface-adapters/http/cron-auth';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 
-/** POST — Membuat resource. */
+/** POST — Jalankan open-cycles cron. */
 export async function POST(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     if (!isValidCronSecret(request.headers.get('x-cron-secret'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     const sp = request.nextUrl.searchParams;
-    const jenis = (sp.get('jenis') === 'BULANAN' ? 'BULANAN' : 'MINGGUAN') as 'MINGGUAN' | 'BULANAN';
+    const jenis = (sp.get('jenis') === 'BULANAN' ? 'BULANAN' : 'MINGGUAN') as
+      | 'MINGGUAN'
+      | 'BULANAN';
 
     const lockKey = jenis === 'MINGGUAN' ? 91_001 : 91_002;
     const locked = await withCronAdvisoryLock(prisma, lockKey, async () => {
@@ -28,8 +31,5 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Cron job already running' }, { status: 409 });
     }
     return NextResponse.json(locked.result);
-  } catch (error) {
-    console.error('Open cycles cron error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+  });
 }

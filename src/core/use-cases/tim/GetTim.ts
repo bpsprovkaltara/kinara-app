@@ -6,8 +6,7 @@
 import { Tim } from '../../entities/Tim';
 import { ITimRepository } from '../../repositories/ITimRepository';
 import { Result, err, ok } from '@/shared-kernel/result';
-import { AppError } from '@/application/errors/AppError';
-import { NotFoundError } from '@/application/errors/NotFoundError';
+import { AppError, NotFoundError } from '@/core/errors/domain-error';
 
 export interface GetTimRequest {
   id: string;

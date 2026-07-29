@@ -11,6 +11,7 @@ import { cacheAside, getCacheVersion } from "@/infrastructure/cache/cache-aside"
 import { withApiTelemetry } from "@/interface-adapters/http/with-api-telemetry";
 import { resolveGetRencanaKinerjaHierarchyUseCase } from "@/application/composition/rencana-kinerja";
 import { unwrap } from "@/interface-adapters/http/unwrap";
+import { mapErrorToHttp } from "@/interface-adapters/http/map-error-to-http";
 
 // GET /api/v1/rencana-kinerja?periodeId=...
 /** GET — Daftar/filter resource. */
@@ -58,11 +59,7 @@ export async function GET(request: NextRequest) {
       cacheStatus: cached.cacheStatus,
     };
   } catch (error) {
-    console.error("Error fetching rencana kinerja hierarchy:", error);
-    return { response: NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    ) };
+    return { response: mapErrorToHttp(error) };
   }
   }, { route: "/api/v1/rencana-kinerja", slowMs: 500 });
 }

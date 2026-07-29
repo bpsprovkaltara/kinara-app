@@ -10,6 +10,7 @@ import { cacheAside, getCacheVersion, type CacheStatus } from "@/infrastructure/
 import { withApiTelemetry } from "@/interface-adapters/http/with-api-telemetry";
 import { resolveGetDashboardMetricsUseCase } from "@/application/composition/dashboard";
 import { unwrap } from "@/interface-adapters/http/unwrap";
+import { mapErrorToHttp } from "@/interface-adapters/http/map-error-to-http";
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
@@ -57,13 +58,8 @@ export async function GET(request: NextRequest) {
     };
 
   } catch (error) {
-    console.error("Error generating dashboard metrics:", error);
-    return {
-      response: NextResponse.json(
-        { error: "Internal server error" },
-        { status: 500 }
-      ),
-    };
+    // Samakan dengan withErrorMapping — DomainError → status HTTP yang benar
+    return { response: mapErrorToHttp(error) };
   }
   }, { route: "/api/v1/dashboard/metrics", slowMs: 500 });
 }

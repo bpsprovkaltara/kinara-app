@@ -99,6 +99,46 @@ export async function evaluateAktivitasAccessPolicy(
 }
 
 /**
+ * Quick status sengaja lebih ketat daripada policy aktivitas umum: hanya
+ * Pegawai AKTIF dengan membership RK aktif yang dapat mengubah statusnya.
+ * Peran ketua/admin tidak memberikan bypass.
+ */
+export async function evaluateAktivitasQuickStatusAccess(
+  prisma: PrismaClient,
+  pegawaiId: string,
+  aktivitasId: string,
+): Promise<AccessDecision> {
+  const aktivitas = await prisma.aktivitas.findFirst({
+    where: { id: aktivitasId, deletedAt: null },
+    select: {
+      rkAnggota: {
+        select: {
+          anggota: {
+            where: {
+              pegawaiId,
+              deletedAt: null,
+              pegawai: { status: 'AKTIF', deletedAt: null },
+            },
+            select: { pegawaiId: true },
+          },
+        },
+      },
+    },
+  });
+
+  if (!aktivitas) return { allowed: false, reason: 'Aktivitas not found' };
+
+  const isOwner = aktivitas.rkAnggota.anggota.some(
+    (anggota) => anggota.pegawaiId === pegawaiId,
+  );
+  return {
+    allowed: isOwner,
+    reason: isOwner ? undefined : 'Forbidden',
+    context: { isOwner, isKetua: false, isAdmin: false },
+  };
+}
+
+/**
  * Memvalidasi bahwa dueDate berada dalam rentang siklus penugasan.
  * Digunakan oleh route POST /aktivitas untuk menghindari raw prisma di handler.
  * Melempar NotFoundError bila siklus tidak ditemukan, atau ValidationError bila di luar rentang.

@@ -21,8 +21,11 @@ export class AddAnggotaRKAnggotaUseCase {
   /** Menjalankan logika use case. */
   async execute(req: AddAnggotaRKAnggotaRequest) {
     try {
-      const anggota = await this.repo.add(req);
-      return ok({ anggota });
+      const result = await this.repo.add({
+        ...req,
+        pegawaiIds: [...new Set(req.pegawaiIds)],
+      });
+      return ok(result);
     } catch (error) {
       return err(unexpectedDomainError(error, 'Failed to add anggota'));
     }

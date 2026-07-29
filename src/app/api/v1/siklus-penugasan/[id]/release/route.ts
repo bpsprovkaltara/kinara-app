@@ -3,10 +3,13 @@
  * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
-import { resolveReleaseSiklusPenugasanUseCase } from '@/application/composition/siklus-penugasan';
+import {
+  resolveReleaseSiklusPenugasanUseCase,
+  resolveReleaseSiklusPushNotifier,
+} from '@/application/composition/siklus-penugasan';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok } from '@/interface-adapters/http/api-response';
@@ -34,6 +37,12 @@ export async function POST(
     const useCase = resolveReleaseSiklusPenugasanUseCase();
     const result = unwrap(await useCase.execute(id, pegawaiId));
     await invalidatePlanningViews();
+
+    if (result.transitioned) {
+      after(async () => {
+        await resolveReleaseSiklusPushNotifier().notifyReleased(id);
+      });
+    }
 
     return ok(result.siklus?.toJSON());
   });

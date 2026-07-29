@@ -4,7 +4,7 @@
  * Tidak ada raw prisma.<model>.<query> di sini — hanya policy (via prisma client) + use case.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import {
   resolveCreateRKAnggotaUseCase,
@@ -27,6 +27,7 @@ import { isAdminOrHR } from '@/application/policies/role-policy';
 import { evaluateRKAnggotaCreateAccess } from '@/application/policies/access-rk-anggota-policy';
 import { toRKAnggotaListItemDto } from './rk-anggota-list.dto';
 import type { AuthSession } from '@/interface-adapters/http/session';
+import { resolveAssignmentPushNotifier } from '@/application/composition/assignment-push';
 
 function parseListQuery(searchParams: URLSearchParams) {
   return RKAnggotaListQuerySchema.safeParse({
@@ -161,6 +162,15 @@ export async function POST(request: NextRequest) {
     const result = unwrap(await useCase.execute(validation.data));
 
     await invalidatePlanningViews();
+
+    if (result.addedPegawaiIds.length > 0) {
+      after(async () => {
+        await resolveAssignmentPushNotifier().notify([{
+          rkAnggotaId: result.rkAnggota.id,
+          pegawaiIds: result.addedPegawaiIds,
+        }]);
+      });
+    }
 
     return created(result.rkAnggota?.toJSON());
   });

@@ -11,6 +11,10 @@ import { UpdateAktivitasUseCase } from "@/core/use-cases/aktivitas/UpdateAktivit
 import { DeleteAktivitasUseCase } from "@/core/use-cases/aktivitas/DeleteAktivitas";
 import { MarkAktivitasAsReviewedUseCase } from "@/core/use-cases/aktivitas/MarkAktivitasAsReviewed";
 import { AutoAssessSiklusAktivitasUseCase } from "@/core/use-cases/aktivitas/AutoAssessSiklusAktivitas";
+import { BulkCreateAktivitasUseCase } from "@/core/use-cases/aktivitas/BulkCreateAktivitas";
+import { PrismaBulkDelegasiAktivitasExecutor } from "@/infrastructure/database/services/bulk-delegasi-aktivitas";
+import { UpdateAktivitasQuickStatusUseCase } from '@/core/use-cases/aktivitas/UpdateAktivitasQuickStatus';
+import { PrismaAktivitasQuickStatusPort } from '@/infrastructure/database/services/aktivitas-quick-status';
 
 function buildRepository() {
   return new PrismaAktivitasRepository(prisma);
@@ -43,4 +47,13 @@ export function resolveMarkAktivitasAsReviewedUseCase() {
 
 export function resolveAutoAssessSiklusAktivitasUseCase() {
   return new AutoAssessSiklusAktivitasUseCase(buildRepository());
+}
+
+/** Bulk delegasi — transaksi Prisma di executor infra, bukan di route. */
+export function resolveBulkCreateAktivitasUseCase() {
+  return new BulkCreateAktivitasUseCase(new PrismaBulkDelegasiAktivitasExecutor());
+}
+
+export function resolveUpdateAktivitasQuickStatusUseCase() {
+  return new UpdateAktivitasQuickStatusUseCase(new PrismaAktivitasQuickStatusPort());
 }

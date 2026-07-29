@@ -6,7 +6,7 @@
 import { IKU } from '../../entities/IKU';
 import { IIKURepository, IKUFilters } from '../../repositories/IIKURepository';
 import { Result, err, ok } from '@/shared-kernel/result';
-import { AppError } from '@/application/errors/AppError';
+import { AppError } from '@/core/errors/domain-error';
 
 export interface ListIKURequest {
   filters?: IKUFilters;

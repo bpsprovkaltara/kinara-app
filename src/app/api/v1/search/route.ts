@@ -9,6 +9,7 @@ import { cacheAside, getCacheVersion } from '@/infrastructure/cache/cache-aside'
 import { withApiTelemetry } from '@/interface-adapters/http/with-api-telemetry';
 import { resolveGlobalSearchUseCase } from '@/application/composition/search';
 import { unwrap } from '@/interface-adapters/http/unwrap';
+import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
@@ -70,13 +71,7 @@ export async function GET(request: NextRequest) {
         cacheStatus: cached.cacheStatus,
       };
     } catch (error) {
-      console.error('Error performing global search:', error);
-      return {
-        response: NextResponse.json(
-          { error: 'Internal server error' },
-          { status: 500 }
-        ),
-      };
+      return { response: mapErrorToHttp(error) };
     }
   }, { route: '/api/v1/search', slowMs: 300 });
 }

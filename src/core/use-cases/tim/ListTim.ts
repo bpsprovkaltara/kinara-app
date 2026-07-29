@@ -6,7 +6,7 @@
 import { Tim } from '../../entities/Tim';
 import { ITimRepository, TimFilters } from '../../repositories/ITimRepository';
 import { Result, err, ok } from '@/shared-kernel/result';
-import { AppError } from '@/application/errors/AppError';
+import { AppError } from '@/core/errors/domain-error';
 
 export interface ListTimRequest {
   filters?: TimFilters;

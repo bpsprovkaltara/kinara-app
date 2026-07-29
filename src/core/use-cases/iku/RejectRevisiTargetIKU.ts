@@ -10,9 +10,7 @@ import { IKU } from '../../entities/IKU';
 import { IIKURepository } from '../../repositories/IIKURepository';
 import { IUnitKerjaRepository } from '../../repositories/IUnitKerjaRepository';
 import { Result, err, ok } from '@/shared-kernel/result';
-import { AppError } from '@/application/errors/AppError';
-import { AuthorizationError } from '@/application/errors/AuthorizationError';
-import { NotFoundError } from '@/application/errors/NotFoundError';
+import { AppError, AuthorizationError, NotFoundError } from '@/core/errors/domain-error';
 
 export interface RejectRevisiTargetIKURequest {
   ikuId: string;

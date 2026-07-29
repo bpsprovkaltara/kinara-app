@@ -5,9 +5,7 @@
 
 import { IIKURepository } from '../../repositories/IIKURepository';
 import { Result, err, ok } from '@/shared-kernel/result';
-import { AppError } from '@/application/errors/AppError';
-import { NotFoundError } from '@/application/errors/NotFoundError';
-import { ValidationError } from '@/application/errors/ValidationError';
+import { AppError, NotFoundError, ValidationError } from '@/core/errors/domain-error';
 
 export interface DeleteIKURequest {
   id: string;

@@ -8,9 +8,7 @@ import { ITimRepository } from '../../repositories/ITimRepository';
 import { IIKURepository } from '../../repositories/IIKURepository';
 import { IPegawaiRepository } from '../../repositories/IPegawaiRepository';
 import { Result, err, ok } from '@/shared-kernel/result';
-import { AppError } from '@/application/errors/AppError';
-import { ValidationError } from '@/application/errors/ValidationError';
-import { NotFoundError } from '@/application/errors/NotFoundError';
+import { AppError, ValidationError, NotFoundError } from '@/core/errors/domain-error';
 
 export interface CreateTimRequest {
   name: string;

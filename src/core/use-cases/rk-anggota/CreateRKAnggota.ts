@@ -36,8 +36,9 @@ export class CreateRKAnggotaUseCase {
           return err(domainErrorFromMessage('RK Anggota code already exists in this Proyek'));
         }
       }
-      const rkAnggota = await this.rkAnggotaRepository.create(request);
-      return ok({ rkAnggota });
+      const pegawaiIds = [...new Set(request.pegawaiIds)];
+      const rkAnggota = await this.rkAnggotaRepository.create({ ...request, pegawaiIds });
+      return ok({ rkAnggota, addedPegawaiIds: pegawaiIds });
     } catch (error) {
       return err(unexpectedDomainError(error, 'Failed to create rk anggota'));
     }
