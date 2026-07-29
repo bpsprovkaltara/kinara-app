@@ -5,13 +5,19 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth/auth";
-import { writeFile, mkdir } from "fs/promises";
-import { join, extname } from "path";
-import { randomUUID } from "crypto";
+import { writeFile, mkdir, unlink } from "fs/promises";
 import {
   UPLOAD_ALLOWED_MIME_TYPES,
   UPLOAD_MAX_SIZE_BYTES,
 } from "@/shared/constants/upload.constants";
+import { requirePegawaiId } from "@/interface-adapters/http/session";
+import {
+  buildStoredUploadPath,
+  detectUploadType,
+  resolveContainedUploadPath,
+} from "@/infrastructure/uploads/upload-security";
+import { prisma } from "@/infrastructure/database/prisma/client";
+import { assertUploadQuota } from "@/infrastructure/uploads/staged-upload-service";
 
 /** POST — Membuat resource. */
 export async function POST(req: NextRequest) {
@@ -19,6 +25,7 @@ export async function POST(req: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const pegawaiId = requirePegawaiId(session);
 
   const formData = await req.formData();
   const file = formData.get("file") as File | null;
@@ -41,21 +48,42 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const uploadDir = process.env.UPLOAD_DIR || "./uploads";
-  await mkdir(uploadDir, { recursive: true });
-
-  const ext = extname(file.name);
-  const fileName = `${randomUUID()}${ext}`;
-  const filePath = join(uploadDir, fileName);
-
   const buffer = Buffer.from(await file.arrayBuffer());
+  const detectedType = detectUploadType(buffer, file.type);
+  if (!detectedType) {
+    return NextResponse.json({ error: "Isi file tidak sesuai format yang didukung." }, { status: 400 });
+  }
+
+  const uploadDir = process.env.UPLOAD_DIR || "./uploads";
+  try {
+    await assertUploadQuota(prisma, pegawaiId, file.size);
+  } catch {
+    return NextResponse.json({ error: "Kuota upload pengguna terlampaui." }, { status: 413 });
+  }
+  const fileName = buildStoredUploadPath(pegawaiId, detectedType.extension);
+  const filePath = resolveContainedUploadPath(uploadDir, fileName);
+  await mkdir(filePath.slice(0, filePath.lastIndexOf("/")), { recursive: true });
   await writeFile(filePath, buffer);
+  try {
+    await prisma.stagedUpload.create({
+      data: {
+        pegawaiId,
+        storedPath: fileName,
+        originalFileName: file.name.slice(0, 255),
+        mimeType: detectedType.mimeType,
+        sizeBytes: BigInt(file.size),
+      },
+    });
+  } catch (error) {
+    await unlink(filePath).catch(() => undefined);
+    throw error;
+  }
 
   return NextResponse.json({
     success: true,
     filePath: fileName,
     fileName: file.name,
-    mimeType: file.type,
+    mimeType: detectedType.mimeType,
     sizeBytes: file.size,
   });
 }

@@ -19,6 +19,7 @@ import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { ok, created } from '@/interface-adapters/http/api-response';
+import { AktivitasLampiran } from '@/core/entities/AktivitasLampiran';
 
 /** GET — Daftar/filter resource. */
 export async function GET(
@@ -61,20 +62,47 @@ export async function POST(
     const v = createLampiranSchema.safeParse(body);
     if (!v.success) throw new ValidationError('Validation failed', v.error.errors);
 
-    const useCase = resolveCreateAktivitasLampiranUseCase();
-    const result = unwrap(await useCase.execute({
-      aktivitasId,
-      jenis: v.data.jenis,
-      judul: v.data.judul,
-      url: v.data.url || undefined,
-      filePath: v.data.filePath,
-      originalFileName: v.data.originalFileName,
-      mimeType: v.data.mimeType,
-      sizeBytes: v.data.sizeBytes != null ? BigInt(v.data.sizeBytes) : undefined,
-      uploadedById: pegawaiId,
-    }));
+    let lampiran: AktivitasLampiran | undefined;
+    if (v.data.filePath) {
+      const row = await prisma.$transaction(async (tx) => {
+        const staged = await tx.stagedUpload.findUnique({ where: { storedPath: v.data.filePath } });
+        if (!staged || staged.pegawaiId !== pegawaiId || staged.claimedAt) {
+          throw new AuthorizationError('Staged upload tidak tersedia');
+        }
+        const createdRow = await tx.aktivitasLampiran.create({
+          data: {
+            aktivitasId,
+            jenis: v.data.jenis,
+            judul: v.data.judul,
+            filePath: staged.storedPath,
+            originalFileName: staged.originalFileName,
+            mimeType: staged.mimeType,
+            sizeBytes: staged.sizeBytes,
+            uploadedById: pegawaiId,
+            status: 'PENDING',
+          },
+        });
+        const claim = await tx.stagedUpload.updateMany({
+          where: { id: staged.id, pegawaiId, claimedAt: null },
+          data: { claimedAt: new Date(), lampiranId: createdRow.id },
+        });
+        if (claim.count !== 1) throw new AuthorizationError('Staged upload tidak tersedia');
+        return createdRow;
+      });
+      lampiran = new AktivitasLampiran(row);
+    } else {
+      const useCase = resolveCreateAktivitasLampiranUseCase();
+      const result = unwrap(await useCase.execute({
+        aktivitasId,
+        jenis: v.data.jenis,
+        judul: v.data.judul,
+        url: v.data.url || undefined,
+        uploadedById: pegawaiId,
+      }));
+      lampiran = result.lampiran;
+    }
     await invalidatePlanningViews();
 
-    return created(result.lampiran?.toJSON());
+    return created(lampiran?.toJSON());
   });
 }
