@@ -1,0 +1,13 @@
+.git
+.github
+.next
+node_modules
+coverage
+graphify-out
+src/graphify-out
+uploads
+.env
+.env.*
+!.env.example
+npm-debug.log*
+*.tsbuildinfo
