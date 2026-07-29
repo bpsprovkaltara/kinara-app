@@ -7,13 +7,12 @@
  */
 
 import { useState } from "react";
+import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import {
   Plus,
   Search,
   SlidersHorizontal,
-  Pencil,
-  Trash2,
   UserCog,
   Users2,
   Building2,
@@ -22,6 +21,8 @@ import {
   KeyRound,
   ToggleLeft,
   ToggleRight,
+  RefreshCw,
+  Trash2,
 } from "lucide-react";
 
 import { StatCard } from "@/presentation/components/shared/stat-card";
@@ -54,6 +55,7 @@ import {
   usePegawaiList,
   PegawaiData,
 } from "@/presentation/hooks/use-pegawai";
+import { useMenaraSyncStatus, useRunMenaraIncremental } from "@/presentation/hooks/use-menara-sync";
 import {
   JENIS_JABATAN_OPTIONS,
   STATUS_PEGAWAI_OPTIONS,
@@ -61,9 +63,8 @@ import {
 
 import dynamic from "next/dynamic";
 
-const CreatePegawaiModal = dynamic(() => import("@/presentation/components/pegawai/create-pegawai-modal").then(mod => mod.CreatePegawaiModal), { ssr: false });
-const EditPegawaiModal = dynamic(() => import("@/presentation/components/pegawai/edit-pegawai-modal").then(mod => mod.EditPegawaiModal), { ssr: false });
-const DeletePegawaiModal = dynamic(() => import("@/presentation/components/pegawai/delete-pegawai-modal").then(mod => mod.DeletePegawaiModal), { ssr: false });
+const CreatePegawaiModal = dynamic(() => import("@/presentation/components/pegawai/create-pegawai-modal").then((mod) => mod.CreatePegawaiModal), { ssr: false });
+const DeletePegawaiModal = dynamic(() => import("@/presentation/components/pegawai/delete-pegawai-modal").then((mod) => mod.DeletePegawaiModal), { ssr: false });
 const ToggleActiveModal = dynamic(() => import("@/presentation/components/pegawai/toggle-active-modal").then(mod => mod.ToggleActiveModal), { ssr: false });
 const ResetPasswordModal = dynamic(() => import("@/presentation/components/pegawai/reset-password-modal").then(mod => mod.ResetPasswordModal), { ssr: false });
 
@@ -88,6 +89,8 @@ function StatusBadge({ status }: { status: string }) {
 
 export default function PegawaiPage() {
   const router = useRouter();
+  const { data: session } = useSession();
+  const canSyncMenara = ["PPK", "ADMIN_HR"].includes(session?.user?.pegawai?.role ?? "");
 
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("");
@@ -95,7 +98,6 @@ export default function PegawaiPage() {
   const [page, setPage] = useState(1);
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [toggleActiveOpen, setToggleActiveOpen] = useState(false);
   const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
@@ -109,6 +111,9 @@ export default function PegawaiPage() {
   filters.limit = "20";
 
   const { data: listData, isLoading } = usePegawaiList(filters);
+  const { data: syncResponse } = useMenaraSyncStatus(canSyncMenara);
+  const syncMutation = useRunMenaraIncremental();
+  const syncStatus = syncResponse?.data;
 
   const pegawaiList = listData?.data || [];
   const totalPegawai = listData?.total || 0;
@@ -120,20 +125,6 @@ export default function PegawaiPage() {
   const totalPages = Math.max(1, Math.ceil(totalPegawai / 20));
 
   
-  function openCreate() {
-    setCreateOpen(true);
-  }
-
-  function openEdit(pegawai: PegawaiData) {
-    setSelectedPegawai(pegawai);
-    setEditOpen(true);
-  }
-
-  function openDelete(pegawai: PegawaiData) {
-    setSelectedPegawai(pegawai);
-    setDeleteOpen(true);
-  }
-
   function openToggleActive(pegawai: PegawaiData) {
     setSelectedPegawai(pegawai);
     setToggleActiveOpen(true);
@@ -176,6 +167,30 @@ export default function PegawaiPage() {
         </div>
 
         {/* Toolbar */}
+        {canSyncMenara && (
+          <Card className="border-warm-200 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium text-navy-900">Sinkronisasi Menara</p>
+                <p className="text-xs text-navy-500">
+                  {syncStatus?.lastSuccessAt ? `Terakhir berhasil ${new Date(syncStatus.lastSuccessAt).toLocaleString("id-ID")}` : "Belum pernah berhasil"}
+                  {syncStatus?.isStale && <span className="ml-2 text-amber-600">Data lebih dari 30 menit</span>}
+                </p>
+                {syncMutation.isSuccess && (
+                  <p className="mt-1 text-xs text-emerald-600">
+                    Sinkronisasi selesai: {String(syncMutation.data.data?.created ?? 0)} baru, {String(syncMutation.data.data?.updated ?? 0)} diperbarui, {String(syncMutation.data.data?.deactivated ?? 0)} dinonaktifkan.
+                  </p>
+                )}
+                {syncMutation.isError && <p className="mt-1 text-xs text-red-600">Sinkronisasi gagal. Periksa status integrasi.</p>}
+              </div>
+              <Button onClick={() => syncMutation.mutate()} disabled={syncMutation.isPending}>
+                <RefreshCw className={`h-4 w-4 ${syncMutation.isPending ? "animate-spin" : ""}`} />
+                Sync dari Menara
+              </Button>
+            </div>
+          </Card>
+        )}
+
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2 flex-wrap">
             <div className="relative">
@@ -230,10 +245,9 @@ export default function PegawaiPage() {
               </SelectContent>
             </Select>
           </div>
-          <Button onClick={openCreate}>
-            <Plus className="h-4 w-4" />
-            Tambah Pegawai
-          </Button>
+          {syncStatus?.readOnly === false && (
+            <Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />Tambah Pegawai</Button>
+          )}
         </div>
 
         {/* Table */}
@@ -294,8 +308,13 @@ export default function PegawaiPage() {
                           <p className="font-medium text-navy-900">
                             {pegawai.namaLengkap}
                           </p>
+                          {pegawai.menaraPegawaiId && (
+                            <Badge variant="outline" className="mt-1 text-[10px]">
+                              Sumber: Menara
+                            </Badge>
+                          )}
                           <p className="text-xs text-navy-400 mt-0.5">
-                            {pegawai.user?.email}
+                            {pegawai.email}
                           </p>
                         </div>
                       </TableCell>
@@ -330,19 +349,6 @@ export default function PegawaiPage() {
                                   variant="ghost"
                                   size="icon"
                                   className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
-                                  onClick={() => openEdit(pegawai)}
-                                >
-                                  <Pencil className="h-3.5 w-3.5 text-navy-400" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Edit</TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
                                   onClick={() => openToggleActive(pegawai)}
                                 >
                                   {pegawai.user?.isActive !== false ? (
@@ -369,19 +375,16 @@ export default function PegawaiPage() {
                               </TooltipTrigger>
                               <TooltipContent>Reset Password</TooltipContent>
                             </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-red-50"
-                                  onClick={() => openDelete(pegawai)}
-                                >
-                                  <Trash2 className="h-3.5 w-3.5 text-red-400" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Hapus</TooltipContent>
-                            </Tooltip>
+                            {syncStatus?.readOnly === false && (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button variant="ghost" size="icon" onClick={() => { setSelectedPegawai(pegawai); setDeleteOpen(true); }}>
+                                    <Trash2 className="h-3.5 w-3.5 text-red-400" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Hapus</TooltipContent>
+                              </Tooltip>
+                            )}
                           </div>
                         </TooltipProvider>
                       </TableCell>
@@ -435,22 +438,8 @@ export default function PegawaiPage() {
         </Card>
       </div>
 
-      <CreatePegawaiModal 
-        isOpen={createOpen} 
-        onClose={() => setCreateOpen(false)} 
-      />
-
-      <EditPegawaiModal 
-        isOpen={editOpen} 
-        onClose={() => setEditOpen(false)} 
-        pegawai={selectedPegawai}
-      />
-
-      <DeletePegawaiModal 
-        isOpen={deleteOpen} 
-        onClose={() => setDeleteOpen(false)} 
-        pegawai={selectedPegawai}
-      />
+      <CreatePegawaiModal isOpen={createOpen} onClose={() => setCreateOpen(false)} />
+      <DeletePegawaiModal isOpen={deleteOpen} onClose={() => setDeleteOpen(false)} pegawai={selectedPegawai} />
 
       <ToggleActiveModal 
         isOpen={toggleActiveOpen} 

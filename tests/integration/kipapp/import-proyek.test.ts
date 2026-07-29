@@ -5,6 +5,7 @@ import { PrismaClient } from '@/infrastructure/database/prisma/generated-client'
 import { importKipappPayload } from '@/application/services/kipapp/kipapp-import-service';
 import { seedJabatanKipapp } from '../../../prisma/seeds/jabatan-kipapp-mapping';
 import { seedWilayahKaltara } from '../../../prisma/seeds/wilayah-kaltara';
+import { seedMenaraEmployees } from './seed-menara-employees';
 
 const prisma = new PrismaClient();
 const fixturePath = join(process.cwd(), 'tests/fixtures/kipapp/proyek-sample.json');
@@ -13,6 +14,8 @@ describe('KIPAPP import proyek', () => {
   beforeAll(async () => {
     await seedWilayahKaltara(prisma);
     await seedJabatanKipapp(prisma);
+    const payload = JSON.parse(readFileSync(fixturePath, 'utf-8'));
+    await seedMenaraEmployees(prisma, payload.flatMap((entry: { anggota: Array<{ pegawaiid: string; nipbaru?: string; nama: string }> }) => entry.anggota));
     await prisma.kipappRawPayload.deleteMany({
       where: { scope: 'proyek', externalKey: 'proyek-sample' },
     });
@@ -47,5 +50,15 @@ describe('KIPAPP import proyek', () => {
 
     const tim = await prisma.tim.findFirst({ where: { kipappTimId: '61270', deletedAt: null } });
     expect(tim).toBeTruthy();
+    const bound = await prisma.pegawai.findFirst({ where: { kipappPegawaiId: '78301' } });
+    expect(bound).toMatchObject({ nip: '199703162019121001', menaraPegawaiId: 'test-menara-199703162019121001' });
+  });
+
+  it('fails with sync guidance when NIP is absent from Menara', async () => {
+    const payload = JSON.parse(readFileSync(fixturePath, 'utf-8'));
+    payload[0].anggota = [{ ...payload[0].anggota[0], pegawaiid: 'missing-menara-test', nipbaru: '198001012000011999' }];
+    const result = await importKipappPayload(prisma, { scope: 'proyek', source: 'test', payload, externalKey: 'missing-menara-test' });
+    expect(result.status).toBe('ERROR');
+    expect(result.errorMessage).toMatch(/belum tersedia dari Menara.*sync Menara/i);
   });
 });

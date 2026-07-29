@@ -5,6 +5,7 @@ import { PrismaClient } from '@/infrastructure/database/prisma/generated-client'
 import { importKipappPayload } from '@/application/services/kipapp/kipapp-import-service';
 import { seedJabatanKipapp } from '../../../prisma/seeds/jabatan-kipapp-mapping';
 import { seedWilayahKaltara } from '../../../prisma/seeds/wilayah-kaltara';
+import { seedMenaraEmployees } from './seed-menara-employees';
 
 const prisma = new PrismaClient();
 const fixturePath = join(process.cwd(), 'tests/fixtures/kipapp/contoh_tim2.json');
@@ -13,6 +14,8 @@ describe('KIPAPP import tim_matriks', () => {
   beforeAll(async () => {
     await seedWilayahKaltara(prisma);
     await seedJabatanKipapp(prisma);
+    const payload = JSON.parse(readFileSync(fixturePath, 'utf-8'));
+    await seedMenaraEmployees(prisma, payload.flatMap((entry: { anggota: Array<{ pegawaiid: string; nipbaru?: string; nama: string }> }) => entry.anggota));
     await prisma.kipappRawPayload.deleteMany({
       where: { scope: 'tim_matriks', externalKey: 'contoh_tim2' },
     });
@@ -25,7 +28,7 @@ describe('KIPAPP import tim_matriks', () => {
     await prisma.$disconnect();
   });
 
-  it('imports contoh_tim2.json and creates tim + pegawai + rk ketua', async () => {
+  it('imports contoh_tim2.json and binds existing Menara pegawai into tim + rk ketua', async () => {
     const payload = JSON.parse(readFileSync(fixturePath, 'utf-8'));
     const result = await importKipappPayload(prisma, {
       scope: 'tim_matriks',
@@ -49,6 +52,8 @@ describe('KIPAPP import tim_matriks', () => {
       where: { deletedAt: null, kipappRkKetuaId: { not: null } },
     });
     expect(rkCount).toBeGreaterThan(0);
+    const bound = await prisma.pegawai.findFirst({ where: { kipappPegawaiId: '119403' } });
+    expect(bound).toMatchObject({ nip: '197712082000121002', menaraPegawaiId: 'test-menara-197712082000121002' });
 
     const duplicate = await importKipappPayload(prisma, {
       scope: 'tim_matriks',

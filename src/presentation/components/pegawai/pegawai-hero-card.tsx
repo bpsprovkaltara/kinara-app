@@ -7,7 +7,7 @@
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import { Card, CardContent } from "@/presentation/components/ui/card";
 import { Button } from "@/presentation/components/ui/button";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { StatusBadge } from "./pegawai-detail.helpers";
 import type { PegawaiData } from "@/presentation/hooks/use-pegawai";
 
@@ -16,15 +16,13 @@ interface PegawaiHeroCardProps {
   pegawai: PegawaiData;
   /** Callback saat tombol Edit diklik. */
   onEdit: () => void;
-  /** Callback saat tombol Hapus diklik. */
-  onDelete: () => void;
 }
 
 /**
  * Hero card bagian atas halaman detail pegawai.
  * Menampilkan avatar, nama, status, kontak, dan tombol Edit/Hapus.
  */
-export function PegawaiHeroCard({ pegawai, onEdit, onDelete }: PegawaiHeroCardProps) {
+export function PegawaiHeroCard({ pegawai, onEdit }: PegawaiHeroCardProps) {
   return (
     <Card className="border-warm-200">
       <CardContent className="p-6">
@@ -45,13 +43,16 @@ export function PegawaiHeroCard({ pegawai, onEdit, onDelete }: PegawaiHeroCardPr
                 <p className="text-xs text-navy-400 font-mono">
                   NIP: {pegawai.nip}
                 </p>
+                {pegawai.menaraPegawaiId && (
+                  <p className="mt-1 text-xs text-navy-500">Sumber: Menara</p>
+                )}
               </div>
             </div>
             <div className="flex flex-wrap gap-6 text-sm">
               <div>
                 <p className="text-xs text-navy-400">Email</p>
                 <p className="font-medium text-navy-800">
-                  {pegawai.user?.email || "-"}
+                  {pegawai.email || "-"}
                 </p>
               </div>
               {pegawai.nomorHp && (
@@ -78,15 +79,6 @@ export function PegawaiHeroCard({ pegawai, onEdit, onDelete }: PegawaiHeroCardPr
             >
               <Pencil className="h-3.5 w-3.5" />
               Edit
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-red-200 text-red-600 hover:bg-red-50"
-              onClick={onDelete}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              Hapus
             </Button>
           </div>
         </div>

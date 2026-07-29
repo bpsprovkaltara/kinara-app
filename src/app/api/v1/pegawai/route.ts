@@ -6,18 +6,21 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { resolveCreatePegawaiUseCase, resolveListPegawaiUseCase } from '@/application/composition/pegawai';
+import { resolveListPegawaiUseCase } from '@/application/composition/pegawai';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
-import { ok, created } from '@/interface-adapters/http/api-response';
+import { ok } from '@/interface-adapters/http/api-response';
 import { createPegawaiSchema, pegawaiFilterSchema } from '@/shared/validations/pegawai.validation';
 import { auth } from '@/infrastructure/auth/auth';
-import { invalidateDashboardAndSearch } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
 import { toPegawaiListItemDto } from './pegawai-list.dto';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { isAdminOrHR, canAccessPegawai } from '@/application/policies/role-policy';
+import { isMenaraReadOnly } from '@/shared/config/menara-feature';
+import { resolveCreatePegawaiUseCase } from '@/application/composition/pegawai';
+import { created } from '@/interface-adapters/http/api-response';
+import { invalidateDashboardAndSearch } from '@/infrastructure/cache/api-cache-invalidation';
 
 // GET /api/v1/pegawai - List pegawai with pagination
 /** GET — Daftar/filter resource. */
@@ -118,19 +121,11 @@ export async function POST(request: NextRequest) {
       throw new AuthorizationError('Forbidden');
     }
 
-    const body = await request.json();
-    const validation = createPegawaiSchema.safeParse(body);
-
-    if (!validation.success) {
-      throw new ValidationError('Validation failed', validation.error.errors);
-    }
-
-    const useCase = resolveCreatePegawaiUseCase();
-    const result = unwrap(await useCase.execute(validation.data));
-
-
+    if (isMenaraReadOnly()) throw new AuthorizationError('Data pegawai dikelola melalui Menara');
+    const validation = createPegawaiSchema.safeParse(await request.json());
+    if (!validation.success) throw new ValidationError('Validation failed', validation.error.errors);
+    const result = unwrap(await resolveCreatePegawaiUseCase().execute(validation.data));
     await invalidateDashboardAndSearch();
-
     return created(result.pegawai?.toJSON());
   });
 }

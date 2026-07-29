@@ -7,7 +7,7 @@
  */
 
 import { useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import Link from "next/link";
 
 import {
@@ -29,112 +29,69 @@ import {
   usePegawai,
   usePegawaiList,
   useUpdatePegawai,
-  useDeletePegawai,
 } from "@/presentation/hooks/use-pegawai";
-import { useUnitKerjaList } from "@/presentation/hooks/use-unit-kerja";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { updatePegawaiSchema, type UpdatePegawaiFormInput } from "@/shared/validations/pegawai.validation";
+import { menaraReadOnlyUpdatePegawaiSchema, type MenaraReadOnlyUpdatePegawaiInput } from "@/shared/validations/pegawai.validation";
 import { SubmitHandler } from "react-hook-form";
 
 import { PegawaiHeroCard } from "@/presentation/components/pegawai/pegawai-hero-card";
 import { PegawaiStatsCards } from "@/presentation/components/pegawai/pegawai-stats-cards";
 import { PegawaiInfoTab } from "@/presentation/components/pegawai/pegawai-info-tab";
 import { PegawaiKepegawaianTab } from "@/presentation/components/pegawai/pegawai-kepegawaian-tab";
-import { PegawaiDeleteDialog } from "@/presentation/components/pegawai/pegawai-delete-dialog";
 import { PegawaiEditForm } from "@/presentation/components/pegawai/pegawai-edit-form";
+import { EditPegawaiModal } from "@/presentation/components/pegawai/edit-pegawai-modal";
+import { useMenaraSyncStatus } from "@/presentation/hooks/use-menara-sync";
 
 export default function PegawaiDetailPage() {
   const params = useParams();
-  const router = useRouter();
   const id = params.id as string;
 
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [formError, setFormError] = useState("");
 
   const {
-    register,
     handleSubmit,
     control,
     reset,
-    setValue,
-    watch,
     formState: { errors },
-  } = useForm<UpdatePegawaiFormInput>({
-    resolver: zodResolver(updatePegawaiSchema),
+  } = useForm<MenaraReadOnlyUpdatePegawaiInput>({
+    resolver: zodResolver(menaraReadOnlyUpdatePegawaiSchema),
     defaultValues: {
-      nip: "",
-      nipBps: "",
-      namaLengkap: "",
-      nomorHp: "+62",
-      jabatan: "",
-      jenisJabatan: "" as any,
-      golongan: "",
-      eselon: "",
-      unitKerjaId: "",
-      atasanId: "",
-      tanggalMasuk: "",
-      status: "AKTIF" as any,
-      role: "PEGAWAI" as any,
-      foto: "",
+      atasanId: null,
+      role: "PEGAWAI",
     },
   });
 
-  const watchJenisJabatan = watch("jenisJabatan");
-
   // Queries
   const { data: pegawaiRes, isLoading, isError } = usePegawai(id);
-  const { data: unitKerjaData } = useUnitKerjaList();
+  const { data: syncResponse } = useMenaraSyncStatus(true);
   const { data: listData } = usePegawaiList({ status: "AKTIF", limit: "100" });
 
-  const unitKerjaList = unitKerjaData?.data || [];
   const pegawaiList = listData?.data || [];
 
   // Mutations
   const updateMutation = useUpdatePegawai();
-  const deleteMutation = useDeletePegawai();
 
   const pegawai = pegawaiRes?.data;
 
   function openEdit() {
     if (!pegawai) return;
     reset({
-      nip: pegawai.nip,
-      nipBps: pegawai.nipBps || "",
-      namaLengkap: pegawai.namaLengkap,
-      nomorHp: pegawai.nomorHp || "+62",
-      jabatan: pegawai.jabatan,
-      jenisJabatan: pegawai.jenisJabatan as any,
-      golongan: pegawai.golongan,
-      eselon: pegawai.eselon || "",
-      unitKerjaId: pegawai.unitKerjaId,
-      atasanId: pegawai.atasanId || "",
-      tanggalMasuk: pegawai.tanggalMasuk
-        ? (typeof pegawai.tanggalMasuk === 'string'
-            ? pegawai.tanggalMasuk.split("T")[0]
-            : new Date(pegawai.tanggalMasuk).toISOString().split("T")[0])
-        : "",
-      status: pegawai.status as any,
-      role: (pegawai.role as any) || "PEGAWAI",
-      foto: pegawai.foto || "",
+      atasanId: pegawai.atasanId || null,
+      role: (pegawai.role as MenaraReadOnlyUpdatePegawaiInput["role"]) || "PEGAWAI",
     });
     setFormError("");
     setEditOpen(true);
   }
 
-  const handleUpdate: SubmitHandler<UpdatePegawaiFormInput> = (values) => {
+  const handleUpdate: SubmitHandler<MenaraReadOnlyUpdatePegawaiInput> = (values) => {
     setFormError("");
-    const validatedData = updatePegawaiSchema.parse(values);
+    const validatedData = menaraReadOnlyUpdatePegawaiSchema.parse(values);
     updateMutation.mutate(
       {
         id,
         ...validatedData,
-        nipBps: validatedData.nipBps || undefined,
-        nomorHp: validatedData.nomorHp || undefined,
-        eselon: validatedData.eselon || undefined,
-        atasanId: validatedData.atasanId || undefined,
-        foto: validatedData.foto || undefined,
       },
       {
         onSuccess: () => setEditOpen(false),
@@ -143,15 +100,6 @@ export default function PegawaiDetailPage() {
       },
     );
   };
-
-  async function handleDelete() {
-    try {
-      await deleteMutation.mutateAsync(id);
-      router.push("/pegawai");
-    } catch {
-      // Error ditangani oleh state mutasi (deleteMutation.isError)
-    }
-  }
 
   // --- Loading ---
   if (isLoading) {
@@ -204,7 +152,6 @@ export default function PegawaiDetailPage() {
         <PegawaiHeroCard
           pegawai={pegawai}
           onEdit={openEdit}
-          onDelete={() => setDeleteOpen(true)}
         />
 
         <PegawaiStatsCards pegawai={pegawai} />
@@ -220,31 +167,21 @@ export default function PegawaiDetailPage() {
           <PegawaiKepegawaianTab pegawai={pegawai} />
         </Tabs>
 
-        <PegawaiDeleteDialog
-          open={deleteOpen}
-          onOpenChange={setDeleteOpen}
-          onConfirm={handleDelete}
-          isPending={deleteMutation.isPending}
-          isError={deleteMutation.isError}
-          namaLengkap={pegawai.namaLengkap}
-        />
-
-        <PegawaiEditForm
-          open={editOpen}
-          onOpenChange={setEditOpen}
-          onSubmit={handleSubmit(handleUpdate)}
-          register={register}
-          control={control}
-          errors={errors}
-          watchJenisJabatan={watchJenisJabatan}
-          setValue={setValue}
-          unitKerjaList={unitKerjaList}
-          pegawaiList={pegawaiList}
-          currentPegawaiId={id}
-          nipReadOnly={pegawai.nip}
-          isPending={updateMutation.isPending}
-          formError={formError}
-        />
+        {syncResponse?.data?.readOnly === true ? (
+          <PegawaiEditForm
+            open={editOpen}
+            onOpenChange={setEditOpen}
+            onSubmit={handleSubmit(handleUpdate)}
+            control={control}
+            errors={errors}
+            pegawaiList={pegawaiList}
+            currentPegawaiId={id}
+            isPending={updateMutation.isPending}
+            formError={formError}
+          />
+        ) : syncResponse?.data?.readOnly === false ? (
+          <EditPegawaiModal isOpen={editOpen} onClose={() => setEditOpen(false)} pegawai={pegawai} />
+        ) : null}
       </div>
     </>
   );
