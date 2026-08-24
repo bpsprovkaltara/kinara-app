@@ -4,6 +4,7 @@
  */
 
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { GeistSans } from "geist/font/sans";
 // Fraunces: font serif display untuk heading — memberikan kesan elegan pada judul halaman
 import { Fraunces } from "next/font/google";
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
   description: "Sistem manajemen kinerja pegawai ASN berbasis web",
 };
 
-export default async function RootLayout({
+async function ApplicationProviders({
   children,
 }: Readonly<{
   children: React.ReactNode;
@@ -34,14 +35,35 @@ export default async function RootLayout({
   const session = await getSafeSession();
 
   return (
+    <SessionProvider session={session}>
+      <QueryProvider>
+        <TooltipProvider>{children}</TooltipProvider>
+      </QueryProvider>
+      <Toaster richColors position="top-right" />
+    </SessionProvider>
+  );
+}
+
+function SessionFallback() {
+  return (
+    <div className="flex min-h-screen items-center justify-center" role="status">
+      <span className="sr-only">Memuat sesi pengguna…</span>
+    </div>
+  );
+}
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
     <html lang="id" className={`${GeistSans.variable} ${fraunces.variable}`}>
       <body className="font-sans antialiased">
-        <SessionProvider session={session}>
-          <QueryProvider>
-            <TooltipProvider>{children}</TooltipProvider>
-          </QueryProvider>
-          <Toaster richColors position="top-right" />
-        </SessionProvider>
+        {/* Akses cookie sesi bersifat runtime dan wajib berada di batas Suspense. */}
+        <Suspense fallback={<SessionFallback />}>
+          <ApplicationProviders>{children}</ApplicationProviders>
+        </Suspense>
       </body>
     </html>
   );

@@ -6,7 +6,7 @@
  * memanggil auth() — getToken() gagal diam-diam, return null, dan middleware
  * membersihkan cookie pada response HTTP.
  *
- * Catatan: Jangan hapus cookie di Server Component (RootLayout); Next.js 15
+ * Catatan: Jangan hapus cookie di Server Component (RootLayout); Next.js
  * hanya mengizinkan mutasi cookie di Server Action / Route Handler / middleware.
  */
 

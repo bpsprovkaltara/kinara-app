@@ -6,8 +6,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/infrastructure/database/prisma/client";
 
-export const dynamic = "force-dynamic";
-
 /** Mengembalikan status generik tanpa detail koneksi atau exception. */
 export async function GET() {
   try {
