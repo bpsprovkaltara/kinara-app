@@ -6,7 +6,7 @@
 
 ## 1. High-Level Architecture
 
-Kinara menggunakan **Clean Architecture** (Robert C. Martin) yang diadaptasi untuk ekosistem **Next.js 15 App Router**. Prinsip utama:
+Kinara menggunakan **Clean Architecture** (Robert C. Martin) yang diadaptasi untuk ekosistem **Next.js 16 App Router**. Prinsip utama:
 
 | Prinsip | Penjelasan |
 |---------|-----------|
@@ -25,7 +25,7 @@ C4Context
     Person(ketua, "Ketua Tim", "Manages team performance plans and member tasks.")
     Person(ppk, "PPK / Admin HR", "Manages periods, KPIs, and employee records.")
 
-    System(kinara, "Kinara", "Next.js 15 web application. Performance planning and tracking for ASN.")
+    System(kinara, "Kinara", "Next.js 16 web application. Performance planning and tracking for ASN.")
 
     SystemDb(postgres, "PostgreSQL 16", "Primary relational store.")
     SystemDb(redis, "Redis 7", "Cache layer. Provisioned, not yet active in application code.")
@@ -45,7 +45,7 @@ C4Container
 
     Person(user, "User (browser)")
 
-    Container(nextjs, "Next.js 15 App", "React 19, TypeScript 5.7", "Serves UI (App Router + RSC) and REST API at /api/v1/.")
+    Container(nextjs, "Next.js 16 App", "React 19.2, TypeScript 5.9", "Serves UI (App Router + RSC) and REST API at /api/v1/.")
     ContainerDb(postgres, "PostgreSQL 16", "Primary store", "UUID PKs, soft deletes, snake_case tables.")
     ContainerDb(redis, "Redis 7", "Cache", "docker-compose only. No application reads/writes yet.")
 
@@ -100,7 +100,7 @@ graph TD
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │  APP LAYER  (src/app/)                                          │
-│  Next.js 15 App Router — pages, layouts, API route handlers     │
+│  Next.js 16 App Router — pages, layouts, API route handlers     │
 │  • (auth)/login    • (dashboard)/*/page.tsx   • api/v1/*/route  │
 └──────────────────────────┬──────────────────────────────────────┘
                            │ uses
@@ -351,7 +351,7 @@ kinara-app/
 │
 ├── docker-compose.yml         # Infrastruktur production/staging saja
 ├── Dockerfile                 # Production container image
-├── middleware.ts              # Re-export dari infrastructure/auth/middleware
+├── proxy.ts                   # Proxy auth dari infrastructure/auth/middleware
 ├── next.config.ts
 ├── prisma/
 ├── package.json
@@ -441,8 +441,8 @@ Client Browser
   ├─ 2. TanStack Query mutation → apiPost('/api/v1/iku', data)
   │       └── src/shared/lib/api-client.ts
   │
-  ├─ 3. Next.js Middleware intercepts request
-  │       └── middleware.ts → src/infrastructure/auth/middleware.ts
+  ├─ 3. Next.js Proxy intercepts request
+  │       └── proxy.ts → src/infrastructure/auth/middleware.ts
   │       ├── Ada session? Lanjut
   │       └── Tidak ada session? → 401 JSON atau redirect /login
   │

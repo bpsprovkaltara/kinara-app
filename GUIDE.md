@@ -16,7 +16,7 @@ Dokumen ini menggabungkan panduan **setup lokal**, **testing otomatis (Vitest)**
 
 ## Bagian 1 — Pengembangan lokal (tanpa Docker)
 
-Panduan ini untuk menjalankan proyek **Next.js 15 + Prisma + PostgreSQL** di mesin lokal **tanpa Docker**, untuk **macOS** dan **Windows**.
+Panduan ini untuk menjalankan proyek **Next.js 16 + Prisma + PostgreSQL** di mesin lokal **tanpa Docker**, untuk **macOS** dan **Windows**.
 
 Development dan test wajib memakai PostgreSQL yang terpasang pada host. `docker-compose.yml` hanya untuk infrastruktur production/staging dan tidak dipakai dalam setup lokal.
 

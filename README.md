@@ -29,7 +29,7 @@ pendukung, dan notifikasi.
 
 | Lapisan | Teknologi |
 |---|---|
-| Framework | Next.js 15.5 (App Router) + React 19 |
+| Framework | Next.js 16.2 (App Router, Cache Components) + React 19.2 |
 | Bahasa | TypeScript 5.7, `strict: true` |
 | Basis data | PostgreSQL 16 + Prisma 6.19 (UUID PK) |
 | Cache | Redis 7 via `ioredis` — **aktif dipakai** lewat `cacheAside()` |
