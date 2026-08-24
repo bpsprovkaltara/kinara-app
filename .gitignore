@@ -51,3 +51,6 @@ src/infrastructure/database/prisma/generated-client/
 .cursor/
 .claude/
 CLAUDE.md
+
+# code intelligence index (CodeGraph)
+.codegraph/
