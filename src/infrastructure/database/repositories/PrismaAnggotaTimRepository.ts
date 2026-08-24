@@ -10,6 +10,7 @@ import {
   CreateAnggotaTimDTO,
   UpdateAnggotaTimDTO,
   AnggotaTimFilters,
+  AnggotaTimWithPegawaiView,
 } from "@/core/repositories/IAnggotaTimRepository";
 import { AnggotaTim } from "@/core/entities/AnggotaTim";
 
@@ -44,17 +45,12 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
   }
 
   async findById(id: string): Promise<AnggotaTim | null> {
-    console.log("[PrismaAnggotaTimRepository] findById:", id);
     const result = await this.prisma.anggotaTim.findFirst({
       where: {
         id,
         deletedAt: null, // Only find non-deleted records
       },
     });
-    console.log(
-      "[PrismaAnggotaTimRepository] findById result:",
-      result ? `found (deletedAt: ${result.deletedAt})` : "not found",
-    );
 
     return result ? this.toDomain(result) : null;
   }
@@ -112,14 +108,12 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
   }
 
   async softDelete(id: string): Promise<void> {
-    console.log("[PrismaAnggotaTimRepository] softDelete:", id);
-    const result = await this.prisma.anggotaTim.update({
+    await this.prisma.anggotaTim.update({
       where: { id },
       data: {
         deletedAt: new Date(),
       },
     });
-    console.log("[PrismaAnggotaTimRepository] softDelete success:", result.id);
   }
 
   async restore(id: string): Promise<AnggotaTim> {
@@ -147,5 +141,32 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
     return this.prisma.anggotaTim.count({
       where,
     });
+  }
+
+  /**
+   * Ambil daftar anggota aktif pada tim beserta detail pegawai ringkas.
+   * Query persis seperti query raw di route GET /tim/:id/anggota sebelum refactor.
+   */
+  async listByTimWithPegawai(timId: string): Promise<AnggotaTimWithPegawaiView[]> {
+    const rows = await this.prisma.anggotaTim.findMany({
+      where: {
+        timId,
+        deletedAt: null,
+        pegawai: { status: 'AKTIF' },
+      },
+      include: {
+        pegawai: {
+          select: {
+            id: true,
+            nip: true,
+            namaLengkap: true,
+            jabatan: true,
+          },
+        },
+      },
+      orderBy: [{ isKetua: 'desc' }, { createdAt: 'asc' }],
+    });
+
+    return rows as AnggotaTimWithPegawaiView[];
   }
 }

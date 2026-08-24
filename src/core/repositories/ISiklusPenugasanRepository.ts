@@ -29,12 +29,19 @@ export interface CloseSiklusWithCarryOverResult {
   incompleteCount: number;
 }
 
+export interface ReleaseDraftResult {
+  siklus: SiklusPenugasan | null;
+  transitioned: boolean;
+}
+
 export interface ISiklusPenugasanRepository {
   create(data: CreateSiklusDTO): Promise<SiklusPenugasan>;
   findById(id: string): Promise<SiklusPenugasan | null>;
   findAll(filters?: SiklusFilters): Promise<SiklusPenugasan[]>;
   findOpenByTim(timId: string, jenis: string, startDate: Date): Promise<SiklusPenugasan | null>;
   save(entity: SiklusPenugasan): Promise<SiklusPenugasan>;
+  /** Atomic compare-and-set DRAFT -> DIRILIS. */
+  releaseDraft?(id: string, releasedById: string | null): Promise<ReleaseDraftResult>;
   count(filters?: SiklusFilters): Promise<number>;
   findNextSiklus(timId: string, jenis: string, afterEndDate: Date): Promise<SiklusPenugasan | null>;
   /** Cari siklus DRAFT yang jadwal rilisnya sudah lewat (scheduledReleaseAt <= now). */

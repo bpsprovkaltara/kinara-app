@@ -7,6 +7,21 @@
 
 import { AnggotaTim } from '../entities/AnggotaTim';
 
+/**
+ * Read-model: anggota tim aktif beserta detail pegawai ringkas.
+ * Passthrough row (bukan domain entity) — dipakai GET /tim/:id/anggota.
+ */
+export interface AnggotaTimWithPegawaiView {
+  id: string;
+  timId: string;
+  pegawaiId: string;
+  isKetua: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt: Date | null;
+  pegawai: { id: string; nip: string; namaLengkap: string; jabatan: string } | null;
+}
+
 export interface CreateAnggotaTimDTO {
   timId: string;
   pegawaiId: string;
@@ -64,4 +79,11 @@ export interface IAnggotaTimRepository {
    * Count total anggota tims
    */
   count(filters: AnggotaTimFilters): Promise<number>;
+
+  /**
+   * Ambil daftar anggota aktif pada tim beserta detail pegawai ringkas.
+   * Filter: timId sama, belum dihapus, pegawai berstatus AKTIF.
+   * Urutan: ketua lebih dulu (isKetua desc), lalu berdasarkan waktu bergabung (createdAt asc).
+   */
+  listByTimWithPegawai(timId: string): Promise<AnggotaTimWithPegawaiView[]>;
 }

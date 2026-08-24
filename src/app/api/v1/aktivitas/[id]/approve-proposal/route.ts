@@ -1,6 +1,8 @@
 /**
  * Modul: API: /api/v1/aktivitas/[id]/approve-proposal
  * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ * Tidak ada raw prisma.<model>.<query> di sini — pengiriman notifikasi
+ * menggunakan data anggota yang sudah dibawa oleh entity hasil use case.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -10,24 +12,26 @@ import { resolveApproveAktivitasProposalUseCase } from '@/application/compositio
 import { notifyPegawaiById } from '@/shared/utils/create-notification';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { evaluateAktivitasAccessPolicy } from '@/application/policies/access-aktivitas-policy';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { ok } from '@/interface-adapters/http/api-response';
 
-/** POST — Membuat resource. */
+/** POST — Menyetujui usulan aktivitas BOTTOM_UP dari anggota. */
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  try {
-    const session = await auth();
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const pegawaiId = getPegawaiIdFromSession(session);
-    if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
+  const session = await auth();
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const pegawaiId = getPegawaiIdFromSession(session);
+  if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
+  return withErrorMapping(async () => {
     const { id } = await params;
     const access = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
-    if (!access.context?.isKetua) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!access.context?.isKetua) throw new AuthorizationError('Forbidden');
 
     const body = await request.json().catch(() => ({}));
     const siklusId = body.siklusId as string | undefined;
@@ -35,11 +39,10 @@ export async function POST(
     const useCase = resolveApproveAktivitasProposalUseCase();
     const result = unwrap(await useCase.execute(id, pegawaiId, siklusId));
 
-    const aktivitas = await prisma.aktivitas.findUnique({
-      where: { id },
-      select: { rkAnggota: { select: { anggota: { select: { pegawaiId: true } } } } },
-    });
-    const ownerIds = aktivitas?.rkAnggota.anggota.map((a) => a.pegawaiId) ?? [];
+    // Kirim notifikasi ke setiap anggota RK Anggota yang memiliki aktivitas ini.
+    // Data anggota sudah dibawa oleh entity hasil use case (repo include rkAnggota.anggota),
+    // sehingga tidak perlu raw prisma.aktivitas.findUnique tambahan.
+    const ownerIds = result.aktivitas?.rkAnggota?.anggota?.map((a) => a.pegawaiId) ?? [];
     for (const ownerId of ownerIds) {
       await notifyPegawaiById(prisma, ownerId, {
         title: 'Usulan disetujui',
@@ -50,9 +53,6 @@ export async function POST(
 
     await invalidatePlanningViews();
 
-    return NextResponse.json({ success: true, data: result.aktivitas?.toJSON() });
-  } catch (error) {
-    console.error('Approve proposal error:', error);
-    return mapErrorToHttp(error);
-  }
+    return ok(result.aktivitas?.toJSON());
+  });
 }

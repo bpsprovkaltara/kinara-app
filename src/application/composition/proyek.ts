@@ -15,6 +15,11 @@ function buildRepository() {
   return new PrismaProyekRepository(prisma);
 }
 
+/** Mengekspos repository untuk route yang butuh akses langsung (mis. read-model detail). */
+export function resolveProyekRepository() {
+  return buildRepository();
+}
+
 export function resolveCreateProyekUseCase() {
   return new CreateProyekUseCase(buildRepository());
 }

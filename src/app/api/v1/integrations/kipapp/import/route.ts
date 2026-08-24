@@ -9,30 +9,26 @@ import { prisma } from '@/infrastructure/database/prisma/client';
 import { kipappImportSchema } from '@/shared/validations/kipapp.validation';
 import { importKipappPayload } from '@/application/services/kipapp/kipapp-import-service';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
-
-function hasAdminRole(session: { user?: { pegawai?: { role?: string } } }): boolean {
-  const role = session.user?.pegawai?.role;
-  return role === 'PPK' || role === 'ADMIN_HR';
-}
+import { isAdminOrHR } from '@/application/policies/role-policy';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 
 /** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    if (!hasAdminRole(session)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!isAdminOrHR(session)) {
+      throw new AuthorizationError('Forbidden');
     }
 
     const body = await request.json();
     const parsed = kipappImportSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: parsed.error.errors },
-        { status: 400 },
-      );
+      throw new ValidationError('Validation failed', parsed.error.errors);
     }
 
     const result = await importKipappPayload(prisma, {
@@ -45,9 +41,7 @@ export async function POST(request: NextRequest) {
 
     await invalidatePlanningViews();
 
+    // Shape dipertahankan: success bisa false bila pipeline mengembalikan status ERROR.
     return NextResponse.json({ success: result.status !== 'ERROR', data: result }, { status: 201 });
-  } catch (error) {
-    console.error('KIPAPP import error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+  });
 }

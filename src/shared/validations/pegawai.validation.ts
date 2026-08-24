@@ -86,6 +86,18 @@ export const pegawaiSchema = refineBusinessLogic(
 
 export const createPegawaiSchema = pegawaiSchema; 
 
+/** Field lokal yang tetap boleh dikelola Kinara setelah profil bersumber dari Menara. */
+export const menaraReadOnlyUpdatePegawaiSchema = z
+  .object({
+    role: RoleEnum.optional(),
+    atasanId: z.string().uuid("Invalid atasan ID").nullable().optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "Minimal satu field wajib diisi",
+  });
+export type MenaraReadOnlyUpdatePegawaiInput = z.infer<typeof menaraReadOnlyUpdatePegawaiSchema>;
+
 export const updatePegawaiSchema = refineBusinessLogic(PegawaiFormSchema);
 
 export type PegawaiFormValues = z.infer<typeof pegawaiSchema>;

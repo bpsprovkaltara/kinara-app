@@ -1,27 +1,25 @@
-version: '3.9'
-
+# Production/staging infrastructure only. Development and tests use PostgreSQL
+# installed on the host; see GUIDE.md. Start explicitly with --profile production.
 services:
   postgres:
+    profiles: ["production"]
     image: postgres:16-alpine
     container_name: kinara_postgres
     restart: unless-stopped
-    ports:
-      - "5432:5432"
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: kinara
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-kinara}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
       - kinara_network
 
   redis:
+    profiles: ["production"]
     image: redis:7-alpine
     container_name: kinara_redis
     restart: unless-stopped
-    ports:
-      - "6379:6379"
     volumes:
       - redis_data:/data
     networks:

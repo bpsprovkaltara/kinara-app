@@ -16,9 +16,9 @@ Dokumen ini menggabungkan panduan **setup lokal**, **testing otomatis (Vitest)**
 
 ## Bagian 1 — Pengembangan lokal (tanpa Docker)
 
-Panduan ini untuk menjalankan proyek **Next.js 15 + Prisma + PostgreSQL** di mesin lokal **tanpa Docker**, untuk **macOS** dan **Windows**.
+Panduan ini untuk menjalankan proyek **Next.js 16 + Prisma + PostgreSQL** di mesin lokal **tanpa Docker**, untuk **macOS** dan **Windows**.
 
-Redis yang ada di `docker-compose` **tidak wajib** untuk menjalankan aplikasi sehari-hari. Variabel di `.env.example` mencakup database, NextAuth, dan direktori upload saja.
+Development dan test wajib memakai PostgreSQL yang terpasang pada host. `docker-compose.yml` hanya untuk infrastruktur production/staging dan tidak dipakai dalam setup lokal.
 
 ---
 
@@ -29,7 +29,7 @@ Redis yang ada di `docker-compose` **tidak wajib** untuk menjalankan aplikasi se
 | -------------- | ---------------------------------------------------------------------------------------------------------- |
 | **Node.js**    | **22.x LTS** (sesuai README proyek).                                                                       |
 | **pnpm**       | Proyek memakai `pnpm@10.30.0` (lihat `package.json` → `packageManager`).                                   |
-| **PostgreSQL** | **16** disarankan (selaras dengan `docker-compose`). Buat database `kinara` atau sesuaikan `DATABASE_URL`. |
+| **PostgreSQL** | **16** disarankan. Install pada host dan buat database `kinara` serta `kinara_test`. |
 
 
 ---
@@ -118,6 +118,8 @@ openssl rand -base64 32
 
 - `**NEXTAUTH_URL**` — untuk lokal biasanya `http://localhost:3000`.
 - `**UPLOAD_DIR**` — default `./uploads` biasanya cukup (Node menormalisasi path di Windows).
+- `**FIREBASE_SERVICE_ACCOUNT**` — JSON service account Firebase Admin dalam base64;
+  rahasia backend ini tidak boleh memakai prefix `NEXT_PUBLIC_` atau dikomit.
 
 ### 3. Database & Prisma
 
@@ -273,6 +275,15 @@ pnpm run docs:annotate:exports  # JSDoc singkat pada export publik
 | `pnpm run type-check` | `tsc --noEmit`                     |
 | `pnpm test`           | Vitest                             |
 | `pnpm run db:studio`  | Prisma Studio (biasanya port 5555) |
+| `pnpm run push:test`  | Smoke test FCM terjaga environment |
+
+Smoke test FCM hanya boleh dijalankan dari environment backend tepercaya:
+
+```bash
+PUSH_TEST_ENABLED=true PUSH_TEST_PEGAWAI_ID="<uuid-pegawai>" pnpm run push:test
+```
+
+CLI hanya mencetak jumlah agregat dan tidak pernah mencetak target atau device token.
 
 
 ### Master data, Bahan, dan KIPAPP
@@ -402,15 +413,16 @@ Jika tidak memakai pnpm, Anda bisa menjalankan skrip yang sama dengan `npm run <
 
 ### Prerequisites
 
-- PostgreSQL 16 running (via Docker atau lokal)
+- PostgreSQL 16 host-local sedang berjalan
 - Node.js 22.x
 - Dependencies terinstall (`pnpm install`)
 
 ### Setup Test Environment
 
 ```bash
-# 1. Start database
-docker-compose up -d
+# 1. Verifikasi PostgreSQL host-local dan buat database test
+pg_isready -h localhost -p 5432
+createdb kinara_test
 
 # 2. Buat file environment test
 cp .env.example .env.test
@@ -1592,16 +1604,13 @@ jobs:
 # 1. Pastikan PostgreSQL berjalan
 pg_isready -h localhost -p 5432
 
-# 2. Pastikan Docker container up
-docker-compose ps
-
-# 3. Buat test database jika belum ada
+# 2. Buat test database jika belum ada
 createdb kinara_test
 
-# 4. Jalankan migration
+# 3. Jalankan migration
 DATABASE_URL="postgresql://postgres:postgres@localhost:5432/kinara_test" pnpm exec prisma migrate deploy
 
-# 5. Generate Prisma client
+# 4. Generate Prisma client
 pnpm exec prisma generate
 ```
 
@@ -1668,43 +1677,58 @@ pnpm add -D vitest-mock-extended
 
 ## 13. Coverage Status
 
-### Current Status
+### Current Status (filesystem — diperbarui 2026-07)
 
+Tabel di bawah mencerminkan file yang **benar-benar ada** di `tests/`. Klaim lama
+(`iku.test.ts`, `task-item.test.ts` 100%) dihapus karena file tersebut tidak ada.
 
-| Domain            | File                          | Tests      | Status     | Coverage |
-| ----------------- | ----------------------------- | ---------- | ---------- | -------- |
-| **IKU**           | `tests/api/iku.test.ts`       | 18         | ✅ Complete | 100%     |
-| **Tim**           | `tests/api/tim.test.ts`       | 20         | ✅ Complete | 100%     |
-| **Proyek**        | `tests/api/proyek.test.ts`    | 24         | ✅ Complete | 100%     |
-| **Task Item**     | `tests/api/task-item.test.ts` | 22         | ✅ Complete | 100%     |
-| **RK Ketua**      | —                             | 0/18       | ⏳ Pending  | 0%       |
-| **RK Anggota**    | —                             | 0/20       | ⏳ Pending  | 0%       |
-| **IKI Anggota**   | —                             | 0/18       | ⏳ Pending  | 0%       |
-| **Pegawai**       | —                             | 0/16       | ⏳ Pending  | 0%       |
-| **Authorization** | —                             | 0/25       | ⏳ Pending  | 0%       |
-| **Integration**   | —                             | 0/12       | ⏳ Pending  | 0%       |
-| **TOTAL**         |                               | **84/231** | **36%**    | **~40%** |
+| Area | Lokasi aktual | Catatan |
+|------|---------------|---------|
+| API Tim / Proyek / Laporan / IKU cascade | `tests/api/` | Ada; bukan suite CRUD IKU penuh |
+| Policy authz | `tests/unit/application/policies/` | role, rk-anggota, aktivitas, proyek, kegiatan, team-membership |
+| Use case Result / penugasan / siklus | `tests/unit/` | Kuat di penugasan-target & siklus |
+| Integration | `tests/integration/` | CRUD, KIPAPP, unification-contract, penugasan HTTP |
+| Coverage tool | `npm run test:coverage` | Memakai `@vitest/coverage-v8` |
 
+Gate integrasi Menara dijalankan terpisah tanpa menurunkan threshold global:
+
+```bash
+pnpm run test:coverage:menara
+```
+
+Gate ini mengukur kontrak client, orkestrasi sinkronisasi, feature flag, dan validasi
+input Menara dengan threshold minimal 80% untuk lines, functions, branches, dan statements.
+
+> Baseline repo-wide per 2026-07-20 masih belum lolos `pnpm run test:coverage`:
+> lines 52,48%, functions 67,88%, branches 61,22%, statements 52,48%.
+> Threshold global 80% tetap dipertahankan; gate Menara bukan pengganti pekerjaan
+> menaikkan coverage modul legacy.
+
+Critical browser flow pegawai Menara memakai Chromium dan akun seed lokal:
+
+```bash
+pnpm exec playwright install chromium
+pnpm run db:seed
+pnpm run test:e2e:menara
+```
+
+API pegawai dan sinkronisasi diintersep secara deterministik; login tetap memakai
+Auth.js nyata. Kredensial dapat dioverride melalui `E2E_ADMIN_EMAIL`,
+`E2E_ADMIN_PASSWORD`, `E2E_PEGAWAI_EMAIL`, dan `E2E_PEGAWAI_PASSWORD`.
+
+### Priority tes berikutnya
+
+1. Policy unit tersisa (`access-siklus`, `access-laporan-bulanan`, `unit-scope`)
+2. API authz matrix untuk mutate Aktivitas / Proyek
+3. Tutup gap CI: type-check harus hijau penuh di branch utama
 
 ### Targets
 
-
-| Milestone                     | Tests   | Coverage | ETA    |
-| ----------------------------- | ------- | -------- | ------ |
-| Phase 1 (current)             | 84/231  | 40%      | Done   |
-| Phase 2: RK domain tests      | 140/231 | 60%      | Week 1 |
-| Phase 3: Pegawai + Auth tests | 197/231 | 80%      | Week 2 |
-| Phase 4: Integration tests    | 231/231 | 90%+     | Week 3 |
-
-
-### Priority Order untuk Pending Tests
-
-1. **RK Ketua** — foundation untuk proyek hierarchy
-2. **RK Anggota** — includes authorization tests
-3. **IKI Anggota** — bobot validation
-4. **Pegawai** — admin-only CRUD
-5. **Authorization** — cross-domain access control
-6. **Integration** — end-to-end workflows
+| Milestone | Fokus |
+|-----------|--------|
+| Sekarang | Policy kritis + CI hijau |
+| Berikutnya | Authz HTTP + soft-delete regression |
+| Nanti | Coverage numerik 80%+ domain inti |
 
 ---
 
@@ -1797,7 +1821,7 @@ Kriteria lulus:
 # 1) Login dan simpan cookie
 curl -X POST http://localhost:3000/api/auth/signin/credentials \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@kinara.dev","password":"admin"}' \
+  -d '{"email":"admin@kinara.dev","password":"admin123"}' \
   -c cookies.txt
 
 # 2) Ambil daftar tim

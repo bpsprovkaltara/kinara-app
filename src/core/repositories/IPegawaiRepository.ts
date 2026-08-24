@@ -44,6 +44,16 @@ export interface UpdatePegawaiDTO {
   foto?: string;
 }
 
+/**
+ * Scope domain (bebas tipe Prisma) untuk pembatasan akses daftar Pegawai.
+ * Dikirim dari route ke repository agar core bebas dari tipe Prisma.
+ */
+export interface PegawaiListScope {
+  pegawaiId: string;
+  role: string;
+  unitKerjaId: string | null;
+}
+
 export interface PegawaiFilters {
   unitKerjaId?: string;
   status?: string;
@@ -52,6 +62,8 @@ export interface PegawaiFilters {
   includeDeleted?: boolean;
   page?: number;
   limit?: number;
+  /** Scope domain untuk pembatasan akses; jika tidak ada → tidak ada pembatasan scope. */
+  scope?: PegawaiListScope;
 }
 
 export interface IPegawaiRepository {

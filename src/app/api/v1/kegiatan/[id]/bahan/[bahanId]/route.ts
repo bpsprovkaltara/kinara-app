@@ -7,35 +7,31 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveBahanRepository } from '@/application/composition/bahan';
-import { evaluateKegiatanAccessPolicy } from '@/application/policies/access-kegiatan-policy';
+import { evaluateKegiatanAccessPolicy, getKegiatanProyekId } from '@/application/policies/access-kegiatan-policy';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { noContent } from '@/interface-adapters/http/api-response';
+import { NotFoundError } from '@/application/errors/NotFoundError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
 
 type Params = { params: Promise<{ id: string; bahanId: string }> };
 
 /** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(_req: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const pegawaiId = getPegawaiIdFromSession(session);
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
     const { id: kegiatanId, bahanId } = await params;
-    const kegiatan = await prisma.kegiatan.findFirst({
-      where: { id: kegiatanId, deletedAt: null },
-      select: { proyekId: true },
-    });
-    if (!kegiatan) return NextResponse.json({ error: 'Kegiatan not found' }, { status: 404 });
+    const proyekId = await getKegiatanProyekId(prisma, kegiatanId);
+    if (!proyekId) throw new NotFoundError('Kegiatan not found');
 
-    const decision = await evaluateKegiatanAccessPolicy(prisma, pegawaiId, kegiatan.proyekId);
-    if (!decision.allowed) {
-      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
-    }
+    const decision = await evaluateKegiatanAccessPolicy(prisma, pegawaiId, proyekId);
+    if (!decision.allowed) throw new AuthorizationError(decision.reason || 'Forbidden');
 
     await resolveBahanRepository().detachFromKegiatan(kegiatanId, bahanId);
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error('Detach kegiatan bahan error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+    return noContent();
+  });
 }

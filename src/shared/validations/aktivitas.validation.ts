@@ -15,6 +15,12 @@ export const AktivitasStatusEnum = z.enum([
   'BLOCKED',
 ]);
 
+export const updateAktivitasQuickStatusSchema = z
+  .object({
+    status: z.enum(['TODO', 'IN_PROGRESS', 'BLOCKED']),
+  })
+  .strict();
+
 const CreatableAktivitasStatusEnum = AktivitasStatusEnum.refine(
   (status) => !['DONE', 'REVIEW', 'REVIEWED'].includes(status),
   'Status DONE, REVIEW, dan REVIEWED harus melalui endpoint workflow',

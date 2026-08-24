@@ -44,6 +44,14 @@ function makeMockRepo(
     findNextSiklus: vi.fn(async () => null),
     findDueScheduled: vi.fn(async () => dueList),
     findEndedOpenCycles: vi.fn(async () => []),
+    releaseDraft: vi.fn(async (id, releasedById) => {
+      const current = stored.get(id);
+      if (!current) return { siklus: null, transitioned: false };
+      if (current.status !== 'DRAFT') return { siklus: current, transitioned: false };
+      const released = current.release(releasedById);
+      stored.set(id, released);
+      return { siklus: released, transitioned: true };
+    }),
   } as unknown as ISiklusPenugasanRepository;
 }
 
@@ -61,6 +69,7 @@ describe('ReleaseDueScheduledCyclesUseCase', () => {
     expect(result.ok).toBe(true);
     expect(result.value.total).toBe(2);
     expect(result.value.released).toBe(2);
+    expect(result.value.releasedIds).toEqual(['siklus-1', 'siklus-2']);
     expect(result.value.errors.length).toBe(0);
     // Setelah dirilis, siklus harus statusnya DIRILIS dan scheduledReleaseAt dikosongkan
     const saved1 = await repo.findById('siklus-1');
@@ -79,7 +88,7 @@ describe('ReleaseDueScheduledCyclesUseCase', () => {
     expect(result.value.total).toBe(0);
   });
 
-  it('melaporkan error individual tanpa menghentikan proses', async () => {
+  it('melewati siklus yang kalah race tanpa menganggapnya error', async () => {
     // Siklus tanpa scheduledReleaseAt (sudah DIRILIS atau tidak bisa dirilis)
     const already = new SiklusPenugasan({
       id: 'released-siklus',
@@ -99,8 +108,7 @@ describe('ReleaseDueScheduledCyclesUseCase', () => {
     const result = await useCase.execute(new Date());
 
     expect(result.value.released).toBe(0);
-    // Error dicatat per siklus
-    expect(result.value.errors.length).toBe(1);
-    expect(result.value.errors[0].id).toBe('released-siklus');
+    expect(result.value.releasedIds).toEqual([]);
+    expect(result.value.errors.length).toBe(0);
   });
 });

@@ -2,18 +2,14 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: __dirname,
+  cacheComponents: true,
   experimental: {
     serverActions: {
       bodySizeLimit: "10mb",
     },
   },
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "**",
-      },
-    ],
+    qualities: [75],
   },
 };
 

@@ -4,45 +4,30 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { auth } from '@/infrastructure/auth/auth';
+import { resolveMarkNotificationReadUseCase } from '@/application/composition/notification';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok } from '@/interface-adapters/http/api-response';
+import { unwrap } from '@/interface-adapters/http/unwrap';
 
 type Params = { params: Promise<{ id: string }> };
 
 // PATCH /api/v1/notifications/:id/read - Mark specific notification as read
 /** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
-    if (!session || !session.user?.id) {
+    if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { id } = await params;
 
-    const notification = await prisma.notification.findUnique({
-      where: { id },
-    });
-
-    if (!notification) {
-      return NextResponse.json({ error: 'Notification not found' }, { status: 404 });
-    }
-
-    if (notification.userId !== session.user.id) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
-    const updated = await prisma.notification.update({
-      where: { id },
-      data: { isRead: true },
-    });
-
-    return NextResponse.json({ success: true, data: updated });
-  } catch (error) {
-    console.error('Error marking notification as read:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+    // Cek keberadaan (404) lalu kepemilikan (403) dilakukan di dalam use case.
+    const updated = unwrap(
+      await resolveMarkNotificationReadUseCase().execute({ id, userId: session.user.id }),
     );
-  }
+
+    return ok(updated.toJSON());
+  });
 }

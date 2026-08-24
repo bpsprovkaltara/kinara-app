@@ -24,20 +24,11 @@ import {
 import { created, ok } from "@/interface-adapters/http/api-response";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { invalidatePlanningViews } from "@/infrastructure/cache/api-cache-invalidation";
-import { unitScopeOf, getUnitKerjaIdFromSession } from "@/shared/utils/unit-scope";
+import { unitScopeOf, getUnitKerjaIdFromSession } from "@/application/policies/unit-scope-policy";
+import { isPPK, canAccessIKU } from "@/application/policies/role-policy";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { buildPaginationMeta } from "@/shared/utils/pagination";
 import { unwrap } from '@/interface-adapters/http/unwrap';
-
-function hasAdminRole(session: any): boolean {
-  const role = session?.user?.pegawai?.role;
-  return role === 'PPK';
-}
-
-function canListIKU(session: any): boolean {
-  const role = session?.user?.pegawai?.role;
-  return ['PPK', 'ADMIN_HR', 'ATASAN'].includes(role);
-}
 
 // GET /api/v1/iku - List IKU with pagination and filters
 /** GET — Daftar/filter resource. Membatasi hasil sesuai readUnitIds aktor. */
@@ -48,7 +39,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (!canListIKU(session)) {
+    if (!canAccessIKU(session)) {
       throw new AuthorizationError("Forbidden");
     }
 
@@ -97,23 +88,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (!hasAdminRole(session)) {
+    if (!isPPK(session)) {
       throw new AuthorizationError("Forbidden");
     }
 
     const body = await request.json();
-    console.log("[CREATE IKU] Request body:", JSON.stringify(body, null, 2));
-
     const validation = CreateIKUSchema.safeParse(body);
 
     if (!validation.success) {
       throw new ValidationError("Validation failed", validation.error.errors);
     }
-
-    console.log(
-      "[CREATE IKU] Validation passed:",
-      JSON.stringify(validation.data, null, 2),
-    );
 
     // Verifikasi aktor hanya boleh membuat IKU untuk unit kerjanya sendiri
     const actorUnitKerjaId = getUnitKerjaIdFromSession(session);

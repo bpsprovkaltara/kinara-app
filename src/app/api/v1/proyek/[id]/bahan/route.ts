@@ -10,26 +10,27 @@ import { AttachBahanSchema } from '@/shared/validations/bahan.validation';
 import { resolveBahanRepository } from '@/application/composition/bahan';
 import { evaluateProyekEditAccessPolicy } from '@/application/policies/access-proyek-policy';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok, created } from '@/interface-adapters/http/api-response';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
 
 type Params = { params: Promise<{ id: string }> };
 
 /** GET — Daftar/filter resource. */
 export async function GET(_req: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id: proyekId } = await params;
     const data = await resolveBahanRepository().listByProyek(proyekId);
-    return NextResponse.json({ success: true, data, total: data.length });
-  } catch (error) {
-    console.error('List proyek bahan error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+    return ok(data, { total: data.length });
+  });
 }
 
 /** POST — Membuat resource. */
 export async function POST(request: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const pegawaiId = getPegawaiIdFromSession(session);
@@ -38,21 +39,18 @@ export async function POST(request: NextRequest, { params }: Params) {
     const { id: proyekId } = await params;
     const decision = await evaluateProyekEditAccessPolicy(prisma, pegawaiId, proyekId);
     if (!decision.allowed) {
-      return NextResponse.json({ error: decision.reason || 'Forbidden' }, { status: 403 });
+      throw new AuthorizationError(decision.reason || 'Forbidden');
     }
 
     const v = AttachBahanSchema.safeParse(await request.json());
     if (!v.success) {
-      return NextResponse.json({ error: 'Validation failed', details: v.error.errors }, { status: 400 });
+      throw new ValidationError('Validation failed', v.error.errors);
     }
 
     const link = await resolveBahanRepository().attachToProyek(proyekId, {
       ...v.data,
       addedById: session.user?.id,
     });
-    return NextResponse.json({ success: true, data: link }, { status: 201 });
-  } catch (error) {
-    console.error('Attach proyek bahan error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+    return created(link);
+  });
 }

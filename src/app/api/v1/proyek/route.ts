@@ -1,26 +1,26 @@
 /**
- * API Route: Proyek
- *
- * Handles CRUD operations for Proyek (Projects).
+ * Modul: API: /api/v1/proyek
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
-import { prisma } from '@/infrastructure/database/prisma/client';
-import { resolveCreateProyekUseCase } from '@/application/composition/proyek';
-import { ValidationError } from '@/application/errors/ValidationError';
-import { AuthorizationError } from '@/application/errors/AuthorizationError';
-import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
-import { ok, created } from '@/interface-adapters/http/api-response';
-import { CreateProyekSchema, ProyekListQuerySchema } from '@/shared/validations/proyek.validation';
 import { auth } from '@/infrastructure/auth/auth';
+import { CreateProyekSchema, ProyekListQuerySchema } from '@/shared/validations/proyek.validation';
+import {
+  resolveCreateProyekUseCase,
+  resolveListProyekUseCase,
+} from '@/application/composition/proyek';
 import { evaluateProyekAccessPolicy } from '@/application/policies/access-proyek-policy';
+import { prisma } from '@/infrastructure/database/prisma/client';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
-import { buildProyekListScope } from '@/shared/utils/api-list-scope';
-import { toProyekListItemDto } from './proyek-list.dto';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok, created } from '@/interface-adapters/http/api-response';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { requirePegawaiId } from '@/interface-adapters/http/session';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import type { AuthSession } from '@/interface-adapters/http/session';
 
 function parseListQuery(searchParams: URLSearchParams) {
   return ProyekListQuerySchema.safeParse({
@@ -33,14 +33,11 @@ function parseListQuery(searchParams: URLSearchParams) {
   });
 }
 
-// GET /api/v1/proyek - List all proyek with relations
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   return withErrorMapping(async () => {
-    const session = await auth();
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const session = await auth() as AuthSession | null;
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const query = parseListQuery(request.nextUrl.searchParams);
     if (!query.success) {
@@ -48,90 +45,38 @@ export async function GET(request: NextRequest) {
     }
     const { rkKetuaId, picId, search, status, page, limit } = query.data;
 
-    const filters: Prisma.ProyekWhereInput = {
-      ...(rkKetuaId ? { rkKetuaId } : {}),
-      ...(picId ? { pics: { some: { pegawaiId: picId } } } : {}),
-      ...(status ? { status } : {}),
-      ...(search
-        ? {
-            OR: [
-              { code: { contains: search, mode: 'insensitive' } },
-              { name: { contains: search, mode: 'insensitive' } },
-              { description: { contains: search, mode: 'insensitive' } },
-              { pics: { some: { pegawai: { namaLengkap: { contains: search, mode: 'insensitive' } } } } },
-            ],
-          }
-        : {}),
-      deletedAt: null,
-    };
-    const where: Prisma.ProyekWhereInput = {
-      AND: [filters, buildProyekListScope(session)],
+    // Derive scope domain dari session untuk pembatasan akses list.
+    // Selalu kirim scope (fail-closed): session tanpa pegawai → scope
+    // role kosong yang di-resolve repo menjadi "tidak melihat apa pun".
+    const pegawai = session.user?.pegawai;
+    const scope = {
+      pegawaiId: pegawai?.id ?? '__no_pegawai__',
+      role: pegawai?.role ?? '',
+      unitKerjaId: pegawai?.unitKerja?.id ?? null,
     };
 
-    const [data, total] = await Promise.all([
-      prisma.proyek.findMany({
-        where,
-        orderBy: { createdAt: 'desc' },
-        skip: (page - 1) * limit,
-        take: limit,
-        select: {
-          id: true,
-          rkKetuaId: true,
-          code: true,
-          name: true,
-          description: true,
-          status: true,
-          startDate: true,
-          endDate: true,
-          sortOrder: true,
-          createdAt: true,
-          updatedAt: true,
-          rkKetua: {
-            select: {
-              id: true,
-              code: true,
-              name: true,
-              tim: { select: { id: true, name: true } },
-            },
-          },
-          pics: {
-            select: {
-              isPrimary: true,
-              pegawaiId: true,
-              pegawai: {
-                select: { id: true, namaLengkap: true, jabatan: true },
-              },
-            },
-            orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
-          },
-          _count: { select: { rkAnggota: true } },
-        },
-      }),
-      prisma.proyek.count({ where }),
-    ]);
-    const pagination = buildPaginationMeta({ page, limit, total });
+    const useCase = resolveListProyekUseCase();
+    const result = unwrap(
+      await useCase.execute({ filters: { rkKetuaId, picId, status, search, page, limit, scope } }),
+    );
 
-    return ok(data.map(toProyekListItemDto), { total, pagination });
+    return ok(result.data.map((p) => p.toJSON()), {
+      total: result.total,
+      pagination: buildPaginationMeta({ page, limit, total: result.total }),
+    });
   });
 }
 
-// POST /api/v1/proyek - Create new proyek
 /** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth();
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const pegawaiId = getPegawaiIdFromSession(session);
-    if (!pegawaiId) {
-      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
-    }
+    const pegawaiId = requirePegawaiId(session);
 
     const body = await request.json();
     const validation = CreateProyekSchema.safeParse(body);
-
     if (!validation.success) {
       throw new ValidationError('Validation failed', validation.error.errors);
     }
@@ -144,22 +89,14 @@ export async function POST(request: NextRequest) {
     const useCase = resolveCreateProyekUseCase();
     const result = unwrap(await useCase.execute(validation.data));
 
-
-    // Trigger Notification
+    // Notifikasi PIC proyek baru — best-effort
     if (result.proyek) {
-      const picPegawai = await prisma.pegawai.findUnique({
-        where: { id: validation.data.picId },
-        select: { userId: true }
+      const { notifyProyekPicAssigned } = await import('@/application/services/notification-service');
+      await notifyProyekPicAssigned({
+        picId: validation.data.picId,
+        proyekName: result.proyek.name,
+        proyekCode: result.proyek.code,
       });
-      if (picPegawai?.userId) {
-        const { createNotification } = await import('@/application/services/notification-service');
-        await createNotification(
-          picPegawai.userId,
-          'Ditugaskan Sebagai PIC Proyek',
-          `Anda ditugaskan sebagai PIC untuk proyek baru: "${result.proyek.name}" (${result.proyek.code}).`,
-          '/proyek'
-        ).catch(err => console.error(err));
-      }
     }
 
     await invalidatePlanningViews();

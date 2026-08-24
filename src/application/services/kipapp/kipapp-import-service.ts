@@ -3,13 +3,10 @@
  * Tanggung jawab: Modul sumber application/services/kipapp/kipapp-import-service.ts.
  */
 
-import bcrypt from 'bcryptjs';
 import {
-  JenisJabatan,
   JenisSatker,
   JenisWilayah,
   PrismaClient,
-  StatusPegawai,
 } from '@/infrastructure/database/prisma/generated-client';
 import { hashKipappPayload } from '@/application/services/kipapp/kipapp-hash';
 import {
@@ -140,25 +137,6 @@ async function ensureWilayahAndUnitKerja(
   return { wilayah, unitKerja };
 }
 
-async function ensureKipappUser(
-  prisma: PrismaClient,
-  kipappPegawaiId: string,
-  nama: string,
-) {
-  const email = `kipapp-${kipappPegawaiId}@import.kinara.local`;
-  const password = await bcrypt.hash(`kipapp-${kipappPegawaiId}`, 10);
-  return prisma.user.upsert({
-    where: { email },
-    update: { name: nama },
-    create: {
-      email,
-      password,
-      name: nama,
-      isActive: false,
-    },
-  });
-}
-
 async function ensurePegawai(
   prisma: PrismaClient,
   data: {
@@ -177,62 +155,36 @@ async function ensurePegawai(
     where: { kipappPegawaiId: data.kipappPegawaiId, deletedAt: null },
   });
   if (existingByKipapp) {
-    await prisma.pegawai.update({
-      where: { id: existingByKipapp.id },
-      data: {
-        namaLengkap: data.nama,
-        nip: data.nip,
-        jabatanId: data.jabatanId ?? undefined,
-        jabatan: data.jabatanLabel,
-        gelarDepan: data.gelarDepan ?? undefined,
-        gelarBelakang: data.gelarBelakang ?? undefined,
-      },
-    });
-    bump(counters, 'updated');
+    bump(counters, 'skipped');
     return existingByKipapp;
+  }
+
+  if (!/^\d{18}$/.test(data.nip)) {
+    throw new Error(
+      `Pegawai KIPAPP ${data.kipappPegawaiId} belum memiliki NIP Menara yang valid. Jalankan sync Menara lebih dahulu.`,
+    );
   }
 
   const existingByNip = await prisma.pegawai.findFirst({
     where: { nip: data.nip, deletedAt: null },
   });
   if (existingByNip) {
-    await prisma.pegawai.update({
+    const linked = await prisma.pegawai.update({
       where: { id: existingByNip.id },
       data: {
         kipappPegawaiId: data.kipappPegawaiId,
-        namaLengkap: data.nama,
         jabatanId: data.jabatanId ?? undefined,
-        jabatan: data.jabatanLabel,
         gelarDepan: data.gelarDepan ?? undefined,
         gelarBelakang: data.gelarBelakang ?? undefined,
       },
     });
     bump(counters, 'updated');
-    return existingByNip;
+    return linked;
   }
 
-  const user = await ensureKipappUser(prisma, data.kipappPegawaiId, data.nama);
-  const created = await prisma.pegawai.create({
-    data: {
-      userId: user.id,
-      unitKerjaId: data.unitKerjaId,
-      kipappPegawaiId: data.kipappPegawaiId,
-      nip: data.nip,
-      nipBps: data.nip.slice(0, 9),
-      namaLengkap: data.nama,
-      email: user.email!,
-      jabatan: data.jabatanLabel,
-      jenisJabatan: JenisJabatan.FUNGSIONAL,
-      golongan: '-',
-      tanggalMasuk: new Date(),
-      status: StatusPegawai.AKTIF,
-      jabatanId: data.jabatanId ?? undefined,
-      gelarDepan: data.gelarDepan ?? undefined,
-      gelarBelakang: data.gelarBelakang ?? undefined,
-    },
-  });
-  bump(counters, 'inserted');
-  return created;
+  throw new Error(
+    `NIP ${data.nip} belum tersedia dari Menara. Jalankan sync Menara lebih dahulu sebelum import KIPAPP.`,
+  );
 }
 
 export async function transformTimMatriks(
@@ -275,7 +227,7 @@ export async function transformTimMatriks(
       const jabatan = anggota.jabatanid
         ? await prisma.jabatan.findFirst({ where: { kipappJabatanId: anggota.jabatanid } })
         : null;
-      const nip = anggota.nipbaru || anggota.niplama || `KIPAPP-${anggota.pegawaiid}`;
+      const nip = anggota.nipbaru || anggota.niplama || '';
       const pegawai = await ensurePegawai(
         prisma,
         {
@@ -505,7 +457,7 @@ export async function transformProyek(
     }
 
     for (const anggota of entry.anggota) {
-      const nip = anggota.nipbaru || `KIPAPP-${anggota.pegawaiid}`;
+      const nip = anggota.nipbaru || '';
       const pegawai = await ensurePegawai(
         prisma,
         {

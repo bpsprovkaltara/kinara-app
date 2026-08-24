@@ -11,7 +11,10 @@ export interface AddAnggotaRKAnggotaDTO {
 }
 
 export interface IAnggotaRKAnggotaRepository {
-  add(data: AddAnggotaRKAnggotaDTO): Promise<AnggotaRKAnggota[]>;
+  add(data: AddAnggotaRKAnggotaDTO): Promise<{
+    anggota: AnggotaRKAnggota[];
+    addedPegawaiIds: string[];
+  }>;
   remove(rkAnggotaId: string, pegawaiId: string): Promise<void>;
   list(rkAnggotaId: string): Promise<AnggotaRKAnggota[]>;
   exists(rkAnggotaId: string, pegawaiId: string): Promise<boolean>;

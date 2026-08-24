@@ -6,20 +6,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { CreateJabatanSchema, JabatanListQuerySchema } from '@/shared/validations/jabatan.validation';
-import { hasAdminRole } from '@/shared/utils/has-admin-role';
+import { isAdminOrHR } from '@/application/policies/role-policy';
 import {
   resolveCreateJabatanUseCase,
   resolveListJabatanUseCase,
 } from '@/application/composition/jabatan';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok, created } from '@/interface-adapters/http/api-response';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
-  try {
-    const session = await auth();
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const session = await auth();
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+  return withErrorMapping(async () => {
     const sp = request.nextUrl.searchParams;
     const query = JabatanListQuerySchema.safeParse({
       search: sp.get('search') || undefined,
@@ -29,42 +32,30 @@ export async function GET(request: NextRequest) {
       limit: sp.get('limit') || undefined,
     });
     if (!query.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: query.error.errors },
-        { status: 400 },
-      );
+      throw new ValidationError('Validation failed', query.error.errors);
     }
 
     const result = unwrap(await resolveListJabatanUseCase().execute(query.data));
 
-    return NextResponse.json({
-      success: true,
-      data: result.data.map((j) => j.toJSON()),
-      total: result.total,
-    });
-  } catch (error) {
-    console.error('Jabatan list error:', error);
-    return mapErrorToHttp(error);
-  }
+    return ok(result.data.map((j) => j.toJSON()), { total: result.total });
+  });
 }
 
 /** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
-  try {
-    const session = await auth();
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (!hasAdminRole(session)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  const session = await auth();
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  return withErrorMapping(async () => {
+    if (!isAdminOrHR(session)) throw new AuthorizationError('Forbidden');
 
     const v = CreateJabatanSchema.safeParse(await request.json());
     if (!v.success) {
-      return NextResponse.json({ error: 'Validation failed', details: v.error.errors }, { status: 400 });
+      throw new ValidationError('Validation failed', v.error.errors);
     }
 
     const result = unwrap(await resolveCreateJabatanUseCase().execute(v.data));
 
-    return NextResponse.json({ success: true, data: result.jabatan?.toJSON() }, { status: 201 });
-  } catch (error) {
-    console.error('Create jabatan error:', error);
-    return mapErrorToHttp(error);
-  }
+    return created(result.jabatan?.toJSON());
+  });
 }

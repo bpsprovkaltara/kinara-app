@@ -5,15 +5,14 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
-import { resolveAddAnggotaTimUseCase } from '@/application/composition/tim';
+import { resolveAddAnggotaTimUseCase, resolveAnggotaTimRepository } from '@/application/composition/tim';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { AddAnggotaTimSchema } from '@/shared/validations/tim.validation';
 import { auth } from '@/infrastructure/auth/auth';
-import { hasAdminRole } from '@/shared/utils/has-admin-role';
+import { isAdminOrHR } from '@/application/policies/role-policy';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 
 type Params = { params: Promise<{ id: string }> };
@@ -29,27 +28,7 @@ export async function GET(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
 
-    const data = await prisma.anggotaTim.findMany({
-      where: {
-        timId: id,
-        deletedAt: null,
-        pegawai: {
-          status: 'AKTIF'
-        }
-      },
-      include: {
-        pegawai: {
-          select: {
-            id: true,
-            nip: true,
-            namaLengkap: true,
-            jabatan: true,
-          },
-        },
-      },
-      orderBy: [{ isKetua: 'desc' }, { createdAt: 'asc' }],
-    });
-
+    const data = await resolveAnggotaTimRepository().listByTimWithPegawai(id);
     return ok(data, { total: data.length });
   });
 }
@@ -66,7 +45,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const { id: timId } = await params;
 
     // Gate: hanya PPK dan ADMIN_HR yang boleh mengelola komposisi tim
-    if (!hasAdminRole(session)) {
+    if (!isAdminOrHR(session)) {
       throw new AuthorizationError(
         'Forbidden: Hanya PPK atau ADMIN_HR yang dapat menambah anggota tim',
       );

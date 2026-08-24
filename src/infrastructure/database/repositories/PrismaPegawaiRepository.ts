@@ -5,7 +5,7 @@
  * Create is transactional: creates User + Pegawai.
  */
 
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { PrismaClient, Prisma } from '@/infrastructure/database/prisma/generated-client';
 import {
   IPegawaiRepository,
   CreatePegawaiDTO,
@@ -14,12 +14,15 @@ import {
 } from "@/core/repositories/IPegawaiRepository";
 import { Pegawai } from "@/core/entities/Pegawai";
 import { hashPassword } from "@/shared/utils/password";
+import { buildPegawaiScopeWhere } from "./pegawai-list-scope";
 
 export class PrismaPegawaiRepository implements IPegawaiRepository {
   constructor(private prisma: PrismaClient) {}
 
   private toDomain(record: any): Pegawai {
-    return new Pegawai({
+    // Rekonstruksi dari DB dengan Pegawai.fromRecord agar record lama
+    // (mis. NIP pra-migrasi) tidak melempar error validasi.
+    return Pegawai.fromRecord({
       id: record.id,
       userId: record.userId,
       unitKerjaId: record.unitKerjaId,
@@ -65,23 +68,28 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     });
   }
 
-  private buildWhere(filters?: PegawaiFilters): any {
-    const where: any = {};
+  private buildWhere(filters?: PegawaiFilters): Prisma.PegawaiWhereInput {
+    // Klausa AND: kumpulkan kondisi filter standar + scope aktor
+    const clauses: Prisma.PegawaiWhereInput[] = [];
+
+    const base: Prisma.PegawaiWhereInput = {};
 
     if (filters?.unitKerjaId) {
-      where.unitKerjaId = filters.unitKerjaId;
+      base.unitKerjaId = filters.unitKerjaId;
     }
 
     if (filters?.status) {
-      where.status = filters.status;
+      // PegawaiFilters.status adalah string; Prisma mengharapkan enum StatusPegawai
+      base.status = filters.status as Prisma.EnumStatusPegawaiFilter | undefined;
     }
 
     if (filters?.jenisJabatan) {
-      where.jenisJabatan = filters.jenisJabatan;
+      // PegawaiFilters.jenisJabatan adalah string; Prisma mengharapkan enum JenisJabatan
+      base.jenisJabatan = filters.jenisJabatan as Prisma.EnumJenisJabatanFilter | undefined;
     }
 
     if (filters?.search) {
-      where.OR = [
+      base.OR = [
         { namaLengkap: { contains: filters.search, mode: "insensitive" } },
         { nip: { contains: filters.search, mode: "insensitive" } },
         { nipBps: { contains: filters.search, mode: "insensitive" } },
@@ -90,10 +98,17 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     }
 
     if (!filters?.includeDeleted) {
-      where.deletedAt = null;
+      base.deletedAt = null;
     }
 
-    return where;
+    clauses.push(base);
+
+    // Terapkan scope aktor untuk pembatasan akses daftar
+    if (filters?.scope) {
+      clauses.push(buildPegawaiScopeWhere(filters.scope));
+    }
+
+    return clauses.length === 1 ? clauses[0] : { AND: clauses };
   }
 
   private readonly includeRelations = {
@@ -145,9 +160,10 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     return this.toDomain(result);
   }
 
+  /** Soft-delete: jangan kembalikan baris yang sudah dihapus. */
   async findById(id: string): Promise<Pegawai | null> {
-    const record = await this.prisma.pegawai.findUnique({
-      where: { id },
+    const record = await this.prisma.pegawai.findFirst({
+      where: { id, deletedAt: null },
       include: this.includeRelations,
     });
 

@@ -1,45 +1,46 @@
 /**
  * Modul: Use case: OpenCyclesForActiveTims
- * Tanggung jawab: Operasi bisnis Open Cycles For Active Tims pada domain siklus-penugasan.
+ * Tanggung jawab: Buka siklus penugasan untuk semua tim aktif (cron).
+ * Dependency di-inject — tidak menginstansiasi Prisma repo di dalam use case.
  */
 
-import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
-import { PrismaSiklusPenugasanRepository } from '@/infrastructure/database/repositories/PrismaSiklusPenugasanRepository';
+import type { ISiklusPenugasanRepository } from '@/core/repositories/ISiklusPenugasanRepository';
+import type { ITimRepository } from '@/core/repositories/ITimRepository';
+import type { INotificationPort } from '@/core/ports/INotificationPort';
 import { CreateSiklusPenugasanUseCase } from './CreateSiklusPenugasan';
 import { getWeekBounds, getMonthBounds, addDays } from '@/shared/utils/siklus-dates';
-import { notifyTimKetua } from '@/shared/utils/create-notification';
-import { err, ok } from '@/shared-kernel/result';
+import { ok } from '@/shared-kernel/result';
 
 /** Use case: OpenCyclesForActiveTimsUseCase. */
 export class OpenCyclesForActiveTimsUseCase {
-  constructor(private prisma: PrismaClient) {}
+  constructor(
+    private readonly siklusRepo: ISiklusPenugasanRepository,
+    private readonly timRepo: ITimRepository,
+    private readonly notifications: INotificationPort,
+  ) {}
 
   /** Menjalankan logika use case. */
   async execute(jenis: 'MINGGUAN' | 'BULANAN' = 'MINGGUAN') {
-    const repo = new PrismaSiklusPenugasanRepository(this.prisma);
-    const create = new CreateSiklusPenugasanUseCase(repo);
+    const create = new CreateSiklusPenugasanUseCase(this.siklusRepo);
 
     const bounds = jenis === 'MINGGUAN' ? getWeekBounds() : getMonthBounds();
     const releaseDeadline = addDays(bounds.start, jenis === 'MINGGUAN' ? 1 : 3);
     releaseDeadline.setHours(10, 0, 0, 0);
 
-    const tims = await this.prisma.tim.findMany({
-      where: { isActive: true, deletedAt: null },
-      select: { id: true, name: true, periodeId: true },
-    });
+    const tims = await this.timRepo.findAll({ isActive: true, limit: 10_000 });
 
     const opened: string[] = [];
     const skipped: string[] = [];
 
     for (const tim of tims) {
-      const existing = await repo.findOpenByTim(tim.id, jenis, bounds.start);
+      const existing = await this.siklusRepo.findOpenByTim(tim.id, jenis, bounds.start);
       if (existing) {
         skipped.push(tim.id);
         continue;
       }
       const result = await create.execute({
         timId: tim.id,
-        periodeKinerjaId: tim.periodeId,
+        periodeKinerjaId: tim.periodeId ?? null,
         jenis,
         startDate: bounds.start,
         endDate: bounds.end,
@@ -47,7 +48,7 @@ export class OpenCyclesForActiveTimsUseCase {
       });
       if (result.ok) {
         opened.push(tim.id);
-        await notifyTimKetua(this.prisma, tim.id, {
+        await this.notifications.notifyTimKetua(tim.id, {
           title: 'Rilis penugasan diperlukan',
           message: `Silakan susun dan rilis penugasan ${jenis.toLowerCase()} untuk tim ${tim.name}.`,
           link: '/task',

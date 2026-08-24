@@ -15,12 +15,22 @@ import {
 } from '../../utils/test-helpers';
 import { PrismaSiklusPenugasanRepository } from '@/infrastructure/database/repositories/PrismaSiklusPenugasanRepository';
 import { PrismaAktivitasRepository } from '@/infrastructure/database/repositories/PrismaAktivitasRepository';
+import { PrismaLaporanBulananRepository } from '@/infrastructure/database/repositories/PrismaLaporanBulananRepository';
 import { CreateSiklusPenugasanUseCase } from '@/core/use-cases/siklus-penugasan/CreateSiklusPenugasan';
 import { ReleaseSiklusPenugasanUseCase } from '@/core/use-cases/siklus-penugasan/ReleaseSiklusPenugasan';
 import { CreateAktivitasUseCase } from '@/core/use-cases/aktivitas/CreateAktivitas';
 import { CloseDueCyclesForActiveTimsUseCase } from '@/core/use-cases/siklus-penugasan/CloseDueCyclesForActiveTims';
 
 const prisma = new PrismaClient();
+
+function buildCloseDueUseCase() {
+  return new CloseDueCyclesForActiveTimsUseCase(
+    new PrismaSiklusPenugasanRepository(prisma),
+    new PrismaAktivitasRepository(prisma),
+    new PrismaLaporanBulananRepository(prisma),
+    prisma,
+  );
+}
 
 describe('CloseDueCyclesForActiveTims', () => {
   let timId: string;
@@ -105,7 +115,7 @@ describe('CloseDueCyclesForActiveTims', () => {
     const aktId = akt.value.aktivitas!.id;
 
     // Jalankan close-due dengan tanggal 12 Jul (endDate s1 = 11 Jul sudah lewat)
-    const closeUseCase = new CloseDueCyclesForActiveTimsUseCase(prisma);
+    const closeUseCase = buildCloseDueUseCase();
     const result = await closeUseCase.execute(new Date('2026-07-12'), 'MINGGUAN');
 
     expect(result.ok).toBe(true);
@@ -155,7 +165,7 @@ describe('CloseDueCyclesForActiveTims', () => {
     });
 
     // Close pada 2 Agt (endDate = 1 Agt sudah lewat)
-    const closeUseCase = new CloseDueCyclesForActiveTimsUseCase(prisma);
+    const closeUseCase = buildCloseDueUseCase();
     const result = await closeUseCase.execute(new Date('2026-08-02'), 'MINGGUAN');
     expect(result.ok).toBe(true);
 

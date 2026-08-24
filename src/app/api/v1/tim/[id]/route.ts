@@ -12,7 +12,7 @@ import { ValidationError } from '@/application/errors/ValidationError';
 import { ok } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
-import { hasAdminRole } from '@/shared/utils/has-admin-role';
+import { isAdminOrHR } from '@/application/policies/role-policy';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 
 type Params = { params: Promise<{ id: string }> };
@@ -47,7 +47,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
 
     // Gate: hanya PPK dan ADMIN_HR yang boleh mengubah tim
-    if (!hasAdminRole(session)) {
+    if (!isAdminOrHR(session)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -77,7 +77,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     }
 
     // Gate: hanya PPK dan ADMIN_HR yang boleh menghapus tim
-    if (!hasAdminRole(session)) {
+    if (!isAdminOrHR(session)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

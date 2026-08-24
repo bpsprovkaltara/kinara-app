@@ -14,13 +14,9 @@ import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { resetPasswordSchema } from "@/shared/validations/pegawai.validation";
 import { hashPassword } from "@/shared/utils/password";
 import { auth } from "@/infrastructure/auth/auth";
+import { isAdminOrHR } from "@/application/policies/role-policy";
 
 type Params = { params: Promise<{ id: string }> };
-
-function hasAdminRole(session: any): boolean {
-  const role = session?.user?.pegawai?.role;
-  return role === "PPK" || role === "ADMIN_HR";
-}
 
 /** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
@@ -30,7 +26,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (!hasAdminRole(session)) {
+    if (!isAdminOrHR(session)) {
       throw new AuthorizationError("Forbidden");
     }
 

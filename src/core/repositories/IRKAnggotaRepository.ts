@@ -25,12 +25,30 @@ export interface UpdateRKAnggotaDTO {
   sortOrder?: number;
 }
 
+/**
+ * Scope domain (bebas tipe Prisma) untuk pembatasan akses daftar RK Anggota.
+ * Dikirim dari route ke repository agar core bebas dari tipe Prisma.
+ */
+export interface RKAnggotaScope {
+  pegawaiId: string;
+  role: string;
+  unitKerjaId: string | null;
+}
+
 export interface RKAnggotaFilters {
   proyekId?: string;
   anggotaPegawaiId?: string;
+  /** Filter berdasarkan tim melalui proyek.rkKetua.timId */
+  timId?: string;
+  /** Filter berdasarkan status RKAnggota */
+  status?: string;
+  /** Pencarian teks bebas (code, name, description, proyek, anggota) */
+  search?: string;
   includeDeleted?: boolean;
   page?: number;
   limit?: number;
+  /** Scope domain untuk pembatasan akses; jika tidak ada → tidak ada pembatasan scope */
+  scope?: RKAnggotaScope;
 }
 
 export interface IRKAnggotaRepository {
@@ -78,4 +96,10 @@ export interface IRKAnggotaRepository {
    * Count total RK Anggotas
    */
   count(filters?: RKAnggotaFilters): Promise<number>;
+
+  /**
+   * Find RK Anggota by ID dengan pembatasan scope aktor.
+   * Mengembalikan null jika tidak ada atau di luar scope.
+   */
+  findByIdInScope(id: string, scope: RKAnggotaScope): Promise<RKAnggota | null>;
 }

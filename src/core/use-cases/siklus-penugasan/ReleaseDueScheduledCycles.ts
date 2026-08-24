@@ -30,13 +30,13 @@ export class ReleaseDueScheduledCyclesUseCase {
     for (const siklus of due) {
       // Rilis otomatis tidak memiliki aktor Pegawai nyata.
       const result = await releaseUseCase.execute(siklus.id, null);
-      if (result.ok) {
+      if (result.ok && result.value.transitioned) {
         released.push(siklus.id);
-      } else {
+      } else if (!result.ok) {
         errors.push({ id: siklus.id, error: result.error.message ?? 'Unknown error' });
       }
     }
 
-    return ok({ total: due.length, released: released.length, errors });
+    return ok({ total: due.length, released: released.length, releasedIds: released, errors });
   }
 }

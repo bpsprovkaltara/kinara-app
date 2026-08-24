@@ -14,6 +14,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import dns from 'dns/promises';
 import { isIPv4, isIPv6 } from 'net';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok } from '@/interface-adapters/http/api-response';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
 
 // Timeout fetch metadata URL (ms)
 const FETCH_TIMEOUT_MS = 5_000;
@@ -73,7 +77,7 @@ function extractTitle(html: string): string | undefined {
 
 /** POST — Ambil metadata (judul, deskripsi, favicon) dari URL yang diberikan. */
 export async function POST(request: NextRequest) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
@@ -81,7 +85,7 @@ export async function POST(request: NextRequest) {
     const rawUrl: unknown = body?.url;
 
     if (typeof rawUrl !== 'string' || !rawUrl.trim()) {
-      return NextResponse.json({ error: 'URL wajib diisi' }, { status: 400 });
+      throw new ValidationError('URL wajib diisi');
     }
 
     // Validasi skema — hanya http/https yang diizinkan
@@ -89,11 +93,11 @@ export async function POST(request: NextRequest) {
     try {
       parsed = new URL(rawUrl.trim());
     } catch {
-      return NextResponse.json({ error: 'URL tidak valid' }, { status: 400 });
+      throw new ValidationError('URL tidak valid');
     }
 
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      return NextResponse.json({ error: 'Hanya URL http/https yang diizinkan' }, { status: 400 });
+      throw new ValidationError('Hanya URL http/https yang diizinkan');
     }
 
     // Resolve DNS dan blokir IP privat
@@ -109,7 +113,7 @@ export async function POST(request: NextRequest) {
 
     for (const addr of resolvedAddresses) {
       if (isPrivateIp(addr)) {
-        return NextResponse.json({ error: 'Akses ke alamat jaringan internal tidak diizinkan' }, { status: 403 });
+        throw new AuthorizationError('Akses ke alamat jaringan internal tidak diizinkan');
       }
     }
 
@@ -156,8 +160,8 @@ export async function POST(request: NextRequest) {
       }
     } catch {
       clearTimeout(timer);
-      // Kembalikan hasil kosong — UI tetap bisa menyimpan URL tanpa metadata
-      return NextResponse.json({ success: true, data: {} });
+      // Fetch gagal (timeout/jaringan) — kembalikan hasil kosong agar UI tetap bisa menyimpan URL
+      return ok({});
     }
 
     // Parsing metadata dari HTML
@@ -174,16 +178,10 @@ export async function POST(request: NextRequest) {
     // Favicon: coba ambil dari /favicon.ico pada origin
     const faviconUrl = `${parsed.origin}/favicon.ico`;
 
-    return NextResponse.json({
-      success: true,
-      data: {
-        judul: judul ? judul.trim().slice(0, 500) : undefined,
-        deskripsi: deskripsi ? deskripsi.trim().slice(0, 2000) : undefined,
-        faviconUrl,
-      },
+    return ok({
+      judul: judul ? judul.trim().slice(0, 500) : undefined,
+      deskripsi: deskripsi ? deskripsi.trim().slice(0, 2000) : undefined,
+      faviconUrl,
     });
-  } catch (error) {
-    console.error('Fetch bahan metadata error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+  });
 }

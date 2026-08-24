@@ -6,7 +6,7 @@
 
 ## 1. High-Level Architecture
 
-Kinara menggunakan **Clean Architecture** (Robert C. Martin) yang diadaptasi untuk ekosistem **Next.js 15 App Router**. Prinsip utama:
+Kinara menggunakan **Clean Architecture** (Robert C. Martin) yang diadaptasi untuk ekosistem **Next.js 16 App Router**. Prinsip utama:
 
 | Prinsip | Penjelasan |
 |---------|-----------|
@@ -25,7 +25,7 @@ C4Context
     Person(ketua, "Ketua Tim", "Manages team performance plans and member tasks.")
     Person(ppk, "PPK / Admin HR", "Manages periods, KPIs, and employee records.")
 
-    System(kinara, "Kinara", "Next.js 15 web application. Performance planning and tracking for ASN.")
+    System(kinara, "Kinara", "Next.js 16 web application. Performance planning and tracking for ASN.")
 
     SystemDb(postgres, "PostgreSQL 16", "Primary relational store.")
     SystemDb(redis, "Redis 7", "Cache layer. Provisioned, not yet active in application code.")
@@ -45,7 +45,7 @@ C4Container
 
     Person(user, "User (browser)")
 
-    Container(nextjs, "Next.js 15 App", "React 19, TypeScript 5.7", "Serves UI (App Router + RSC) and REST API at /api/v1/.")
+    Container(nextjs, "Next.js 16 App", "React 19.2, TypeScript 5.9", "Serves UI (App Router + RSC) and REST API at /api/v1/.")
     ContainerDb(postgres, "PostgreSQL 16", "Primary store", "UUID PKs, soft deletes, snake_case tables.")
     ContainerDb(redis, "Redis 7", "Cache", "docker-compose only. No application reads/writes yet.")
 
@@ -71,7 +71,7 @@ graph TD
     subgraph APPMOD["Application — src/application/"]
         Composition["composition/ — dependency wiring (V2 pilot)"]
         Errors["errors/ — typed AppError subclasses"]
-        Policies["policies/ — access-rk-anggota, access-aktivitas"]
+        Policies["policies/ — role-policy, access-rk-anggota, access-aktivitas, access-kegiatan, access-siklus, team-membership"]
     end
 
     subgraph INFRA["Infrastructure — src/infrastructure/"]
@@ -100,7 +100,7 @@ graph TD
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │  APP LAYER  (src/app/)                                          │
-│  Next.js 15 App Router — pages, layouts, API route handlers     │
+│  Next.js 16 App Router — pages, layouts, API route handlers     │
 │  • (auth)/login    • (dashboard)/*/page.tsx   • api/v1/*/route  │
 └──────────────────────────┬──────────────────────────────────────┘
                            │ uses
@@ -243,9 +243,13 @@ kinara-app/
 │   │   │   ├── AuthorizationError.ts
 │   │   │   └── ConflictError.ts
 │   │   └── policies/          # Authorization policies
+│   │       ├── role-policy.ts         # isPPK, isAdminOrHR, canAccessIKU/Pegawai, getScopedTimFilters
 │   │       ├── access-rk-anggota-policy.ts
 │   │       ├── access-aktivitas-policy.ts
-│   │       └── team-membership.ts
+│   │       ├── access-kegiatan-policy.ts
+│   │       ├── access-siklus-policy.ts
+│   │       ├── unit-scope-policy.ts
+│   │       └── team-membership.ts     # isKetuaTim, getMemberTimIds, getKetuaTimIds, isKetuaOfPegawai, isKetuaOfAnyActiveTim
 │   │
 │   ├── core/                  # [CORE LAYER] ★ Pure business logic, no deps ★
 │   │   ├── entities/          # Domain entity classes (13 entities)
@@ -298,7 +302,9 @@ kinara-app/
 │   │       ├── map-error-to-http.ts  # AppError → HTTP status code
 │   │       ├── session.ts            # getPegawaiIdFromSession(), requirePegawaiId()
 │   │       ├── unwrap.ts             # Result<T,E> → value atau throw DomainError
-│   │       └── with-error-mapping.ts # Handler wrapper (try/catch + mapError)
+│   │       ├── with-error-mapping.ts # Handler wrapper (try/catch + mapError)
+│   │       ├── with-api-telemetry.ts # Wrapper read-model: Server-Timing + cache status
+│   │       └── cron-auth.ts          # isValidCronSecret() — timing-safe x-cron-secret
 │   │
 │   ├── presentation/          # [PRESENTATION LAYER] React UI
 │   │   ├── components/
@@ -343,9 +349,9 @@ kinara-app/
 ├── docs/
 │   └── ARCHITECTURE.md        # Detail arsitektur teknis mendalam (V2 rollout)
 │
-├── docker-compose.yml         # PostgreSQL 16 + Redis 7
+├── docker-compose.yml         # Infrastruktur production/staging saja
 ├── Dockerfile                 # Production container image
-├── middleware.ts              # Re-export dari infrastructure/auth/middleware
+├── proxy.ts                   # Proxy auth dari infrastructure/auth/middleware
 ├── next.config.ts
 ├── prisma/
 ├── package.json
@@ -411,7 +417,7 @@ sequenceDiagram
     MW->>MW: Verify JWT, attach session
     MW->>Route: Forward
     Route->>Route: auth() — 401 if missing session
-    Route->>Route: hasAdminRole() — 403 if insufficient role
+    Route->>Route: isPPK()/isAdminOrHR() (role-policy) — 403 if insufficient
     Route->>Route: CreateIKUSchema.safeParse(body) — 400 if invalid
     Route->>UC: unwrap(await resolveCreateIKUUseCase().execute(data))
     UC->>Repo: codeExists(periodeId, code)
@@ -435,15 +441,15 @@ Client Browser
   ├─ 2. TanStack Query mutation → apiPost('/api/v1/iku', data)
   │       └── src/shared/lib/api-client.ts
   │
-  ├─ 3. Next.js Middleware intercepts request
-  │       └── middleware.ts → src/infrastructure/auth/middleware.ts
+  ├─ 3. Next.js Proxy intercepts request
+  │       └── proxy.ts → src/infrastructure/auth/middleware.ts
   │       ├── Ada session? Lanjut
   │       └── Tidak ada session? → 401 JSON atau redirect /login
   │
   ├─ 4. API Route Handler (src/app/api/v1/iku/route.ts)
   │       ├─ a. const session = await auth()  [auth check]
   │       ├─ b. Zod validation: CreateIKUSchema.safeParse(body)
-  │       ├─ c. Role check: hasAdminRole(session)  [authorization]
+  │       ├─ c. Role check: isPPK(session) (IKU) / isAdminOrHR(session) — role-policy.ts  [authorization]
   │       ├─ d. resolveCreateIKUUseCase()  [composition root — V2 pilot]
   │       └─ e. unwrap(await useCase.execute(validatedData))
   │
@@ -495,8 +501,8 @@ Request masuk ke resource (mis. RK Anggota)
   ├─ 1. Auth check: session = await auth()
   │       └── Tidak ada → 401 Unauthorized
   │
-  ├─ 2. Role check (untuk resource organisasi):
-  │       └── hasAdminRole(session) → PPK atau ADMIN_HR
+  ├─ 2. Role check (untuk resource organisasi) — src/application/policies/role-policy.ts:
+  │       └── isPPK(session) (IKU only) / isAdminOrHR(session) (PPK + ADMIN_HR)
   │
   └─ 3. Ownership/Team check (untuk resource hierarki):
           ├── evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, rkAnggotaId)
@@ -715,13 +721,15 @@ Setiap domain baru wajib mengikuti urutan berikut:
 
 ## 7. Infrastructure Services
 
-### Docker Compose
+### Docker Compose production/staging
 
 ```yaml
 services:
-  postgres:   # PostgreSQL 16 Alpine — localhost:5432
-  redis:      # Redis 7 Alpine — localhost:6379 (opsional untuk dev)
+  postgres:   # PostgreSQL 16 Alpine pada network internal deployment
+  redis:      # Redis 7 Alpine pada network internal deployment
 ```
+
+Development dan test memakai PostgreSQL 16 yang berjalan langsung pada host.
 
 ### Environment Variables
 
@@ -730,6 +738,7 @@ services:
 | `DATABASE_URL` | PostgreSQL connection string | `postgresql://postgres:postgres@localhost:5432/kinara?schema=public` |
 | `NEXTAUTH_SECRET` | JWT signing secret (min 32 char) | `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | Base URL aplikasi | `http://localhost:3000` |
+| `CRON_SECRET` | Secret header `x-cron-secret` untuk `/api/v1/cron/*` (wajib di production) | `openssl rand -hex 32` |
 | `REDIS_URL` | Redis connection (opsional) | `redis://localhost:6379/0` |
 | `UPLOAD_DIR` | Direktori upload file | `./uploads` |
 | `NODE_ENV` | Environment mode | `development` / `production` |
@@ -759,9 +768,24 @@ Evolusi arsitektur V2 sudah berjalan bertahap. Status saat ini:
 | `wilayah`, `jabatan`, `bahan`, KIPAPP ingest | ✅ Done | CRUD master + import manual |
 | `pegawai`, `proyek`, `rk-ketua`, `rk-anggota`, `unit-kerja`, `tim/anggota` | ✅ Done | composition root + `withErrorMapping`, no direct `new Repository()` |
 | Sisa domain (non-pilot) | ✅ Done | Seluruh route `api/v1` memakai pola V2 |
+| Domain `siklus-penugasan`, `penugasan-target`, `laporan-bulanan` | ✅ Done | composition root + `withErrorMapping`; cron open/close inject repo (laporan masih terima PrismaClient opsional untuk builder) |
+| Domain `notification` (full stack) | ✅ Done | entity + repo + use-case (List / MarkAll / MarkOne) + `INotificationPort` |
+| Read-model use-cases | ✅ Done | `GetDashboardMetrics`, `GlobalSearch`, `GetRencanaKinerjaHierarchy` + `withApiTelemetry` + `cacheAside` + `mapErrorToHttp` |
+| Policy `role-policy` (`isPPK`, `isAdminOrHR`, …) | ✅ Done | `src/application/policies/role-policy.ts` (gantikan `hasAdminRole`) |
+| Policy `access-kegiatan`, `access-siklus`, `unit-scope` | ✅ Done | `src/application/policies/` |
+| Infra list-scope builders | ✅ Done | `*-list-scope.ts` (proyek/rk-anggota/rk-ketua/aktivitas/pegawai/kegiatan/tim) |
+| Cron auth timing-safe `cron-auth` | ✅ Done | `isValidCronSecret` / `crypto.timingSafeEqual`; middleware **mengecualikan** `/api/v1/cron` dari session gate |
 
 > [!NOTE]
-> Tidak ada lagi route handler yang membuat `new PrismaRepository(prisma)` langsung — semua resolve via `src/application/composition/`. Use case mengembalikan `Result<T, DomainError>` murni; route memanggil `unwrap()` di bawah `withErrorMapping`. Sumber kebenaran otorisasi ada di `src/application/policies/`, dengan parsing session tetap berada di boundary HTTP.
+> **Fase 3 konformansi route ~90%** — mayoritas route `api/v1` memakai composition + `withErrorMapping` + `unwrap`. Outlier yang masih ada: upload FS, sebagian KIPAPP raw prisma di batches, dan `CloseSiklus`/`GenerateLaporan` yang masih menerima PrismaClient untuk builder snapshot. Soft-delete uniqueness aktif memakai **partial unique index** (`WHERE deleted_at IS NULL`) — jangan andalkan `@@unique([..., deletedAt])` (NULL tidak collides di PostgreSQL).
+
+### 8.1 Read-model (agregat read-only)
+
+Route agregat read-only — `dashboard/metrics`, `search`, `rencana-kinerja` — tidak ikut pola CRUD `withErrorMapping`. Query nested/aggregate dipindah ke repository read-method atau use-case agregat read-only (`GetDashboardMetrics`, `GlobalSearch`, `GetRencanaKinerjaHierarchy`); route tetap dibungkus `withApiTelemetry` (Server-Timing + cache status) dan `cacheAside(key, ttlSeconds)`. Shape respons `{ success, data, … }` dijaga identik.
+
+### 8.2 Cron penugasan
+
+4 endpoint terjadwal: `POST /api/v1/cron/penugasan/{open-cycles, close-cycles, release-scheduled, auto-assess}`. Autentikasi **bukan** via session melainkan header `x-cron-secret`, dibandingkan **constant-time** dengan `isValidCronSecret()` (`crypto.timingSafeEqual`) di `src/interface-adapters/http/cron-auth.ts`. Gagal/tanpa secret → `403 Forbidden` (fail-closed).
 
 ---
 
@@ -793,23 +817,35 @@ Evolusi arsitektur V2 sudah berjalan bertahap. Status saat ini:
 
 ## 10. Testing
 
+**Total saat ini: ✅ 330 test pass** (naik dari 208 — Fase 4).
+
 ```
 tests/
 ├── setup.ts               # Global: env vars, mock Prisma context
 ├── utils/test-helpers.ts  # createTestHierarchy(), cleanupTestData()
 ├── api/
-│   ├── tim.test.ts        # ✅ 20 tests — Tim CRUD + Anggota
-│   └── proyek.test.ts     # ✅ 24 tests — Proyek CRUD + Workflow
+│   ├── tim.test.ts            # Tim CRUD + Anggota
+│   ├── proyek.test.ts         # Proyek CRUD + Workflow
+│   └── iku-cascade.test.ts    # IKU multi-unit cascade (Turunkan/Terima/Revisi)
 └── unit/
     ├── application/policies/
+    │   ├── role-policy.test.ts            # isPPK, isAdminOrHR, getScopedTimFilters (36 case)
     │   └── access-rk-anggota-policy.test.ts
+    ├── penugasan-target/                  # 6 use-case (Create/List/Approve/Reject/Terima/AjukanRevisi)
+    ├── notification/                      # List / MarkAll / MarkOne (urutan guard 404→403)
+    ├── search/global-search.test.ts
+    ├── rencana-kinerja/get-rencana-kinerja-hierarchy.test.ts
+    ├── dashboard/get-dashboard-metrics.test.ts   # kalkulasi nyata + fallback
+    ├── aktivitas/auto-assess-siklus.test.ts      # computeAutoScore matriks
+    ├── siklus-penugasan/                  # close / release / due-cycles / dates
+    ├── infrastructure/list-scope.test.ts  # ekuivalensi builder scope per peran
     ├── core/use-cases/
     │   ├── iku-result-contract.test.ts
     │   └── tim-result-contract.test.ts
     └── interface-adapters/
 ```
 
-**Strategi**: Use Case Testing langsung ke database test (`kinara_test`) menggunakan Prisma nyata — keseimbangan antara unit test murni dan E2E test.
+**Strategi**: kombinasi unit test murni (use-case + policy dengan repo/prisma di-mock via `vi.fn()`, kembalikan `Result`) dan integration test ke database test (`kinara_test`) menggunakan Prisma nyata.
 
 ```bash
 pnpm test                           # semua test
@@ -819,4 +855,4 @@ pnpm test -- --coverage             # dengan coverage report
 
 ---
 
-*Terakhir diperbarui: Mei 2026 | Versi arsitektur: Incremental V2 + KIPAPP structural (Plan A partial)*
+*Terakhir diperbarui: Juni 2026 | Versi arsitektur: Incremental V2 — Fase 1-4 selesai, Fase 6 berjalan*

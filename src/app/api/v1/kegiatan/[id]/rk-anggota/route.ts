@@ -4,90 +4,34 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { auth } from '@/infrastructure/auth/auth';
+import { resolveKegiatanRepository } from '@/application/composition/kegiatan';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok } from '@/interface-adapters/http/api-response';
+import { NotFoundError } from '@/application/errors/NotFoundError';
 
 type Params = { params: Promise<{ id: string }> };
 
-/** Legacy path: returns RK Anggota for the kegiatan\'s proyek (join table removed). */
+/** Legacy path: returns RK Anggota for the kegiatan's proyek (join table removed). */
 export async function GET(_request: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id: kegiatanId } = await params;
-
-    const kegiatan = await prisma.kegiatan.findFirst({
-      where: { id: kegiatanId, deletedAt: null },
-      select: { proyekId: true },
-    });
-    if (!kegiatan) {
-      return NextResponse.json({ error: 'Kegiatan not found' }, { status: 404 });
-    }
-
-    const rkAnggotaList = await prisma.rKAnggota.findMany({
-      where: { proyekId: kegiatan.proyekId, deletedAt: null },
-      include: {
-        anggota: {
-          where: { deletedAt: null },
-          include: {
-            pegawai: { select: { id: true, namaLengkap: true, nip: true } },
-          },
-        },
-      },
-      orderBy: { code: 'asc' },
-    });
-
-    const data = rkAnggotaList.map((rka) => ({
-      id: rka.id,
-      kegiatanId,
-      rkAnggotaId: rka.id,
-      rkAnggota: rka,
-    }));
-
-    return NextResponse.json({ success: true, data });
-  } catch (error) {
-    console.error('Error listing kegiatan rk-anggota:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+    const data = await resolveKegiatanRepository().listRKAnggotaJoinByKegiatan(kegiatanId);
+    if (data === null) throw new NotFoundError('Kegiatan not found');
+    return ok(data);
+  });
 }
 
 /** Assign is a no-op: RK Anggota belong to proyek, not kegiatan join. */
-export async function POST(request: NextRequest, { params }: Params) {
-  try {
+export async function POST(_request: NextRequest, { params }: Params) {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id: kegiatanId } = await params;
-
-    const kegiatan = await prisma.kegiatan.findFirst({
-      where: { id: kegiatanId, deletedAt: null },
-      select: { proyekId: true },
-    });
-    if (!kegiatan) {
-      return NextResponse.json({ error: 'Kegiatan not found' }, { status: 404 });
-    }
-
-    const rkAnggotaList = await prisma.rKAnggota.findMany({
-      where: { proyekId: kegiatan.proyekId, deletedAt: null },
-      include: {
-        anggota: {
-          where: { deletedAt: null },
-          include: {
-            pegawai: { select: { id: true, namaLengkap: true, nip: true } },
-          },
-        },
-      },
-    });
-
-    const data = rkAnggotaList.map((rka) => ({
-      id: rka.id,
-      kegiatanId,
-      rkAnggotaId: rka.id,
-      rkAnggota: rka,
-    }));
-
-    return NextResponse.json({ success: true, data }, { status: 200 });
-  } catch (error) {
-    console.error('Error assigning rk-anggota to kegiatan:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+    const data = await resolveKegiatanRepository().listRKAnggotaJoinByKegiatan(kegiatanId);
+    if (data === null) throw new NotFoundError('Kegiatan not found');
+    return ok(data);
+  });
 }

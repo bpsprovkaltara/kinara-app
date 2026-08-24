@@ -43,3 +43,8 @@ export class NextResponse {
     return this.payload;
   }
 }
+
+/** Menjalankan callback immediately pada route unit/integration test. */
+export function after(callback: () => void | Promise<void>) {
+  return callback();
+}

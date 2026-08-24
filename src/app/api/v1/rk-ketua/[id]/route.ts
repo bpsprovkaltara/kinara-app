@@ -1,13 +1,23 @@
 /**
- * API Route: RK Ketua [id]
+ * Modul: API: /api/v1/rk-ketua/[id]
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
  *
- * Handles GET, PATCH, DELETE for a specific RK Ketua.
+ * Aturan otorisasi PATCH:
+ * - PPK/ADMIN_HR (isAdmin): boleh mengedit semua field termasuk status DISETUJUI/REVISI.
+ * - Ketua Tim pemilik (isOwner): boleh mengedit, status otomatis jadi DIAJUKAN.
+ * - Selain itu: 403 Forbidden.
+ *
+ * Aturan otorisasi DELETE:
+ * - PPK/ADMIN_HR (isAdminOrHR): boleh menghapus.
+ * - Ketua Tim pemilik: boleh menghapus timnya sendiri.
+ * - Selain itu: 403 Forbidden.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import {
   resolveRKKetuaRepository,
+  resolveGetRKKetuaUseCase,
   resolveUpdateRKKetuaUseCase,
   resolveDeleteRKKetuaUseCase,
 } from '@/application/composition/rk-ketua';
@@ -15,27 +25,38 @@ import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
-import { ok } from '@/interface-adapters/http/api-response';
+import { ok, noContent } from '@/interface-adapters/http/api-response';
 import { UpdateRKKetuaSchema } from '@/shared/validations/rk-ketua.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
-import { buildRKKetuaListScope } from '@/shared/utils/api-list-scope';
 import { unwrap } from '@/interface-adapters/http/unwrap';
+import { isPPK, isAdminOrHR } from '@/application/policies/role-policy';
+import { getPegawaiIdFromSession, requirePegawaiId } from '@/interface-adapters/http/session';
+import type { AuthSession } from '@/interface-adapters/http/session';
+import { isKetuaTim } from '@/application/policies/team-membership';
 
 type Params = { params: Promise<{ id: string }> };
 
-// GET /api/v1/rk-ketua/:id
 /** GET — Detail satu resource. */
 export async function GET(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
-    const session = await auth();
+    const session = await auth() as AuthSession | null;
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { id } = await params;
+
+    // Scope domain fail-closed: session tanpa pegawai → tidak menemukan apa pun
+    const pegawai = session.user?.pegawai;
+    const scope = {
+      pegawaiId: pegawai?.id ?? '__no_pegawai__',
+      role: pegawai?.role ?? '',
+      unitKerjaId: pegawai?.unitKerja?.id ?? null,
+    };
+
     const repository = resolveRKKetuaRepository();
-    const rkKetua = await repository.findByIdInScope(id, buildRKKetuaListScope(session));
+    const rkKetua = await repository.findByIdInScope(id, scope);
 
     if (!rkKetua) {
       throw new NotFoundError('RK Ketua not found');
@@ -45,21 +66,20 @@ export async function GET(request: NextRequest, { params }: Params) {
   });
 }
 
-// PATCH /api/v1/rk-ketua/:id
 /** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
-    const session = await auth();
+    const session = await auth() as AuthSession | null;
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { id } = await params;
-    const pegawaiId = (session.user as any)?.pegawai?.id;
-    const role = (session.user as any)?.pegawai?.role;
+    const pegawaiId = requirePegawaiId(session);
+
     // isPPK: satu-satunya role yang boleh menyetujui atau meminta revisi RK Ketua
-    const isPPK = role === 'PPK';
-    const isAdmin = role === 'ADMIN_HR' || role === 'PPK';
+    const userIsPPK = isPPK(session);
+    const userIsAdmin = isAdminOrHR(session);
 
     const body = await request.json();
     const validation = UpdateRKKetuaSchema.safeParse(body);
@@ -68,26 +88,15 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       throw new ValidationError('Validation failed', validation.error.errors);
     }
 
-    const rkKetua = await prisma.rKKetua.findUnique({
-      where: { id },
-      include: {
-        tim: {
-          include: {
-            anggota: {
-              where: { pegawaiId, isKetua: true, deletedAt: null }
-            }
-          }
-        }
-      }
-    });
+    // Ambil entity via use case untuk mendapatkan timId dan status sebelumnya
+    const getResult = unwrap(await resolveGetRKKetuaUseCase().execute({ id }));
+    const rkKetua = getResult.rkKetua;
+    const previousStatus = rkKetua.status;
 
-    if (!rkKetua) {
-      throw new NotFoundError('RK Ketua not found');
-    }
+    // Cek kepemilikan: ketua tim dari tim yang bersangkutan
+    const isOwner = await isKetuaTim(prisma, pegawaiId, rkKetua.timId);
 
-    const isOwner = rkKetua.tim.anggota.length > 0;
-
-    if (!isAdmin && !isOwner) {
+    if (!userIsAdmin && !isOwner) {
       throw new AuthorizationError('Forbidden');
     }
 
@@ -96,52 +105,37 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     if (requestedStatus === 'DISETUJUI' || requestedStatus === 'REVISI') {
       // Hanya PPK yang boleh menyetujui atau meminta revisi
-      if (!isPPK) {
+      if (!userIsPPK) {
         throw new AuthorizationError(
           'Hanya PPK yang dapat menyetujui atau meminta revisi rencana kinerja ketua',
         );
       }
-    } else if (isOwner && !isAdmin) {
+    } else if (isOwner && !userIsAdmin) {
       updateData.status = 'DIAJUKAN';
     }
 
     const useCase = resolveUpdateRKKetuaUseCase();
     const result = unwrap(await useCase.execute({ id, data: updateData }));
 
+    // Notifikasi perubahan status — best-effort, ekstrak ke notification-service
+    if (updateData.status && updateData.status !== previousStatus) {
+      const {
+        notifyRKKetuaSubmitted,
+        notifyRKKetuaReviewed,
+      } = await import('@/application/services/notification-service');
 
-    if (updateData.status && updateData.status !== rkKetua.status) {
-      const { createNotification } = await import('@/application/services/notification-service');
       if (updateData.status === 'DIAJUKAN') {
-        // Notifikasi pengajuan hanya dikirim ke PPK — approver satu-satunya
-        const admins = await prisma.pegawai.findMany({
-          where: { role: 'PPK', deletedAt: null },
-          select: { userId: true }
+        await notifyRKKetuaSubmitted({
+          rkKetuaName: rkKetua.name,
+          rkKetuaCode: rkKetua.code,
         });
-        for (const admin of admins) {
-          if (admin.userId) {
-            await createNotification(
-              admin.userId,
-              'Rencana Kinerja Ketua Diajukan',
-              `Rencana Kinerja Ketua "${rkKetua.name}" (${rkKetua.code}) telah diajukan dan memerlukan review.`,
-              '/rk-ketua'
-            ).catch(err => console.error(err));
-          }
-        }
       } else if (updateData.status === 'DISETUJUI' || updateData.status === 'REVISI') {
-        const ketua = await prisma.anggotaTim.findFirst({
-          where: { timId: rkKetua.timId, isKetua: true, deletedAt: null },
-          select: { pegawai: { select: { userId: true } } }
+        await notifyRKKetuaReviewed({
+          timId: rkKetua.timId,
+          status: updateData.status,
+          rkKetuaName: rkKetua.name,
+          rkKetuaCode: rkKetua.code,
         });
-        const ownerUserId = ketua?.pegawai?.userId;
-        if (ownerUserId) {
-          const statusText = updateData.status === 'DISETUJUI' ? 'disetujui' : 'memerlukan revisi';
-          await createNotification(
-            ownerUserId,
-            `Rencana Kinerja Ketua ${updateData.status === 'DISETUJUI' ? 'Disetujui' : 'Perlu Revisi'}`,
-            `Rencana Kinerja Ketua "${rkKetua.name}" (${rkKetua.code}) telah ${statusText}.`,
-            '/rk-ketua'
-          ).catch(err => console.error(err));
-        }
       }
     }
 
@@ -151,22 +145,36 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   });
 }
 
-// DELETE /api/v1/rk-ketua/:id
 /** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
-    const session = await auth();
+    const session = await auth() as AuthSession | null;
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { id } = await params;
-    const useCase = resolveDeleteRKKetuaUseCase();
-    const result = unwrap(await useCase.execute({ id }));
+    const pegawaiId = getPegawaiIdFromSession(session);
 
+    // Ambil entity untuk verifikasi kepemilikan dan keberadaan
+    const getResult = unwrap(await resolveGetRKKetuaUseCase().execute({ id }));
+    const rkKetua = getResult.rkKetua;
+
+    // Izinkan bila admin (PPK/ADMIN_HR) atau ketua tim dari tim yang bersangkutan
+    const userIsAdmin = isAdminOrHR(session);
+    const isOwner = pegawaiId
+      ? await isKetuaTim(prisma, pegawaiId, rkKetua.timId)
+      : false;
+
+    if (!userIsAdmin && !isOwner) {
+      throw new AuthorizationError('Forbidden');
+    }
+
+    const useCase = resolveDeleteRKKetuaUseCase();
+    unwrap(await useCase.execute({ id }));
 
     await invalidatePlanningViews();
 
-    return NextResponse.json({ success: true });
+    return noContent();
   });
 }

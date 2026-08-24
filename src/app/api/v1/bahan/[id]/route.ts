@@ -12,52 +12,45 @@ import {
   resolveDeleteBahanUseCase,
 } from '@/application/composition/bahan';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok, noContent } from '@/interface-adapters/http/api-response';
+import { ValidationError } from '@/application/errors/ValidationError';
 
 type Params = { params: Promise<{ id: string }> };
 
 /** GET — Detail satu resource. */
 export async function GET(_req: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id } = await params;
     const result = unwrap(await resolveGetBahanUseCase().execute(id));
-    return NextResponse.json({ success: true, data: result.bahan?.toJSON() });
-  } catch (error) {
-    console.error('Get bahan error:', error);
-    return mapErrorToHttp(error);
-  }
+    return ok(result.bahan?.toJSON());
+  });
 }
 
 /** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id } = await params;
     const v = UpdateBahanSchema.safeParse(await request.json());
     if (!v.success) {
-      return NextResponse.json({ error: 'Validation failed', details: v.error.errors }, { status: 400 });
+      throw new ValidationError('Validation failed', v.error.errors);
     }
     const result = unwrap(await resolveUpdateBahanUseCase().execute(id, v.data));
-    return NextResponse.json({ success: true, data: result.bahan?.toJSON() });
-  } catch (error) {
-    console.error('Update bahan error:', error);
-    return mapErrorToHttp(error);
-  }
+    return ok(result.bahan?.toJSON());
+  });
 }
 
 /** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(_req: NextRequest, { params }: Params) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id } = await params;
-    const result = unwrap(await resolveDeleteBahanUseCase().execute(id));
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error('Delete bahan error:', error);
-    return mapErrorToHttp(error);
-  }
+    unwrap(await resolveDeleteBahanUseCase().execute(id));
+    return noContent();
+  });
 }

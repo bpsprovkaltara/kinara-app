@@ -4,7 +4,8 @@
  * Defines the contract for IKU data access.
  * Implementation will be in the infrastructure layer.
  *
- * Versi V2: tambah method untuk cascade IKU lintas satker.
+ * Versi V2: tambah method untuk cascade IKU lintas satker dan read-model
+ * hierarki rencana kinerja (IKU → RKKetua → Proyek → RKAnggota).
  */
 
 import { IKU, StatusPenurunan } from '../entities/IKU';
@@ -54,6 +55,72 @@ export interface IKUFilters {
   limit?: number;
 }
 
+// ---------------------------------------------------------------------------
+// View types untuk read-model hierarki rencana kinerja (read-only, flat-select)
+// ---------------------------------------------------------------------------
+
+/** Data ringkas pegawai yang muncul di hierarki rencana kinerja. */
+export interface RKPegawaiRingkas {
+  id: string;
+  namaLengkap: string;
+  jabatan: string;
+}
+
+/** View RKAnggota dalam hierarki rencana kinerja. */
+export interface RencanaKinerjaRKAnggotaView {
+  id: string;
+  code: string;
+  name: string;
+  status: string;
+  description: string | null;
+  anggota: { pegawai: RKPegawaiRingkas | null }[];
+  _count: { aktivitas: number };
+}
+
+/** View Proyek dalam hierarki rencana kinerja. */
+export interface RencanaKinerjaProyekView {
+  id: string;
+  code: string;
+  name: string;
+  status: string;
+  description: string | null;
+  startDate: Date | null;
+  endDate: Date | null;
+  pics: { pegawai: RKPegawaiRingkas | null }[];
+  rkAnggota: RencanaKinerjaRKAnggotaView[];
+  _count: { rkAnggota: number };
+}
+
+/** View RKKetua dalam hierarki rencana kinerja. */
+export interface RencanaKinerjaRKKetuaView {
+  id: string;
+  code: string;
+  name: string;
+  status: string;
+  description: string | null;
+  tim: {
+    id: string;
+    name: string;
+    anggota: { id: string; isKetua: boolean; pegawai: RKPegawaiRingkas | null }[];
+  } | null;
+  proyek: RencanaKinerjaProyekView[];
+  _count: { proyek: number };
+}
+
+/** View IKU (root) dalam hierarki rencana kinerja — target sudah dikonversi ke number. */
+export interface RencanaKinerjaIKUView {
+  id: string;
+  code: string;
+  name: string;
+  target: number;
+  description: string | null;
+  tim: { id: string; name: string } | null;
+  rkKetua: RencanaKinerjaRKKetuaView[];
+  _count: { rkKetua: number };
+}
+
+// ---------------------------------------------------------------------------
+
 export interface IIKURepository {
   create(data: CreateIKUDTO): Promise<IKU>;
   findById(id: string): Promise<IKU | null>;
@@ -73,4 +140,10 @@ export interface IIKURepository {
   findChildren(indukIkuId: string): Promise<IKU[]>;
   /** Cari IKU anak untuk unit kerja tertentu dari IKU induk tertentu */
   findChildByUnit(indukIkuId: string, unitKerjaId: string): Promise<IKU | null>;
+  /**
+   * Ambil hierarki lengkap rencana kinerja untuk periode tertentu:
+   * IKU → Tim → RKKetua → Proyek (PIC) → RKAnggota (anggota + jumlah aktivitas).
+   * Dipakai oleh route /api/v1/rencana-kinerja melalui use case agregat.
+   */
+  findRencanaKinerjaHierarchy(periodeId: string): Promise<RencanaKinerjaIKUView[]>;
 }

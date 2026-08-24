@@ -7,6 +7,8 @@ import { prisma } from '@/infrastructure/database/prisma/client';
 import { PrismaSiklusPenugasanRepository } from '@/infrastructure/database/repositories/PrismaSiklusPenugasanRepository';
 import { PrismaAktivitasRepository } from '@/infrastructure/database/repositories/PrismaAktivitasRepository';
 import { PrismaLaporanBulananRepository } from '@/infrastructure/database/repositories/PrismaLaporanBulananRepository';
+import { PrismaTimRepository } from '@/infrastructure/database/repositories/PrismaTimRepository';
+import { PrismaNotificationPort } from '@/infrastructure/notifications/PrismaNotificationPort';
 import { ListSiklusPenugasanUseCase } from '@/core/use-cases/siklus-penugasan/ListSiklusPenugasan';
 import { CreateSiklusPenugasanUseCase } from '@/core/use-cases/siklus-penugasan/CreateSiklusPenugasan';
 import { ReleaseSiklusPenugasanUseCase } from '@/core/use-cases/siklus-penugasan/ReleaseSiklusPenugasan';
@@ -14,6 +16,10 @@ import { CloseSiklusPenugasanUseCase } from '@/core/use-cases/siklus-penugasan/C
 import { OpenCyclesForActiveTimsUseCase } from '@/core/use-cases/siklus-penugasan/OpenCyclesForActiveTims';
 import { ReleaseDueScheduledCyclesUseCase } from '@/core/use-cases/siklus-penugasan/ReleaseDueScheduledCycles';
 import { CloseDueCyclesForActiveTimsUseCase } from '@/core/use-cases/siklus-penugasan/CloseDueCyclesForActiveTims';
+import { ReleaseSiklusPushNotifier } from '@/application/services/release-siklus-push-notifier';
+import { PrismaReleaseSiklusRecipientProvider } from '@/infrastructure/notifications/PrismaReleaseSiklusRecipientProvider';
+import { NullPushNotificationSender } from '@/infrastructure/notifications/NullPushNotificationSender';
+import { FirebasePushNotificationSender } from '@/infrastructure/notifications/FirebasePushNotificationSender';
 
 function siklusRepo() {
   return new PrismaSiklusPenugasanRepository(prisma);
@@ -40,20 +46,39 @@ export function resolveCloseSiklusPenugasanUseCase() {
   return new CloseSiklusPenugasanUseCase(
     siklusRepo(),
     new PrismaAktivitasRepository(prisma),
-    // Wiring repo laporan agar laporan BULANAN otomatis di-generate saat close
     new PrismaLaporanBulananRepository(prisma),
     prisma,
   );
 }
 
 export function resolveOpenCyclesForActiveTimsUseCase() {
-  return new OpenCyclesForActiveTimsUseCase(prisma);
+  return new OpenCyclesForActiveTimsUseCase(
+    siklusRepo(),
+    new PrismaTimRepository(prisma),
+    new PrismaNotificationPort(prisma),
+  );
 }
 
 export function resolveReleaseDueScheduledCyclesUseCase() {
   return new ReleaseDueScheduledCyclesUseCase(siklusRepo());
 }
 
+/** Replace NullPushNotificationSender with the Firebase adapter when configured. */
+export function resolveReleaseSiklusPushNotifier() {
+  const sender = process.env.FIREBASE_SERVICE_ACCOUNT
+    ? new FirebasePushNotificationSender(prisma)
+    : new NullPushNotificationSender();
+  return new ReleaseSiklusPushNotifier(
+    sender,
+    new PrismaReleaseSiklusRecipientProvider(prisma),
+  );
+}
+
 export function resolveCloseDueCyclesForActiveTimsUseCase() {
-  return new CloseDueCyclesForActiveTimsUseCase(prisma);
+  return new CloseDueCyclesForActiveTimsUseCase(
+    siklusRepo(),
+    new PrismaAktivitasRepository(prisma),
+    new PrismaLaporanBulananRepository(prisma),
+    prisma,
+  );
 }

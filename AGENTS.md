@@ -1,23 +1,359 @@
-# AGENTS.md — Panduan untuk AI Agent
+# Panduan Agent — Kinara
 
-Repo **Kinara**. Baca `CLAUDE.md` untuk arsitektur dan perintah dev.
+Aplikasi manajemen kinerja pegawai BPS. Berlaku untuk seluruh repositori, agent
+mana pun. Perubahan sekecil mungkin, jaga perilaku yang tidak diminta, buktikan
+dengan pemeriksaan yang benar-benar dijalankan.
 
-## Wajib sebelum selesai mengedit kode
+Hierarki domain: Periode Kinerja → IKU → Tim → RK Ketua → Proyek →
+Kegiatan/RK Anggota → Aktivitas, ditambah siklus penugasan, laporan bulanan,
+lampiran bukti, notifikasi, klien mobile, serta integrasi Menara dan KIPAPP.
 
-1. Ikuti **`.cursor/rules/code-documentation.mdc`** — tambahkan komentar/JSDoc sesuai tingkat (singkat/sedang/panjang).
-2. Bahasa komentar: **Indonesia**. Identifier: **Inggris**.
-3. File baru di `src/` → header modul singkat atau JSDoc pada export utama.
-4. Jangan komentari kode yang sudah jelas dari nama simbol.
+## Arsitektur
+
+Next.js 16.2 App Router (Cache Components) + React 19.2, TypeScript 5.7 strict.
+PostgreSQL 16 + Prisma 6.19, client digenerate ke
+`src/infrastructure/database/prisma/generated-client/`. Redis 7 via `ioredis`.
+NextAuth v5 beta (Credentials/JWT) untuk web, bearer JWT mobile, bcryptjs.
+`firebase-admin` untuk FCM. TanStack React Query v5, React Hook Form + Zod 3,
+Tailwind CSS 3 + shadcn/ui. Vitest 3 dan Playwright 1.61.
+
+Clean Architecture, dependency mengalir ke dalam:
+`App → Interface Adapters/Application → Core`.
+
+| Direktori | Isi |
+|---|---|
+| `src/core/` | entities, repository **interface**, use case, errors |
+| `src/application/` | `composition/` (DI wiring), `policies/`, `services/` |
+| `src/interface-adapters/http/` | `api-response`, `map-error-to-http`, `with-error-mapping`, `with-api-telemetry`, `session`, `unwrap`, `cron-auth` |
+| `src/infrastructure/` | Prisma, auth, cache, Menara, notifications, uploads |
+| `src/app/` | App Router: `(auth)/`, `(dashboard)/`, `api/v1/` |
+| `src/presentation/` | components, hooks, providers |
+| `src/shared/` · `src/shared-kernel/` | validations Zod, lib, utils, constants · `result.ts` |
+
+- `src/core/` **tidak boleh** mengimpor Next.js, Prisma, atau modul infrastructure.
+- Use case mengembalikan `Promise<Result<T, AppError>>`; kegagalan terduga
+  dikembalikan sebagai `err(...)`, **jangan di-throw** dari core.
+- Entity immutable: `update()`/`softDelete()` mengembalikan instance baru.
+- Repository interface di `src/core/repositories/I<Entity>Repository.ts`,
+  implementasi di `src/infrastructure/database/repositories/Prisma<Entity>Repository.ts`.
+- **Selalu impor Prisma singleton** dari
+  `src/infrastructure/database/prisma/client.ts` — jangan `new PrismaClient()`
+  di luar `prisma/` dan `scripts/`.
+- Wiring dependency hanya di `src/application/composition/`; route tidak boleh
+  menginstansiasi adapter/repository sendiri.
+- Operasi multi-langkah yang harus atomik memakai `prisma.$transaction()` di
+  repository/service database, **bukan** di route. **Jangan menahan transaksi
+  selama network call** ke Menara/FCM.
+
+Menambah modul domain mengikuti urutan file: entity → repository interface →
+use case → Prisma repository → `application/composition/<domain>.ts` →
+`access-<domain>-policy.ts` bila butuh otorisasi hierarki → Zod validation →
+`app/api/v1/<domain>/route.ts` dan `[id]/route.ts` → hook React Query →
+halaman `(dashboard)/`.
+
+## Sumber kebenaran
+
+(1) permintaan pengguna dan instruksi scoped terdekat dengan file;
+(2) implementasi dan config executable — `src/`, `prisma/schema.prisma`,
+`prisma/migrations/`, `package.json`, `.github/workflows/ci.yml`, config test,
+`.env.example`; (3) test kontrak di `tests/`; (4) ADR di `docs/decisions/`;
+(5) `docs/README.md` sebagai indeks dokumentasi manusia.
+
+**Working copy mengalahkan `HEAD`.** Working tree dapat berisi pekerjaan orang
+lain — jangan reset, restore, atau mengganti file dari `HEAD`.
+
+Dua contoh drift yang masih hidup dan sering menyesatkan: `docs/architecture.md`
+punya diagram yang menyebut Redis belum aktif padahal source sudah memakai
+`cacheAside()`; dan `middleware.ts` sudah **tidak ada** — gate kasar sekarang
+`proxy.ts` di root. Bila konflik: implementasi/config/test menang, dokumen
+diperbarui dalam scope yang disetujui.
+
+Jangan mengarang konteks, API, script, endpoint, atau gate CI.
+
+## Perintah
+
+Lokal memakai **pnpm** (`packageManager: pnpm@10.30.0`).
+
+```bash
+pnpm dev · pnpm build · pnpm start
+pnpm lint · pnpm type-check
+pnpm test              # vitest run, unit + integration, butuh PostgreSQL
+pnpm test:unit         # vitest.unit.config.ts, tanpa DB
+pnpm test:coverage · pnpm test:watch · pnpm test:ui
+pnpm test:setup        # scripts/test-setup.sh — siapkan DB kinara_test
+pnpm test:e2e:menara   # Playwright chromium
+
+pnpm db:generate · pnpm db:migrate · pnpm db:migrate:deploy
+pnpm db:seed · pnpm db:studio
+pnpm push:test         # butuh PUSH_TEST_ENABLED=true
+pnpm docs:annotate
+```
+
+**Ketidakpastian terbatas — dua lockfile hidup berdampingan.** `package.json`
+men-declare `packageManager: pnpm@10.30.0` dan ada `pnpm-lock.yaml` serta
+`pnpm-workspace.yaml`, tetapi CI (`.github/workflows/ci.yml`, Node 22) memakai
+`cache: npm` dengan `npm ci` → `npx prisma generate` → `npm run type-check` →
+`npm run lint` → `npx prisma migrate deploy` ke PostgreSQL `kinara_test` →
+`npm test` → `npm run test:coverage`, dan `package-lock.json` ikut di-commit.
+Konsekuensinya: **jangan menghapus, me-rename, meregenerasi, atau "memilih" salah
+satu lockfile** sebagai efek samping pekerjaan lain. Perubahan dependency harus
+menjaga `pnpm-lock.yaml` dan `package-lock.json` tetap konsisten. Penyelarasan
+package manager adalah keputusan tersendiri yang belum diambil.
+
+`docker-compose.yml` **hanya** untuk produksi/staging (profile `production`).
+Jangan dipakai untuk dev/test.
+
+Jangan menjalankan `pnpm db:reset`, `prisma migrate reset`, `pnpm db:push`, atau
+query mutasi ke database yang belum diverifikasi tanpa konfirmasi eksplisit.
+
+## Invariant dan alur
+
+### Route V2
+
+Endpoint baru atau refactor endpoint mengikuti urutan:
+`withErrorMapping()` → auth (`auth()` untuk cookie/bearer, atau
+`isValidCronSecret()` untuk `/api/v1/cron/*`) → parse aman + validasi Zod dari
+`src/shared/validations/` → policy dari `src/application/policies/` → resolve use
+case dari `src/application/composition/<domain>.ts` →
+`unwrap(await useCase.execute(...))` → invalidasi cache setelah write sukses →
+balas `ok()`/`created()`/`noContent()`.
+
+Route V2 adalah boundary tipis. **Jangan** menulis try/catch manual berulang,
+menginstansiasi repository langsung di route, menaruh logika bisnis di route,
+atau menaruh otorisasi di `src/shared/`. Route legacy yang belum V2 **bukan**
+template.
+
+Kontrak response — sukses `{ "success": true, "data": ... }` (`ok(data, meta)`
+menyebar `meta` ke root, mis. `total`; `created()` → 201; `noContent()` → 204).
+Error `{ "error", "code", "details"? }` dengan pemetaan `VALIDATION_ERROR` 400,
+`AUTHORIZATION_ERROR` 403, `NOT_FOUND` 404, `CONFLICT` 409,
+`APPLICATION_ERROR`/non-`AppError` 500.
+
+Query list wajib memfilter `deletedAt: null`, memakai filter type repository, dan
+memakai paginasi `skip`/`take` dari `src/shared/utils/pagination.ts`.
+
+Server state di frontend **wajib** lewat React Query hook di
+`src/presentation/hooks/` yang membungkus `src/shared/lib/api-client.ts` —
+jangan `fetch` langsung dari komponen halaman. Form wajib React Hook Form +
+resolver Zod. Ikuti komponen shadcn/ui dan komponen shared yang sudah ada
+sebelum membuat pola UI baru.
+
+### Auth, otorisasi, dan cron
+
+`auth()` di `src/infrastructure/auth/auth.ts` adalah facade bersama untuk cookie
+NextAuth dan `Authorization: Bearer ...` mobile. **Bearer selalu menang, dan
+bearer invalid tidak boleh fallback ke cookie.** `POST /api/v1/auth/login`
+adalah login mobile publik dengan rate limit dan pesan kegagalan generik;
+`/api/v1/auth/me` selalu membaca profil Pegawai terbaru.
+
+**Role hidup di `Pegawai.role` (`OrganizationRole`)** — tidak ada model
+Organization/OrganizationMember terpisah.
+
+`proxy.ts` di root → `src/infrastructure/auth/middleware.ts`, dengan path gate di
+`protected-paths.ts`. Butuh session: `/dashboard/*` dan `/api/v1/*`.
+Dikecualikan: `/api/v1/cron/*` dan `POST /api/v1/auth/login`. **Proxy hanya gate
+kasar** — setiap route tetap melakukan auth dan policy otoritatif per request,
+dan penyembunyian UI bukan otorisasi.
+
+Setiap handler cron **wajib** memanggil
+`isValidCronSecret(request.headers.get('x-cron-secret'))`. `CRON_SECRET` unset,
+header kosong, atau mismatch harus selalu 401/fail-closed — jangan mengandalkan
+proxy.
+
+Policy di `src/application/policies/`: `role-policy.ts` (`isPPK()`,
+`isAdminOrHR()`, `canAccessIKU()`, `canAccessPegawai()`, scoping filter tim) ·
+`access-*-policy.ts` (traversal hierarki resource → `allowed` +
+`context.isOwner/isKetua`) · `team-membership.ts` · `unit-scope-policy.ts`.
+
+Aturan akses ringkas: **IKU** tulis hanya PPK, baca PPK/ADMIN_HR/ATASAN ·
+**Pegawai** tulis PPK/ADMIN_HR, baca PPK/ADMIN_HR/ATASAN · **RK Ketua & Proyek**
+ketua tim CRUD, anggota read-only · **RK Anggota s.d. Aktivitas** ketua tim CRUD
+semua anggota, anggota CRUD miliknya sendiri.
+
+### Database dan soft delete
+
+`prisma/schema.prisma` (PostgreSQL, UUID PK) adalah sumber kebenaran skema,
+enum, dan relasi — jangan menyalinnya ke dokumen ini. Jalankan `pnpm db:generate`
+setelah setiap perubahan schema, dan sertakan migration yang direview, terutama
+SQL index dan backfill.
+
+**Soft delete adalah invariant** untuk model yang punya `deletedAt`: setiap query
+aktif memfilter `deletedAt: null`, dan delete domain mengisi timestamp, bukan
+hard delete. Keunikan record aktif dijaga **partial unique index PostgreSQL**
+`WHERE deleted_at IS NULL` dari migration
+`20260718120000_soft_delete_partial_uniques`. **Jangan mengembalikan pola
+`@@unique([…, deletedAt])`** — `NULL` di PostgreSQL bersifat distinct sehingga
+pola itu tidak menjaga keunikan record aktif.
+
+Konvensi: tabel `snake_case` via `@map`, model `PascalCase`, timestamp
+`createdAt`/`updatedAt`/`deletedAt`, `sortOrder` default `65535` (siap
+fractional indexing), versioning API `/api/v1/`. Operasi atomik seperti release
+siklus, membership, dan bulk delegation harus menjaga transaction boundary dan
+perilaku rollback.
+
+Integration test **wajib** memakai database bernama persis `kinara_test` lewat
+`.env.test`/`DATABASE_URL` — bukan database development.
+
+### Integrasi
+
+- **Redis** — `cacheAside()` dan versioned invalidation aktif di dashboard
+  metrics, search, dan rencana kinerja. Tanpa `REDIS_URL` atau saat Redis gagal,
+  request **harus tetap berjalan** dengan status `BYPASS`; cache tidak boleh
+  menjatuhkan API. Invalidasi hanya setelah write/transaksi sukses.
+- **Menara (read-only)** — `MenaraClient` hanya GET snapshot/perubahan dari
+  upstream; **jangan menambah write-back** tanpa keputusan arsitektur eksplisit.
+  Sync manual/cron memakai lease + fencing; HTTP upstream di luar transaksi,
+  repository menulis atomik per tahap. Snapshot live butuh konfirmasi eksplisit,
+  incremental butuh cursor. `MENARA_READ_ONLY` aktif **hanya** untuk literal
+  `"true"`; saat aktif, create/delete Pegawai lokal ditolak dan update hanya
+  menerima field lokal `role` dan `atasanId`. Pertahankan crosswalk unit,
+  rekonsiliasi deaktivasi, dan status/summary sync.
+- **KIPAPP** — hanya PPK/ADMIN_HR. Memvalidasi payload, menyimpan
+  `KipappRawPayload`/`KipappImportBatch`, memakai hash payload untuk deduplikasi
+  payload sukses, mendukung scope `tim_matriks` dan `proyek` plus reprocess.
+  Pertahankan external ID, filter `deletedAt: null`, counter
+  `inserted/updated/skipped/failed`, status `OK/PARTIAL/ERROR`, dan invalidasi
+  planning cache. **Pipeline memang dapat menghasilkan `PARTIAL` — jangan
+  diam-diam mengubahnya jadi all-or-nothing.**
+- **Notifikasi** — web dipersist ke PostgreSQL lewat `/api/v1/notifications`;
+  token Android didaftarkan/dihapus lewat `/api/v1/device-tokens`. Bila
+  `FIREBASE_SERVICE_ACCOUNT` tersedia, assignment, release siklus, dan deadline
+  memakai `FirebasePushNotificationSender`; jika tidak,
+  `NullPushNotificationSender` adalah fallback aman. Pertahankan batching FCM
+  maksimal 500 token, cleanup token permanen invalid, ledger/idempotensi
+  deadline, dan cron deadline yang fail-closed. Jangan mengirim push nyata
+  kecuali `PUSH_TEST_ENABLED=true` **dan** user memang memintanya.
+
+## Keamanan dan kontrak
+
+- Jangan commit secret; CI menjalankan **Gitleaks** pada setiap push/PR. Secret
+  backend (`MENARA_API_KEY`, `FIREBASE_SERVICE_ACCOUNT`, `CRON_SECRET`) **tidak
+  boleh** berprefix `NEXT_PUBLIC_`. Password wajib di-hash bcrypt
+  (`src/shared/utils/password.ts`).
+- Environment (`.env.example` → `.env`, test `.env.test.example` → `.env.test`):
+  `DATABASE_URL`, `REDIS_URL`, `AUTH_SECRET`/`NEXTAUTH_SECRET` (harus sama, >=32
+  byte), `AUTH_URL`/`NEXTAUTH_URL`, `NEXT_PUBLIC_APP_URL`, `UPLOAD_DIR`,
+  `UPLOAD_QUOTA_BYTES`, `CRON_SECRET`,
+  `MENARA_BASE_URL`/`MENARA_API_KEY`/`MENARA_READ_ONLY`,
+  `FIREBASE_SERVICE_ACCOUNT` (base64),
+  `PUSH_TEST_ENABLED`/`PUSH_TEST_PEGAWAI_ID`, `API_PROFILE`.
+- **Upload** hanya lewat `POST /api/v1/upload`; download hanya lewat
+  `/api/v1/uploads/[...path]`. Jangan percaya nama, extension, atau MIME dari
+  client: terapkan allowlist dan maksimum 10 MiB dari
+  `src/shared/constants/upload.constants.ts`, lalu verifikasi signature dengan
+  `detectUploadType()` di `src/infrastructure/uploads/upload-security.ts`.
+  Simpan dengan nama opaque, contained di `UPLOAD_DIR`, terikat `pegawaiId`,
+  dibatasi `UPLOAD_QUOTA_BYTES`, dan tercatat sebagai `StagedUpload`. Claim wajib
+  **single-use**; read harus lolos ownership atau policy Aktivitas; cleanup
+  orphan hanya lewat cron ber-secret. Response file wajib tetap
+  `X-Content-Type-Options: nosniff` dan `Cache-Control: private, no-store` —
+  jangan expose filesystem atau menerima path traversal.
+
+## Cara kerja
+
+- Nyatakan asumsi material sebelum implementasi bila permintaan ambigu; sebut
+  interpretasi yang bersaing dan trade-off-nya, jangan memilih diam-diam.
+  Berhenti dan bertanya bila ambiguitas memengaruhi kebenaran hasil.
+- Pilih solusi minimum yang memenuhi permintaan penuh. Jangan menambah fitur tak
+  diminta, abstraksi spekulatif, konfigurasi prematur, atau defensive handling
+  untuk skenario yang mustahil menurut constraint terverifikasi (mis. field
+  non-null di `schema.prisma`).
+- Ubah hanya file dan baris yang dibutuhkan; jangan refactor, rename, reformat,
+  atau menghapus dead code yang tidak diminta — laporkan terpisah. Setiap baris
+  berubah harus bisa ditelusuri ke hasil yang diminta.
+- Turunkan task menjadi rencana `[Langkah] → verify: [cek]` yang konkret. Bug fix
+  dimulai dari test gagal yang reproducible di `tests/`; perubahan validasi wajib
+  punya test input tidak valid; refactor wajib menjaga perilaku teramati
+  (verifikasi hijau sebelum dan sesudah).
+- **Jangan mengandalkan ingatan model untuk API framework.** Pin reasoning ke
+  versi repositori — Next.js 16.2, Prisma 6.19, NextAuth v5 beta — dan periksa
+  dokumentasi resmi versi aktif untuk Next.js, Auth.js/NextAuth, Prisma, React
+  Query, Firebase, atau Playwright. Source framework hanya menjawab perilaku
+  framework; kontrak bisnis Kinara tetap ditentukan kode, schema, migration,
+  policy, dan test repo ini.
+- Setiap perubahan di `src/` menyertakan dokumentasi in-code secukupnya: komentar
+  singkat untuk workaround, constraint framework, atau alasan urutan operasi;
+  JSDoc untuk export publik; blok panjang untuk use case, auth, dan route dengan
+  aturan bisnis/otorisasi. **Bahasa komentar Indonesia, identifier Inggris.**
+  Jangan mengomentari kode yang sudah jelas dari nama simbol. Panduan lengkap di
+  `docs/CODE_DOCUMENTATION.md`.
+- Bahasa UI dan istilah domain Indonesia; identifier teknis Inggris.
+- Jangan menambah dependency baru untuk hal yang bisa diselesaikan dependency
+  terpasang. Jangan membuat file dokumentasi top-level baru tanpa scope.
+
+## Verifikasi
+
+| Perubahan | Verifikasi minimum |
+|---|---|
+| Dokumentasi saja | `git diff --check -- <file>` + cek path/command terhadap source |
+| Core/use case/policy | `pnpm test:unit -- tests/unit/<area>/<test>.test.ts` |
+| Route/auth/cron | unit boundary terkait + test API relevan |
+| Repository/schema/integrasi | `pnpm test:setup`, lalu integration test terarah pada `kinara_test` |
+| Menara | unit service/repository/contract; `pnpm test:e2e:menara` bila flow UI berubah |
+| Upload/mobile/notifikasi | unit security/service + integration; jangan kirim push nyata tanpa opt-in |
+| Perubahan luas | `pnpm type-check`, `pnpm lint`, `pnpm test`, `pnpm test:coverage` |
+
+Vitest 3 `environment: node`, `pool: forks`, `singleFork`. Setup `tests/setup.ts`,
+global setup `tests/global-setup.ts`, helper `tests/utils/`, mock `next/server`
+di-alias ke `tests/mocks/next-server.ts`. `tests/unit/` harus berjalan **tanpa
+DB**; `tests/api/` dan `tests/integration/` boleh memakai `kinara_test`;
+`tests/e2e/` adalah Playwright dan dikecualikan dari Vitest.
+
+`vitest.config.ts` mendefinisikan threshold global 80% untuk lines, functions,
+branches, dan statements, dan CI menjalankan coverage. Target kode baru/berubah
+>=80% — tetapi **jangan mengklaim setiap file otomatis ter-gate**: config punya
+daftar `exclude`, dan `vitest.unit.config.ts` terpisah. Mulai dari test tersempit
+lalu perluas sesuai risiko. Perilaku baru butuh positive **dan** negative path;
+operasi atomik menguji rollback/concurrency; integrasi menguji idempotensi dan
+failure mode. **Jangan memperbaiki test yang benar untuk menyembunyikan bug
+implementasi.**
+
+## Definition of Done
+
+Requirement dan acceptance criteria terpenuhi tanpa scope tambahan · dependency
+rule, Route V2, auth/authz, soft delete, transaction, cache, dan kontrak
+integrasi yang tersentuh tetap benar · test tersempit yang relevan hijau, dan
+perubahan luas juga menjalankan type-check, lint, suite, serta coverage · kode
+baru/berubah menargetkan coverage >=80% dengan negative path bermakna, tanpa
+klaim gate per-file yang tidak ada · perubahan schema punya migration yang
+direview dan `pnpm db:generate` sudah dijalankan · secret tidak masuk diff, dan
+upload/cron/mobile/integrasi tetap fail-safe · dokumentasi in-code berbahasa
+Indonesia ditambah hanya untuk alasan, constraint, atau kontrak publik, dengan
+`GUIDE.md`/`docs/architecture.md`/ADR diperbarui bila sumber itu memang berubah ·
+`git diff --check` bersih dan diff hanya berisi perubahan yang diminta · tidak
+ada command destruktif, commit, atau push kecuali diminta eksplisit.
+
+## Workflow lintas-agent
+
+- Baca `../../WORKFLOW.md` sebelum memulai perubahan.
+- Untuk detail mode/scope dan quality gate, buka `../../PLAYBOOKS.md` bila relevan.
+- Berlaku sama di Claude Code dan OpenCode — keduanya membaca file ini dan
+  skill di `.claude/skills/`. Jangan menganggap capability tool tersedia tanpa
+  memeriksa runtime aktif.
+- OpenCode tidak memuat `../../WORKFLOW.md` otomatis; baca sendiri saat memulai.
 
 ## Rujukan
 
-| Topik | File |
-|-------|------|
-| Dokumentasi kode | `docs/CODE_DOCUMENTATION.md` |
-| Arsitektur | `docs/ARCHITECTURE.md` |
-| Setup & testing | `GUIDE.md` |
-| Konvensi harian | `CLAUDE.md` |
+`docs/README.md` adalah indeks dokumentasi mendalam — arsitektur naratif, API,
+database, development, deployment, runbook, konvensi dokumentasi kode, dan ADR.
+Setup dan pengujian ada di `GUIDE.md`. Skema, enum, model, dan relasi dibaca
+langsung dari `prisma/schema.prisma`; daftar endpoint dari `src/app/api/v1/**`
+dan `docs/api.md`; akun seed demo dari `prisma/seeds/demo-fixtures.ts`.
 
-## Hook Cursor (proyek)
+<!-- SKILL-ROUTING:START -->
+## Skills
 
-Setelah mengedit file di `src/`, hook `postToolUse` dapat mengingatkan untuk mengecek dokumentasi. Lihat `.cursor/hooks.json`.
+Skill khusus repo ini ada di `.claude/skills/` dan otomatis terbaca Claude Code
+maupun OpenCode saat sesi dibuka dari root repo ini. Skill metodologi (Superpowers,
+`documentation-lookup`, dll.) global — tidak diulang di sini.
+
+| Skill | Pakai untuk |
+|---|---|
+| `e2e-testing` | Playwright E2E: Page Object Model, konfigurasi, integrasi CI |
+| `impeccable` | Review dan perbaikan UI/UX: hierarki visual, aksesibilitas, motion, state kosong |
+| `prisma-cli` | CLI Prisma: migrate, generate, db push, seed |
+| `prisma-client-api` | Query Prisma Client: relasi, transaksi, tipe |
+| `shadcn` | Menambah/menyesuaikan komponen shadcn, `components.json`, registry |
+| `tanstack-query` | TanStack Query: caching, invalidation, mutation, server state |
+| `vercel-react-best-practices` | Performa React/Next: pola render, data fetching, ukuran bundle |
+<!-- SKILL-ROUTING:END -->

@@ -12,19 +12,9 @@ import { resolveCreateTimUseCase, resolveListTimUseCase } from '@/application/co
 import { created, ok } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
-import { hasAdminRole } from '@/shared/utils/has-admin-role';
+import { isAdminOrHR, getScopedTimFilters } from '@/application/policies/role-policy';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
-
-function getScopedTimFilters(session: any) {
-  const role = session?.user?.pegawai?.role;
-  if (role === 'PPK' || role === 'ADMIN_HR') return {};
-  if (role === 'ATASAN') {
-    return { unitKerjaId: session?.user?.pegawai?.unitKerja?.id ?? '__no_unit_kerja__' };
-  }
-  return { anggotaPegawaiId: getPegawaiIdFromSession(session) ?? '__no_pegawai__' };
-}
 
 // GET /api/v1/tim - List all tim with relations
 /** GET — Daftar/filter resource. */
@@ -77,7 +67,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Gate: hanya PPK dan ADMIN_HR yang boleh membuat tim
-    if (!hasAdminRole(session)) {
+    if (!isAdminOrHR(session)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

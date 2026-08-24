@@ -27,30 +27,30 @@ export class PrismaAnggotaRKAnggotaRepository implements IAnggotaRKAnggotaReposi
     });
   }
 
-  async add(data: AddAnggotaRKAnggotaDTO): Promise<AnggotaRKAnggota[]> {
-    const existing = await this.prisma.anggotaRKAnggota.findMany({
-      where: {
-        rkAnggotaId: data.rkAnggotaId,
-        deletedAt: null,
-        pegawaiId: { in: data.pegawaiIds },
-      },
-      select: { pegawaiId: true },
+  async add(data: AddAnggotaRKAnggotaDTO) {
+    const requestedIds = [...new Set(data.pegawaiIds)];
+    const addedPegawaiIds = await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.anggotaRKAnggota.findMany({
+        where: {
+          rkAnggotaId: data.rkAnggotaId,
+          deletedAt: null,
+          pegawaiId: { in: requestedIds },
+        },
+        select: { pegawaiId: true },
+      });
+      const existingIds = new Set(existing.map((entry) => entry.pegawaiId));
+      const toAdd = requestedIds.filter((id) => !existingIds.has(id));
+
+      if (toAdd.length > 0) {
+        await tx.anggotaRKAnggota.createMany({
+          data: toAdd.map((pegawaiId) => ({ rkAnggotaId: data.rkAnggotaId, pegawaiId })),
+          skipDuplicates: true,
+        });
+      }
+      return toAdd;
     });
-    const existingIds = new Set(existing.map((e) => e.pegawaiId));
-    const toAdd = data.pegawaiIds.filter((id) => !existingIds.has(id));
 
-    if (toAdd.length === 0) {
-      return this.list(data.rkAnggotaId);
-    }
-
-    await this.prisma.anggotaRKAnggota.createMany({
-      data: toAdd.map((pegawaiId) => ({
-        rkAnggotaId: data.rkAnggotaId,
-        pegawaiId,
-      })),
-    });
-
-    return this.list(data.rkAnggotaId);
+    return { anggota: await this.list(data.rkAnggotaId), addedPegawaiIds };
   }
 
   async remove(rkAnggotaId: string, pegawaiId: string): Promise<void> {

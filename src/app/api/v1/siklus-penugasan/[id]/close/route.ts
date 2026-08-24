@@ -9,19 +9,21 @@ import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveCloseSiklusPenugasanUseCase } from '@/application/composition/siklus-penugasan';
 import { closeSiklusSchema } from '@/shared/validations/siklus-penugasan.validation';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { ok } from '@/interface-adapters/http/api-response';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
-import { isKetuaTim } from '@/application/policies/team-membership';
+import { assertKetuaOfSiklus } from '@/application/policies/access-siklus-policy';
 
-/** POST — Membuat resource. */
+/** POST — Tutup siklus penugasan. */
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  try {
+  return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
     const pegawaiId = getPegawaiIdFromSession(session);
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
@@ -29,24 +31,16 @@ export async function POST(
     const body = await request.json().catch(() => ({}));
     const v = closeSiklusSchema.safeParse(body);
 
-    const siklus = await prisma.siklusPenugasan.findUnique({ where: { id }, select: { timId: true } });
-    if (!siklus) return NextResponse.json({ error: 'Siklus tidak ditemukan' }, { status: 404 });
-
-    const ketua = await isKetuaTim(prisma, pegawaiId, siklus.timId);
-    if (!ketua) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    // Validasi keberadaan siklus dan hak akses ketua tim sekaligus.
+    await assertKetuaOfSiklus(prisma, pegawaiId, id);
 
     const useCase = resolveCloseSiklusPenugasanUseCase();
     const result = unwrap(await useCase.execute(id, v.success ? v.data.catatanPenutupan : undefined));
     await invalidatePlanningViews();
 
-    return NextResponse.json({
-      success: true,
-      data: result.siklus?.toJSON(),
+    return ok(result.siklus?.toJSON(), {
       carryOverCount: result.carryOverCount,
       incompleteCount: result.incompleteCount,
     });
-  } catch (error) {
-    console.error('Close siklus error:', error);
-    return mapErrorToHttp(error);
-  }
+  });
 }

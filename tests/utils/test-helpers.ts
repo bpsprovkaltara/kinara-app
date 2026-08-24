@@ -147,7 +147,8 @@ export const createTestUnitKerja = async (
 ) => {
   return prisma.unitKerja.create({
     data: {
-      code: "UK-TEST",
+      // Partial unique index menuntut fixture aktif memiliki kode berbeda.
+      code: `UK-TEST-${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`,
       name: "Unit Kerja Test",
       ...overrides,
     },
@@ -218,10 +219,12 @@ export const createTestPeriode = async (
   prisma: PrismaClient,
   overrides = {},
 ) => {
+  const fixtureYear = 100_000 + Math.floor(Math.random() * 1_000_000_000);
   return prisma.periodeKinerja.create({
     data: {
-      name: "Test Tahun 2026",
-      year: 2026,
+      name: `Test Tahun ${fixtureYear}`,
+      // Nilai unik menjaga isolasi fixture setelah partial unique index aktif.
+      year: fixtureYear,
       jenis: "TAHUNAN",
       status: "AKTIF",
       isActive: true,

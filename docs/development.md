@@ -10,8 +10,7 @@ Extended local setup and debugging reference. For quick-start see [README.md](..
 |---|---|---|
 | Node.js | 22 LTS | Use nvm or fnm to manage versions |
 | pnpm | 10.30 | `corepack enable` or `npm i -g pnpm` |
-| PostgreSQL | 16 | Local install or Docker (recommended) |
-| Docker + Compose | any recent | Optional — replaces local Postgres/Redis |
+| PostgreSQL | 16 | Wajib terpasang dan berjalan pada host lokal |
 
 ```bash
 node --version    # v22.x.x
@@ -21,7 +20,7 @@ psql --version    # psql (PostgreSQL) 16.x
 
 ---
 
-## Setup with Docker (recommended)
+## Setup lokal
 
 ```bash
 git clone <repo-url> kinara && cd kinara
@@ -31,7 +30,8 @@ pnpm install
 cp .env.example .env
 # Edit: DATABASE_URL, NEXTAUTH_SECRET, NEXTAUTH_URL
 
-docker-compose up -d          # PostgreSQL 16 + Redis 7
+pg_isready -h localhost -p 5432
+createdb kinara
 
 pnpm run db:generate
 pnpm run db:migrate
@@ -42,7 +42,9 @@ pnpm dev                      # http://localhost:3000
 
 ---
 
-## Setup without Docker
+Development dan test tidak memakai Docker Compose. File Compose repository dikhususkan untuk production/staging agar state dan credential lokal tidak tercampur dengan deployment.
+
+## Instalasi PostgreSQL host-local
 
 ### macOS
 

@@ -59,21 +59,45 @@ export interface UpdateAktivitasDTO {
   kegiatanId?: string | null;
 }
 
+/**
+ * Filter opsional untuk query list Aktivitas.
+ * Scope diimplementasikan di infra sebagai klausa WHERE Prisma;
+ * core hanya mendefinisikan shape-nya agar use case tidak bergantung ke Prisma.
+ */
+export interface AktivitasListScope {
+  pegawaiId: string;
+  role: string;
+  unitKerjaId: string | null;
+}
+
 export interface AktivitasFilters {
   rkAnggotaId?: string;
   kegiatanId?: string;
   siklusId?: string;
+  /** Filter berdasarkan pegawai yang tercantum sebagai anggota RK Anggota. */
+  pegawaiId?: string;
+  /** Filter berdasarkan tim melalui hierarki RKAnggota → Proyek → RKKetua. */
+  timId?: string;
+  /** Pencarian teks pada code/name/description aktivitas + relasi kegiatan/rk-anggota. */
+  search?: string;
   status?: string;
   approvalStatus?: string;
   origin?: string;
   includeDeleted?: boolean;
   page?: number;
   limit?: number;
+  /** Scope pembatasan akses berdasarkan peran aktor — dikonversi ke WHERE di infrastruktur. */
+  scope?: AktivitasListScope;
 }
 
 export interface IAktivitasRepository {
   create(data: CreateAktivitasDTO): Promise<Aktivitas>;
   findById(id: string): Promise<Aktivitas | null>;
+  /**
+   * Mencari Aktivitas berdasarkan ID dalam batas scope aktor.
+   * Mengembalikan null bila tidak ditemukan atau aktor tidak berwenang.
+   */
+  findByIdInScope(id: string, scope: AktivitasListScope): Promise<Aktivitas | null>;
   findAll(filters?: AktivitasFilters): Promise<Aktivitas[]>;
   update(id: string, data: UpdateAktivitasDTO): Promise<Aktivitas>;
   softDelete(id: string): Promise<void>;

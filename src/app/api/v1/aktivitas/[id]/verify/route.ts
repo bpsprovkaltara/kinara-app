@@ -10,30 +10,32 @@ import { resolveVerifyAktivitasCompletionUseCase } from '@/application/compositi
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { verifyAktivitasSchema } from '@/shared/validations/aktivitas-lampiran.validation';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { evaluateAktivitasAccessPolicy } from '@/application/policies/access-aktivitas-policy';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { ok } from '@/interface-adapters/http/api-response';
 
-/** POST — Membuat resource. */
+/** POST — Memverifikasi penyelesaian aktivitas oleh ketua tim. */
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  try {
-    const session = await auth();
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const pegawaiId = getPegawaiIdFromSession(session);
-    if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
+  const session = await auth();
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const pegawaiId = getPegawaiIdFromSession(session);
+  if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
+  return withErrorMapping(async () => {
     const { id } = await params;
     const access = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
-    if (!access.context?.isKetua) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!access.context?.isKetua) throw new AuthorizationError('Forbidden');
 
     const body = await request.json().catch(() => ({}));
     const v = verifyAktivitasSchema.safeParse(body);
-    if (!v.success) {
-      return NextResponse.json({ error: 'Rentang nilai aktivitas wajib dipilih' }, { status: 400 });
-    }
+    // Pesan 400 ini sengaja berbeda dari template umum — pertahankan pesan asli
+    if (!v.success) throw new ValidationError('Rentang nilai aktivitas wajib dipilih');
 
     const useCase = resolveVerifyAktivitasCompletionUseCase();
     const result = unwrap(await useCase.execute(id, {
@@ -42,13 +44,6 @@ export async function POST(
     }));
     await invalidatePlanningViews();
 
-    return NextResponse.json({
-      success: true,
-      data: result.aktivitas?.toJSON(),
-      outcome: result.outcome,
-    });
-  } catch (error) {
-    console.error('Verify aktivitas error:', error);
-    return mapErrorToHttp(error);
-  }
+    return ok(result.aktivitas?.toJSON(), { outcome: result.outcome });
+  });
 }

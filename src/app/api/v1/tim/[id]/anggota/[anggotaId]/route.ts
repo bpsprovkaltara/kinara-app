@@ -15,7 +15,7 @@ import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { UpdateAnggotaTimSchema } from "@/shared/validations/tim.validation";
 import { auth } from "@/infrastructure/auth/auth";
-import { hasAdminRole } from "@/shared/utils/has-admin-role";
+import { isAdminOrHR } from '@/application/policies/role-policy';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 
 type Params = { params: Promise<{ id: string; anggotaId: string }> };
@@ -32,7 +32,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const { anggotaId } = await params;
 
     // Gate: hanya PPK dan ADMIN_HR yang boleh mengubah komposisi tim
-    if (!hasAdminRole(session)) {
+    if (!isAdminOrHR(session)) {
       throw new AuthorizationError(
         "Forbidden: Hanya PPK atau ADMIN_HR yang dapat mengelola anggota tim",
       );
@@ -67,7 +67,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     const { anggotaId } = await params;
 
     // Gate: hanya PPK dan ADMIN_HR yang boleh menghapus anggota tim
-    if (!hasAdminRole(session)) {
+    if (!isAdminOrHR(session)) {
       throw new AuthorizationError(
         "Forbidden: Hanya PPK atau ADMIN_HR yang dapat menghapus anggota tim",
       );

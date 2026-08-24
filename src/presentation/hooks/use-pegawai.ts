@@ -27,6 +27,7 @@ export interface PegawaiData {
   foto?: string;
   createdAt: string;
   updatedAt: string;
+  menaraPegawaiId?: string;
   unitKerja?: { id: string; name: string; code: string };
   user?: { id: string; email: string; name: string; isActive?: boolean };
   atasan?: { id: string; namaLengkap: string; jabatan: string };

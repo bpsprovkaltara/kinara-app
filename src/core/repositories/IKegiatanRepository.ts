@@ -32,12 +32,37 @@ export interface UpdateKegiatanDTO {
   sortOrder?: number;
 }
 
+/**
+ * Scope domain untuk pembatasan akses list Kegiatan.
+ * Bebas tipe Prisma; dipakai core dan diselesaikan infra.
+ */
+export interface KegiatanListScope {
+  pegawaiId: string;
+  role: string;
+  unitKerjaId: string | null;
+}
+
 export interface KegiatanFilters {
   proyekId?: string;
+  /** Filter berdasarkan tim yang mengampu proyek (via proyek.rkKetua.timId). */
+  timId?: string;
   search?: string;
   includeDeleted?: boolean;
   page?: number;
   limit?: number;
+  /** Scope domain untuk pembatasan akses list sesuai peran aktor. */
+  scope?: KegiatanListScope;
+}
+
+/**
+ * Read-model legacy: RK Anggota milik proyek dari sebuah kegiatan (join lama).
+ * rkAnggota = passthrough objek relasi (tipe Prisma, tidak dipetakan ke domain entity).
+ */
+export interface KegiatanRKAnggotaJoinView {
+  id: string;
+  kegiatanId: string;
+  rkAnggotaId: string;
+  rkAnggota: unknown;
 }
 
 export interface IKegiatanRepository {
@@ -50,4 +75,6 @@ export interface IKegiatanRepository {
   codeExists(proyekId: string, code: string, excludeId?: string): Promise<boolean>;
   generateNextCode(proyekId: string): Promise<string>;
   count(filters?: KegiatanFilters): Promise<number>;
+  /** Null bila kegiatan tidak ditemukan (untuk pemetaan 404 di route). */
+  listRKAnggotaJoinByKegiatan(kegiatanId: string): Promise<KegiatanRKAnggotaJoinView[] | null>;
 }

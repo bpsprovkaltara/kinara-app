@@ -1,25 +1,31 @@
 /**
  * Modul: API: /api/v1/aktivitas
  * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ * Tidak ada raw prisma.<model>.<query> di sini — hanya policy (via prisma client) + use case.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
 import { prisma } from '@/infrastructure/database/prisma/client';
-import { resolveCreateAktivitasUseCase } from '@/application/composition/aktivitas';
+import {
+  resolveListAktivitasUseCase,
+  resolveCreateAktivitasUseCase,
+} from '@/application/composition/aktivitas';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
-import { NotFoundError } from '@/application/errors/NotFoundError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { AktivitasListQuerySchema, createAktivitasSchema } from '@/shared/validations/aktivitas.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
-import { buildAktivitasListScope } from '@/shared/utils/api-list-scope';
 import { toAktivitasListItemDto } from './aktivitas-list.dto';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import type { AuthSession } from '@/interface-adapters/http/session';
+import {
+  evaluateCreateAktivitasAccess,
+  assertDueDateWithinSiklus,
+} from '@/application/policies/access-aktivitas-policy';
 
 function parseListQuery(searchParams: URLSearchParams) {
   return AktivitasListQuerySchema.safeParse({
@@ -38,12 +44,9 @@ function parseListQuery(searchParams: URLSearchParams) {
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   return withErrorMapping(async () => {
-    const session = await auth();
+    const session = await auth() as AuthSession | null;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const pegawaiId = getPegawaiIdFromSession(session);
-    if (!pegawaiId) {
-      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
-    }
+    const pegawaiSesi = session.user?.pegawai;
 
     const query = parseListQuery(request.nextUrl.searchParams);
     if (!query.success) {
@@ -61,107 +64,86 @@ export async function GET(request: NextRequest) {
       limit,
     } = query.data;
 
-    const filterParts: Prisma.AktivitasWhereInput[] = [{ deletedAt: null }];
-    if (rkAnggotaId) filterParts.push({ rkAnggotaId });
-    if (kegiatanId) filterParts.push({ kegiatanId });
-    if (siklusId) filterParts.push({ siklusId });
-    if (status) filterParts.push({ status });
-    if (search) {
-      filterParts.push({
-        OR: [
-          { code: { contains: search, mode: 'insensitive' } },
-          { name: { contains: search, mode: 'insensitive' } },
-          { description: { contains: search, mode: 'insensitive' } },
-          { kegiatan: { code: { contains: search, mode: 'insensitive' } } },
-          { kegiatan: { name: { contains: search, mode: 'insensitive' } } },
-          { rkAnggota: { code: { contains: search, mode: 'insensitive' } } },
-          { rkAnggota: { name: { contains: search, mode: 'insensitive' } } },
-        ],
-      });
-    }
-    if (assignedPegawaiId) {
-      filterParts.push({
-        rkAnggota: {
-          anggota: { some: { pegawaiId: assignedPegawaiId, deletedAt: null } },
-        },
-      });
-    }
-    if (timId) {
-      // Filter via relasi: Aktivitas → RKAnggota → Proyek → RKKetua → Tim.
-      filterParts.push({ rkAnggota: { proyek: { rkKetua: { timId } } } });
-    }
-
-    const filters: Prisma.AktivitasWhereInput = { AND: filterParts };
-    const where: Prisma.AktivitasWhereInput = {
-      AND: [filters, buildAktivitasListScope(session)],
+    // Scope fail-closed: session tanpa pegawai → placeholder yang tidak menemukan apa pun.
+    const scope = {
+      pegawaiId: pegawaiSesi?.id ?? '__no_pegawai__',
+      role: pegawaiSesi?.role ?? '',
+      unitKerjaId: pegawaiSesi?.unitKerja?.id ?? null,
     };
 
-    const [data, total] = await Promise.all([
-      prisma.aktivitas.findMany({
-        where,
-        orderBy: { createdAt: 'desc' },
-        skip: (page - 1) * limit,
-        take: limit,
-        select: {
-          id: true,
-          rkAnggotaId: true,
-          kegiatanId: true,
-          siklusId: true,
-          kategoriPekerjaanId: true,
-          code: true,
-          name: true,
-          description: true,
-          status: true,
-          origin: true,
-          approvalStatus: true,
-          tipePeriode: true,
-          output: true,
-          jumlahTarget: true,
-          satuanTarget: true,
-          buktiUrl: true,
-          buktiFilePath: true,
-          startDate: true,
-          dueDate: true,
-          completedAt: true,
-          rentangNilai: true,
-          dinilaiById: true,
-          dinilaiAt: true,
-          sortOrder: true,
-          createdAt: true,
-          updatedAt: true,
-          rkAnggota: {
-            select: {
-              id: true,
-              code: true,
-              name: true,
-              proyekId: true,
-              anggota: {
-                where: { deletedAt: null },
-                select: {
-                  pegawaiId: true,
-                  pegawai: { select: { id: true, namaLengkap: true, nip: true } },
-                },
-              },
-              // Relasi ke tim: RKAnggota → Proyek → RKKetua → Tim
-              proyek: {
-                select: {
-                  id: true,
-                  rkKetua: { select: { timId: true, tim: { select: { id: true, name: true } } } },
-                },
-              },
-            },
-          },
-          kegiatan: {
-            select: { id: true, code: true, name: true, proyekId: true },
-          },
+    const useCase = resolveListAktivitasUseCase();
+    const result = unwrap(
+      await useCase.execute({
+        filters: {
+          rkAnggotaId,
+          kegiatanId,
+          pegawaiId: assignedPegawaiId,
+          timId,
+          siklusId,
+          status,
+          search,
+          page,
+          limit,
+          scope,
         },
       }),
-      prisma.aktivitas.count({ where }),
-    ]);
+    );
 
-    return ok(data.map(toAktivitasListItemDto), {
-      total,
-      pagination: buildPaginationMeta({ page, limit, total }),
+    // Petakan setiap entity ke DTO — shape identik dengan implementasi lama (raw prisma).
+    const items = result.data.map((entity) => {
+      const props = entity.toJSON();
+      return toAktivitasListItemDto({
+        id: props.id,
+        rkAnggotaId: props.rkAnggotaId,
+        kegiatanId: props.kegiatanId ?? null,
+        siklusId: props.siklusId ?? null,
+        kategoriPekerjaanId: props.kategoriPekerjaanId ?? null,
+        code: props.code,
+        name: props.name,
+        description: props.description ?? null,
+        status: props.status,
+        origin: props.origin ?? 'TOP_DOWN',
+        approvalStatus: props.approvalStatus ?? null,
+        tipePeriode: props.tipePeriode ?? 'PERIODIK',
+        output: props.output ?? null,
+        jumlahTarget: props.jumlahTarget ?? null,
+        satuanTarget: props.satuanTarget ?? null,
+        buktiUrl: props.buktiUrl ?? null,
+        buktiFilePath: props.buktiFilePath ?? null,
+        startDate: props.startDate ?? null,
+        dueDate: props.dueDate ?? null,
+        completedAt: props.completedAt ?? null,
+        rentangNilai: props.rentangNilai ?? null,
+        dinilaiById: props.dinilaiById ?? null,
+        dinilaiAt: props.dinilaiAt ?? null,
+        sortOrder: props.sortOrder,
+        createdAt: props.createdAt,
+        updatedAt: props.updatedAt,
+        rkAnggota: {
+          id: props.rkAnggota?.id ?? '',
+          code: props.rkAnggota?.code ?? '',
+          name: props.rkAnggota?.name ?? '',
+          proyekId: props.rkAnggota?.proyekId ?? '',
+          anggota: (props.rkAnggota?.anggota ?? []).map((a) => ({
+            pegawaiId: a.pegawaiId,
+            pegawai: a.pegawai,
+          })),
+          proyek: props.rkAnggota?.proyek ?? null,
+        },
+        kegiatan: props.kegiatan
+          ? {
+              id: props.kegiatan.id,
+              code: props.kegiatan.code,
+              name: props.kegiatan.name,
+              proyekId: props.kegiatan.proyekId,
+            }
+          : null,
+      });
+    });
+
+    return ok(items, {
+      total: result.total,
+      pagination: buildPaginationMeta({ page, limit, total: result.total }),
     });
   });
 }
@@ -182,30 +164,15 @@ export async function POST(request: NextRequest) {
       throw new ValidationError('Validation failed', v.error.errors);
     }
 
-    const { evaluateCreateAktivitasAccess } = await import('@/application/policies/access-aktivitas-policy');
     const decision = await evaluateCreateAktivitasAccess(prisma, pegawaiId, v.data.rkAnggotaId);
     if (!decision.allowed) {
       throw new AuthorizationError(decision.reason || 'Forbidden');
     }
 
+    // Validasi dueDate dalam rentang siklus — helper melempar NotFoundError/ValidationError
+    // dengan pesan identik seperti implementasi lama (raw prisma.siklusPenugasan.findFirst).
     if (v.data.siklusId && v.data.dueDate) {
-      const siklus = await prisma.siklusPenugasan.findFirst({
-        where: { id: v.data.siklusId, deletedAt: null },
-        select: { startDate: true, endDate: true },
-      });
-      if (!siklus) {
-        throw new NotFoundError('Siklus penugasan tidak ditemukan');
-      }
-      const dueDate = new Date(v.data.dueDate);
-      if (Number.isNaN(dueDate.getTime())) {
-        throw new ValidationError('Format dueDate tidak valid');
-      }
-      const due = dueDate.toISOString().slice(0, 10);
-      const start = siklus.startDate.toISOString().slice(0, 10);
-      const end = siklus.endDate.toISOString().slice(0, 10);
-      if (due < start || due > end) {
-        throw new ValidationError('dueDate aktivitas harus berada dalam rentang siklus');
-      }
+      await assertDueDateWithinSiklus(prisma, v.data.siklusId, v.data.dueDate);
     }
 
     const useCase = resolveCreateAktivitasUseCase();
@@ -215,6 +182,8 @@ export async function POST(request: NextRequest) {
       startDate: startDate ? new Date(startDate) : undefined,
       dueDate: dueDate ? new Date(dueDate) : undefined,
     }));
+
+    await invalidatePlanningViews();
 
     return created(result.aktivitas?.toJSON());
   });

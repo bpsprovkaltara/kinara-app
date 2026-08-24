@@ -89,7 +89,6 @@ export function LampiranPreview({ lampiran }: LampiranPreviewProps) {
 
         {type === "video" && (
           <div className="relative group">
-            {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
             <video
               src={href}
               controls
@@ -174,7 +173,6 @@ export function LampiranPreview({ lampiran }: LampiranPreviewProps) {
                 />
               )}
               {type === "video" && (
-                // eslint-disable-next-line jsx-a11y/media-has-caption
                 <video
                   src={href}
                   controls

@@ -1,7 +1,7 @@
 /**
- * API Route: RK Anggota [id]
- *
- * Handles GET, PATCH, DELETE for a specific RK Anggota.
+ * Modul: API: /api/v1/rk-anggota/[id]
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ * Tidak ada raw prisma.<model>.<query> di sini — hanya policy + use case + notif-service.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -10,27 +10,27 @@ import {
   resolveRKAnggotaRepository,
   resolveUpdateRKAnggotaUseCase,
   resolveDeleteRKAnggotaUseCase,
+  resolveGetRKAnggotaUseCase,
 } from '@/application/composition/rk-anggota';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
-import { ok } from '@/interface-adapters/http/api-response';
+import { ok, noContent } from '@/interface-adapters/http/api-response';
+import { unwrap } from '@/interface-adapters/http/unwrap';
 import { UpdateRKAnggotaSchema } from '@/shared/validations/rk-anggota.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { evaluateRKAnggotaAccessPolicy } from '@/application/policies/access-rk-anggota-policy';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
-import { buildRKAnggotaListScope } from '@/shared/utils/api-list-scope';
-import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import type { AuthSession } from '@/interface-adapters/http/session';
 
 type Params = { params: Promise<{ id: string }> };
 
-// GET /api/v1/rk-anggota/:id
 /** GET — Detail satu resource. */
 export async function GET(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
-    const session = await auth();
+    const session = await auth() as AuthSession | null;
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -42,8 +42,16 @@ export async function GET(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
 
+    // Derive scope domain fail-closed dari session
+    const pegawai = session.user?.pegawai;
+    const scope = {
+      pegawaiId: pegawai?.id ?? '__no_pegawai__',
+      role: pegawai?.role ?? '',
+      unitKerjaId: pegawai?.unitKerja?.id ?? null,
+    };
+
     const repository = resolveRKAnggotaRepository();
-    const rkAnggota = await repository.findByIdInScope(id, buildRKAnggotaListScope(session));
+    const rkAnggota = await repository.findByIdInScope(id, scope);
 
     if (!rkAnggota) {
       throw new NotFoundError('RK Anggota not found');
@@ -53,7 +61,6 @@ export async function GET(request: NextRequest, { params }: Params) {
   });
 }
 
-// PATCH /api/v1/rk-anggota/:id
 /** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
@@ -69,7 +76,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
 
-    // Authorization: Check access to this RK Anggota
+    // Authorization: cek akses ke RK Anggota ini
     const decision = await evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, id);
     if (!decision.allowed) {
       throw new AuthorizationError('Forbidden');
@@ -77,7 +84,6 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     const body = await request.json();
     const validation = UpdateRKAnggotaSchema.safeParse(body);
-
     if (!validation.success) {
       throw new ValidationError('Validation failed', validation.error.errors);
     }
@@ -95,70 +101,41 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         );
       }
     } else if (isOwner && !isKetua) {
+      // Anggota biasa yang mengubah: status otomatis jadi DIAJUKAN
       updateData.status = 'DIAJUKAN';
     }
 
-    const rkAnggota = await prisma.rKAnggota.findUnique({
-      where: { id },
-      include: {
-        proyek: {
-          include: {
-            rkKetua: {
-              include: {
-                tim: {
-                  include: {
-                    anggota: {
-                      where: { isKetua: true, deletedAt: null },
-                      include: { pegawai: true }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    });
-
-    if (!rkAnggota) {
-      throw new NotFoundError('RK Anggota not found');
-    }
+    // Ambil status sebelumnya via use case agar tidak perlu raw prisma di route
+    const prevResult = unwrap(await resolveGetRKAnggotaUseCase().execute({ id }));
+    const previousStatus = prevResult.rkAnggota.status;
+    const rkAnggotaName = prevResult.rkAnggota.name;
+    const rkAnggotaCode = prevResult.rkAnggota.code;
 
     const useCase = resolveUpdateRKAnggotaUseCase();
     const result = unwrap(await useCase.execute({ id, data: updateData }));
 
+    // Trigger notifikasi saat status berubah — best-effort via notification-service
+    if (updateData.status && updateData.status !== previousStatus) {
+      const {
+        notifyRKAnggotaSubmitted,
+        notifyRKAnggotaReviewed,
+      } = await import('@/application/services/notification-service');
 
-    // Trigger Notifications
-    if (updateData.status && updateData.status !== rkAnggota.status) {
-      const { createNotification } = await import('@/application/services/notification-service');
       if (updateData.status === 'DIAJUKAN') {
-        // Notify the Ketua Tim of the parent Project's team
-        const ketuaTimUserId = rkAnggota.proyek?.rkKetua?.tim?.anggota?.[0]?.pegawai?.userId;
-        if (ketuaTimUserId) {
-          await createNotification(
-            ketuaTimUserId,
-            'Rencana Kinerja Anggota Diajukan',
-            `Rencana Kinerja Anggota "${rkAnggota.name}" (${rkAnggota.code}) telah diajukan dan memerlukan review.`,
-            '/rk-anggota'
-          ).catch(err => console.error(err));
-        }
-      } else if (updateData.status === 'DISETUJUI' || updateData.status === 'REVISI') {
-        // Notify all pegawai assigned to this RK Anggota
-        const members = await prisma.anggotaRKAnggota.findMany({
-          where: { rkAnggotaId: id, deletedAt: null },
-          include: { pegawai: true }
+        // Beritahu Ketua Tim bahwa RK Anggota telah diajukan
+        await notifyRKAnggotaSubmitted({
+          rkAnggotaId: id,
+          rkAnggotaName,
+          rkAnggotaCode,
         });
-        const statusText = updateData.status === 'DISETUJUI' ? 'disetujui' : 'memerlukan revisi';
-        for (const member of members) {
-          if (member.pegawai?.userId) {
-            await createNotification(
-              member.pegawai.userId,
-              `Rencana Kinerja Anggota ${updateData.status === 'DISETUJUI' ? 'Disetujui' : 'Perlu Revisi'}`,
-              `Rencana Kinerja Anggota "${rkAnggota.name}" (${rkAnggota.code}) telah ${statusText}.`,
-              '/rk-anggota'
-            ).catch(err => console.error(err));
-          }
-        }
+      } else if (updateData.status === 'DISETUJUI' || updateData.status === 'REVISI') {
+        // Beritahu semua anggota hasil review
+        await notifyRKAnggotaReviewed({
+          rkAnggotaId: id,
+          status: updateData.status,
+          rkAnggotaName,
+          rkAnggotaCode,
+        });
       }
     }
 
@@ -168,8 +145,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   });
 }
 
-// DELETE /api/v1/rk-anggota/:id
-/** DELETE — Menghapus resource (soft delete bila berlaku). */
+/** DELETE — Menghapus resource (soft delete). */
 export async function DELETE(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
@@ -184,18 +160,17 @@ export async function DELETE(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
 
-    // Authorization: Check access to this RK Anggota
+    // Authorization: cek akses ke RK Anggota ini
     const decision = await evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, id);
     if (!decision.allowed) {
       throw new AuthorizationError('Forbidden');
     }
 
     const useCase = resolveDeleteRKAnggotaUseCase();
-    const result = unwrap(await useCase.execute({ id }));
-
+    unwrap(await useCase.execute({ id }));
 
     await invalidatePlanningViews();
 
-    return NextResponse.json({ success: true });
+    return noContent();
   });
 }

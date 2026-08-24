@@ -14,7 +14,7 @@ import {
   resolveDeleteLaporanBulananUseCase,
 } from '@/application/composition/laporan-bulanan';
 import { evaluateLaporanBulananAccessPolicy } from '@/application/policies/access-laporan-bulanan-policy';
-import { hasAdminRole } from '@/shared/utils/has-admin-role';
+import { isAdminOrHR } from '@/application/policies/role-policy';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { ok, noContent } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
@@ -46,7 +46,7 @@ export async function GET(
     const result = unwrap(await useCase.execute(id));
 
     // Otorisasi: cek akses ke laporan yang ditemukan.
-    if (!hasAdminRole(session)) {
+    if (!isAdminOrHR(session)) {
       const laporan = result.laporan;
       const decision = await evaluateLaporanBulananAccessPolicy(
         prisma,
@@ -86,7 +86,7 @@ export async function DELETE(
     const found = unwrap(await getUseCase.execute(id));
 
     // Otorisasi: hanya admin atau ketua tim ybs yang bisa hapus.
-    if (!hasAdminRole(session)) {
+    if (!isAdminOrHR(session)) {
       const laporan = found.laporan;
       const decision = await evaluateLaporanBulananAccessPolicy(
         prisma,

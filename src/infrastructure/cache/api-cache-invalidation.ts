@@ -31,6 +31,7 @@ export async function invalidatePlanningViews(): Promise<void> {
 
 export async function invalidateReferenceData(tags: Array<keyof typeof CACHE_TAGS>): Promise<void> {
   for (const tag of tags) {
-    revalidateTag(CACHE_TAGS[tag]);
+    // Mutasi referensi harus langsung membuat data lama kedaluwarsa.
+    revalidateTag(CACHE_TAGS[tag], { expire: 0 });
   }
 }

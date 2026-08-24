@@ -59,9 +59,10 @@ export class PrismaPenugasanTargetRepository implements IPenugasanTargetReposito
     return this.toDomain(result);
   }
 
+  /** Soft-delete: jangan kembalikan baris yang sudah dihapus. */
   async findById(id: string): Promise<PenugasanTarget | null> {
-    const result = await this.prisma.penugasanTarget.findUnique({
-      where: { id },
+    const result = await this.prisma.penugasanTarget.findFirst({
+      where: { id, deletedAt: null },
     });
     return result ? this.toDomain(result) : null;
   }

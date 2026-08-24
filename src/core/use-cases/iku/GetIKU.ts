@@ -6,8 +6,7 @@
 import { IKU } from '../../entities/IKU';
 import { IIKURepository } from '../../repositories/IIKURepository';
 import { Result, err, ok } from '@/shared-kernel/result';
-import { AppError } from '@/application/errors/AppError';
-import { NotFoundError } from '@/application/errors/NotFoundError';
+import { AppError, NotFoundError } from '@/core/errors/domain-error';
 
 export interface GetIKURequest {
   id: string;

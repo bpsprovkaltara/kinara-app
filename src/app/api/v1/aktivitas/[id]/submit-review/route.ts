@@ -10,25 +10,27 @@ import { resolveSubmitAktivitasForReviewUseCase } from '@/application/compositio
 import { notifyTimKetua } from '@/shared/utils/create-notification';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { getTimIdFromAktivitas } from '@/application/policies/team-membership';
 import { evaluateAktivitasAccessPolicy } from '@/application/policies/access-aktivitas-policy';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { ok } from '@/interface-adapters/http/api-response';
 
-/** POST — Membuat resource. */
+/** POST — Mengajukan aktivitas untuk ditinjau ketua tim. */
 export async function POST(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  try {
-    const session = await auth();
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const pegawaiId = getPegawaiIdFromSession(session);
-    if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
+  const session = await auth();
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const pegawaiId = getPegawaiIdFromSession(session);
+  if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
+  return withErrorMapping(async () => {
     const { id } = await params;
     const access = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
-    if (!access.allowed) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!access.allowed) throw new AuthorizationError('Forbidden');
 
     const useCase = resolveSubmitAktivitasForReviewUseCase();
     const result = unwrap(await useCase.execute(id));
@@ -44,9 +46,6 @@ export async function POST(
 
     await invalidatePlanningViews();
 
-    return NextResponse.json({ success: true, data: result.aktivitas?.toJSON() });
-  } catch (error) {
-    console.error('Submit review error:', error);
-    return mapErrorToHttp(error);
-  }
+    return ok(result.aktivitas?.toJSON());
+  });
 }

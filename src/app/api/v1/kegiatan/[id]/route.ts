@@ -15,24 +15,33 @@ import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
-import { ok } from '@/interface-adapters/http/api-response';
+import { ok, noContent } from '@/interface-adapters/http/api-response';
 import { evaluateKegiatanEditAccessPolicy } from '@/application/policies/access-kegiatan-policy';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
-import { buildKegiatanListScope } from '@/shared/utils/api-list-scope';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { requirePegawaiId } from '@/interface-adapters/http/session';
+import type { AuthSession } from '@/interface-adapters/http/session';
 
 type Params = { params: Promise<{ id: string }> };
 
 /** GET — Detail satu resource. */
 export async function GET(_request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
-    const session = await auth();
+    const session = await auth() as AuthSession | null;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id } = await params;
+
+    // Scope domain fail-closed: session tanpa pegawai → tidak menemukan apa pun
+    const pegawai = session.user?.pegawai;
+    const scope = {
+      pegawaiId: pegawai?.id ?? '__no_pegawai__',
+      role: pegawai?.role ?? '',
+      unitKerjaId: pegawai?.unitKerja?.id ?? null,
+    };
+
     const repository = resolveKegiatanRepository();
-    const kegiatan = await repository.findByIdInScope(id, buildKegiatanListScope(session));
+    const kegiatan = await repository.findByIdInScope(id, scope);
     if (!kegiatan) throw new NotFoundError('Kegiatan not found');
     return ok(kegiatan.toJSON());
   });
@@ -50,10 +59,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       throw new ValidationError('Validation failed', v.error.errors);
     }
 
-    const pegawaiId = getPegawaiIdFromSession(session);
-    if (!pegawaiId) {
-      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
-    }
+    const pegawaiId = requirePegawaiId(session);
 
     const decision = await evaluateKegiatanEditAccessPolicy(prisma, pegawaiId, id);
     if (!decision.allowed) {
@@ -62,7 +68,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     const useCase = resolveUpdateKegiatanUseCase();
     const result = unwrap(await useCase.execute({ id, data: v.data }));
-        return ok(result.kegiatan?.toJSON());
+    return ok(result.kegiatan?.toJSON());
   });
 }
 
@@ -73,10 +79,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id } = await params;
 
-    const pegawaiId = getPegawaiIdFromSession(session);
-    if (!pegawaiId) {
-      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
-    }
+    const pegawaiId = requirePegawaiId(session);
 
     const decision = await evaluateKegiatanEditAccessPolicy(prisma, pegawaiId, id);
     if (!decision.allowed) {
@@ -84,7 +87,8 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveDeleteKegiatanUseCase();
-    const result = unwrap(await useCase.execute({ id }));
-        return NextResponse.json({ success: true });
+    unwrap(await useCase.execute({ id }));
+    await invalidatePlanningViews();
+    return noContent();
   });
 }

@@ -9,10 +9,7 @@
 import { IKU } from '../../entities/IKU';
 import { IIKURepository } from '../../repositories/IIKURepository';
 import { Result, err, ok } from '@/shared-kernel/result';
-import { AppError } from '@/application/errors/AppError';
-import { AuthorizationError } from '@/application/errors/AuthorizationError';
-import { NotFoundError } from '@/application/errors/NotFoundError';
-import { ValidationError } from '@/application/errors/ValidationError';
+import { AppError, AuthorizationError, NotFoundError, ValidationError } from '@/core/errors/domain-error';
 
 export interface AjukanRevisiTargetIKURequest {
   ikuId: string;

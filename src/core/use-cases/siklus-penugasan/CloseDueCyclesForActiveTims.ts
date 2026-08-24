@@ -1,48 +1,40 @@
 /**
  * Modul: Use case: CloseDueCyclesForActiveTims
- * Tanggung jawab: Tutup semua siklus DIRILIS/BERJALAN yang endDate-nya sudah lewat.
- *   Sebelum menutup siklus MINGGUAN, pastikan siklus minggu berikut sudah ada
- *   (buat jika belum ada DAN masih dalam bulan yang sama). Carry-over tugas belum
- *   selesai ke siklus berikut dilakukan oleh CloseSiklusPenugasanUseCase.
- *
- * Aturan carry-over bulan:
- *   - MINGGUAN: carry-over hanya jika siklus minggu berikut masih dalam bulan yang sama.
- *     Jika sudah lintas bulan → tutup saja tanpa membuat siklus baru.
- *   - BULANAN: tidak ada carry-over lintas bulan; CloseSiklusPenugasanUseCase menangani
- *     findNextSiklus sendiri — jika tidak ada siklus berikut, carry-over tidak terjadi.
- *
- * Idempoten: siklus yang sudah DITUTUP tidak akan diproses ulang.
- * Auto-assess: aktivitas non-DONE dinilai otomatis sebelum siklus ditutup.
- * Auto-generate laporan: saat menutup siklus BULANAN, laporan dihasilkan oleh
- *   CloseSiklusPenugasanUseCase (best-effort).
+ * Tanggung jawab: Tutup siklus yang endDate-nya lewat; auto-assess + carry-over.
+ * Dependency di-inject — tidak menginstansiasi Prisma* di dalam execute.
  */
 
-import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
-import { PrismaSiklusPenugasanRepository } from '@/infrastructure/database/repositories/PrismaSiklusPenugasanRepository';
-import { PrismaAktivitasRepository } from '@/infrastructure/database/repositories/PrismaAktivitasRepository';
-import { PrismaLaporanBulananRepository } from '@/infrastructure/database/repositories/PrismaLaporanBulananRepository';
+import type { ISiklusPenugasanRepository } from '@/core/repositories/ISiklusPenugasanRepository';
+import type { IAktivitasRepository } from '@/core/repositories/IAktivitasRepository';
+import type { ILaporanBulananRepository } from '@/core/repositories/ILaporanBulananRepository';
 import { CloseSiklusPenugasanUseCase } from './CloseSiklusPenugasan';
 import { CreateSiklusPenugasanUseCase } from './CreateSiklusPenugasan';
 import { AutoAssessSiklusAktivitasUseCase } from '@/core/use-cases/aktivitas/AutoAssessSiklusAktivitas';
 import { getWeekBounds, addDays } from '@/shared/utils/siklus-dates';
-import { err, ok } from '@/shared-kernel/result';
+import { ok } from '@/shared-kernel/result';
 
 /** Use case: CloseDueCyclesForActiveTimsUseCase. */
 export class CloseDueCyclesForActiveTimsUseCase {
-  constructor(private prisma: PrismaClient) {}
+  constructor(
+    private readonly siklusRepo: ISiklusPenugasanRepository,
+    private readonly aktivitasRepo: IAktivitasRepository,
+    private readonly laporanRepo: ILaporanBulananRepository,
+    /** Opsional: PrismaClient untuk GenerateLaporan di CloseSiklus — diisi composition. */
+    private readonly prismaForLaporan?: unknown,
+  ) {}
 
   /** Menjalankan logika use case. */
   async execute(today = new Date(), jenis?: 'MINGGUAN' | 'BULANAN') {
-    const repo = new PrismaSiklusPenugasanRepository(this.prisma);
-    const aktivitasRepo = new PrismaAktivitasRepository(this.prisma);
-    // Wiring laporan repo agar laporan BULANAN di-generate otomatis saat close
-    const laporanRepo = new PrismaLaporanBulananRepository(this.prisma);
-    const closeUseCase = new CloseSiklusPenugasanUseCase(repo, aktivitasRepo, laporanRepo, this.prisma);
-    const createUseCase = new CreateSiklusPenugasanUseCase(repo);
-    const autoAssessUseCase = new AutoAssessSiklusAktivitasUseCase(aktivitasRepo);
+    const closeUseCase = new CloseSiklusPenugasanUseCase(
+      this.siklusRepo,
+      this.aktivitasRepo,
+      this.laporanRepo,
+      this.prismaForLaporan as ConstructorParameters<typeof CloseSiklusPenugasanUseCase>[3],
+    );
+    const createUseCase = new CreateSiklusPenugasanUseCase(this.siklusRepo);
+    const autoAssessUseCase = new AutoAssessSiklusAktivitasUseCase(this.aktivitasRepo);
 
-    // Ambil hanya siklus dengan jenis yang diminta, atau semua jika tidak ditentukan
-    let endedCycles = await repo.findEndedOpenCycles(today);
+    let endedCycles = await this.siklusRepo.findEndedOpenCycles(today);
     if (jenis) {
       endedCycles = endedCycles.filter((s) => s.jenis === jenis);
     }
@@ -52,32 +44,26 @@ export class CloseDueCyclesForActiveTimsUseCase {
     let totalAutoAssessed = 0;
 
     for (const siklus of endedCycles) {
-      // Untuk siklus MINGGUAN: siapkan siklus berikut jika masih dalam bulan yang sama
       if (siklus.jenis === 'MINGGUAN') {
-        const nextSunday = addDays(siklus.endDate, 1); // Minggu setelah Sabtu akhir siklus
-        const nextWeekEnd = addDays(nextSunday, 6);    // Sabtu berikutnya
+        const nextSunday = addDays(siklus.endDate, 1);
+        const nextWeekEnd = addDays(nextSunday, 6);
 
-        // Cek apakah Minggu pertama minggu berikut masih dalam bulan yang sama
-        // dengan bulan awal siklus saat ini (bukan endDate, karena endDate bisa sudah lintas bulan)
         const sameMonth =
           nextSunday.getMonth() === siklus.startDate.getMonth() &&
           nextSunday.getFullYear() === siklus.startDate.getFullYear();
 
         if (sameMonth) {
-          // Pastikan siklus minggu berikut sudah ada; buat jika belum
           const nextBounds = getWeekBounds(nextSunday);
-          const existing = await repo.findOpenByTim(siklus.timId, 'MINGGUAN', nextBounds.start);
+          const existing = await this.siklusRepo.findOpenByTim(
+            siklus.timId,
+            'MINGGUAN',
+            nextBounds.start,
+          );
           if (!existing) {
-            // Ambil periodeKinerjaId dari siklus saat ini agar konsisten
-            const currentRow = await this.prisma.siklusPenugasan.findUnique({
-              where: { id: siklus.id },
-              select: { periodeKinerjaId: true },
-            });
             const releaseDeadline = addDays(nextBounds.start, 1);
             releaseDeadline.setHours(10, 0, 0, 0);
             await createUseCase.execute({
               timId: siklus.timId,
-              periodeKinerjaId: currentRow?.periodeKinerjaId ?? null,
               jenis: 'MINGGUAN',
               startDate: nextBounds.start,
               endDate: nextWeekEnd,
@@ -85,16 +71,11 @@ export class CloseDueCyclesForActiveTimsUseCase {
             });
           }
         }
-        // Jika nextSunday lintas bulan → tidak buat siklus baru; carry-over tidak terjadi
-        // karena findNextSiklus tidak akan menemukan siklus dalam bulan yang sama
       }
 
-      // Auto-assess semua aktivitas non-DONE sebelum siklus ditutup.
-      // Dengan ini, closeWithCarryOver tidak akan menemukan incomplete → tidak ada carry-over.
       const autoResult = await autoAssessUseCase.execute(siklus.id, today);
       totalAutoAssessed += autoResult.assessed;
 
-      // Tutup siklus; carry-over dan auto-generate laporan ditangani use case close.
       const result = await closeUseCase.execute(siklus.id, 'Otomatis ditutup oleh sistem');
       if (result.ok) {
         closed.push(siklus.id);

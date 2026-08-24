@@ -21,7 +21,6 @@ export class RemoveAnggotaTimUseCase {
     request: RemoveAnggotaTimRequest,
   ) {
     try {
-      console.log("[RemoveAnggotaTimUseCase] Finding anggota:", request.id);
       const anggotaTim = await this.anggotaTimRepository.findById(request.id);
 
       if (!anggotaTim) {
@@ -40,16 +39,8 @@ export class RemoveAnggotaTimUseCase {
         return err(domainErrorFromMessage("Anggota tim is already deleted"));
       }
 
-      console.log(
-        "[RemoveAnggotaTimUseCase] Soft deleting anggota:",
-        request.id,
-      );
       await this.anggotaTimRepository.softDelete(request.id);
 
-      console.log(
-        "[RemoveAnggotaTimUseCase] Successfully removed anggota:",
-        request.id,
-      );
       return ok({});
     } catch (error) {
       console.error("[RemoveAnggotaTimUseCase] Error:", error);

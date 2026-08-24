@@ -4,57 +4,22 @@
 /**
  * Modul: Halaman: /task
  * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
+ * State (~16 useState), form methods, query, mutation, dan semua handler
+ * tetap di sini. Blok JSX besar diekstrak ke komponen presentational di
+ * src/presentation/components/task/.
  */
 
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import dynamic from "next/dynamic";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  Plus,
-  Search,
-  Loader2,
-  Activity,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  X,
-  List,
-  Columns3,
-  Calendar as CalendarIcon,
-  Layers,
-} from "lucide-react";
-import { cn } from "@/shared/utils/cn";
-
-import { StatCard } from "@/presentation/components/shared/stat-card";
-import { ListPagination } from "@/presentation/components/shared/list-pagination";
-import { Button } from "@/presentation/components/ui/button";
-import { Card } from "@/presentation/components/ui/card";
-import { Input } from "@/presentation/components/ui/input";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/presentation/components/ui/tooltip";
-import { Label } from "@/presentation/components/ui/label";
-import { Textarea } from "@/presentation/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/presentation/components/ui/dialog";
-import { FormSheet } from "@/presentation/components/shared/form-sheet";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/presentation/components/ui/select";
-import { FormError } from "@/presentation/components/ui/form-error";
+  createAktivitasSchema,
+  updateAktivitasSchema,
+  type CreateAktivitasInput,
+  type UpdateAktivitasInput,
+} from "@/shared/validations/aktivitas.validation";
 import {
   useAktivitasList,
   useCreateAktivitas,
@@ -63,25 +28,18 @@ import {
 } from "@/presentation/hooks/use-aktivitas";
 import {
   useKegiatanList,
-  useKegiatanRKAnggotaList,
 } from "@/presentation/hooks/use-kegiatan";
 import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  createAktivitasSchema,
-  updateAktivitasSchema,
-  type CreateAktivitasInput,
-  type UpdateAktivitasInput,
-} from "@/shared/validations/aktivitas.validation";
-import type { AktivitasPelaksanaanRow } from "@/presentation/components/task/aktivitas-pelaksanaan-sheet";
 import { useTimList } from "@/presentation/hooks/use-tim";
 import { useSiklusPenugasan } from "@/presentation/hooks/use-siklus-penugasan";
-import {
-  FilterChip,
-  type FilterChipOption,
-} from "@/presentation/components/shared/filter-chip";
 import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
+import { ListPagination } from "@/presentation/components/shared/list-pagination";
+import type { AktivitasPelaksanaanRow } from "@/presentation/components/task/aktivitas-pelaksanaan-sheet";
+import { TaskStatsCards } from "@/presentation/components/task/task-stats-cards";
+import { TaskToolbar } from "@/presentation/components/task/task-toolbar";
+import { TaskCreateSheet } from "@/presentation/components/task/task-create-sheet";
+import { TaskEditSheet } from "@/presentation/components/task/task-edit-sheet";
+import { TaskDeleteDialog } from "@/presentation/components/task/task-delete-dialog";
 
 type ViewMode = "table" | "kanban" | "calendar";
 /** Skop pelaksana: semua / tugas saya / tugas anggota */
@@ -105,10 +63,10 @@ const AktivitasPelaksanaanSheet = dynamic(
   { ssr: false },
 );
 
-const viewModes: { value: ViewMode; label: string; icon: typeof List }[] = [
-  { value: "table", label: "Table", icon: List },
-  { value: "kanban", label: "Board", icon: Columns3 },
-  { value: "calendar", label: "Calendar", icon: CalendarIcon },
+const viewModes: { value: ViewMode; label: string }[] = [
+  { value: "table", label: "Table" },
+  { value: "kanban", label: "Board" },
+  { value: "calendar", label: "Calendar" },
 ];
 
 const STATUS_FILTER_OPTIONS = [
@@ -132,73 +90,6 @@ function isWorkflowEndpointStatus(status?: string | null): boolean {
 
 function getStatusLabel(status: string): string {
   return STATUS_FILTER_OPTIONS.find((o) => o.value === status)?.label ?? status;
-}
-
-const JENIS_OPTIONS = [
-  { value: "LAPORAN", label: "Laporan" },
-  { value: "PRESENTASI", label: "Presentasi" },
-  { value: "RAPAT_KOORDINASI", label: "Rapat / Koordinasi" },
-  { value: "DOKUMEN_ADMINISTRASI", label: "Dokumen / Administrasi" },
-  { value: "PENGAWASAN_LAPANGAN", label: "Pengawasan Lapangan" },
-];
-
-function KegiatanRKASelector({
-  kegiatanId,
-  value,
-  onChange,
-  error,
-}: {
-  kegiatanId: string;
-  value: string;
-  onChange: (v: string) => void;
-  error?: string;
-}) {
-  const { data: joinData, isLoading } = useKegiatanRKAnggotaList(kegiatanId);
-  const joinList = useMemo(() => joinData?.data ?? [], [joinData?.data]);
-  const { data: rkaData } = useRKAnggotaList({}, { enabled: joinList.length > 0 });
-  const rkaList = rkaData?.data ?? [];
-
-  useEffect(() => {
-    if (!isLoading && joinList.length === 1 && !value) {
-      onChange(joinList[0].rkAnggotaId ?? joinList[0].id);
-    }
-  }, [isLoading, joinList, value, onChange]);
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center gap-2 h-9 px-3 text-sm text-navy-400 border rounded-md">
-        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Memuat...
-      </div>
-    );
-  }
-  if (joinList.length === 0) {
-    return (
-      <div className="h-9 px-3 flex items-center text-sm text-navy-400 border rounded-md bg-warm-50">
-        Belum ada RK Anggota pada kegiatan ini
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className={cn(error && "border-red-400")}>
-          <SelectValue placeholder="Pilih RK Anggota" />
-        </SelectTrigger>
-        <SelectContent>
-          {joinList.map((j: any) => {
-            const rka = rkaList.find((r: any) => r.id === j.rkAnggotaId);
-            return (
-              <SelectItem key={j.id} value={j.rkAnggotaId ?? j.id}>
-                {rka ? `${rka.code} — ${rka.name}` : j.id}
-              </SelectItem>
-            );
-          })}
-        </SelectContent>
-      </Select>
-      <FormError message={error} />
-    </>
-  );
 }
 
 /**
@@ -533,240 +424,64 @@ export default function TaskPage() {
     }
   }
 
+  // Opsi siklus dengan label yang sudah diformat
+  const siklusOptions = useMemo(
+    () => siklusList.map((s) => ({ id: s.id, label: siklusLabel(s) })),
+    [siklusList],
+  );
+
+  // Opsi tim untuk toolbar
+  const timOptions = useMemo(
+    () => timList.map((t: any) => ({ id: t.id, name: t.name })),
+    [timList],
+  );
+
   return (
     <>
       <div className="space-y-6">
         {/* Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            title="To Do"
-            value={stats.todo}
-            icon={Clock}
-            iconColor="text-gray-500"
-            iconBgColor="bg-gray-50"
-          />
-          <StatCard
-            title="In Progress"
-            value={stats.inProgress}
-            icon={Activity}
-            iconColor="text-blue-500"
-            iconBgColor="bg-blue-50"
-          />
-          <StatCard
-            title="Selesai"
-            value={stats.done}
-            icon={CheckCircle2}
-            iconColor="text-emerald-500"
-            iconBgColor="bg-emerald-50"
-          />
-          <StatCard
-            title="Blocked"
-            value={stats.blocked}
-            icon={AlertCircle}
-            iconColor="text-red-500"
-            iconBgColor="bg-red-50"
-          />
-        </div>
+        <TaskStatsCards stats={stats} />
 
         {/* Toolbar */}
-        <Card
-          className="overflow-hidden"
-          role="toolbar"
-          aria-label="Toolbar aktivitas"
-        >
-          <div
-            className="flex items-center gap-1 px-5 pt-4 pb-0"
-            role="tablist"
-            aria-label="Tampilan aktivitas"
-            onKeyDown={handleViewTabKeyDown}
-          >
-            <TooltipProvider delayDuration={300}>
-              {viewModes.map((mode) => {
-                const Icon = mode.icon;
-                const isActive = activeView === mode.value;
-                return (
-                  <Tooltip key={mode.value}>
-                    <TooltipTrigger asChild>
-                      <button
-                        role="tab"
-                        aria-selected={isActive}
-                        tabIndex={isActive ? 0 : -1}
-                        onClick={() => setActiveView(mode.value)}
-                        className={`relative flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500 focus-visible:ring-offset-1 rounded-t-md ${isActive
-                          ? "text-navy-900"
-                          : "text-navy-400 hover:text-navy-600"
-                          }`}
-                      >
-                        <Icon className="h-4 w-4" />
-                        <span className="hidden sm:inline">{mode.label}</span>
-                        {isActive && (
-                          <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-navy-800 rounded-full" />
-                        )}
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent className="sm:hidden">
-                      {mode.label}
-                    </TooltipContent>
-                  </Tooltip>
-                );
-              })}
-            </TooltipProvider>
-          </div>
-
-          <div className="border-t border-warm-200" />
-
-          <div className="px-5 py-3 space-y-3">
-            {/* Baris atas: pencarian (kiri) + counter hasil + tombol tambah (kanan) */}
-            <div className="flex items-center justify-between gap-3">
-              <div className="relative w-full sm:w-[220px] shrink-0">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
-                <Input
-                  placeholder="Cari aktivitas..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 h-9 border-warm-200 rounded-lg"
-                  aria-label="Cari aktivitas"
-                />
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <span className="text-sm text-navy-400 whitespace-nowrap">
-                  {filteredList.length} dari {totalAktivitas} aktivitas
-                </span>
-                <Button
-                  onClick={() => openCreate()}
-                  className="whitespace-nowrap"
-                >
-                  <Plus className="h-4 w-4" />
-                  Tambah Aktivitas
-                </Button>
-              </div>
-            </div>
-
-            {/* Baris kontrol: filter pelaksana (ketua saja) + toggle group by tim */}
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Segmented filter Semua / Tugas saya / Tugas anggota — hanya untuk ketua tim */}
-              {isKetuaTim && (
-                <div
-                  className="flex items-center rounded-lg border border-warm-200 bg-warm-50 p-0.5 gap-0.5"
-                  role="group"
-                  aria-label="Filter pelaksana"
-                >
-                  {(
-                    [
-                      { value: "all", label: "Semua" },
-                      { value: "mine", label: "Tugas saya" },
-                      { value: "members", label: "Tugas anggota" },
-                    ] as { value: AssigneeScope; label: string }[]
-                  ).map((opt) => (
-                    <button
-                      key={opt.value}
-                      onClick={() => setAssigneeScope(opt.value)}
-                      className={cn(
-                        "px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap",
-                        assigneeScope === opt.value
-                          ? "bg-white text-navy-800 shadow-sm"
-                          : "text-navy-500 hover:text-navy-700",
-                      )}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {/* Toggle group by tim — tersedia untuk semua peran */}
-              {(activeView === "table" || activeView === "kanban") && (
-                <button
-                  onClick={() => setGroupByTim((v) => !v)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
-                    groupByTim
-                      ? "border-navy-300 bg-navy-50 text-navy-700"
-                      : "border-warm-200 bg-warm-50 text-navy-500 hover:text-navy-700",
-                  )}
-                  aria-pressed={groupByTim}
-                >
-                  <Layers className="h-3.5 w-3.5" />
-                  Group by tim
-                </button>
-              )}
-            </div>
-
-            {/* Baris chip filter */}
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Filter Tim — server-side, mengontrol tampilan chip Siklus */}
-              <FilterChip
-                label="Tim"
-                searchable
-                searchPlaceholder="Cari tim..."
-                value={timFilter === "all" ? undefined : timFilter}
-                options={timList.map((t: any): FilterChipOption => ({
-                  value: t.id,
-                  label: t.name,
-                }))}
-                onChange={(v) => {
-                  setTimFilter(v ?? "all");
-                  // Reset siklus saat tim berubah agar tidak terjadi filter lintas tim
-                  setSiklusFilter("all");
-                }}
-              />
-              {/* Chip Siklus hanya muncul setelah tim dipilih */}
-              {timFilter !== "all" && (
-                <FilterChip
-                  label="Siklus"
-                  value={siklusFilter === "all" ? undefined : siklusFilter}
-                  options={siklusList.map((s): FilterChipOption => ({
-                    value: s.id,
-                    label: siklusLabel(s),
-                  }))}
-                  onChange={(v) => setSiklusFilter(v ?? "all")}
-                  emptyText="Belum ada siklus"
-                />
-              )}
-              {/* Filter Kegiatan — opsi dipersempit dari aktivitas hasil filter tim/siklus */}
-              <FilterChip
-                label="Kegiatan"
-                searchable
-                searchPlaceholder="Cari kegiatan..."
-                value={kegiatanFilter === "all" ? undefined : kegiatanFilter}
-                options={kegiatanOptions.map((k): FilterChipOption => ({
-                  value: k.id,
-                  label: `${k.code} — ${k.name}`,
-                }))}
-                onChange={(v) => setKegiatanFilter(v ?? "all")}
-                disabled={kegiatanOptions.length === 0}
-                emptyText="Tidak ada kegiatan"
-              />
-              {/* Filter Status */}
-              <FilterChip
-                label="Status"
-                value={statusFilter === "all" ? undefined : statusFilter}
-                options={STATUS_FILTER_OPTIONS.map((o): FilterChipOption => ({
-                  value: o.value,
-                  label: o.label,
-                }))}
-                onChange={(v) => setStatusFilter(v ?? "all")}
-              />
-              {/* Tombol reset — hanya tampil bila ada filter aktif */}
-              {hasFilter && (
-                <button
-                  onClick={() => {
-                    setStatusFilter("all");
-                    setKegiatanFilter("all");
-                    setTimFilter("all");
-                    setSiklusFilter("all");
-                    setAssigneeScope("all");
-                    setSearchQuery("");
-                  }}
-                  className="inline-flex items-center gap-1 text-xs text-navy-400 hover:text-red-500 transition-colors whitespace-nowrap"
-                >
-                  <X className="h-3 w-3" />
-                  Reset filter
-                </button>
-              )}
-            </div>
-          </div>
-        </Card>
+        <TaskToolbar
+          activeView={activeView}
+          onViewChange={setActiveView}
+          onViewTabKeyDown={handleViewTabKeyDown}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          statusFilter={statusFilter}
+          onStatusFilterChange={setStatusFilter}
+          kegiatanFilter={kegiatanFilter}
+          onKegiatanFilterChange={setKegiatanFilter}
+          timFilter={timFilter}
+          onTimFilterChange={(v) => {
+            setTimFilter(v);
+            // Reset siklus saat tim berubah agar tidak terjadi filter lintas tim
+            setSiklusFilter("all");
+          }}
+          siklusFilter={siklusFilter}
+          onSiklusFilterChange={setSiklusFilter}
+          assigneeScope={assigneeScope}
+          onAssigneeScopeChange={setAssigneeScope}
+          groupByTim={groupByTim}
+          onGroupByTimChange={setGroupByTim}
+          isKetuaTim={isKetuaTim}
+          hasFilter={hasFilter}
+          onResetFilter={() => {
+            setStatusFilter("all");
+            setKegiatanFilter("all");
+            setTimFilter("all");
+            setSiklusFilter("all");
+            setAssigneeScope("all");
+            setSearchQuery("");
+          }}
+          onCreate={() => openCreate()}
+          filteredCount={filteredList.length}
+          totalAktivitas={totalAktivitas}
+          kegiatanOptions={kegiatanOptions}
+          timOptions={timOptions}
+          siklusOptions={siklusOptions}
+        />
 
         {/* Views */}
         {activeView === "table" && (
@@ -821,340 +536,33 @@ export default function TaskPage() {
             onPageChange={setPage}
           />
         )}
-        <FormSheet
+
+        {/* Sheet tambah aktivitas */}
+        <TaskCreateSheet
           open={createOpen}
           onOpenChange={setCreateOpen}
-          title="Tambah Aktivitas"
-          description="Pilih kegiatan dan RK Anggota, lalu isi detail aktivitas."
-          footer={
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setCreateOpen(false)}
-              >
-                Batal
-              </Button>
-              <Button
-                type="submit"
-                form="create-aktivitas-form"
-                disabled={isSubmitting || !selectedKegiatanId}
-              >
-                {isSubmitting && (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                )}
-                Simpan
-              </Button>
-            </>
-          }
-        >
-            <form
-              id="create-aktivitas-form"
-              onSubmit={submitCreate}
-              className="space-y-4"
-            >
-              <div className="space-y-2">
-                <Label>
-                  Kegiatan <span className="text-red-500">*</span>
-                </Label>
-                <Select
-                  value={selectedKegiatanId}
-                  onValueChange={(v) => {
-                    setSelectedKegiatanId(v);
-                    createForm.setValue("rkAnggotaId", "");
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Pilih Kegiatan" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {kegiatanList.map((k: any) => (
-                      <SelectItem key={k.id} value={k.id}>
-                        {k.code} — {k.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+          createForm={createForm}
+          onSubmit={submitCreate}
+          kegiatanList={kegiatanList}
+          selectedKegiatanId={selectedKegiatanId}
+          onKegiatanChange={(v) => {
+            setSelectedKegiatanId(v);
+            createForm.setValue("rkAnggotaId", "");
+          }}
+          isPending={isSubmitting}
+          isError={createMutation.isError}
+        />
 
-              {selectedKegiatanId && (
-                <div className="space-y-2">
-                  <Label>
-                    RK Anggota <span className="text-red-500">*</span>
-                  </Label>
-                  <Controller
-                    name="rkAnggotaId"
-                    control={createForm.control}
-                    render={({ field }: { field: any }) => (
-                      <KegiatanRKASelector
-                        kegiatanId={selectedKegiatanId}
-                        value={field.value}
-                        onChange={field.onChange}
-                        error={
-                          createForm.formState.errors.rkAnggotaId?.message
-                        }
-                      />
-                    )}
-                  />
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <Label>
-                  Nama Aktivitas <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  {...createForm.register("name")}
-                  placeholder="Nama aktivitas"
-                  className={cn(
-                    createForm.formState.errors.name && "border-red-400",
-                  )}
-                />
-                <FormError message={createForm.formState.errors.name?.message} />
-              </div>
-
-              <div className="space-y-2">
-                <Label>Deskripsi</Label>
-                <Textarea
-                  {...createForm.register("description")}
-                  placeholder="Opsional"
-                  rows={2}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Status</Label>
-                  <Controller
-                    name="status"
-                    control={createForm.control}
-                    render={({ field }: { field: any }) => (
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {MUTABLE_STATUS_OPTIONS.map((o) => (
-                            <SelectItem key={o.value} value={o.value}>
-                              {o.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Tenggat</Label>
-                  <Input type="date" {...createForm.register("dueDate")} />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Output</Label>
-                  <Controller
-                    name="output"
-                    control={createForm.control}
-                    render={({ field }: { field: any }) => (
-                      <Select
-                        value={field.value ?? "none"}
-                        onValueChange={(v) =>
-                          field.onChange(v === "none" ? undefined : v)
-                        }
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="— Pilih —" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none">— Tidak ada —</SelectItem>
-                          {JENIS_OPTIONS.map((o) => (
-                            <SelectItem key={o.value} value={o.value}>
-                              {o.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Jumlah Target</Label>
-                  <Input
-                    type="number"
-                    min={0}
-                    {...createForm.register("jumlahTarget")}
-                    placeholder="0"
-                  />
-                </div>
-              </div>
-
-              {createMutation.isError && (
-                <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
-                  Gagal membuat aktivitas. Pastikan RK Anggota sudah dipilih.
-                </p>
-              )}
-            </form>
-        </FormSheet>
-
-        <FormSheet
+        {/* Sheet edit aktivitas */}
+        <TaskEditSheet
           open={editOpen}
           onOpenChange={setEditOpen}
-          title="Edit Aktivitas"
-          description="Ubah detail aktivitas"
-          footer={
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setEditOpen(false)}
-              >
-                Batal
-              </Button>
-              <Button
-                type="submit"
-                form="edit-aktivitas-form"
-                disabled={isSubmitting}
-              >
-                {isSubmitting && (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                )}
-                Simpan Perubahan
-              </Button>
-            </>
-          }
-        >
-            <form
-              id="edit-aktivitas-form"
-              onSubmit={submitEdit}
-              className="space-y-4"
-            >
-              <div className="space-y-2">
-                <Label>
-                  Nama Aktivitas <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  {...editForm.register("name")}
-                  className={cn(editForm.formState.errors.name && "border-red-400")}
-                />
-                <FormError message={editForm.formState.errors.name?.message} />
-              </div>
-
-              <div className="space-y-2">
-                <Label>Deskripsi</Label>
-                <Textarea {...editForm.register("description")} rows={2} />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Status</Label>
-                  <Controller
-                    name="status"
-                    control={editForm.control}
-                    render={({ field }: { field: any }) => (
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {editStatusOptions.map((o) => (
-                            <SelectItem key={o.value} value={o.value}>
-                              {o.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Output</Label>
-                  <Controller
-                    name="output"
-                    control={editForm.control}
-                    render={({ field }: { field: any }) => (
-                      <Select
-                        value={field.value ?? "none"}
-                        onValueChange={(v) =>
-                          field.onChange(v === "none" ? null : v)
-                        }
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="— Pilih —" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none">— Tidak ada —</SelectItem>
-                          {JENIS_OPTIONS.map((o) => (
-                            <SelectItem key={o.value} value={o.value}>
-                              {o.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Mulai</Label>
-                  <Input type="date" {...editForm.register("startDate")} />
-                </div>
-                <div className="space-y-2">
-                  <Label>Tenggat</Label>
-                  <Input type="date" {...editForm.register("dueDate")} />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Jumlah Target</Label>
-                  <Input
-                    type="number"
-                    min={0}
-                    {...editForm.register("jumlahTarget", {
-                      setValueAs: (v: string) => (v === '' ? null : Number(v)),
-                    })}
-                    placeholder="0"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Satuan Target</Label>
-                  <Controller
-                    name="satuanTarget"
-                    control={editForm.control}
-                    render={({ field }: { field: any }) => (
-                      <Select
-                        value={field.value ?? "none"}
-                        onValueChange={(v) =>
-                          field.onChange(v === "none" ? null : v)
-                        }
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="— Pilih —" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none">— Tidak ada —</SelectItem>
-                          {["DOKUMEN", "KEGIATAN", "LAPORAN", "ORANG"].map((s) => (
-                            <SelectItem key={s} value={s}>
-                              {s.charAt(0) + s.slice(1).toLowerCase()}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                </div>
-              </div>
-
-              {updateMutation.isError && (
-                <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
-                  Gagal mengubah aktivitas. Silakan coba lagi.
-                </p>
-              )}
-            </form>
-        </FormSheet>
+          editForm={editForm}
+          onSubmit={submitEdit}
+          statusOptions={editStatusOptions}
+          isPending={isSubmitting}
+          isError={updateMutation.isError}
+        />
 
         <AktivitasPelaksanaanSheet
           aktivitas={pelaksanaanAktivitas}
@@ -1163,38 +571,14 @@ export default function TaskPage() {
           onOpenChange={setPelaksanaanOpen}
         />
 
-        {/* Delete Dialog */}
-        <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Hapus Aktivitas</DialogTitle>
-              <DialogDescription>
-                Apakah Anda yakin ingin menghapus aktivitas &quot;
-                {selectedAktivitas?.name}&quot;? Tindakan ini tidak dapat
-                dibatalkan.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => setDeleteOpen(false)}
-                disabled={isSubmitting}
-              >
-                Batal
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={submitDelete}
-                disabled={isSubmitting}
-              >
-                {isSubmitting && (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                )}
-                Hapus
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        {/* Dialog hapus aktivitas */}
+        <TaskDeleteDialog
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          onConfirm={submitDelete}
+          isPending={isSubmitting}
+          namaAktivitas={selectedAktivitas?.name}
+        />
       </div>
     </>
   );

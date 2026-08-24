@@ -1,7 +1,11 @@
 /**
- * API Route: RK Ketua
+ * Modul: API: /api/v1/rk-ketua
+ * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
  *
- * Handles CRUD operations for RK Ketua (Rencana Kerja Ketua).
+ * Aturan otorisasi POST:
+ * - PPK: boleh membuat untuk tim mana pun, status otomatis DISETUJUI
+ * - Ketua Tim yang bersangkutan: boleh membuat untuk timnya sendiri, status DRAFT
+ * - Selain itu: 403 Forbidden
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -18,8 +22,11 @@ import { CreateRKKetuaSchema, RKKetuaListQuerySchema } from '@/shared/validation
 import { auth } from '@/infrastructure/auth/auth';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
-import { buildRKKetuaListScope } from '@/shared/utils/api-list-scope';
 import { unwrap } from '@/interface-adapters/http/unwrap';
+import { isPPK } from '@/application/policies/role-policy';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import type { AuthSession } from '@/interface-adapters/http/session';
+import { isKetuaTim } from '@/application/policies/team-membership';
 
 function parseListQuery(searchParams: URLSearchParams) {
   return RKKetuaListQuerySchema.safeParse({
@@ -30,11 +37,10 @@ function parseListQuery(searchParams: URLSearchParams) {
   });
 }
 
-// GET /api/v1/rk-ketua - List all RK Ketua
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
   return withErrorMapping(async () => {
-    const session = await auth();
+    const session = await auth() as AuthSession | null;
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -46,8 +52,17 @@ export async function GET(request: NextRequest) {
 
     const { page = 1, limit = 20, ...filters } = query.data;
 
+    // Derive scope domain dari session untuk pembatasan akses list.
+    // Selalu kirim scope (fail-closed): session tanpa pegawai → scope
+    // role kosong yang di-resolve repo menjadi "tidak melihat apa pun".
+    const pegawai = session.user?.pegawai;
+    const scope = {
+      pegawaiId: pegawai?.id ?? '__no_pegawai__',
+      role: pegawai?.role ?? '',
+      unitKerjaId: pegawai?.unitKerja?.id ?? null,
+    };
+
     const repository = resolveRKKetuaRepository();
-    const scope = buildRKKetuaListScope(session);
     const [data, total] = await Promise.all([
       repository.findAllInScope({ ...filters, page, limit }, scope),
       repository.countInScope(filters, scope),
@@ -60,18 +75,10 @@ export async function GET(request: NextRequest) {
   });
 }
 
-// POST /api/v1/rk-ketua - Create new RK Ketua
-/**
- * POST — Membuat resource.
- *
- * Aturan otorisasi:
- * - PPK: boleh membuat untuk tim mana pun, status otomatis DISETUJUI
- * - Ketua Tim yang bersangkutan: boleh membuat untuk timnya sendiri, status DRAFT
- * - Selain itu: 403 Forbidden
- */
+/** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
-    const session = await auth();
+    const session = await auth() as AuthSession | null;
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -83,35 +90,26 @@ export async function POST(request: NextRequest) {
       throw new ValidationError('Validation failed', validation.error.errors);
     }
 
-    const role = (session.user as any)?.pegawai?.role;
-    const pegawaiId = (session.user as any)?.pegawai?.id;
-    const isPPK = role === 'PPK';
+    const userIsPPK = isPPK(session);
+    const pegawaiId = getPegawaiIdFromSession(session);
 
     // Cek apakah user adalah ketua dari tim yang dituju
-    const isKetuaOfTim = !isPPK && pegawaiId
-      ? !!(await prisma.anggotaTim.findFirst({
-          where: {
-            timId: validation.data.timId,
-            pegawaiId,
-            isKetua: true,
-            deletedAt: null,
-          },
-        }))
+    const isKetuaOfTim = !userIsPPK && pegawaiId
+      ? await isKetuaTim(prisma, pegawaiId, validation.data.timId)
       : false;
 
-    if (!isPPK && !isKetuaOfTim) {
+    if (!userIsPPK && !isKetuaOfTim) {
       throw new AuthorizationError(
         'Forbidden: Hanya PPK atau Ketua Tim yang dapat membuat Rencana Kinerja Ketua',
       );
     }
 
     // PPK langsung DISETUJUI; ketua tim mulai dari DRAFT
-    const statusOverride = isPPK ? 'DISETUJUI' : 'DRAFT';
+    const statusOverride = userIsPPK ? 'DISETUJUI' : 'DRAFT';
     const dataWithStatus = { ...validation.data, status: statusOverride };
 
     const useCase = resolveCreateRKKetuaUseCase();
     const result = unwrap(await useCase.execute(dataWithStatus));
-
 
     await invalidatePlanningViews();
 

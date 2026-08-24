@@ -62,6 +62,22 @@ export async function evaluateKegiatanAccessPolicy(
   };
 }
 
+/**
+ * Ambil proyekId dari kegiatan aktif (deletedAt null).
+ * Mengembalikan null bila kegiatan tidak ada.
+ * Dipakai route bahan untuk cek 404 + resolve proyekId sebelum policy.
+ */
+export async function getKegiatanProyekId(
+  prisma: PrismaClient,
+  kegiatanId: string,
+): Promise<string | null> {
+  const kegiatan = await prisma.kegiatan.findFirst({
+    where: { id: kegiatanId, deletedAt: null },
+    select: { proyekId: true },
+  });
+  return kegiatan?.proyekId ?? null;
+}
+
 export async function evaluateKegiatanEditAccessPolicy(
   prisma: PrismaClient,
   pegawaiId: string,

@@ -13,14 +13,13 @@ import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveSiklusPenugasanRepository } from '@/application/composition/siklus-penugasan';
 import { ValidationError } from '@/application/errors/ValidationError';
-import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok } from '@/interface-adapters/http/api-response';
 import { scheduleReleaseSchema } from '@/shared/validations/siklus-penugasan.validation';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
-import { isKetuaTim } from '@/application/policies/team-membership';
+import { assertKetuaOfSiklus } from '@/application/policies/access-siklus-policy';
 
 /** POST — Jadwalkan rilis siklus. */
 export async function POST(
@@ -43,15 +42,8 @@ export async function POST(
       throw new ValidationError('Validation failed', parsed.error.issues);
     }
 
-    // 3. Cek akses & keberadaan siklus
-    const siklusRow = await prisma.siklusPenugasan.findUnique({
-      where: { id },
-      select: { timId: true },
-    });
-    if (!siklusRow) throw new NotFoundError('Siklus tidak ditemukan');
-
-    const ketua = await isKetuaTim(prisma, pegawaiId, siklusRow.timId);
-    if (!ketua) throw new AuthorizationError('Forbidden');
+    // 3. Cek akses & keberadaan siklus (NotFoundError atau AuthorizationError bila gagal).
+    await assertKetuaOfSiklus(prisma, pegawaiId, id);
 
     // 4. Eksekusi via repository (entity.scheduleRelease)
     const repo = resolveSiklusPenugasanRepository();
@@ -63,7 +55,7 @@ export async function POST(
     try {
       updated = siklus.scheduleRelease(scheduledAt);
     } catch (error) {
-      // Entity melempar Error biasa untuk pelanggaran aturan bisnis — tetap 400
+      // Entity melempar Error biasa untuk pelanggaran aturan bisnis — tetap 400.
       if (error instanceof Error) throw new ValidationError(error.message);
       throw error;
     }

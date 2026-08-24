@@ -61,9 +61,10 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
     return this.toDomain(unitKerja);
   }
 
+  /** Soft-delete: jangan kembalikan baris yang sudah dihapus. */
   async findById(id: string): Promise<UnitKerja | null> {
-    const unitKerja = await this.prisma.unitKerja.findUnique({
-      where: { id },
+    const unitKerja = await this.prisma.unitKerja.findFirst({
+      where: { id, deletedAt: null },
     });
 
     return unitKerja ? this.toDomain(unitKerja) : null;

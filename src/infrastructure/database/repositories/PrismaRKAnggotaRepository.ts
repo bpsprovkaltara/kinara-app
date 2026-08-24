@@ -10,13 +10,18 @@ import {
   RKAnggotaFilters,
 } from '@/core/repositories/IRKAnggotaRepository';
 import { RKAnggota } from '@/core/entities/RKAnggota';
+import {
+  type RKAnggotaListScope,
+  buildRKAnggotaScopeWhere,
+} from './rk-anggota-list-scope';
 
 const includeShape = {
   proyek: { select: { id: true, code: true, name: true } },
   anggota: {
     where: { deletedAt: null },
     include: {
-      pegawai: { select: { id: true, namaLengkap: true, nip: true } },
+      // Sertakan jabatan agar DTO list FE dapat menampilkan jabatan pegawai
+      pegawai: { select: { id: true, namaLengkap: true, nip: true, jabatan: true } },
     },
   },
 } as const;
@@ -40,8 +45,14 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
         ? data.anggota.map((a: any) => ({
             id: a.id,
             pegawaiId: a.pegawaiId,
+            // Sertakan jabatan dari Prisma agar DTO list dapat menampilkannya
             pegawai: a.pegawai
-              ? { id: a.pegawai.id, namaLengkap: a.pegawai.namaLengkap, nip: a.pegawai.nip }
+              ? {
+                  id: a.pegawai.id,
+                  namaLengkap: a.pegawai.namaLengkap,
+                  nip: a.pegawai.nip,
+                  jabatan: a.pegawai.jabatan,
+                }
               : undefined,
           }))
         : [],
@@ -74,9 +85,10 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
     return this.toDomain(result);
   }
 
+  /** Soft-delete: jangan kembalikan baris yang sudah dihapus. */
   async findById(id: string): Promise<RKAnggota | null> {
-    const result = await this.prisma.rKAnggota.findUnique({
-      where: { id },
+    const result = await this.prisma.rKAnggota.findFirst({
+      where: { id, deletedAt: null },
       include: includeShape,
     });
     return result ? this.toDomain(result) : null;
@@ -84,11 +96,12 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
 
   async findByIdInScope(
     id: string,
-    scope: Prisma.RKAnggotaWhereInput,
+    scope: RKAnggotaListScope,
   ): Promise<RKAnggota | null> {
+    const scopeWhere = buildRKAnggotaScopeWhere(scope);
     const result = await this.prisma.rKAnggota.findFirst({
       where: {
-        AND: [{ id, deletedAt: null }, scope],
+        AND: [{ id, deletedAt: null }, scopeWhere],
       },
       include: includeShape,
     });
@@ -96,13 +109,7 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
   }
 
   async findAll(filters: RKAnggotaFilters): Promise<RKAnggota[]> {
-    const where: any = {};
-    if (filters.proyekId) where.proyekId = filters.proyekId;
-    if (filters.anggotaPegawaiId) {
-      where.anggota = { some: { pegawaiId: filters.anggotaPegawaiId, deletedAt: null } };
-    }
-    if (!filters.includeDeleted) where.deletedAt = null;
-
+    const where = this.buildWhereFromFilters(filters);
     const page = filters.page || 1;
     const limit = filters.limit || 20;
 
@@ -169,12 +176,69 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
   }
 
   async count(filters: RKAnggotaFilters): Promise<number> {
-    const where: any = {};
-    if (filters.proyekId) where.proyekId = filters.proyekId;
-    if (filters.anggotaPegawaiId) {
-      where.anggota = { some: { pegawaiId: filters.anggotaPegawaiId, deletedAt: null } };
-    }
-    if (!filters.includeDeleted) where.deletedAt = null;
+    const where = this.buildWhereFromFilters(filters);
     return this.prisma.rKAnggota.count({ where });
+  }
+
+  /**
+   * Membangun klausa WHERE Prisma dari objek filters domain.
+   * Menggabungkan filter eksplisit (proyekId, timId, status, search, anggotaPegawaiId)
+   * dengan scope akses aktor secara AND.
+   */
+  private buildWhereFromFilters(filters: RKAnggotaFilters): Prisma.RKAnggotaWhereInput {
+    const conditions: Prisma.RKAnggotaWhereInput[] = [];
+
+    if (!filters.includeDeleted) {
+      conditions.push({ deletedAt: null });
+    }
+    if (filters.proyekId) {
+      conditions.push({ proyekId: filters.proyekId });
+    }
+    if (filters.anggotaPegawaiId) {
+      conditions.push({
+        anggota: { some: { pegawaiId: filters.anggotaPegawaiId, deletedAt: null } },
+      });
+    }
+    if (filters.timId) {
+      conditions.push({ proyek: { rkKetua: { timId: filters.timId } } });
+    }
+    if (filters.status) {
+      conditions.push({ status: filters.status as RKStatus });
+    }
+    if (filters.search) {
+      const search = filters.search;
+      conditions.push({
+        OR: [
+          { code: { contains: search, mode: 'insensitive' } },
+          { name: { contains: search, mode: 'insensitive' } },
+          { description: { contains: search, mode: 'insensitive' } },
+          { proyek: { code: { contains: search, mode: 'insensitive' } } },
+          { proyek: { name: { contains: search, mode: 'insensitive' } } },
+          {
+            anggota: {
+              some: {
+                deletedAt: null,
+                pegawai: {
+                  OR: [
+                    { namaLengkap: { contains: search, mode: 'insensitive' } },
+                    { nip: { contains: search, mode: 'insensitive' } },
+                    { nipBps: { contains: search, mode: 'insensitive' } },
+                  ],
+                },
+              },
+            },
+          },
+        ],
+      });
+    }
+    if (filters.scope) {
+      const scopeWhere = buildRKAnggotaScopeWhere(filters.scope);
+      // Hanya tambah scope jika non-empty (admin → {})
+      if (Object.keys(scopeWhere).length > 0) {
+        conditions.push(scopeWhere);
+      }
+    }
+
+    return conditions.length > 0 ? { AND: conditions } : {};
   }
 }
