@@ -39,6 +39,7 @@ function uploadRequest(): NextRequest {
 
 const tx = {
   stagedUpload: { aggregate: vi.fn(), create: vi.fn() },
+  $executeRawUnsafe: vi.fn().mockResolvedValue(undefined),
 };
 
 beforeEach(() => {
@@ -68,6 +69,12 @@ describe('POST /api/v1/upload — kuota TOCTOU', () => {
     expect(body.success).toBe(true);
     // Satu transaksi; cek kuota dan insert sama-sama memakai tx (bukan prisma).
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    // Advisory lock per-pegawai diakuisisi di dalam transaksi sebelum cek kuota
+    // — menserialisasi cek+insert agar dua upload paralel tidak tembus TOCTOU.
+    expect(tx.$executeRawUnsafe).toHaveBeenCalledWith(
+      expect.stringContaining('pg_advisory_xact_lock'),
+      'pegawai-1',
+    );
     expect(tx.stagedUpload.aggregate).toHaveBeenCalledTimes(1);
     expect(tx.stagedUpload.create).toHaveBeenCalledTimes(1);
     // Tidak ada cleanup row karena write sukses.

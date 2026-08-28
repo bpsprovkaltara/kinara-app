@@ -61,8 +61,16 @@ export async function POST(req: NextRequest) {
   // Cek kuota dan insert row staged upload dijalankan dalam satu transaksi
   // (check-and-claim atomik). Tanpa ini, dua upload paralel bisa sama-sama
   // lolos cek kuota lalu insert melebihi UPLOAD_QUOTA_BYTES (TOCTOU).
+  // Catatan: transaksi READ COMMITTED saja tidak menserialisasi aggregate+insert,
+  // sehingga pg_advisory_xact_lock per-pegawai dipakai untuk menjamin hanya satu
+  // upload per pegawai yang menjalankan cek+insert pada satu waktu. Lock bersifat
+  // transaction-scoped — otomatis dilepas saat commit/rollback.
   try {
     await prisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe(
+        'SELECT pg_advisory_xact_lock(hashtext($1::text)::bigint)',
+        pegawaiId,
+      );
       await assertUploadQuota(tx, pegawaiId, file.size);
       await tx.stagedUpload.create({
         data: {
