@@ -1,23 +1,29 @@
 /**
  * Modul: API: /api/v1/search
- * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ * Tanggung jawab: Route handler REST; auth + validasi + use case + cache.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import { cacheAside, getCacheVersion } from '@/infrastructure/cache/cache-aside';
+import { cacheAside, getCacheVersion, type CacheStatus } from '@/infrastructure/cache/cache-aside';
 import { withApiTelemetry } from '@/interface-adapters/http/with-api-telemetry';
 import { resolveGlobalSearchUseCase } from '@/application/composition/search';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { mapErrorToHttp } from '@/interface-adapters/http/map-error-to-http';
+import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 
-/** GET — Daftar/filter resource. */
+/** GET — Pencarian global ter-cache. */
 export async function GET(request: NextRequest) {
+  // withErrorMapping di dalam telemetry agar respons error tetap mendapat
+  // header Server-Timing (perilaku identik dengan try/catch lama).
   return withApiTelemetry(request, async () => {
-    try {
+    let cacheStatus: CacheStatus | undefined;
+
+    const response = await withErrorMapping(async () => {
       const session = await auth();
       if (!session) {
-        return { response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
+        // Body {error} polos adalah kontrak snapshot plan 009 — tidak di-throw
+        // ke mapErrorToHttp yang akan menambah field code.
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
       }
 
       const searchParams = request.nextUrl.searchParams;
@@ -28,12 +34,10 @@ export async function GET(request: NextRequest) {
         : 5;
 
       if (query.trim().length < 2) {
-        return {
-          response: NextResponse.json({
-            success: true,
-            data: { proyek: [], rkAnggota: [], rkKetua: [], tim: [], pegawai: [], aktivitas: [] },
-          }),
-        };
+        return NextResponse.json({
+          success: true,
+          data: { proyek: [], rkAnggota: [], rkKetua: [], tim: [], pegawai: [], aktivitas: [] },
+        });
       }
 
       const q = query.trim();
@@ -62,16 +66,14 @@ export async function GET(request: NextRequest) {
           return unwrap(await resolveGlobalSearchUseCase().execute({ q, limit, scope }));
         },
       });
+      cacheStatus = cached.cacheStatus;
 
-      return {
-        response: NextResponse.json({
-          success: true,
-          data: cached.value,
-        }),
-        cacheStatus: cached.cacheStatus,
-      };
-    } catch (error) {
-      return { response: mapErrorToHttp(error) };
-    }
+      return NextResponse.json({
+        success: true,
+        data: cached.value,
+      });
+    });
+
+    return { response, cacheStatus };
   }, { route: '/api/v1/search', slowMs: 300 });
 }
