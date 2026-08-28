@@ -55,27 +55,42 @@ export async function POST(req: NextRequest) {
   }
 
   const uploadDir = process.env.UPLOAD_DIR || "./uploads";
-  try {
-    await assertUploadQuota(prisma, pegawaiId, file.size);
-  } catch {
-    return NextResponse.json({ error: "Kuota upload pengguna terlampaui." }, { status: 413 });
-  }
   const fileName = buildStoredUploadPath(pegawaiId, detectedType.extension);
   const filePath = resolveContainedUploadPath(uploadDir, fileName);
-  await mkdir(filePath.slice(0, filePath.lastIndexOf("/")), { recursive: true });
-  await writeFile(filePath, buffer);
+
+  // Cek kuota dan insert row staged upload dijalankan dalam satu transaksi
+  // (check-and-claim atomik). Tanpa ini, dua upload paralel bisa sama-sama
+  // lolos cek kuota lalu insert melebihi UPLOAD_QUOTA_BYTES (TOCTOU).
   try {
-    await prisma.stagedUpload.create({
-      data: {
-        pegawaiId,
-        storedPath: fileName,
-        originalFileName: file.name.slice(0, 255),
-        mimeType: detectedType.mimeType,
-        sizeBytes: BigInt(file.size),
-      },
+    await prisma.$transaction(async (tx) => {
+      await assertUploadQuota(tx, pegawaiId, file.size);
+      await tx.stagedUpload.create({
+        data: {
+          pegawaiId,
+          storedPath: fileName,
+          originalFileName: file.name.slice(0, 255),
+          mimeType: detectedType.mimeType,
+          sizeBytes: BigInt(file.size),
+        },
+      });
     });
   } catch (error) {
+    // Pertahankan pesan 413 kuota persis; error lain diteruskan (belum ada
+    // file ditulis, tidak ada yang dibersihkan).
+    if (error instanceof Error && error.message.includes("Kuota upload")) {
+      return NextResponse.json({ error: "Kuota upload pengguna terlampaui." }, { status: 413 });
+    }
+    throw error;
+  }
+
+  // Tulis file ke disk setelah row ter-commit. Bila write gagal, hapus file
+  // parsial dan row yang barusan di-insert agar tidak menjadi orphan.
+  try {
+    await mkdir(filePath.slice(0, filePath.lastIndexOf("/")), { recursive: true });
+    await writeFile(filePath, buffer);
+  } catch (error) {
     await unlink(filePath).catch(() => undefined);
+    await prisma.stagedUpload.deleteMany({ where: { storedPath: fileName } }).catch(() => undefined);
     throw error;
   }
 
