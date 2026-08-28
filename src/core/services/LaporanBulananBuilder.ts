@@ -3,12 +3,12 @@
  * Tanggung jawab: Bangun snapshot laporan bulanan dengan mengagregasi data aktivitas
  *   dalam rentang bulan tertentu — scope TIM atau PEGAWAI.
  *
- * Semua query melewati Prisma (via PrismaClient), namun service ini tetap berada
- * di core/services karena tidak mengimpor apa pun dari infrastructure layer —
- * hanya menerima PrismaClient melalui constructor injection.
+ * Semua query melewati port LaporanBulananDb (tipe struktural core, tanpa
+ * Prisma) yang di-inject composition root; service ini tetap berada di
+ * core/services dan tidak mengimpor apa pun dari infrastructure layer.
  */
 
-import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import type { LaporanBulananDb } from '@/core/ports/database';
 
 export interface ProyekProgress {
   proyekId: string;
@@ -93,7 +93,7 @@ export type LaporanSnapshot = LaporanTimSnapshot | LaporanPegawaiSnapshot;
 
 /** Builder laporan bulanan: orkestrasi query dan penyusunan snapshot. */
 export class LaporanBulananBuilder {
-  constructor(private prisma: PrismaClient) {}
+  constructor(private prisma: LaporanBulananDb) {}
 
   /**
    * Hitung rentang tanggal inklusif untuk tahun + bulan tertentu.

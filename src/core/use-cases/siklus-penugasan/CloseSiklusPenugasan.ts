@@ -9,7 +9,7 @@
 import { ISiklusPenugasanRepository } from '@/core/repositories/ISiklusPenugasanRepository';
 import { IAktivitasRepository } from '@/core/repositories/IAktivitasRepository';
 import { ILaporanBulananRepository } from '@/core/repositories/ILaporanBulananRepository';
-import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import type { LaporanBulananDb } from '@/core/ports/database';
 import { err, ok } from '@/shared-kernel/result';
 import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
@@ -20,7 +20,7 @@ export class CloseSiklusPenugasanUseCase {
     private aktivitasRepo: IAktivitasRepository,
     /** Opsional — jika disediakan, laporan BULANAN di-generate otomatis saat close. */
     private laporanRepo?: ILaporanBulananRepository,
-    private prismaForLaporan?: PrismaClient,
+    private prismaForLaporan?: LaporanBulananDb,
   ) {}
 
   /** Menjalankan logika use case. */

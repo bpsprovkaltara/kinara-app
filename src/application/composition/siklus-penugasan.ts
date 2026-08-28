@@ -17,6 +17,7 @@ import { OpenCyclesForActiveTimsUseCase } from '@/core/use-cases/siklus-penugasa
 import { ReleaseDueScheduledCyclesUseCase } from '@/core/use-cases/siklus-penugasan/ReleaseDueScheduledCycles';
 import { CloseDueCyclesForActiveTimsUseCase } from '@/core/use-cases/siklus-penugasan/CloseDueCyclesForActiveTims';
 import { ReleaseSiklusPushNotifier } from '@/application/services/release-siklus-push-notifier';
+import { buildLaporanBulananDb } from '@/application/composition/laporan-bulanan';
 import { PrismaReleaseSiklusRecipientProvider } from '@/infrastructure/notifications/PrismaReleaseSiklusRecipientProvider';
 import { NullPushNotificationSender } from '@/infrastructure/notifications/NullPushNotificationSender';
 import { FirebasePushNotificationSender } from '@/infrastructure/notifications/FirebasePushNotificationSender';
@@ -47,7 +48,7 @@ export function resolveCloseSiklusPenugasanUseCase() {
     siklusRepo(),
     new PrismaAktivitasRepository(prisma),
     new PrismaLaporanBulananRepository(prisma),
-    prisma,
+    buildLaporanBulananDb(),
   );
 }
 
@@ -79,6 +80,6 @@ export function resolveCloseDueCyclesForActiveTimsUseCase() {
     siklusRepo(),
     new PrismaAktivitasRepository(prisma),
     new PrismaLaporanBulananRepository(prisma),
-    prisma,
+    buildLaporanBulananDb(),
   );
 }

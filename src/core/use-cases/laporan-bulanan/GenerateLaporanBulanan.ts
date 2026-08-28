@@ -15,7 +15,7 @@
 import { ILaporanBulananRepository } from '@/core/repositories/ILaporanBulananRepository';
 import { LaporanBulananBuilder } from '@/core/services/LaporanBulananBuilder';
 import type { LaporanScope } from '@/core/entities/LaporanBulanan';
-import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import type { LaporanBulananDb } from '@/core/ports/database';
 import { err, ok } from '@/shared-kernel/result';
 import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
@@ -36,7 +36,7 @@ export class GenerateLaporanBulananUseCase {
 
   constructor(
     private repo: ILaporanBulananRepository,
-    private prisma: PrismaClient,
+    private prisma: LaporanBulananDb,
   ) {
     this.builder = new LaporanBulananBuilder(prisma);
   }
