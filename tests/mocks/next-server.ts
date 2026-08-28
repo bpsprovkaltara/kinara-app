@@ -24,6 +24,10 @@ export class NextRequest {
   async json() {
     return JSON.parse(this.bodyText ?? '{}');
   }
+
+  async text() {
+    return this.bodyText ?? '';
+  }
 }
 
 export class NextResponse {
