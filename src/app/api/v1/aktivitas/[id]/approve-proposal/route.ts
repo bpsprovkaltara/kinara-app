@@ -16,6 +16,8 @@ import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { evaluateAktivitasAccessPolicy } from '@/application/policies/access-aktivitas-policy';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { ValidationError } from '@/application/errors/ValidationError';
+import { ApproveAktivitasProposalSchema } from '@/shared/validations/aktivitas.validation';
 import { ok } from '@/interface-adapters/http/api-response';
 
 /** POST — Menyetujui usulan aktivitas BOTTOM_UP dari anggota. */
@@ -34,7 +36,9 @@ export async function POST(
     if (!access.context?.isKetua) throw new AuthorizationError('Forbidden');
 
     const body = await request.json().catch(() => ({}));
-    const siklusId = body.siklusId as string | undefined;
+    const parsed = ApproveAktivitasProposalSchema.safeParse(body);
+    if (!parsed.success) throw new ValidationError('Validation failed', parsed.error.errors);
+    const siklusId = parsed.data.siklusId;
 
     const useCase = resolveApproveAktivitasProposalUseCase();
     const result = unwrap(await useCase.execute(id, pegawaiId, siklusId));

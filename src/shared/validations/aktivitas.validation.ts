@@ -167,6 +167,11 @@ export const bulkDelegasiSchema = z.object({
     .max(200, 'Maksimal 200 per operasi'),
 });
 
+/** Skema body approve-proposal: siklusId opsional, harus UUID bila diisi. */
+export const ApproveAktivitasProposalSchema = z.object({
+  siklusId: z.string().uuid('Invalid Siklus ID').optional(),
+});
+
 export type CreateAktivitasInput = z.infer<typeof createAktivitasSchema>;
 export type UpdateAktivitasInput = z.infer<typeof updateAktivitasSchema>;
 export type BulkCreateAktivitasInput = z.infer<typeof bulkCreateAktivitasSchema>;
