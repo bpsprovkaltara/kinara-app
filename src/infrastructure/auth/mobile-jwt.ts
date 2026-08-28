@@ -5,6 +5,7 @@
  */
 
 import type { SessionPegawai } from '@/types/next-auth';
+import { AppError } from '@/application/errors/AppError';
 
 const ISSUER = 'kinara';
 const AUDIENCE = 'kinara-mobile';
@@ -76,8 +77,9 @@ function signaturesMatch(actual: Uint8Array, expected: Uint8Array): boolean {
   return difference === 0;
 }
 
-function invalidToken(): Error {
-  return new Error('Token Bearer tidak valid');
+// Token Bearer invalid dipetakan ke AUTHENTICATION_ERROR (401) oleh boundary HTTP.
+function invalidToken(): AppError {
+  return new AppError('AUTHENTICATION_ERROR', 'Token Bearer tidak valid');
 }
 
 /** Membuat token mobile 30 hari dengan issuer dan audience yang tidak dapat diubah client. */

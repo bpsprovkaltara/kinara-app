@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { resolveAuthSession } from '@/infrastructure/auth/bearer-auth';
 import { signMobileToken } from '@/infrastructure/auth/mobile-jwt';
+import { AppError } from '@/application/errors/AppError';
 
 const secret = 'test-secret-with-at-least-thirty-two-bytes';
 const identity = {
@@ -19,7 +20,9 @@ describe('Bearer precedence', () => {
 
   it('tidak fallback ke cookie bila Bearer invalid', async () => {
     const cookieAuth = vi.fn().mockResolvedValue({ user: { id: 'cookie-user' } });
-    await expect(resolveAuthSession('Bearer invalid', cookieAuth, secret)).rejects.toThrow();
+    await expect(resolveAuthSession('Bearer invalid', cookieAuth, secret)).rejects.toSatisfy((error) => {
+      return error instanceof AppError && error.code === 'AUTHENTICATION_ERROR';
+    });
     expect(cookieAuth).not.toHaveBeenCalled();
   });
 

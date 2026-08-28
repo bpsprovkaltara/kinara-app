@@ -4,8 +4,17 @@ import { ValidationError } from "@/application/errors/ValidationError";
 import { AuthorizationError } from "@/application/errors/AuthorizationError";
 import { NotFoundError } from "@/application/errors/NotFoundError";
 import { ConflictError } from "@/application/errors/ConflictError";
+import { AppError } from "@/application/errors/AppError";
 
 describe("mapErrorToHttp", () => {
+  it("maps AppError AUTHENTICATION_ERROR to 401", async () => {
+    const response = mapErrorToHttp(new AppError("AUTHENTICATION_ERROR", "Token Bearer tidak valid"));
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "Token Bearer tidak valid",
+      code: "AUTHENTICATION_ERROR",
+    });
+  });
   it("maps ValidationError to 400", async () => {
     const response = mapErrorToHttp(new ValidationError("Invalid payload"));
     expect(response.status).toBe(400);
