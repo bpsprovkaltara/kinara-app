@@ -37,6 +37,29 @@ export interface UserAuthReader {
   };
 }
 
+/** Baris user + pegawai untuk profil bootstrap mobile (GET /api/v1/auth/me). */
+export interface AuthProfileRecord {
+  id: string;
+  email: string;
+  name: string;
+  image: string | null;
+  pegawai: {
+    id: string;
+    nip: string;
+    namaLengkap: string;
+    jabatan: string;
+    role: string;
+    unitKerja: { id: string; code: string; name: string };
+  } | null;
+}
+
+/** Port reader profil user untuk use case GetAuthProfile. */
+export interface UserProfileReader {
+  user: {
+    findFirst(args: unknown): Promise<AuthProfileRecord | null>;
+  };
+}
+
 /** Port reader membership anggota tim untuk otorisasi penugasan-target. */
 export interface AnggotaTimReader {
   anggotaTim: {
