@@ -4,9 +4,11 @@
  */
 
 import { NextResponse } from 'next/server';
-import { authenticateCredentials } from '@/core/use-cases/auth/AuthenticateCredentials';
+import { resolveAuthenticateCredentials } from '@/application/composition/auth';
 import { signMobileToken } from '@/infrastructure/auth/mobile-jwt';
 import { loginRateLimiter } from '@/infrastructure/auth/login-rate-limit';
+
+const authenticate = resolveAuthenticateCredentials();
 
 const MAX_BODY_BYTES = 2_048;
 
@@ -40,7 +42,7 @@ export async function POST(request: Request) {
   const blocked = await loginRateLimiter.isBlocked(emailKey) || (ipKey ? await loginRateLimiter.isBlockedIp(ipKey) : false);
   if (blocked) return noStore({ success: false, error: 'Terlalu banyak percobaan login' }, 429, { 'Retry-After': '900' });
 
-  const user = await authenticateCredentials(body);
+  const user = await authenticate(body);
   if (!user) {
     await loginRateLimiter.recordFailure(emailKey);
     if (ipKey) await loginRateLimiter.recordFailure(ipKey);

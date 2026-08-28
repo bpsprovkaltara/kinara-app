@@ -6,13 +6,16 @@
 
 import type { NextAuthConfig } from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
-import { authenticateCredentials } from '@/core/use-cases/auth/AuthenticateCredentials';
+import { resolveAuthenticateCredentials } from '@/application/composition/auth';
+
+// Wiring lewat composition root — infra tidak menyentuh prisma/use case langsung.
+const authenticate = resolveAuthenticateCredentials();
 
 export const authConfig: NextAuthConfig = {
   providers: [
     Credentials({
       async authorize(credentials) {
-        return authenticateCredentials(credentials);
+        return authenticate(credentials);
       },
     }),
   ],

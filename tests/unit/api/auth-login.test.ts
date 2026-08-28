@@ -7,12 +7,15 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/v1/auth/login/route';
-import { authenticateCredentials } from '@/core/use-cases/auth/AuthenticateCredentials';
 import { loginRateLimiter } from '@/infrastructure/auth/login-rate-limit';
 import { signMobileToken } from '@/infrastructure/auth/mobile-jwt';
 
-vi.mock('@/core/use-cases/auth/AuthenticateCredentials', () => ({
-  authenticateCredentials: vi.fn(),
+// Route memanggil resolver composition di module scope, jadi mock fn perlu
+// di-hoist agar tersedia saat factory dievaluasi.
+const { authenticate } = vi.hoisted(() => ({ authenticate: vi.fn() }));
+
+vi.mock('@/application/composition/auth', () => ({
+  resolveAuthenticateCredentials: () => authenticate,
 }));
 vi.mock('@/infrastructure/auth/login-rate-limit', () => ({
   loginRateLimiter: {
@@ -54,7 +57,7 @@ function loginRequest(body: string | Record<string, unknown>, headers: Record<st
 beforeEach(() => {
   // Reset riwayat panggilan dan kembalikan implementasi default agar antar-kasus tidak saling bocor.
   vi.clearAllMocks();
-  vi.mocked(authenticateCredentials).mockResolvedValue(null);
+  authenticate.mockResolvedValue(null);
   vi.mocked(loginRateLimiter.key).mockResolvedValue('rate-key');
   vi.mocked(loginRateLimiter.ipKey).mockResolvedValue('ip-key');
   vi.mocked(loginRateLimiter.isBlocked).mockResolvedValue(false);
@@ -78,11 +81,11 @@ describe('POST /api/v1/auth/login', () => {
     expect(res.status).toBe(429);
     expect(res.headers.get('retry-after')).toBe('900');
     expect(body).toMatchObject({ success: false, error: 'Terlalu banyak percobaan login' });
-    expect(authenticateCredentials).not.toHaveBeenCalled();
+    expect(authenticate).not.toHaveBeenCalled();
   });
 
   it('mengembalikan 401 pesan generik dan merekam kegagalan saat kredensial salah', async () => {
-    vi.mocked(authenticateCredentials).mockResolvedValue(null);
+    authenticate.mockResolvedValue(null);
 
     const res = await POST(loginRequest({ email: 'pegawai@example.test', password: 'salah' }));
     const body = await res.json();
@@ -94,7 +97,7 @@ describe('POST /api/v1/auth/login', () => {
   });
 
   it('mengembalikan token Bearer dan mereset rate limit saat sukses', async () => {
-    vi.mocked(authenticateCredentials).mockResolvedValue(identity);
+    authenticate.mockResolvedValue(identity);
 
     const res = await POST(loginRequest({ email: 'pegawai@example.test', password: 'Password123!' }));
     const body = await res.json();
@@ -113,7 +116,7 @@ describe('POST /api/v1/auth/login', () => {
 
     expect(res.status).toBe(401);
     expect(body).toMatchObject({ success: false, error: 'Email atau password salah' });
-    expect(authenticateCredentials).not.toHaveBeenCalled();
+    expect(authenticate).not.toHaveBeenCalled();
     expect(loginRateLimiter.recordFailure).not.toHaveBeenCalled();
   });
 
@@ -123,14 +126,14 @@ describe('POST /api/v1/auth/login', () => {
 
     expect(res.status).toBe(401);
     expect(body).toMatchObject({ success: false, error: 'Email atau password salah' });
-    expect(authenticateCredentials).not.toHaveBeenCalled();
+    expect(authenticate).not.toHaveBeenCalled();
   });
 
   describe('rate limit per-IP (TRUST_PROXY=true)', () => {
     it('kegagalan merekam pada bucket email DAN bucket IP', async () => {
       process.env.TRUST_PROXY = 'true';
       vi.mocked(loginRateLimiter.key).mockResolvedValue('email-key');
-      vi.mocked(authenticateCredentials).mockResolvedValue(null);
+      authenticate.mockResolvedValue(null);
 
       const res = await POST(loginRequest({ email: 'x@example.test', password: 'salah' }, { 'x-forwarded-for': '203.0.113.9' }));
       const body = await res.json();
@@ -153,14 +156,14 @@ describe('POST /api/v1/auth/login', () => {
 
       expect(res.status).toBe(429);
       expect(res.headers.get('retry-after')).toBe('900');
-      expect(authenticateCredentials).not.toHaveBeenCalled();
+      expect(authenticate).not.toHaveBeenCalled();
     });
 
     it('sukses membersihkan bucket email tetapi tidak bucket IP', async () => {
       process.env.TRUST_PROXY = 'true';
       vi.mocked(loginRateLimiter.key).mockResolvedValue('email-key');
       vi.mocked(loginRateLimiter.ipKey).mockResolvedValue('ip-key');
-      vi.mocked(authenticateCredentials).mockResolvedValue(identity);
+      authenticate.mockResolvedValue(identity);
 
       await POST(loginRequest({ email: 'x@example.test', password: 'Password123!' }, { 'x-forwarded-for': '203.0.113.9' }));
 
@@ -174,7 +177,7 @@ describe('POST /api/v1/auth/login', () => {
       // attacker anonim tidak bisa mengunci email pegawai arbitrer lewat
       // bucket global 'unknown'.
       vi.mocked(loginRateLimiter.key).mockResolvedValue('email-key');
-      vi.mocked(authenticateCredentials).mockResolvedValue(null);
+      authenticate.mockResolvedValue(null);
 
       const res = await POST(loginRequest({ email: 'x@example.test', password: 'salah' }));
 

@@ -4,18 +4,17 @@
  * tidak membocorkan keberadaan maupun status akun.
  */
 
-import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { loginSchema } from '@/shared/validations/auth.validation';
 import { verifyPassword } from '@/shared/utils/password';
-import type { MobileIdentity } from '@/infrastructure/auth/mobile-jwt';
+import type { UserAuthReader } from '@/core/ports/database';
+import type { AuthIdentity } from '@/core/ports/auth';
 
 // Hash bcrypt cost 10, sama dengan hashPassword(), untuk meredam account enumeration.
 const DUMMY_PASSWORD_HASH = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
-type AuthDatabase = Pick<PrismaClient, 'user'>;
 
-/** Memvalidasi credentials dan mengembalikan identitas session tanpa password. */
-export async function authenticateCredentials(input: unknown, database: AuthDatabase = prisma): Promise<MobileIdentity | null> {
+/** Memvalidasi credentials dan mengembalikan identitas session tanpa password.
+ *  Database di-inject composition root — core tidak memegang prisma singleton. */
+export async function authenticateCredentials(input: unknown, database: UserAuthReader): Promise<AuthIdentity | null> {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) return null;
   const email = parsed.data.email.trim().toLowerCase();
