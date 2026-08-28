@@ -20,12 +20,11 @@ import { created } from '@/interface-adapters/http/api-response';
 
 /** POST — Mengajukan usulan aktivitas baru (BOTTOM_UP) dari anggota. */
 export async function POST(request: NextRequest) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  const pegawaiId = getPegawaiIdFromSession(session);
-  if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
-
   return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const pegawaiId = getPegawaiIdFromSession(session);
+    if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
     const body = await request.json();
     const v = proposeAktivitasSchema.safeParse(body);
     if (!v.success) throw new ValidationError('Validation failed', v.error.errors);

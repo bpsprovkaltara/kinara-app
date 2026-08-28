@@ -22,12 +22,11 @@ export async function POST(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  const pegawaiId = getPegawaiIdFromSession(session);
-  if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
-
   return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const pegawaiId = getPegawaiIdFromSession(session);
+    if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
     const { id } = await params;
     const access = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
     if (!access.allowed) throw new AuthorizationError('Forbidden');

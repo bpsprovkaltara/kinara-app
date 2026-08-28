@@ -12,10 +12,9 @@ import { ok } from '@/interface-adapters/http/api-response';
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
   return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const sp = request.nextUrl.searchParams;
     const search = sp.get('search') || undefined;
     const isActive = sp.get('isActive') === 'false' ? false : true;

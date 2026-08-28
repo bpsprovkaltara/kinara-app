@@ -16,12 +16,11 @@ import { ValidationError } from "@/application/errors/ValidationError";
 // GET /api/v1/periode - List PeriodeKinerja
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
   return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const query = PeriodeListQuerySchema.safeParse({
       isActive: request.nextUrl.searchParams.get("isActive") || undefined,
       page: request.nextUrl.searchParams.get('page') || undefined,

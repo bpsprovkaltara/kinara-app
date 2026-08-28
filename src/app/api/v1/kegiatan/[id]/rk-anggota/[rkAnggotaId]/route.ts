@@ -14,10 +14,9 @@ type Params = { params: Promise<{ id: string; rkAnggotaId: string }> };
 
 /** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(_request: NextRequest, { params }: Params) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
   return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id, rkAnggotaId } = await params;
     const useCase = resolveUnassignRKAnggotaUseCase();
     unwrap(await useCase.execute({ kegiatanId: id, rkAnggotaId }));

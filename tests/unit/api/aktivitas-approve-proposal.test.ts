@@ -28,6 +28,7 @@ vi.mock('@/application/composition/aktivitas-lampiran', () => ({
 import { POST } from '@/app/api/v1/aktivitas/[id]/approve-proposal/route';
 import { auth } from '@/infrastructure/auth/auth';
 import { evaluateAktivitasAccessPolicy } from '@/application/policies/access-aktivitas-policy';
+import { AppError } from '@/application/errors/AppError';
 
 const AKTIVITAS_ID = '550e8400-e29b-41d4-a716-446655440000';
 
@@ -79,5 +80,16 @@ describe('POST /api/v1/aktivitas/[id]/approve-proposal — validasi Zod', () => 
 
     expect(res.status).toBe(200);
     expect(useCase.execute).toHaveBeenCalledWith(AKTIVITAS_ID, 'pegawai-1', AKTIVITAS_ID);
+  });
+
+  it('invalid bearer → 401 AUTHENTICATION_ERROR (auth di dalam withErrorMapping)', async () => {
+    vi.mocked(auth).mockRejectedValue(new AppError('AUTHENTICATION_ERROR', 'Token Bearer tidak valid') as never);
+
+    const res = await POST(approveRequest({}), params());
+    const body = await res.json();
+
+    expect(res.status).toBe(401);
+    expect(body.code).toBe('AUTHENTICATION_ERROR');
+    expect(useCase.execute).not.toHaveBeenCalled();
   });
 });

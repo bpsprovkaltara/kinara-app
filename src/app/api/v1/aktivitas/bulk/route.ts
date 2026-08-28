@@ -22,16 +22,15 @@ import { resolveAssignmentPushNotifier } from '@/application/composition/assignm
  * Membuat banyak aktivitas sekaligus dari ketua tim ke anggotanya.
  */
 export async function POST(request: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  const pegawaiId = getPegawaiIdFromSession(session);
-  if (!pegawaiId) {
-    return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
-  }
-
   return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    const pegawaiId = getPegawaiIdFromSession(session);
+    if (!pegawaiId) {
+      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
+    }
     const body = await request.json();
     const v = bulkDelegasiSchema.safeParse(body);
     if (!v.success) {

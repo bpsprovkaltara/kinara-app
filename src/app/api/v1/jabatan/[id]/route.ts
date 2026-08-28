@@ -22,10 +22,9 @@ type Params = { params: Promise<{ id: string }> };
 
 /** GET — Detail satu resource. */
 export async function GET(_req: NextRequest, { params }: Params) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
   return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id } = await params;
     const result = unwrap(await resolveGetJabatanUseCase().execute(id));
     return ok(result.jabatan?.toJSON());
@@ -34,10 +33,9 @@ export async function GET(_req: NextRequest, { params }: Params) {
 
 /** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
   return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     if (!isAdminOrHR(session)) throw new AuthorizationError('Forbidden');
 
     const { id } = await params;
@@ -52,10 +50,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
 /** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(_req: NextRequest, { params }: Params) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
   return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     if (!isAdminOrHR(session)) throw new AuthorizationError('Forbidden');
 
     const { id } = await params;

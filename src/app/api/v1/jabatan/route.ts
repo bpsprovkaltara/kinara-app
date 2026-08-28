@@ -19,10 +19,9 @@ import { AuthorizationError } from '@/application/errors/AuthorizationError';
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
   return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const sp = request.nextUrl.searchParams;
     const query = JabatanListQuerySchema.safeParse({
       search: sp.get('search') || undefined,
@@ -43,10 +42,9 @@ export async function GET(request: NextRequest) {
 
 /** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
   return withErrorMapping(async () => {
+    const session = await auth();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     if (!isAdminOrHR(session)) throw new AuthorizationError('Forbidden');
 
     const v = CreateJabatanSchema.safeParse(await request.json());
