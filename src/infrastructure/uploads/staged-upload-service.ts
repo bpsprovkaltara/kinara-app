@@ -48,11 +48,18 @@ export async function cleanupOrphanedUploads(
     where: { claimedAt: null, createdAt: { lt: cutoff } },
     select: { id: true, storedPath: true },
   });
+  let deleted = 0;
   for (const row of rows) {
-    try {
-      await unlink(resolveContainedUploadPath(uploadDir, row.storedPath));
-    } catch { /* missing/invalid files must not block database cleanup */ }
+    // Hapus row secara kondisional (claimedAt: null) = guard atomik. Bila row
+    // di-claim antara findMany dan deleteMany, count === 0 dan file TIDAK
+    // di-unlink — mencegah lampiran yang baru diklaim menjadi 404 permanen.
+    const res = await db.stagedUpload.deleteMany({ where: { id: row.id, claimedAt: null } });
+    if (res.count === 1) {
+      deleted += 1;
+      try {
+        await unlink(resolveContainedUploadPath(uploadDir, row.storedPath));
+      } catch { /* file hilang/tidak valid tidak boleh menggagalkan cleanup DB */ }
+    }
   }
-  const result = await db.stagedUpload.deleteMany({ where: { id: { in: rows.map((row) => row.id) }, claimedAt: null } });
-  return { deleted: result.count };
+  return { deleted };
 }

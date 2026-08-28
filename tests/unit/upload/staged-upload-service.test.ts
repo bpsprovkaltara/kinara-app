@@ -41,10 +41,27 @@ describe("staged upload service", () => {
         { id: "one", storedPath: "staged/p/a.pdf" },
         { id: "bad", storedPath: "../outside" },
       ]),
-      deleteMany: vi.fn().mockResolvedValue({ count: 2 }),
+      deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
     } };
     const unlink = vi.fn().mockResolvedValue(undefined);
     await expect(cleanupOrphanedUploads(db as never, "/uploads", new Date(), unlink)).resolves.toEqual({ deleted: 2 });
+    // Delete per-row dengan guard claimedAt: null (bukan satu bulk id-in).
+    expect(db.stagedUpload.deleteMany).toHaveBeenCalledTimes(2);
+    expect(db.stagedUpload.deleteMany).toHaveBeenCalledWith({ where: { id: "one", claimedAt: null } });
+    expect(db.stagedUpload.deleteMany).toHaveBeenCalledWith({ where: { id: "bad", claimedAt: null } });
+    // Row valid di-unlink; row path-traversal ditahan oleh resolveContainedUploadPath.
     expect(unlink).toHaveBeenCalledTimes(1);
+  });
+
+  it("tidak menghapus file yang di-claim antara findMany dan deleteMany (race)", async () => {
+    // Row ditemukan unclaimed, lalu di-claim tepat sebelum deleteMany →
+    // deleteMany mengembalikan count 0 → file TIDAK boleh di-unlink.
+    const db = { stagedUpload: {
+      findMany: vi.fn().mockResolvedValue([{ id: "one", storedPath: "staged/p/a.pdf" }]),
+      deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
+    } };
+    const unlink = vi.fn().mockResolvedValue(undefined);
+    await expect(cleanupOrphanedUploads(db as never, "/uploads", new Date(), unlink)).resolves.toEqual({ deleted: 0 });
+    expect(unlink).not.toHaveBeenCalled();
   });
 });
