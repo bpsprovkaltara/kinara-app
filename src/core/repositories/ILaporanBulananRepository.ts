@@ -33,6 +33,9 @@ export interface LaporanBulananFilters {
   page?: number;
   limit?: number;
   includeDeleted?: boolean;
+  /** Batasi ke laporan milik pegawai ini ATAU tim-tim berikut (OR). Dipakai
+   *  route untuk clamp scope non-admin; client tidak boleh mengesetnya. */
+  viewerScoping?: { pegawaiId: string; timIds: string[] };
 }
 
 export interface ILaporanBulananRepository {

@@ -124,6 +124,15 @@ export class PrismaLaporanBulananRepository implements ILaporanBulananRepository
     if (filters.tahun) where.tahun = filters.tahun;
     if (filters.bulan) where.bulan = filters.bulan;
     if (filters.periodeKinerjaId) where.periodeKinerjaId = filters.periodeKinerjaId;
+    // Clamp scope non-admin: OR viewer menggantikan filter timId/pegawaiId mentah.
+    if (filters.viewerScoping) {
+      delete where.timId;
+      delete where.pegawaiId;
+      where.OR = [
+        { pegawaiId: filters.viewerScoping.pegawaiId },
+        { timId: { in: filters.viewerScoping.timIds } },
+      ];
+    }
 
     const page = filters.page ?? 1;
     const limit = filters.limit ?? 20;
@@ -182,6 +191,16 @@ export class PrismaLaporanBulananRepository implements ILaporanBulananRepository
     if (filters.tahun) where.tahun = filters.tahun;
     if (filters.bulan) where.bulan = filters.bulan;
     if (filters.periodeKinerjaId) where.periodeKinerjaId = filters.periodeKinerjaId;
+    // Clamp scope non-admin: where HARUS identik dengan findAll agar total
+    // pagination konsisten dengan scope viewer.
+    if (filters.viewerScoping) {
+      delete where.timId;
+      delete where.pegawaiId;
+      where.OR = [
+        { pegawaiId: filters.viewerScoping.pegawaiId },
+        { timId: { in: filters.viewerScoping.timIds } },
+      ];
+    }
     return this.prisma.laporanBulanan.count({ where });
   }
 }

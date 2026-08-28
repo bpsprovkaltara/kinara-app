@@ -30,6 +30,7 @@ import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { AppError } from '@/application/errors/AppError';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import type { LaporanBulananFilters } from '@/core/repositories/ILaporanBulananRepository';
 
 /** GET — Daftar laporan bulanan dengan filter. */
 export async function GET(request: NextRequest) {
@@ -57,22 +58,31 @@ export async function GET(request: NextRequest) {
       throw new AppError('VALIDATION_ERROR', 'Parameter tidak valid', query.error.errors);
     }
 
-    const filters = { ...query.data };
+    const filters: LaporanBulananFilters = { ...query.data };
 
-    // Batasi akses untuk non-admin: hanya laporan yang bisa diakses
+    // Clamp scope non-admin (server-side, cegah IDOR): filter timId/pegawaiId
+    // dari client diverifikasi relasinya, dan tanpa filter defaultnya adalah
+    // laporan milik sendiri + laporan tim yang diketuai — bukan semua laporan.
     if (!isAdminOrHR(session)) {
-      // Jika tidak ada filter spesifik, kembalikan laporan milik pegawai atau tim mereka
-      if (!filters.timId && !filters.pegawaiId) {
-        // Dapatkan tim yang diketuai pegawai
-        const timIds = await getKetuaTimIds(prisma, pegawaiId);
+      const ketuaTimIds = await getKetuaTimIds(prisma, pegawaiId);
+      const ketuaSet = new Set(ketuaTimIds);
 
-        // Non-admin tanpa filter: tampilkan semua laporan dari tim yang diketuai + laporan pribadi
-        // Implementasi sederhana: filter ke pegawaiId saja untuk anggota biasa
-        if (timIds.length === 0) {
-          filters.pegawaiId = pegawaiId;
+      if (filters.timId) {
+        // Hanya ketua tim ybs yang boleh memfilter tim itu.
+        if (!ketuaSet.has(filters.timId)) {
+          throw new AppError('AUTHORIZATION_ERROR', 'Tidak berhak melihat laporan tim ini');
         }
-        // Ketua tim: filter tidak dibatasi (mereka bisa lihat semua laporan tim mereka)
-        // — biarkan filter kosong agar use case kembalikan semua yang relevan
+      }
+      if (filters.pegawaiId && filters.pegawaiId !== pegawaiId) {
+        // Ketua boleh melihat laporan anggotanya; selain itu tolak.
+        const allowed = await isKetuaOfPegawai(prisma, pegawaiId, filters.pegawaiId);
+        if (!allowed) {
+          throw new AppError('AUTHORIZATION_ERROR', 'Tidak berhak melihat laporan pegawai ini');
+        }
+      }
+      if (!filters.timId && !filters.pegawaiId) {
+        // Default non-admin: laporan milik sendiri + laporan tim yang diketuai.
+        filters.viewerScoping = { pegawaiId, timIds: ketuaTimIds };
       }
     }
 
