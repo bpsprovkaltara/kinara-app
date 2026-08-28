@@ -9,15 +9,23 @@ import { AuthorizationError } from '@/application/errors/AuthorizationError';
 describe('assertKetuaOfSiklus', () => {
   it('throws NotFoundError when the cycle does not exist', async () => {
     const prisma = {
-      siklusPenugasan: { findUnique: async () => null },
+      siklusPenugasan: { findFirst: async () => null },
     } as any;
 
     await expect(assertKetuaOfSiklus(prisma, 'pegawai-1', 'siklus-1')).rejects.toBeInstanceOf(NotFoundError);
   });
 
+  it('throws NotFoundError when the cycle or its tim is soft-deleted', async () => {
+    const prisma = {
+      siklusPenugasan: { findFirst: async () => null },
+    } as any;
+
+    await expect(assertKetuaOfSiklus(prisma, 'pegawai-1', 'siklus-deleted')).rejects.toBeInstanceOf(NotFoundError);
+  });
+
   it('throws AuthorizationError when the pegawai is not the ketua of the cycle tim', async () => {
     const prisma = {
-      siklusPenugasan: { findUnique: async () => ({ timId: 'tim-1' }) },
+      siklusPenugasan: { findFirst: async () => ({ timId: 'tim-1' }) },
       anggotaTim: { findFirst: async () => null },
     } as any;
 
@@ -26,11 +34,17 @@ describe('assertKetuaOfSiklus', () => {
 
   it('returns the timId for the ketua of the cycle tim', async () => {
     const prisma = {
-      siklusPenugasan: { findUnique: async () => ({ timId: 'tim-1' }) },
+      siklusPenugasan: { findFirst: vi.fn(async () => ({ timId: 'tim-1' })) },
       anggotaTim: { findFirst: vi.fn(async () => ({ id: 'anggota-1' })) },
     } as any;
 
     await expect(assertKetuaOfSiklus(prisma, 'pegawai-ketua', 'siklus-1')).resolves.toEqual({ timId: 'tim-1' });
+    // Kontrak traversal siklus: siklus dan tim induk wajib aktif (bukan soft-delete).
+    expect(prisma.siklusPenugasan.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'siklus-1', deletedAt: null, tim: { deletedAt: null } },
+      }),
+    );
     // Kontrak keanggotaan ketua: hanya membership ketua aktif yang diakui.
     expect(prisma.anggotaTim.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({

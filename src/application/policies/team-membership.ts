@@ -35,12 +35,21 @@ export async function getMemberTimIds(
   return memberships.map((m) => m.timId);
 }
 
+/**
+ * Menelusuri tim induk dari RK Anggota.
+ * Rantai relasi (rkAnggota → proyek → rkKetua → tim) wajib aktif penuh:
+ * node yang di-soft-delete membuat query tidak match, sehingga mengembalikan null.
+ */
 export async function getTimIdFromRKAnggota(
   prisma: PrismaClient,
   rkAnggotaId: string,
 ): Promise<string | null> {
-  const rkAnggota = await prisma.rKAnggota.findUnique({
-    where: { id: rkAnggotaId },
+  const rkAnggota = await prisma.rKAnggota.findFirst({
+    where: {
+      id: rkAnggotaId,
+      deletedAt: null,
+      proyek: { deletedAt: null, rkKetua: { deletedAt: null, tim: { deletedAt: null } } },
+    },
     select: {
       proyek: {
         select: {
@@ -53,12 +62,24 @@ export async function getTimIdFromRKAnggota(
   return rkAnggota?.proyek?.rkKetua?.timId ?? null;
 }
 
+/**
+ * Menelusuri tim induk dari Aktivitas.
+ * Rantai relasi (aktivitas → rkAnggota → proyek → rkKetua → tim) wajib aktif
+ * penuh; node yang di-soft-delete membuat query tidak match, sehingga null.
+ */
 export async function getTimIdFromAktivitas(
   prisma: PrismaClient,
   aktivitasId: string,
 ): Promise<string | null> {
-  const aktivitas = await prisma.aktivitas.findUnique({
-    where: { id: aktivitasId },
+  const aktivitas = await prisma.aktivitas.findFirst({
+    where: {
+      id: aktivitasId,
+      deletedAt: null,
+      rkAnggota: {
+        deletedAt: null,
+        proyek: { deletedAt: null, rkKetua: { deletedAt: null, tim: { deletedAt: null } } },
+      },
+    },
     select: {
       rkAnggota: {
         select: {

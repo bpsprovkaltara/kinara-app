@@ -18,7 +18,7 @@ describe("evaluateProyekAccessPolicy", () => {
     const prisma = {
       pegawai: { findUnique: async () => ({ role: "PEGAWAI" }) },
       rKKetua: {
-        findUnique: async () => ({
+        findFirst: async () => ({
           tim: { anggota: [{ id: "m1" }] },
         }),
       },
@@ -32,7 +32,7 @@ describe("evaluateProyekAccessPolicy", () => {
     const prisma = {
       pegawai: { findUnique: async () => ({ role: "PEGAWAI" }) },
       rKKetua: {
-        findUnique: async () => ({ tim: { anggota: [] } }),
+        findFirst: async () => ({ tim: { anggota: [] } }),
       },
     } as any;
     const decision = await evaluateProyekAccessPolicy(prisma, "other", "rk-1");
@@ -43,9 +43,19 @@ describe("evaluateProyekAccessPolicy", () => {
   it("denies missing rk ketua", async () => {
     const prisma = {
       pegawai: { findUnique: async () => ({ role: "PEGAWAI" }) },
-      rKKetua: { findUnique: async () => null },
+      rKKetua: { findFirst: async () => null },
     } as any;
     const decision = await evaluateProyekAccessPolicy(prisma, "p", "missing");
+    expect(decision.allowed).toBe(false);
+    expect(decision.reason).toBe("RK Ketua not found");
+  });
+
+  it("denies when rk ketua chain is soft-deleted (findFirst resolves null)", async () => {
+    const prisma = {
+      pegawai: { findUnique: async () => ({ role: "PEGAWAI" }) },
+      rKKetua: { findFirst: async () => null },
+    } as any;
+    const decision = await evaluateProyekAccessPolicy(prisma, "ketua", "rk-deleted");
     expect(decision.allowed).toBe(false);
     expect(decision.reason).toBe("RK Ketua not found");
   });
@@ -56,7 +66,7 @@ describe("evaluateProyekEditAccessPolicy", () => {
     const prisma = {
       pegawai: { findUnique: async () => ({ role: "PEGAWAI" }) },
       proyek: {
-        findUnique: async () => ({
+        findFirst: async () => ({
           rkKetua: { tim: { anggota: [{ id: "m1" }] } },
         }),
       },
@@ -68,9 +78,19 @@ describe("evaluateProyekEditAccessPolicy", () => {
   it("denies missing proyek", async () => {
     const prisma = {
       pegawai: { findUnique: async () => ({ role: "PEGAWAI" }) },
-      proyek: { findUnique: async () => null },
+      proyek: { findFirst: async () => null },
     } as any;
     const decision = await evaluateProyekEditAccessPolicy(prisma, "p", "x");
+    expect(decision.allowed).toBe(false);
+    expect(decision.reason).toBe("Proyek not found");
+  });
+
+  it("denies when proyek chain is soft-deleted (findFirst resolves null)", async () => {
+    const prisma = {
+      pegawai: { findUnique: async () => ({ role: "PEGAWAI" }) },
+      proyek: { findFirst: async () => null },
+    } as any;
+    const decision = await evaluateProyekEditAccessPolicy(prisma, "ketua", "proy-deleted");
     expect(decision.allowed).toBe(false);
     expect(decision.reason).toBe("Proyek not found");
   });

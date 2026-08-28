@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getMemberTimIds,
+  getTimIdFromAktivitas,
   getTimIdFromRKAnggota,
   isKetuaTim,
 } from "@/application/policies/team-membership";
@@ -36,7 +37,7 @@ describe("getTimIdFromRKAnggota", () => {
   it("walks hierarchy to timId", async () => {
     const prisma = {
       rKAnggota: {
-        findUnique: async () => ({
+        findFirst: async () => ({
           proyek: { rkKetua: { timId: "tim-99" } },
         }),
       },
@@ -46,8 +47,35 @@ describe("getTimIdFromRKAnggota", () => {
 
   it("null when missing", async () => {
     const prisma = {
-      rKAnggota: { findUnique: async () => null },
+      rKAnggota: { findFirst: async () => null },
     } as any;
     await expect(getTimIdFromRKAnggota(prisma, "x")).resolves.toBeNull();
+  });
+
+  it("null when parent chain is soft-deleted (findFirst resolves null)", async () => {
+    const prisma = {
+      rKAnggota: { findFirst: async () => null },
+    } as any;
+    await expect(getTimIdFromRKAnggota(prisma, "rka-deleted")).resolves.toBeNull();
+  });
+});
+
+describe("getTimIdFromAktivitas", () => {
+  it("walks hierarchy to timId", async () => {
+    const prisma = {
+      aktivitas: {
+        findFirst: async () => ({
+          rkAnggota: { proyek: { rkKetua: { timId: "tim-77" } } },
+        }),
+      },
+    } as any;
+    await expect(getTimIdFromAktivitas(prisma, "akt-1")).resolves.toBe("tim-77");
+  });
+
+  it("null when aktivitas or parent chain is soft-deleted (findFirst resolves null)", async () => {
+    const prisma = {
+      aktivitas: { findFirst: async () => null },
+    } as any;
+    await expect(getTimIdFromAktivitas(prisma, "akt-deleted")).resolves.toBeNull();
   });
 });

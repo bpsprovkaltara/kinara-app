@@ -33,8 +33,13 @@ export async function evaluateRKAnggotaAccessPolicy(
     };
   }
 
-  const rkAnggota = await prisma.rKAnggota.findUnique({
-    where: { id: rkAnggotaId },
+  // Traversal hierarki wajib memfilter soft delete (rkAnggota → proyek → rkKetua → tim).
+  const rkAnggota = await prisma.rKAnggota.findFirst({
+    where: {
+      id: rkAnggotaId,
+      deletedAt: null,
+      proyek: { deletedAt: null, rkKetua: { deletedAt: null, tim: { deletedAt: null } } },
+    },
     select: {
       anggota: {
         where: { pegawaiId, deletedAt: null },
@@ -98,9 +103,9 @@ export async function evaluateRKAnggotaCreateAccess(
   },
 ): Promise<{ ok: true } | { ok: false; kind: 'not_found' | 'forbidden'; reason: string }> {
   if (isAdmin) {
-    // Admin: hanya pastikan proyek ada
-    const proyekExists = await prisma.proyek.findUnique({
-      where: { id: proyekId },
+    // Admin: hanya pastikan proyek aktif (bukan soft-delete)
+    const proyekExists = await prisma.proyek.findFirst({
+      where: { id: proyekId, deletedAt: null },
       select: { id: true },
     });
     if (!proyekExists) return { ok: false, kind: 'not_found', reason: 'Proyek not found' };
@@ -110,18 +115,23 @@ export async function evaluateRKAnggotaCreateAccess(
   const isSelfOnly = pegawaiIds.length === 1 && pegawaiIds[0] === pegawaiId;
 
   if (isSelfOnly) {
-    // Self-create: pastikan proyek ada
-    const proyekExists = await prisma.proyek.findUnique({
-      where: { id: proyekId },
+    // Self-create: pastikan proyek aktif (bukan soft-delete)
+    const proyekExists = await prisma.proyek.findFirst({
+      where: { id: proyekId, deletedAt: null },
       select: { id: true },
     });
     if (!proyekExists) return { ok: false, kind: 'not_found', reason: 'Proyek not found' };
     return { ok: true };
   }
 
-  // Assign orang lain: harus Ketua Tim pemilik proyek
-  const proyek = await prisma.proyek.findUnique({
-    where: { id: proyekId },
+  // Assign orang lain: harus Ketua Tim pemilik proyek;
+  // traversal wajib memfilter soft delete (proyek → rkKetua → tim).
+  const proyek = await prisma.proyek.findFirst({
+    where: {
+      id: proyekId,
+      deletedAt: null,
+      rkKetua: { deletedAt: null, tim: { deletedAt: null } },
+    },
     select: {
       rkKetua: {
         select: {
@@ -173,9 +183,10 @@ export async function listAccessibleRKAnggotaIds(
   }
 
   if (isKetuaAnyTim) {
+    // Rantai induk (proyek → rkKetua) wajib aktif penuh, bukan hanya rkAnggota.
     const list = await prisma.rKAnggota.findMany({
       where: {
-        proyek: { rkKetua: { timId: { in: timIds } } },
+        proyek: { deletedAt: null, rkKetua: { deletedAt: null, timId: { in: timIds } } },
         deletedAt: null,
       },
       select: { id: true },

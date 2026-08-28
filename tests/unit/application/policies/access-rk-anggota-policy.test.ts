@@ -8,7 +8,7 @@ describe("evaluateRKAnggotaAccessPolicy", () => {
         findUnique: async () => ({ role: "PEGAWAI" }),
       },
       rKAnggota: {
-        findUnique: async () => ({
+        findFirst: async () => ({
           anggota: [{ id: "a-1" }],
           proyek: { rkKetua: { tim: { anggota: [] } } },
         }),
@@ -31,7 +31,7 @@ describe("evaluateRKAnggotaAccessPolicy", () => {
         findUnique: async () => ({ role: "PEGAWAI" }),
       },
       rKAnggota: {
-        findUnique: async () => ({
+        findFirst: async () => ({
           anggota: [],
           proyek: { rkKetua: { tim: { anggota: [{ id: "ang-1" }] } } },
         }),
@@ -54,7 +54,7 @@ describe("evaluateRKAnggotaAccessPolicy", () => {
         findUnique: async () => ({ role: "PEGAWAI" }),
       },
       rKAnggota: {
-        findUnique: async () => ({
+        findFirst: async () => ({
           anggota: [],
           proyek: { rkKetua: { tim: { anggota: [] } } },
         }),
@@ -77,7 +77,7 @@ describe("evaluateRKAnggotaAccessPolicy", () => {
         findUnique: async () => ({ role: "PEGAWAI" }),
       },
       rKAnggota: {
-        findUnique: async () => null,
+        findFirst: async () => null,
       },
     } as any;
 
@@ -85,6 +85,26 @@ describe("evaluateRKAnggotaAccessPolicy", () => {
       prisma,
       "pegawai-other",
       "rk-missing",
+    );
+
+    expect(decision.allowed).toBe(false);
+    expect(decision.reason).toBe("RK Anggota not found");
+  });
+
+  it("denies when parent chain is soft-deleted (findFirst resolves null)", async () => {
+    const prisma = {
+      pegawai: {
+        findUnique: async () => ({ role: "PEGAWAI" }),
+      },
+      rKAnggota: {
+        findFirst: async () => null,
+      },
+    } as any;
+
+    const decision = await evaluateRKAnggotaAccessPolicy(
+      prisma,
+      "pegawai-owner",
+      "rk-deleted",
     );
 
     expect(decision.allowed).toBe(false);

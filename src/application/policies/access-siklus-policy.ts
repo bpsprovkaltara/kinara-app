@@ -22,8 +22,9 @@ export async function assertKetuaOfSiklus(
   pegawaiId: string,
   siklusId: string,
 ): Promise<{ timId: string }> {
-  const siklus = await prisma.siklusPenugasan.findUnique({
-    where: { id: siklusId },
+  // Traversal hierarki wajib memfilter soft delete (siklus → tim).
+  const siklus = await prisma.siklusPenugasan.findFirst({
+    where: { id: siklusId, deletedAt: null, tim: { deletedAt: null } },
     select: { timId: true },
   });
 

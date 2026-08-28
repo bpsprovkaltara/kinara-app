@@ -31,8 +31,13 @@ export async function evaluateKegiatanAccessPolicy(
     };
   }
 
-  const proyek = await prisma.proyek.findUnique({
-    where: { id: proyekId },
+  // Traversal hierarki wajib memfilter soft delete (proyek → rkKetua → tim).
+  const proyek = await prisma.proyek.findFirst({
+    where: {
+      id: proyekId,
+      deletedAt: null,
+      rkKetua: { deletedAt: null, tim: { deletedAt: null } },
+    },
     select: {
       rkKetua: {
         select: {
@@ -96,8 +101,16 @@ export async function evaluateKegiatanEditAccessPolicy(
     };
   }
 
-  const kegiatan = await prisma.kegiatan.findUnique({
-    where: { id: kegiatanId },
+  // Traversal hierarki wajib memfilter soft delete (kegiatan → proyek → rkKetua → tim).
+  const kegiatan = await prisma.kegiatan.findFirst({
+    where: {
+      id: kegiatanId,
+      deletedAt: null,
+      proyek: {
+        deletedAt: null,
+        rkKetua: { deletedAt: null, tim: { deletedAt: null } },
+      },
+    },
     select: {
       proyek: {
         select: {

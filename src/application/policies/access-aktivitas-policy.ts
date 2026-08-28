@@ -78,8 +78,17 @@ export async function evaluateAktivitasAccessPolicy(
     };
   }
 
-  const aktivitas = await prisma.aktivitas.findUnique({
-    where: { id: aktivitasId },
+  // Traversal hierarki wajib memfilter soft delete pada semua node relasi
+  // (aktivitas → rkAnggota → proyek → rkKetua → tim); node ter-deleted = not found.
+  const aktivitas = await prisma.aktivitas.findFirst({
+    where: {
+      id: aktivitasId,
+      deletedAt: null,
+      rkAnggota: {
+        deletedAt: null,
+        proyek: { deletedAt: null, rkKetua: { deletedAt: null, tim: { deletedAt: null } } },
+      },
+    },
     select: {
       rkAnggota: { select: rkAnggotaAccessSelect },
     },
@@ -186,8 +195,13 @@ export async function evaluateCreateAktivitasAccess(
     };
   }
 
-  const rkAnggota = await prisma.rKAnggota.findUnique({
-    where: { id: rkAnggotaId },
+  // Rantai relasi wajib aktif penuh; parent ter-soft-delete = not found.
+  const rkAnggota = await prisma.rKAnggota.findFirst({
+    where: {
+      id: rkAnggotaId,
+      deletedAt: null,
+      proyek: { deletedAt: null, rkKetua: { deletedAt: null, tim: { deletedAt: null } } },
+    },
     select: rkAnggotaAccessSelect,
   });
 

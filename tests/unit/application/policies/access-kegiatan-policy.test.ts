@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   evaluateKegiatanAccessPolicy,
+  evaluateKegiatanEditAccessPolicy,
   getKegiatanProyekId,
 } from "@/application/policies/access-kegiatan-policy";
 
@@ -18,7 +19,7 @@ describe("evaluateKegiatanAccessPolicy", () => {
     const prisma = {
       pegawai: { findUnique: async () => ({ role: "PEGAWAI" }) },
       proyek: {
-        findUnique: async () => ({
+        findFirst: async () => ({
           rkKetua: { tim: { anggota: [{ id: "m1" }] } },
         }),
       },
@@ -32,7 +33,7 @@ describe("evaluateKegiatanAccessPolicy", () => {
     const prisma = {
       pegawai: { findUnique: async () => ({ role: "PEGAWAI" }) },
       proyek: {
-        findUnique: async () => ({
+        findFirst: async () => ({
           rkKetua: { tim: { anggota: [] } },
         }),
       },
@@ -40,6 +41,42 @@ describe("evaluateKegiatanAccessPolicy", () => {
     const decision = await evaluateKegiatanAccessPolicy(prisma, "other", "proy-1");
     expect(decision.allowed).toBe(false);
     expect(decision.reason).toBe("Forbidden");
+  });
+
+  it("denies when proyek chain is soft-deleted (findFirst resolves null)", async () => {
+    const prisma = {
+      pegawai: { findUnique: async () => ({ role: "PEGAWAI" }) },
+      proyek: { findFirst: async () => null },
+    } as any;
+    const decision = await evaluateKegiatanAccessPolicy(prisma, "member", "proy-1");
+    expect(decision.allowed).toBe(false);
+    expect(decision.reason).toBe("Proyek not found");
+  });
+});
+
+describe("evaluateKegiatanEditAccessPolicy", () => {
+  it("allows tim member via kegiatan chain", async () => {
+    const prisma = {
+      pegawai: { findUnique: async () => ({ role: "PEGAWAI" }) },
+      kegiatan: {
+        findFirst: async () => ({
+          proyek: { rkKetua: { tim: { anggota: [{ id: "m1" }] } } },
+        }),
+      },
+    } as any;
+    const decision = await evaluateKegiatanEditAccessPolicy(prisma, "member", "keg-1");
+    expect(decision.allowed).toBe(true);
+    expect(decision.context?.isMember).toBe(true);
+  });
+
+  it("denies when kegiatan chain is soft-deleted (findFirst resolves null)", async () => {
+    const prisma = {
+      pegawai: { findUnique: async () => ({ role: "PEGAWAI" }) },
+      kegiatan: { findFirst: async () => null },
+    } as any;
+    const decision = await evaluateKegiatanEditAccessPolicy(prisma, "member", "keg-1");
+    expect(decision.allowed).toBe(false);
+    expect(decision.reason).toBe("Kegiatan not found");
   });
 });
 
