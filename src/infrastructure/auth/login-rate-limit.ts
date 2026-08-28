@@ -7,6 +7,9 @@ import { getRedisClient } from '@/infrastructure/cache/redis';
 
 const WINDOW_SECONDS = 15 * 60;
 const MAX_FAILURES = 5;
+// Bucket per-IP lebih longgar: menahan brute-force terdistribusi tanpa
+// mengunci satu email akibat traffic sah dari IP bersama (NAT/kantor).
+const MAX_IP_FAILURES = 30;
 const MAX_LOCAL_KEYS = 5_000;
 const localFailures = new Map<string, { count: number; expiresAt: number }>();
 
@@ -39,11 +42,26 @@ export class LoginRateLimiter {
     return `auth:mobile:${await hashKey(ip, email.trim().toLowerCase())}`;
   }
 
-  async isBlocked(key: string): Promise<boolean> {
+  /** Bucket sekunder per-IP (tanpa email) — melindungi saat TRUST_PROXY aktif. */
+  async ipKey(ip: string): Promise<string> {
+    return `auth:mobile:ip:${ip}`;
+  }
+
+  /** Jumlah kegagalan tertinggi antara Redis dan fallback lokal untuk satu key. */
+  private async failureCount(key: string): Promise<number> {
     const count = await redisCount(key);
     const entry = localFailures.get(key);
     const localCount = entry && entry.expiresAt > Date.now() ? entry.count : 0;
-    return Math.max(count ?? 0, localCount) >= MAX_FAILURES;
+    return Math.max(count ?? 0, localCount);
+  }
+
+  async isBlocked(key: string): Promise<boolean> {
+    return (await this.failureCount(key)) >= MAX_FAILURES;
+  }
+
+  /** Bucket per-IP memakai ambang lebih longgar (MAX_IP_FAILURES). */
+  async isBlockedIp(key: string): Promise<boolean> {
+    return (await this.failureCount(key)) >= MAX_IP_FAILURES;
   }
 
   async recordFailure(key: string): Promise<void> {

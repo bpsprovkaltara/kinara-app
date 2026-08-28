@@ -31,15 +31,23 @@ export async function POST(request: Request) {
     body = JSON.parse(rawBody);
   } catch { return noStore({ success: false, error: 'Email atau password salah' }, 401); }
   const email = typeof (body as { email?: unknown })?.email === 'string' ? (body as { email: string }).email : '';
-  const key = await loginRateLimiter.key(clientIp(request), email);
-  if (await loginRateLimiter.isBlocked(key)) return noStore({ success: false, error: 'Terlalu banyak percobaan login' }, 429, { 'Retry-After': '900' });
+  const ip = clientIp(request);
+  const emailKey = await loginRateLimiter.key(ip, email);
+  // Bucket per-IP sekunder hanya bila IP client diketahui (TRUST_PROXY aktif).
+  // IP 'unknown' TIDAK dibuat bucket global agar tidak menjadi vektor DoS yang
+  // mengunci email pegawai arbitrer.
+  const ipKey = ip !== 'unknown' ? await loginRateLimiter.ipKey(ip) : null;
+  const blocked = await loginRateLimiter.isBlocked(emailKey) || (ipKey ? await loginRateLimiter.isBlockedIp(ipKey) : false);
+  if (blocked) return noStore({ success: false, error: 'Terlalu banyak percobaan login' }, 429, { 'Retry-After': '900' });
 
   const user = await authenticateCredentials(body);
   if (!user) {
-    await loginRateLimiter.recordFailure(key);
+    await loginRateLimiter.recordFailure(emailKey);
+    if (ipKey) await loginRateLimiter.recordFailure(ipKey);
     return noStore({ success: false, error: 'Email atau password salah' }, 401);
   }
-  await loginRateLimiter.clear(key);
+  // Sukses hanya mereset bucket email; bucket IP bersifat akumulatif.
+  await loginRateLimiter.clear(emailKey);
   const signed = await signMobileToken(user);
   return noStore({ success: true, data: { token: signed.token, tokenType: 'Bearer', expiresAt: signed.expiresAt, user } });
 }
