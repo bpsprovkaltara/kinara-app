@@ -95,10 +95,16 @@ describe('POST /api/v1/upload — kuota TOCTOU', () => {
     expect(prisma.stagedUpload.deleteMany).not.toHaveBeenCalled();
   });
 
-  it('write file gagal setelah transaksi sukses → row di-insert dihapus dan error diteruskan', async () => {
+  it('write file gagal setelah transaksi sukses → row di-insert dihapus dan error terpetakan 500', async () => {
     vi.mocked(writeFile).mockRejectedValue(new Error('disk-full'));
 
-    await expect(POST(uploadRequest())).rejects.toThrow('disk-full');
+    // Sejak konversi V2 (plan 009), error tak tertangani tidak lagi
+    // meng-crash handler: withErrorMapping memetakan ke 500 terstandar.
+    const res = await POST(uploadRequest());
+    const body = await res.json();
+
+    expect(res.status).toBe(500);
+    expect(body).toEqual({ error: 'Internal server error', code: 'INTERNAL_SERVER_ERROR' });
     // Row yang barusan di-insert dalam transaksi dibersihkan agar tidak orphan.
     expect(prisma.stagedUpload.deleteMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { storedPath: 'staged/pegawai-1/a.pdf' } }),
