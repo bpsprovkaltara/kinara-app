@@ -4,16 +4,16 @@
  *
  * KEAMANAN (SSRF protection — wajib):
  *   - Hanya izinkan skema http/https.
- *   - Setelah resolve DNS, blokir rentang IP privat/loopback/link-local.
+ *   - Tolak IP literal dan hostname yang resolve ke rentang
+ *     privat/loopback/link-local — divalidasi ulang pada SETIAP hop redirect.
  *   - Batasi ukuran respons (1MB) dan timeout fetch (5 detik).
- *   - Batasi jumlah redirect (maksimal 3).
+ *   - Batasi jumlah redirect (maksimal 3) via redirect manual.
  *   - Endpoint memerlukan sesi autentikasi.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import dns from 'dns/promises';
-import { isIPv4, isIPv6 } from 'net';
+import { assertPublicHostname } from '@/infrastructure/fetch/url-ssrf-guard';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok } from '@/interface-adapters/http/api-response';
 import { ValidationError } from '@/application/errors/ValidationError';
@@ -25,34 +25,6 @@ const FETCH_TIMEOUT_MS = 5_000;
 const MAX_RESPONSE_BYTES = 1_024 * 1_024;
 // Batas redirect yang diikuti
 const MAX_REDIRECTS = 3;
-
-/**
- * Memeriksa apakah alamat IP masuk ke rentang privat/loopback/link-local.
- * Mendukung IPv4 dan IPv6.
- */
-function isPrivateIp(ip: string): boolean {
-  if (isIPv4(ip)) {
-    const parts = ip.split('.').map(Number);
-    const [a, b] = parts;
-    return (
-      a === 127 ||                        // 127.0.0.0/8 — loopback
-      a === 10 ||                         // 10.0.0.0/8 — private
-      (a === 172 && b >= 16 && b <= 31) || // 172.16.0.0/12 — private
-      (a === 192 && b === 168) ||         // 192.168.0.0/16 — private
-      (a === 169 && b === 254)            // 169.254.0.0/16 — link-local
-    );
-  }
-  if (isIPv6(ip)) {
-    const lower = ip.toLowerCase();
-    return (
-      lower === '::1' ||           // loopback IPv6
-      lower.startsWith('fc') ||    // fc00::/7 — unique local
-      lower.startsWith('fd') ||    // fc00::/7
-      lower.startsWith('fe80')     // fe80::/10 — link-local
-    );
-  }
-  return false;
-}
 
 /**
  * Mengambil teks pertama dari tag HTML yang cocok dengan selector sederhana.
@@ -100,67 +72,82 @@ export async function POST(request: NextRequest) {
       throw new ValidationError('Hanya URL http/https yang diizinkan');
     }
 
-    // Resolve DNS dan blokir IP privat
-    const hostname = parsed.hostname;
-    let resolvedAddresses: string[] = [];
-    try {
-      const v4 = await dns.resolve4(hostname).catch(() => [] as string[]);
-      const v6 = await dns.resolve6(hostname).catch(() => [] as string[]);
-      resolvedAddresses = [...v4, ...v6];
-    } catch {
-      // Hostname tidak bisa di-resolve — lanjut dan biarkan fetch gagal alami
-    }
+    // Validasi SSRF: IP literal ditolak, hostname harus resolve ke alamat publik
+    await assertPublicHostname(parsed.hostname);
 
-    for (const addr of resolvedAddresses) {
-      if (isPrivateIp(addr)) {
-        throw new AuthorizationError('Akses ke alamat jaringan internal tidak diizinkan');
-      }
-    }
-
-    // Fetch konten halaman dengan timeout, limit redirect, dan cap ukuran
+    // Fetch konten halaman dengan timeout, limit redirect, dan cap ukuran.
+    // Redirect diikuti MANUAL: mode redirect otomatis undici akan mengikuti
+    // redirect ke jaringan internal tanpa pernah divalidasi ulang — setiap hop
+    // divalidasi skema + hostname publik dulu di sini.
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
     let html = '';
     try {
-      // next/fetch (Node fetch) tidak mendukung opsi redirect count secara langsung;
-      // kita batasi dengan manual follow=MAX_REDIRECTS via undici-compatible interface
-      const resp = await fetch(parsed.toString(), {
-        signal: controller.signal,
-        headers: {
-          'User-Agent': 'KinaraBot/1.0 (link-preview)',
-          Accept: 'text/html,application/xhtml+xml',
-        },
-        redirect: 'follow',
-        // @ts-expect-error: opsi non-standar didukung Node 18+ undici
-        follow: MAX_REDIRECTS,
-      });
+      let current = parsed;
+      let finalResp: Response | undefined;
+      for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+        const resp = await fetch(current.toString(), {
+          signal: controller.signal,
+          headers: {
+            'User-Agent': 'KinaraBot/1.0 (link-preview)',
+            Accept: 'text/html,application/xhtml+xml',
+          },
+          redirect: 'manual',
+        });
+        const location = resp.headers.get('location');
+        if (!(resp.status >= 300 && resp.status < 400) || !location) {
+          finalResp = resp;
+          break;
+        }
+        // Masih redirect pada hop terakhir → batas terlampaui → gagal (fail-closed)
+        if (hop === MAX_REDIRECTS) break;
+
+        // Relative location di-resolve terhadap URL hop saat ini
+        const next = new URL(location, current);
+        if (next.protocol !== 'http:' && next.protocol !== 'https:') {
+          throw new AuthorizationError(
+            'Akses ke alamat jaringan internal tidak diizinkan',
+          );
+        }
+        await assertPublicHostname(next.hostname);
+        current = next;
+      }
       clearTimeout(timer);
 
-      // Baca maksimal MAX_RESPONSE_BYTES
-      const reader = resp.body?.getReader();
-      if (reader) {
-        const chunks: Uint8Array[] = [];
-        let totalBytes = 0;
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done || !value) break;
-          totalBytes += value.byteLength;
-          chunks.push(value);
-          if (totalBytes >= MAX_RESPONSE_BYTES) break;
+      if (finalResp) {
+        // Baca maksimal MAX_RESPONSE_BYTES
+        const reader = finalResp.body?.getReader();
+        if (reader) {
+          const chunks: Uint8Array[] = [];
+          let totalBytes = 0;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done || !value) break;
+            totalBytes += value.byteLength;
+            chunks.push(value);
+            if (totalBytes >= MAX_RESPONSE_BYTES) break;
+          }
+          html = new TextDecoder().decode(
+            chunks.reduce((acc, c) => {
+              const merged = new Uint8Array(acc.byteLength + c.byteLength);
+              merged.set(acc);
+              merged.set(c, acc.byteLength);
+              return merged;
+            }, new Uint8Array()),
+          );
         }
-        html = new TextDecoder().decode(
-          chunks.reduce((acc, c) => {
-            const merged = new Uint8Array(acc.byteLength + c.byteLength);
-            merged.set(acc);
-            merged.set(c, acc.byteLength);
-            return merged;
-          }, new Uint8Array()),
-        );
+      } else {
+        // Batas redirect terlampaui tanpa respons final — sama seperti kegagalan
+        // jaringan: hasil kosong agar UI tetap bisa menyimpan URL
+        return ok({});
       }
-    } catch {
+    } catch (err) {
       clearTimeout(timer);
-      // Fetch gagal (timeout/jaringan) — kembalikan hasil kosong agar UI tetap bisa menyimpan URL
+      // Pelanggaran SSRF diteruskan agar dipetakan 403, bukan ditelan
+      if (err instanceof AuthorizationError) throw err;
+      // Fetch gagal (timeout/jaringan/redirect malformed) — kembalikan hasil
+      // kosong agar UI tetap bisa menyimpan URL
       return ok({});
     }
 
