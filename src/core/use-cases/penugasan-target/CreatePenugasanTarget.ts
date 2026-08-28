@@ -7,7 +7,7 @@
 
 import { PenugasanTarget } from '../../entities/PenugasanTarget';
 import { IPenugasanTargetRepository, CreatePenugasanTargetDTO } from '../../repositories/IPenugasanTargetRepository';
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import type { CreatePenugasanTargetDb } from '@/core/ports/database';
 import { Result, err, ok } from '@/shared-kernel/result';
 import { AppError, AuthorizationError, ValidationError } from '@/core/errors/domain-error';
 
@@ -21,7 +21,7 @@ type CreatePenugasanTargetResponse = Result<{ penugasanTarget: PenugasanTarget }
 export class CreatePenugasanTargetUseCase {
   constructor(
     private repository: IPenugasanTargetRepository,
-    private prisma: PrismaClient,
+    private prisma: CreatePenugasanTargetDb,
   ) {}
 
   async execute(request: CreatePenugasanTargetRequest): Promise<CreatePenugasanTargetResponse> {

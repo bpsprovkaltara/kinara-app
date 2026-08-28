@@ -7,7 +7,7 @@
 
 import { PenugasanTarget } from '../../entities/PenugasanTarget';
 import { IPenugasanTargetRepository } from '../../repositories/IPenugasanTargetRepository';
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import type { PenugasanTargetDb } from '@/core/ports/database';
 import { Result, err, ok } from '@/shared-kernel/result';
 import { AppError, AuthorizationError, NotFoundError } from '@/core/errors/domain-error';
 
@@ -22,7 +22,7 @@ type TerimaPenugasanTargetResponse = Result<{ penugasanTarget: PenugasanTarget }
 export class TerimaPenugasanTargetUseCase {
   constructor(
     private repository: IPenugasanTargetRepository,
-    private prisma: PrismaClient,
+    private prisma: PenugasanTargetDb,
   ) {}
 
   async execute(request: TerimaPenugasanTargetRequest): Promise<TerimaPenugasanTargetResponse> {
