@@ -19,12 +19,20 @@ import { AuthorizationError } from '@/application/errors/AuthorizationError';
 
 type Params = { params: Promise<{ id: string }> };
 
-/** GET — Daftar bahan terlampir pada tim. */
+/** GET — Daftar bahan terlampir pada tim (anggota aktif tim saja). */
 export async function GET(_req: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const pegawaiId = getPegawaiIdFromSession(session);
+    if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
+
     const { id: timId } = await params;
+    const decision = await evaluateTimBahanAccessPolicy(prisma, pegawaiId, timId);
+    if (!decision.allowed) {
+      throw new AuthorizationError(decision.reason || 'Forbidden');
+    }
+
     const data = await resolveBahanRepository().listByTim(timId);
     return ok(data, { total: data.length });
   });

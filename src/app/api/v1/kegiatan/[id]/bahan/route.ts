@@ -18,12 +18,21 @@ import { ValidationError } from '@/application/errors/ValidationError';
 
 type Params = { params: Promise<{ id: string }> };
 
-/** GET — Daftar/filter resource. */
+/** GET — Daftar bahan terlampir pada kegiatan (anggota tim proyek saja). */
 export async function GET(_req: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const pegawaiId = getPegawaiIdFromSession(session);
+    if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
+
     const { id: kegiatanId } = await params;
+    const proyekId = await getKegiatanProyekId(prisma, kegiatanId);
+    if (!proyekId) throw new NotFoundError('Kegiatan not found');
+
+    const decision = await evaluateKegiatanAccessPolicy(prisma, pegawaiId, proyekId);
+    if (!decision.allowed) throw new AuthorizationError(decision.reason || 'Forbidden');
+
     const data = await resolveBahanRepository().listByKegiatan(kegiatanId);
     return ok(data, { total: data.length });
   });
