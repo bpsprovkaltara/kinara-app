@@ -15,6 +15,7 @@ import type {
   DashboardTeamRow,
   DashboardRecentActivityRow,
   DashboardPegawaiRow,
+  DashboardLeaderboardRow,
   DashboardActivityStatusRow,
 } from '@/core/repositories/IDashboardRepository';
 
@@ -204,6 +205,143 @@ export class PrismaDashboardRepository implements IDashboardRepository {
   }
 
   /**
+   * Ambil N pegawai teratas leaderboard — agregasi achievement/rkCount dihitung
+   * di SQL, menggantikan fetch seluruh pegawai + agregasi JS + slice top-5.
+   *
+   * Replikasi persis semantik JS lama:
+   * - kandidat: pegawai aktif (deleted_at IS NULL, status = 'AKTIF')
+   * - rkCount: baris anggota_rk_anggota aktif milik pegawai
+   * - total/done: aktivitas aktif yang terikat ke rkAnggota keanggotaan tersebut
+   * - achievement = ROUND(100*done/total), 0 bila total 0 (round positif sama
+   *   antara Math.round JS dan ROUND PostgreSQL)
+   * - team: nama tim dari keanggotaan tim aktif pertama, fallback 'Tanpa Tim'
+   *
+   * Tie-break (achievement dan completed_count sama): p.id — sort JS lama
+   * stabil terhadap urutan findMany yang tidak terdefinisi, sehingga tie tidak
+   * dapat direproduksi deterministik; id dipilih agar hasil query stabil.
+   * Cast ::int dipakai agar $queryRaw mengembalikan number (bukan BigInt/Decimal).
+   * Nama tabel/kolom mengikuti @map di schema.prisma.
+   */
+  async findTopPegawaiLeaderboard(limit: number): Promise<DashboardLeaderboardRow[]> {
+    const rows = await this.prisma.$queryRaw<Array<{
+      id: string;
+      name: string;
+      team: string;
+      status: string;
+      rk_count: number;
+      completed_count: number;
+      total_count: number;
+      achievement: number;
+    }>>`
+      SELECT
+        p.id,
+        p.nama_lengkap AS name,
+        COALESCE(tf.team_name, 'Tanpa Tim') AS team,
+        p.status::text AS status,
+        COALESCE(rk.rk_count, 0)::int AS rk_count,
+        COALESCE(ac.done_count, 0)::int AS completed_count,
+        COALESCE(ac.total_count, 0)::int AS total_count,
+        CASE WHEN COALESCE(ac.total_count, 0) > 0
+          THEN ROUND(100.0 * COALESCE(ac.done_count, 0) / ac.total_count)::int
+          ELSE 0
+        END::int AS achievement
+      FROM pegawai p
+      LEFT JOIN (
+        SELECT arka.pegawai_id, COUNT(*)::int AS rk_count
+        FROM anggota_rk_anggota arka
+        WHERE arka.deleted_at IS NULL
+        GROUP BY arka.pegawai_id
+      ) rk ON rk.pegawai_id = p.id
+      LEFT JOIN (
+        SELECT arka.pegawai_id,
+               COUNT(*)::int AS total_count,
+               COUNT(*) FILTER (WHERE a.status = 'DONE')::int AS done_count
+        FROM anggota_rk_anggota arka
+        JOIN aktivitas a
+          ON a.rk_anggota_id = arka.rk_anggota_id
+          AND a.deleted_at IS NULL
+        WHERE arka.deleted_at IS NULL
+        GROUP BY arka.pegawai_id
+      ) ac ON ac.pegawai_id = p.id
+      LEFT JOIN LATERAL (
+        SELECT t.name AS team_name
+        FROM anggota_tim at2
+        JOIN tim t ON t.id = at2.tim_id
+        WHERE at2.pegawai_id = p.id
+          AND at2.deleted_at IS NULL
+        LIMIT 1
+      ) tf ON true
+      WHERE p.deleted_at IS NULL
+        AND p.status = 'AKTIF'
+      ORDER BY achievement DESC, completed_count DESC, p.id
+      LIMIT ${limit}
+    `;
+
+    return rows.map(toLeaderboardRow);
+  }
+
+  /**
+   * Ambil entri leaderboard satu pegawai by id (detail viewer) — query sama
+   * dengan findTopPegawaiLeaderboard tanpa LIMIT. Null bila tidak aktif.
+   */
+  async findPegawaiLeaderboardEntry(pegawaiId: string): Promise<DashboardLeaderboardRow | null> {
+    const rows = await this.prisma.$queryRaw<Array<{
+      id: string;
+      name: string;
+      team: string;
+      status: string;
+      rk_count: number;
+      completed_count: number;
+      total_count: number;
+      achievement: number;
+    }>>`
+      SELECT
+        p.id,
+        p.nama_lengkap AS name,
+        COALESCE(tf.team_name, 'Tanpa Tim') AS team,
+        p.status::text AS status,
+        COALESCE(rk.rk_count, 0)::int AS rk_count,
+        COALESCE(ac.done_count, 0)::int AS completed_count,
+        COALESCE(ac.total_count, 0)::int AS total_count,
+        CASE WHEN COALESCE(ac.total_count, 0) > 0
+          THEN ROUND(100.0 * COALESCE(ac.done_count, 0) / ac.total_count)::int
+          ELSE 0
+        END::int AS achievement
+      FROM pegawai p
+      LEFT JOIN (
+        SELECT arka.pegawai_id, COUNT(*)::int AS rk_count
+        FROM anggota_rk_anggota arka
+        WHERE arka.deleted_at IS NULL
+        GROUP BY arka.pegawai_id
+      ) rk ON rk.pegawai_id = p.id
+      LEFT JOIN (
+        SELECT arka.pegawai_id,
+               COUNT(*)::int AS total_count,
+               COUNT(*) FILTER (WHERE a.status = 'DONE')::int AS done_count
+        FROM anggota_rk_anggota arka
+        JOIN aktivitas a
+          ON a.rk_anggota_id = arka.rk_anggota_id
+          AND a.deleted_at IS NULL
+        WHERE arka.deleted_at IS NULL
+        GROUP BY arka.pegawai_id
+      ) ac ON ac.pegawai_id = p.id
+      LEFT JOIN LATERAL (
+        SELECT t.name AS team_name
+        FROM anggota_tim at2
+        JOIN tim t ON t.id = at2.tim_id
+        WHERE at2.pegawai_id = p.id
+          AND at2.deleted_at IS NULL
+        LIMIT 1
+      ) tf ON true
+      WHERE p.deleted_at IS NULL
+        AND p.status = 'AKTIF'
+        AND p.id = ${pegawaiId}
+    `;
+
+    return rows[0] ? toLeaderboardRow(rows[0]) : null;
+  }
+
+  /**
    * Hitung statistik HR global: total pegawai, pegawai aktif, total tim,
    * jumlah pegawai unik yang terlibat di tim.
    * involvedPegawai dihitung di database lewat COUNT(DISTINCT) — tidak lagi
@@ -309,4 +447,27 @@ export class PrismaDashboardRepository implements IDashboardRepository {
       }
     });
   }
+}
+
+/** Map baris raw snake_case leaderboard ke DashboardLeaderboardRow. */
+function toLeaderboardRow(r: {
+  id: string;
+  name: string;
+  team: string;
+  status: string;
+  rk_count: number;
+  completed_count: number;
+  total_count: number;
+  achievement: number;
+}): DashboardLeaderboardRow {
+  return {
+    id: r.id,
+    name: r.name,
+    team: r.team,
+    status: r.status,
+    rkCount: r.rk_count,
+    completedCount: r.completed_count,
+    totalCount: r.total_count,
+    achievement: r.achievement,
+  };
 }

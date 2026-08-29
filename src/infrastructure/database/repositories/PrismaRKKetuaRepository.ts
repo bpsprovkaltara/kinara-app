@@ -15,6 +15,7 @@ import {
   RKKetuaListScope,
   buildRKKetuaScopeWhere,
 } from './rk-ketua-list-scope';
+import { isUniqueCodeViolation } from './prisma-unique-violation';
 
 const includeShape = {
   iku: { select: { id: true, code: true, name: true } },
@@ -47,21 +48,49 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
   }
 
   async create(data: CreateRKKetuaDTO): Promise<RKKetua> {
-    const code = data.code || (await this.generateNextCode(data.ikuId));
+    // Bila code sudah disediakan pemanggil, insert langsung tanpa retry.
+    if (data.code) {
+      const result = await this.prisma.rKKetua.create({
+        data: {
+          ikuId: data.ikuId,
+          timId: data.timId,
+          code: data.code,
+          name: data.name,
+          description: data.description,
+          status: (data.status || 'DRAFT') as RKStatus,
+          sortOrder: data.sortOrder,
+        },
+        include: includeShape,
+      });
+      return this.toDomain(result);
+    }
 
-    const result = await this.prisma.rKKetua.create({
-      data: {
-        ikuId: data.ikuId,
-        timId: data.timId,
-        code,
-        name: data.name,
-        description: data.description,
-        status: (data.status || 'DRAFT') as RKStatus,
-        sortOrder: data.sortOrder,
-      },
-      include: includeShape,
-    });
-    return this.toDomain(result);
+    // code-gen + insert atomik; retry P2002 pada index kode aktif bila race.
+    const MAX_ATTEMPTS = 3;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const result = await this.prisma.$transaction(async (tx) => {
+          const code = await this.generateNextCodeForTx(tx, data.ikuId);
+          const created = await tx.rKKetua.create({
+            data: {
+              ikuId: data.ikuId,
+              timId: data.timId,
+              code,
+              name: data.name,
+              description: data.description,
+              status: (data.status || 'DRAFT') as RKStatus,
+              sortOrder: data.sortOrder,
+            },
+            include: includeShape,
+          });
+          return created;
+        });
+        return this.toDomain(result);
+      } catch (e) {
+        if (attempt < MAX_ATTEMPTS && isUniqueCodeViolation(e)) continue;
+        throw e;
+      }
+    }
   }
 
   /** Soft-delete: jangan kembalikan baris yang sudah dihapus. */
@@ -171,6 +200,24 @@ export class PrismaRKKetuaRepository implements IRKKetuaRepository {
   async generateNextCode(ikuId: string): Promise<string> {
     const prefix = 'RKK';
     const [row] = await this.prisma.$queryRaw<Array<{ max_number: number | null }>>`
+      SELECT MAX((substring(code FROM '^RKK-([0-9]+)$'))::int) AS max_number
+      FROM rk_ketua
+      WHERE iku_id = ${ikuId}
+        AND deleted_at IS NULL
+        AND code ~ '^RKK-[0-9]+$'
+    `;
+    const nextNumber = (row?.max_number ?? 0) + 1;
+    return `${prefix}-${nextNumber.toString().padStart(2, '0')}`;
+  }
+
+  /** Varian transaksi dari generateNextCode — dipakai create() agar code-gen
+   *  dan insert atomik dalam $transaction. */
+  private async generateNextCodeForTx(
+    tx: Parameters<Parameters<PrismaClient['$transaction']>[0]>[0],
+    ikuId: string,
+  ): Promise<string> {
+    const prefix = 'RKK';
+    const [row] = await tx.$queryRaw<Array<{ max_number: number | null }>>`
       SELECT MAX((substring(code FROM '^RKK-([0-9]+)$'))::int) AS max_number
       FROM rk_ketua
       WHERE iku_id = ${ikuId}

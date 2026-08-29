@@ -12,6 +12,7 @@ import {
   KegiatanRKAnggotaJoinView,
 } from '@/core/repositories/IKegiatanRepository';
 import { buildKegiatanScopeWhere, type KegiatanListScope } from './kegiatan-list-scope';
+import { isUniqueCodeViolation } from './prisma-unique-violation';
 import { Kegiatan } from '@/core/entities/Kegiatan';
 
 const includeShape = {
@@ -47,24 +48,57 @@ export class PrismaKegiatanRepository implements IKegiatanRepository {
   }
 
   async create(data: CreateKegiatanDTO): Promise<Kegiatan> {
-    const code = data.code || (await this.generateNextCode(data.proyekId));
-    const result = await this.prisma.kegiatan.create({
-      data: {
-        proyekId: data.proyekId,
-        code,
-        name: data.name,
-        description: data.description,
-        lokasi: data.lokasi,
-        output: data.output,
-        metode: data.metode,
-        catatan: data.catatan,
-        startDate: data.startDate !== undefined ? data.startDate : null,
-        endDate: data.endDate !== undefined ? data.endDate : null,
-        sortOrder: data.sortOrder,
-      },
-      include: includeShape,
-    });
-    return this.toDomain(result);
+    // Bila code sudah disediakan pemanggil, insert langsung tanpa retry.
+    if (data.code) {
+      const result = await this.prisma.kegiatan.create({
+        data: {
+          proyekId: data.proyekId,
+          code: data.code,
+          name: data.name,
+          description: data.description,
+          lokasi: data.lokasi,
+          output: data.output,
+          metode: data.metode,
+          catatan: data.catatan,
+          startDate: data.startDate !== undefined ? data.startDate : null,
+          endDate: data.endDate !== undefined ? data.endDate : null,
+          sortOrder: data.sortOrder,
+        },
+        include: includeShape,
+      });
+      return this.toDomain(result);
+    }
+
+    // code-gen + insert atomik; retry P2002 pada index kode aktif bila race.
+    const MAX_ATTEMPTS = 3;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const result = await this.prisma.$transaction(async (tx) => {
+          const code = await this.generateNextCodeForTx(tx, data.proyekId);
+          const created = await tx.kegiatan.create({
+            data: {
+              proyekId: data.proyekId,
+              code,
+              name: data.name,
+              description: data.description,
+              lokasi: data.lokasi,
+              output: data.output,
+              metode: data.metode,
+              catatan: data.catatan,
+              startDate: data.startDate !== undefined ? data.startDate : null,
+              endDate: data.endDate !== undefined ? data.endDate : null,
+              sortOrder: data.sortOrder,
+            },
+            include: includeShape,
+          });
+          return created;
+        });
+        return this.toDomain(result);
+      } catch (e) {
+        if (attempt < MAX_ATTEMPTS && isUniqueCodeViolation(e)) continue;
+        throw e;
+      }
+    }
   }
 
   /** Soft-delete: jangan kembalikan baris yang sudah dihapus. */
@@ -150,6 +184,24 @@ export class PrismaKegiatanRepository implements IKegiatanRepository {
   async generateNextCode(proyekId: string): Promise<string> {
     const prefix = 'KEG';
     const [row] = await this.prisma.$queryRaw<Array<{ max_number: number | null }>>`
+      SELECT MAX((substring(code FROM '^KEG-([0-9]+)$'))::int) AS max_number
+      FROM kegiatan
+      WHERE proyek_id = ${proyekId}
+        AND deleted_at IS NULL
+        AND code ~ '^KEG-[0-9]+$'
+    `;
+    const max = row?.max_number ?? 0;
+    return `${prefix}-${(max + 1).toString().padStart(2, '0')}`;
+  }
+
+  /** Varian transaksi dari generateNextCode — dipakai create() agar code-gen
+   *  dan insert atomik dalam $transaction. */
+  private async generateNextCodeForTx(
+    tx: Parameters<Parameters<PrismaClient['$transaction']>[0]>[0],
+    proyekId: string,
+  ): Promise<string> {
+    const prefix = 'KEG';
+    const [row] = await tx.$queryRaw<Array<{ max_number: number | null }>>`
       SELECT MAX((substring(code FROM '^KEG-([0-9]+)$'))::int) AS max_number
       FROM kegiatan
       WHERE proyek_id = ${proyekId}

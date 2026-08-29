@@ -22,6 +22,7 @@ import {
   AktivitasListScope,
 } from '@/core/repositories/IAktivitasRepository';
 import { buildAktivitasScopeWhere } from './aktivitas-list-scope';
+import { isUniqueCodeViolation } from './prisma-unique-violation';
 import { Aktivitas } from '@/core/entities/Aktivitas';
 
 /**
@@ -132,33 +133,79 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
   }
 
   async create(data: CreateAktivitasDTO): Promise<Aktivitas> {
-    const code =
-      data.code || (await this.generateNextCode(data.rkAnggotaId, data.kegiatanId));
-    const result = await this.prisma.aktivitas.create({
-      data: {
-        rkAnggotaId: data.rkAnggotaId,
-        kegiatanId: data.kegiatanId ?? null,
-        siklusId: data.siklusId ?? null,
-        kategoriPekerjaanId: data.kategoriPekerjaanId ?? null,
-        code,
-        name: data.name,
-        description: data.description,
-        status: (data.status || 'TODO') as StatusAktivitas,
-        origin: (data.origin || 'TOP_DOWN') as OriginAktivitas,
-        approvalStatus: data.approvalStatus as ApprovalStatus | undefined,
-        tipePeriode: (data.tipePeriode || 'PERIODIK') as TipePeriode,
-        output: data.output as JenisAktivitas | undefined,
-        jumlahTarget: data.jumlahTarget,
-        satuanTarget: data.satuanTarget as SatuanTarget | undefined,
-        buktiUrl: data.buktiUrl || null,
-        buktiFilePath: data.buktiFilePath || null,
-        startDate: data.startDate,
-        dueDate: data.dueDate,
-        sortOrder: data.sortOrder,
-      },
-      include: aktivitasInclude,
-    });
-    return this.toDomain(result);
+    // Bila code sudah disediakan pemanggil, insert langsung tanpa retry
+    // (retry dengan code yang sama tidak akan pernah konvergen).
+    if (data.code) {
+      const result = await this.prisma.aktivitas.create({
+        data: {
+          rkAnggotaId: data.rkAnggotaId,
+          kegiatanId: data.kegiatanId ?? null,
+          siklusId: data.siklusId ?? null,
+          kategoriPekerjaanId: data.kategoriPekerjaanId ?? null,
+          code: data.code,
+          name: data.name,
+          description: data.description,
+          status: (data.status || 'TODO') as StatusAktivitas,
+          origin: (data.origin || 'TOP_DOWN') as OriginAktivitas,
+          approvalStatus: data.approvalStatus as ApprovalStatus | undefined,
+          tipePeriode: (data.tipePeriode || 'PERIODIK') as TipePeriode,
+          output: data.output as JenisAktivitas | undefined,
+          jumlahTarget: data.jumlahTarget,
+          satuanTarget: data.satuanTarget as SatuanTarget | undefined,
+          buktiUrl: data.buktiUrl || null,
+          buktiFilePath: data.buktiFilePath || null,
+          startDate: data.startDate,
+          dueDate: data.dueDate,
+          sortOrder: data.sortOrder,
+        },
+        include: aktivitasInclude,
+      });
+      return this.toDomain(result);
+    }
+
+    // code-gen + insert atomik dalam transaksi; retry P2002 pada index kode
+    // aktif bila dua create bersamaan menghasilkan kode sama.
+    const MAX_ATTEMPTS = 3;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const result = await this.prisma.$transaction(async (tx) => {
+          const code = await this.generateNextCodeForTx(
+            tx,
+            data.rkAnggotaId,
+            data.kegiatanId ?? null,
+          );
+          const created = await tx.aktivitas.create({
+            data: {
+              rkAnggotaId: data.rkAnggotaId,
+              kegiatanId: data.kegiatanId ?? null,
+              siklusId: data.siklusId ?? null,
+              kategoriPekerjaanId: data.kategoriPekerjaanId ?? null,
+              code,
+              name: data.name,
+              description: data.description,
+              status: (data.status || 'TODO') as StatusAktivitas,
+              origin: (data.origin || 'TOP_DOWN') as OriginAktivitas,
+              approvalStatus: data.approvalStatus as ApprovalStatus | undefined,
+              tipePeriode: (data.tipePeriode || 'PERIODIK') as TipePeriode,
+              output: data.output as JenisAktivitas | undefined,
+              jumlahTarget: data.jumlahTarget,
+              satuanTarget: data.satuanTarget as SatuanTarget | undefined,
+              buktiUrl: data.buktiUrl || null,
+              buktiFilePath: data.buktiFilePath || null,
+              startDate: data.startDate,
+              dueDate: data.dueDate,
+              sortOrder: data.sortOrder,
+            },
+            include: aktivitasInclude,
+          });
+          return created;
+        });
+        return this.toDomain(result);
+      } catch (e) {
+        if (attempt < MAX_ATTEMPTS && isUniqueCodeViolation(e)) continue;
+        throw e;
+      }
+    }
   }
 
   async createMany(data: CreateAktivitasDTO[]): Promise<Aktivitas[]> {

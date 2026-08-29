@@ -14,6 +14,7 @@ import {
   type RKAnggotaListScope,
   buildRKAnggotaScopeWhere,
 } from './rk-anggota-list-scope';
+import { isUniqueCodeViolation } from './prisma-unique-violation';
 
 const includeShape = {
   proyek: { select: { id: true, code: true, name: true } },
@@ -60,29 +61,65 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
   }
 
   async create(data: CreateRKAnggotaDTO): Promise<RKAnggota> {
-    const code = data.code || (await this.generateNextCode(data.proyekId));
-
-    const result = await this.prisma.$transaction(async (tx) => {
-      const created = await tx.rKAnggota.create({
-        data: {
-          proyekId: data.proyekId,
-          code,
-          name: data.name,
-          description: data.description,
-          status: (data.status || 'DRAFT') as RKStatus,
-          sortOrder: data.sortOrder,
-          anggota: {
-            createMany: {
-              data: data.pegawaiIds.map((pegawaiId) => ({ pegawaiId })),
+    // Bila code sudah disediakan pemanggil, insert langsung (tanpa retry) dalam
+    // transaksi yang sama dengan relasi anggota — pertahankan semantik asli.
+    if (data.code) {
+      // Narrowing data.code tidak menyeberang batas callback transaksi —
+      // ikat ke konstanta lokal.
+      const providedCode = data.code;
+      const result = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.rKAnggota.create({
+          data: {
+            proyekId: data.proyekId,
+            code: providedCode,
+            name: data.name,
+            description: data.description,
+            status: (data.status || 'DRAFT') as RKStatus,
+            sortOrder: data.sortOrder,
+            anggota: {
+              createMany: {
+                data: data.pegawaiIds.map((pegawaiId) => ({ pegawaiId })),
+              },
             },
           },
-        },
-        include: includeShape,
+          include: includeShape,
+        });
+        return created;
       });
-      return created;
-    });
+      return this.toDomain(result);
+    }
 
-    return this.toDomain(result);
+    // code-gen + insert (beserta relasi anggota) atomik; retry P2002 pada index
+    // kode aktif bila race generateNextCode.
+    const MAX_ATTEMPTS = 3;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const result = await this.prisma.$transaction(async (tx) => {
+          const code = await this.generateNextCodeForTx(tx, data.proyekId);
+          const created = await tx.rKAnggota.create({
+            data: {
+              proyekId: data.proyekId,
+              code,
+              name: data.name,
+              description: data.description,
+              status: (data.status || 'DRAFT') as RKStatus,
+              sortOrder: data.sortOrder,
+              anggota: {
+                createMany: {
+                  data: data.pegawaiIds.map((pegawaiId) => ({ pegawaiId })),
+                },
+              },
+            },
+            include: includeShape,
+          });
+          return created;
+        });
+        return this.toDomain(result);
+      } catch (e) {
+        if (attempt < MAX_ATTEMPTS && isUniqueCodeViolation(e)) continue;
+        throw e;
+      }
+    }
   }
 
   /** Soft-delete: jangan kembalikan baris yang sudah dihapus. */
@@ -165,6 +202,24 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
   async generateNextCode(proyekId: string): Promise<string> {
     const prefix = 'RKA';
     const [row] = await this.prisma.$queryRaw<Array<{ max_number: number | null }>>`
+      SELECT MAX((substring(code FROM '^RKA-([0-9]+)$'))::int) AS max_number
+      FROM rk_anggota
+      WHERE proyek_id = ${proyekId}
+        AND deleted_at IS NULL
+        AND code ~ '^RKA-[0-9]+$'
+    `;
+    const nextNumber = (row?.max_number ?? 0) + 1;
+    return `${prefix}-${nextNumber.toString().padStart(2, '0')}`;
+  }
+
+  /** Varian transaksi dari generateNextCode — dipakai create() agar code-gen
+   *  dan insert atomik dalam $transaction. */
+  private async generateNextCodeForTx(
+    tx: Parameters<Parameters<PrismaClient['$transaction']>[0]>[0],
+    proyekId: string,
+  ): Promise<string> {
+    const prefix = 'RKA';
+    const [row] = await tx.$queryRaw<Array<{ max_number: number | null }>>`
       SELECT MAX((substring(code FROM '^RKA-([0-9]+)$'))::int) AS max_number
       FROM rk_anggota
       WHERE proyek_id = ${proyekId}

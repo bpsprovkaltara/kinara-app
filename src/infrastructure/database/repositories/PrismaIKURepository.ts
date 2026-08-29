@@ -8,6 +8,7 @@
  */
 
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { isUniqueCodeViolation } from './prisma-unique-violation';
 import {
   IIKURepository,
   CreateIKUDTO,
@@ -49,25 +50,57 @@ export class PrismaIKURepository implements IIKURepository {
   }
 
   async create(data: CreateIKUDTO): Promise<IKU> {
-    const code = data.code || (await this.generateNextCode(data.periodeId));
+    // Bila code sudah disediakan pemanggil, insert langsung tanpa retry.
+    if (data.code) {
+      const result = await this.prisma.iKU.create({
+        data: {
+          periodeId: data.periodeId,
+          timId: data.timId,
+          unitKerjaId: data.unitKerjaId,
+          code: data.code,
+          name: data.name,
+          description: data.description,
+          target: data.target,
+          sortOrder: data.sortOrder ?? 65535,
+          indukIkuId: data.indukIkuId,
+          statusPenurunan: data.statusPenurunan,
+          assignedById: data.assignedById,
+          assignedAt: data.assignedAt,
+        },
+      });
+      return this.toDomain(result);
+    }
 
-    const result = await this.prisma.iKU.create({
-      data: {
-        periodeId: data.periodeId,
-        timId: data.timId,
-        unitKerjaId: data.unitKerjaId,
-        code,
-        name: data.name,
-        description: data.description,
-        target: data.target,
-        sortOrder: data.sortOrder ?? 65535,
-        indukIkuId: data.indukIkuId,
-        statusPenurunan: data.statusPenurunan,
-        assignedById: data.assignedById,
-        assignedAt: data.assignedAt,
-      },
-    });
-    return this.toDomain(result);
+    // code-gen + insert atomik; retry P2002 pada index kode aktif bila race.
+    const MAX_ATTEMPTS = 3;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const result = await this.prisma.$transaction(async (tx) => {
+          const code = await this.generateNextCodeForTx(tx, data.periodeId);
+          const created = await tx.iKU.create({
+            data: {
+              periodeId: data.periodeId,
+              timId: data.timId,
+              unitKerjaId: data.unitKerjaId,
+              code,
+              name: data.name,
+              description: data.description,
+              target: data.target,
+              sortOrder: data.sortOrder ?? 65535,
+              indukIkuId: data.indukIkuId,
+              statusPenurunan: data.statusPenurunan,
+              assignedById: data.assignedById,
+              assignedAt: data.assignedAt,
+            },
+          });
+          return created;
+        });
+        return this.toDomain(result);
+      } catch (e) {
+        if (attempt < MAX_ATTEMPTS && isUniqueCodeViolation(e)) continue;
+        throw e;
+      }
+    }
   }
 
   /** Soft-delete: jangan kembalikan baris yang sudah dihapus. */
@@ -210,6 +243,24 @@ export class PrismaIKURepository implements IIKURepository {
   async generateNextCode(periodeId: string): Promise<string> {
     const prefix = 'IKU';
     const [row] = await this.prisma.$queryRaw<Array<{ max_number: number | null }>>`
+      SELECT MAX((substring(code FROM '^IKU-([0-9]+)$'))::int) AS max_number
+      FROM iku
+      WHERE periode_id = ${periodeId}
+        AND deleted_at IS NULL
+        AND code ~ '^IKU-[0-9]+$'
+    `;
+    const nextNumber = (row?.max_number ?? 0) + 1;
+    return `${prefix}-${nextNumber.toString().padStart(2, '0')}`;
+  }
+
+  /** Varian transaksi dari generateNextCode — dipakai create() agar code-gen
+   *  dan insert atomik dalam $transaction. */
+  private async generateNextCodeForTx(
+    tx: Parameters<Parameters<PrismaClient['$transaction']>[0]>[0],
+    periodeId: string,
+  ): Promise<string> {
+    const prefix = 'IKU';
+    const [row] = await tx.$queryRaw<Array<{ max_number: number | null }>>`
       SELECT MAX((substring(code FROM '^IKU-([0-9]+)$'))::int) AS max_number
       FROM iku
       WHERE periode_id = ${periodeId}

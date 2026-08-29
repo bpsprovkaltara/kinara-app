@@ -565,7 +565,8 @@ model Aktivitas {
   carryOverChildren    Aktivitas[]            @relation("AktivitasCarryOver")
   lampiran             AktivitasLampiran[]
 
-  // Uniqueness baris aktif: partial unique aktivitas_rk_kegiatan_code_active_key (migration)
+  // Uniqueness baris aktif: partial unique aktivitas_rk_kegiatan_code_active_key
+  // (migration, NULLS NOT DISTINCT — kegiatan_id NULL tetap unik per kode)
   @@index([rkAnggotaId, kegiatanId, code, deletedAt])
   @@index([rkAnggotaId])
   @@index([kegiatanId])
