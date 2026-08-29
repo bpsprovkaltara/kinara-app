@@ -206,6 +206,8 @@ export class PrismaDashboardRepository implements IDashboardRepository {
   /**
    * Hitung statistik HR global: total pegawai, pegawai aktif, total tim,
    * jumlah pegawai unik yang terlibat di tim.
+   * involvedPegawai dihitung di database lewat COUNT(DISTINCT) — tidak lagi
+   * mem-fetch satu row per anggota tim hanya untuk `.length`.
    */
   async getHrCounts(): Promise<{
     totalPegawai: number;
@@ -213,21 +215,23 @@ export class PrismaDashboardRepository implements IDashboardRepository {
     totalTim: number;
     involvedPegawai: number;
   }> {
-    const [totalPegawai, activePegawai, totalTim, involvedGroups] = await Promise.all([
+    // Nama tabel/kolom mengikuti @map di schema.prisma: anggota_tim(pegawai_id, deleted_at).
+    const [totalPegawai, activePegawai, totalTim, involvedRows] = await Promise.all([
       this.prisma.pegawai.count({ where: { deletedAt: null } }),
       this.prisma.pegawai.count({ where: { deletedAt: null, status: 'AKTIF' } }),
       this.prisma.tim.count({ where: { deletedAt: null } }),
-      this.prisma.anggotaTim.groupBy({
-        by: ['pegawaiId'],
-        where: { deletedAt: null }
-      }),
+      this.prisma.$queryRaw<Array<{ count: bigint }>>`
+        SELECT COUNT(DISTINCT pegawai_id) AS count
+        FROM anggota_tim
+        WHERE deleted_at IS NULL
+      `,
     ]);
 
     return {
       totalPegawai,
       activePegawai,
       totalTim,
-      involvedPegawai: involvedGroups.length,
+      involvedPegawai: Number(involvedRows[0].count),
     };
   }
 
