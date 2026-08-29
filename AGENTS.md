@@ -347,13 +347,13 @@ Skill khusus repo ini ada di `.claude/skills/` dan otomatis terbaca Claude Code
 maupun OpenCode saat sesi dibuka dari root repo ini. Skill metodologi (Superpowers,
 `documentation-lookup`, dll.) global — tidak diulang di sini.
 
-| Skill | Pakai untuk |
+| Skill | Kondisi Pemicu (Trigger) |
 |---|---|
-| `e2e-testing` | Playwright E2E: Page Object Model, konfigurasi, integrasi CI |
-| `impeccable` | Review dan perbaikan UI/UX: hierarki visual, aksesibilitas, motion, state kosong |
-| `prisma-cli` | CLI Prisma: migrate, generate, db push, seed |
-| `prisma-client-api` | Query Prisma Client: relasi, transaksi, tipe |
-| `shadcn` | Menambah/menyesuaikan komponen shadcn, `components.json`, registry |
-| `tanstack-query` | TanStack Query: caching, invalidation, mutation, server state |
-| `vercel-react-best-practices` | Performa React/Next: pola render, data fetching, ukuran bundle |
+| `e2e-testing` | Buka sebelum membuat atau memperbarui skenario Playwright di `tests/e2e/` atau konfigurasi CI E2E |
+| `impeccable` | Buka sebelum menyentuh file di `src/presentation/components/` atau `src/app/(dashboard)/**/page.tsx` yang mengubah tampilan UI/UX |
+| `prisma-cli` | Buka sebelum menjalankan command migrasi, seeding, db push, atau generate Prisma |
+| `prisma-client-api` | Buka sebelum menulis query Prisma apa pun yang menyentuh relasi, `$transaction`, atau tipe hasil — jangan menjawab dari ingatan |
+| `shadcn` | Buka sebelum menambah atau memodifikasi komponen UI dari registry shadcn (`components.json`) |
+| `tanstack-query` | Buka sebelum membuat/mengubah query hook di `src/presentation/hooks/`, mutasi, invalidasi cache, atau server state |
+| `vercel-react-best-practices` | Buka saat mengoptimalkan performa Server/Client Components, re-render, waterfall data fetching, atau bundle size |
 <!-- SKILL-ROUTING:END -->

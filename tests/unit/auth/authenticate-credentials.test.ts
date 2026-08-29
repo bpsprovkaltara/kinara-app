@@ -34,8 +34,22 @@ describe('authenticateCredentials', () => {
     expect(await authenticateCredentials({ email: 'pegawai@example.test', password: 'Password123!' }, databaseWith(user))).toBeNull();
   });
 
-  it('menolak password salah dan input tambahan', async () => {
+  it('menolak password salah', async () => {
     expect(await authenticateCredentials({ email: 'pegawai@example.test', password: 'wrong-password' }, databaseWith(eligibleUser()))).toBeNull();
-    expect(await authenticateCredentials({ email: 'pegawai@example.test', password: 'Password123!', admin: true }, databaseWith(eligibleUser()))).toBeNull();
+  });
+
+  it('mengabaikan field ekstra body (kompatibel NextAuth Credentials callback)', async () => {
+    const database = databaseWith(eligibleUser());
+    const result = await authenticateCredentials(
+      {
+        email: 'pegawai@example.test',
+        password: 'Password123!',
+        csrfToken: 'x',
+        callbackUrl: '/dashboard',
+        json: true,
+      },
+      database,
+    );
+    expect(result?.pegawai.id).toBe('pegawai-1');
   });
 });

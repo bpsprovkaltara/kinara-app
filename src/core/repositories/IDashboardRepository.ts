@@ -85,6 +85,23 @@ export interface DashboardPegawaiRow {
   }[];
 }
 
+/**
+ * Baris leaderboard dengan agregat aktivitas yang dihitung di SQL.
+ * Semantik identik dengan agregasi JS lama: achievement = round(done/total*100)
+ * (0 bila total 0), rkCount = keanggotaan RKAnggota aktif, team = tim pertama
+ * atau 'Tanpa Tim'.
+ */
+export interface DashboardLeaderboardRow {
+  id: string;
+  name: string;
+  team: string;
+  status: string;
+  rkCount: number;
+  completedCount: number;
+  totalCount: number;
+  achievement: number;
+}
+
 /** Baris groupBy aktivitas per status (unit kerja). */
 export interface DashboardActivityStatusRow {
   status: string;
@@ -125,6 +142,18 @@ export interface IDashboardRepository {
 
   /** Ambil semua pegawai aktif beserta keanggotaan RKAnggota dan Tim (leaderboard). */
   findActivePegawaiWithMembership(): Promise<DashboardPegawaiRow[]>;
+
+  /**
+   * Ambil N pegawai teratas leaderboard dengan agregat dihitung di SQL.
+   * Ranking setara sort JS lama: achievement desc, completedCount desc.
+   */
+  findTopPegawaiLeaderboard(limit: number): Promise<DashboardLeaderboardRow[]>;
+
+  /**
+   * Ambil entri leaderboard satu pegawai berdasarkan id (detail viewer).
+   * Mengembalikan null bila pegawai tidak ditemukan / tidak aktif.
+   */
+  findPegawaiLeaderboardEntry(pegawaiId: string): Promise<DashboardLeaderboardRow | null>;
 
   /**
    * Hitung statistik HR global (4 count).

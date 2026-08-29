@@ -15,7 +15,14 @@ const DUMMY_PASSWORD_HASH = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJ
 /** Memvalidasi credentials dan mengembalikan identitas session tanpa password.
  *  Database di-inject composition root — core tidak memegang prisma singleton. */
 export async function authenticateCredentials(input: unknown, database: UserAuthReader): Promise<AuthIdentity | null> {
-  const parsed = loginSchema.safeParse(input);
+  // NextAuth Credentials mengirim seluruh body callback (csrfToken, callbackUrl,
+  // json, …). Ambil hanya email/password agar .strict() di loginSchema tidak
+  // menolak login web yang sah.
+  const raw = (input ?? {}) as Record<string, unknown>;
+  const parsed = loginSchema.safeParse({
+    email: raw.email,
+    password: raw.password,
+  });
   if (!parsed.success) return null;
   const email = parsed.data.email.trim().toLowerCase();
   const user = await database.user.findUnique({
