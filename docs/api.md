@@ -1,426 +1,423 @@
-# API reference
+# Referensi API v1
 
-All endpoints require a valid NextAuth session (JWT cookie). Unauthenticated requests return `401`. Base path: `/api/v1/`.
+Dokumen ini digenerate dari route tree `src/app/api/v1/**/route.ts` dan
+dijaga oleh `scripts/check-api-docs.mjs` — jalankan script itu setiap
+menambah/mengubah route. Nama field body/query diverifikasi dari skema Zod
+di `src/shared/validations/` (sumber kebenaran parameter; dokumen ini tidak
+menduplikasi daftar field per endpoint).
 
-## Response envelope
+## Autentikasi
 
-```json
-// Success — list
-{ "success": true, "data": [...], "total": 100 }
+Tiga kategori auth:
 
-// Success — single
-{ "success": true, "data": { "id": "uuid", ... } }
+1. **Cookie NextAuth (web)** — sesi browser dashboard.
+2. **Bearer token (mobile)** — header `Authorization: Bearer <jwt>` dari
+   `POST /api/v1/auth/login` (satu-satunya endpoint publik). Bearer selalu
+   menang atas cookie; bearer invalid ditolak 401 tanpa fallback ke cookie.
+3. **Cron secret (internal)** — endpoint `/api/v1/cron/*` tidak memakai
+   sesi; wajib header `x-cron-secret` yang cocok `CRON_SECRET`.
 
-// Error
-{ "error": "Human-readable message", "code": "ERROR_CODE", "details": [...] }
-```
+`proxy.ts` meng-gate `/api/v1/*` (butuh sesi) KECUALI `POST /auth/login`
+dan `/api/v1/cron/*`. Setiap route tetap melakukan auth + policy
+otoritatif per request — proxy hanya gate kasar.
 
-| HTTP status | Meaning |
-|---|---|
-| 200 | OK (GET) |
-| 201 | Created (POST) |
-| 204 | No content (DELETE) |
-| 400 | Validation error |
-| 401 | Missing or invalid session |
-| 403 | Insufficient role or ownership |
-| 404 | Resource not found |
-| 409 | Conflict (duplicate code within scope) |
-| 500 | Internal server error |
+## Envelope respons
 
----
+Sukses: `{ "success": true, "data": ..., }` — `ok(data, meta)` menyebar
+`meta` ke root (mis. `total`, `page`); `created()` → 201; `noContent()` → 204.
 
-## IKU (Indikator Kinerja Utama)
+Error: `{ "error", "code", "details"? }` dengan pemetaan status:
+`VALIDATION_ERROR` 400 · `AUTHENTICATION_ERROR` 401 · `AUTHORIZATION_ERROR`
+403 · `NOT_FOUND` 404 · `CONFLICT` 409 · `APPLICATION_ERROR`/non-AppError 500.
 
-**Write access:** `PPK` only. **Read access:** `PPK`, `ADMIN_HR`, `ATASAN`.
+Pengecualian kontrak legacy (dijaga untuk kompatibilitas klien mobile,
+tercatat di plan 009): `auth/login`, `auth/me`, `rencana-kinerja`, dan
+beberapa error 4xx `upload`/`uploads` memakai body plain tanpa `code`.
+
+## Paginasi
+
+Query list memakai `page`/`limit` (`skip`/`take` di repository, dari
+`src/shared/utils/pagination.ts`) dan selalu memfilter `deletedAt: null`.
+
+## aktivitas Skema validasi: `aktivitas`, `aktivitas-lampiran` (src/shared/validations/). Otorisasi: access-aktivitas-policy, team-membership, role-policy.
+### DELETE /api/v1/aktivitas/:id
+
+### GET /api/v1/aktivitas
+
+### GET /api/v1/aktivitas/:id
+
+### GET /api/v1/aktivitas/:id/lampiran
+
+### PATCH /api/v1/aktivitas/:id
+
+### PATCH /api/v1/aktivitas/:id/status
+
+### POST /api/v1/aktivitas
+
+### POST /api/v1/aktivitas/:id/approve-proposal
+
+### POST /api/v1/aktivitas/:id/lampiran
+
+### POST /api/v1/aktivitas/:id/lampiran/:lampiranId/approve
+
+### POST /api/v1/aktivitas/:id/lampiran/:lampiranId/reject
+
+### POST /api/v1/aktivitas/:id/mark-reviewed
+
+### POST /api/v1/aktivitas/:id/reject-proposal
+
+### POST /api/v1/aktivitas/:id/submit-review
+
+### POST /api/v1/aktivitas/:id/verify
+
+### POST /api/v1/aktivitas/bulk
+
+### POST /api/v1/aktivitas/propose
+
+
+## anggota-tim Otorisasi: team-membership.
+### GET /api/v1/anggota-tim/check-ketua
+
+
+## auth
+### GET /api/v1/auth/me
+
+### POST /api/v1/auth/login
+
+
+## bahan Skema validasi: `bahan` (src/shared/validations/). Otorisasi: access-bahan-policy.
+### DELETE /api/v1/bahan/:id
+
+### GET /api/v1/bahan
+
+### GET /api/v1/bahan/:id
+
+### GET /api/v1/bahan/tags
+
+### PATCH /api/v1/bahan/:id
+
+### POST /api/v1/bahan
+
+### POST /api/v1/bahan/fetch-metadata
+
+
+## cron
+### POST /api/v1/cron/integrations/menara
+
+### POST /api/v1/cron/notifikasi/deadline
+
+### POST /api/v1/cron/penugasan/auto-assess
+
+### POST /api/v1/cron/penugasan/close-cycles
+
+### POST /api/v1/cron/penugasan/open-cycles
+
+### POST /api/v1/cron/penugasan/release-scheduled
+
+### POST /api/v1/cron/uploads/cleanup
+
+
+## dashboard
+### GET /api/v1/dashboard/metrics
+
+
+## device-tokens Skema validasi: `device-token` (src/shared/validations/).
+### DELETE /api/v1/device-tokens
+
+### POST /api/v1/device-tokens
+
+
+## iku Skema validasi: `iku` (src/shared/validations/). Otorisasi: unit-scope-policy, role-policy.
+### DELETE /api/v1/iku/:id
 
 ### GET /api/v1/iku
 
-| Param | Type | Description |
-|---|---|---|
-| `periodeId` | UUID | Filter by performance period |
-| `timId` | UUID | Filter by team |
-| `search` | string | Search on `name` and `code` |
-| `page` | number | Page number, default 1 |
-| `limit` | number | Items per page, default 20 |
+### GET /api/v1/iku/:id
 
-```json
-{
-  "success": true,
-  "data": [{
-    "id": "550e8400-e29b-41d4-a716-446655440000",
-    "periodeId": "uuid",
-    "timId": null,
-    "code": "IKU-001",
-    "name": "Peningkatan Kualitas Layanan Publik",
-    "description": null,
-    "target": "85.00",
-    "sortOrder": 65535,
-    "createdAt": "2026-02-11T09:51:18.000Z",
-    "updatedAt": "2026-02-11T09:51:18.000Z",
-    "deletedAt": null
-  }],
-  "total": 1
-}
-```
+### PATCH /api/v1/iku/:id
 
 ### POST /api/v1/iku
 
-```json
-{
-  "periodeId": "uuid",
-  "timId": null,
-  "code": "IKU-002",
-  "name": "Peningkatan Kompetensi ASN",
-  "description": "Optional",
-  "target": 90.00
-}
-```
+### POST /api/v1/iku/:id/revisi
 
-Returns `201` with created IKU.
+### POST /api/v1/iku/:id/revisi/approve
 
-### GET /api/v1/iku/[id]
+### POST /api/v1/iku/:id/revisi/reject
 
-### PATCH /api/v1/iku/[id]
+### POST /api/v1/iku/:id/terima
 
-Accepts any subset of POST body fields. `periodeId` is immutable.
+### POST /api/v1/iku/:id/turunkan
 
-### DELETE /api/v1/iku/[id]
 
-Soft-delete. Returns `204`.
+## integrations Skema validasi: `kipapp`, `menara-sync` (src/shared/validations/). Otorisasi: role-policy.
+### GET /api/v1/integrations/kipapp/batches
 
----
+### GET /api/v1/integrations/menara/sync
 
-## Tim (Teams)
+### POST /api/v1/integrations/kipapp/import
 
-**Write access:** `PPK`, `ADMIN_HR`. **Read:** all roles.
+### POST /api/v1/integrations/kipapp/raw-payloads/:id/reprocess
 
-### GET /api/v1/tim
+### POST /api/v1/integrations/menara/sync
 
-| Param | Type | Description |
-|---|---|---|
-| `search` | string | Filter by team name |
+### PUT /api/v1/integrations/menara/unit-mappings
 
-### POST /api/v1/tim
 
-```json
-{ "name": "Tim Layanan Digital", "description": "Optional" }
-```
+## jabatan Skema validasi: `jabatan` (src/shared/validations/). Otorisasi: role-policy.
+### DELETE /api/v1/jabatan/:id
 
-### GET /api/v1/tim/[id]
+### GET /api/v1/jabatan
 
-### PATCH /api/v1/tim/[id]
+### GET /api/v1/jabatan/:id
 
-### DELETE /api/v1/tim/[id]
+### PATCH /api/v1/jabatan/:id
 
-### GET /api/v1/tim/[id]/anggota
+### POST /api/v1/jabatan
 
-List team members with `pegawai` details.
 
-### POST /api/v1/tim/[id]/anggota
+## kategori-pekerjaan
+### GET /api/v1/kategori-pekerjaan
 
-```json
-{ "pegawaiId": "uuid", "isKetua": false }
-```
 
-### DELETE /api/v1/tim/[id]/anggota/[anggotaId]
+## kegiatan Skema validasi: `bahan`, `kegiatan` (src/shared/validations/). Otorisasi: access-kegiatan-policy.
+### DELETE /api/v1/kegiatan/:id
 
-Soft-deletes the `AnggotaTim` join record.
+### DELETE /api/v1/kegiatan/:id/bahan/:bahanId
 
----
+### DELETE /api/v1/kegiatan/:id/rk-anggota/:rkAnggotaId
 
-## Pegawai (Employees)
+### GET /api/v1/kegiatan
 
-**Write access:** `PPK`, `ADMIN_HR`. **Read:** all roles.
+### GET /api/v1/kegiatan/:id
+
+### GET /api/v1/kegiatan/:id/bahan
+
+### GET /api/v1/kegiatan/:id/rk-anggota
+
+### PATCH /api/v1/kegiatan/:id
+
+### POST /api/v1/kegiatan
+
+### POST /api/v1/kegiatan/:id/bahan
+
+### POST /api/v1/kegiatan/:id/rk-anggota
+
+
+## laporan-bulanan Skema validasi: `laporan-bulanan` (src/shared/validations/). Otorisasi: access-laporan-bulanan-policy, role-policy, team-membership.
+### DELETE /api/v1/laporan-bulanan/:id
+
+### GET /api/v1/laporan-bulanan
+
+### GET /api/v1/laporan-bulanan/:id
+
+### POST /api/v1/laporan-bulanan
+
+
+## notifications
+### GET /api/v1/notifications
+
+### PATCH /api/v1/notifications
+
+### PATCH /api/v1/notifications/:id/read
+
+
+## pegawai Skema validasi: `pegawai` (src/shared/validations/). Otorisasi: role-policy.
+### DELETE /api/v1/pegawai/:id
 
 ### GET /api/v1/pegawai
 
-| Param | Type | Description |
-|---|---|---|
-| `search` | string | Search on `namaLengkap`, `nip` |
-| `unitKerjaId` | UUID | Filter by unit |
-| `status` | StatusPegawai | `AKTIF` \| `CUTI` \| `PENSIUN` \| `PINDAH` \| `NON_AKTIF` |
-| `page` | number | |
-| `limit` | number | |
+### GET /api/v1/pegawai/:id
 
-Response fields: `id`, `userId`, `unitKerjaId`, `nip`, `nipBps`, `namaLengkap`, `jabatan`, `jenisJabatan`, `golongan`, `eselon`, `atasanId`, `tanggalMasuk`, `status`, `email`, `nomorHp`, `foto`, `role`.
+### PATCH /api/v1/pegawai/:id
+
+### PATCH /api/v1/pegawai/:id/reset-password
+
+### PATCH /api/v1/pegawai/:id/toggle-active
 
 ### POST /api/v1/pegawai
 
-```json
-{
-  "userId": "uuid",
-  "unitKerjaId": "uuid",
-  "nip": "199001012020121001",
-  "namaLengkap": "Budi Santoso",
-  "jabatan": "Analis Kebijakan",
-  "jenisJabatan": "FUNGSIONAL",
-  "golongan": "III/c",
-  "eselon": null,
-  "tanggalMasuk": "2020-12-01",
-  "email": "budi@example.com",
-  "role": "PEGAWAI"
-}
-```
 
-### GET /api/v1/pegawai/[id]
+## penugasan-target
+### GET /api/v1/penugasan-target
 
-### PATCH /api/v1/pegawai/[id]
+### POST /api/v1/penugasan-target
 
-### DELETE /api/v1/pegawai/[id]
+### POST /api/v1/penugasan-target/:id/revisi
 
----
+### POST /api/v1/penugasan-target/:id/revisi/approve
 
-## RK Ketua (Rencana Kinerja Ketua)
+### POST /api/v1/penugasan-target/:id/revisi/reject
 
-**Write access:** Ketua Tim. **Read:** Anggota Tim.
+### POST /api/v1/penugasan-target/:id/terima
 
-### GET /api/v1/rk-ketua
 
-| Param | Type | Description |
-|---|---|---|
-| `ikuId` | UUID | Filter by IKU |
-| `timId` | UUID | Filter by team |
+## periode
+### GET /api/v1/periode
 
-Response includes enriched `iku`, `tim`, and `_count.proyek` fields:
 
-```json
-{
-  "success": true,
-  "data": [{
-    "id": "uuid",
-    "ikuId": "uuid",
-    "timId": "uuid",
-    "code": "RKK-001",
-    "name": "Pengembangan Layanan Digital",
-    "status": "DRAFT",
-    "sortOrder": 65535,
-    "iku": { "code": "IKU-001", "name": "Peningkatan Kualitas Layanan" },
-    "tim": { "name": "Tim Layanan Digital" },
-    "_count": { "proyek": 2 }
-  }],
-  "total": 1
-}
-```
+## proyek Skema validasi: `bahan`, `proyek` (src/shared/validations/). Otorisasi: access-proyek-policy, access-kegiatan-policy.
+### DELETE /api/v1/proyek/:id
 
-### POST /api/v1/rk-ketua
-
-```json
-{
-  "ikuId": "uuid",
-  "timId": "uuid",
-  "code": "RKK-001",
-  "name": "Pengembangan Layanan Digital",
-  "description": null
-}
-```
-
-### GET /api/v1/rk-ketua/[id]
-
-### PATCH /api/v1/rk-ketua/[id]
-
-`status` transitions: `DRAFT` → `DIAJUKAN` → `DISETUJUI` → `REVISI` → `FINAL`.
-
-### DELETE /api/v1/rk-ketua/[id]
-
----
-
-## Proyek (Projects)
-
-**Write access:** Ketua Tim. **Read:** Anggota Tim.
+### DELETE /api/v1/proyek/:id/bahan/:bahanId
 
 ### GET /api/v1/proyek
 
-| Param | Type | Description |
-|---|---|---|
-| `rkKetuaId` | UUID | Filter by RK Ketua |
-| `picId` | UUID | Filter by PIC pegawai |
-| `search` | string | Search on `name`, `code` |
+### GET /api/v1/proyek/:id
 
-Response includes `rkKetua` (with `tim`), `pic`, and `_count.rkAnggota`.
+### GET /api/v1/proyek/:id/bahan
+
+### PATCH /api/v1/proyek/:id
 
 ### POST /api/v1/proyek
 
-```json
-{
-  "rkKetuaId": "uuid",
-  "picId": "uuid",
-  "code": "PRY-001",
-  "name": "Implementasi Sistem E-Layanan",
-  "description": null,
-  "startDate": "2026-01-01",
-  "endDate": "2026-12-31"
-}
-```
+### POST /api/v1/proyek/:id/bahan
 
-### GET /api/v1/proyek/[id]
 
-### PATCH /api/v1/proyek/[id]
+## rencana-kinerja
+### GET /api/v1/rencana-kinerja
 
-`status` transitions: `DRAFT` → `BERJALAN` → `SELESAI` | `DIBATALKAN`.
 
-### DELETE /api/v1/proyek/[id]
+## rk-anggota Skema validasi: `rk-anggota` (src/shared/validations/). Otorisasi: access-rk-anggota-policy, role-policy.
+### DELETE /api/v1/rk-anggota/:id
 
----
-
-## RK Anggota (Rencana Kinerja Anggota)
-
-**Write access:** Ketua Tim (all), Anggota Tim (own only).
+### DELETE /api/v1/rk-anggota/:id/anggota/:pegawaiId
 
 ### GET /api/v1/rk-anggota
 
-| Param | Type | Description |
-|---|---|---|
-| `proyekId` | UUID | Filter by proyek |
-| `pegawaiId` | UUID | Filter by pegawai |
+### GET /api/v1/rk-anggota/:id
+
+### GET /api/v1/rk-anggota/:id/anggota
+
+### PATCH /api/v1/rk-anggota/:id
 
 ### POST /api/v1/rk-anggota
 
-```json
-{
-  "proyekId": "uuid",
-  "pegawaiId": "uuid",
-  "code": "RKA-001",
-  "name": "Pengembangan Modul Frontend",
-  "description": null
-}
-```
+### POST /api/v1/rk-anggota/:id/anggota
 
-### GET /api/v1/rk-anggota/[id]
 
-### PATCH /api/v1/rk-anggota/[id]
+## rk-ketua Skema validasi: `rk-ketua` (src/shared/validations/). Otorisasi: role-policy, team-membership.
+### DELETE /api/v1/rk-ketua/:id
 
-### DELETE /api/v1/rk-anggota/[id]
+### GET /api/v1/rk-ketua
 
----
+### GET /api/v1/rk-ketua/:id
 
-## Task Item
+### PATCH /api/v1/rk-ketua/:id
 
-**Write access:** Ketua Tim (all members), Anggota Tim (own only).
+### POST /api/v1/rk-ketua
 
-Authorization traverses: `TaskItem → RKAnggota → Proyek → RKKetua → Tim → AnggotaTim`.
 
-### GET /api/v1/task-item
+## search
+### GET /api/v1/search
 
-| Param | Type | Description |
-|---|---|---|
-| `rkAnggotaId` | UUID | Filter by RK Anggota |
-| `status` | StatusTaskItem | `TODO` \| `IN_PROGRESS` \| `DONE` \| `BLOCKED` |
 
-### POST /api/v1/task-item
+## siklus-penugasan Skema validasi: `siklus-penugasan` (src/shared/validations/). Otorisasi: access-siklus-policy, role-policy, team-membership.
+### GET /api/v1/siklus-penugasan
 
-```json
-{
-  "rkAnggotaId": "uuid",
-  "code": "TASK-001",
-  "name": "Membuat wireframe halaman dashboard",
-  "description": null,
-  "startDate": "2026-03-01",
-  "dueDate": "2026-03-15",
-  "jenisTask": "DOKUMEN_ADMINISTRASI",
-  "jumlahTarget": 1.00,
-  "satuanTarget": "DOKUMEN"
-}
-```
+### POST /api/v1/siklus-penugasan
 
-### GET /api/v1/task-item/[id]
+### POST /api/v1/siklus-penugasan/:id/close
 
-### PATCH /api/v1/task-item/[id]
+### POST /api/v1/siklus-penugasan/:id/release
 
-Updatable: `name`, `description`, `status`, `startDate`, `dueDate`, `completedAt`, `jenisTask`, `jumlahTarget`, `satuanTarget`, `buktiFilePath`, `buktiUrl`.
+### POST /api/v1/siklus-penugasan/:id/schedule-release
 
-### DELETE /api/v1/task-item/[id]
 
----
+## tim Skema validasi: `tim`, `bahan` (src/shared/validations/). Otorisasi: role-policy, access-tim-bahan-policy.
+### DELETE /api/v1/tim/:id
 
-## Periode Kinerja
+### DELETE /api/v1/tim/:id/anggota/:anggotaId
 
-**Write access:** `PPK`. **Read:** all roles.
+### DELETE /api/v1/tim/:id/bahan/:bahanId
 
-### GET /api/v1/periode
+### GET /api/v1/tim
 
-| Param | Type | Description |
-|---|---|---|
-| `year` | number | Filter by year |
-| `status` | PeriodeStatus | `DRAFT` \| `AKTIF` \| `PENILAIAN` \| `SELESAI` \| `LOCKED` |
-| `isActive` | boolean | Filter active periods |
+### GET /api/v1/tim/:id
 
-### POST /api/v1/periode
+### GET /api/v1/tim/:id/anggota
 
-```json
-{
-  "name": "Kinerja Tahunan 2026",
-  "year": 2026,
-  "jenis": "TAHUNAN",
-  "startDate": "2026-01-01",
-  "endDate": "2026-12-31"
-}
-```
+### GET /api/v1/tim/:id/bahan
 
-### PATCH /api/v1/periode/[id]
+### PATCH /api/v1/tim/:id
 
----
+### PATCH /api/v1/tim/:id/anggota/:anggotaId
 
-## Unit Kerja
+### POST /api/v1/tim
 
-**Read-only.**
+### POST /api/v1/tim/:id/anggota
 
+### POST /api/v1/tim/:id/bahan
+
+
+## unit-kerja Skema validasi: `unit-kerja` (src/shared/validations/).
 ### GET /api/v1/unit-kerja
 
-Returns all active unit kerja records.
+### POST /api/v1/unit-kerja
+
+
+## upload
+### POST /api/v1/upload
+
+
+## uploads
+### GET /api/v1/uploads/:...path
+
+
+## wilayah Skema validasi: `wilayah` (src/shared/validations/). Otorisasi: role-policy.
+### DELETE /api/v1/wilayah/:id
+
+### GET /api/v1/wilayah
+
+### GET /api/v1/wilayah/:id
+
+### PATCH /api/v1/wilayah/:id
+
+### POST /api/v1/wilayah
+
+
+## Catatan khusus per grup
+
+### auth
+- `POST /auth/login` — publik (rate-limit per-IP dan per-email; pesan
+  kegagalan generik). Mengembalikan bearer JWT untuk klien mobile.
+- `GET /auth/me` — selalu membaca profil Pegawai terbaru dari sesi/bearer.
+
+### cron
+Internal. Wajib `x-cron-secret`; tanpa/mismatch → 401 (fail-closed).
+`uploads/cleanup` membersihkan staged upload orphan; `penugasan/*`
+mengelola siklus (open/close/release/auto-assess); `notifikasi/deadline`
+memakai ledger idempoten; `integrations/menara` memicu sync ber-lease.
+
+### upload & uploads
+- `POST /upload` — staging file: allowlist tipe + maksimum 10 MiB
+  (`src/shared/constants/upload.constants.ts`), verifikasi signature file
+  (bukan MIME client), nama opaque, terikat `pegawaiId`, kuota
+  `UPLOAD_QUOTA_BYTES` dicek atomik (advisory lock per-pegawai). Claim
+  single-use.
+- `GET /uploads/:...path` — download; lolos ownership atau policy
+  Aktivitas. Respons selalu `X-Content-Type-Options: nosniff`,
+  `Cache-Control: private, no-store`. Path traversal ditolak.
+
+### bahan
+- `POST /bahan/fetch-metadata` — link preview dengan guard anti-SSRF
+  (IP literal privat/loopback/link-local diblokir, NXDOMAIN fail-closed,
+  setiap redirect hop divalidasi, maksimum 3 hop).
+
+### integrations
+- **kipapp** — hanya PPK/ADMIN_HR. Import batch dengan hash payload untuk
+  dedup; hasil bisa `OK`/`PARTIAL`/`ERROR` (PARTIAL by design).
+- **menara** — read-only terhadap upstream. Sync manual/cron memakai
+  lease + fencing. `PUT unit-mappings` mengelola crosswalk unit.
+
+### dashboard, search, rencana-kinerja
+Read-model agregat dengan cache Redis `cacheAside()` (fallback `BYPASS`
+bila Redis tidak tersedia). `rencana-kinerja` dan `search` memakai cache
+versioned yang di-invalidate setelah write planning.
+
+### device-tokens
+Registrasi/penghapusan token FCM milik pegawai sendiri.
 
 ---
 
-## Rencana Kinerja overview
-
-### GET /api/v1/rencana-kinerja
-
-Aggregated overview of performance plans for the authenticated pegawai.
-
----
-
-## Anggota Tim check
-
-### GET /api/v1/anggota-tim/check-ketua
-
-Check whether the authenticated pegawai is ketua of a specific team.
-
-| Param | Type | Description |
-|---|---|---|
-| `timId` | UUID | Required |
-
-```json
-{ "success": true, "data": { "isKetua": true } }
-```
-
----
-
-## Organizations
-
-**Write access:** `PPK`.
-
-### GET /api/v1/organizations
-
-List organizations the current user belongs to.
-
-### POST /api/v1/organizations
-
-```json
-{ "name": "Dinas Komunikasi dan Informatika", "slug": "diskominfo" }
-```
-
----
-
-## Enum reference
-
-| Enum | Values |
-|---|---|
-| `OrganizationRole` | `PPK`, `ADMIN_HR`, `ATASAN`, `PEGAWAI`, `AUDITOR` |
-| `RKStatus` | `DRAFT`, `DIAJUKAN`, `DISETUJUI`, `REVISI`, `FINAL` |
-| `StatusProyek` | `DRAFT`, `BERJALAN`, `SELESAI`, `DIBATALKAN` |
-| `StatusTaskItem` | `TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED` |
-| `JenisTaskItem` | `LAPORAN`, `PRESENTASI`, `RAPAT_KOORDINASI`, `DOKUMEN_ADMINISTRASI`, `PENGAWASAN_LAPANGAN` |
-| `SatuanTarget` | `DOKUMEN`, `KEGIATAN`, `LAPORAN`, `ORANG` |
-| `JenisJabatan` | `JPT`, `ADMINISTRATOR`, `PENGAWAS`, `PELAKSANA`, `FUNGSIONAL` |
-| `StatusPegawai` | `AKTIF`, `CUTI`, `PENSIUN`, `PINDAH`, `NON_AKTIF` |
-| `PeriodeStatus` | `DRAFT`, `AKTIF`, `PENILAIAN`, `SELESAI`, `LOCKED` |
-| `JenisPeriode` | `TAHUNAN`, `BULANAN` |
+Dirawat oleh `node scripts/check-api-docs.mjs` — exit 0 berarti semua
+endpoint route tree terdokumentasi dan tidak ada seksi hantu.
