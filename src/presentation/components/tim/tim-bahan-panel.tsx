@@ -2,15 +2,8 @@
 
 /**
  * Modul: Komponen: tim-bahan-panel.tsx
- * Tanggung jawab: Panel bahan yang terlampir pada Tim — lampir & lepas dari library unit kerja.
- *
- * TODO Integrasi: Panel ini belum dipasang di halaman /tim karena halaman tersebut
- * menggunakan dialog per-tim (bukan detail page terpisah). Untuk memasangnya:
- *   1. Buka src/app/(dashboard)/tim/page.tsx
- *   2. Di dalam dialog "Kelola Anggota" (MANAGE MEMBERS DIALOG) atau buat tab baru,
- *      tambahkan <TimBahanPanel timId={selectedTim.id} /> saat selectedTim tidak null.
- *   Contoh: ganti konten MemberManagementPanel dengan Tabs (Anggota | Bahan)
- *   dan render TimBahanPanel di tab Bahan.
+ * Tanggung jawab: Panel bahan yang terlampir pada Tim — lampir & lepas dari
+ * library unit kerja. Dipasang di tab Bahan pada TimManageMembersDialog.
  */
 
 import { useState } from "react";
