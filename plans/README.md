@@ -22,8 +22,8 @@ update barismu saat selesai.
 | 011 | generateNextCode race-safe (tx + retry P2002) | P2 | M | 001 | DONE (execute/plans 2ed9f88) |
 | 012 | docs/api.md regenerasi + guard drift | P2 | M | 009 (lunak) | DONE (execute/plans 3cafeef) |
 | 013 | Role AUDITOR — read-all + metrics branch | P3 | M | 005 | DONE (execute/plans 2dedc1c) |
-| 014 | ActivityLog — spike ADR + prototype + rekonsiliasi docs | P3 | M | — | DONE (working tree; ADR 0003 + Pegawai prototype) |
-| 015 | Pasang TimBahanPanel di /tim | P3 | S | 003 | DONE (working tree; tab Bahan di TimManageMembersDialog) |
+| 014 | ActivityLog — spike ADR + prototype + rekonsiliasi docs | P3 | M | — | DONE (execute/plans 5123e21) |
+| 015 | Pasang TimBahanPanel di /tim | P3 | S | 003 | DONE (execute/plans d08d6c9) |
 
 Status: TODO | IN PROGRESS | DONE | BLOCKED (alasan satu baris) | REJECTED (rasional satu baris)
 
