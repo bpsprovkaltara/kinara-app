@@ -25,19 +25,19 @@ export class GetDashboardMetricsUseCase {
     try {
       const { role, pegawaiId, unitKerjaId } = scope;
 
-      // Filter scope by user role (All roles except PPK are scoped to their own data)
-      const isPegawaiOnly = role !== 'PPK';
+      // Filter scope by user role (All roles except PPK/AUDITOR are scoped to
+      // their own data; AUDITOR = oversight org-wide seperti PPK tanpa write)
+      const isPegawaiOnly = role !== 'PPK' && role !== 'AUDITOR';
 
       // Batch 1 paralel: seluruh query saling independen. getUnitRawMetrics tetap
       // kondisional (hanya dipanggil bila unitKerjaId truthy) agar kontrak
       // pemanggilan repository tidak berubah.
-      const [projectsRaw, ikus, teamsRaw, recentTasksRaw, pegawaisRaw, hr, unit] =
+      const [projectsRaw, ikus, teamsRaw, recentTasksRaw, hr, unit] =
         await Promise.all([
           this.repo.findScopedProjects(scope),
           this.repo.findScopedIkus(scope),
           this.repo.findScopedTeams(scope),
           this.repo.findRecentActivities(scope),
-          this.repo.findActivePegawaiWithMembership(),
           this.repo.getHrCounts(),
           unitKerjaId
             ? this.repo.getUnitRawMetrics(unitKerjaId)
@@ -60,26 +60,11 @@ export class GetDashboardMetricsUseCase {
         new Set(projectsRaw.flatMap((project) => project.rkAnggota.map((rkAnggota) => rkAnggota.id))),
       );
 
-      // ID rkAnggota leaderboard diperoleh dari hasil batch 1 (fetch pegawai sudah selesai).
-      const leaderboardRkAnggotaIds = Array.from(
-        new Set(
-          pegawaisRaw.flatMap((pegawai) =>
-            pegawai.anggotaRKAnggota.map((anggota) => anggota.rkAnggotaId),
-          ),
-        ),
-      );
-
-      // Batch 2: dua groupBy aktivitas saling independen — satu-satunya query yang
-      // bergantung pada hasil batch 1. Dijalankan paralel, tiap groupBy tetap
-      // dipanggil maksimal sekali.
-      const [projectActivityRows, leaderboardActivityRows] = await Promise.all([
-        projectRkAnggotaIds.length > 0
-          ? this.repo.groupActivityStatusByRkAnggota(projectRkAnggotaIds)
-          : [],
-        leaderboardRkAnggotaIds.length > 0
-          ? this.repo.groupActivityStatusByRkAnggota(leaderboardRkAnggotaIds)
-          : [],
-      ]);
+      // Query dependen satu-satunya dari batch 1: groupBy aktivitas proyek
+      // (dipanggil maksimal sekali).
+      const projectActivityRows = projectRkAnggotaIds.length > 0
+        ? await this.repo.groupActivityStatusByRkAnggota(projectRkAnggotaIds)
+        : [];
       const projectActivitySummaryByRkAnggota =
         summarizeActivityStatusCountsByRkAnggota(projectActivityRows);
 
@@ -203,38 +188,39 @@ export class GetDashboardMetricsUseCase {
         };
       });
 
-      // 6. Fetch Leaderboard (Peringkat Pegawai)
-      const leaderboardActivitySummaryByRkAnggota =
-        summarizeActivityStatusCountsByRkAnggota(leaderboardActivityRows);
+      // 6. Fetch Leaderboard (Peringkat Pegawai) — top-5 + entri viewer dihitung
+      // di SQL (menggantikan fetch seluruh pegawai + agregasi JS). Mapping field,
+      // urutan sort, dan fallback dijaga identik dengan implementasi lama.
+      const [topPegawaiRaw, meRow] = await Promise.all([
+        this.repo.findTopPegawaiLeaderboard(5),
+        pegawaiId ? this.repo.findPegawaiLeaderboardEntry(pegawaiId) : Promise.resolve(null),
+      ]);
 
-      const processedPegawai = pegawaisRaw.map((p) => {
-        const activitySummary = sumActivitySummaries(
-          p.anggotaRKAnggota.map((anggota) => anggota.rkAnggotaId),
-          leaderboardActivitySummaryByRkAnggota,
-        );
-        const total = activitySummary.total;
-        const completed = activitySummary.done;
-        const achievement = total > 0 ? Math.round((completed / total) * 100) : 0;
-        const teamName = p.anggotaTim?.[0]?.tim?.name || 'Tanpa Tim';
+      const leaderboardEntries = topPegawaiRaw.map((p) => ({
+        id: p.id,
+        name: p.name,
+        team: p.team,
+        rkCount: p.rkCount,
+        taskCompletion: `${p.completedCount}/${p.totalCount}`,
+        achievement: p.achievement,
+        status: p.status,
+        completedCount: p.completedCount,
+        totalCount: p.totalCount,
+      }));
 
-        return {
-          id: p.id,
-          name: p.namaLengkap,
-          team: teamName,
-          rkCount: p.anggotaRKAnggota.length,
-          taskCompletion: `${completed}/${total}`,
-          achievement,
-          status: p.status,
-          completedCount: completed,
-          totalCount: total
-        };
-      });
-
-      // Find current user's stats
-      const me = processedPegawai.find((p) => p.id === pegawaiId);
+      // Detail viewer untuk stats.personal* — null bila viewer bukan pegawai aktif
+      // (setara me undefined pada implementasi lama).
+      const me = meRow
+        ? {
+            rkCount: meRow.rkCount,
+            completedCount: meRow.completedCount,
+            totalCount: meRow.totalCount,
+            achievement: meRow.achievement,
+          }
+        : undefined;
 
       // Sort by achievements desc, completedCount desc
-      const sortedLeaderboard = processedPegawai
+      const sortedLeaderboard = leaderboardEntries
         .sort((a, b) => b.achievement - a.achievement || b.completedCount - a.completedCount)
         .slice(0, 5)
         .map((p, idx) => ({

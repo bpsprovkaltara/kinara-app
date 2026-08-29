@@ -30,21 +30,30 @@ export function isAdminOrHR(session: SessionWithRole): boolean {
 }
 
 /**
+ * Memeriksa apakah aktor adalah AUDITOR.
+ * AUDITOR adalah oversight read-only lintas organisasi — tidak memiliki
+ * write pada entity mana pun.
+ */
+export function isAuditor(session: SessionWithRole): boolean {
+  return session?.user?.pegawai?.role === 'AUDITOR';
+}
+
+/**
  * Memeriksa apakah aktor boleh melihat daftar/detail IKU.
- * PPK, ADMIN_HR, dan ATASAN dapat membaca IKU.
+ * PPK, ADMIN_HR, ATASAN, dan AUDITOR (oversight) dapat membaca IKU.
  */
 export function canAccessIKU(session: SessionWithRole): boolean {
   const role = session?.user?.pegawai?.role;
-  return ['PPK', 'ADMIN_HR', 'ATASAN'].includes(role ?? '');
+  return ['PPK', 'ADMIN_HR', 'ATASAN', 'AUDITOR'].includes(role ?? '');
 }
 
 /**
  * Memeriksa apakah aktor boleh melihat daftar/detail Pegawai.
- * PPK, ADMIN_HR, dan ATASAN dapat membaca data pegawai.
+ * PPK, ADMIN_HR, ATASAN, dan AUDITOR (oversight) dapat membaca data pegawai.
  */
 export function canAccessPegawai(session: SessionWithRole): boolean {
   const role = session?.user?.pegawai?.role;
-  return ['PPK', 'ADMIN_HR', 'ATASAN'].includes(role ?? '');
+  return ['PPK', 'ADMIN_HR', 'ATASAN', 'AUDITOR'].includes(role ?? '');
 }
 
 /** Shape minimal session untuk getScopedTimFilters. */
@@ -67,6 +76,8 @@ type SessionForTimScope = {
 export function getScopedTimFilters(session: SessionForTimScope): Record<string, string> {
   const role = session?.user?.pegawai?.role;
   if (role === 'PPK' || role === 'ADMIN_HR') return {};
+  // AUDITOR: oversight read-only — melihat seluruh tim organisasi.
+  if (role === 'AUDITOR') return {};
   if (role === 'ATASAN') {
     return { unitKerjaId: session?.user?.pegawai?.unitKerja?.id ?? '__no_unit_kerja__' };
   }

@@ -26,7 +26,12 @@ import type {
   DashboardTeamRow,
   DashboardRecentActivityRow,
   DashboardPegawaiRow,
+  DashboardLeaderboardRow,
 } from '@/core/repositories/IDashboardRepository';
+import {
+  summarizeActivityStatusCountsByRkAnggota,
+  sumActivitySummaries,
+} from '@/core/services/activity-aggregation';
 
 // ─── Scope fixture ────────────────────────────────────────────────────────────
 
@@ -101,6 +106,36 @@ function makePegawaiRow(id = 'pegawai-1'): DashboardPegawaiRow {
   };
 }
 
+/**
+ * Turunkan baris leaderboard dari fixture pegawaiRows + activityRows memakai
+ * helper agregasi NYATA — meniru agregasi yang kini dihitung SQL di repository
+ * (Step 3), sehingga data mock konsisten dengan kontrak baru.
+ */
+function makeLeaderboardRows(
+  pegawaiRows: DashboardPegawaiRow[],
+  activityRows: DashboardActivityGroupRow[],
+): DashboardLeaderboardRow[] {
+  const summaryByRkAnggota = summarizeActivityStatusCountsByRkAnggota(activityRows);
+
+  return pegawaiRows.map((p) => {
+    const summary = sumActivitySummaries(
+      p.anggotaRKAnggota.map((a) => a.rkAnggotaId),
+      summaryByRkAnggota,
+    );
+
+    return {
+      id: p.id,
+      name: p.namaLengkap,
+      team: p.anggotaTim?.[0]?.tim?.name || 'Tanpa Tim',
+      status: p.status,
+      rkCount: p.anggotaRKAnggota.length,
+      completedCount: summary.done,
+      totalCount: summary.total,
+      achievement: summary.total > 0 ? Math.round((summary.done / summary.total) * 100) : 0,
+    };
+  });
+}
+
 /** Buat mock repo lengkap dengan override opsional per method. */
 function makeRepo(overrides: Partial<{
   projects: DashboardProjectRow[];
@@ -125,6 +160,9 @@ function makeRepo(overrides: Partial<{
     rkAnggotaCount = 0,
   } = overrides;
 
+  // Data leaderboard konsisten Step 3: agregasi dihitung dari fixture yang sama.
+  const leaderboardRows = makeLeaderboardRows(pegawaiRows, activityRows);
+
   return {
     findScopedProjects: vi.fn(async () => projects),
     groupActivityStatusByRkAnggota: vi.fn(async () => activityRows),
@@ -132,6 +170,9 @@ function makeRepo(overrides: Partial<{
     findScopedTeams: vi.fn(async () => teams),
     findRecentActivities: vi.fn(async () => recentActivities),
     findActivePegawaiWithMembership: vi.fn(async () => pegawaiRows),
+    findTopPegawaiLeaderboard: vi.fn(async () => leaderboardRows.slice(0, 5)),
+    findPegawaiLeaderboardEntry: vi.fn(async (id: string) =>
+      leaderboardRows.find((r) => r.id === id) ?? null),
     getHrCounts: vi.fn(async () => hrCounts),
     getUnitRawMetrics: vi.fn(async () => unitMetrics),
     countRkAnggotaForProjects: vi.fn(async () => rkAnggotaCount),
@@ -272,6 +313,33 @@ describe('GetDashboardMetricsUseCase', () => {
       await new GetDashboardMetricsUseCase(repo).execute(SCOPE_PPK);
 
       expect(repo.findScopedTeams).toHaveBeenCalledWith(SCOPE_PPK);
+    });
+  });
+
+  // ─── 3b. AUDITOR: oversight org-wide, scope diteruskan seperti PPK ─────────
+
+  describe('scope AUDITOR (oversight org-wide)', () => {
+    const SCOPE_AUDITOR: DashboardScope = { role: 'AUDITOR', pegawaiId: 'pg-aud', unitKerjaId: null };
+
+    it('findScoped* menerima scope AUDITOR utuh (interpretasi org-wide di repo)', async () => {
+      const repo = makeRepo();
+
+      await new GetDashboardMetricsUseCase(repo).execute(SCOPE_AUDITOR);
+
+      expect(repo.findScopedProjects).toHaveBeenCalledWith(SCOPE_AUDITOR);
+      expect(repo.findScopedIkus).toHaveBeenCalledWith(SCOPE_AUDITOR);
+      expect(repo.findScopedTeams).toHaveBeenCalledWith(SCOPE_AUDITOR);
+    });
+
+    it('payload agregat tersedia untuk AUDITOR (setara PPK)', async () => {
+      const repo = makeRepo();
+
+      const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_AUDITOR);
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      expect(typeof result.value.stats.totalIku).toBe('number');
+      expect(Array.isArray(result.value.leaderboard)).toBe(true);
     });
   });
 

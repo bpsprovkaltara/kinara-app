@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isPPK,
   isAdminOrHR,
+  isAuditor,
   canAccessIKU,
   canAccessPegawai,
   getScopedTimFilters,
@@ -109,6 +110,22 @@ describe('isAdminOrHR', () => {
   });
 });
 
+// ─── isAuditor ────────────────────────────────────────────────────────────────
+
+describe('isAuditor', () => {
+  it('mengembalikan true untuk role AUDITOR', () => {
+    expect(isAuditor(makeSession('AUDITOR'))).toBe(true);
+  });
+
+  it('mengembalikan false untuk role PPK', () => {
+    expect(isAuditor(makeSession('PPK'))).toBe(false);
+  });
+
+  it('mengembalikan false bila session null', () => {
+    expect(isAuditor(null)).toBe(false);
+  });
+});
+
 // ─── canAccessIKU ─────────────────────────────────────────────────────────────
 
 describe('canAccessIKU', () => {
@@ -126,6 +143,10 @@ describe('canAccessIKU', () => {
 
   it('mengembalikan false untuk role PEGAWAI', () => {
     expect(canAccessIKU(makeSession('PEGAWAI'))).toBe(false);
+  });
+
+  it('mengembalikan true untuk role AUDITOR (oversight)', () => {
+    expect(canAccessIKU(makeSession('AUDITOR'))).toBe(true);
   });
 
   it('mengembalikan false bila role undefined', () => {
@@ -156,6 +177,10 @@ describe('canAccessPegawai', () => {
     expect(canAccessPegawai(makeSession('PEGAWAI'))).toBe(false);
   });
 
+  it('mengembalikan true untuk role AUDITOR (oversight)', () => {
+    expect(canAccessPegawai(makeSession('AUDITOR'))).toBe(true);
+  });
+
   it('mengembalikan false bila role undefined', () => {
     expect(canAccessPegawai({ user: { pegawai: {} } })).toBe(false);
   });
@@ -171,6 +196,11 @@ describe('getScopedTimFilters', () => {
   // PPK dan ADMIN_HR melihat semua tim tanpa filter
   it('mengembalikan {} untuk role PPK', () => {
     expect(getScopedTimFilters(makeSession('PPK'))).toEqual({});
+  });
+
+  // AUDITOR: oversight read-only — melihat seluruh tim tanpa filter
+  it('mengembalikan {} untuk role AUDITOR', () => {
+    expect(getScopedTimFilters(makeSession('AUDITOR'))).toEqual({});
   });
 
   it('mengembalikan {} untuk role ADMIN_HR', () => {
