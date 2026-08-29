@@ -28,9 +28,28 @@ export class GetDashboardMetricsUseCase {
       // Filter scope by user role (All roles except PPK are scoped to their own data)
       const isPegawaiOnly = role !== 'PPK';
 
-      // 1. Fetch Projects & calculate progress
-      const projectsRaw = await this.repo.findScopedProjects(scope);
+      // Batch 1 paralel: seluruh query saling independen. getUnitRawMetrics tetap
+      // kondisional (hanya dipanggil bila unitKerjaId truthy) agar kontrak
+      // pemanggilan repository tidak berubah.
+      const [projectsRaw, ikus, teamsRaw, recentTasksRaw, pegawaisRaw, hr, unit] =
+        await Promise.all([
+          this.repo.findScopedProjects(scope),
+          this.repo.findScopedIkus(scope),
+          this.repo.findScopedTeams(scope),
+          this.repo.findRecentActivities(scope),
+          this.repo.findActivePegawaiWithMembership(),
+          this.repo.getHrCounts(),
+          unitKerjaId
+            ? this.repo.getUnitRawMetrics(unitKerjaId)
+            : {
+                unitPegawaiCount: 0,
+                unitProyekCount: 0,
+                unitProyekBerjalan: 0,
+                unitActivityRows: [],
+              },
+        ]);
 
+      // 1. Fetch Projects & calculate progress
       const projectRkAnggotaIdsByProjectId = new Map(
         projectsRaw.map((project) => [
           project.id,
@@ -40,9 +59,27 @@ export class GetDashboardMetricsUseCase {
       const projectRkAnggotaIds = Array.from(
         new Set(projectsRaw.flatMap((project) => project.rkAnggota.map((rkAnggota) => rkAnggota.id))),
       );
-      const projectActivityRows = projectRkAnggotaIds.length > 0
-        ? await this.repo.groupActivityStatusByRkAnggota(projectRkAnggotaIds)
-        : [];
+
+      // ID rkAnggota leaderboard diperoleh dari hasil batch 1 (fetch pegawai sudah selesai).
+      const leaderboardRkAnggotaIds = Array.from(
+        new Set(
+          pegawaisRaw.flatMap((pegawai) =>
+            pegawai.anggotaRKAnggota.map((anggota) => anggota.rkAnggotaId),
+          ),
+        ),
+      );
+
+      // Batch 2: dua groupBy aktivitas saling independen — satu-satunya query yang
+      // bergantung pada hasil batch 1. Dijalankan paralel, tiap groupBy tetap
+      // dipanggil maksimal sekali.
+      const [projectActivityRows, leaderboardActivityRows] = await Promise.all([
+        projectRkAnggotaIds.length > 0
+          ? this.repo.groupActivityStatusByRkAnggota(projectRkAnggotaIds)
+          : [],
+        leaderboardRkAnggotaIds.length > 0
+          ? this.repo.groupActivityStatusByRkAnggota(leaderboardRkAnggotaIds)
+          : [],
+      ]);
       const projectActivitySummaryByRkAnggota =
         summarizeActivityStatusCountsByRkAnggota(projectActivityRows);
 
@@ -92,8 +129,6 @@ export class GetDashboardMetricsUseCase {
       const proyekPercentage = totalProyekCount > 0 ? Math.round((processedProjects.filter(p => p.status === 'SELESAI').length / totalProyekCount) * 100) : 85; // Fallback to 85 if empty
 
       // 3. Fetch IKUs & Capaian per IKI JPT
-      const ikus = await this.repo.findScopedIkus(scope);
-
       const ikiJptProgress = ikus.map((iku) => {
         // Calculate progress of projects belonging to this IKU
         const ikuProjects = processedProjects.filter((p) => p.ikuId === iku.id);
@@ -116,8 +151,6 @@ export class GetDashboardMetricsUseCase {
         : 78;
 
       // 4. Fetch Teams
-      const teamsRaw = await this.repo.findScopedTeams(scope);
-
       const processedTeams = teamsRaw.map((t) => {
         const initials = t.name
           .split(' ')
@@ -154,8 +187,6 @@ export class GetDashboardMetricsUseCase {
       });
 
       // 5. Fetch Recent Activities (Tasks)
-      const recentTasksRaw = await this.repo.findRecentActivities(scope);
-
       const recentTasks = recentTasksRaw.map((a) => {
         let info = 'Belum ada tenggat';
         if (a.completedAt) {
@@ -173,18 +204,6 @@ export class GetDashboardMetricsUseCase {
       });
 
       // 6. Fetch Leaderboard (Peringkat Pegawai)
-      const pegawaisRaw = await this.repo.findActivePegawaiWithMembership();
-
-      const leaderboardRkAnggotaIds = Array.from(
-        new Set(
-          pegawaisRaw.flatMap((pegawai) =>
-            pegawai.anggotaRKAnggota.map((anggota) => anggota.rkAnggotaId),
-          ),
-        ),
-      );
-      const leaderboardActivityRows = leaderboardRkAnggotaIds.length > 0
-        ? await this.repo.groupActivityStatusByRkAnggota(leaderboardRkAnggotaIds)
-        : [];
       const leaderboardActivitySummaryByRkAnggota =
         summarizeActivityStatusCountsByRkAnggota(leaderboardActivityRows);
 
@@ -248,18 +267,13 @@ export class GetDashboardMetricsUseCase {
         { label: 'Task', value: taskPercentage, color: 'stroke-sky-500' }
       ];
 
-      // 9. HR metrics
-      const hr = await this.repo.getHrCounts();
+      // 9. HR metrics (hasil batch 1)
       const totalPegawaiCount = hr.totalPegawai;
       const activePegawaiCount = hr.activePegawai;
       const totalTimCount = hr.totalTim;
       const involvedPegawaiCount = hr.involvedPegawai;
 
-      // 10. Unit Kerja specific metrics (for Atasan / Unit Managers)
-      const unit = unitKerjaId
-        ? await this.repo.getUnitRawMetrics(unitKerjaId)
-        : { unitPegawaiCount: 0, unitProyekCount: 0, unitProyekBerjalan: 0, unitActivityRows: [] };
-
+      // 10. Unit Kerja specific metrics (for Atasan / Unit Managers; hasil batch 1)
       const unitPegawaiCount = unit.unitPegawaiCount;
       const unitProyekCount = unit.unitProyekCount;
       const unitProyekBerjalan = unit.unitProyekBerjalan;
