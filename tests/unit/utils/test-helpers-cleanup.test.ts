@@ -20,6 +20,7 @@ const cleanupModels = [
   'anggotaTim',
   'tim',
   'bahan',
+  'activityLog',
   'pegawai',
   'unitKerja',
   'user',

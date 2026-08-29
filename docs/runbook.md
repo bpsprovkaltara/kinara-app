@@ -238,11 +238,15 @@ Takes effect at next login. Existing JWT tokens expire naturally after 30 days.
 
 ### Audit trail lookup
 
+Prototype (ADR 0003) saat ini mengisi `activity_logs` untuk mutasi Pegawai.
+Entity lain masih kosong sampai rollout. Ganti `entity_type` sesuai entity
+yang sudah di-wire (`pegawai`, nanti `aktivitas`, dll.).
+
 ```bash
 psql "$DATABASE_URL" -c \
   "SELECT verb, field, old_value, new_value, created_at
    FROM activity_logs
-   WHERE entity_type = 'TaskItem' AND entity_id = '<uuid>'
+   WHERE entity_type = 'pegawai' AND entity_id = '<uuid>'
    ORDER BY created_at DESC LIMIT 20;"
 ```
 

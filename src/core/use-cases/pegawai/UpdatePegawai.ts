@@ -14,6 +14,9 @@ import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/dom
 export interface UpdatePegawaiRequest {
   id: string;
   data: UpdatePegawaiDTO;
+  /** User id aktor untuk audit trail (ADR 0003) — opsional agar pemanggil
+   *  lama tetap valid; tanpa actorId tidak ada baris ActivityLog. */
+  actorId?: string;
 }
 
 /** Use case: UpdatePegawaiUseCase. */
@@ -57,6 +60,7 @@ export class UpdatePegawaiUseCase {
       const pegawai = await this.pegawaiRepository.update(
         request.id,
         request.data,
+        request.actorId,
       );
 
       return ok({ pegawai });

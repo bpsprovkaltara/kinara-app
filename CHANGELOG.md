@@ -11,16 +11,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Inline task creation on task page with enhanced dropdown
 - Pegawai detail page (`/pegawai/[id]`)
 - IKU, RK Anggota, RK Ketua, and Tim dashboard pages
+- ADR 0003 + prototype `ActivityLog` writer untuk update/softDelete Pegawai
+  (in-tx, diff field-level; rollout entity lain menyusul)
 
 ### Changed
 - Task page revamped with inline creation and enhanced dropdown UI
 - Pegawai page: extracted modals into standalone components, simplified page logic
 - Pegawai types strengthened to prevent runtime data mismatches
+- Klaim docs audit trail diselaraskan: prototype Pegawai, bukan "seluruh entitas"
 
 ### Fixed
 - DatePicker string–Date conversion bridge in task UI
 - Duplicate imports on task UI removed
 - `handleDateChange` type errors resolved
+- Login web: `authenticateCredentials` mengabaikan field ekstra body NextAuth
+  (`csrfToken`/`callbackUrl`) agar `.strict()` Zod tidak menolak credentials sah
 
 ---
 
@@ -35,7 +40,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - NextAuth v5 JWT authentication (Credentials provider, 30-day sessions)
 - Role-based authorization: PPK, ADMIN_HR, ATASAN, PEGAWAI, AUDITOR
 - Soft delete on all entities via `deletedAt` timestamp
-- Audit trail via `ActivityLog` model with field-level change tracking
+- `ActivityLog` model (schema only at 0.1.0 — writer datang kemudian, ADR 0003)
 - TanStack React Query hooks for all domains
 - shadcn/ui component library (Radix UI primitives + Tailwind)
 - Vitest test setup with V8 coverage

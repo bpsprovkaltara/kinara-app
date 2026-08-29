@@ -73,8 +73,8 @@ export interface IPegawaiRepository {
   findByNipBps(nipBps: string): Promise<Pegawai | null>;
   findByUserId(userId: string): Promise<Pegawai | null>;
   findAll(filters?: PegawaiFilters): Promise<Pegawai[]>;
-  update(id: string, data: UpdatePegawaiDTO): Promise<Pegawai>;
-  softDelete(id: string): Promise<void>;
+  update(id: string, data: UpdatePegawaiDTO, actorId?: string): Promise<Pegawai>;
+  softDelete(id: string, actorId?: string): Promise<void>;
   restore(id: string): Promise<Pegawai>;
   nipExists(nip: string, excludeId?: string): Promise<boolean>;
   nipBpsExists(nipBps: string, excludeId?: string): Promise<boolean>;

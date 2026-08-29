@@ -6,6 +6,7 @@
  */
 
 import { PrismaClient, Prisma } from '@/infrastructure/database/prisma/generated-client';
+import { writeActivityLog } from '@/infrastructure/audit/activity-log-writer';
 import {
   IPegawaiRepository,
   CreatePegawaiDTO,
@@ -213,7 +214,7 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     return records.map((r) => this.toDomain(r));
   }
 
-  async update(id: string, data: UpdatePegawaiDTO): Promise<Pegawai> {
+  async update(id: string, data: UpdatePegawaiDTO, actorId?: string): Promise<Pegawai> {
     const result = await this.prisma.$transaction(async (tx) => {
       const updateData: any = {};
 
@@ -242,6 +243,25 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
         });
       }
 
+      // Audit trail (prototype ADR 0003): diff field-level di tx yang sama —
+      // bila transaksi rollback, log ikut hilang. Perubahan email User
+      // dicatat sebagai field email pada entity pegawai.
+      if (actorId) {
+        for (const [field, newValue] of Object.entries(updateData)) {
+          const oldValue = (pegawai as Record<string, unknown>)[field];
+          if (oldValue === newValue) continue;
+          await writeActivityLog(tx, {
+            entityType: 'pegawai',
+            entityId: id,
+            actorId,
+            verb: 'pegawai.update',
+            field,
+            oldValue,
+            newValue,
+          });
+        }
+      }
+
       const record = await tx.pegawai.update({
         where: { id },
         data: updateData,
@@ -254,7 +274,7 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     return this.toDomain(result);
   }
 
-  async softDelete(id: string): Promise<void> {
+  async softDelete(id: string, actorId?: string): Promise<void> {
     const pegawai = await this.prisma.pegawai.findUnique({ where: { id } });
     if (!pegawai) return;
 
@@ -263,6 +283,16 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
         where: { id },
         data: { deletedAt: new Date() },
       });
+
+      // Audit trail (prototype ADR 0003) — satu baris per soft delete.
+      if (actorId) {
+        await writeActivityLog(tx, {
+          entityType: 'pegawai',
+          entityId: id,
+          actorId,
+          verb: 'pegawai.delete',
+        });
+      }
 
       await tx.user.update({
         where: { id: pegawai.userId },

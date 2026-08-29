@@ -23,7 +23,8 @@ pendukung, dan notifikasi.
 - **Notifikasi** tersimpan di database untuk web, plus push FCM ke Android.
 - **Integrasi eksternal**: Menara (sinkronisasi pegawai, read-only) dan KIPAPP
   (impor tim matriks dan proyek).
-- **Audit trail** pada seluruh entitas dan soft delete menyeluruh.
+- **Audit trail** (prototype): `ActivityLog` terpasang untuk mutasi Pegawai;
+  rollout entity lain bertahap — lihat ADR 0003. Soft delete menyeluruh.
 
 ## Teknologi
 

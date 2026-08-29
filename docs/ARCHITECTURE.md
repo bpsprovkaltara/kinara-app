@@ -567,7 +567,7 @@ User (1) ─────────── (1) Pegawai ────────�
 | `kegiatan` | Sub-aktivitas dalam Proyek | → `kegiatan_rk_anggota` |
 | `kegiatan_rk_anggota` | Junction table Kegiatan ↔ RKAnggota | → `aktivitas` |
 | `aktivitas` | Work item operasional | leaf node hierarki |
-| `activity_logs` | Audit trail semua perubahan | → `users` |
+| `activity_logs` | Audit trail (prototype Pegawai; ADR 0003) | → `users` |
 
 ### 5.3 Hierarki Kinerja (Parent → Child)
 

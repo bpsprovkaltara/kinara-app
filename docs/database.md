@@ -273,15 +273,17 @@ Leaf nodes. Directly under `rk_anggota`.
 ### `activity_logs`
 
 Append-only audit trail. Field-level change tracking with string serialization.
+**Status (ADR 0003):** prototype writer aktif untuk entity `pegawai`
+(update + soft delete); entity lain belum menulis ke tabel ini.
 
 | Column | Notes |
 |---|---|
-| `entity_type` | Model name, e.g. `TaskItem` |
+| `entity_type` | Nama entity lowercase, e.g. `pegawai` (bukan `TaskItem`) |
 | `entity_id` | UUID of changed record |
-| `verb` | `created` / `updated` / `deleted` |
+| `verb` | `<entity>.<aksi>` — mis. `pegawai.update`, `pegawai.delete` |
 | `field` | Nullable — specific field if a single field changed |
-| `old_value`, `new_value` | String-serialized before/after |
-| `epoch` | Float unix timestamp for sub-second ordering |
+| `old_value`, `new_value` | String apa adanya; non-string → JSON string |
+| `epoch` | Float unix epoch detik (`Date.now()/1000`) |
 | `metadata` | `jsonb`, default `{}` |
 
 ---

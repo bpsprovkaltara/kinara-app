@@ -344,6 +344,8 @@ export const cleanupTestData = async (prisma: TestPrismaClient) => {
     }),
     prisma.tim.deleteMany({ where: testTimWhere }),
     prisma.bahan.deleteMany({ where: testBahanWhere }),
+    // ActivityLog.actorId → User: hapus sebelum user agar FK tidak memblokir cleanup.
+    prisma.activityLog.deleteMany({ where: { actor: testUserWhere } }),
     prisma.pegawai.deleteMany({ where: testPegawaiWhere }),
     prisma.unitKerja.deleteMany({ where: testUnitKerjaWhere }),
     prisma.user.deleteMany({ where: testUserWhere }),

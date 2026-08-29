@@ -70,7 +70,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
 
     const useCase = resolveUpdatePegawaiUseCase();
-    const result = unwrap(await useCase.execute({ id, data: validation.data }));
+    const result = unwrap(
+      await useCase.execute({ id, data: validation.data, actorId: session.user?.id }),
+    );
 
 
     await invalidateDashboardAndSearch();
@@ -94,7 +96,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
 
     if (isMenaraReadOnly()) throw new AuthorizationError('Data pegawai dikelola melalui Menara');
     const { id } = await params;
-    unwrap(await resolveDeletePegawaiUseCase().execute({ id }));
+    unwrap(await resolveDeletePegawaiUseCase().execute({ id, actorId: session.user?.id }));
     await invalidateDashboardAndSearch();
     return NextResponse.json({ success: true });
   });

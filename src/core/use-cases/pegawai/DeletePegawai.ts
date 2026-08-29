@@ -10,6 +10,8 @@ import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/dom
 
 export interface DeletePegawaiRequest {
   id: string;
+  /** User id aktor untuk audit trail (ADR 0003) — tanpa ini tidak ada log. */
+  actorId?: string;
 }
 
 
@@ -29,7 +31,7 @@ export class DeletePegawaiUseCase {
         return err(domainErrorFromMessage('Pegawai sudah dihapus'));
       }
 
-      await this.pegawaiRepository.softDelete(request.id);
+      await this.pegawaiRepository.softDelete(request.id, request.actorId);
 
       return ok({});
     } catch (error) {
