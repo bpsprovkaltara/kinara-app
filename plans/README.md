@@ -24,7 +24,7 @@ update barismu saat selesai.
 | 013 | Role AUDITOR — read-all + metrics branch | P3 | M | 005 | DONE (execute/plans 2dedc1c) |
 | 014 | ActivityLog — spike ADR + prototype + rekonsiliasi docs | P3 | M | — | DONE (execute/plans 5123e21) |
 | 015 | Pasang TimBahanPanel di /tim | P3 | S | 003 | DONE (execute/plans d08d6c9) |
-| 016 | Migrasi arsitektur 5-repo — pnpm tunggal, upgrade, pagar lint, Track A/B | P1 | L | — | IN PROGRESS — tahap 0+2 done, pagar ESLint aktif (cabb16a); tahap 3–4 pola per-PR |
+| 016 | Migrasi arsitektur 5-repo — pnpm tunggal, upgrade, pagar lint, Track A/B | P1 | L | — | IN PROGRESS — tahap 0–2 + Task 6 done (LAYER_MAX=0, 0264baf); sisa Task 7 (19 halaman useQuery) & 8–9 |
 
 Status: TODO | IN PROGRESS | DONE | BLOCKED (alasan satu baris) | REJECTED (rasional satu baris)
 

@@ -104,7 +104,7 @@ Rujukan hidup Prisma 7.8: `../suaraku`, `../menara` (adapter-pg). Buka skill rep
 
 **Checkpoint: Tahap 0 selesai. Gerbang = CI hijau di kode belum dipindah.**
 
-Status 2026-09-05: Task 0–3 DONE — commit 8399be6/3779df3/c274ba1 (Task 0), e3df72b (0a), 15a4b72 (0b), 420a19f (0c). Semua gerbang lokal hijau: lint 0 error, tsc 0 error, 695/695 tes, build OK. Temuan eksekusi: (1) `node-fetch-native` dependensi tak-dideklarasi yang ditutupi hoisting npm — kini devDep eksplisit; (2) validasi UUID zod v4 patuh RFC 9562 — fixture dummy diperbaiki; (3) adapter pg membuat tx paralel sesungguhnya — codegen kini berserialisasi `pg_advisory_xact_lock`; (4) barrel `generated-client.ts` menghemat 93 rewrite impor. Tahap 1 dinilai NIHIL: core/use-cases dan presentation/components sudah dikelompokkan per fitur, repositories flat-ternama-jelas tak menuntut subfolder (aturan spec). Tahap 2 selesai 2026-09-05 (commit cabb16a): pagar aktif — LAYER_ALLOWLIST 52 (semua route API), SIZE 7, CLIENT_FETCH 0; penjaga tests/unit/eslint-allowlist.test.ts; generated/ tak lagi dilint (warning 147→142).
+Status 2026-09-05: Task 0–3 DONE — commit 8399be6/3779df3/c274ba1 (Task 0), e3df72b (0a), 15a4b72 (0b), 420a19f (0c). Semua gerbang lokal hijau: lint 0 error, tsc 0 error, 695/695 tes, build OK. Temuan eksekusi: (1) `node-fetch-native` dependensi tak-dideklarasi yang ditutupi hoisting npm — kini devDep eksplisit; (2) validasi UUID zod v4 patuh RFC 9562 — fixture dummy diperbaiki; (3) adapter pg membuat tx paralel sesungguhnya — codegen kini berserialisasi `pg_advisory_xact_lock`; (4) barrel `generated-client.ts` menghemat 93 rewrite impor. Tahap 1 dinilai NIHIL: core/use-cases dan presentation/components sudah dikelompokkan per fitur, repositories flat-ternama-jelas tak menuntut subfolder (aturan spec). Tahap 2 selesai 2026-09-05 (commit cabb16a): pagar aktif — LAYER_ALLOWLIST 52 (semua route API), SIZE 7, CLIENT_FETCH 0; penjaga tests/unit/eslint-allowlist.test.ts; generated/ tak lagi dilint (warning 147→142). Task 6 selesai 2026-09-05 (c5a7f8e, 0264baf): composition/policies.ts mengikat 36 policy/helper ber-DB ke singleton; 52 route konversi (43 mekanis + 9 pindah query ke service); LAYER_MAX kini 0 — seluruh src/app bersih pagar. Kontrak response tak berubah (702/702).
 
 ### Task 4 — Tahap 1: susun per fitur (nol perubahan logika)
 
@@ -163,10 +163,10 @@ test.each([
 82 dari 93 route sudah memanggil composition — mayoritas menghapus jalur kedua, bukan menulis baru. Route tetap ada untuk `kinara-mobile`.
 
 Pola tiap PR (exemplar; ulangi sampai `LAYER_MAX = 0`):
-- [ ] Pilih route dari `LAYER_ALLOWLIST` (prioritas dual-path composition+prisma)
-- [ ] Pindahkan query prisma ke repository/use case mengikuti Route V2: `withErrorMapping()` → auth → zod → policy → composition → `unwrap()` → invalidasi cache setelah write → `ok()`/`created()`/`noContent()`
-- [ ] Hapus impor prisma + entri allowlist; **`LAYER_MAX` turun** (cantumkan di pesan commit, gaya menara)
-- [ ] Verifikasi: `pnpm lint && pnpm type-check` + test API terkait di `tests/api/` — kontrak response `{success,data}`/`{error,code}` untuk mobile tidak berubah
+- [x] Pilih route dari `LAYER_ALLOWLIST` (prioritas dual-path composition+prisma)
+- [x] Pindahkan query prisma ke repository/use case mengikuti Route V2: `withErrorMapping()` → auth → zod → policy → composition → `unwrap()` → invalidasi cache setelah write → `ok()`/`created()`/`noContent()`
+- [x] Hapus impor prisma + entri allowlist; **`LAYER_MAX` turun** (cantumkan di pesan commit, gaya menara)
+- [x] Verifikasi: `pnpm lint && pnpm type-check` + test API terkait di `tests/api/` — kontrak response `{success,data}`/`{error,code}` untuk mobile tidak berubah
 
 ### Task 7 — Tahap 3 Track B: 19 halaman useQuery → Server Component (pola per-PR)
 
