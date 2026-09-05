@@ -1,6 +1,6 @@
-import { PrismaClient } from '../src/infrastructure/database/prisma/generated-client';
+import { createPrismaClient } from '../src/infrastructure/database/prisma/client';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 async function main() {
   console.log("Fetching IKU table data...");

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { createPrismaClient } from '@/infrastructure/database/prisma/client';
 import { PrismaBahanRepository } from '@/infrastructure/database/repositories/PrismaBahanRepository';
 import { CreateBahanUseCase } from '@/core/use-cases/bahan/CreateBahan';
 import {
@@ -7,7 +7,7 @@ import {
   cleanupTestData,
 } from '../utils/test-helpers';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 describe('Bahan attach proyek & kegiatan', () => {
   let unitKerjaId: string;

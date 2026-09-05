@@ -46,7 +46,7 @@ next-env.d.ts
 
 # prisma
 prisma/migrations/migration_lock.toml
-src/infrastructure/database/prisma/generated-client/
+src/infrastructure/database/prisma/generated/
 
 .cursor/
 .claude/

@@ -4,7 +4,7 @@
  * Mengisi database development dengan dataset demo end-to-end yang idempoten.
  */
 
-import { PrismaClient } from "@/infrastructure/database/prisma/generated-client";
+import { createPrismaClient } from "@/infrastructure/database/prisma/client";
 import bcrypt from "bcryptjs";
 import {
   DEMO_ACCOUNTS,
@@ -18,7 +18,7 @@ import { seedKategoriPekerjaan } from "./seeds/kategori-pekerjaan";
 import { seedWilayahKaltara } from "./seeds/wilayah-kaltara";
 import { seedUnitKerjaHierarchy } from "./seeds/unit-kerja-hierarchy";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 type UserRow = Awaited<ReturnType<typeof prisma.user.upsert>>;
 type PegawaiRow = Awaited<ReturnType<typeof prisma.pegawai.upsert>>;

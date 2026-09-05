@@ -3,7 +3,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { createPrismaClient } from '@/infrastructure/database/prisma/client';
 import {
   cleanupTestData,
   createTestPegawai,
@@ -17,7 +17,7 @@ vi.mock('@/infrastructure/auth/auth', () => ({
   auth: vi.fn(),
 }));
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 type RouteHandler = (req: NextRequest) => Promise<{ status: number; json: () => Promise<unknown> }>;
 type DetailRouteHandler = (

@@ -5,7 +5,7 @@
  */
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { createPrismaClient } from '@/infrastructure/database/prisma/client';
 import { createTestPegawai, cleanupTestData } from '../utils/test-helpers';
 import { rm } from 'fs/promises';
 import { join } from 'path';
@@ -16,7 +16,7 @@ vi.mock('@/infrastructure/auth/auth', () => ({ auth: vi.fn() }));
 import { POST } from '@/app/api/v1/upload/route';
 import { auth } from '@/infrastructure/auth/auth';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 let testPegawaiId: string;
 let uploadDir: string;
 

@@ -12,7 +12,7 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { createPrismaClient } from '@/infrastructure/database/prisma/client';
 import { cleanupTestData } from '../utils/test-helpers';
 import { PrismaIKURepository } from '@/infrastructure/database/repositories/PrismaIKURepository';
 import { PrismaUnitKerjaRepository } from '@/infrastructure/database/repositories/PrismaUnitKerjaRepository';
@@ -22,7 +22,7 @@ import { AjukanRevisiTargetIKUUseCase } from '@/core/use-cases/iku/AjukanRevisiT
 import { ApproveRevisiTargetIKUUseCase } from '@/core/use-cases/iku/ApproveRevisiTargetIKU';
 import { RejectRevisiTargetIKUUseCase } from '@/core/use-cases/iku/RejectRevisiTargetIKU';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 // ─── Fixture helpers ──────────────────────────────────────────────────────────
 

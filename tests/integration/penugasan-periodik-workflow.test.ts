@@ -2,7 +2,7 @@
  * Integration tests — penugasan periodik, usulan bottom-up, lampiran & verifikasi, carry-over
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { createPrismaClient } from '@/infrastructure/database/prisma/client';
 import {
   createTestHierarchy,
   createTestPegawai,
@@ -30,7 +30,7 @@ import { ApproveAktivitasLampiranUseCase } from '@/core/use-cases/aktivitas-lamp
 import { RejectAktivitasLampiranUseCase } from '@/core/use-cases/aktivitas-lampiran/RejectAktivitasLampiran';
 import { getWeekBounds, addDays } from '@/shared/utils/siklus-dates';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 type Fixture = {
   ketuaPegawaiId: string;

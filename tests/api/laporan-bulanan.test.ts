@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { createPrismaClient } from '@/infrastructure/database/prisma/client';
 import {
   createTestHierarchy,
   cleanupTestData,
@@ -18,7 +18,7 @@ import { ListLaporanBulananUseCase } from '@/core/use-cases/laporan-bulanan/List
 import { GetLaporanBulananUseCase } from '@/core/use-cases/laporan-bulanan/GetLaporanBulanan';
 import { DeleteLaporanBulananUseCase } from '@/core/use-cases/laporan-bulanan/DeleteLaporanBulanan';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 let testData: any;
 
 const TAHUN = 2026;

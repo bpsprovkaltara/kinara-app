@@ -1,13 +1,13 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { createPrismaClient } from '@/infrastructure/database/prisma/client';
 import { importKipappPayload } from '@/application/services/kipapp/kipapp-import-service';
 import { seedJabatanKipapp } from '../../../prisma/seeds/jabatan-kipapp-mapping';
 import { seedWilayahKaltara } from '../../../prisma/seeds/wilayah-kaltara';
 import { seedMenaraEmployees } from './seed-menara-employees';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 const fixturePath = join(process.cwd(), 'tests/fixtures/kipapp/contoh_tim2.json');
 
 describe('KIPAPP import tim_matriks', () => {

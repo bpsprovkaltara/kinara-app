@@ -4,7 +4,7 @@
  * ============================================================================
  *
  * CRITICAL: This file exports a SINGLETON instance of PrismaClient.
- * Always import prisma from THIS file, never create new PrismaClient() elsewhere.
+ * Always import prisma from THIS file, never create createPrismaClient() elsewhere.
  *
  * PURPOSE:
  * Ensures only ONE Prisma Client instance exists across the application.
@@ -13,11 +13,11 @@
  * PROBLEM WITHOUT SINGLETON (Next.js Hot Reload):
  * ```ts
  * // ❌ BAD: Direct instantiation
- * const prisma = new PrismaClient();
+ * const prisma = createPrismaClient();
  *
  * // In Next.js development:
  * // - Code changes → hot reload
- * // - File re-imports → new PrismaClient()
+ * // - File re-imports → createPrismaClient()
  * // - Previous client still exists in memory
  * // - Result: Connection pool exhausted after ~10 reloads
  * // - Error: "Can't reach database server... Too many connections"
@@ -88,7 +88,7 @@
  * ```ts
  * // test-setup.ts
  * process.env.DATABASE_URL = "postgresql://...test-db";
- * const prisma = new PrismaClient(); // Separate test client
+ * const prisma = createPrismaClient(); // Separate test client
  * ```
  *
  * TRANSACTIONS:
@@ -106,6 +106,21 @@
  */
 
 import { PrismaClient } from './generated-client';
+import { PrismaPg } from '@prisma/adapter-pg';
+
+/**
+ * Pabrik PrismaClient (Prisma 7 wajib driver adapter).
+ * Dipakai singleton aplikasi dan dipakai ulang test/script/seed yang butuh
+ * koneksi sendiri ke database tertentu (mis. kinara_test).
+ */
+export function createPrismaClient(
+  connectionString: string = process.env.DATABASE_URL!,
+): PrismaClient {
+  return new PrismaClient({
+    adapter: new PrismaPg({ connectionString }),
+    log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
+  });
+}
 
 /**
  * Global Type Extension
@@ -125,7 +140,7 @@ const globalForPrisma = globalThis as unknown as {
  *
  * PATTERN: Nullish Coalescing (??)
  * - If globalForPrisma.prisma exists → use it (reuse)
- * - If undefined → create new PrismaClient()
+ * - If undefined → create createPrismaClient()
  *
  * FIRST IMPORT (cold start):
  * - globalForPrisma.prisma is undefined
@@ -163,11 +178,7 @@ const globalForPrisma = globalThis as unknown as {
  * })
  * ```
  */
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({
-    log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
-  });
+export const prisma = globalForPrisma.prisma ?? createPrismaClient();
 
 /**
  * Global Storage (Development Only)

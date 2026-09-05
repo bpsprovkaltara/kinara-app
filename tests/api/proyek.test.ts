@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { createPrismaClient } from '@/infrastructure/database/prisma/client';
 import {
   createTestHierarchy,
   createTestPegawai,
@@ -18,7 +18,7 @@ import { UpdateProyekUseCase } from '@/core/use-cases/proyek/UpdateProyek';
 import { DeleteProyekUseCase } from '@/core/use-cases/proyek/DeleteProyek';
 import { PrismaProyekRepository } from '@/infrastructure/database/repositories/PrismaProyekRepository';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 let testData: any;
 
 describe('Proyek CRUD Operations', () => {

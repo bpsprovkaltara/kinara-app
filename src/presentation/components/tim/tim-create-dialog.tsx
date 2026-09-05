@@ -29,7 +29,6 @@ import {
 } from "@/presentation/components/ui/dialog";
 import type { z } from "zod";
 import { CreateTimSchema } from "@/shared/validations/tim.validation";
-import type { CreateTimInput } from "@/shared/validations/tim.validation";
 
 interface IKUItem {
   id: string;

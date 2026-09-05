@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { createPrismaClient } from '@/infrastructure/database/prisma/client';
 import {
   createTestHierarchy,
   createTestPegawai,
@@ -23,7 +23,7 @@ import { PrismaAnggotaTimRepository } from '@/infrastructure/database/repositori
 import { PrismaPegawaiRepository } from '@/infrastructure/database/repositories/PrismaPegawaiRepository';
 import { PrismaIKURepository } from '@/infrastructure/database/repositories/PrismaIKURepository';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 let testData: any;
 
 describe('Tim CRUD Operations', () => {

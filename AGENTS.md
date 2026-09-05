@@ -11,10 +11,12 @@ lampiran bukti, notifikasi, klien mobile, serta integrasi Menara dan KIPAPP.
 ## Arsitektur
 
 Next.js 16.3.3 App Router (Cache Components) + React 19.2.8, TypeScript 5.7 strict.
-PostgreSQL 16 + Prisma 6.19, client digenerate ke
-`src/infrastructure/database/prisma/generated-client/`. Redis 7 via `ioredis`.
+PostgreSQL 16 + Prisma 7.8 (driver adapter `@prisma/adapter-pg`, config CLI di
+`prisma.config.ts`), client digenerate ke
+`src/infrastructure/database/prisma/generated/` dengan barrel kompatibilitas di
+`generated-client.ts`. Redis 7 via `ioredis`.
 NextAuth v5 beta (Credentials/JWT) untuk web, bearer JWT mobile, bcryptjs.
-`firebase-admin` untuk FCM. TanStack React Query v5, React Hook Form + Zod 3,
+`firebase-admin` untuk FCM. TanStack React Query v5, React Hook Form + Zod 4,
 Tailwind CSS 3 + shadcn/ui. Vitest 3 dan Playwright 1.61.
 
 Clean Architecture, dependency mengalir ke dalam:
@@ -260,7 +262,7 @@ Integration test **wajib** memakai database bernama persis `kinara_test` lewat
   punya test input tidak valid; refactor wajib menjaga perilaku teramati
   (verifikasi hijau sebelum dan sesudah).
 - **Jangan mengandalkan ingatan model untuk API framework.** Pin reasoning ke
-  versi repositori — Next.js 16.3.3, Prisma 6.19, NextAuth v5 beta — dan periksa
+  versi repositori — Next.js 16.3.3, Prisma 7.8, NextAuth v5 beta — dan periksa
   dokumentasi resmi versi aktif untuk Next.js, Auth.js/NextAuth, Prisma, React
   Query, Firebase, atau Playwright. Source framework hanya menjawab perilaku
   framework; kontrak bisnis Kinara tetap ditentukan kode, schema, migration,

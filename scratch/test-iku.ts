@@ -1,7 +1,7 @@
-import { PrismaClient } from '../src/infrastructure/database/prisma/generated-client';
+import { createPrismaClient } from '../src/infrastructure/database/prisma/client';
 import { PrismaIKURepository } from '../src/infrastructure/database/repositories/PrismaIKURepository';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 const repo = new PrismaIKURepository(prisma);
 
 async function main() {

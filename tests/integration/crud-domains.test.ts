@@ -2,7 +2,7 @@
  * CRUD smoke tests — domain yang belum punya tes terpisah
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { PrismaClient } from "@/infrastructure/database/prisma/generated-client";
+import { createPrismaClient } from "@/infrastructure/database/prisma/client";
 import { createTestHierarchy, cleanupTestData } from "../utils/test-helpers";
 
 import { PrismaIKURepository } from "@/infrastructure/database/repositories/PrismaIKURepository";
@@ -48,7 +48,7 @@ import { GetBahanUseCase } from "@/core/use-cases/bahan/GetBahan";
 import { UpdateBahanUseCase } from "@/core/use-cases/bahan/UpdateBahan";
 import { DeleteBahanUseCase } from "@/core/use-cases/bahan/DeleteBahan";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 let h: Awaited<ReturnType<typeof createTestHierarchy>>;
 
 describe("CRUD — IKU", () => {

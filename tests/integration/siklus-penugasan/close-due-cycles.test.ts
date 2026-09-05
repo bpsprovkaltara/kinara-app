@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { createPrismaClient } from '@/infrastructure/database/prisma/client';
 import {
   createTestHierarchy,
   createTestPegawai,
@@ -21,7 +21,7 @@ import { ReleaseSiklusPenugasanUseCase } from '@/core/use-cases/siklus-penugasan
 import { CreateAktivitasUseCase } from '@/core/use-cases/aktivitas/CreateAktivitas';
 import { CloseDueCyclesForActiveTimsUseCase } from '@/core/use-cases/siklus-penugasan/CloseDueCyclesForActiveTims';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 function buildCloseDueUseCase() {
   return new CloseDueCyclesForActiveTimsUseCase(

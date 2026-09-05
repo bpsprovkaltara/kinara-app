@@ -7,13 +7,13 @@
  * dan Kegiatan (template generik hasil plan).
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { PrismaClient } from "@/infrastructure/database/prisma/generated-client";
+import { createPrismaClient } from "@/infrastructure/database/prisma/client";
 import { createTestHierarchy, cleanupTestData } from "../utils/test-helpers";
 
 import { PrismaAktivitasRepository } from "@/infrastructure/database/repositories/PrismaAktivitasRepository";
 import { PrismaKegiatanRepository } from "@/infrastructure/database/repositories/PrismaKegiatanRepository";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 let h: Awaited<ReturnType<typeof createTestHierarchy>>;
 let rkAnggotaId: string;
 

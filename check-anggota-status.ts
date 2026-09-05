@@ -1,6 +1,6 @@
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from './src/infrastructure/database/prisma/client';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 async function main() {
   const anggotaId = '0b0be0ce-7e44-48c2-b0c6-f1f43f88c16c';

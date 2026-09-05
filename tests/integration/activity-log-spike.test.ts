@@ -6,12 +6,12 @@
  * baris; (4) konsistensi in-tx — rollback transaksi menghapus log.
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { PrismaClient } from "@/infrastructure/database/prisma/generated-client";
+import { createPrismaClient } from "@/infrastructure/database/prisma/client";
 import { createTestHierarchy, cleanupTestData } from "../utils/test-helpers";
 import { PrismaPegawaiRepository } from "@/infrastructure/database/repositories/PrismaPegawaiRepository";
 import { writeActivityLog } from "@/infrastructure/audit/activity-log-writer";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 let h: Awaited<ReturnType<typeof createTestHierarchy>>;
 
 describe("activity log spike — pegawai", () => {

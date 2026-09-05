@@ -74,6 +74,10 @@ export class PrismaKegiatanRepository implements IKegiatanRepository {
     for (let attempt = 1; ; attempt++) {
       try {
         const result = await this.prisma.$transaction(async (tx) => {
+          // Serialisasi codegen per proyek: adapter pg menjalankan tx paralel di
+          // koneksi terpisah, jadi budget retry P2002 saja bisa habis di race
+          // N-arah. Advisory lock transaksional rilis otomatis saat commit/rollback.
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${data.proyekId}))`;
           const code = await this.generateNextCodeForTx(tx, data.proyekId);
           const created = await tx.kegiatan.create({
             data: {

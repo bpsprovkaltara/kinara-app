@@ -8,7 +8,7 @@
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { createPrismaClient } from '@/infrastructure/database/prisma/client';
 import {
   cleanupLaporanBulananTestData,
   cleanupTestData,
@@ -22,7 +22,7 @@ vi.mock('@/infrastructure/auth/auth', () => ({
   auth: vi.fn(),
 }));
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 const TAHUN = 2031;
 const BULAN = 7;

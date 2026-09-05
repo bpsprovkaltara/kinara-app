@@ -10,7 +10,7 @@
  */
 import path from 'path';
 import fs from 'fs';
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { createPrismaClient } from '@/infrastructure/database/prisma/client';
 import { seedKategoriPekerjaan } from '../prisma/seeds/kategori-pekerjaan';
 
 function resolveTestDatabaseUrl(): string | undefined {
@@ -44,7 +44,7 @@ export default async function setup() {
     );
   }
 
-  const prisma = new PrismaClient(url ? { datasourceUrl: url } : undefined);
+  const prisma = createPrismaClient(url);
   try {
     // Mulai dari kondisi bersih: kosongkan seluruh tabel aplikasi agar tidak ada
     // baris yatim (orphan) dari run sebelumnya yang gagal. Aman karena DB ini

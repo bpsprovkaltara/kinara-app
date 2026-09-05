@@ -3,7 +3,7 @@
  * Single fixture lifecycle; verifies create → list → get → update → delete (+ get fails after delete).
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { createPrismaClient } from '@/infrastructure/database/prisma/client';
 import { createTestHierarchy, cleanupTestData } from '../utils/test-helpers';
 import { getWeekBounds } from '@/shared/utils/siklus-dates';
 
@@ -83,7 +83,7 @@ import { UpdateUnitKerjaUseCase } from '@/core/use-cases/unit-kerja/UpdateUnitKe
 import { ListKategoriPekerjaanUseCase } from '@/core/use-cases/kategori-pekerjaan/ListKategoriPekerjaan';
 import { PrismaKategoriPekerjaanRepository } from '@/infrastructure/database/repositories/PrismaKategoriPekerjaanRepository';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 let h: Awaited<ReturnType<typeof createTestHierarchy>>;
 
 async function expectCrudCycle(label: string, steps: {
