@@ -104,7 +104,7 @@ Rujukan hidup Prisma 7.8: `../suaraku`, `../menara` (adapter-pg). Buka skill rep
 
 **Checkpoint: Tahap 0 selesai. Gerbang = CI hijau di kode belum dipindah.**
 
-Status 2026-09-05: Task 0–3 DONE — commit 8399be6/3779df3/c274ba1 (Task 0), e3df72b (0a), 15a4b72 (0b), 420a19f (0c). Semua gerbang lokal hijau: lint 0 error, tsc 0 error, 695/695 tes, build OK. Temuan eksekusi: (1) `node-fetch-native` dependensi tak-dideklarasi yang ditutupi hoisting npm — kini devDep eksplisit; (2) validasi UUID zod v4 patuh RFC 9562 — fixture dummy diperbaiki; (3) adapter pg membuat tx paralel sesungguhnya — codegen kini berserialisasi `pg_advisory_xact_lock`; (4) barrel `generated-client.ts` menghemat 93 rewrite impor.
+Status 2026-09-05: Task 0–3 DONE — commit 8399be6/3779df3/c274ba1 (Task 0), e3df72b (0a), 15a4b72 (0b), 420a19f (0c). Semua gerbang lokal hijau: lint 0 error, tsc 0 error, 695/695 tes, build OK. Temuan eksekusi: (1) `node-fetch-native` dependensi tak-dideklarasi yang ditutupi hoisting npm — kini devDep eksplisit; (2) validasi UUID zod v4 patuh RFC 9562 — fixture dummy diperbaiki; (3) adapter pg membuat tx paralel sesungguhnya — codegen kini berserialisasi `pg_advisory_xact_lock`; (4) barrel `generated-client.ts` menghemat 93 rewrite impor. Tahap 1 dinilai NIHIL: core/use-cases dan presentation/components sudah dikelompokkan per fitur, repositories flat-ternama-jelas tak menuntut subfolder (aturan spec). Tahap 2 selesai 2026-09-05 (commit cabb16a): pagar aktif — LAYER_ALLOWLIST 52 (semua route API), SIZE 7, CLIENT_FETCH 0; penjaga tests/unit/eslint-allowlist.test.ts; generated/ tak lagi dilint (warning 147→142).
 
 ### Task 4 — Tahap 1: susun per fitur (nol perubahan logika)
 
@@ -132,13 +132,13 @@ pnpm type-check                    # gerbang sebenarnya
 
 **Files:** `eslint.config.mjs`, `eslint.legacy-allowlist.mjs` (baru), `tests/unit/eslint-allowlist.test.ts` (baru).
 
-- [ ] globalIgnores: path generated suaraku → `src/infrastructure/database/prisma/generated-client/**`
-- [ ] Isi allowlist via grep saat eksekusi; angka dibekukan sebagai `MAX`:
+- [x] globalIgnores: path generated suaraku → `src/infrastructure/database/prisma/generated-client/**`
+- [x] Isi allowlist via grep saat eksekusi; angka dibekukan sebagai `MAX`:
   - `LAYER_ALLOWLIST` = route `src/app/api/**` yang impor prisma/`infrastructure/database` — baseline 52, `LAYER_MAX = 52`
   - `SIZE_ALLOWLIST` = 10 file baseline (daftar di atas), `SIZE_MAX = 10`
   - `CLIENT_FETCH_ALLOWLIST` = halaman yang impor `presentation/hooks/use-*` untuk data awal — dihitung saat eksekusi, dibekukan
-- [ ] Pengecualian permanen `max-lines` 600: `presentation/components/ui/**`, generated-client
-- [ ] Cek CI via vitest `tests/unit/eslint-allowlist.test.ts`:
+- [x] Pengecualian permanen `max-lines` 600: `presentation/components/ui/**`, generated-client
+- [x] Cek CI via vitest `tests/unit/eslint-allowlist.test.ts`:
 
 ```ts
 import { LAYER_ALLOWLIST, LAYER_MAX, SIZE_ALLOWLIST, SIZE_MAX,
@@ -153,8 +153,8 @@ test.each([
 });
 ```
 
-- [ ] Verifikasi: `pnpm lint` hijau dengan seluruh pelanggaran lama ter-allowlist; `pnpm test:unit && pnpm build`
-- [ ] Commit: `lint: architecture fence with shrinking allowlist`
+- [x] Verifikasi: `pnpm lint` hijau dengan seluruh pelanggaran lama ter-allowlist; `pnpm test:unit && pnpm build`
+- [x] Commit: `lint: architecture fence with shrinking allowlist`
 
 **Status "sudah dimigrasi" tercapai di sini.** Tugas 6–9 = tahap 3–4, boleh menyeberangi minggu.
 
