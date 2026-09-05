@@ -76,8 +76,12 @@ vi.mock('@/infrastructure/uploads/upload-security', () => ({
   resolveContainedUploadPath: vi.fn((_dir: string, stored: string) => `/uploads/${stored}`),
   isUploadOwnedBy: vi.fn(),
 }));
-vi.mock('@/infrastructure/uploads/staged-upload-service', () => ({
+vi.mock('@/infrastructure/uploads/staged-upload-service', async (importOriginal) => ({
+  // composition/policies mengimpor seluruh ekspor modul ini; partial mock
+  // tanpa spread membuat modul itu gagal dimuat di graph test.
+  ...(await importOriginal<Record<string, unknown>>()),
   assertUploadQuota: vi.fn(),
+  stageUpload: vi.fn(),
   cleanupOrphanedUploads: vi.fn(),
 }));
 vi.mock('fs/promises', () => ({
@@ -115,7 +119,7 @@ import {
   detectUploadType,
   isUploadOwnedBy,
 } from '@/infrastructure/uploads/upload-security';
-import { assertUploadQuota, cleanupOrphanedUploads } from '@/infrastructure/uploads/staged-upload-service';
+import { assertUploadQuota, stageUpload, cleanupOrphanedUploads } from '@/infrastructure/uploads/staged-upload-service';
 import { signMobileToken } from '@/infrastructure/auth/mobile-jwt';
 import { loginRateLimiter } from '@/infrastructure/auth/login-rate-limit';
 import { readFile, writeFile, mkdir, unlink } from 'fs/promises';
@@ -171,7 +175,7 @@ beforeEach(() => {
     async (cb: (client: typeof tx) => Promise<unknown>) => cb(tx),
   );
   vi.mocked(prisma.stagedUpload.deleteMany).mockResolvedValue({ count: 1 });
-  vi.mocked(assertUploadQuota).mockResolvedValue(undefined);
+  vi.mocked(stageUpload).mockResolvedValue(undefined);
   vi.mocked(writeFile).mockResolvedValue(undefined);
   vi.mocked(mkdir).mockResolvedValue(undefined);
   vi.mocked(unlink).mockResolvedValue(undefined);
@@ -427,7 +431,7 @@ describe('snapshot kontrak respons route legacy — upload', () => {
   });
 
   it('413 kuota terlampaui: pesan persis', async () => {
-    vi.mocked(assertUploadQuota).mockRejectedValueOnce(new Error('Kuota upload pengguna terlampaui.'));
+    vi.mocked(stageUpload).mockRejectedValueOnce(new Error('Kuota upload pengguna terlampaui.'));
     const res = await uploadPOST(uploadRequest({ name: 'a.pdf', type: 'application/pdf', size: 11 }));
     const body = await res.json();
 

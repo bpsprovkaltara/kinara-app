@@ -692,3 +692,25 @@ export async function importKipappPayload(
     };
   }
 }
+
+export type KipappBatchListFilter = {
+  scope?: string;
+  status?: string;
+  limit: number;
+};
+
+/** Daftar batch import terbaru beserta jumlah payload (untuk endpoint monitoring). */
+export async function listKipappImportBatches(
+  prisma: PrismaClient,
+  filter: KipappBatchListFilter,
+) {
+  return prisma.kipappImportBatch.findMany({
+    where: {
+      ...(filter.scope ? { scope: filter.scope } : {}),
+      ...(filter.status ? { status: filter.status } : {}),
+    },
+    orderBy: { startedAt: 'desc' },
+    take: filter.limit,
+    include: { _count: { select: { payloads: true } } },
+  });
+}

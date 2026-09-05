@@ -12,8 +12,7 @@ import {
   isUploadOwnedBy,
   resolveContainedUploadPath,
 } from "@/infrastructure/uploads/upload-security";
-import { prisma } from "@/infrastructure/database/prisma/client";
-import { evaluateAktivitasAccessPolicy } from "@/application/policies/access-aktivitas-policy";
+import { evaluateAktivitasAccessPolicy, findLampiranAktivitasIdByPath } from "@/application/composition/policies";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -51,14 +50,11 @@ export async function GET(
     const uploadDir = process.env.UPLOAD_DIR || "./uploads";
 
     try {
-      const lampiran = await prisma.aktivitasLampiran.findFirst({
-        where: { filePath: fileName, deletedAt: null },
-        select: { aktivitasId: true },
-      });
-      const canReadAttached = lampiran
-        ? (await evaluateAktivitasAccessPolicy(prisma, pegawaiId, lampiran.aktivitasId)).allowed
+      const lampiranAktivitasId = await findLampiranAktivitasIdByPath(fileName);
+      const canReadAttached = lampiranAktivitasId
+        ? (await evaluateAktivitasAccessPolicy(pegawaiId, lampiranAktivitasId)).allowed
         : false;
-      const canReadStaged = !lampiran && isUploadOwnedBy(fileName, pegawaiId);
+      const canReadStaged = !lampiranAktivitasId && isUploadOwnedBy(fileName, pegawaiId);
       if (!canReadAttached && !canReadStaged) {
         return NextResponse.json({ error: "Forbidden" }, { status: 403 });
       }

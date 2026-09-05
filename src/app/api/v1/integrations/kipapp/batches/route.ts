@@ -5,8 +5,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { isAdminOrHR } from '@/application/policies/role-policy';
+import { listKipappImportBatches } from '@/application/composition/policies';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { ok } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
@@ -23,13 +23,7 @@ export async function GET(request: NextRequest) {
     const status = sp.get('status') || undefined;
     const limit = Math.min(parseInt(sp.get('limit') || '20', 10), 100);
 
-    // Raw Prisma query dipertahankan — tidak ada use case untuk domain ini.
-    const batches = await prisma.kipappImportBatch.findMany({
-      where: { ...(scope ? { scope } : {}), ...(status ? { status } : {}) },
-      orderBy: { startedAt: 'desc' },
-      take: limit,
-      include: { _count: { select: { payloads: true } } },
-    });
+    const batches = await listKipappImportBatches({ scope, status, limit });
 
     return ok(batches, { total: batches.length });
   });

@@ -5,7 +5,6 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import {
   resolveListAktivitasUseCase,
   resolveCreateAktivitasUseCase,
@@ -25,7 +24,7 @@ import type { AuthSession } from '@/interface-adapters/http/session';
 import {
   evaluateCreateAktivitasAccess,
   assertDueDateWithinSiklus,
-} from '@/application/policies/access-aktivitas-policy';
+} from '@/application/composition/policies';
 
 function parseListQuery(searchParams: URLSearchParams) {
   return AktivitasListQuerySchema.safeParse({
@@ -164,7 +163,7 @@ export async function POST(request: NextRequest) {
       throw new ValidationError('Validation failed', v.error.issues);
     }
 
-    const decision = await evaluateCreateAktivitasAccess(prisma, pegawaiId, v.data.rkAnggotaId);
+    const decision = await evaluateCreateAktivitasAccess(pegawaiId, v.data.rkAnggotaId);
     if (!decision.allowed) {
       throw new AuthorizationError(decision.reason || 'Forbidden');
     }
@@ -172,7 +171,7 @@ export async function POST(request: NextRequest) {
     // Validasi dueDate dalam rentang siklus — helper melempar NotFoundError/ValidationError
     // dengan pesan identik seperti implementasi lama (raw prisma.siklusPenugasan.findFirst).
     if (v.data.siklusId && v.data.dueDate) {
-      await assertDueDateWithinSiklus(prisma, v.data.siklusId, v.data.dueDate);
+      await assertDueDateWithinSiklus(v.data.siklusId, v.data.dueDate);
     }
 
     const useCase = resolveCreateAktivitasUseCase();

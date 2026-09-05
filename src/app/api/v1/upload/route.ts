@@ -16,8 +16,7 @@ import {
   detectUploadType,
   resolveContainedUploadPath,
 } from "@/infrastructure/uploads/upload-security";
-import { prisma } from "@/infrastructure/database/prisma/client";
-import { assertUploadQuota } from "@/infrastructure/uploads/staged-upload-service";
+import { stageUpload, deleteStagedUploadByPath } from "@/application/composition/policies";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 
 /** POST — Membuat resource. */
@@ -63,29 +62,15 @@ export async function POST(req: NextRequest) {
     const fileName = buildStoredUploadPath(pegawaiId, detectedType.extension);
     const filePath = resolveContainedUploadPath(uploadDir, fileName);
 
-    // Cek kuota dan insert row staged upload dijalankan dalam satu transaksi
-    // (check-and-claim atomik). Tanpa ini, dua upload paralel bisa sama-sama
-    // lolos cek kuota lalu insert melebihi UPLOAD_QUOTA_BYTES (TOCTOU).
-    // Catatan: transaksi READ COMMITTED saja tidak menserialisasi aggregate+insert,
-    // sehingga pg_advisory_xact_lock per-pegawai dipakai untuk menjamin hanya satu
-    // upload per pegawai yang menjalankan cek+insert pada satu waktu. Lock bersifat
-    // transaction-scoped — otomatis dilepas saat commit/rollback.
+    // Cek kuota dan insert row staged upload atomik (advisory lock per-pegawai,
+    // anti-TOCTOU) di staged-upload-service. Kuota terlampaui -> pesan 413 di bawah.
     try {
-      await prisma.$transaction(async (tx) => {
-        await tx.$executeRawUnsafe(
-          'SELECT pg_advisory_xact_lock(hashtext($1::text)::bigint)',
-          pegawaiId,
-        );
-        await assertUploadQuota(tx, pegawaiId, file.size);
-        await tx.stagedUpload.create({
-          data: {
-            pegawaiId,
-            storedPath: fileName,
-            originalFileName: file.name.slice(0, 255),
-            mimeType: detectedType.mimeType,
-            sizeBytes: BigInt(file.size),
-          },
-        });
+      await stageUpload({
+        pegawaiId,
+        storedPath: fileName,
+        originalFileName: file.name.slice(0, 255),
+        mimeType: detectedType.mimeType,
+        sizeBytes: file.size,
       });
     } catch (error) {
       // Pertahankan pesan 413 kuota persis; error lain diteruskan (belum ada
@@ -103,7 +88,7 @@ export async function POST(req: NextRequest) {
       await writeFile(filePath, buffer);
     } catch (error) {
       await unlink(filePath).catch(() => undefined);
-      await prisma.stagedUpload.deleteMany({ where: { storedPath: fileName } }).catch(() => undefined);
+      await deleteStagedUploadByPath(fileName);
       throw error;
     }
 

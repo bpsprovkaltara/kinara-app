@@ -10,10 +10,14 @@ import type { NextRequest } from 'next/server';
 
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: vi.fn() }));
 vi.mock('@/infrastructure/database/prisma/client', () => ({ prisma: {} }));
-vi.mock('@/application/policies/access-aktivitas-policy', () => ({
+// composition/policies memuat seluruh ekspor modul ini; partial mock tanpa
+// spread importOriginal membuat modul itu gagal dimuat di graph test.
+vi.mock('@/application/policies/access-aktivitas-policy', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   evaluateAktivitasAccessPolicy: vi.fn(),
 }));
-vi.mock('@/shared/utils/create-notification', () => ({
+vi.mock('@/shared/utils/create-notification', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   notifyPegawaiById: vi.fn(),
 }));
 vi.mock('@/infrastructure/cache/api-cache-invalidation', () => ({

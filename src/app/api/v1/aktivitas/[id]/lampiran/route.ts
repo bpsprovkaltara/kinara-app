@@ -5,7 +5,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { createLampiranSchema } from '@/shared/validations/aktivitas-lampiran.validation';
 import {
   resolveCreateAktivitasLampiranUseCase,
@@ -14,7 +13,7 @@ import {
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
-import { evaluateAktivitasAccessPolicy } from '@/application/policies/access-aktivitas-policy';
+import { claimStagedUploadAsLampiran, evaluateAktivitasAccessPolicy } from '@/application/composition/policies';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { ValidationError } from '@/application/errors/ValidationError';
@@ -32,7 +31,7 @@ export async function GET(
     const pegawaiId = getPegawaiIdFromSession(session);
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
     const { id } = await params;
-    const access = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
+    const access = await evaluateAktivitasAccessPolicy(pegawaiId, id);
     if (!access.allowed) throw new AuthorizationError('Forbidden');
 
     const useCase = resolveListAktivitasLampiranUseCase();
@@ -53,7 +52,7 @@ export async function POST(
     const pegawaiId = getPegawaiIdFromSession(session);
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
     const { id: aktivitasId } = await params;
-    const access = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, aktivitasId);
+    const access = await evaluateAktivitasAccessPolicy(pegawaiId, aktivitasId);
     if (!access.allowed) throw new AuthorizationError('Forbidden');
 
     const body = await request.json();
@@ -62,30 +61,13 @@ export async function POST(
 
     let lampiran: AktivitasLampiran | undefined;
     if (v.data.filePath) {
-      const row = await prisma.$transaction(async (tx) => {
-        const staged = await tx.stagedUpload.findUnique({ where: { storedPath: v.data.filePath } });
-        if (!staged || staged.pegawaiId !== pegawaiId || staged.claimedAt) {
-          throw new AuthorizationError('Staged upload tidak tersedia');
-        }
-        const createdRow = await tx.aktivitasLampiran.create({
-          data: {
-            aktivitasId,
-            jenis: v.data.jenis,
-            judul: v.data.judul,
-            filePath: staged.storedPath,
-            originalFileName: staged.originalFileName,
-            mimeType: staged.mimeType,
-            sizeBytes: staged.sizeBytes,
-            uploadedById: pegawaiId,
-            status: 'PENDING',
-          },
-        });
-        const claim = await tx.stagedUpload.updateMany({
-          where: { id: staged.id, pegawaiId, claimedAt: null },
-          data: { claimedAt: new Date(), lampiranId: createdRow.id },
-        });
-        if (claim.count !== 1) throw new AuthorizationError('Staged upload tidak tersedia');
-        return createdRow;
+      // Claim staged upload + create lampiran atomik di staged-upload-service.
+      const row = await claimStagedUploadAsLampiran({
+        stagedPath: v.data.filePath,
+        pegawaiId,
+        aktivitasId,
+        jenis: v.data.jenis,
+        judul: v.data.judul,
       });
       lampiran = new AktivitasLampiran(row);
     } else {

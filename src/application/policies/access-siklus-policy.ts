@@ -57,3 +57,21 @@ export async function getAccessibleSiklusTimIds(
 
   return memberships.map((m) => m.timId);
 }
+
+/**
+ * Daftar siklus DITUTUP aktif sejak cutoff (id + updatedAt).
+ * Dipakai cron recovery auto-assess untuk menemukan kandidat proses ulang.
+ */
+export async function listRecentlyClosedSiklus(
+  prisma: PrismaClient,
+  cutoff: Date,
+): Promise<Array<{ id: string; updatedAt: Date }>> {
+  return prisma.siklusPenugasan.findMany({
+    where: {
+      status: 'DITUTUP',
+      deletedAt: null,
+      updatedAt: { gte: cutoff },
+    },
+    select: { id: true, updatedAt: true },
+  });
+}

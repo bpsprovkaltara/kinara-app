@@ -5,7 +5,6 @@
  */
 
 import { after, NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import {
   resolveCreateRKAnggotaUseCase,
   resolveListRKAnggotaUseCase,
@@ -24,7 +23,7 @@ import { auth } from '@/infrastructure/auth/auth';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
 import { isAdminOrHR } from '@/application/policies/role-policy';
-import { evaluateRKAnggotaCreateAccess } from '@/application/policies/access-rk-anggota-policy';
+import { evaluateRKAnggotaCreateAccess } from '@/application/composition/policies';
 import { toRKAnggotaListItemDto } from './rk-anggota-list.dto';
 import type { AuthSession } from '@/interface-adapters/http/session';
 import { resolveAssignmentPushNotifier } from '@/application/composition/assignment-push';
@@ -144,7 +143,7 @@ export async function POST(request: NextRequest) {
     const { proyekId, pegawaiIds } = validation.data;
 
     // Evaluasi akses create via policy (mengandung prisma untuk cek proyek + ketua)
-    const decision = await evaluateRKAnggotaCreateAccess(prisma, {
+    const decision = await evaluateRKAnggotaCreateAccess({
       pegawaiId: currentPegawaiId,
       proyekId,
       pegawaiIds,

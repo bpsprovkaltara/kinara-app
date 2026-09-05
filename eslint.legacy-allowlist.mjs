@@ -19,18 +19,8 @@ export function escapeGlob(path) {
 }
 
 /** File yang melanggar arah dependensi antar lapisan. */
-export const LAYER_ALLOWLIST = [
-  'src/app/api/health/route.ts',
-  'src/app/api/v1/aktivitas/[id]/approve-proposal/route.ts',
-  'src/app/api/v1/aktivitas/[id]/lampiran/route.ts',
-  'src/app/api/v1/aktivitas/route.ts',
-  'src/app/api/v1/cron/penugasan/auto-assess/route.ts',
-  'src/app/api/v1/integrations/kipapp/batches/route.ts',
-  'src/app/api/v1/rk-anggota/route.ts',
-  'src/app/api/v1/upload/route.ts',
-  'src/app/api/v1/uploads/[...path]/route.ts',
-];
-export const LAYER_MAX = 9;
+export const LAYER_ALLOWLIST = [];
+export const LAYER_MAX = 0;
 
 /** File yang melewati batas 600 baris. */
 export const SIZE_ALLOWLIST = [

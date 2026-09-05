@@ -7,13 +7,12 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveApproveAktivitasProposalUseCase } from '@/application/composition/aktivitas-lampiran';
-import { notifyPegawaiById } from '@/shared/utils/create-notification';
+import { notifyPegawaiById } from '@/application/composition/policies';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
-import { evaluateAktivitasAccessPolicy } from '@/application/policies/access-aktivitas-policy';
+import { evaluateAktivitasAccessPolicy } from '@/application/composition/policies';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { ValidationError } from '@/application/errors/ValidationError';
@@ -31,7 +30,7 @@ export async function POST(
     const pegawaiId = getPegawaiIdFromSession(session);
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
     const { id } = await params;
-    const access = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
+    const access = await evaluateAktivitasAccessPolicy(pegawaiId, id);
     if (!access.context?.isKetua) throw new AuthorizationError('Forbidden');
 
     const body = await request.json().catch(() => ({}));
@@ -47,7 +46,7 @@ export async function POST(
     // sehingga tidak perlu raw prisma.aktivitas.findUnique tambahan.
     const ownerIds = result.aktivitas?.rkAnggota?.anggota?.map((a) => a.pegawaiId) ?? [];
     for (const ownerId of ownerIds) {
-      await notifyPegawaiById(prisma, ownerId, {
+      await notifyPegawaiById(ownerId, {
         title: 'Usulan disetujui',
         message: 'Usulan tugas Anda telah disetujui ketua tim.',
         link: '/task',

@@ -19,6 +19,7 @@ import * as rkAnggotaPolicy from '../policies/access-rk-anggota-policy';
 import * as proyekPolicy from '../policies/access-proyek-policy';
 import * as timBahanPolicy from '../policies/access-tim-bahan-policy';
 import * as siklusPolicy from '../policies/access-siklus-policy';
+import { listKipappImportBatches as listKipappImportBatchesPure } from '../services/kipapp/kipapp-import-service';
 import * as laporanPolicy from '../policies/access-laporan-bulanan-policy';
 import * as bahanPolicy from '../policies/access-bahan-policy';
 import * as teamMembership from '../policies/team-membership';
@@ -26,6 +27,12 @@ import * as unitScope from '../policies/unit-scope-policy';
 import * as cronLock from '@/shared/utils/cron-advisory-lock';
 import * as notification from '@/shared/utils/create-notification';
 import { cleanupOrphanedUploads as cleanupOrphanedUploadsPure } from '@/infrastructure/uploads/staged-upload-service';
+import {
+  stageUpload as stageUploadPure,
+  deleteStagedUploadByPath as deleteStagedUploadByPathPure,
+  findLampiranAktivitasIdByPath as findLampiranAktivitasIdByPathPure,
+  claimStagedUploadAsLampiran as claimStagedUploadAsLampiranPure,
+} from '@/infrastructure/uploads/staged-upload-service';
 import {
   importKipappPayload as importKipappPayloadPure,
   reprocessKipappRawPayload as reprocessKipappRawPayloadPure,
@@ -64,5 +71,11 @@ export const withCronAdvisoryLock = bind(cronLock.withCronAdvisoryLock);
 export const notifyTimKetua = bind(notification.notifyTimKetua);
 export const notifyPegawaiById = bind(notification.notifyPegawaiById);
 export const cleanupOrphanedUploads = bind(cleanupOrphanedUploadsPure);
+export const stageUpload = bind(stageUploadPure);
+export const deleteStagedUploadByPath = bind(deleteStagedUploadByPathPure);
+export const findLampiranAktivitasIdByPath = bind(findLampiranAktivitasIdByPathPure);
+export const claimStagedUploadAsLampiran = bind(claimStagedUploadAsLampiranPure);
+export const listRecentlyClosedSiklus = bind(siklusPolicy.listRecentlyClosedSiklus);
+export const listKipappImportBatches = bind(listKipappImportBatchesPure);
 export const importKipappPayload = bind(importKipappPayloadPure);
 export const reprocessKipappRawPayload = bind(reprocessKipappRawPayloadPure);

@@ -12,8 +12,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
-import { withCronAdvisoryLock } from '@/shared/utils/cron-advisory-lock';
+import { withCronAdvisoryLock, listRecentlyClosedSiklus } from '@/application/composition/policies';
 import { resolveAutoAssessSiklusAktivitasUseCase } from '@/application/composition/aktivitas';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { isValidCronSecret } from '@/interface-adapters/http/cron-auth';
@@ -28,7 +27,7 @@ export async function POST(request: NextRequest) {
     const sp = request.nextUrl.searchParams;
     const siklusId = sp.get('siklusId') || null;
 
-    const locked = await withCronAdvisoryLock(prisma, 91_007, async () => {
+    const locked = await withCronAdvisoryLock(91_007, async () => {
       const useCase = resolveAutoAssessSiklusAktivitasUseCase();
       const now = new Date();
 
@@ -40,14 +39,7 @@ export async function POST(request: NextRequest) {
 
       // Fallback: cari siklus DITUTUP dalam 7 hari terakhir
       const cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-      const closedSiklus = await prisma.siklusPenugasan.findMany({
-        where: {
-          status: 'DITUTUP',
-          deletedAt: null,
-          updatedAt: { gte: cutoff },
-        },
-        select: { id: true, updatedAt: true },
-      });
+      const closedSiklus = await listRecentlyClosedSiklus(cutoff);
 
       let totalAssessed = 0;
       const detail: Array<{ siklusId: string; assessed: number; total: number }> = [];

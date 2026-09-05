@@ -4,20 +4,18 @@
  */
 
 import { NextResponse } from "next/server";
-import { prisma } from "@/infrastructure/database/prisma/client";
+import { checkDatabaseReady } from "@/application/composition/health";
 
 /** Mengembalikan status generik tanpa detail koneksi atau exception. */
 export async function GET() {
-  try {
-    await prisma.$queryRaw`SELECT 1`;
+  if (await checkDatabaseReady()) {
     return NextResponse.json(
       { status: "ready" },
       { status: 200, headers: { "Cache-Control": "no-store" } },
     );
-  } catch {
-    return NextResponse.json(
-      { status: "unavailable" },
-      { status: 503, headers: { "Cache-Control": "no-store" } },
-    );
   }
+  return NextResponse.json(
+    { status: "unavailable" },
+    { status: 503, headers: { "Cache-Control": "no-store" } },
+  );
 }
