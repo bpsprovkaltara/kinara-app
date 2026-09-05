@@ -89,16 +89,10 @@ pnpm push:test         # butuh PUSH_TEST_ENABLED=true
 pnpm docs:annotate
 ```
 
-**Ketidakpastian terbatas — dua lockfile hidup berdampingan.** `package.json`
-men-declare `packageManager: pnpm@10.30.0` dan ada `pnpm-lock.yaml` serta
-`pnpm-workspace.yaml`, tetapi CI (`.github/workflows/ci.yml`, Node 22) memakai
-`cache: npm` dengan `npm ci` → `npx prisma generate` → `npm run type-check` →
-`npm run lint` → `npx prisma migrate deploy` ke PostgreSQL `kinara_test` →
-`npm test` → `npm run test:coverage`, dan `package-lock.json` ikut di-commit.
-Konsekuensinya: **jangan menghapus, me-rename, meregenerasi, atau "memilih" salah
-satu lockfile** sebagai efek samping pekerjaan lain. Perubahan dependency harus
-menjaga `pnpm-lock.yaml` dan `package-lock.json` tetap konsisten. Penyelarasan
-package manager adalah keputusan tersendiri yang belum diambil.
+Lockfile tunggal `pnpm-lock.yaml` (+ `pnpm-workspace.yaml` untuk
+`ignoredBuiltDependencies`); CI dan Dockerfile memakai pnpm
+(`pnpm install --frozen-lockfile`). Jangan membuat atau meng-commit lockfile
+package manager lain.
 
 `docker-compose.yml` **hanya** untuk produksi/staging (profile `production`).
 Jangan dipakai untuk dev/test.

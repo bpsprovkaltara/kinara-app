@@ -5,12 +5,15 @@ WORKDIR /app
 # Required by some Node native modules on Alpine.
 RUN apk add --no-cache libc6-compat curl
 
+# pnpm dipasang via corepack, versi dipin packageManager di package.json.
+RUN corepack enable && corepack prepare pnpm@10.30.0 --activate
+
 ENV NEXT_TELEMETRY_DISABLED=1
 
 FROM base AS deps
 
-COPY package.json package-lock.json ./
-RUN npm ci
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
 
 FROM base AS builder
 
@@ -18,9 +21,9 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 RUN mkdir -p public
-RUN npm run db:generate
-RUN npm run build
-RUN npm prune --omit=dev
+RUN pnpm db:generate
+RUN pnpm build
+RUN pnpm prune --prod
 
 FROM base AS runner
 
@@ -46,4 +49,4 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD curl --fail --silent --show-error http://127.0.0.1:3000/api/health >/dev/null || exit 1
 
-CMD ["npm", "run", "start"]
+CMD ["pnpm", "start"]
