@@ -15,7 +15,10 @@ import { ok } from '@/shared-kernel/result';
 
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: vi.fn() }));
 vi.mock('@/infrastructure/database/prisma/client', () => ({ prisma: {} }));
-vi.mock('@/application/policies/team-membership', () => ({
+vi.mock('@/application/policies/team-membership', async (importOriginal) => ({
+  // composition/policies mengimpor seluruh ekspor modul ini; partial mock
+  // tanpa spread membuat modul itu gagal dimuat di graph test.
+  ...(await importOriginal<Record<string, unknown>>()),
   getKetuaTimIds: vi.fn(),
   isKetuaOfPegawai: vi.fn(),
   isKetuaTim: vi.fn(),

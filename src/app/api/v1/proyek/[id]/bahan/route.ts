@@ -5,16 +5,15 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { AttachBahanSchema } from '@/shared/validations/bahan.validation';
 import { resolveBahanRepository } from '@/application/composition/bahan';
-import { evaluateProyekEditAccessPolicy } from '@/application/policies/access-proyek-policy';
-import { evaluateKegiatanAccessPolicy } from '@/application/policies/access-kegiatan-policy';
+
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { evaluateKegiatanAccessPolicy, evaluateProyekEditAccessPolicy } from '@/application/composition/policies';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -31,7 +30,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
     // (POST) tetap ketua-only via evaluateProyekEditAccessPolicy.
     // evaluateKegiatanAccessPolicy adalah cek membership tim berbasis proyekId
     // yang member-inclusive — dipakai ulang di sini untuk semantik baca.
-    const decision = await evaluateKegiatanAccessPolicy(prisma, pegawaiId, proyekId);
+    const decision = await evaluateKegiatanAccessPolicy(pegawaiId, proyekId);
     if (!decision.allowed) {
       throw new AuthorizationError(decision.reason || 'Forbidden');
     }
@@ -50,7 +49,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
     const { id: proyekId } = await params;
-    const decision = await evaluateProyekEditAccessPolicy(prisma, pegawaiId, proyekId);
+    const decision = await evaluateProyekEditAccessPolicy(pegawaiId, proyekId);
     if (!decision.allowed) {
       throw new AuthorizationError(decision.reason || 'Forbidden');
     }

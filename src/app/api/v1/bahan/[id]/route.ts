@@ -7,7 +7,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { UpdateBahanSchema } from '@/shared/validations/bahan.validation';
 import {
   resolveGetBahanUseCase,
@@ -18,10 +17,11 @@ import { unwrap } from '@/interface-adapters/http/unwrap';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, noContent } from '@/interface-adapters/http/api-response';
 import { getPegawaiIdFromSession, type AuthSession } from '@/interface-adapters/http/session';
-import { evaluateBahanAccessPolicy } from '@/application/policies/access-bahan-policy';
+
 import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { NotFoundError } from '@/application/errors/NotFoundError';
+import { evaluateBahanAccessPolicy } from '@/application/composition/policies';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -38,9 +38,7 @@ async function rejectUnlessBahanAllowed(
   const pegawaiId = getPegawaiIdFromSession(session);
   if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
-  const decision = await evaluateBahanAccessPolicy(
-    prisma,
-    pegawaiId,
+  const decision = await evaluateBahanAccessPolicy(pegawaiId,
     session.user?.id ?? '',
     bahanId,
   );

@@ -5,7 +5,6 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import {
   resolveRKAnggotaRepository,
   resolveUpdateRKAnggotaUseCase,
@@ -20,10 +19,11 @@ import { ok, noContent } from '@/interface-adapters/http/api-response';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { UpdateRKAnggotaSchema } from '@/shared/validations/rk-anggota.validation';
 import { auth } from '@/infrastructure/auth/auth';
-import { evaluateRKAnggotaAccessPolicy } from '@/application/policies/access-rk-anggota-policy';
+
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import type { AuthSession } from '@/interface-adapters/http/session';
+import { evaluateRKAnggotaAccessPolicy } from '@/application/composition/policies';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -77,7 +77,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const { id } = await params;
 
     // Authorization: cek akses ke RK Anggota ini
-    const decision = await evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, id);
+    const decision = await evaluateRKAnggotaAccessPolicy(pegawaiId, id);
     if (!decision.allowed) {
       throw new AuthorizationError('Forbidden');
     }
@@ -161,7 +161,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     const { id } = await params;
 
     // Authorization: cek akses ke RK Anggota ini
-    const decision = await evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, id);
+    const decision = await evaluateRKAnggotaAccessPolicy(pegawaiId, id);
     if (!decision.allowed) {
       throw new AuthorizationError('Forbidden');
     }

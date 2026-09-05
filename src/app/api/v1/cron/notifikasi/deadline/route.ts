@@ -6,10 +6,9 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveDeadlineNotificationService } from '@/application/composition/deadline-notification';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { isValidCronSecret } from '@/interface-adapters/http/cron-auth';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
-import { withCronAdvisoryLock } from '@/shared/utils/cron-advisory-lock';
+import { withCronAdvisoryLock } from '@/application/composition/policies';
 
 /** POST — Klaim digest jatuh tempo besok untuk satker pada jam lokal 08 dan kirim push. */
 export async function POST(request: NextRequest) {
@@ -19,7 +18,7 @@ export async function POST(request: NextRequest) {
     }
 
     const service = resolveDeadlineNotificationService();
-    const locked = await withCronAdvisoryLock(prisma, 91_008, () => service.claim(new Date()));
+    const locked = await withCronAdvisoryLock(91_008, () => service.claim(new Date()));
     if (!locked.acquired) {
       return NextResponse.json({ error: 'Cron job already running' }, { status: 409 });
     }

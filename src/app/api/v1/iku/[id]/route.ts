@@ -17,10 +17,10 @@ import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { ok } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
-import { unitScopeOf, getUnitKerjaIdFromSession } from '@/application/policies/unit-scope-policy';
+import { getUnitKerjaIdFromSession } from '@/application/policies/unit-scope-policy';
 import { isPPK, canAccessIKU } from '@/application/policies/role-policy';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { unwrap } from '@/interface-adapters/http/unwrap';
+import { unitScopeOf } from '@/application/composition/policies';
 
 // GET /api/v1/iku/[id] - Get single IKU
 /** GET — Detail satu resource. PPK Prov dapat membaca IKU turunan. */
@@ -47,10 +47,9 @@ export async function GET(
     const useCase = resolveGetIKUUseCase();
     const result = unwrap(await useCase.execute({ id }));
 
-
     // PPK Prov boleh membaca IKU turunan — verifikasi readUnitIds
     const actorUnitKerjaId = getUnitKerjaIdFromSession(session);
-    const scope = await unitScopeOf(prisma, actorUnitKerjaId);
+    const scope = await unitScopeOf(actorUnitKerjaId);
     const ikuUnitKerjaId = result.iku.unitKerjaId;
 
     if (
@@ -100,7 +99,7 @@ export async function PATCH(
 
     // PPK Kab/Kota hanya boleh mengubah IKU unit sendiri
     const actorUnitKerjaId = getUnitKerjaIdFromSession(session);
-    const scope = await unitScopeOf(prisma, actorUnitKerjaId);
+    const scope = await unitScopeOf(actorUnitKerjaId);
     const ikuUnitKerjaId = getResult.iku.unitKerjaId;
 
     if (
@@ -115,7 +114,6 @@ export async function PATCH(
       id,
       data: validation.data,
     }));
-
 
     return ok(result.iku.toJSON());
   });
@@ -149,7 +147,7 @@ export async function DELETE(
 
     // PPK Kab/Kota hanya boleh menghapus IKU unit sendiri
     const actorUnitKerjaId = getUnitKerjaIdFromSession(session);
-    const scope = await unitScopeOf(prisma, actorUnitKerjaId);
+    const scope = await unitScopeOf(actorUnitKerjaId);
     const ikuUnitKerjaId = getResult.iku.unitKerjaId;
 
     if (
@@ -161,7 +159,6 @@ export async function DELETE(
 
     const useCase = resolveDeleteIKUUseCase();
     const result = unwrap(await useCase.execute({ id }));
-
 
     await invalidatePlanningViews();
 

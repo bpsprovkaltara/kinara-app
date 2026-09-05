@@ -9,7 +9,6 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import {
   resolveRKKetuaRepository,
   resolveCreateRKKetuaUseCase,
@@ -26,7 +25,7 @@ import { unwrap } from '@/interface-adapters/http/unwrap';
 import { isPPK } from '@/application/policies/role-policy';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import type { AuthSession } from '@/interface-adapters/http/session';
-import { isKetuaTim } from '@/application/policies/team-membership';
+import { isKetuaTim } from '@/application/composition/policies';
 
 function parseListQuery(searchParams: URLSearchParams) {
   return RKKetuaListQuerySchema.safeParse({
@@ -95,7 +94,7 @@ export async function POST(request: NextRequest) {
 
     // Cek apakah user adalah ketua dari tim yang dituju
     const isKetuaOfTim = !userIsPPK && pegawaiId
-      ? await isKetuaTim(prisma, pegawaiId, validation.data.timId)
+      ? await isKetuaTim(pegawaiId, validation.data.timId)
       : false;
 
     if (!userIsPPK && !isKetuaOfTim) {

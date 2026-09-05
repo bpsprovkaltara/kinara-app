@@ -14,7 +14,6 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import {
   resolveRKKetuaRepository,
   resolveGetRKKetuaUseCase,
@@ -33,7 +32,7 @@ import { unwrap } from '@/interface-adapters/http/unwrap';
 import { isPPK, isAdminOrHR } from '@/application/policies/role-policy';
 import { getPegawaiIdFromSession, requirePegawaiId } from '@/interface-adapters/http/session';
 import type { AuthSession } from '@/interface-adapters/http/session';
-import { isKetuaTim } from '@/application/policies/team-membership';
+import { isKetuaTim } from '@/application/composition/policies';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -94,7 +93,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const previousStatus = rkKetua.status;
 
     // Cek kepemilikan: ketua tim dari tim yang bersangkutan
-    const isOwner = await isKetuaTim(prisma, pegawaiId, rkKetua.timId);
+    const isOwner = await isKetuaTim(pegawaiId, rkKetua.timId);
 
     if (!userIsAdmin && !isOwner) {
       throw new AuthorizationError('Forbidden');
@@ -163,7 +162,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     // Izinkan bila admin (PPK/ADMIN_HR) atau ketua tim dari tim yang bersangkutan
     const userIsAdmin = isAdminOrHR(session);
     const isOwner = pegawaiId
-      ? await isKetuaTim(prisma, pegawaiId, rkKetua.timId)
+      ? await isKetuaTim(pegawaiId, rkKetua.timId)
       : false;
 
     if (!userIsAdmin && !isOwner) {

@@ -5,16 +5,16 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { AttachBahanSchema } from '@/shared/validations/bahan.validation';
 import { resolveBahanRepository } from '@/application/composition/bahan';
-import { evaluateKegiatanAccessPolicy, getKegiatanProyekId } from '@/application/policies/access-kegiatan-policy';
+
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { ValidationError } from '@/application/errors/ValidationError';
+import { evaluateKegiatanAccessPolicy, getKegiatanProyekId } from '@/application/composition/policies';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -27,10 +27,10 @@ export async function GET(_req: NextRequest, { params }: Params) {
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
     const { id: kegiatanId } = await params;
-    const proyekId = await getKegiatanProyekId(prisma, kegiatanId);
+    const proyekId = await getKegiatanProyekId(kegiatanId);
     if (!proyekId) throw new NotFoundError('Kegiatan not found');
 
-    const decision = await evaluateKegiatanAccessPolicy(prisma, pegawaiId, proyekId);
+    const decision = await evaluateKegiatanAccessPolicy(pegawaiId, proyekId);
     if (!decision.allowed) throw new AuthorizationError(decision.reason || 'Forbidden');
 
     const data = await resolveBahanRepository().listByKegiatan(kegiatanId);
@@ -47,10 +47,10 @@ export async function POST(request: NextRequest, { params }: Params) {
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
     const { id: kegiatanId } = await params;
-    const proyekId = await getKegiatanProyekId(prisma, kegiatanId);
+    const proyekId = await getKegiatanProyekId(kegiatanId);
     if (!proyekId) throw new NotFoundError('Kegiatan not found');
 
-    const decision = await evaluateKegiatanAccessPolicy(prisma, pegawaiId, proyekId);
+    const decision = await evaluateKegiatanAccessPolicy(pegawaiId, proyekId);
     if (!decision.allowed) throw new AuthorizationError(decision.reason || 'Forbidden');
 
     const v = AttachBahanSchema.safeParse(await request.json());

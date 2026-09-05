@@ -9,10 +9,10 @@ import {
   resolveReleaseDueScheduledCyclesUseCase,
   resolveReleaseSiklusPushNotifier,
 } from '@/application/composition/siklus-penugasan';
-import { prisma } from '@/infrastructure/database/prisma/client';
-import { withCronAdvisoryLock } from '@/shared/utils/cron-advisory-lock';
+
 import { isValidCronSecret } from '@/interface-adapters/http/cron-auth';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { withCronAdvisoryLock } from '@/application/composition/policies';
 
 /** POST — Jalankan release-scheduled cron. */
 export async function POST(request: NextRequest) {
@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const locked = await withCronAdvisoryLock(prisma, 91_003, async () => {
+    const locked = await withCronAdvisoryLock(91_003, async () => {
       const useCase = resolveReleaseDueScheduledCyclesUseCase();
       return useCase.execute();
     });

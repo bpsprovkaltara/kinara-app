@@ -10,8 +10,7 @@ import {
   resolveCreateKegiatanUseCase,
   resolveListKegiatanUseCase,
 } from '@/application/composition/kegiatan';
-import { evaluateKegiatanAccessPolicy } from '@/application/policies/access-kegiatan-policy';
-import { prisma } from '@/infrastructure/database/prisma/client';
+
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
@@ -21,6 +20,7 @@ import { requirePegawaiId } from '@/interface-adapters/http/session';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import type { AuthSession } from '@/interface-adapters/http/session';
+import { evaluateKegiatanAccessPolicy } from '@/application/composition/policies';
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
 
     const pegawaiId = requirePegawaiId(session);
 
-    const decision = await evaluateKegiatanAccessPolicy(prisma, pegawaiId, v.data.proyekId);
+    const decision = await evaluateKegiatanAccessPolicy(pegawaiId, v.data.proyekId);
     if (!decision.allowed) {
       throw new AuthorizationError(decision.reason || 'Forbidden');
     }

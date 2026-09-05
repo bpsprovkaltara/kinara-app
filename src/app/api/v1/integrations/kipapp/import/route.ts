@@ -5,14 +5,14 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { kipappImportSchema } from '@/shared/validations/kipapp.validation';
-import { importKipappPayload } from '@/application/services/kipapp/kipapp-import-service';
+
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { isAdminOrHR } from '@/application/policies/role-policy';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { importKipappPayload } from '@/application/composition/policies';
 
 /** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
       throw new ValidationError('Validation failed', parsed.error.issues);
     }
 
-    const result = await importKipappPayload(prisma, {
+    const result = await importKipappPayload({
       scope: parsed.data.scope,
       source: parsed.data.source,
       payload: parsed.data.payload,

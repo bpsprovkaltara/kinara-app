@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { isValidCronSecret } from "@/interface-adapters/http/cron-auth";
-import { cleanupOrphanedUploads } from "@/infrastructure/uploads/staged-upload-service";
+
 import { ok } from "@/interface-adapters/http/api-response";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
+import { cleanupOrphanedUploads } from '@/application/composition/policies';
 
 /** POST — Hapus staged upload yang tidak diklaim setelah 24 jam. */
 export async function POST(request: NextRequest) {
@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   return withErrorMapping(async () => {
-    const result = await cleanupOrphanedUploads(prisma, process.env.UPLOAD_DIR || "./uploads");
+    const result = await cleanupOrphanedUploads(process.env.UPLOAD_DIR || "./uploads");
     return ok(result);
   });
 }

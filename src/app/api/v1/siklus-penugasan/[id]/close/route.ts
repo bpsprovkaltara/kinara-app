@@ -5,7 +5,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveCloseSiklusPenugasanUseCase } from '@/application/composition/siklus-penugasan';
 import { closeSiklusSchema } from '@/shared/validations/siklus-penugasan.validation';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
@@ -13,7 +12,7 @@ import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok } from '@/interface-adapters/http/api-response';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
-import { assertKetuaOfSiklus } from '@/application/policies/access-siklus-policy';
+import { assertKetuaOfSiklus } from '@/application/composition/policies';
 
 /** POST — Tutup siklus penugasan. */
 export async function POST(
@@ -32,7 +31,7 @@ export async function POST(
     const v = closeSiklusSchema.safeParse(body);
 
     // Validasi keberadaan siklus dan hak akses ketua tim sekaligus.
-    await assertKetuaOfSiklus(prisma, pegawaiId, id);
+    await assertKetuaOfSiklus(pegawaiId, id);
 
     const useCase = resolveCloseSiklusPenugasanUseCase();
     const result = unwrap(await useCase.execute(id, v.success ? v.data.catatanPenutupan : undefined));

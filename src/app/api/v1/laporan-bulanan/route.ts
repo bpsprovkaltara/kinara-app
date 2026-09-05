@@ -19,18 +19,14 @@ import {
   resolveGenerateLaporanBulananUseCase,
 } from '@/application/composition/laporan-bulanan';
 import { isAdminOrHR } from '@/application/policies/role-policy';
-import {
-  getKetuaTimIds,
-  isKetuaTim,
-  isKetuaOfPegawai,
-} from '@/application/policies/team-membership';
-import { prisma } from '@/infrastructure/database/prisma/client';
+
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { AppError } from '@/application/errors/AppError';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import type { LaporanBulananFilters } from '@/core/repositories/ILaporanBulananRepository';
+import { getKetuaTimIds, isKetuaOfPegawai, isKetuaTim } from '@/application/composition/policies';
 
 /** GET — Daftar laporan bulanan dengan filter. */
 export async function GET(request: NextRequest) {
@@ -64,7 +60,7 @@ export async function GET(request: NextRequest) {
     // dari client diverifikasi relasinya, dan tanpa filter defaultnya adalah
     // laporan milik sendiri + laporan tim yang diketuai — bukan semua laporan.
     if (!isAdminOrHR(session)) {
-      const ketuaTimIds = await getKetuaTimIds(prisma, pegawaiId);
+      const ketuaTimIds = await getKetuaTimIds(pegawaiId);
       const ketuaSet = new Set(ketuaTimIds);
 
       if (filters.timId) {
@@ -75,7 +71,7 @@ export async function GET(request: NextRequest) {
       }
       if (filters.pegawaiId && filters.pegawaiId !== pegawaiId) {
         // Ketua boleh melihat laporan anggotanya; selain itu tolak.
-        const allowed = await isKetuaOfPegawai(prisma, pegawaiId, filters.pegawaiId);
+        const allowed = await isKetuaOfPegawai(pegawaiId, filters.pegawaiId);
         if (!allowed) {
           throw new AppError('AUTHORIZATION_ERROR', 'Tidak berhak melihat laporan pegawai ini');
         }
@@ -119,14 +115,14 @@ export async function POST(request: NextRequest) {
     // Otorisasi: admin atau ketua tim ybs
     if (!isAdminOrHR(session)) {
       if (input.scope === 'TIM' && input.timId) {
-        const isKetua = await isKetuaTim(prisma, pegawaiId, input.timId);
+        const isKetua = await isKetuaTim(pegawaiId, input.timId);
         if (!isKetua) {
           throw new AppError('AUTHORIZATION_ERROR', 'Hanya ketua tim yang dapat generate laporan tim');
         }
       } else if (input.scope === 'PEGAWAI' && input.pegawaiId) {
         // Pegawai hanya bisa generate laporan dirinya sendiri atau anggotanya (jika ketua)
         if (input.pegawaiId !== pegawaiId) {
-          const isKetuaOfTarget = await isKetuaOfPegawai(prisma, pegawaiId, input.pegawaiId);
+          const isKetuaOfTarget = await isKetuaOfPegawai(pegawaiId, input.pegawaiId);
           if (!isKetuaOfTarget) {
             throw new AppError('AUTHORIZATION_ERROR', 'Tidak berwenang generate laporan pegawai lain');
           }

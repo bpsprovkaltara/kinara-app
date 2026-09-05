@@ -6,13 +6,13 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveBahanRepository } from '@/application/composition/bahan';
-import { evaluateTimBahanAccessPolicy } from '@/application/policies/access-tim-bahan-policy';
+
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { noContent } from '@/interface-adapters/http/api-response';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { evaluateTimBahanAccessPolicy } from '@/application/composition/policies';
 
 type Params = { params: Promise<{ id: string; bahanId: string }> };
 
@@ -25,7 +25,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
     const { id: timId, bahanId } = await params;
-    const decision = await evaluateTimBahanAccessPolicy(prisma, pegawaiId, timId);
+    const decision = await evaluateTimBahanAccessPolicy(pegawaiId, timId);
     if (!decision.allowed) {
       throw new AuthorizationError(decision.reason || 'Forbidden');
     }

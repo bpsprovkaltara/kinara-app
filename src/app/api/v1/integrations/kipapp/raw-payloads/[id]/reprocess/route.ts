@@ -5,12 +5,12 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import { prisma } from '@/infrastructure/database/prisma/client';
-import { reprocessKipappRawPayload } from '@/application/services/kipapp/kipapp-import-service';
+
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { isAdminOrHR } from '@/application/policies/role-policy';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { reprocessKipappRawPayload } from '@/application/composition/policies';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -22,7 +22,7 @@ export async function POST(_request: NextRequest, { params }: Params) {
     if (!isAdminOrHR(session)) throw new AuthorizationError('Forbidden');
 
     const { id } = await params;
-    const result = await reprocessKipappRawPayload(prisma, id, session.user?.id);
+    const result = await reprocessKipappRawPayload(id, session.user?.id);
 
     // statusCode kondisional dipertahankan: bagian dari kontrak pipeline (200 sukses, 400 error pipeline).
     // Shape success bisa false bila status ERROR — dipertahankan identik dengan versi lama.

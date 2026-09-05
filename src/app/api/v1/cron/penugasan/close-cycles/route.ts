@@ -6,10 +6,10 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveCloseDueCyclesForActiveTimsUseCase } from '@/application/composition/siklus-penugasan';
-import { prisma } from '@/infrastructure/database/prisma/client';
-import { withCronAdvisoryLock } from '@/shared/utils/cron-advisory-lock';
+
 import { isValidCronSecret } from '@/interface-adapters/http/cron-auth';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { withCronAdvisoryLock } from '@/application/composition/policies';
 
 /** POST — Jalankan close-cycles cron. */
 export async function POST(request: NextRequest) {
@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
 
     const lockKey =
       jenisFilter === 'MINGGUAN' ? 91_004 : jenisFilter === 'BULANAN' ? 91_005 : 91_006;
-    const locked = await withCronAdvisoryLock(prisma, lockKey, async () => {
+    const locked = await withCronAdvisoryLock(lockKey, async () => {
       const useCase = resolveCloseDueCyclesForActiveTimsUseCase();
       return useCase.execute(new Date(), jenisFilter);
     });

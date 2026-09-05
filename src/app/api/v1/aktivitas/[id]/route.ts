@@ -4,7 +4,6 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import {
   resolveAktivitasRepository,
   resolveUpdateAktivitasUseCase,
@@ -21,6 +20,7 @@ import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invali
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import type { AuthSession } from '@/interface-adapters/http/session';
+import { evaluateAktivitasAccessPolicy } from '@/application/composition/policies';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -58,8 +58,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
     }
 
-    const { evaluateAktivitasAccessPolicy } = await import('@/application/policies/access-aktivitas-policy');
-    const decision = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
+    const decision = await evaluateAktivitasAccessPolicy(pegawaiId, id);
     if (!decision.allowed) {
       throw new AuthorizationError(decision.reason || 'Forbidden');
     }
@@ -99,8 +98,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
     }
 
-    const { evaluateAktivitasAccessPolicy } = await import('@/application/policies/access-aktivitas-policy');
-    const decision = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
+    const decision = await evaluateAktivitasAccessPolicy(pegawaiId, id);
     if (!decision.allowed) {
       throw new AuthorizationError(decision.reason || 'Forbidden');
     }

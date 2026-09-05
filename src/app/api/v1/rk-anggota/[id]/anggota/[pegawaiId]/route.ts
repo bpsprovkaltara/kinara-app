@@ -4,15 +4,15 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveRemoveAnggotaRKAnggotaUseCase } from '@/application/composition/rk-anggota';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { auth } from '@/infrastructure/auth/auth';
-import { evaluateRKAnggotaAccessPolicy } from '@/application/policies/access-rk-anggota-policy';
+
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { evaluateRKAnggotaAccessPolicy } from '@/application/composition/policies';
 
 type Params = { params: Promise<{ id: string; pegawaiId: string }> };
 
@@ -25,7 +25,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     if (!sessionPegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
     const { id, pegawaiId } = await params;
-    const decision = await evaluateRKAnggotaAccessPolicy(prisma, sessionPegawaiId, id);
+    const decision = await evaluateRKAnggotaAccessPolicy(sessionPegawaiId, id);
     if (!decision.allowed || !decision.context?.isKetua) {
       throw new AuthorizationError('Forbidden');
     }

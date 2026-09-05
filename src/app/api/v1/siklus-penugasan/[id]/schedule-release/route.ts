@@ -10,7 +10,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveSiklusPenugasanRepository } from '@/application/composition/siklus-penugasan';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { NotFoundError } from '@/application/errors/NotFoundError';
@@ -19,7 +18,7 @@ import { ok } from '@/interface-adapters/http/api-response';
 import { scheduleReleaseSchema } from '@/shared/validations/siklus-penugasan.validation';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
-import { assertKetuaOfSiklus } from '@/application/policies/access-siklus-policy';
+import { assertKetuaOfSiklus } from '@/application/composition/policies';
 
 /** POST — Jadwalkan rilis siklus. */
 export async function POST(
@@ -43,7 +42,7 @@ export async function POST(
     }
 
     // 3. Cek akses & keberadaan siklus (NotFoundError atau AuthorizationError bila gagal).
-    await assertKetuaOfSiklus(prisma, pegawaiId, id);
+    await assertKetuaOfSiklus(pegawaiId, id);
 
     // 4. Eksekusi via repository (entity.scheduleRelease)
     const repo = resolveSiklusPenugasanRepository();

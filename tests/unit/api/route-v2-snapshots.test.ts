@@ -64,7 +64,10 @@ vi.mock('@/application/composition/menara-sync', () => ({
 }));
 vi.mock('@/interface-adapters/http/cron-auth', () => ({ isValidCronSecret: vi.fn() }));
 vi.mock('@/application/policies/role-policy', () => ({ isAdminOrHR: vi.fn() }));
-vi.mock('@/application/policies/access-aktivitas-policy', () => ({
+vi.mock('@/application/policies/access-aktivitas-policy', async (importOriginal) => ({
+  // composition/policies mengimpor seluruh ekspor modul ini; partial mock
+  // tanpa spread membuat modul itu gagal dimuat di graph test.
+  ...(await importOriginal<Record<string, unknown>>()),
   evaluateAktivitasAccessPolicy: vi.fn(),
 }));
 vi.mock('@/infrastructure/uploads/upload-security', () => ({

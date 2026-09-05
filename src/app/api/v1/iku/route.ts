@@ -24,11 +24,11 @@ import {
 import { created, ok } from "@/interface-adapters/http/api-response";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { invalidatePlanningViews } from "@/infrastructure/cache/api-cache-invalidation";
-import { unitScopeOf, getUnitKerjaIdFromSession } from "@/application/policies/unit-scope-policy";
+import { getUnitKerjaIdFromSession } from '@/application/policies/unit-scope-policy';
 import { isPPK, canAccessIKU } from "@/application/policies/role-policy";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { buildPaginationMeta } from "@/shared/utils/pagination";
 import { unwrap } from '@/interface-adapters/http/unwrap';
+import { unitScopeOf } from '@/application/composition/policies';
 
 // GET /api/v1/iku - List IKU with pagination and filters
 /** GET — Daftar/filter resource. Membatasi hasil sesuai readUnitIds aktor. */
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
 
     // Batasi hasil berdasarkan unit yang dapat dibaca aktor
     const unitKerjaId = getUnitKerjaIdFromSession(session);
-    const scope = await unitScopeOf(prisma, unitKerjaId);
+    const scope = await unitScopeOf(unitKerjaId);
 
     const useCase = resolveListIKUUseCase();
     const result = unwrap(await useCase.execute({
@@ -69,7 +69,6 @@ export async function GET(request: NextRequest) {
         unitKerjaIds: scope.readUnitIds.length > 0 ? scope.readUnitIds : undefined,
       },
     }));
-
 
     const { page, limit } = validation.data;
     return ok(result.data.map((iku) => iku.toJSON()), {
@@ -101,7 +100,7 @@ export async function POST(request: NextRequest) {
 
     // Verifikasi aktor hanya boleh membuat IKU untuk unit kerjanya sendiri
     const actorUnitKerjaId = getUnitKerjaIdFromSession(session);
-    const scope = await unitScopeOf(prisma, actorUnitKerjaId);
+    const scope = await unitScopeOf(actorUnitKerjaId);
     const targetUnitKerjaId = validation.data.unitKerjaId;
 
     if (targetUnitKerjaId && !scope.writeUnitIds.includes(targetUnitKerjaId)) {
@@ -115,7 +114,6 @@ export async function POST(request: NextRequest) {
       ...validation.data,
       timId: validation.data.timId ?? undefined,
     }));
-
 
     await invalidatePlanningViews();
 

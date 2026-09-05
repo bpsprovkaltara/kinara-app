@@ -7,10 +7,9 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { auth } from '@/infrastructure/auth/auth';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
-import { isKetuaOfAnyActiveTim } from '@/application/policies/team-membership';
+import { isKetuaOfAnyActiveTim } from '@/application/composition/policies';
 
 // GET /api/v1/anggota-tim/check-ketua - Check if user is Ketua Tim
 /** GET — Mengecek status ketua tim dari session saat ini. */
@@ -22,7 +21,7 @@ export async function GET(request: NextRequest) {
     const pegawaiId = session.user?.pegawai?.id;
     if (!pegawaiId) return NextResponse.json({ isKetuaTim: false });
 
-    const isKetua = await isKetuaOfAnyActiveTim(prisma, pegawaiId);
+    const isKetua = await isKetuaOfAnyActiveTim(pegawaiId);
     return NextResponse.json({ isKetuaTim: isKetua });
   });
 }

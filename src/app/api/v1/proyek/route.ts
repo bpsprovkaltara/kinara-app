@@ -10,8 +10,7 @@ import {
   resolveCreateProyekUseCase,
   resolveListProyekUseCase,
 } from '@/application/composition/proyek';
-import { evaluateProyekAccessPolicy } from '@/application/policies/access-proyek-policy';
-import { prisma } from '@/infrastructure/database/prisma/client';
+
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
@@ -21,6 +20,7 @@ import { requirePegawaiId } from '@/interface-adapters/http/session';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import type { AuthSession } from '@/interface-adapters/http/session';
+import { evaluateProyekAccessPolicy } from '@/application/composition/policies';
 
 function parseListQuery(searchParams: URLSearchParams) {
   return ProyekListQuerySchema.safeParse({
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
       throw new ValidationError('Validation failed', validation.error.issues);
     }
 
-    const decision = await evaluateProyekAccessPolicy(prisma, pegawaiId, validation.data.rkKetuaId);
+    const decision = await evaluateProyekAccessPolicy(pegawaiId, validation.data.rkKetuaId);
     if (!decision.allowed) {
       throw new AuthorizationError(decision.reason || 'Forbidden');
     }

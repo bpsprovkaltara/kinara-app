@@ -19,9 +19,8 @@ import { ValidationError } from "@/application/errors/ValidationError";
 import { AuthorizationError } from "@/application/errors/AuthorizationError";
 import { ok, created } from "@/interface-adapters/http/api-response";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
-import { prisma } from "@/infrastructure/database/prisma/client";
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { getMemberTimIds } from "@/application/policies/team-membership";
+import { getMemberTimIds } from '@/application/composition/policies';
 
 /** GET /api/v1/penugasan-target — Daftar penugasan target */
 export async function GET(request: NextRequest) {
@@ -53,13 +52,12 @@ export async function GET(request: NextRequest) {
     // Scope keamanan (cegah IDOR): aktor hanya boleh melihat penugasan yang
     // menyentuh tim keanggotaannya. allowedTimIds dipaksa dari server, tidak
     // bisa di-override lewat query param. Tanpa tim → daftar kosong.
-    const allowedTimIds = await getMemberTimIds(prisma, pegawaiId);
+    const allowedTimIds = await getMemberTimIds(pegawaiId);
 
     const useCase = resolveListPenugasanTargetUseCase();
     const result = unwrap(await useCase.execute({
       filters: { ...validation.data, allowedTimIds },
     }));
-
 
     return ok(result.data.map((pt) => pt.toJSON()), {
       total: result.total,
@@ -92,7 +90,6 @@ export async function POST(request: NextRequest) {
       satuan: validation.data.satuan,
       actorPegawaiId: pegawaiId,
     }));
-
 
     return created(result.penugasanTarget.toJSON());
   });

@@ -5,17 +5,16 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveSubmitAktivitasForReviewUseCase } from '@/application/composition/aktivitas-lampiran';
-import { notifyTimKetua } from '@/shared/utils/create-notification';
+
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
-import { getTimIdFromAktivitas } from '@/application/policies/team-membership';
-import { evaluateAktivitasAccessPolicy } from '@/application/policies/access-aktivitas-policy';
+
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { ok } from '@/interface-adapters/http/api-response';
+import { evaluateAktivitasAccessPolicy, getTimIdFromAktivitas, notifyTimKetua } from '@/application/composition/policies';
 
 /** POST — Mengajukan aktivitas untuk ditinjau ketua tim. */
 export async function POST(
@@ -28,15 +27,15 @@ export async function POST(
     const pegawaiId = getPegawaiIdFromSession(session);
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
     const { id } = await params;
-    const access = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
+    const access = await evaluateAktivitasAccessPolicy(pegawaiId, id);
     if (!access.allowed) throw new AuthorizationError('Forbidden');
 
     const useCase = resolveSubmitAktivitasForReviewUseCase();
     const result = unwrap(await useCase.execute(id));
 
-    const timId = await getTimIdFromAktivitas(prisma, id);
+    const timId = await getTimIdFromAktivitas(id);
     if (timId) {
-      await notifyTimKetua(prisma, timId, {
+      await notifyTimKetua(timId, {
         title: 'Perlu verifikasi bukti',
         message: 'Ada aktivitas menunggu verifikasi bukti dukung.',
         link: '/task',

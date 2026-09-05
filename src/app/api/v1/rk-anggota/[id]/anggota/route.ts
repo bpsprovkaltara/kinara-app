@@ -4,7 +4,6 @@
  */
 
 import { after, NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import {
   resolveAnggotaRKAnggotaRepository,
   resolveAddAnggotaRKAnggotaUseCase,
@@ -15,10 +14,11 @@ import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { AddAnggotaRKAnggotaSchema } from '@/shared/validations/rk-anggota.validation';
 import { auth } from '@/infrastructure/auth/auth';
-import { evaluateRKAnggotaAccessPolicy } from '@/application/policies/access-rk-anggota-policy';
+
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { resolveAssignmentPushNotifier } from '@/application/composition/assignment-push';
+import { evaluateRKAnggotaAccessPolicy } from '@/application/composition/policies';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -31,7 +31,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
     const { id } = await params;
-    const decision = await evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, id);
+    const decision = await evaluateRKAnggotaAccessPolicy(pegawaiId, id);
     if (!decision.allowed) throw new AuthorizationError('Forbidden');
 
     const repo = resolveAnggotaRKAnggotaRepository();
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
 
     const { id } = await params;
-    const decision = await evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, id);
+    const decision = await evaluateRKAnggotaAccessPolicy(pegawaiId, id);
     if (!decision.allowed || !decision.context?.isKetua) {
       throw new AuthorizationError('Forbidden');
     }

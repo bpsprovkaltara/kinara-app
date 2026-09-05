@@ -7,16 +7,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { proposeAktivitasSchema } from '@/shared/validations/aktivitas-lampiran.validation';
 import { resolveProposeAktivitasUseCase } from '@/application/composition/aktivitas-lampiran';
-import { prisma } from '@/infrastructure/database/prisma/client';
-import { evaluateCreateAktivitasAccess } from '@/application/policies/access-aktivitas-policy';
-import { notifyTimKetua } from '@/shared/utils/create-notification';
+
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
-import { getTimIdFromRKAnggota } from '@/application/policies/team-membership';
+
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { created } from '@/interface-adapters/http/api-response';
+import { evaluateCreateAktivitasAccess, getTimIdFromRKAnggota, notifyTimKetua } from '@/application/composition/policies';
 
 /** POST — Mengajukan usulan aktivitas baru (BOTTOM_UP) dari anggota. */
 export async function POST(request: NextRequest) {
@@ -29,7 +28,7 @@ export async function POST(request: NextRequest) {
     const v = proposeAktivitasSchema.safeParse(body);
     if (!v.success) throw new ValidationError('Validation failed', v.error.issues);
 
-    const decision = await evaluateCreateAktivitasAccess(prisma, pegawaiId, v.data.rkAnggotaId);
+    const decision = await evaluateCreateAktivitasAccess(pegawaiId, v.data.rkAnggotaId);
     if (!decision.allowed) throw new AuthorizationError(decision.reason || 'Forbidden');
 
     const useCase = resolveProposeAktivitasUseCase();
@@ -46,9 +45,9 @@ export async function POST(request: NextRequest) {
       satuanTarget: v.data.satuanTarget,
     }));
 
-    const timId = await getTimIdFromRKAnggota(prisma, v.data.rkAnggotaId);
+    const timId = await getTimIdFromRKAnggota(v.data.rkAnggotaId);
     if (timId) {
-      await notifyTimKetua(prisma, timId, {
+      await notifyTimKetua(timId, {
         title: 'Usulan tugas baru',
         message: `Ada usulan tugas: ${v.data.name}`,
         link: '/task',

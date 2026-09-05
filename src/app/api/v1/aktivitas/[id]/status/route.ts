@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
-import { prisma } from '@/infrastructure/database/prisma/client';
-import { evaluateAktivitasQuickStatusAccess } from '@/application/policies/access-aktivitas-policy';
+
 import { resolveUpdateAktivitasQuickStatusUseCase } from '@/application/composition/aktivitas';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
@@ -15,6 +14,7 @@ import {
   AktivitasIdSchema,
   updateAktivitasQuickStatusSchema,
 } from '@/shared/validations/aktivitas.validation';
+import { evaluateAktivitasQuickStatusAccess } from '@/application/composition/policies';
 
 export async function PATCH(
   request: NextRequest,
@@ -37,9 +37,7 @@ export async function PATCH(
       throw new ValidationError('Validation failed', parsedBody.error.issues);
     }
 
-    const access = await evaluateAktivitasQuickStatusAccess(
-      prisma,
-      pegawaiId,
+    const access = await evaluateAktivitasQuickStatusAccess(pegawaiId,
       parsedParams.data.id,
     );
     if (!access.allowed) {

@@ -13,18 +13,15 @@ import {
   resolveCreateSiklusPenugasanUseCase,
   resolveListSiklusPenugasanUseCase,
 } from '@/application/composition/siklus-penugasan';
-import { prisma } from '@/infrastructure/database/prisma/client';
 import { isAdminOrHR } from '@/application/policies/role-policy';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
-import { isKetuaTim } from '@/application/policies/team-membership';
-import {
-  getAccessibleSiklusTimIds,
-} from '@/application/policies/access-siklus-policy';
+
 import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { getAccessibleSiklusTimIds, isKetuaTim } from '@/application/composition/policies';
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
@@ -56,7 +53,7 @@ export async function GET(request: NextRequest) {
         ...(filters.timIds ?? []),
       ];
 
-      const accessibleTimIds = await getAccessibleSiklusTimIds(prisma, pegawaiId, requestedTimIds);
+      const accessibleTimIds = await getAccessibleSiklusTimIds(pegawaiId, requestedTimIds);
 
       if (requestedTimIds.length > 0) {
         // Bila ada timId yang diminta namun tidak dapat diakses → 403.
@@ -97,7 +94,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Hanya ketua tim yang dapat membuat siklus.
-    const ketua = await isKetuaTim(prisma, pegawaiId, v.data.timId);
+    const ketua = await isKetuaTim(pegawaiId, v.data.timId);
     if (!ketua) throw new AuthorizationError('Hanya ketua tim yang dapat membuat siklus');
 
     const useCase = resolveCreateSiklusPenugasanUseCase();

@@ -16,12 +16,12 @@ import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, noContent } from '@/interface-adapters/http/api-response';
-import { evaluateKegiatanEditAccessPolicy } from '@/application/policies/access-kegiatan-policy';
-import { prisma } from '@/infrastructure/database/prisma/client';
+
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { requirePegawaiId } from '@/interface-adapters/http/session';
 import type { AuthSession } from '@/interface-adapters/http/session';
+import { evaluateKegiatanEditAccessPolicy } from '@/application/composition/policies';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -61,7 +61,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     const pegawaiId = requirePegawaiId(session);
 
-    const decision = await evaluateKegiatanEditAccessPolicy(prisma, pegawaiId, id);
+    const decision = await evaluateKegiatanEditAccessPolicy(pegawaiId, id);
     if (!decision.allowed) {
       throw new AuthorizationError(decision.reason || 'Forbidden');
     }
@@ -81,7 +81,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
 
     const pegawaiId = requirePegawaiId(session);
 
-    const decision = await evaluateKegiatanEditAccessPolicy(prisma, pegawaiId, id);
+    const decision = await evaluateKegiatanEditAccessPolicy(pegawaiId, id);
     if (!decision.allowed) {
       throw new AuthorizationError(decision.reason || 'Forbidden');
     }
