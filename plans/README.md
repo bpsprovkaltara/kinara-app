@@ -24,6 +24,7 @@ update barismu saat selesai.
 | 013 | Role AUDITOR — read-all + metrics branch | P3 | M | 005 | DONE (execute/plans 2dedc1c) |
 | 014 | ActivityLog — spike ADR + prototype + rekonsiliasi docs | P3 | M | — | DONE (execute/plans 5123e21) |
 | 015 | Pasang TimBahanPanel di /tim | P3 | S | 003 | DONE (execute/plans d08d6c9) |
+| 016 | Migrasi arsitektur 5-repo — pnpm tunggal, upgrade, pagar lint, Track A/B | P1 | L | — | IN PROGRESS (set 016) |
 
 Status: TODO | IN PROGRESS | DONE | BLOCKED (alasan satu baris) | REJECTED (rasional satu baris)
 
@@ -53,7 +54,9 @@ Status: TODO | IN PROGRESS | DONE | BLOCKED (alasan satu baris) | REJECTED (rasi
   lease+fencing Menara; batching FCM; deadline ledger idempotent** — diverifikasi
   BERSIH oleh subagent security; bukan finding.
 - **Dual lockfiles** — keputusan terdokumentasi AGENTS.md; hanya drift antar
-  lockfile yang jadi finding (dibahas plan 007).
+  lockfile yang jadi finding (dibahas plan 007). **Digantikan 2026-09-05:**
+  spec migrasi arsitektur (Bagian 1.5) menjadikan pnpm lockfile tunggal standar;
+  pembersihan dieksekusi plan 016 Task 1.
 - **Redis BYPASS fallback; Menara read-only; KIPAPP PARTIAL; docker-compose
   prod-only; coverage excludes presentation; partial unique index soft-delete** —
   by design.
