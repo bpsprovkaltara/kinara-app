@@ -170,10 +170,12 @@ Pola tiap PR (exemplar; ulangi sampai `LAYER_MAX = 0`):
 
 ### Task 7 — Tahap 3 Track B: 19 halaman useQuery → Server Component (pola per-PR)
 
-Pekerjaan terbesar rencana. Satu halaman per PR. Otomatis memecah `iku` 828, `rk-anggota` 813, `rk-ketua` 775, `kegiatan` 704, `proyek/[id]` 609 → `SIZE_MAX` ikut turun.
+Pekerjaan terbesar rencana. Satu halaman per PR.
+
+Progress: 1/15 pilot `/pegawai/[id]` (0533ebb) — pola: RSC resolve use case via composition, DTO via JSON round-trap `toJSON()` (kontrak tanggal ISO identik respons API), interaksi ke `<Domain>Client`, `loading.tsx` jaga UX, policy paritas route API. Halaman tersisa: bahan, delegasi-tugas, iku, kegiatan, laporan-bulanan (2), pegawai (list), proyek (2), rencana-kinerja, rk-anggota, rk-ketua, task, tim. Otomatis memecah `iku` 828, `rk-anggota` 813, `rk-ketua` 775, `kegiatan` 704, `proyek/[id]` 609 → `SIZE_MAX` ikut turun.
 
 Pola tiap PR:
-- [ ] `page.tsx` jadi async Server Component: resolve use case via `application/composition/`, oper data sebagai props ke komponen klien
+- [x] `page.tsx` jadi async Server Component: resolve use case via `application/composition/`, oper data sebagai props ke komponen klien
 - [ ] Interaksi tabel (filter/urut/halaman) → `searchParams` + `<Suspense>`; BUKAN useQuery
 - [ ] React Query hanya untuk kebutuhan klien sejati (polling notifikasi, optimistic update, infinite scroll, autocomplete) — hook demikian dipertahankan
 - [ ] Hapus halaman dari `CLIENT_FETCH_ALLOWLIST`; `MAX` turun; `SIZE_ALLOWLIST` berkurang bila file terpecah
