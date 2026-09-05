@@ -2,28 +2,17 @@
 
 /**
  * Modul: Halaman auth: login
- * Tanggung jawab: Halaman publik (login) dengan UI yang diperhalus.
+ * Tanggung jawab: Halaman publik login — panel kiri merek, panel kanan form tanpa card.
  * Catatan: Tidak ada perubahan pada logika auth (signIn, NextAuth, Zod).
  */
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import {
-  Eye,
-  EyeOff,
-  Mail,
-  Lock,
-  Loader2,
-  TrendingUp,
-  Users2,
-  CheckCircle2,
-  AlertCircle,
-} from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
-import { Checkbox } from "@/presentation/components/ui/checkbox";
 import { cn } from "@/shared/utils/cn";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -219,187 +208,170 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* Panel kanan — form login */}
-      <div className="flex-1 flex items-center justify-center px-6 py-12 lg:px-12">
-        {/* Glass card: latar putih semi-transparan dengan blur dan border tipis */}
-        <div className="w-full max-w-[400px] bg-white/70 backdrop-blur-sm border border-warm-200/70 shadow-xl rounded-2xl p-8">
-          {/* Logo mobile (hanya tampil di layar kecil) */}
-          <div className="lg:hidden mb-10">
-            <div className="flex items-center gap-3 mb-1">
-              <div className="w-9 h-9 rounded-lg bg-amber-600 flex items-center justify-center ring-1 ring-amber-400/20">
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M3 4h14M3 8h10M3 12h14M3 16h8"
-                    stroke="white"
-                    strokeWidth="2"
-                    strokeLinecap="round"
+      {/* Panel kanan — permukaan kerja, form tanpa card */}
+      <div className="relative flex min-h-screen flex-1 flex-col bg-warm-50">
+        <div className="flex flex-1 items-start justify-center px-6 pt-14 pb-10 lg:items-center lg:px-16 lg:py-12">
+          <div className="w-full max-w-[360px]">
+            {/* Wordmark mobile: panel kiri tersembunyi di bawah lg */}
+            <div className="mb-8 lg:hidden">
+              <div className="mb-1 flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-600 ring-1 ring-amber-400/20">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M3 4h14M3 8h10M3 12h14M3 16h8"
+                      stroke="white"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </div>
+                <span className="font-serif text-lg font-bold tracking-wide text-navy-900">
+                  Kinara
+                </span>
+              </div>
+              <p className="text-sm text-navy-600">Kinerja Terencana Kaltara</p>
+            </div>
+
+            <div
+              className="mb-8 animate-fade-up"
+              style={{ animationDelay: "0ms" }}
+            >
+              {/* h1 hanya di mobile; desktop memakai h1 panel kiri */}
+              <h1 className="font-serif text-[2rem] font-semibold leading-tight tracking-tight text-navy-900 lg:hidden">
+                Masuk
+              </h1>
+              <h2 className="hidden font-serif text-[2rem] font-semibold leading-tight tracking-tight text-navy-900 lg:block">
+                Masuk
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-navy-600">
+                Gunakan akun BPS untuk membuka Kinara.
+              </p>
+            </div>
+
+            <form
+              onSubmit={handleSubmit(onSubmit)}
+              className="animate-fade-up space-y-5"
+              style={{ animationDelay: "80ms" }}
+              noValidate
+            >
+              <div>
+                <Label htmlFor="email" className="mb-1.5 block text-navy-700">
+                  Email
+                </Label>
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-navy-600" />
+                  <Input
+                    id="email"
+                    type="email"
+                    {...register("email")}
+                    placeholder="nama@bps.go.id"
+                    autoComplete="email"
+                    aria-invalid={!!errors.email}
+                    aria-describedby={
+                      errors.email ? "email-error" : undefined
+                    }
+                    className={cn(
+                      "h-11 rounded-xl border-warm-200 bg-white py-3 pl-11 shadow-none placeholder:text-navy-500 hover:border-navy-200",
+                      errors.email &&
+                        "border-red-400 focus-visible:ring-red-400",
+                    )}
                   />
-                </svg>
+                </div>
+                <span id="email-error">
+                  <FormError
+                    message={errors.email?.message}
+                    className="text-xs"
+                  />
+                </span>
               </div>
-              <span className="text-navy-900 font-bold text-lg tracking-wide font-serif">
-                Kinara
-              </span>
-            </div>
-            <p className="text-navy-500 text-sm">Kinerja Terencana Kaltara</p>
-          </div>
 
-          {/* Heading sambutan: serif, ukuran lebih besar */}
-          <div
-            className="mb-8 animate-fade-up"
-            style={{ animationDelay: "0ms" }}
-          >
-            <h2 className="text-3xl font-semibold text-navy-900 tracking-tight font-serif">
-              Selamat datang
-            </h2>
-          </div>
-
-          {/* Formulir login */}
-          <form
-            onSubmit={handleSubmit(onSubmit)}
-            className="space-y-5 animate-fade-up"
-            style={{ animationDelay: "80ms" }}
-            noValidate
-          >
-            {/* Email */}
-            <div>
-              <Label htmlFor="email" className="text-navy-700 mb-1.5">
-                Email
-              </Label>
-              {/* Wrapper fokus: ring amber halus saat input aktif */}
-              <div className="relative focus-within:ring-2 focus-within:ring-amber-400/30 rounded-xl transition-all duration-200">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-navy-400 pointer-events-none" />
-                <Input
-                  id="email"
-                  type="email"
-                  {...register("email")}
-                  placeholder="nama@bps.go.id"
-                  autoComplete="email"
-                  className={cn(
-                    "pl-11 py-3 h-auto rounded-xl border-warm-200 bg-white hover:border-navy-200 transition-colors",
-                    errors.email && "border-red-400 focus-visible:ring-red-400",
-                  )}
-                />
-              </div>
-              <FormError message={errors.email?.message} />
-            </div>
-
-            {/* Password */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <Label htmlFor="password" className="text-navy-700">
+              <div>
+                <Label htmlFor="password" className="mb-1.5 block text-navy-700">
                   Password
                 </Label>
-                <a
-                  href="#"
-                  className="text-xs text-amber-700 hover:text-amber-800 font-medium transition-colors"
-                >
-                  Lupa password?
-                </a>
-              </div>
-              {/* Wrapper fokus: ring amber halus saat input aktif */}
-              <div className="relative focus-within:ring-2 focus-within:ring-amber-400/30 rounded-xl transition-all duration-200">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-navy-400 pointer-events-none" />
-                <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  {...register("password")}
-                  placeholder="Masukkan password"
-                  autoComplete="current-password"
-                  className={cn(
-                    "pl-11 pr-11 py-3 h-auto rounded-xl border-warm-200 bg-white hover:border-navy-200 transition-colors",
-                    errors.password &&
-                      "border-red-400 focus-visible:ring-red-400",
-                  )}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-navy-400 hover:text-navy-600 p-1"
-                  aria-label={
-                    showPassword ? "Sembunyikan password" : "Tampilkan password"
-                  }
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-[18px] w-[18px]" />
-                  ) : (
-                    <Eye className="h-[18px] w-[18px]" />
-                  )}
-                </button>
-              </div>
-              <FormError message={errors.password?.message} />
-            </div>
-
-            {/* Ingat saya */}
-            <div className="flex items-center gap-2">
-              <Checkbox id="remember" />
-              <Label
-                htmlFor="remember"
-                className="text-sm text-navy-600 font-normal cursor-pointer"
-              >
-                Ingat saya di perangkat ini
-              </Label>
-            </div>
-
-            {/* Pesan error autentikasi */}
-            {error && (
-              <div
-                className="px-4 py-3 rounded-xl bg-red-50 border border-red-100"
-                role="alert"
-              >
-                <div className="flex items-start gap-2.5">
-                  <AlertCircle className="h-[18px] w-[18px] text-red-500 shrink-0 mt-0.5" />
-                  <p className="text-sm text-red-700">{error}</p>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-navy-600" />
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    {...register("password")}
+                    placeholder="Masukkan password"
+                    autoComplete="current-password"
+                    aria-invalid={!!errors.password}
+                    aria-describedby={
+                      errors.password ? "password-error" : undefined
+                    }
+                    className={cn(
+                      "h-11 rounded-xl border-warm-200 bg-white py-3 pl-11 pr-12 shadow-none placeholder:text-navy-500 hover:border-navy-200",
+                      errors.password &&
+                        "border-red-400 focus-visible:ring-red-400",
+                    )}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-navy-600 hover:text-navy-800"
+                    aria-label={
+                      showPassword
+                        ? "Sembunyikan password"
+                        : "Tampilkan password"
+                    }
+                    aria-pressed={showPassword}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-[18px] w-[18px]" />
+                    ) : (
+                      <Eye className="h-[18px] w-[18px]" />
+                    )}
+                  </button>
                 </div>
+                <span id="password-error">
+                  <FormError
+                    message={errors.password?.message}
+                    className="text-xs"
+                  />
+                </span>
               </div>
-            )}
 
-            {/* Tombol submit dengan efek angkat saat hover */}
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className="w-full py-3 h-auto rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-sm font-semibold transition-all hover:-translate-y-0.5 hover:shadow-lg"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="h-[18px] w-[18px] animate-spin" />
-                  Memproses...
-                </>
-              ) : (
-                "Masuk"
+              {error && (
+                <div
+                  className="rounded-xl border border-red-100 bg-red-50 px-4 py-3"
+                  role="alert"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="mt-0.5 h-[18px] w-[18px] shrink-0 text-red-500" />
+                    <p className="text-sm text-red-700">{error}</p>
+                  </div>
+                </div>
               )}
-            </Button>
-          </form>
 
-          {/* Footer ketentuan */}
-          <p className="text-center text-xs text-navy-400 mt-8">
-            Dengan masuk, Anda menyetujui{" "}
-            <a
-              href="#"
-              className="text-navy-600 hover:text-navy-800 underline underline-offset-2"
-            >
-              Ketentuan Penggunaan
-            </a>{" "}
-            dan{" "}
-            <a
-              href="#"
-              className="text-navy-600 hover:text-navy-800 underline underline-offset-2"
-            >
-              Kebijakan Privasi
-            </a>
-            .
-          </p>
-
-          {/* Footer mobile */}
-          <p className="lg:hidden text-center text-xs text-navy-400 mt-6">
-            &copy; 2026 Badan Pusat Statistik
-          </p>
+              <Button
+                type="submit"
+                disabled={isLoading}
+                aria-busy={isLoading}
+                className="h-11 w-full rounded-xl bg-navy-800 text-sm font-semibold text-white hover:bg-navy-700"
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="h-[18px] w-[18px] animate-spin" />
+                    Memproses...
+                  </>
+                ) : (
+                  "Masuk"
+                )}
+              </Button>
+            </form>
+          </div>
         </div>
+        <p className="px-6 pb-8 text-center text-xs text-navy-600 lg:hidden">
+          &copy; 2026 Badan Pusat Statistik
+        </p>
       </div>
     </div>
   );
