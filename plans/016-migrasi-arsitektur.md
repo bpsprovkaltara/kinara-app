@@ -44,9 +44,9 @@ Diff milik pemilik di `execute/plans` (konfirmasi 2026-09-05): `AGENTS.md`, `nex
 
 **Files:** commit yang ada, tanpa perubahan isi.
 
-- [ ] Review `git diff` + isi `PRODUCT.md` dan `.impeccable/` — pastikan bukan secret/artefak yang harus di-gitignore
-- [ ] Commit di `execute/plans`; pisah kode vs docs bila campuran
-- [ ] Branch `refactor/migrasi-0a-pnpm` dari HEAD hasil commit
+- [x] Review `git diff` + isi `PRODUCT.md` dan `.impeccable/` — pastikan bukan secret/artefak yang harus di-gitignore
+- [x] Commit di `execute/plans`; pisah kode vs docs bila campuran
+- [x] Branch `refactor/migrasi-0a-pnpm` dari HEAD hasil commit
 
 Verifikasi: `git status` bersih; branch baru dibuat.
 
@@ -56,8 +56,8 @@ Verifikasi: `git status` bersih; branch baru dibuat.
 - Hapus: `package-lock.json`
 - Modify: `.github/workflows/ci.yml` (3 job), `Dockerfile`, `AGENTS.md:92-101`
 
-- [ ] `git rm package-lock.json`
-- [ ] ci.yml — ketiga job ganti blok install:
+- [x] `git rm package-lock.json`
+- [x] ci.yml — ketiga job ganti blok install:
 
 ```yaml
 - uses: pnpm/action-setup@v4
@@ -71,11 +71,11 @@ Verifikasi: `git status` bersih; branch baru dibuat.
 ```
 
   `npx prisma generate` → `pnpm db:generate`; semua `npm run X`/`npm test` → `pnpm X`.
-- [ ] Dockerfile: `COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./` + `RUN corepack enable && pnpm install --frozen-lockfile`; `npm run` → `pnpm run`; `npm prune --omit=dev` → `pnpm prune --prod`; `CMD ["pnpm","start"]`
-- [ ] AGENTS.md: hapus paragraf "Ketidakpastian terbatas — dua lockfile", ganti satu kalimat: lockfile tunggal `pnpm-lock.yaml`, CI pnpm
-- [ ] Verifikasi lokal: `rm -rf node_modules && pnpm install --frozen-lockfile && pnpm type-check && pnpm lint && pnpm build`
-- [ ] Commit: `build: single pnpm lockfile, CI and Docker to pnpm`
-- [ ] Push branch `refactor/migrasi-0a-pnpm`, CI hijau penuh (hanya dengan izin pemilik)
+- [x] Dockerfile: `COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./` + `RUN corepack enable && pnpm install --frozen-lockfile`; `npm run` → `pnpm run`; `npm prune --omit=dev` → `pnpm prune --prod`; `CMD ["pnpm","start"]`
+- [x] AGENTS.md: hapus paragraf "Ketidakpastian terbatas — dua lockfile", ganti satu kalimat: lockfile tunggal `pnpm-lock.yaml`, CI pnpm
+- [x] Verifikasi lokal: `rm -rf node_modules && pnpm install --frozen-lockfile && pnpm type-check && pnpm lint && pnpm build`
+- [x] Commit: `build: single pnpm lockfile, CI and Docker to pnpm`
+- [x] Push branch `refactor/migrasi-0a-pnpm`, CI hijau penuh (hanya dengan izin pemilik)
 
 ### Task 2 — Tahap 0b: zod v3 → v4 + @hookform/resolvers v3 → v5
 
@@ -83,11 +83,11 @@ Dipaket satu PR (resolvers v3 peer-dep zod v3). PR terpisah dari Prisma karena m
 
 **Files:** `package.json`, `pnpm-lock.yaml`, skema di `src/shared/validations/` + pemakai resolver di form.
 
-- [ ] `pnpm add zod@^4 @hookform/resolvers@^5`
-- [ ] Buka skill `documentation-lookup` → panduan migrasi zod v4. Titik rawan: `z.record` wajib 2 argumen, customizer `message:` → `error:`, `z.string().email()` → `z.email()`, `.strict()` semantic
-- [ ] `pnpm type-check` → perbaiki tiap error skema TANPA mengubah semantik validasi (test input invalid harus tetap sama merah/hijau)
-- [ ] Verifikasi: `pnpm type-check && pnpm lint && pnpm test:unit && pnpm build` (full `pnpm test` bila `kinara_test` tersedia)
-- [ ] Commit: `build: upgrade zod v4 and hookform resolvers v5`
+- [x] `pnpm add zod@^4 @hookform/resolvers@^5`
+- [x] Buka skill `documentation-lookup` → panduan migrasi zod v4. Titik rawan: `z.record` wajib 2 argumen, customizer `message:` → `error:`, `z.string().email()` → `z.email()`, `.strict()` semantic
+- [x] `pnpm type-check` → perbaiki tiap error skema TANPA mengubah semantik validasi (test input invalid harus tetap sama merah/hijau)
+- [x] Verifikasi: `pnpm type-check && pnpm lint && pnpm test:unit && pnpm build` (full `pnpm test` bila `kinara_test` tersedia)
+- [x] Commit: `build: upgrade zod v4 and hookform resolvers v5`
 
 ### Task 3 — Tahap 0c: Prisma 6.19.3 → 7.8 + bcryptjs v2 → v3
 
@@ -95,14 +95,16 @@ Rujukan hidup Prisma 7.8: `../suaraku`, `../menara` (adapter-pg). Buka skill rep
 
 **Files:** `package.json`, `pnpm-lock.yaml`, `prisma/schema.prisma` (generator block), `src/infrastructure/database/prisma/`, `AGENTS.md` (versi), `src/shared/utils/password.ts` (cek bcryptjs).
 
-- [ ] `pnpm add @prisma/client@7.8 prisma@7.8 bcryptjs@^3`
-- [ ] Ikuti panduan upgrade Prisma 7: generator output tetap `src/infrastructure/database/prisma/generated-client`; `prisma.config.ts` bila dimandatkan; driver adapter mengikuti pola suaraku
-- [ ] bcryptjs v3: cek pemakaian `hash`/`compare` di `src/shared/utils/password.ts` — v3 drop-in untuk API itu
-- [ ] AGENTS.md: Prisma 6.19 → 7.8, Zod 3 → 4 (baris Arsitektur + perintah terkait)
-- [ ] Verifikasi: `pnpm db:generate && pnpm type-check && pnpm lint && pnpm build` + `pnpm test:setup && pnpm test` (integration wajib — soft delete partial index, transaksi)
-- [ ] Commit: `build: upgrade prisma 7.8 and bcryptjs 3`
+- [x] `pnpm add @prisma/client@7.8 prisma@7.8 bcryptjs@^3`
+- [x] Ikuti panduan upgrade Prisma 7: generator output tetap `src/infrastructure/database/prisma/generated-client`; `prisma.config.ts` bila dimandatkan; driver adapter mengikuti pola suaraku
+- [x] bcryptjs v3: cek pemakaian `hash`/`compare` di `src/shared/utils/password.ts` — v3 drop-in untuk API itu
+- [x] AGENTS.md: Prisma 6.19 → 7.8, Zod 3 → 4 (baris Arsitektur + perintah terkait)
+- [x] Verifikasi: `pnpm db:generate && pnpm type-check && pnpm lint && pnpm build` + `pnpm test:setup && pnpm test` (integration wajib — soft delete partial index, transaksi)
+- [x] Commit: `build: upgrade prisma 7.8 and bcryptjs 3`
 
 **Checkpoint: Tahap 0 selesai. Gerbang = CI hijau di kode belum dipindah.**
+
+Status 2026-09-05: Task 0–3 DONE — commit 8399be6/3779df3/c274ba1 (Task 0), e3df72b (0a), 15a4b72 (0b), 420a19f (0c). Semua gerbang lokal hijau: lint 0 error, tsc 0 error, 695/695 tes, build OK. Temuan eksekusi: (1) `node-fetch-native` dependensi tak-dideklarasi yang ditutupi hoisting npm — kini devDep eksplisit; (2) validasi UUID zod v4 patuh RFC 9562 — fixture dummy diperbaiki; (3) adapter pg membuat tx paralel sesungguhnya — codegen kini berserialisasi `pg_advisory_xact_lock`; (4) barrel `generated-client.ts` menghemat 93 rewrite impor.
 
 ### Task 4 — Tahap 1: susun per fitur (nol perubahan logika)
 
