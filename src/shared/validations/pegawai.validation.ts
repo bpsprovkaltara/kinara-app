@@ -48,7 +48,7 @@ const basePegawaiFields = z.object({
 export const BackendBasePegawaiSchema = basePegawaiFields.extend({
   unitKerjaId: z.string().uuid("Invalid unit kerja ID"),
   atasanId: z.string().uuid("Invalid atasan ID").optional().nullable(),
-  tanggalMasuk: z.coerce.date({ errorMap: () => ({ message: "Tanggal masuk tidak valid" }) }),
+  tanggalMasuk: z.coerce.date({ error: "Tanggal masuk tidak valid" }),
   nipBps: z.string().length(9, "NIP BPS harus 9 digit").regex(/^\d+$/, "NIP BPS hanya boleh berisi angka").optional(),
   nomorHp: z.string().min(10, "Nomor HP minimal 10 digit").max(15, "Nomor HP maksimal 15 digit").regex(/^[0-9+\-\s()]+$/, "Format nomor HP tidak valid").optional(),
   eselon: z.string().max(20, "Eselon terlalu panjang").optional(),

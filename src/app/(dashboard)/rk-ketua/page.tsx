@@ -74,6 +74,7 @@ import {
 import { Combobox } from "@/presentation/components/ui/combobox";
 import { useIKUList } from "@/presentation/hooks/use-iku";
 import { useTimList } from "@/presentation/hooks/use-tim";
+import type { z } from "zod";
 
 const statusOptions = [
   { value: "DRAFT", label: "Draft", color: "bg-slate-400" },
@@ -111,7 +112,7 @@ function CreateRKKetuaDialog({
       label: tim.name
     })), [timList]);
 
-  const form = useForm<CreateRKKetuaInput>({
+  const form = useForm<z.input<typeof CreateRKKetuaSchema>, unknown, CreateRKKetuaInput>({
     resolver: zodResolver(CreateRKKetuaSchema),
     defaultValues: { status: "DRAFT", code: "" },
   });
@@ -282,7 +283,7 @@ function EditRKKetuaDialog({
     );
   }, [canApprove]);
 
-  const form = useForm<UpdateRKKetuaInput>({
+  const form = useForm<z.input<typeof UpdateRKKetuaSchema>, unknown, UpdateRKKetuaInput>({
     resolver: zodResolver(UpdateRKKetuaSchema),
   });
 

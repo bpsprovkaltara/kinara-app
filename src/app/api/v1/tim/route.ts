@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
       limit: request.nextUrl.searchParams.get('limit') || undefined,
     });
     if (!query.success) {
-      throw new ValidationError('Invalid filters', query.error.errors);
+      throw new ValidationError('Invalid filters', query.error.issues);
     }
 
     const { search, ketuaPegawaiId, isActive, page, limit } = query.data;
@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
     const validation = CreateTimSchema.safeParse(body);
 
     if (!validation.success) {
-      throw new ValidationError('Validation failed', validation.error.errors);
+      throw new ValidationError('Validation failed', validation.error.issues);
     }
 
     const useCase = resolveCreateTimUseCase();

@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
 
     const validation = pegawaiFilterSchema.safeParse(filterInput);
     if (!validation.success) {
-      throw new ValidationError('Invalid filters', validation.error.errors);
+      throw new ValidationError('Invalid filters', validation.error.issues);
     }
 
     const { unitKerjaId, status, jenisJabatan, search, page, limit } = validation.data;
@@ -123,7 +123,7 @@ export async function POST(request: NextRequest) {
 
     if (isMenaraReadOnly()) throw new AuthorizationError('Data pegawai dikelola melalui Menara');
     const validation = createPegawaiSchema.safeParse(await request.json());
-    if (!validation.success) throw new ValidationError('Validation failed', validation.error.errors);
+    if (!validation.success) throw new ValidationError('Validation failed', validation.error.issues);
     const result = unwrap(await resolveCreatePegawaiUseCase().execute(validation.data));
     await invalidateDashboardAndSearch();
     return created(result.pegawai?.toJSON());

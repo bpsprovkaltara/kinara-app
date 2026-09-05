@@ -53,6 +53,7 @@ import { TimCreateDialog } from "@/presentation/components/tim/tim-create-dialog
 import { TimEditDialog } from "@/presentation/components/tim/tim-edit-dialog";
 import { TimDeleteDialog } from "@/presentation/components/tim/tim-delete-dialog";
 import { TimManageMembersDialog } from "@/presentation/components/tim/tim-manage-members-dialog";
+import type { z } from "zod";
 
 type CreateFormValues = CreateTimInput;
 type UpdateFormValues = UpdateTimInput;
@@ -139,12 +140,12 @@ export default function TimManagementPage() {
   const anggotaList = anggotaRes.data?.data ?? [];
 
   // Forms
-  const createForm = useForm<CreateFormValues>({
+  const createForm = useForm<z.input<typeof CreateTimSchema>, unknown, CreateFormValues>({
     resolver: zodResolver(CreateTimSchema),
     defaultValues: { isActive: true, ikuIds: [], ketuaPegawaiId: "" },
   });
 
-  const editForm = useForm<UpdateFormValues>({
+  const editForm = useForm<z.input<typeof UpdateTimSchema>, unknown, UpdateFormValues>({
     resolver: zodResolver(UpdateTimSchema),
   });
 

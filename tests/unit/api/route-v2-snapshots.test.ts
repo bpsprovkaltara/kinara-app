@@ -669,7 +669,7 @@ describe('snapshot kontrak respons route legacy — integrations/menara/sync', (
 
 describe('snapshot kontrak respons route legacy — integrations/menara/unit-mappings', () => {
   const validBody = JSON.stringify({
-    mappings: [{ menaraUnitKerjaId: 'menara-1', unitKerjaId: '11111111-1111-1111-1111-111111111111' }],
+    mappings: [{ menaraUnitKerjaId: 'menara-1', unitKerjaId: '11111111-1111-4111-8111-111111111111' }],
   });
 
   function mappingsRequest(body = validBody) {

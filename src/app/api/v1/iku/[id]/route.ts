@@ -41,7 +41,7 @@ export async function GET(
     const { id } = await params;
     const validation = IKUIdSchema.safeParse({ id });
     if (!validation.success) {
-      throw new ValidationError('Invalid ID', validation.error.errors);
+      throw new ValidationError('Invalid ID', validation.error.issues);
     }
 
     const useCase = resolveGetIKUUseCase();
@@ -84,14 +84,14 @@ export async function PATCH(
     const { id } = await params;
     const idValidation = IKUIdSchema.safeParse({ id });
     if (!idValidation.success) {
-      throw new ValidationError('Invalid ID', idValidation.error.errors);
+      throw new ValidationError('Invalid ID', idValidation.error.issues);
     }
 
     const body = await request.json();
     const validation = UpdateIKUSchema.safeParse(body);
 
     if (!validation.success) {
-      throw new ValidationError('Validation failed', validation.error.errors);
+      throw new ValidationError('Validation failed', validation.error.issues);
     }
 
     // Ambil IKU terlebih dahulu untuk cek unit kerja
@@ -140,7 +140,7 @@ export async function DELETE(
     const { id } = await params;
     const validation = IKUIdSchema.safeParse({ id });
     if (!validation.success) {
-      throw new ValidationError('Invalid ID', validation.error.errors);
+      throw new ValidationError('Invalid ID', validation.error.issues);
     }
 
     // Ambil IKU untuk cek unit kerja sebelum hapus

@@ -33,7 +33,7 @@ export async function POST(
 
     const body = await request.json();
     const v = rejectProposalSchema.safeParse(body);
-    if (!v.success) throw new ValidationError('Validation failed', v.error.errors);
+    if (!v.success) throw new ValidationError('Validation failed', v.error.issues);
 
     const useCase = resolveRejectAktivitasProposalUseCase();
     const result = unwrap(await useCase.execute(id, pegawaiId, v.data.rejectionReason));

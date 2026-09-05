@@ -41,7 +41,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const validation = UpdateAnggotaTimSchema.safeParse(body);
 
     if (!validation.success) {
-      throw new ValidationError("Validation failed", validation.error.errors);
+      throw new ValidationError("Validation failed", validation.error.issues);
     }
 
     const useCase = resolveUpdateAnggotaTimUseCase();

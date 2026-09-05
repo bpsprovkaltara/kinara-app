@@ -85,7 +85,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const validation = UpdateRKKetuaSchema.safeParse(body);
 
     if (!validation.success) {
-      throw new ValidationError('Validation failed', validation.error.errors);
+      throw new ValidationError('Validation failed', validation.error.issues);
     }
 
     // Ambil entity via use case untuk mendapatkan timId dan status sebelumnya

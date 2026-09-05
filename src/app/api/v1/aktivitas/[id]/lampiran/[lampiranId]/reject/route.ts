@@ -33,7 +33,7 @@ export async function POST(
 
     const body = await request.json();
     const v = rejectLampiranSchema.safeParse(body);
-    if (!v.success) throw new ValidationError('Validation failed', v.error.errors);
+    if (!v.success) throw new ValidationError('Validation failed', v.error.issues);
 
     const useCase = resolveRejectAktivitasLampiranUseCase();
     const result = unwrap(await useCase.execute(lampiranId, pegawaiId, v.data.catatanRevisi));

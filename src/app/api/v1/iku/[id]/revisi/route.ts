@@ -49,13 +49,13 @@ export async function POST(
     const { id } = await params;
     const idValidation = IKUIdSchema.safeParse({ id });
     if (!idValidation.success) {
-      throw new ValidationError("ID tidak valid", idValidation.error.errors);
+      throw new ValidationError("ID tidak valid", idValidation.error.issues);
     }
 
     const body = await request.json();
     const validation = AjukanRevisiSchema.safeParse(body);
     if (!validation.success) {
-      throw new ValidationError("Validasi gagal", validation.error.errors);
+      throw new ValidationError("Validasi gagal", validation.error.issues);
     }
 
     const useCase = resolveAjukanRevisiTargetIKUUseCase();

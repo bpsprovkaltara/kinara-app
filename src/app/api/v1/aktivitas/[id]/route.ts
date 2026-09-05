@@ -67,7 +67,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const body = await request.json();
     const v = updateAktivitasSchema.safeParse(body);
     if (!v.success) {
-      throw new ValidationError('Validation failed', v.error.errors);
+      throw new ValidationError('Validation failed', v.error.issues);
     }
     if (Object.keys(v.data).length === 0) {
       throw new ValidationError('Minimal satu field harus dikirim untuk mengubah aktivitas');

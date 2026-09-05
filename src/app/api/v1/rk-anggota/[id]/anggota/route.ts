@@ -57,7 +57,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const body = await request.json();
     const validation = AddAnggotaRKAnggotaSchema.safeParse(body);
     if (!validation.success) {
-      throw new ValidationError('Validation failed', validation.error.errors);
+      throw new ValidationError('Validation failed', validation.error.issues);
     }
 
     const useCase = resolveAddAnggotaRKAnggotaUseCase();

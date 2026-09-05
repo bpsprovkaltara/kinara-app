@@ -40,6 +40,7 @@ import { TaskToolbar } from "@/presentation/components/task/task-toolbar";
 import { TaskCreateSheet } from "@/presentation/components/task/task-create-sheet";
 import { TaskEditSheet } from "@/presentation/components/task/task-edit-sheet";
 import { TaskDeleteDialog } from "@/presentation/components/task/task-delete-dialog";
+import type { z } from "zod";
 
 type ViewMode = "table" | "kanban" | "calendar";
 /** Skop pelaksana: semua / tugas saya / tugas anggota */
@@ -280,12 +281,12 @@ export default function TaskPage() {
     };
   }, [aktivitasList]);
 
-  const createForm = useForm<CreateAktivitasInput>({
+  const createForm = useForm<z.input<typeof createAktivitasSchema>, unknown, CreateAktivitasInput>({
     resolver: zodResolver(createAktivitasSchema),
     defaultValues: { status: "TODO", rkAnggotaId: "", name: "" },
   });
 
-  const editForm = useForm<UpdateAktivitasInput>({
+  const editForm = useForm<z.input<typeof updateAktivitasSchema>, unknown, UpdateAktivitasInput>({
     resolver: zodResolver(updateAktivitasSchema),
   });
 

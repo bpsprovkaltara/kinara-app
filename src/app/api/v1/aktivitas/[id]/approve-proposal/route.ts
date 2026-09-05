@@ -36,7 +36,7 @@ export async function POST(
 
     const body = await request.json().catch(() => ({}));
     const parsed = ApproveAktivitasProposalSchema.safeParse(body);
-    if (!parsed.success) throw new ValidationError('Validation failed', parsed.error.errors);
+    if (!parsed.success) throw new ValidationError('Validation failed', parsed.error.issues);
     const siklusId = parsed.data.siklusId;
 
     const useCase = resolveApproveAktivitasProposalUseCase();

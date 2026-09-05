@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
 
     const validation = IKUFilterSchema.safeParse(filterInput);
     if (!validation.success) {
-      throw new ValidationError("Invalid filters", validation.error.errors);
+      throw new ValidationError("Invalid filters", validation.error.issues);
     }
 
     // Batasi hasil berdasarkan unit yang dapat dibaca aktor
@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
     const validation = CreateIKUSchema.safeParse(body);
 
     if (!validation.success) {
-      throw new ValidationError("Validation failed", validation.error.errors);
+      throw new ValidationError("Validation failed", validation.error.issues);
     }
 
     // Verifikasi aktor hanya boleh membuat IKU untuk unit kerjanya sendiri

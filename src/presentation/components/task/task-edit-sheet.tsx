@@ -23,6 +23,8 @@ import {
 } from "@/presentation/components/ui/select";
 import { FormError } from "@/presentation/components/ui/form-error";
 import { FormSheet } from "@/presentation/components/shared/form-sheet";
+import type { z } from "zod";
+import { updateAktivitasSchema } from "@/shared/validations/aktivitas.validation";
 import type { UpdateAktivitasInput } from "@/shared/validations/aktivitas.validation";
 
 const JENIS_OPTIONS = [
@@ -44,7 +46,7 @@ export interface TaskEditSheetProps {
   onOpenChange: (open: boolean) => void;
 
   /** Form methods dari react-hook-form (diinisialisasi di TaskPage) */
-  editForm: UseFormReturn<UpdateAktivitasInput>;
+  editForm: UseFormReturn<z.input<typeof updateAktivitasSchema>, unknown, UpdateAktivitasInput>;
 
   /** Handler submit yang sudah dibungkus handleSubmit dari page */
   onSubmit: (e: React.FormEvent) => void;

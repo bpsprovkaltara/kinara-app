@@ -75,7 +75,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if (rejected) return rejected;
     const v = UpdateBahanSchema.safeParse(await request.json());
     if (!v.success) {
-      throw new ValidationError('Validation failed', v.error.errors);
+      throw new ValidationError('Validation failed', v.error.issues);
     }
     const result = unwrap(await resolveUpdateBahanUseCase().execute(id, v.data));
     return ok(result.bahan?.toJSON());

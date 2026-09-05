@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const parsed = kipappImportSchema.safeParse(body);
     if (!parsed.success) {
-      throw new ValidationError('Validation failed', parsed.error.errors);
+      throw new ValidationError('Validation failed', parsed.error.issues);
     }
 
     const result = await importKipappPayload(prisma, {

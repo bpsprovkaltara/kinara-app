@@ -33,7 +33,7 @@ export async function POST(
     const { id } = await params;
     const idValidation = PenugasanTargetIdSchema.safeParse({ id });
     if (!idValidation.success) {
-      throw new ValidationError("ID tidak valid", idValidation.error.errors);
+      throw new ValidationError("ID tidak valid", idValidation.error.issues);
     }
 
     const useCase = resolveRejectPenugasanTargetUseCase();

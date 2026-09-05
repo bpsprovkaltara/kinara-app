@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
 
     const query = parseListQuery(request.nextUrl.searchParams);
     if (!query.success) {
-      throw new ValidationError('Invalid filters', query.error.errors);
+      throw new ValidationError('Invalid filters', query.error.issues);
     }
     const { proyekId, pegawaiId: anggotaPegawaiId, timId, search, status, page, limit } = query.data;
 
@@ -138,7 +138,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validation = CreateRKAnggotaSchema.safeParse(body);
     if (!validation.success) {
-      throw new ValidationError('Validation failed', validation.error.errors);
+      throw new ValidationError('Validation failed', validation.error.issues);
     }
 
     const { proyekId, pegawaiIds } = validation.data;

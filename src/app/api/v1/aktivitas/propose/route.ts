@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });
     const body = await request.json();
     const v = proposeAktivitasSchema.safeParse(body);
-    if (!v.success) throw new ValidationError('Validation failed', v.error.errors);
+    if (!v.success) throw new ValidationError('Validation failed', v.error.issues);
 
     const decision = await evaluateCreateAktivitasAccess(prisma, pegawaiId, v.data.rkAnggotaId);
     if (!decision.allowed) throw new AuthorizationError(decision.reason || 'Forbidden');

@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
       limit: sp.get('limit') || undefined,
     });
     if (!query.success) {
-      throw new AppError('VALIDATION_ERROR', 'Parameter tidak valid', query.error.errors);
+      throw new AppError('VALIDATION_ERROR', 'Parameter tidak valid', query.error.issues);
     }
 
     const filters: LaporanBulananFilters = { ...query.data };
@@ -111,7 +111,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const v = GenerateLaporanBulananSchema.safeParse(body);
     if (!v.success) {
-      throw new AppError('VALIDATION_ERROR', 'Validasi gagal', v.error.errors);
+      throw new AppError('VALIDATION_ERROR', 'Validasi gagal', v.error.issues);
     }
 
     const input = v.data;

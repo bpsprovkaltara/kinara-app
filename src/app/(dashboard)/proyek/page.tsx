@@ -37,6 +37,7 @@ import { ProyekToolbar } from "@/presentation/components/proyek/proyek-toolbar";
 import { ProyekCreateDialog } from "@/presentation/components/proyek/proyek-create-dialog";
 import { ProyekEditDialog } from "@/presentation/components/proyek/proyek-edit-dialog";
 import { ProyekDeleteDialog } from "@/presentation/components/proyek/proyek-delete-dialog";
+import type { z } from "zod";
 
 type CreateFormValues = CreateProyekInput;
 type UpdateFormValues = UpdateProyekInput;
@@ -70,12 +71,12 @@ export default function ProyekPage() {
     setPage(1);
   }, [debouncedSearchQuery, filterStatus]);
 
-  const createForm = useForm<CreateFormValues>({
+  const createForm = useForm<z.input<typeof CreateProyekSchema>, unknown, CreateFormValues>({
     resolver: zodResolver(CreateProyekSchema),
     defaultValues: { status: "DRAFT" },
   });
 
-  const editForm = useForm<UpdateFormValues>({
+  const editForm = useForm<z.input<typeof UpdateProyekSchema>, unknown, UpdateFormValues>({
     resolver: zodResolver(UpdateProyekSchema),
   });
 

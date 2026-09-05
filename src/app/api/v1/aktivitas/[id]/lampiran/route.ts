@@ -58,7 +58,7 @@ export async function POST(
 
     const body = await request.json();
     const v = createLampiranSchema.safeParse(body);
-    if (!v.success) throw new ValidationError('Validation failed', v.error.errors);
+    if (!v.success) throw new ValidationError('Validation failed', v.error.issues);
 
     let lampiran: AktivitasLampiran | undefined;
     if (v.data.filePath) {

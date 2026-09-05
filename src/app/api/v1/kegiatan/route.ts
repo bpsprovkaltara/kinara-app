@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
       limit: searchParams.get('limit') || undefined,
     });
     if (!validation.success) {
-      throw new ValidationError('Invalid filters', validation.error.errors);
+      throw new ValidationError('Invalid filters', validation.error.issues);
     }
 
     const { proyekId, timId, search, page, limit } = validation.data;
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const v = CreateKegiatanSchema.safeParse(body);
     if (!v.success) {
-      throw new ValidationError('Validation failed', v.error.errors);
+      throw new ValidationError('Validation failed', v.error.issues);
     }
 
     const pegawaiId = requirePegawaiId(session);

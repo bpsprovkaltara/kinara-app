@@ -54,7 +54,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     if (!decision.allowed) throw new AuthorizationError(decision.reason || 'Forbidden');
 
     const v = AttachBahanSchema.safeParse(await request.json());
-    if (!v.success) throw new ValidationError('Validation failed', v.error.errors);
+    if (!v.success) throw new ValidationError('Validation failed', v.error.issues);
 
     const link = await resolveBahanRepository().attachToKegiatan(kegiatanId, {
       ...v.data,

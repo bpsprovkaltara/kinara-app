@@ -27,6 +27,8 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/presentation/components/ui/dialog";
+import type { z } from "zod";
+import { CreateTimSchema } from "@/shared/validations/tim.validation";
 import type { CreateTimInput } from "@/shared/validations/tim.validation";
 
 interface IKUItem {
@@ -65,11 +67,11 @@ interface TimCreateDialogProps {
   /** Kembali ke Step 1 dari Step 2. */
   onBackToStep1: () => void;
   /** register dari createForm di page. */
-  register: UseFormRegister<CreateTimInput>;
+  register: UseFormRegister<z.input<typeof CreateTimSchema>>;
   /** control dari createForm di page. */
-  control: Control<CreateTimInput>;
+  control: Control<z.input<typeof CreateTimSchema>>;
   /** errors dari createForm.formState di page. */
-  errors: FieldErrors<CreateTimInput>;
+  errors: FieldErrors<z.input<typeof CreateTimSchema>>;
   /** Kata kunci pencarian anggota di Step 2. */
   memberSearchQuery: string;
   /** Callback perubahan kata kunci pencarian anggota. */

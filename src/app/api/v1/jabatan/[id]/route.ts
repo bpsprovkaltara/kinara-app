@@ -41,7 +41,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const { id } = await params;
     const v = UpdateJabatanSchema.safeParse(await request.json());
     if (!v.success) {
-      throw new ValidationError('Validation failed', v.error.errors);
+      throw new ValidationError('Validation failed', v.error.issues);
     }
     const result = unwrap(await resolveUpdateJabatanUseCase().execute(id, v.data));
     return ok(result.jabatan?.toJSON());

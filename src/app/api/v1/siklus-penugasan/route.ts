@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
       periodeKinerjaId: sp.get('periodeKinerjaId') || undefined,
     });
     if (!query.success) {
-      throw new ValidationError('Invalid filters', query.error.errors);
+      throw new ValidationError('Invalid filters', query.error.issues);
     }
 
     const pegawaiId = getPegawaiIdFromSession(session);
@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const v = createSiklusSchema.safeParse(body);
     if (!v.success) {
-      throw new ValidationError('Validation failed', v.error.errors);
+      throw new ValidationError('Validation failed', v.error.issues);
     }
 
     // Hanya ketua tim yang dapat membuat siklus.

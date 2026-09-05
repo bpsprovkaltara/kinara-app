@@ -54,7 +54,7 @@ export async function POST(request: NextRequest, { params }: Params) {
 
     const v = AttachBahanSchema.safeParse(await request.json());
     if (!v.success) {
-      throw new ValidationError('Validation failed', v.error.errors);
+      throw new ValidationError('Validation failed', v.error.issues);
     }
 
     const link = await resolveBahanRepository().attachToTim(timId, {

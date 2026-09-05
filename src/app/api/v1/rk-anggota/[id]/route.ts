@@ -85,7 +85,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const body = await request.json();
     const validation = UpdateRKAnggotaSchema.safeParse(body);
     if (!validation.success) {
-      throw new ValidationError('Validation failed', validation.error.errors);
+      throw new ValidationError('Validation failed', validation.error.issues);
     }
 
     const updateData = { ...validation.data };

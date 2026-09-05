@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     const pegawaiId = requirePegawaiId(session);
     const parsed = RegisterDeviceTokenSchema.safeParse(await parseBody(request));
     if (!parsed.success) {
-      throw new ValidationError('Payload device token tidak valid', parsed.error.errors);
+      throw new ValidationError('Payload device token tidak valid', parsed.error.issues);
     }
 
     const result = unwrap(await resolveRegisterDeviceTokenUseCase().execute({
@@ -57,7 +57,7 @@ export async function DELETE(request: NextRequest) {
     const pegawaiId = requirePegawaiId(session);
     const parsed = DeleteDeviceTokenSchema.safeParse(await parseBody(request));
     if (!parsed.success) {
-      throw new ValidationError('Payload device token tidak valid', parsed.error.errors);
+      throw new ValidationError('Payload device token tidak valid', parsed.error.issues);
     }
 
     const result = unwrap(await resolveDeleteDeviceTokenUseCase().execute({

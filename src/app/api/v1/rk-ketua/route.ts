@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
 
     const query = parseListQuery(request.nextUrl.searchParams);
     if (!query.success) {
-      throw new ValidationError('Validation failed', query.error.errors);
+      throw new ValidationError('Validation failed', query.error.issues);
     }
 
     const { page = 1, limit = 20, ...filters } = query.data;
@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
     const validation = CreateRKKetuaSchema.safeParse(body);
 
     if (!validation.success) {
-      throw new ValidationError('Validation failed', validation.error.errors);
+      throw new ValidationError('Validation failed', validation.error.issues);
     }
 
     const userIsPPK = isPPK(session);

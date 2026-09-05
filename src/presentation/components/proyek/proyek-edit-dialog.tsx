@@ -36,6 +36,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/presentation/components/ui/select";
+import type { z } from "zod";
+import { UpdateProyekSchema } from "@/shared/validations/proyek.validation";
 import type { UpdateProyekInput } from "@/shared/validations/proyek.validation";
 
 interface PicItem {
@@ -52,11 +54,11 @@ interface ProyekEditDialogProps {
   /** Handler submit (sudah dibungkus editForm.handleSubmit di page). */
   onSubmit: React.FormEventHandler<HTMLFormElement>;
   /** register dari editForm di page. */
-  register: UseFormRegister<UpdateProyekInput>;
+  register: UseFormRegister<z.input<typeof UpdateProyekSchema>>;
   /** control dari editForm di page. */
-  control: Control<UpdateProyekInput>;
+  control: Control<z.input<typeof UpdateProyekSchema>>;
   /** errors dari editForm.formState di page. */
-  errors: FieldErrors<UpdateProyekInput>;
+  errors: FieldErrors<z.input<typeof UpdateProyekSchema>>;
   /** Kode proyek yang sedang diedit (untuk judul dialog). */
   proyekCode: string | undefined;
   /** Daftar PIC yang tersedia (sudah difilter berdasarkan tim di page). */

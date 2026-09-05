@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
 
     const query = parseListQuery(request.nextUrl.searchParams);
     if (!query.success) {
-      throw new ValidationError('Invalid filters', query.error.errors);
+      throw new ValidationError('Invalid filters', query.error.issues);
     }
     const {
       rkAnggotaId,
@@ -161,7 +161,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const v = createAktivitasSchema.safeParse(body);
     if (!v.success) {
-      throw new ValidationError('Validation failed', v.error.errors);
+      throw new ValidationError('Validation failed', v.error.issues);
     }
 
     const decision = await evaluateCreateAktivitasAccess(prisma, pegawaiId, v.data.rkAnggotaId);

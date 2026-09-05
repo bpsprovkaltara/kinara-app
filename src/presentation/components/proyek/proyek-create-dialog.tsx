@@ -37,6 +37,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/presentation/components/ui/select";
+import type { z } from "zod";
+import { CreateProyekSchema } from "@/shared/validations/proyek.validation";
 import type { CreateProyekInput } from "@/shared/validations/proyek.validation";
 
 interface RKKetuaItem {
@@ -60,13 +62,13 @@ interface ProyekCreateDialogProps {
   /** Handler submit (sudah dibungkus createForm.handleSubmit di page). */
   onSubmit: React.FormEventHandler<HTMLFormElement>;
   /** register dari createForm di page. */
-  register: UseFormRegister<CreateProyekInput>;
+  register: UseFormRegister<z.input<typeof CreateProyekSchema>>;
   /** control dari createForm di page. */
-  control: Control<CreateProyekInput>;
+  control: Control<z.input<typeof CreateProyekSchema>>;
   /** errors dari createForm.formState di page. */
-  errors: FieldErrors<CreateProyekInput>;
+  errors: FieldErrors<z.input<typeof CreateProyekSchema>>;
   /** setValue dari createForm di page. */
-  setValue: UseFormSetValue<CreateProyekInput>;
+  setValue: UseFormSetValue<z.input<typeof CreateProyekSchema>>;
   /** ID RK Ketua yang dipilih saat ini (dipakai untuk disabled state PIC). */
   rkKetuaId: string | undefined;
   /** Daftar RK Ketua untuk pilihan select. */

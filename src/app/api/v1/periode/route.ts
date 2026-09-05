@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     });
 
     if (!query.success) {
-      throw new ValidationError("Validation failed", query.error.errors);
+      throw new ValidationError("Validation failed", query.error.issues);
     }
 
     const { data: periods, total } = await getCachedPeriodeKinerja(query.data);

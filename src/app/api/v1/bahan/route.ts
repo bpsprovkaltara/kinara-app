@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
       scope: sp.get('scope') || undefined,
     });
     if (!query.success) {
-      throw new ValidationError('Validation failed', query.error.errors);
+      throw new ValidationError('Validation failed', query.error.issues);
     }
 
     // Teruskan pegawaiId viewer agar bahan PERSONAL hanya terlihat oleh pembuatnya.
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const v = CreateBahanSchema.safeParse(body);
     if (!v.success) {
-      throw new ValidationError('Validation failed', v.error.errors);
+      throw new ValidationError('Validation failed', v.error.issues);
     }
 
     const useCase = resolveCreateBahanUseCase();

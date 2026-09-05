@@ -73,6 +73,7 @@ import { useProyekList } from "@/presentation/hooks/use-proyek";
 import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
 import { useAnggotaTimList } from "@/presentation/hooks/use-tim";
 import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
+import type { z } from "zod";
 import { MultiSelectCombobox } from "@/presentation/components/shared/multi-select-combobox";
 
 import { useForm, Controller } from "react-hook-form";
@@ -141,12 +142,12 @@ export default function RKAnggotaPage() {
   const proyekList = useMemo(() => proyekListData?.data ?? EMPTY_LIST, [proyekListData?.data]);
   const pegawaiList = useMemo(() => pegawaiListData?.data ?? EMPTY_LIST, [pegawaiListData?.data]);
 
-  const createForm = useForm<CreateRKAnggotaInput>({
+  const createForm = useForm<z.input<typeof CreateRKAnggotaSchema>, unknown, CreateRKAnggotaInput>({
     resolver: zodResolver(CreateRKAnggotaSchema),
     defaultValues: { status: "DRAFT", code: "", pegawaiIds: [] },
   });
 
-  const editForm = useForm<UpdateRKAnggotaInput>({
+  const editForm = useForm<z.input<typeof UpdateRKAnggotaSchema>, unknown, UpdateRKAnggotaInput>({
     resolver: zodResolver(UpdateRKAnggotaSchema),
   });
 

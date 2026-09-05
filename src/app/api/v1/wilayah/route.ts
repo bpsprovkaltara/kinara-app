@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
       limit: sp.get('limit') || undefined,
     });
     if (!query.success) {
-      throw new ValidationError('Validation failed', query.error.errors);
+      throw new ValidationError('Validation failed', query.error.issues);
     }
 
     const result = unwrap(await resolveListWilayahUseCase().execute(query.data));
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
 
     const v = CreateWilayahSchema.safeParse(await request.json());
     if (!v.success) {
-      throw new ValidationError('Validation failed', v.error.errors);
+      throw new ValidationError('Validation failed', v.error.issues);
     }
 
     const result = unwrap(await resolveCreateWilayahUseCase().execute(v.data));

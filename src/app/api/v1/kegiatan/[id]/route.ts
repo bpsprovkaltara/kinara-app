@@ -56,7 +56,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const body = await request.json();
     const v = UpdateKegiatanSchema.safeParse(body);
     if (!v.success) {
-      throw new ValidationError('Validation failed', v.error.errors);
+      throw new ValidationError('Validation failed', v.error.issues);
     }
 
     const pegawaiId = requirePegawaiId(session);

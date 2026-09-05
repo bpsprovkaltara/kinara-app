@@ -29,12 +29,12 @@ export async function PATCH(
 
     const parsedParams = AktivitasIdSchema.safeParse(await params);
     if (!parsedParams.success) {
-      throw new ValidationError('Invalid aktivitas ID', parsedParams.error.errors);
+      throw new ValidationError('Invalid aktivitas ID', parsedParams.error.issues);
     }
 
     const parsedBody = updateAktivitasQuickStatusSchema.safeParse(await request.json());
     if (!parsedBody.success) {
-      throw new ValidationError('Validation failed', parsedBody.error.errors);
+      throw new ValidationError('Validation failed', parsedBody.error.issues);
     }
 
     const access = await evaluateAktivitasQuickStatusAccess(

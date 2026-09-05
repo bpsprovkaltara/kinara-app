@@ -24,6 +24,8 @@ import {
 import { FormError } from "@/presentation/components/ui/form-error";
 import { FormSheet } from "@/presentation/components/shared/form-sheet";
 import { KegiatanRKASelector } from "./kegiatan-rka-selector";
+import type { z } from "zod";
+import { createAktivitasSchema } from "@/shared/validations/aktivitas.validation";
 import type { CreateAktivitasInput } from "@/shared/validations/aktivitas.validation";
 
 const MUTABLE_STATUS_OPTIONS = [
@@ -53,7 +55,7 @@ export interface TaskCreateSheetProps {
   onOpenChange: (open: boolean) => void;
 
   /** Form methods dari react-hook-form (diinisialisasi di TaskPage) */
-  createForm: UseFormReturn<CreateAktivitasInput>;
+  createForm: UseFormReturn<z.input<typeof createAktivitasSchema>, unknown, CreateAktivitasInput>;
 
   /** Handler submit yang sudah dibungkus handleSubmit dari page */
   onSubmit: (e: React.FormEvent) => void;

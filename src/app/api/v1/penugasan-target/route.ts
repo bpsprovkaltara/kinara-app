@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
 
     const validation = PenugasanTargetFilterSchema.safeParse(filterInput);
     if (!validation.success) {
-      throw new ValidationError("Filter tidak valid", validation.error.errors);
+      throw new ValidationError("Filter tidak valid", validation.error.issues);
     }
 
     // Scope keamanan (cegah IDOR): aktor hanya boleh melihat penugasan yang
@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validation = CreatePenugasanTargetSchema.safeParse(body);
     if (!validation.success) {
-      throw new ValidationError("Validasi gagal", validation.error.errors);
+      throw new ValidationError("Validasi gagal", validation.error.issues);
     }
 
     const useCase = resolveCreatePenugasanTargetUseCase();
