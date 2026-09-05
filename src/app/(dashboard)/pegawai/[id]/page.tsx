@@ -1,188 +1,80 @@
-"use client";
-
 /**
  * Modul: Halaman: /pegawai/[id]
- * Tanggung jawab: Orchestrator — memegang state, query, mutasi, dan handler.
- * Blok JSX besar diekstrak ke sub-komponen di src/presentation/components/pegawai/.
+ * Tanggung jawab: Server Component — resolve data awal via composition root,
+ * oper sebagai props ke komponen klien. Data awal halaman TIDAK lagi lewat
+ * useQuery (migrasi 016 Task 7); React Query hanya untuk mutasi klien.
  */
 
-import { useState } from "react";
-import { useParams } from "next/navigation";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 
+import { getSafeSession } from "@/infrastructure/auth/safe-session";
+import { isAdminOrHR } from "@/application/policies/role-policy";
 import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@/presentation/components/ui/tabs";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/presentation/components/ui/breadcrumb";
+  resolveGetPegawaiUseCase,
+  resolveListPegawaiUseCase,
+} from "@/application/composition/pegawai";
+import { getMenaraSyncStatus } from "@/application/composition/menara-sync";
+import type { PegawaiData } from "@/presentation/hooks/use-pegawai";
+import type { Pegawai } from "@/core/entities/Pegawai";
 import { Button } from "@/presentation/components/ui/button";
-import { Loader2, AlertTriangle, ArrowLeft } from "lucide-react";
-import {
-  usePegawai,
-  usePegawaiList,
-  useUpdatePegawai,
-} from "@/presentation/hooks/use-pegawai";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { menaraReadOnlyUpdatePegawaiSchema, type MenaraReadOnlyUpdatePegawaiInput } from "@/shared/validations/pegawai.validation";
-import { SubmitHandler } from "react-hook-form";
+import { AlertTriangle, ArrowLeft } from "lucide-react";
+import { PegawaiDetailClient } from "@/presentation/components/pegawai/pegawai-detail-client";
 
-import { PegawaiHeroCard } from "@/presentation/components/pegawai/pegawai-hero-card";
-import { PegawaiStatsCards } from "@/presentation/components/pegawai/pegawai-stats-cards";
-import { PegawaiInfoTab } from "@/presentation/components/pegawai/pegawai-info-tab";
-import { PegawaiKepegawaianTab } from "@/presentation/components/pegawai/pegawai-kepegawaian-tab";
-import { PegawaiEditForm } from "@/presentation/components/pegawai/pegawai-edit-form";
-import { EditPegawaiModal } from "@/presentation/components/pegawai/edit-pegawai-modal";
-import { useMenaraSyncStatus } from "@/presentation/hooks/use-menara-sync";
+/** Bentuk identik respons API lama: tanggal jadi string ISO (kontrak hook/DTO). */
+function toPegawaiDTO(entity: Pegawai): PegawaiData {
+  return JSON.parse(JSON.stringify(entity.toJSON())) as PegawaiData;
+}
 
-export default function PegawaiDetailPage() {
-  const params = useParams();
-  const id = params.id as string;
-
-  const [editOpen, setEditOpen] = useState(false);
-  const [formError, setFormError] = useState("");
-
-  const {
-    handleSubmit,
-    control,
-    reset,
-    formState: { errors },
-  } = useForm<MenaraReadOnlyUpdatePegawaiInput>({
-    resolver: zodResolver(menaraReadOnlyUpdatePegawaiSchema),
-    defaultValues: {
-      atasanId: null,
-      role: "PEGAWAI",
-    },
-  });
-
-  // Queries
-  const { data: pegawaiRes, isLoading, isError } = usePegawai(id);
-  const { data: syncResponse } = useMenaraSyncStatus(true);
-  const { data: listData } = usePegawaiList({ status: "AKTIF", limit: "100" });
-
-  const pegawaiList = listData?.data || [];
-
-  // Mutations
-  const updateMutation = useUpdatePegawai();
-
-  const pegawai = pegawaiRes?.data;
-
-  function openEdit() {
-    if (!pegawai) return;
-    reset({
-      atasanId: pegawai.atasanId || null,
-      role: (pegawai.role as MenaraReadOnlyUpdatePegawaiInput["role"]) || "PEGAWAI",
-    });
-    setFormError("");
-    setEditOpen(true);
+export default async function PegawaiDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const session = await getSafeSession();
+  if (!session) {
+    redirect("/login");
   }
 
-  const handleUpdate: SubmitHandler<MenaraReadOnlyUpdatePegawaiInput> = (values) => {
-    setFormError("");
-    const validatedData = menaraReadOnlyUpdatePegawaiSchema.parse(values);
-    updateMutation.mutate(
-      {
-        id,
-        ...validatedData,
-      },
-      {
-        onSuccess: () => setEditOpen(false),
-        onError: (err: any) =>
-          setFormError(err.message || "Gagal mengubah pegawai"),
-      },
-    );
-  };
+  const { id } = await params;
+  const getUseCase = resolveGetPegawaiUseCase();
+  const getResult = await getUseCase.execute({ id });
 
-  // --- Loading ---
-  if (isLoading) {
+  // Kegagalan akses maupun data hilang tidak membedakan pesan — jangan bocorkan
+  // eksistensi record ke viewer yang tak berhak (paritas perilaku route API).
+  const pegawaiEntity =
+    getResult.ok && isAdminOrHR(session) ? getResult.value.pegawai : null;
+  if (!pegawaiEntity) {
     return (
-      <>
-        <div className="flex flex-col items-center justify-center py-24">
-          <Loader2 className="h-8 w-8 animate-spin text-navy-400 mb-3" />
-          <p className="text-sm text-navy-500">Memuat data pegawai...</p>
-        </div>
-      </>
+      <div className="flex flex-col items-center justify-center py-24">
+        <AlertTriangle className="h-8 w-8 text-red-400 mb-3" />
+        <p className="text-sm text-red-600 mb-4">Pegawai tidak ditemukan</p>
+        <Button variant="outline" asChild>
+          <Link href="/pegawai">
+            <ArrowLeft className="h-4 w-4" />
+            Kembali ke Daftar
+          </Link>
+        </Button>
+      </div>
     );
   }
 
-  // --- Error ---
-  if (isError || !pegawai) {
-    return (
-      <>
-        <div className="flex flex-col items-center justify-center py-24">
-          <AlertTriangle className="h-8 w-8 text-red-400 mb-3" />
-          <p className="text-sm text-red-600 mb-4">Pegawai tidak ditemukan</p>
-          <Button variant="outline" asChild>
-            <Link href="/pegawai">
-              <ArrowLeft className="h-4 w-4" />
-              Kembali ke Daftar
-            </Link>
-          </Button>
-        </div>
-      </>
-    );
-  }
+  // Data awal paralel: dropdown atasan (hanya relevan saat readOnly Menara)
+  // dan status sync untuk memilih mode edit.
+  const [listResult, syncStatus] = await Promise.all([
+    resolveListPegawaiUseCase().execute({
+      filters: { status: "AKTIF", limit: 100 },
+    }),
+    getMenaraSyncStatus(),
+  ]);
+
+  const pegawaiList = (listResult.ok ? listResult.value.data : []).map(toPegawaiDTO);
 
   return (
-    <>
-      <div className="space-y-6">
-        {/* Breadcrumb */}
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink asChild>
-                <Link href="/pegawai">Pegawai</Link>
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>{pegawai.namaLengkap}</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-
-        <PegawaiHeroCard
-          pegawai={pegawai}
-          onEdit={openEdit}
-        />
-
-        <PegawaiStatsCards pegawai={pegawai} />
-
-        {/* Tabs */}
-        <Tabs defaultValue="info">
-          <TabsList>
-            <TabsTrigger value="info">Informasi</TabsTrigger>
-            <TabsTrigger value="kepegawaian">Kepegawaian</TabsTrigger>
-          </TabsList>
-
-          <PegawaiInfoTab pegawai={pegawai} />
-          <PegawaiKepegawaianTab pegawai={pegawai} />
-        </Tabs>
-
-        {syncResponse?.data?.readOnly === true ? (
-          <PegawaiEditForm
-            open={editOpen}
-            onOpenChange={setEditOpen}
-            onSubmit={handleSubmit(handleUpdate)}
-            control={control}
-            errors={errors}
-            pegawaiList={pegawaiList}
-            currentPegawaiId={id}
-            isPending={updateMutation.isPending}
-            formError={formError}
-          />
-        ) : syncResponse?.data?.readOnly === false ? (
-          <EditPegawaiModal isOpen={editOpen} onClose={() => setEditOpen(false)} pegawai={pegawai} />
-        ) : null}
-      </div>
-    </>
+    <PegawaiDetailClient
+      pegawai={toPegawaiDTO(pegawaiEntity)}
+      pegawaiList={pegawaiList}
+      menaraReadOnly={syncStatus.readOnly === true}
+    />
   );
 }
