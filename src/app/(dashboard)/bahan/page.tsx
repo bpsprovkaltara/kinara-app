@@ -1,223 +1,112 @@
-"use client";
-
-
 /**
  * Modul: Halaman: /bahan
- * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
+ * Tanggung jawab: Server Component — resolve daftar bahan + tag populer via
+ * composition root dari searchParams (filter/paginasi URL, migrasi 016 Task 7);
+ * interaksi tabel dan mutasi tetap di komponen klien.
  */
 
-import { useEffect, useMemo, useState } from "react";
-import { useSession } from "next-auth/react";
-import { FileText, Loader2, Paperclip, Plus, Link2, Pencil, Trash2, X } from "lucide-react";
-import { PageHeader } from "@/presentation/components/shared/page-header";
-import { EmptyState } from "@/presentation/components/shared/empty-state";
-import type { UploadedFileInfo } from "@/presentation/components/shared/file-dropzone";
-import {
-  BahanFormFields,
-  type BahanFormState,
-} from "@/presentation/components/bahan/bahan-form-fields";
-import { normalizeTags } from "@/presentation/components/shared/tags-input";
-import { ListPagination } from "@/presentation/components/shared/list-pagination";
-import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
-import { Button } from "@/presentation/components/ui/button";
-import { Badge } from "@/presentation/components/ui/badge";
-import { Card } from "@/presentation/components/ui/card";
-import { Input } from "@/presentation/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/presentation/components/ui/dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/presentation/components/ui/table";
-import {
-  useBahanList,
-  useBahanTags,
-  useCreateBahan,
-  useUpdateBahan,
-  useDeleteBahan,
-  type BahanData,
-  type BahanFilters,
-} from "@/presentation/hooks/use-bahan";
-import { useUploadFile } from "@/presentation/hooks/use-upload";
-import { cn } from "@/shared/utils/cn";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { Loader2 } from "lucide-react";
 
+import { getSafeSession } from "@/infrastructure/auth/safe-session";
+import {
+  resolveBahanRepository,
+  resolveListBahanUseCase,
+} from "@/application/composition/bahan";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+import type { BahanData } from "@/presentation/hooks/use-bahan";
+import { PageHeader } from "@/presentation/components/shared/page-header";
+import { BahanClient } from "@/presentation/components/bahan/bahan-client";
+
+/** Batas baris per halaman — paritas PAGE_LIMIT halaman lama. */
 const PAGE_LIMIT = 20;
 
-const emptyForm: BahanFormState = {
-  judul: "",
-  deskripsi: "",
-  url: "",
-  tags: [],
-  scope: "UNIT",
-  faviconUrl: "",
-};
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-function titleFromFileName(fileName: string): string {
-  const dot = fileName.lastIndexOf(".");
-  return dot > 0 ? fileName.slice(0, dot) : fileName;
-}
-
-function bahanToFileInfo(b: BahanData): UploadedFileInfo | null {
-  if (!b.filePath) return null;
-  return {
-    filePath: b.filePath,
-    fileName: "Dokumen terlampir",
-    mimeType: b.mimeType ?? undefined,
-    sizeBytes: b.sizeBytes ?? undefined,
-  };
-}
-
-function getEmptyStateContent(search: string, activeTag?: string) {
-  if (search || activeTag) {
-    return {
-      title: "Tidak ada hasil",
-      description: activeTag
-        ? `Tidak ada bahan dengan tag "${activeTag}"${search ? ` untuk pencarian "${search}"` : ""}.`
-        : `Tidak ada bahan yang cocok dengan "${search}".`,
-    };
-  }
-  return {
-    title: "Belum ada bahan",
-    description: "Tambahkan tautan, dokumen, atau materi untuk dipakai lintas proyek.",
-  };
-}
-
-export default function BahanPage() {
-  const { data: session } = useSession();
-  const unitKerjaId = session?.user?.pegawai?.unitKerja?.id;
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const [activeTag, setActiveTag] = useState<string | undefined>();
-  /** Filter scope: undefined = semua, UNIT = unit kerja, PERSONAL = pribadi */
-  const [activeScope, setActiveScope] = useState<BahanFilters["scope"]>(undefined);
-  const debouncedSearch = useDebouncedValue(search.trim(), 300);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [selected, setSelected] = useState<BahanData | null>(null);
-  const [form, setForm] = useState(emptyForm);
-  const [uploadedFile, setUploadedFile] = useState<UploadedFileInfo | null>(null);
-
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedSearch, activeTag, activeScope]);
-
-  const listFilters = useMemo(
-    () => ({
-      unitKerjaId,
-      ...(debouncedSearch ? { search: debouncedSearch } : {}),
-      ...(activeTag ? { tag: activeTag } : {}),
-      ...(activeScope ? { scope: activeScope } : {}),
-      page: String(page),
-      limit: String(PAGE_LIMIT),
-    }),
-    [unitKerjaId, debouncedSearch, activeTag, activeScope, page],
+function BahanSectionLoading() {
+  return (
+    <div className="flex justify-center py-16">
+      <Loader2 className="h-8 w-8 animate-spin text-navy-400" />
+    </div>
   );
+}
 
-  const { data, isLoading } = useBahanList(listFilters);
-  const { data: tagsRes } = useBahanTags(unitKerjaId);
-  const createMutation = useCreateBahan();
-  const updateMutation = useUpdateBahan();
-  const deleteMutation = useDeleteBahan();
-  const uploadMutation = useUploadFile();
-  const items = data?.data ?? [];
-  const total = data?.total ?? items.length;
+async function BahanSection({
+  unitKerjaId,
+  pegawaiId,
+  q,
+  tag,
+  scope,
+  page,
+}: {
+  unitKerjaId?: string;
+  pegawaiId: string;
+  q?: string;
+  tag?: string;
+  scope?: "UNIT" | "PERSONAL";
+  page: number;
+}) {
+  // Paritas GET /api/v1/bahan: viewerPegawaiId agar bahan PERSONAL hanya
+  // terlihat oleh pembuatnya.
+  const [listResult, tags] = await Promise.all([
+    resolveListBahanUseCase().execute({
+      ...(unitKerjaId ? { unitKerjaId } : {}),
+      ...(q ? { search: q } : {}),
+      ...(tag ? { tag } : {}),
+      ...(scope ? { scope } : {}),
+      page,
+      limit: PAGE_LIMIT,
+      viewerPegawaiId: pegawaiId || undefined,
+    }),
+    unitKerjaId
+      ? resolveBahanRepository().listDistinctTags(unitKerjaId)
+      : Promise.resolve([] as string[]),
+  ]);
+  const { data, total } = unwrap(listResult);
+  // Bentuk identik respons API lama (tanggal ISO string) untuk props klien.
+  const items = JSON.parse(JSON.stringify(data.map((b) => b.toJSON()))) as BahanData[];
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
-  const popularTags = (tagsRes?.data ?? []).slice(0, 10);
-  const emptyState = getEmptyStateContent(debouncedSearch, activeTag);
 
-  function resetForm() {
-    setForm(emptyForm);
-    setUploadedFile(null);
+  return (
+    <BahanClient
+      items={items}
+      total={total}
+      totalPages={totalPages}
+      tags={tags}
+      unitKerjaId={unitKerjaId}
+      q={q}
+      tag={tag}
+      scope={scope}
+      page={page}
+    />
+  );
+}
+
+export default async function BahanPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const session = await getSafeSession();
+  if (!session) {
+    redirect("/login");
   }
 
-  function openCreate() {
-    resetForm();
-    setCreateOpen(true);
-  }
+  const raw = await searchParams;
+  const first = (key: string) => {
+    const value = raw[key];
+    return typeof value === "string" ? value : value?.[0];
+  };
+  // Paritas BahanListQuerySchema: search trim 1..100, tag lowercase maks 50.
+  const q = first("q")?.trim().slice(0, 100) || undefined;
+  const tag = first("tag")?.trim().toLowerCase().slice(0, 50) || undefined;
+  const scopeRaw = first("scope");
+  const scope = scopeRaw === "UNIT" || scopeRaw === "PERSONAL" ? scopeRaw : undefined;
+  const page = Math.max(1, Number.parseInt(first("page") ?? "1", 10) || 1);
 
-  function openEdit(b: BahanData) {
-    setSelected(b);
-    setForm({
-      judul: b.judul,
-      deskripsi: b.deskripsi ?? "",
-      url: b.url ?? "",
-      tags: b.tags ?? [],
-      scope: b.scope ?? "UNIT",
-      faviconUrl: b.faviconUrl ?? "",
-    });
-    setUploadedFile(bahanToFileInfo(b));
-    setEditOpen(true);
-  }
-
-  function openDelete(b: BahanData) {
-    setSelected(b);
-    setDeleteOpen(true);
-  }
-
-  async function handleFileUpload(file: File): Promise<UploadedFileInfo> {
-    const result = await uploadMutation.mutateAsync(file);
-    setUploadedFile(result);
-    setForm((f) => ({
-      ...f,
-      judul: f.judul.trim() ? f.judul : titleFromFileName(result.fileName),
-    }));
-    return result;
-  }
-
-  async function handleCreate() {
-    if (!unitKerjaId || !form.judul) return;
-    await createMutation.mutateAsync({
-      unitKerjaId,
-      judul: form.judul,
-      deskripsi: form.deskripsi || undefined,
-      url: form.url || undefined,
-      filePath: uploadedFile?.filePath,
-      mimeType: uploadedFile?.mimeType,
-      sizeBytes: uploadedFile?.sizeBytes,
-      tags: normalizeTags(form.tags),
-      scope: form.scope,
-      faviconUrl: form.faviconUrl || undefined,
-    });
-    setCreateOpen(false);
-    resetForm();
-  }
-
-  async function handleUpdate() {
-    if (!selected || !form.judul) return;
-    await updateMutation.mutateAsync({
-      id: selected.id,
-      judul: form.judul,
-      deskripsi: form.deskripsi || null,
-      url: form.url || null,
-      filePath: uploadedFile?.filePath ?? null,
-      mimeType: uploadedFile?.mimeType ?? null,
-      sizeBytes: uploadedFile?.sizeBytes ?? null,
-      tags: normalizeTags(form.tags),
-      scope: form.scope,
-      faviconUrl: form.faviconUrl || null,
-    });
-    setEditOpen(false);
-    setSelected(null);
-    resetForm();
-  }
-
-  async function handleDelete() {
-    if (!selected) return;
-    await deleteMutation.mutateAsync(selected.id);
-    setDeleteOpen(false);
-    setSelected(null);
-  }
+  const pegawaiId = session.user?.pegawai?.id ?? "";
+  const unitKerjaId = session.user?.pegawai?.unitKerja?.id;
 
   return (
     <div className="space-y-6">
@@ -225,325 +114,18 @@ export default function BahanPage() {
         title="Bahan"
         description="Materi referensi unit kerja — dapat dilampirkan ke proyek atau kegiatan."
       />
-
-      <div className="flex flex-col sm:flex-row gap-3 justify-between">
-        <div className="flex flex-1 flex-col sm:flex-row gap-2 flex-wrap">
-          <Input
-            className="max-w-sm rounded-xl border-warm-200"
-            placeholder="Cari judul, deskripsi, atau tag..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          {/* Filter scope: Semua / Unit / Pribadi */}
-          <div className="flex gap-1">
-            {([undefined, "UNIT", "PERSONAL"] as const).map((s) => (
-              <button
-                key={s ?? "all"}
-                type="button"
-                onClick={() => setActiveScope(s)}
-                className={cn(
-                  "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
-                  activeScope === s
-                    ? "border-navy-600 bg-navy-50 text-navy-700"
-                    : "border-warm-200 text-navy-400 hover:border-navy-300",
-                )}
-              >
-                {s === undefined ? "Semua" : s === "UNIT" ? "Unit Kerja" : "Pribadi"}
-              </button>
-            ))}
-          </div>
-          {activeTag && (
-            <Badge
-              variant="secondary"
-              className="h-9 gap-1 self-start rounded-xl px-3 text-sm bg-navy-100 text-navy-700"
-            >
-              tag: {activeTag}
-              <button
-                type="button"
-                onClick={() => setActiveTag(undefined)}
-                aria-label="Hapus filter tag"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </Badge>
-          )}
-        </div>
-        <Button size="sm" onClick={openCreate} disabled={!unitKerjaId}>
-          <Plus className="h-4 w-4 mr-2" />
-          Tambah Bahan
-        </Button>
-      </div>
-
-      {popularTags.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-navy-500">Tag:</span>
-          {popularTags.map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => {
-                setActiveTag(activeTag === tag ? undefined : tag);
-                setSearch("");
-              }}
-              className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-400"
-            >
-              <Badge
-                variant="secondary"
-                className={cn(
-                  "cursor-pointer rounded-md",
-                  activeTag === tag
-                    ? "bg-navy-800 text-white hover:bg-navy-700"
-                    : "bg-warm-100 text-navy-600 hover:bg-warm-200",
-                )}
-              >
-                {tag}
-              </Badge>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {isLoading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-8 w-8 animate-spin text-navy-400" />
-        </div>
-      ) : items.length === 0 ? (
-        <Card className="border-warm-200">
-          <EmptyState
-            icon={Paperclip}
-            title={emptyState.title}
-            description={emptyState.description}
-            action={
-              <Button size="sm" onClick={openCreate} disabled={!unitKerjaId}>
-                <Plus className="h-4 w-4 mr-2" />
-                Tambah Bahan
-              </Button>
-            }
-          />
-        </Card>
-      ) : (
-        <Card className="border-warm-200 overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-warm-50">
-                <TableHead className="px-6">Judul</TableHead>
-                <TableHead className="px-6">Tags</TableHead>
-                <TableHead className="px-6">Sumber</TableHead>
-                <TableHead className="px-6 w-[100px] text-right">Aksi</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((b) => (
-                <TableRow key={b.id}>
-                  <TableCell className="px-6 max-w-[260px]">
-                    <div className="flex items-center gap-2">
-                      {/* Favicon dari metadata URL */}
-                      {b.faviconUrl && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={b.faviconUrl}
-                          alt=""
-                          className="h-4 w-4 rounded-sm object-contain flex-shrink-0"
-                          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-                        />
-                      )}
-                      <p className="truncate font-medium text-navy-900" title={b.judul}>
-                        {b.judul}
-                      </p>
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-6">
-                    {b.tags.length > 0 ? (
-                      <div className="flex flex-wrap gap-1">
-                        {b.tags.map((tag) => (
-                          <button
-                            key={tag}
-                            type="button"
-                            onClick={() => {
-                              setActiveTag(tag);
-                              setSearch("");
-                            }}
-                            className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-400"
-                          >
-                            <Badge
-                              variant="secondary"
-                              className="rounded-md bg-warm-100 text-navy-600 hover:bg-warm-200 cursor-pointer"
-                            >
-                              {tag}
-                            </Badge>
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <span className="text-xs text-navy-400">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-6">
-                    {b.url ? (
-                      <a
-                        href={b.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-sm text-amber-700 hover:underline"
-                      >
-                        <Link2 className="h-3.5 w-3.5" />
-                        Tautan
-                      </a>
-                    ) : b.filePath ? (
-                      <a
-                        href={`/api/v1/uploads/${b.filePath}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        download
-                        className="inline-flex items-center gap-1 text-sm text-amber-700 hover:underline"
-                      >
-                        <FileText className="h-3.5 w-3.5" />
-                        Unduh
-                      </a>
-                    ) : (
-                      <span className="text-xs text-navy-400">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-6 text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => openEdit(b)}
-                        aria-label="Edit bahan"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-                        onClick={() => openDelete(b)}
-                        aria-label="Hapus bahan"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          <ListPagination
-            currentCount={items.length}
-            itemLabel="bahan"
-            page={page}
-            total={total}
-            totalPages={totalPages}
-            onPageChange={setPage}
-          />
-        </Card>
-      )}
-
-      <Dialog
-        open={createOpen}
-        onOpenChange={(open) => {
-          setCreateOpen(open);
-          if (!open) resetForm();
-        }}
-      >
-        <DialogContent className="sm:max-w-md rounded-2xl">
-          <DialogHeader>
-            <DialogTitle>Tambah Bahan</DialogTitle>
-          </DialogHeader>
-          <BahanFormFields
-            unitKerjaId={unitKerjaId}
-            form={form}
-            onFormChange={setForm}
-            uploadedFile={uploadedFile}
-            onUploadedFileChange={setUploadedFile}
-            onFileUpload={handleFileUpload}
-            fileUploadDisabled={uploadMutation.isPending}
-          />
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setCreateOpen(false)}>
-              Batal
-            </Button>
-            <Button
-              onClick={handleCreate}
-              disabled={!form.judul || createMutation.isPending || uploadMutation.isPending}
-            >
-              {createMutation.isPending && (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              )}
-              Simpan
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        open={editOpen}
-        onOpenChange={(open) => {
-          setEditOpen(open);
-          if (!open) {
-            setSelected(null);
-            resetForm();
-          }
-        }}
-      >
-        <DialogContent className="sm:max-w-md rounded-2xl">
-          <DialogHeader>
-            <DialogTitle>Edit Bahan</DialogTitle>
-            <DialogDescription>Ubah detail materi unit kerja.</DialogDescription>
-          </DialogHeader>
-          <BahanFormFields
-            unitKerjaId={unitKerjaId}
-            form={form}
-            onFormChange={setForm}
-            uploadedFile={uploadedFile}
-            onUploadedFileChange={setUploadedFile}
-            onFileUpload={handleFileUpload}
-            fileUploadDisabled={uploadMutation.isPending}
-          />
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setEditOpen(false)}>
-              Batal
-            </Button>
-            <Button
-              onClick={handleUpdate}
-              disabled={!form.judul || updateMutation.isPending || uploadMutation.isPending}
-            >
-              {updateMutation.isPending && (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              )}
-              Simpan
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <DialogContent className="sm:max-w-sm rounded-2xl">
-          <DialogHeader>
-            <DialogTitle>Hapus Bahan</DialogTitle>
-            <DialogDescription>
-              Hapus &ldquo;{selected?.judul}&rdquo;? Lampiran di proyek/kegiatan juga akan terlepas.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setDeleteOpen(false)}>
-              Batal
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={deleteMutation.isPending}
-            >
-              {deleteMutation.isPending && (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              )}
-              Hapus
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* key per kombinasi filter agar pergantian filter menampilkan fallback
+          spinner (paritas isLoading tabel lama). */}
+      <Suspense key={[q, tag, scope, page].join("|")} fallback={<BahanSectionLoading />}>
+        <BahanSection
+          unitKerjaId={unitKerjaId}
+          pegawaiId={pegawaiId}
+          q={q}
+          tag={tag}
+          scope={scope}
+          page={page}
+        />
+      </Suspense>
     </div>
   );
 }
