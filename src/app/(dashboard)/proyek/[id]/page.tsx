@@ -1,609 +1,168 @@
-"use client";
-
-
 /**
  * Modul: Halaman: /proyek/[id]
- * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
+ * Tanggung jawab: Server Component — detail proyek via
+ * `findDetailByIdInScope` (paritas route GET /api/v1/proyek/[id], scope
+ * fail-closed), RK Anggota (DTO paritas route) dan kegiatan proyek via
+ * composition; interaksi/dialog mutasi tetap di komponen klien (migrasi 016
+ * Task 7).
  */
 
-import { useState, useEffect } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import Link from "next/link";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { Loader2, AlertTriangle, ArrowLeft } from "lucide-react";
 
-import { AddMemberDialog } from "@/presentation/components/shared/add-member-dialog";
+import { getSafeSession } from "@/infrastructure/auth/safe-session";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+import { resolveProyekRepository } from "@/application/composition/proyek";
+import { resolveListRKAnggotaUseCase } from "@/application/composition/rk-anggota";
+import { resolveListKegiatanUseCase } from "@/application/composition/kegiatan";
+import { RKAnggotaListQuerySchema } from "@/shared/validations/rk-anggota.validation";
+import { KegiatanListQuerySchema } from "@/shared/validations/kegiatan.validation";
+import { toRKAnggotaListItemDto } from "@/app/api/v1/rk-anggota/rk-anggota-list.dto";
 import { Button } from "@/presentation/components/ui/button";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/presentation/components/ui/tabs";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/presentation/components/ui/breadcrumb";
-import {
-  Loader2,
-  AlertTriangle,
-  ArrowLeft,
-  ClipboardList,
-  Paperclip,
-} from "lucide-react";
-import {
-  useProyek,
-  useUpdateProyek,
-  useDeleteProyek,
-} from "@/presentation/hooks/use-proyek";
-import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
-import { useAnggotaTimList } from "@/presentation/hooks/use-tim";
-import {
-  useRKAnggotaList,
-  useCreateRKAnggota,
-  useUpdateRKAnggota,
-  useDeleteRKAnggota,
-} from "@/presentation/hooks/use-rk-anggota";
-import {
-  useKegiatanList,
-  useCreateKegiatan,
-  useUpdateKegiatan,
-  useDeleteKegiatan,
-} from "@/presentation/hooks/use-kegiatan";
-import { AssignTaskDialog } from "@/presentation/components/proyek/assign-task-dialog";
-import { ProyekBahanPanel } from "@/presentation/components/proyek/proyek-bahan-panel";
-import { ProyekDetailHeader } from "@/presentation/components/proyek/proyek-detail-header";
-import { ProyekAnggotaTab } from "@/presentation/components/proyek/proyek-anggota-tab";
-import { ProyekRkAnggotaTab } from "@/presentation/components/proyek/proyek-rk-anggota-tab";
-import { ProyekKegiatanTab } from "@/presentation/components/proyek/proyek-kegiatan-tab";
-import { ProyekDetailEditDialog } from "@/presentation/components/proyek/proyek-detail-edit-dialog";
-import { ProyekDetailDeleteDialog } from "@/presentation/components/proyek/proyek-detail-delete-dialog";
-import { ProyekRkCreateDialog } from "@/presentation/components/proyek/proyek-rk-create-dialog";
-import { ProyekRkEditDialog } from "@/presentation/components/proyek/proyek-rk-edit-dialog";
-import { ProyekRkDeleteDialog } from "@/presentation/components/proyek/proyek-rk-delete-dialog";
-import { ProyekKegiatanCreateDialog, type KegiatanFormState } from "@/presentation/components/proyek/proyek-kegiatan-create-dialog";
-import { ProyekKegiatanEditDialog } from "@/presentation/components/proyek/proyek-kegiatan-edit-dialog";
-import { ProyekKegiatanDeleteDialog } from "@/presentation/components/proyek/proyek-kegiatan-delete-dialog";
-import { type RKFormState } from "@/presentation/components/proyek/proyek-rk-create-dialog";
+import { ProyekDetailClient } from "@/presentation/components/proyek/proyek-detail-client";
 
-// --- Edit form schema ---
-const updateProyekSchema = z.object({
-  name: z.string().min(1, "Nama proyek wajib diisi").max(500),
-  description: z.string().max(2000).optional(),
-  picId: z.string().min(1, "PIC wajib dipilih"),
-  status: z.enum(["DRAFT", "BERJALAN", "SELESAI", "DIBATALKAN"]),
-  startDate: z.string().optional(),
-  endDate: z.string().optional(),
-});
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-type UpdateFormValues = z.infer<typeof updateProyekSchema>;
+function pickParam(raw: Record<string, string | string[] | undefined>, key: string): string {
+  const v = raw[key];
+  return typeof v === "string" ? v : "";
+}
 
-export default function ProyekDetailPage() {
-  const params = useParams();
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const id = params.id as string;
+function ProyekSectionLoading() {
+  return (
+    <div className="flex items-center justify-center py-12">
+      <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+    </div>
+  );
+}
 
-  const tabFromUrl = searchParams.get("tab");
-  const [activeTab, setActiveTab] = useState("anggota");
+/** Paritas UI error lama: proyek tidak ditemukan / di luar scope akses. */
+function ProyekNotFound() {
+  return (
+    <div className="flex flex-col items-center justify-center py-24">
+      <AlertTriangle className="h-8 w-8 text-red-400 mb-3" />
+      <p className="text-sm text-red-600 mb-4">Proyek tidak ditemukan</p>
+      <Button variant="outline" asChild>
+        <Link href="/proyek">
+          <ArrowLeft className="h-4 w-4" />
+          Kembali ke Daftar
+        </Link>
+      </Button>
+    </div>
+  );
+}
 
-  const [editOpen, setEditOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [addMemberOpen, setAddMemberOpen] = useState(false);
+async function ProyekSection({
+  id,
+  initialTab,
+}: {
+  id: string;
+  initialTab: string;
+}) {
+  const session = await getSafeSession();
+  if (!session) {
+    redirect("/login");
+  }
 
-  // Auto-open add member dialog when navigated with ?tab=anggota
-  useEffect(() => {
-    if (tabFromUrl === "anggota") {
-      setActiveTab("anggota");
-      setAddMemberOpen(true);
-    }
-  }, [tabFromUrl]);
+  // Scope domain fail-closed: session tanpa pegawai → tidak menemukan apa pun
+  // (paritas route GET /api/v1/proyek/[id]).
+  const pegawai = session.user?.pegawai;
+  const scope = {
+    pegawaiId: pegawai?.id ?? "__no_pegawai__",
+    role: pegawai?.role ?? "",
+    unitKerjaId: pegawai?.unitKerja?.id ?? null,
+  };
 
-  // Assign Task states
-  const [assignTaskOpen, setAssignTaskOpen] = useState(false);
-  const [assignTaskMode, setAssignTaskMode] = useState<"single" | "bulk">("bulk");
-  const [assignTaskRKId, setAssignTaskRKId] = useState<string | undefined>(undefined);
+  const repository = resolveProyekRepository();
+  const view = await repository.findDetailByIdInScope(id, scope);
+  if (!view) {
+    return <ProyekNotFound />;
+  }
 
-  // RK Anggota CRUD states
-  const [createRKOpen, setCreateRKOpen] = useState(false);
-  const [editRKOpen, setEditRKOpen] = useState(false);
-  const [deleteRKOpen, setDeleteRKOpen] = useState(false);
-  const [selectedRK, setSelectedRK] = useState<any>(null);
-  const [rkForm, setRKForm] = useState<RKFormState>({
-    pegawaiId: "",
-    code: "",
-    name: "",
-    description: "",
-    status: "DRAFT",
-  });
+  // RK Anggota proyek — paritas hook lama useRKAnggotaList({ proyekId: id }):
+  // parse schema dengan default halaman/limit yang sama dengan route.
+  const rq = RKAnggotaListQuerySchema.parse({ proyekId: id });
+  const rkResult = unwrap(
+    await resolveListRKAnggotaUseCase().execute({
+      filters: {
+        proyekId: rq.proyekId,
+        anggotaPegawaiId: rq.pegawaiId,
+        timId: rq.timId,
+        search: rq.search,
+        status: rq.status,
+        page: rq.page,
+        limit: rq.limit,
+        scope,
+      },
+    }),
+  );
 
-  // Kegiatan CRUD states
-  const [kegiatanCreateOpen, setKegiatanCreateOpen] = useState(false);
-  const [kegiatanEditOpen, setKegiatanEditOpen] = useState(false);
-  const [kegiatanDeleteOpen, setKegiatanDeleteOpen] = useState(false);
-  const [selectedKegiatan, setSelectedKegiatan] = useState<any>(null);
-  const [expandedKegiatanId, setExpandedKegiatanId] = useState<string | null>(null);
-  const [kegiatanForm, setKegiatanForm] = useState({ code: "", name: "", description: "", lokasi: "", output: "", metode: "", catatan: "", startDate: "", endDate: "" });
+  // Kegiatan proyek — paritas hook lama useKegiatanList({ proyekId: id }).
+  const kq = KegiatanListQuerySchema.parse({ proyekId: id });
+  const kegiatanResult = unwrap(
+    await resolveListKegiatanUseCase().execute({
+      filters: { proyekId: kq.proyekId, timId: kq.timId, search: kq.search, page: kq.page, limit: kq.limit, scope },
+    }),
+  );
 
-  // Queries
-  const { data: proyekRes, isLoading, isError } = useProyek(id);
-  const { data: pegawaiRes } = usePegawaiList();
-  const { data: rkAnggotaRes } = useRKAnggotaList({ proyekId: id });
-  const { data: kegiatanRes } = useKegiatanList({ proyekId: id });
-
-  // Derive timId early so we can call hooks unconditionally (Rules of Hooks)
-  const timId = proyekRes?.data?.rkKetua?.tim?.id ?? "";
-  const { data: anggotaTimRes } = useAnggotaTimList(timId);
-
-  // Mutations
-  const updateMutation = useUpdateProyek();
-  const deleteMutation = useDeleteProyek();
-  const createRKMutation = useCreateRKAnggota();
-  const updateRKMutation = useUpdateRKAnggota();
-  const deleteRKMutation = useDeleteRKAnggota();
-  const createKegiatanMutation = useCreateKegiatan();
-  const updateKegiatanMutation = useUpdateKegiatan();
-  const deleteKegiatanMutation = useDeleteKegiatan();
-  const addMemberMutation = { isPending: false, mutateAsync: async (_: any) => {} };
-  const removeMemberMutation = { isPending: false, mutateAsync: async (_: any) => {} };
-
-  const proyek = proyekRes?.data;
-  const pegawaiList = pegawaiRes?.data ?? [];
-  const rkAnggotaList = rkAnggotaRes?.data ?? [];
-  const kegiatanList = kegiatanRes?.data ?? [];
-  const anggotaProyekList: any[] = [];
-  const anggotaTimList = anggotaTimRes?.data ?? [];
-
-  // Derive pegawai list from team members (accessible to all roles)
-  // Falls back to admin pegawai list for PIC selector if available
-  const teamPegawaiList = anggotaTimList.map((a: any) => ({
-    id: a.pegawai?.id || a.pegawaiId,
-    nip: a.pegawai?.nip || "",
-    namaLengkap: a.pegawai?.namaLengkap || "?",
-    jabatan: a.pegawai?.jabatan || "",
-  }));
-  const picPegawaiList = pegawaiList.length > 0 ? pegawaiList : teamPegawaiList;
-
-  // --- Edit Form ---
-  const editForm = useForm<UpdateFormValues>({
-    resolver: zodResolver(updateProyekSchema),
-  });
-
-  function openEdit() {
-    if (!proyek) return;
-    editForm.reset({
-      name: proyek.name,
-      description: proyek.description || "",
-      picId: proyek.picId,
-      status: proyek.status as UpdateFormValues["status"],
-      startDate: proyek.startDate ? proyek.startDate.split("T")[0] : "",
-      endDate: proyek.endDate ? proyek.endDate.split("T")[0] : "",
+  // Petakan entity ke DTO — shape identik dengan route /api/v1/rk-anggota.
+  const rkAnggotaList = rkResult.data.map((entity) => {
+    const props = entity.toJSON();
+    return toRKAnggotaListItemDto({
+      id: props.id,
+      proyekId: props.proyekId,
+      code: props.code,
+      name: props.name,
+      description: props.description ?? null,
+      status: props.status,
+      sortOrder: props.sortOrder,
+      createdAt: props.createdAt,
+      updatedAt: props.updatedAt,
+      anggota: (props.anggota ?? []).map((a) => ({
+        id: a.id,
+        pegawaiId: a.pegawaiId,
+        pegawai: {
+          id: a.pegawai?.id ?? "",
+          namaLengkap: a.pegawai?.namaLengkap ?? "",
+          nip: a.pegawai?.nip ?? "",
+          jabatan: a.pegawai?.jabatan ?? "",
+        },
+      })),
     });
-    setEditOpen(true);
-  }
-
-  const handleUpdate = editForm.handleSubmit(async (values) => {
-    try {
-      await updateMutation.mutateAsync({
-        id,
-        ...values,
-        description: values.description || undefined,
-        startDate: values.startDate || undefined,
-        endDate: values.endDate || undefined,
-      });
-      setEditOpen(false);
-    } catch {
-      // Error handled by mutation state
-    }
   });
+  const kegiatanList = kegiatanResult.data.map((k) => k.toJSON());
 
-  async function handleDelete() {
-    try {
-      await deleteMutation.mutateAsync(id);
-      router.push("/proyek");
-    } catch {
-      // Error handled by mutation state
-    }
-  }
-
-  // Kegiatan handlers
-  async function handleCreateKegiatan() {
-    if (!kegiatanForm.name) return;
-    try {
-      await createKegiatanMutation.mutateAsync({
-        proyekId: id,
-        code: kegiatanForm.code || undefined,
-        name: kegiatanForm.name,
-        description: kegiatanForm.description || undefined,
-        startDate: kegiatanForm.startDate || null,
-        endDate: kegiatanForm.endDate || null,
-      } as any);
-      setKegiatanCreateOpen(false);
-      setKegiatanForm({ code: "", name: "", description: "", lokasi: "", output: "", metode: "", catatan: "", startDate: "", endDate: "" });
-    } catch {}
-  }
-
-  async function handleUpdateKegiatan() {
-    if (!selectedKegiatan) return;
-    try {
-      await updateKegiatanMutation.mutateAsync({
-        id: selectedKegiatan.id,
-        name: kegiatanForm.name,
-        description: kegiatanForm.description || undefined,
-        startDate: kegiatanForm.startDate || null,
-        endDate: kegiatanForm.endDate || null,
-      } as any);
-      setKegiatanEditOpen(false);
-    } catch {}
-  }
-
-  async function handleDeleteKegiatan() {
-    if (!selectedKegiatan) return;
-    try {
-      await deleteKegiatanMutation.mutateAsync(selectedKegiatan.id);
-      setKegiatanDeleteOpen(false);
-      if (expandedKegiatanId === selectedKegiatan.id) setExpandedKegiatanId(null);
-    } catch {}
-  }
-
-  // Assign Task handlers
-  function handleAssignTaskBulk() {
-    setAssignTaskMode("bulk");
-    setAssignTaskRKId(undefined);
-    setAssignTaskOpen(true);
-  }
-
-  function handleAssignTaskIndividual(rkAnggotaId: string) {
-    setAssignTaskMode("single");
-    setAssignTaskRKId(rkAnggotaId);
-    setAssignTaskOpen(true);
-  }
-
-  // RK Anggota handlers
-  function handleCreateRK() {
-    setRKForm({
-      pegawaiId: "",
-      code: "",
-      name: "",
-      description: "",
-      status: "DRAFT",
-    });
-    setCreateRKOpen(true);
-  }
-
-  function handleEditRK(rk: any) {
-    setSelectedRK(rk);
-    setRKForm({
-      pegawaiId: rk.pegawaiId || "",
-      code: rk.code || "",
-      name: rk.name || "",
-      description: rk.description || "",
-      status: rk.status || "DRAFT",
-    });
-    setEditRKOpen(true);
-  }
-
-  function handleDeleteRK(rk: any) {
-    setSelectedRK(rk);
-    setDeleteRKOpen(true);
-  }
-
-  async function submitCreateRK() {
-    if (!rkForm.pegawaiId || !rkForm.code || !rkForm.name) return;
-    try {
-      const { pegawaiId, ...rest } = rkForm as any;
-      await createRKMutation.mutateAsync({
-        proyekId: id,
-        ...rest,
-        pegawaiIds: [pegawaiId],
-      });
-      setCreateRKOpen(false);
-    } catch (error) {
-      console.error("Failed to create RK Anggota:", error);
-    }
-  }
-
-  async function submitEditRK() {
-    if (!selectedRK || !rkForm.code || !rkForm.name) return;
-    try {
-      await updateRKMutation.mutateAsync({
-        id: selectedRK.id,
-        ...rkForm,
-      });
-      setEditRKOpen(false);
-    } catch (error) {
-      console.error("Failed to update RK Anggota:", error);
-    }
-  }
-
-  async function submitDeleteRK() {
-    if (!selectedRK) return;
-    try {
-      await deleteRKMutation.mutateAsync(selectedRK.id);
-      setDeleteRKOpen(false);
-    } catch (error) {
-      console.error("Failed to delete RK Anggota:", error);
-    }
-  }
-
-  // --- Loading ---
-  if (isLoading) {
-    return (
-      <>
-        <div className="flex flex-col items-center justify-center py-24">
-          <Loader2 className="h-8 w-8 animate-spin text-navy-400 mb-3" />
-          <p className="text-sm text-navy-500">Memuat data proyek...</p>
-        </div>
-      </>
-    );
-  }
-
-  // --- Error ---
-  if (isError || !proyek) {
-    return (
-      <>
-        <div className="flex flex-col items-center justify-center py-24">
-          <AlertTriangle className="h-8 w-8 text-red-400 mb-3" />
-          <p className="text-sm text-red-600 mb-4">Proyek tidak ditemukan</p>
-          <Button variant="outline" asChild>
-            <Link href="/proyek">
-              <ArrowLeft className="h-4 w-4" />
-              Kembali ke Daftar
-            </Link>
-          </Button>
-        </div>
-      </>
-    );
-  }
-
-  // Eligible pegawai = team members not yet in project
-  // Derive from anggotaTimList (accessible to all roles, unlike admin-only pegawai API)
-  const anggotaProyekPegawaiIds = anggotaProyekList.map((a: any) => a.pegawaiId);
-  const eligiblePegawai = anggotaTimList
-    .filter((a: any) => !anggotaProyekPegawaiIds.includes(a.pegawaiId))
-    .map((a: any) => ({
-      id: a.pegawai?.id || a.pegawaiId,
-      nip: a.pegawai?.nip || "",
-      namaLengkap: a.pegawai?.namaLengkap || "?",
-      jabatan: a.pegawai?.jabatan || "",
-    }));
-
-  // Map anggota proyek to the format expected by AddMemberDialog
-  const currentMembersForDialog = anggotaProyekList.map((a: any) => ({
-    id: a.id,
-    pegawai: {
-      id: a.pegawaiId,
-      namaLengkap: a.pegawai?.namaLengkap || "?",
-    },
-    isKetua: a.role === "PIC",
-  }));
-
-  async function handleAddMembers(members: { pegawaiId: string; isKetua: boolean }[]) {
-    for (const member of members) {
-      await addMemberMutation.mutateAsync({ proyekId: id, pegawaiId: member.pegawaiId });
-    }
-  }
-
-  async function handleRemoveMember(anggotaId: string) {
-    try {
-      await removeMemberMutation.mutateAsync({ proyekId: id, anggotaId });
-    } catch {
-      // Error handled by mutation state
-    }
-  }
+  // JSON round-trip: Date → ISO string, identik dengan respons API JSON.
+  const proyekDto = JSON.parse(JSON.stringify(view)) as any;
+  const rkAnggotaDto = JSON.parse(JSON.stringify(rkAnggotaList)) as any[];
+  const kegiatanDto = JSON.parse(JSON.stringify(kegiatanList)) as any[];
 
   return (
-    <>
-      <div className="space-y-6">
-        {/* Breadcrumb */}
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink asChild>
-                <Link href="/proyek">Proyek</Link>
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>{proyek.name}</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
+    <ProyekDetailClient
+      id={id}
+      initialTab={initialTab}
+      proyek={proyekDto}
+      rkAnggotaList={rkAnggotaDto}
+      kegiatanList={kegiatanDto}
+    />
+  );
+}
 
-        {/* Project Header */}
-        <ProyekDetailHeader
-          proyek={proyek}
-          onEdit={openEdit}
-          onDelete={() => setDeleteOpen(true)}
-        />
+export default async function ProyekDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: SearchParams;
+}) {
+  const { id } = await params;
+  const raw = await searchParams;
 
-        {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList>
-            <TabsTrigger value="anggota">Anggota Proyek</TabsTrigger>
-            <TabsTrigger value="rk-anggota">RK Anggota</TabsTrigger>
-            <TabsTrigger value="kegiatan">
-              <ClipboardList className="h-3.5 w-3.5 mr-1.5" />
-              Kegiatan
-            </TabsTrigger>
-            <TabsTrigger value="bahan">
-              <Paperclip className="h-3.5 w-3.5 mr-1.5" />
-              Bahan
-            </TabsTrigger>
-          </TabsList>
-
-          {/* Anggota Proyek Tab */}
-          <TabsContent value="anggota" className="space-y-4">
-            <ProyekAnggotaTab
-              anggotaProyekList={anggotaProyekList}
-              onAddMember={() => setAddMemberOpen(true)}
-              onRemoveMember={handleRemoveMember}
-              removeMemberIsPending={removeMemberMutation.isPending}
-            />
-          </TabsContent>
-
-          {/* RK Anggota Tab */}
-          <TabsContent value="rk-anggota" className="space-y-4">
-            <ProyekRkAnggotaTab
-              rkAnggotaList={rkAnggotaList}
-              onCreateRK={handleCreateRK}
-              onEditRK={handleEditRK}
-              onDeleteRK={handleDeleteRK}
-              onAssignTaskBulk={handleAssignTaskBulk}
-              onAssignTaskIndividual={handleAssignTaskIndividual}
-            />
-          </TabsContent>
-
-          {/* Kegiatan Tab */}
-          <TabsContent value="kegiatan" className="space-y-4">
-            <ProyekKegiatanTab
-              kegiatanList={kegiatanList}
-              rkAnggotaList={rkAnggotaList}
-              expandedKegiatanId={expandedKegiatanId}
-              onToggleExpand={(kegiatanId) => setExpandedKegiatanId(expandedKegiatanId === kegiatanId ? null : kegiatanId)}
-              onCreateKegiatan={() => { setKegiatanForm({ code: "", name: "", description: "", lokasi: "", output: "", metode: "", catatan: "", startDate: "", endDate: "" }); setKegiatanCreateOpen(true); }}
-              onEditKegiatan={(keg) => {
-                setSelectedKegiatan(keg);
-                setKegiatanForm({
-                  code: keg.code ?? "",
-                  name: keg.name,
-                  description: keg.description ?? "",
-                  lokasi: keg.lokasi ?? "",
-                  output: keg.output ?? "",
-                  metode: keg.metode ?? "",
-                  catatan: keg.catatan ?? "",
-                  startDate: keg.startDate ? keg.startDate.split("T")[0] : "",
-                  endDate: keg.endDate ? keg.endDate.split("T")[0] : "",
-                });
-                setKegiatanEditOpen(true);
-              }}
-              onDeleteKegiatan={(keg) => { setSelectedKegiatan(keg); setKegiatanDeleteOpen(true); }}
-            />
-          </TabsContent>
-
-          <TabsContent value="bahan" className="space-y-4">
-            <ProyekBahanPanel proyekId={id} />
-          </TabsContent>
-
-        </Tabs>
-
-        {/* ==================== EDIT DIALOG ==================== */}
-        <ProyekDetailEditDialog
-          open={editOpen}
-          onOpenChange={setEditOpen}
-          proyekCode={proyek.code}
-          onSubmit={handleUpdate}
-          register={editForm.register}
-          watch={editForm.watch}
-          setValue={editForm.setValue}
-          errors={editForm.formState.errors}
-          picPegawaiList={picPegawaiList}
-          isPending={updateMutation.isPending}
-          isError={updateMutation.isError}
-        />
-
-        {/* ==================== DELETE DIALOG ==================== */}
-        <ProyekDetailDeleteDialog
-          open={deleteOpen}
-          onOpenChange={setDeleteOpen}
-          namaProyek={proyek.name}
-          onConfirm={handleDelete}
-          isPending={deleteMutation.isPending}
-          isError={deleteMutation.isError}
-        />
-
-        {/* ==================== CREATE RK ANGGOTA DIALOG ==================== */}
-        <ProyekRkCreateDialog
-          open={createRKOpen}
-          onOpenChange={setCreateRKOpen}
-          rkForm={rkForm}
-          setRKForm={setRKForm}
-          teamPegawaiList={teamPegawaiList}
-          onSubmit={submitCreateRK}
-          isPending={createRKMutation.isPending}
-        />
-
-        {/* ==================== EDIT RK ANGGOTA DIALOG ==================== */}
-        <ProyekRkEditDialog
-          open={editRKOpen}
-          onOpenChange={setEditRKOpen}
-          selectedRKCode={selectedRK?.code}
-          rkForm={rkForm}
-          setRKForm={setRKForm}
-          onSubmit={submitEditRK}
-          isPending={updateRKMutation.isPending}
-        />
-
-        {/* ==================== DELETE RK ANGGOTA DIALOG ==================== */}
-        <ProyekRkDeleteDialog
-          open={deleteRKOpen}
-          onOpenChange={setDeleteRKOpen}
-          namaRK={selectedRK?.name}
-          onConfirm={submitDeleteRK}
-          isPending={deleteRKMutation.isPending}
-        />
-
-        {/* ==================== ADD MEMBER DIALOG ==================== */}
-        <AddMemberDialog
-          open={addMemberOpen}
-          onOpenChange={setAddMemberOpen}
-          title="Tambah Anggota Proyek"
-          entityName={proyek.name}
-          currentMembers={currentMembersForDialog}
-          availablePegawai={eligiblePegawai}
-          onAddMembers={handleAddMembers}
-          onRemoveMember={async (anggotaId) => {
-            await handleRemoveMember(anggotaId);
-          }}
-          showRoleFeatures={false}
-          emptyMessage="Semua anggota tim sudah ditambahkan ke proyek ini, atau belum ada anggota di tim terkait."
-          isLoading={addMemberMutation.isPending}
-        />
-
-        {/* ==================== ASSIGN TASK DIALOG ==================== */}
-        <AssignTaskDialog
-          open={assignTaskOpen}
-          onOpenChange={setAssignTaskOpen}
-          mode={assignTaskMode}
-          rkAnggotaList={rkAnggotaList}
-          selectedRKAnggotaId={assignTaskRKId}
-        />
-
-        {/* ==================== KEGIATAN DIALOGS ==================== */}
-        {/* Create Kegiatan */}
-        <ProyekKegiatanCreateDialog
-          open={kegiatanCreateOpen}
-          onOpenChange={setKegiatanCreateOpen}
-          kegiatanForm={kegiatanForm}
-          setKegiatanForm={setKegiatanForm}
-          onSubmit={handleCreateKegiatan}
-          isPending={createKegiatanMutation.isPending}
-        />
-
-        {/* Edit Kegiatan */}
-        <ProyekKegiatanEditDialog
-          open={kegiatanEditOpen}
-          onOpenChange={setKegiatanEditOpen}
-          kegiatanForm={kegiatanForm}
-          setKegiatanForm={setKegiatanForm}
-          onSubmit={handleUpdateKegiatan}
-          isPending={updateKegiatanMutation.isPending}
-        />
-
-        {/* Delete Kegiatan */}
-        <ProyekKegiatanDeleteDialog
-          open={kegiatanDeleteOpen}
-          onOpenChange={setKegiatanDeleteOpen}
-          namaKegiatan={selectedKegiatan?.name}
-          onConfirm={handleDeleteKegiatan}
-          isPending={deleteKegiatanMutation.isPending}
-        />
-      </div>
-    </>
+  return (
+    <Suspense key={id} fallback={<ProyekSectionLoading />}>
+      <ProyekSection id={id} initialTab={pickParam(raw, "tab")} />
+    </Suspense>
   );
 }
