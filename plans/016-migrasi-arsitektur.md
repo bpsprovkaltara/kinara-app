@@ -172,7 +172,7 @@ Pola tiap PR (exemplar; ulangi sampai `LAYER_MAX = 0`):
 
 Pekerjaan terbesar rencana. Satu halaman per PR.
 
-Progress: 2/15 — pilot `/pegawai/[id]` (0533ebb), `/delegasi-tugas` (8b9a43c: siklus batch tetap klien karena dimutasi). — pola: RSC resolve use case via composition, DTO via JSON round-trap `toJSON()` (kontrak tanggal ISO identik respons API), interaksi ke `<Domain>Client`, `loading.tsx` jaga UX, policy paritas route API. Halaman tersisa: bahan, iku, kegiatan, laporan-bulanan (2), pegawai (list), proyek (2), rencana-kinerja, rk-anggota, rk-ketua, task, tim. Otomatis memecah `iku` 828, `rk-anggota` 813, `rk-ketua` 775, `kegiatan` 704, `proyek/[id]` 609 → `SIZE_MAX` ikut turun.
+Progress: 3/15 — pilot `/pegawai/[id]` (0533ebb), `/delegasi-tugas` (8b9a43c: siklus batch tetap klien karena dimutasi), `/bahan` (8ac6021: halaman tabel pertama — filter/paginasi → `searchParams` + `<Suspense>`; list+tags resolve server, mutasi dialog klien + `router.refresh()`). — pola: RSC resolve use case via composition, DTO via JSON round-trap `toJSON()` (kontrak tanggal ISO identik respons API), interaksi ke `<Domain>Client`, `loading.tsx` jaga UX, policy paritas route API (bahan: `viewerPegawaiId` agar PERSONAL hanya terlihat pembuatnya). Halaman tersisa: iku, kegiatan, laporan-bulanan (2), pegawai (list), proyek (2), rencana-kinerja, rk-anggota, rk-ketua, task, tim. Otomatis memecah `iku` 828, `rk-anggota` 813, `rk-ketua` 775, `kegiatan` 704, `proyek/[id]` 609 → `SIZE_MAX` ikut turun.
 
 Pola tiap PR:
 - [x] `page.tsx` jadi async Server Component: resolve use case via `application/composition/`, oper data sebagai props ke komponen klien
