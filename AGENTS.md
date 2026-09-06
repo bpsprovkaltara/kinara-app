@@ -128,11 +128,16 @@ Error `{ "error", "code", "details"? }` dengan pemetaan `VALIDATION_ERROR` 400,
 Query list wajib memfilter `deletedAt: null`, memakai filter type repository, dan
 memakai paginasi `skip`/`take` dari `src/shared/utils/pagination.ts`.
 
-Server state di frontend **wajib** lewat React Query hook di
-`src/presentation/hooks/` yang membungkus `src/shared/lib/api-client.ts` —
-jangan `fetch` langsung dari komponen halaman. Form wajib React Hook Form +
-resolver Zod. Ikuti komponen shadcn/ui dan komponen shared yang sudah ada
-sebelum membuat pola UI baru.
+Data awal halaman web diambil **Server Component** langsung lewat
+`application/composition/` (+ `unwrap()`), dengan paritas otorisasi route —
+jangan `fetch` ke route handler sendiri dan jangan `useQuery` dari
+`page.tsx`/`layout.tsx` (dipagari lint). Mutasi klien web tetap lewat route
+handler `/api/v1/**` via React Query hook di `src/presentation/hooks/` yang
+membungkus `src/shared/lib/api-client.ts`, lalu `router.refresh()`. React
+Query hanya untuk kebutuhan klien sejati — polling, optimistic update,
+infinite scroll, autocomplete. Kontrak lengkap: `docs/refactor/ARCHITECTURE.md`.
+Form wajib React Hook Form + resolver Zod. Ikuti komponen shadcn/ui dan
+komponen shared yang sudah ada sebelum membuat pola UI baru.
 
 ### Auth, otorisasi, dan cron
 

@@ -185,10 +185,10 @@ Sisa `SIZE_ALLOWLIST` non-halaman (`bulk-delegasi-kegiatan-sheet`, `delegasi-akt
 
 ### Task 8 — Tahap 4: dokumen
 
-- [ ] `docs/refactor/ARCHITECTURE.md` — adaptasi `../suaraku/docs/refactor/ARCHITECTURE.md`, pengecualian khas kinara
-- [ ] AGENTS.md: tulis ulang aturan server state (data awal halaman = Server Component lewat composition; React Query = kebutuhan klien sejati); pointer ke ARCHITECTURE.md
-- [ ] `plans/README.md`: status 016
-- [ ] Commit: `docs: architecture contract and AGENTS.md alignment`
+- [x] `docs/refactor/ARCHITECTURE.md` — adaptasi `../suaraku/docs/refactor/ARCHITECTURE.md`, pengecualian khas kinara (route /api/v1 = kontrak first-class kinara-mobile, mutasi klien tetap lewat route + router.refresh tanpa Server Action, core/ datar; SIZE_MAX dibersihkan 7→3 — 4 entri halaman stale setelah konversi)
+- [x] AGENTS.md: tulis ulang aturan server state (data awal halaman = Server Component lewat composition; React Query = kebutuhan klien sejati); pointer ke ARCHITECTURE.md
+- [x] `plans/README.md`: status 016
+- [x] Commit: `docs: architecture contract and AGENTS.md alignment`
 
 ### Task 9 — Gerbang selesai (repo bertes)
 

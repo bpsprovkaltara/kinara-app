@@ -6,7 +6,7 @@
  * angka MAX-nya akan membuat CI merah — itu memang tujuannya.
  *
  * Setiap PR pembersihan wajib menurunkan MAX yang bersangkutan.
- * Lihat docs/architecture.md dan plans/016-migrasi-arsitektur.md.
+ * Lihat docs/refactor/ARCHITECTURE.md dan plans/016-migrasi-arsitektur.md.
  */
 
 /**
@@ -24,15 +24,11 @@ export const LAYER_MAX = 0;
 
 /** File yang melewati batas 600 baris. */
 export const SIZE_ALLOWLIST = [
-  'src/app/(dashboard)/iku/page.tsx',
-  'src/app/(dashboard)/kegiatan/page.tsx',
-  'src/app/(dashboard)/rk-anggota/page.tsx',
-  'src/app/(dashboard)/rk-ketua/page.tsx',
   'src/application/services/kipapp/kipapp-import-service.ts',
   'src/presentation/components/task/bulk-delegasi-kegiatan-sheet.tsx',
   'src/presentation/components/task/task-gantt-view.tsx',
 ];
-export const SIZE_MAX = 7;
+export const SIZE_MAX = 3;
 
 /** File yang masih mengambil data awal halaman dari klien. */
 export const CLIENT_FETCH_ALLOWLIST = [];

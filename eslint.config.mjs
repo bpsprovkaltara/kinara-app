@@ -72,7 +72,7 @@ const eslintConfig = defineConfig([
   // ---- Pagar arsitektur -------------------------------------------------
   // Arah dependensi: app/ & presentation/ -> application/composition -> core/
   //                  infrastructure/ -> core/   (tak pernah sebaliknya)
-  // Lihat docs/architecture.md; konversi bertahap di plans/016.
+  // Lihat docs/refactor/ARCHITECTURE.md; konversi bertahap di plans/016.
 
   {
     name: 'arsitektur/core-bebas-lapisan-luar',
