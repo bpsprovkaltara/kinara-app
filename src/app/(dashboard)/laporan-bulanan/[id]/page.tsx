@@ -1,17 +1,15 @@
-"use client";
-
 /**
  * Modul: Halaman: /laporan-bulanan/[id]
- * Tanggung jawab: Detail laporan bulanan — print-friendly dengan tombol Cetak.
- *   CSS @media print menyembunyikan navigasi dan menampilkan konten laporan penuh.
+ * Tanggung jawab: Server Component — detail laporan bulanan print-friendly;
+ * data diresolve via composition dengan paritas otorisasi route
+ * GET /api/v1/laporan-bulanan/[id] (migrasi 016 Task 7). CSS @media print
+ * menyembunyikan navigasi dan menampilkan konten laporan penuh; interaksi
+ * hanya toolbar Kembali/Cetak di komponen klien.
  */
 
-import { use } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
-  ArrowLeft,
-  Printer,
-  Loader2,
   AlertCircle,
   CheckCircle2,
   Clock,
@@ -20,11 +18,17 @@ import {
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
 import { Badge } from "@/presentation/components/ui/badge";
-import { useLaporanBulanan } from "@/presentation/hooks/use-laporan-bulanan";
+import { getSafeSession } from "@/infrastructure/auth/safe-session";
+import { resolveGetLaporanBulananUseCase } from "@/application/composition/laporan-bulanan";
+import { evaluateLaporanBulananAccessPolicy } from "@/application/composition/policies";
+import { isAdminOrHR } from "@/application/policies/role-policy";
+import type { LaporanScope } from "@/core/entities/LaporanBulanan";
 import type {
   LaporanTimSnapshot,
   LaporanPegawaiSnapshot,
 } from "@/core/services/LaporanBulananBuilder";
+import type { LaporanBulananDTO } from "@/presentation/hooks/use-laporan-bulanan";
+import { LaporanDetailToolbar } from "@/presentation/components/laporan-bulanan/laporan-detail-toolbar";
 
 const BULAN_NAMES = [
   "", "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -48,31 +52,51 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 /** Halaman detail laporan bulanan — mendukung print. */
-export default function LaporanBulananDetailPage({
+export default async function LaporanBulananDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = use(params);
-  const router = useRouter();
-  const { data: laporan, isLoading, error } = useLaporanBulanan(id);
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-64 p-6">
-        <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
-      </div>
-    );
+  const { id } = await params;
+  const session = await getSafeSession();
+  if (!session) {
+    redirect("/login");
   }
 
-  if (error || !laporan) {
+  // Paritas GET /api/v1/laporan-bulanan/[id]: 404/403 lama sama-sama
+  // ditampilkan klien sebagai "Laporan tidak ditemukan" — jadi laporan
+  // hanya dirender bila ditemukan DAN akses diizinkan policy.
+  const pegawaiId = session.user?.pegawai?.id ?? "";
+  const result = await resolveGetLaporanBulananUseCase().execute(id);
+  let laporan: LaporanBulananDTO | null = null;
+  if (result.ok) {
+    const entity = result.value.laporan;
+    const allowed = isAdminOrHR(session)
+      ? true
+      : pegawaiId
+        ? (
+            await evaluateLaporanBulananAccessPolicy(
+              pegawaiId,
+              entity.scope as LaporanScope,
+              entity.timId,
+              entity.pegawaiId,
+            )
+          ).allowed
+        : false;
+    if (allowed) {
+      // Bentuk identik respons API lama (tanggal ISO string).
+      laporan = JSON.parse(JSON.stringify(entity.toJSON())) as LaporanBulananDTO;
+    }
+  }
+
+  if (!laporan) {
     return (
       <div className="flex flex-col items-center justify-center min-h-64 p-6 gap-3">
         <AlertCircle className="h-8 w-8 text-red-400" />
         <p className="text-gray-600">Laporan tidak ditemukan.</p>
-        <Button variant="outline" onClick={() => router.push("/laporan-bulanan")}>
-          Kembali
-        </Button>
+        <Link href="/laporan-bulanan">
+          <Button variant="outline">Kembali</Button>
+        </Link>
       </div>
     );
   }
@@ -104,16 +128,7 @@ export default function LaporanBulananDetailPage({
 
       <div className="p-6 space-y-6 print-page max-w-4xl mx-auto">
         {/* Toolbar — disembunyikan saat print */}
-        <div className="flex items-center justify-between no-print">
-          <Button variant="ghost" onClick={() => router.push("/laporan-bulanan")}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Kembali
-          </Button>
-          <Button onClick={() => window.print()}>
-            <Printer className="h-4 w-4 mr-2" />
-            Cetak
-          </Button>
-        </div>
+        <LaporanDetailToolbar />
 
         {/* Header laporan */}
         <div className="border-b pb-4">
