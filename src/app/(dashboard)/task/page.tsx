@@ -1,586 +1,351 @@
-"use client";
-
-
 /**
  * Modul: Halaman: /task
- * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
- * State (~16 useState), form methods, query, mutation, dan semua handler
- * tetap di sini. Blok JSX besar diekstrak ke komponen presentational di
- * src/presentation/components/task/.
+ * Tanggung jawab: Server Component — resolve daftar aktivitas (DTO paritas
+ * route /api/v1/aktivitas), tim (scoped filters), kegiatan, siklus penugasan
+ * (gating akses tim), dan RK Anggota (hanya untuk view kanban/kalender) via
+ * composition; filter/view/paginasi via searchParams; interaksi tetap di
+ * komponen klien (migrasi 016 Task 7).
  */
 
-import { useState, useMemo, useEffect, useCallback } from "react";
-import { useSession } from "next-auth/react";
-import dynamic from "next/dynamic";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { Loader2 } from "lucide-react";
+
+import { getSafeSession } from "@/infrastructure/auth/safe-session";
+import { getPegawaiIdFromSession } from "@/interface-adapters/http/session";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+import { buildPaginationMeta } from "@/shared/utils/pagination";
+import { getScopedTimFilters, isAdminOrHR } from "@/application/policies/role-policy";
+import { getAccessibleSiklusTimIds } from "@/application/composition/policies";
+import { resolveListAktivitasUseCase } from "@/application/composition/aktivitas";
+import { resolveListTimUseCase } from "@/application/composition/tim";
+import { resolveListKegiatanUseCase } from "@/application/composition/kegiatan";
+import { resolveListRKAnggotaUseCase } from "@/application/composition/rk-anggota";
+import { resolveListSiklusPenugasanUseCase } from "@/application/composition/siklus-penugasan";
 import {
-  createAktivitasSchema,
-  updateAktivitasSchema,
-  type CreateAktivitasInput,
-  type UpdateAktivitasInput,
+  AktivitasListQuerySchema,
 } from "@/shared/validations/aktivitas.validation";
-import {
-  useAktivitasList,
-  useCreateAktivitas,
-  useUpdateAktivitas,
-  useDeleteAktivitas,
-} from "@/presentation/hooks/use-aktivitas";
-import {
-  useKegiatanList,
-} from "@/presentation/hooks/use-kegiatan";
-import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
-import { useTimList } from "@/presentation/hooks/use-tim";
-import { useSiklusPenugasan } from "@/presentation/hooks/use-siklus-penugasan";
-import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
-import { ListPagination } from "@/presentation/components/shared/list-pagination";
-import type { AktivitasPelaksanaanRow } from "@/presentation/components/task/aktivitas-pelaksanaan-sheet";
-import { TaskStatsCards } from "@/presentation/components/task/task-stats-cards";
-import { TaskToolbar } from "@/presentation/components/task/task-toolbar";
-import { TaskCreateSheet } from "@/presentation/components/task/task-create-sheet";
-import { TaskEditSheet } from "@/presentation/components/task/task-edit-sheet";
-import { TaskDeleteDialog } from "@/presentation/components/task/task-delete-dialog";
-import type { z } from "zod";
+import { TimListQuerySchema } from "@/shared/validations/tim.validation";
+import { KegiatanListQuerySchema } from "@/shared/validations/kegiatan.validation";
+import { RKAnggotaListQuerySchema } from "@/shared/validations/rk-anggota.validation";
+import { listSiklusSchema } from "@/shared/validations/siklus-penugasan.validation";
+import { toAktivitasListItemDto } from "@/app/api/v1/aktivitas/aktivitas-list.dto";
+import { toRKAnggotaListItemDto } from "@/app/api/v1/rk-anggota/rk-anggota-list.dto";
+import { TaskClient } from "@/presentation/components/task/task-client";
 
-type ViewMode = "table" | "kanban" | "calendar";
-/** Skop pelaksana: semua / tugas saya / tugas anggota */
-type AssigneeScope = "all" | "mine" | "members";
 const PAGE_LIMIT = 20;
+const VALID_VIEWS = new Set(["table", "kanban", "calendar"]);
 
-const TaskTableView = dynamic(
-  () => import("@/presentation/components/task/task-table-view").then((m) => m.TaskTableView),
-);
-const TaskKanbanView = dynamic(
-  () => import("@/presentation/components/task/task-kanban-view").then((m) => m.TaskKanbanView),
-);
-const TaskCalendarView = dynamic(
-  () => import("@/presentation/components/task/task-calendar-view").then((m) => m.TaskCalendarView),
-);
-const AktivitasPelaksanaanSheet = dynamic(
-  () =>
-    import("@/presentation/components/task/aktivitas-pelaksanaan-sheet").then(
-      (m) => m.AktivitasPelaksanaanSheet,
-    ),
-  { ssr: false },
-);
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-const viewModes: { value: ViewMode; label: string }[] = [
-  { value: "table", label: "Table" },
-  { value: "kanban", label: "Board" },
-  { value: "calendar", label: "Calendar" },
-];
-
-const STATUS_FILTER_OPTIONS = [
-  { value: "TODO", label: "To Do" },
-  { value: "IN_PROGRESS", label: "In Progress" },
-  { value: "REVIEW", label: "Review" },
-  { value: "REVISI", label: "Revisi" },
-  { value: "DONE", label: "Selesai" },
-  { value: "BLOCKED", label: "Blocked" },
-];
-
-const WORKFLOW_ENDPOINT_STATUSES = new Set(["REVIEW", "DONE"]);
-
-const MUTABLE_STATUS_OPTIONS = STATUS_FILTER_OPTIONS.filter(
-  (o) => !WORKFLOW_ENDPOINT_STATUSES.has(o.value),
-);
-
-function isWorkflowEndpointStatus(status?: string | null): boolean {
-  return !!status && WORKFLOW_ENDPOINT_STATUSES.has(status);
+function pickParam(raw: Record<string, string | string[] | undefined>, key: string): string {
+  const v = raw[key];
+  return typeof v === "string" ? v : "";
 }
 
-function getStatusLabel(status: string): string {
-  return STATUS_FILTER_OPTIONS.find((o) => o.value === status)?.label ?? status;
+function TaskSectionLoading() {
+  return (
+    <div className="flex items-center justify-center py-12">
+      <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+    </div>
+  );
 }
 
-/**
- * Menghasilkan label ringkas untuk item siklus penugasan di dropdown filter.
- * Format: "Mingguan · 1–7 Jun" atau "Bulanan · Jun 2026".
- */
-function siklusLabel(s: { jenis: string; startDate: string; endDate: string }): string {
-  const jenis = s.jenis === "MINGGUAN" ? "Mingguan" : "Bulanan";
-  const start = new Date(s.startDate);
-  const end = new Date(s.endDate);
-  if (s.jenis === "BULANAN") {
-    return `${jenis} · ${start.toLocaleDateString("id-ID", { month: "short", year: "numeric" })}`;
+async function TaskSection({
+  view,
+  q,
+  status,
+  kegiatan,
+  tim,
+  siklus,
+  page,
+}: {
+  view: "table" | "kanban" | "calendar";
+  q: string;
+  status: string;
+  kegiatan: string;
+  tim: string;
+  siklus: string;
+  page: string;
+}) {
+  const session = await getSafeSession();
+  if (!session) {
+    redirect("/login");
   }
-  const fmt = (d: Date) => d.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
-  return `${jenis} · ${fmt(start)}–${fmt(end)}`;
-}
 
-function toPelaksanaanRow(task: Record<string, unknown>): AktivitasPelaksanaanRow {
-  const due = task.dueDate;
-  return {
-    id: String(task.id),
-    name: String(task.name),
-    code: task.code != null ? String(task.code) : undefined,
-    status: String(task.status),
-    origin: task.origin != null ? String(task.origin) : null,
-    approvalStatus:
-      task.approvalStatus != null ? String(task.approvalStatus) : null,
-    kategoriPekerjaanId:
-      task.kategoriPekerjaanId != null ? String(task.kategoriPekerjaanId) : null,
-    dueDate:
-      due instanceof Date
-        ? due.toISOString()
-        : due != null
-          ? String(due)
-          : null,
-    description: task.description != null ? String(task.description) : null,
-    rentangNilai:
-      task.rentangNilai != null ? String(task.rentangNilai) : null,
-    dinilaiAt: task.dinilaiAt != null ? String(task.dinilaiAt) : null,
-    // Sertakan kegiatanId agar sheet pelaksanaan bisa menampilkan bahan konteks kegiatan
-    kegiatanId: task.kegiatanId != null ? String(task.kegiatanId) : null,
-  };
-}
+  const pegawai = session.user?.pegawai;
+  const pegawaiId = pegawai?.id;
 
-export default function TaskPage() {
-  const { data: session, status: sessionStatus } = useSession();
-  const pegawaiId = session?.user?.pegawai?.id;
-  const { data: timRes } = useTimList({ limit: 100 }, { enabled: !!pegawaiId });
-
-  const isKetuaTim = useMemo(() => {
-    const all = timRes?.data ?? [];
-    if (!pegawaiId) return false;
-    return all.some((t) =>
-      t.anggota?.some((a) => a.pegawai.id === pegawaiId && a.isKetua),
-    );
-  }, [timRes?.data, pegawaiId]);
-
-  const [activeView, setActiveView] = useState<ViewMode>("table");
-  const [searchQuery, setSearchQuery] = useState("");
-  const debouncedSearch = useDebouncedValue(searchQuery.trim(), 300);
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [kegiatanFilter, setKegiatanFilter] = useState<string>("all");
-  const [page, setPage] = useState(1);
-  // Filter server-side: tim dan siklus
-  const [timFilter, setTimFilter] = useState<string>("all");
-  const [siklusFilter, setSiklusFilter] = useState<string>("all");
-  // Filter pelaksana — hanya relevan untuk ketua tim
-  const [assigneeScope, setAssigneeScope] = useState<AssigneeScope>("all");
-  // Mode pengelompokan per tim pada tampilan Tabel dan Kanban
-  const [groupByTim, setGroupByTim] = useState(false);
-
-  const [createOpen, setCreateOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [selectedAktivitas, setSelectedAktivitas] = useState<any>(null);
-  const [pelaksanaanAktivitas, setPelaksanaanAktivitas] =
-    useState<AktivitasPelaksanaanRow | null>(null);
-  const [pelaksanaanOpen, setPelaksanaanOpen] = useState(false);
-  const [selectedKegiatanId, setSelectedKegiatanId] = useState<string>("");
-  const [createDefaults, setCreateDefaults] = useState<Record<string, unknown>>({});
-
-  // Fetch aktivitas dengan filter server-side tim dan siklus
-  const { data: aktivitasRes, isLoading } = useAktivitasList({
-    pegawaiId,
-    timId: timFilter !== "all" ? timFilter : undefined,
-    siklusId: siklusFilter !== "all" ? siklusFilter : undefined,
-    status: statusFilter !== "all" ? statusFilter : undefined,
-    kegiatanId: kegiatanFilter !== "all" ? kegiatanFilter : undefined,
-    search: debouncedSearch || undefined,
-    page,
+  // Paritas parse route: input tidak valid → fallback default (tanpa filter).
+  const aktivitasQuery = AktivitasListQuerySchema.safeParse({
+    kegiatanId: kegiatan || undefined,
+    pegawaiId: pegawaiId ?? undefined,
+    timId: tim || undefined,
+    siklusId: siklus || undefined,
+    status: status || undefined,
+    search: q || undefined,
+    page: page || undefined,
     limit: PAGE_LIMIT,
-  }, {
-    enabled: !!pegawaiId && sessionStatus !== "loading",
   });
+  const af = aktivitasQuery.success
+    ? aktivitasQuery.data
+    : AktivitasListQuerySchema.parse({ pegawaiId: pegawaiId ?? undefined, limit: PAGE_LIMIT });
 
-  // Fetch daftar siklus untuk tim yang dipilih (hanya aktif bila tim dipilih)
-  const { data: siklusRes } = useSiklusPenugasan(
-    timFilter !== "all" ? timFilter : undefined,
+  // Scope fail-closed: session tanpa pegawai → placeholder yang tidak menemukan apa pun.
+  const scope = {
+    pegawaiId: pegawai?.id ?? "__no_pegawai__",
+    role: pegawai?.role ?? "",
+    unitKerjaId: pegawai?.unitKerja?.id ?? null,
+  };
+
+  // Paritas hook lama: aktivitas & tim hanya diambil bila pegawai ada di session.
+  const aktivitasResult = pegawaiId
+    ? unwrap(
+        await resolveListAktivitasUseCase().execute({
+          filters: {
+            rkAnggotaId: af.rkAnggotaId,
+            kegiatanId: af.kegiatanId,
+            pegawaiId: af.pegawaiId,
+            timId: af.timId,
+            siklusId: af.siklusId,
+            status: af.status,
+            search: af.search,
+            page: af.page,
+            limit: af.limit,
+            scope,
+          },
+        }),
+      )
+    : { data: [], total: 0 };
+
+  const timQuery = TimListQuerySchema.parse({ page: 1, limit: 100 });
+  const timResult = pegawaiId
+    ? unwrap(
+        await resolveListTimUseCase().execute({
+          filters: {
+            name: timQuery.search,
+            ketuaPegawaiId: timQuery.ketuaPegawaiId,
+            isActive: timQuery.isActive,
+            page: timQuery.page,
+            limit: timQuery.limit,
+            ...getScopedTimFilters(session),
+          },
+        }),
+      )
+    : { data: [] };
+
+  const kq = KegiatanListQuerySchema.parse({ page: 1, limit: 100 });
+  const kegiatanResult = unwrap(
+    await resolveListKegiatanUseCase().execute({
+      filters: { proyekId: kq.proyekId, timId: kq.timId, search: kq.search, page: kq.page, limit: kq.limit, scope },
+    }),
   );
-  const siklusList = useMemo(() => siklusRes?.data ?? [], [siklusRes?.data]);
 
-  const { data: kegiatanRes } = useKegiatanList({ limit: 100 });
-  const kegiatanList = useMemo(() => kegiatanRes?.data ?? [], [kegiatanRes?.data]);
-  const createMutation = useCreateAktivitas();
-  const updateMutation = useUpdateAktivitas();
-  const deleteMutation = useDeleteAktivitas();
+  // Siklus: paritas gating route — non-admin/HR dibatasi tim yang diikuti;
+  // kegagalan (401/403 hook lama) dipetakan ke daftar kosong.
+  let siklusList: unknown[] = [];
+  try {
+    const siklusPegawaiId = getPegawaiIdFromSession(session);
+    if (siklusPegawaiId) {
+      const sq = listSiklusSchema.safeParse({ timId: tim || undefined });
+      if (sq.success) {
+        const filters = { ...sq.data };
+        let skipFetch = false;
+        if (!isAdminOrHR(session)) {
+          const requestedTimIds = [
+            ...(filters.timId ? [filters.timId] : []),
+            ...(filters.timIds ?? []),
+          ];
+          const accessibleTimIds = await getAccessibleSiklusTimIds(
+            siklusPegawaiId,
+            requestedTimIds,
+          );
+          if (requestedTimIds.length > 0) {
+            // 403 route → hook error → list kosong di UI lama.
+            const accessible = new Set(accessibleTimIds);
+            if (requestedTimIds.some((timId) => !accessible.has(timId))) {
+              skipFetch = true;
+            }
+          } else if (accessibleTimIds.length === 0) {
+            skipFetch = true;
+          } else {
+            filters.timIds = accessibleTimIds;
+          }
+        }
+        if (!skipFetch) {
+          const result = unwrap(await resolveListSiklusPenugasanUseCase().execute(filters));
+          siklusList = result.data.map((s) => s.toJSON());
+        }
+      }
+    }
+  } catch {
+    siklusList = [];
+  }
 
-  const aktivitasList = useMemo(() => aktivitasRes?.data ?? [], [aktivitasRes?.data]);
-  const totalAktivitas =
-    aktivitasRes?.pagination?.total ?? aktivitasRes?.total ?? aktivitasList.length;
-  const totalPages =
-    aktivitasRes?.pagination?.totalPages ?? Math.max(1, Math.ceil(totalAktivitas / PAGE_LIMIT));
-
-  // Opsi kegiatan memakai lookup ringan agar filter tetap tersedia meski halaman aktivitas berganti.
-  const kegiatanOptions = useMemo(() => {
-    return kegiatanList.map((k: any) => ({ id: k.id, code: k.code, name: k.name }));
-  }, [kegiatanList]);
-
-  // Daftar tim untuk dropdown filter
-  const timList = useMemo(() => timRes?.data ?? [], [timRes?.data]);
-
-  const { data: rkAnggotaRes } = useRKAnggotaList(
-    {},
-    { enabled: activeView === "kanban" || activeView === "calendar" },
-  );
-  const rkAnggotaList = useMemo(() => rkAnggotaRes?.data ?? [], [rkAnggotaRes?.data]);
-
-  const filteredList = useMemo(() => {
-    let result = aktivitasList;
-
-    // Filter per pelaksana — hanya berlaku ketika pengguna adalah ketua tim
-    if (isKetuaTim && assigneeScope !== "all" && pegawaiId) {
-      result = result.filter((a: any) => {
-        const isMine = a.rkAnggota?.rkAnggota?.anggota?.some(
-          (anggota: any) => anggota.pegawai.id === pegawaiId,
-        );
-        return assigneeScope === "mine" ? isMine : !isMine;
+  // RK Anggota hanya untuk view kanban/kalender (paritas enabled hook lama).
+  let rkAnggotaList: unknown[] = [];
+  if (view === "kanban" || view === "calendar") {
+    const rq = RKAnggotaListQuerySchema.parse({});
+    const result = unwrap(
+      await resolveListRKAnggotaUseCase().execute({
+        filters: {
+          proyekId: rq.proyekId,
+          anggotaPegawaiId: rq.pegawaiId,
+          timId: rq.timId,
+          search: rq.search,
+          status: rq.status,
+          page: rq.page,
+          limit: rq.limit,
+          scope,
+        },
+      }),
+    );
+    rkAnggotaList = result.data.map((entity) => {
+      const props = entity.toJSON();
+      return toRKAnggotaListItemDto({
+        id: props.id,
+        proyekId: props.proyekId,
+        code: props.code,
+        name: props.name,
+        description: props.description ?? null,
+        status: props.status,
+        sortOrder: props.sortOrder,
+        createdAt: props.createdAt,
+        updatedAt: props.updatedAt,
+        anggota: (props.anggota ?? []).map((a) => ({
+          id: a.id,
+          pegawaiId: a.pegawaiId,
+          pegawai: {
+            id: a.pegawai?.id ?? "",
+            namaLengkap: a.pegawai?.namaLengkap ?? "",
+            nip: a.pegawai?.nip ?? "",
+            jabatan: a.pegawai?.jabatan ?? "",
+          },
+        })),
       });
-    }
-
-    return result;
-  }, [aktivitasList, isKetuaTim, assigneeScope, pegawaiId]);
-
-  useEffect(() => {
-    setPage(1);
-  }, [
-    assigneeScope,
-    debouncedSearch,
-    kegiatanFilter,
-    siklusFilter,
-    statusFilter,
-    timFilter,
-  ]);
-
-  const handleViewTabKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      const currentIndex = viewModes.findIndex((m) => m.value === activeView);
-      let nextIndex = -1;
-
-      if (e.key === "ArrowRight") {
-        nextIndex = (currentIndex + 1) % viewModes.length;
-      } else if (e.key === "ArrowLeft") {
-        nextIndex = (currentIndex - 1 + viewModes.length) % viewModes.length;
-      } else if (e.key === "Home") {
-        nextIndex = 0;
-      } else if (e.key === "End") {
-        nextIndex = viewModes.length - 1;
-      }
-
-      if (nextIndex >= 0) {
-        e.preventDefault();
-        setActiveView(viewModes[nextIndex].value);
-        const buttons =
-          e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-        buttons[nextIndex]?.focus();
-      }
-    },
-    [activeView],
-  );
-
-  const stats = useMemo(() => {
-    const all = aktivitasList;
-    return {
-      todo: all.filter((a: any) => a.status === "TODO").length,
-      inProgress: all.filter((a: any) => a.status === "IN_PROGRESS").length,
-      done: all.filter((a: any) => a.status === "DONE").length,
-      blocked: all.filter((a: any) => a.status === "BLOCKED").length,
-    };
-  }, [aktivitasList]);
-
-  const createForm = useForm<z.input<typeof createAktivitasSchema>, unknown, CreateAktivitasInput>({
-    resolver: zodResolver(createAktivitasSchema),
-    defaultValues: { status: "TODO", rkAnggotaId: "", name: "" },
-  });
-
-  const editForm = useForm<z.input<typeof updateAktivitasSchema>, unknown, UpdateAktivitasInput>({
-    resolver: zodResolver(updateAktivitasSchema),
-  });
-
-  const editStatusOptions = useMemo(() => {
-    const currentStatus = selectedAktivitas?.status;
-    if (!isWorkflowEndpointStatus(currentStatus)) {
-      return MUTABLE_STATUS_OPTIONS;
-    }
-    return [
-      { value: currentStatus, label: getStatusLabel(currentStatus) },
-      ...MUTABLE_STATUS_OPTIONS,
-    ];
-  }, [selectedAktivitas?.status]);
-
-  function openCreate(defaults: Record<string, unknown> = {}) {
-    const defaultStatus =
-      typeof defaults.status === "string" &&
-      !isWorkflowEndpointStatus(defaults.status)
-        ? defaults.status
-        : "TODO";
-    setCreateDefaults(defaults);
-    createForm.reset({
-      status: defaultStatus as any,
-      rkAnggotaId: "",
-      name: (defaults.name as string) ?? "",
-      dueDate: (defaults.dueDate as string) ?? "",
     });
-    setSelectedKegiatanId(kegiatanFilter !== "all" ? kegiatanFilter : "");
-    setCreateOpen(true);
   }
 
-  function handleEdit(a: any) {
-    setSelectedAktivitas(a);
-    editForm.reset({
-      name: a.name,
-      description: a.description ?? "",
-      status: a.status,
-      output: a.output,
-      jumlahTarget: a.jumlahTarget,
-      satuanTarget: a.satuanTarget,
-      startDate: a.startDate ? a.startDate.slice(0, 10) : "",
-      dueDate: a.dueDate ? a.dueDate.slice(0, 10) : "",
+  // Petakan setiap entity ke DTO — shape identik dengan route /api/v1/aktivitas.
+  const aktivitasList = aktivitasResult.data.map((entity) => {
+    const props = entity.toJSON();
+    return toAktivitasListItemDto({
+      id: props.id,
+      rkAnggotaId: props.rkAnggotaId,
+      kegiatanId: props.kegiatanId ?? null,
+      siklusId: props.siklusId ?? null,
+      kategoriPekerjaanId: props.kategoriPekerjaanId ?? null,
+      code: props.code,
+      name: props.name,
+      description: props.description ?? null,
+      status: props.status,
+      origin: props.origin ?? "TOP_DOWN",
+      approvalStatus: props.approvalStatus ?? null,
+      tipePeriode: props.tipePeriode ?? "PERIODIK",
+      output: props.output ?? null,
+      jumlahTarget: props.jumlahTarget ?? null,
+      satuanTarget: props.satuanTarget ?? null,
+      buktiUrl: props.buktiUrl ?? null,
+      buktiFilePath: props.buktiFilePath ?? null,
+      startDate: props.startDate ?? null,
+      dueDate: props.dueDate ?? null,
+      completedAt: props.completedAt ?? null,
+      rentangNilai: props.rentangNilai ?? null,
+      dinilaiById: props.dinilaiById ?? null,
+      dinilaiAt: props.dinilaiAt ?? null,
+      sortOrder: props.sortOrder,
+      createdAt: props.createdAt,
+      updatedAt: props.updatedAt,
+      rkAnggota: {
+        id: props.rkAnggota?.id ?? "",
+        code: props.rkAnggota?.code ?? "",
+        name: props.rkAnggota?.name ?? "",
+        proyekId: props.rkAnggota?.proyekId ?? "",
+        anggota: (props.rkAnggota?.anggota ?? []).map((a) => ({
+          pegawaiId: a.pegawaiId,
+          pegawai: a.pegawai,
+        })),
+        proyek: props.rkAnggota?.proyek ?? null,
+      },
+      kegiatan: props.kegiatan
+        ? {
+            id: props.kegiatan.id,
+            code: props.kegiatan.code,
+            name: props.kegiatan.name,
+            proyekId: props.kegiatan.proyekId,
+          }
+        : null,
     });
-    setEditOpen(true);
-  }
-
-  function handleDelete(a: any) {
-    setSelectedAktivitas(a);
-    setDeleteOpen(true);
-  }
-
-  function handlePelaksanaan(task: Record<string, unknown>) {
-    setPelaksanaanAktivitas(toPelaksanaanRow(task));
-    setPelaksanaanOpen(true);
-  }
-
-  async function handleStatusChange(id: string, status: string) {
-    if (isWorkflowEndpointStatus(status)) return;
-    await updateMutation.mutateAsync({ id, status: status as any });
-  }
-
-  async function handleDateChange(
-    id: string,
-    updates: { startDate?: string; dueDate?: string },
-  ) {
-    await updateMutation.mutateAsync({ id, ...updates });
-  }
-
-  const submitCreate = createForm.handleSubmit(async (values) => {
-    try {
-      await createMutation.mutateAsync(values);
-      setCreateOpen(false);
-      createForm.reset();
-    } catch {
-      // shown via mutation.isError
-    }
   });
 
-  const submitEdit = editForm.handleSubmit(async (values) => {
-    if (!selectedAktivitas) return;
-    try {
-      const { status, ...rest } = values;
-      const payload = {
-        ...rest,
-        ...(status && status !== selectedAktivitas.status ? { status } : {}),
-      };
-      await updateMutation.mutateAsync({ id: selectedAktivitas.id, ...payload });
-      setEditOpen(false);
-      setSelectedAktivitas(null);
-    } catch {
-      // shown via mutation.isError
-    }
+  const timList = timResult.data.map((t) => t.toJSON());
+  const kegiatanList = kegiatanResult.data.map((k) => k.toJSON());
+
+  // JSON round-trip: Date → ISO string, identik dengan respons API JSON.
+  const aktivitasDto = JSON.parse(JSON.stringify(aktivitasList)) as any[];
+  const timDto = JSON.parse(JSON.stringify(timList)) as any[];
+  const kegiatanDto = JSON.parse(JSON.stringify(kegiatanList)) as any[];
+  const siklusDto = JSON.parse(JSON.stringify(siklusList)) as any[];
+  const rkAnggotaDto = JSON.parse(JSON.stringify(rkAnggotaList)) as any[];
+
+  // Ketua tim = pegawai adalah ketua di salah satu tim yang terlihat (paritas memo lama).
+  const isKetuaTim = !!pegawaiId && timDto.some((t: any) =>
+    t.anggota?.some((a: any) => a.pegawai?.id === pegawaiId && a.isKetua),
+  );
+
+  const pagination = buildPaginationMeta({
+    page: af.page,
+    limit: PAGE_LIMIT,
+    total: aktivitasResult.total,
   });
-
-  async function submitDelete() {
-    if (!selectedAktivitas) return;
-    try {
-      await deleteMutation.mutateAsync(selectedAktivitas.id);
-      setDeleteOpen(false);
-      setSelectedAktivitas(null);
-    } catch {
-      // shown via mutation.isError
-    }
-  }
-
-  const isSubmitting =
-    createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
-
-  const hasFilter =
-    statusFilter !== "all" ||
-    kegiatanFilter !== "all" ||
-    timFilter !== "all" ||
-    siklusFilter !== "all" ||
-    assigneeScope !== "all" ||
-    searchQuery.trim().length > 0;
-
-  function handleQuickCreate(defaults: Record<string, unknown>) {
-    openCreate(defaults);
-  }
-
-  async function handleInlineCreate(payload: {
-    name: string;
-    rkAnggotaId: string;
-    kegiatanId?: string;
-    status: string;
-    startDate?: string;
-    output?: string;
-    jumlahTarget?: number;
-  }): Promise<boolean> {
-    if (isWorkflowEndpointStatus(payload.status)) return false;
-    try {
-      await createMutation.mutateAsync(payload as any);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  // Opsi siklus dengan label yang sudah diformat
-  const siklusOptions = useMemo(
-    () => siklusList.map((s) => ({ id: s.id, label: siklusLabel(s) })),
-    [siklusList],
-  );
-
-  // Opsi tim untuk toolbar
-  const timOptions = useMemo(
-    () => timList.map((t: any) => ({ id: t.id, name: t.name })),
-    [timList],
-  );
 
   return (
-    <>
-      <div className="space-y-6">
-        {/* Stats */}
-        <TaskStatsCards stats={stats} />
+    <TaskClient
+      view={view}
+      q={q}
+      status={status}
+      kegiatan={kegiatan}
+      tim={tim}
+      siklus={siklus}
+      page={pagination.page}
+      aktivitasList={aktivitasDto}
+      total={aktivitasResult.total}
+      totalPages={pagination.totalPages}
+      timList={timDto}
+      kegiatanList={kegiatanDto}
+      siklusList={siklusDto}
+      rkAnggotaList={rkAnggotaDto}
+      pegawaiId={pegawaiId}
+      isKetuaTim={isKetuaTim}
+    />
+  );
+}
 
-        {/* Toolbar */}
-        <TaskToolbar
-          activeView={activeView}
-          onViewChange={setActiveView}
-          onViewTabKeyDown={handleViewTabKeyDown}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          statusFilter={statusFilter}
-          onStatusFilterChange={setStatusFilter}
-          kegiatanFilter={kegiatanFilter}
-          onKegiatanFilterChange={setKegiatanFilter}
-          timFilter={timFilter}
-          onTimFilterChange={(v) => {
-            setTimFilter(v);
-            // Reset siklus saat tim berubah agar tidak terjadi filter lintas tim
-            setSiklusFilter("all");
-          }}
-          siklusFilter={siklusFilter}
-          onSiklusFilterChange={setSiklusFilter}
-          assigneeScope={assigneeScope}
-          onAssigneeScopeChange={setAssigneeScope}
-          groupByTim={groupByTim}
-          onGroupByTimChange={setGroupByTim}
-          isKetuaTim={isKetuaTim}
-          hasFilter={hasFilter}
-          onResetFilter={() => {
-            setStatusFilter("all");
-            setKegiatanFilter("all");
-            setTimFilter("all");
-            setSiklusFilter("all");
-            setAssigneeScope("all");
-            setSearchQuery("");
-          }}
-          onCreate={() => openCreate()}
-          filteredCount={filteredList.length}
-          totalAktivitas={totalAktivitas}
-          kegiatanOptions={kegiatanOptions}
-          timOptions={timOptions}
-          siklusOptions={siklusOptions}
-        />
+export default async function TaskPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const raw = await searchParams;
+  const viewParam = pickParam(raw, "view");
+  const view = VALID_VIEWS.has(viewParam)
+    ? (viewParam as "table" | "kanban" | "calendar")
+    : "table";
 
-        {/* Views */}
-        {activeView === "table" && (
-          <TaskTableView
-            tasks={filteredList}
-            isLoading={isLoading}
-            total={aktivitasList.length}
-            kegiatanList={kegiatanList}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            onPelaksanaan={handlePelaksanaan}
-            onStatusChange={handleStatusChange}
-            onInlineCreate={handleInlineCreate}
-            groupByTim={groupByTim}
-            currentPegawaiId={pegawaiId}
-            showMineBadge={isKetuaTim}
-          />
-        )}
-        {activeView === "kanban" && (
-          <TaskKanbanView
-            tasks={filteredList}
-            rkAnggotaList={rkAnggotaList}
-            isLoading={isLoading}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            onPelaksanaan={handlePelaksanaan}
-            onStatusChange={handleStatusChange}
-            onQuickCreate={handleQuickCreate}
-            groupByTim={groupByTim}
-            currentPegawaiId={pegawaiId}
-            showMineBadge={isKetuaTim}
-          />
-        )}
-        {activeView === "calendar" && (
-          <TaskCalendarView
-            tasks={filteredList}
-            rkAnggotaList={rkAnggotaList}
-            isLoading={isLoading}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            onDateChange={handleDateChange}
-            onQuickCreate={handleQuickCreate}
-          />
-        )}
-        {aktivitasList.length > 0 && (
-          <ListPagination
-            currentCount={aktivitasList.length}
-            itemLabel="aktivitas"
-            page={page}
-            total={totalAktivitas}
-            totalPages={totalPages}
-            onPageChange={setPage}
-          />
-        )}
-
-        {/* Sheet tambah aktivitas */}
-        <TaskCreateSheet
-          open={createOpen}
-          onOpenChange={setCreateOpen}
-          createForm={createForm}
-          onSubmit={submitCreate}
-          kegiatanList={kegiatanList}
-          selectedKegiatanId={selectedKegiatanId}
-          onKegiatanChange={(v) => {
-            setSelectedKegiatanId(v);
-            createForm.setValue("rkAnggotaId", "");
-          }}
-          isPending={isSubmitting}
-          isError={createMutation.isError}
-        />
-
-        {/* Sheet edit aktivitas */}
-        <TaskEditSheet
-          open={editOpen}
-          onOpenChange={setEditOpen}
-          editForm={editForm}
-          onSubmit={submitEdit}
-          statusOptions={editStatusOptions}
-          isPending={isSubmitting}
-          isError={updateMutation.isError}
-        />
-
-        <AktivitasPelaksanaanSheet
-          aktivitas={pelaksanaanAktivitas}
-          isKetua={isKetuaTim}
-          open={pelaksanaanOpen}
-          onOpenChange={setPelaksanaanOpen}
-        />
-
-        {/* Dialog hapus aktivitas */}
-        <TaskDeleteDialog
-          open={deleteOpen}
-          onOpenChange={setDeleteOpen}
-          onConfirm={submitDelete}
-          isPending={isSubmitting}
-          namaAktivitas={selectedAktivitas?.name}
-        />
-      </div>
-    </>
+  return (
+    <Suspense
+      key={[view, pickParam(raw, "q"), pickParam(raw, "status"), pickParam(raw, "kegiatan"), pickParam(raw, "tim"), pickParam(raw, "siklus"), pickParam(raw, "page")].join("|")}
+      fallback={<TaskSectionLoading />}
+    >
+      <TaskSection
+        view={view}
+        q={pickParam(raw, "q")}
+        status={pickParam(raw, "status")}
+        kegiatan={pickParam(raw, "kegiatan")}
+        tim={pickParam(raw, "tim")}
+        siklus={pickParam(raw, "siklus")}
+        page={pickParam(raw, "page")}
+      />
+    </Suspense>
   );
 }

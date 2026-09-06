@@ -1,31 +1,15 @@
 /**
- * Skeleton loading untuk halaman Task — Phase 1 performance plan.
+ * Modul: Loading: /task
+ * Tanggung jawab: Menjaga UX loading saat Server Component mengambil data.
  */
-import { Skeleton } from "@/presentation/components/ui/skeleton";
 
-export default function TaskLoading() {
+import { Loader2 } from "lucide-react";
+
+export default function Loading() {
   return (
-    <div className="flex-1 px-6 lg:px-8 py-6 lg:py-8 space-y-6">
-      <div className="space-y-2">
-        <Skeleton className="h-7 w-40" />
-        <Skeleton className="h-4 w-64" />
-      </div>
-      <div className="flex flex-wrap gap-3">
-        <Skeleton className="h-9 w-48 rounded-lg" />
-        <Skeleton className="h-9 w-36 rounded-lg" />
-        <Skeleton className="h-9 w-28 rounded-lg" />
-      </div>
-      <div className="rounded-xl border border-warm-200 bg-white overflow-hidden">
-        <div className="divide-y divide-warm-100">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-4 px-6 py-3.5">
-              <Skeleton className="h-4 w-16" />
-              <Skeleton className="h-4 flex-1" />
-              <Skeleton className="h-6 w-20 rounded-full" />
-            </div>
-          ))}
-        </div>
-      </div>
+    <div className="flex flex-col items-center justify-center py-24">
+      <Loader2 className="h-8 w-8 animate-spin text-gray-400 mb-3" />
+      <p className="text-sm text-gray-500">Memuat aktivitas...</p>
     </div>
   );
 }
