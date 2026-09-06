@@ -28,10 +28,16 @@ export function isAuthSessionCookieName(name: string): boolean {
   );
 }
 
-/** Prefix `__Secure-` dipakai di production / HTTPS (selaras Auth.js defaultCookies). */
+/**
+ * Prefix `__Secure-` dipakai hanya pada HTTPS — selalar defaultCookies Auth.js
+ * v5 (`useSecureCookies ?? url.protocol === "https:"`). JANGAN memakai
+ * NODE_ENV: build production yang dijalankan di http (smoke lokal, staging
+ * tanpa TLS) membuat getToken mencari `__Secure-authjs.session-token` yang
+ * tidak pernah di-set, sehingga semua Server Component redirect ke /login.
+ */
 export function isSecureAuthCookie(): boolean {
   const authUrl = process.env.AUTH_URL ?? process.env.NEXTAUTH_URL;
-  return process.env.NODE_ENV === "production" || authUrl?.startsWith("https://") === true;
+  return authUrl?.startsWith("https://") === true;
 }
 
 type CookieLike = { name: string };

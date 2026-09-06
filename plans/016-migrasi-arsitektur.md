@@ -192,8 +192,21 @@ Sisa `SIZE_ALLOWLIST` non-halaman (`bulk-delegasi-kegiatan-sheet`, `delegasi-akt
 
 ### Task 9 — Gerbang selesai (repo bertes)
 
-- [ ] `pnpm lint && pnpm type-check && pnpm test && pnpm build` hijau
-- [ ] `MAX` ketiganya tercatat, tak pernah naik
-- [ ] Jalankan aplikasi, telusuri rute utama: login, satu halaman daftar, satu mutasi, satu endpoint mobile
+- [x] `pnpm lint && pnpm type-check && pnpm test && pnpm build` hijau
+- [x] `MAX` ketiganya tercatat, tak pernah naik (akhir: LAYER 0, CLIENT_FETCH 0, SIZE 3 — turun dari 10)
+- [x] Jalankan aplikasi, telusuri rute utama: login, satu halaman daftar, satu mutasi, satu endpoint mobile
+
+  Smoke `pnpm start` http://localhost:3000 menemukan 2 isu, keduanya selesai:
+  (1) **bug `isSecureAuthCookie`** — NODE_ENV production + http membuat `getSafeSession`
+  mencari cookie `__Secure-authjs.session-token` yang tak pernah di-set Auth.js
+  (penamaan mengikuti protokol URL — @auth/core init.js) → semua RSC redirect
+  /login meski session valid. Fix: prefix mengikuti protokol `AUTH_URL`;
+  test `tests/unit/infrastructure/auth/session-cookies.test.ts`.
+  (2) `.env` lokal melanggar kontrak sendiri — AUTH_SECRET/NEXTAUTH_SECRET 31 byte
+  (< 32) → login mobile 500 di `signMobileToken`. Diperbaiki jadi 44 byte
+  (env lokal, tak ter-commit; backup `.env.bak-smoke`; session web lama invalid,
+  re-login). Verifikasi ulang: login web + konten /iku /rk-anggota /tim /pegawai
+  /dashboard ter-stream, login mobile bearer + /auth/me 200, mutasi create IKU
+  201 + delete 200 (soft delete), kontrak response utuh.
 
 **Dilewati:** Tahap 5 spec (kinara punya 104 file tes). **Di luar lingkup** (spec Bagian 4): paket bersama `Result`/helper HTTP, ekstraksi `menara-client`.
