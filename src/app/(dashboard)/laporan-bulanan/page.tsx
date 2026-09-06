@@ -1,357 +1,116 @@
-"use client";
-
 /**
  * Modul: Halaman: /laporan-bulanan
- * Tanggung jawab: Daftar laporan bulanan + dialog generate manual.
- *   Mendukung filter per scope, tim/pegawai, bulan, dan tahun.
+ * Tanggung jawab: Server Component — resolve daftar laporan bulanan via
+ * composition root dari searchParams (filter tahun/bulan URL, migrasi 016
+ * Task 7) dengan paritas otorisasi route GET /api/v1/laporan-bulanan;
+ * interaksi dan dialog tetap di komponen klien.
  */
 
-import { useState } from "react";
-import {
-  FileText,
-  Plus,
-  Trash2,
-  RefreshCw,
-  Loader2,
-  Calendar,
-} from "lucide-react";
-import { useSession } from "next-auth/react";
-import { Button } from "@/presentation/components/ui/button";
-import { Card } from "@/presentation/components/ui/card";
-import { Badge } from "@/presentation/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/presentation/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/presentation/components/ui/select";
-import { Label } from "@/presentation/components/ui/label";
-import { EmptyState } from "@/presentation/components/shared/empty-state";
-import {
-  useLaporanBulananList,
-  useGenerateLaporanBulanan,
-  useDeleteLaporanBulanan,
-  type LaporanBulananDTO,
-} from "@/presentation/hooks/use-laporan-bulanan";
-import { useTimList } from "@/presentation/hooks/use-tim";
-import Link from "next/link";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { Loader2 } from "lucide-react";
 
-const BULAN_NAMES = [
-  "", "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
-];
+import { getSafeSession } from "@/infrastructure/auth/safe-session";
+import { resolveListLaporanBulananUseCase } from "@/application/composition/laporan-bulanan";
+import { getKetuaTimIds } from "@/application/composition/policies";
+import { isAdminOrHR } from "@/application/policies/role-policy";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+import type { LaporanBulananFilters } from "@/core/repositories/ILaporanBulananRepository";
+import type { LaporanBulananDTO } from "@/presentation/hooks/use-laporan-bulanan";
+import { LaporanBulananClient } from "@/presentation/components/laporan-bulanan/laporan-bulanan-client";
 
-const currentYear = new Date().getFullYear();
-const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
+/** Batas baris per halaman — paritas default LaporanBulananListQuerySchema. */
+const PAGE_LIMIT = 20;
 
-function ScopeLabel({ scope }: { scope: "TIM" | "PEGAWAI" }) {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+function LaporanSectionLoading() {
   return (
-    <Badge variant={scope === "TIM" ? "default" : "secondary"}>
-      {scope === "TIM" ? "Tim" : "Pegawai"}
-    </Badge>
+    <div className="flex items-center justify-center py-12">
+      <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+    </div>
   );
 }
 
-/** Halaman daftar laporan bulanan. */
-export default function LaporanBulananPage() {
-  const { data: session } = useSession();
-  const [generateOpen, setGenerateOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<LaporanBulananDTO | null>(null);
+async function LaporanSection({
+  session,
+  tahun,
+  bulan,
+}: {
+  session: NonNullable<Awaited<ReturnType<typeof getSafeSession>>>;
+  tahun?: number;
+  bulan?: number;
+}) {
+  const pegawaiId = session.user?.pegawai?.id ?? "";
 
-  // Filter state
-  const [filterTahun, setFilterTahun] = useState<number | undefined>(currentYear);
-  const [filterBulan, setFilterBulan] = useState<number | undefined>(undefined);
-
-  const { data, isLoading } = useLaporanBulananList({
-    tahun: filterTahun,
-    bulan: filterBulan,
-  });
-
-  const { mutate: generate, isPending: isGenerating } = useGenerateLaporanBulanan();
-  const { mutate: hapus, isPending: isDeleting } = useDeleteLaporanBulanan();
-
-  // Form state untuk generate dialog
-  const [genScope, setGenScope] = useState<"TIM" | "PEGAWAI">("TIM");
-  const [genTimId, setGenTimId] = useState<string>("");
-  const [genPegawaiId, setGenPegawaiId] = useState<string>("");
-  const [genTahun, setGenTahun] = useState<number>(currentYear);
-  const [genBulan, setGenBulan] = useState<number>(new Date().getMonth() + 1);
-
-  // Ambil daftar tim untuk dropdown
-  const { data: timData } = useTimList({});
-
-  const pegawaiId = session?.user?.pegawai?.id;
-
-  function handleGenerate() {
-    generate(
-      {
-        scope: genScope,
-        timId: genScope === "TIM" ? genTimId || null : null,
-        pegawaiId: genScope === "PEGAWAI" ? (genPegawaiId || pegawaiId || null) : null,
-        tahun: genTahun,
-        bulan: genBulan,
-      },
-      {
-        onSuccess: () => setGenerateOpen(false),
-      },
-    );
+  // Paritas LaporanBulananListQuerySchema: tahun 2020..2100, bulan 1..12.
+  const filters: LaporanBulananFilters = {
+    ...(tahun ? { tahun } : {}),
+    ...(bulan ? { bulan } : {}),
+    page: 1,
+    limit: PAGE_LIMIT,
+  };
+  // Paritas GET /api/v1/laporan-bulanan: non-admin hanya melihat laporan
+  // miliknya sendiri + laporan tim yang diketuai (viewerScoping); halaman
+  // tidak memfilter timId/pegawaiId sehingga cabang verifikasi IDOR route
+  // tidak tercapai.
+  if (!isAdminOrHR(session)) {
+    filters.viewerScoping = {
+      pegawaiId,
+      timIds: pegawaiId ? await getKetuaTimIds(pegawaiId) : [],
+    };
   }
 
+  const { data } = unwrap(
+    await resolveListLaporanBulananUseCase().execute(filters),
+  );
+  // Bentuk identik respons API lama (tanggal ISO string) untuk props klien.
+  const items = JSON.parse(
+    JSON.stringify(data.map((laporan) => laporan.toJSON())),
+  ) as LaporanBulananDTO[];
+
   return (
-    <div className="p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Laporan Bulanan</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Snapshot kinerja bulanan per Tim atau Pegawai
-          </p>
-        </div>
-        <Button onClick={() => setGenerateOpen(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Generate Laporan
-        </Button>
-      </div>
+    <LaporanBulananClient
+      items={items}
+      tahun={tahun}
+      bulan={bulan}
+      pegawaiId={pegawaiId || undefined}
+    />
+  );
+}
 
-      {/* Filter */}
-      <div className="flex gap-4 flex-wrap">
-        <div className="flex flex-col gap-1">
-          <Label className="text-xs text-gray-600">Tahun</Label>
-          <Select
-            value={String(filterTahun ?? "")}
-            onValueChange={(v) => setFilterTahun(v ? Number(v) : undefined)}
-          >
-            <SelectTrigger className="w-32">
-              <SelectValue placeholder="Semua" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="">Semua</SelectItem>
-              {years.map((y) => (
-                <SelectItem key={y} value={String(y)}>
-                  {y}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <Label className="text-xs text-gray-600">Bulan</Label>
-          <Select
-            value={String(filterBulan ?? "")}
-            onValueChange={(v) => setFilterBulan(v ? Number(v) : undefined)}
-          >
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Semua" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="">Semua</SelectItem>
-              {BULAN_NAMES.slice(1).map((nama, i) => (
-                <SelectItem key={i + 1} value={String(i + 1)}>
-                  {nama}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
+export default async function LaporanBulananPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const session = await getSafeSession();
+  if (!session) {
+    redirect("/login");
+  }
 
-      {/* Daftar laporan */}
-      {isLoading ? (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
-        </div>
-      ) : !data?.data || data.data.length === 0 ? (
-        <EmptyState
-          icon={FileText}
-          title="Belum ada laporan"
-          description="Klik tombol Generate Laporan untuk membuat laporan bulanan baru."
-        />
-      ) : (
-        <div className="grid gap-4">
-          {data.data.map((laporan) => (
-            <Card key={laporan.id} className="p-4">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <ScopeLabel scope={laporan.scope} />
-                    <span className="text-xs text-gray-500 flex items-center gap-1">
-                      <Calendar className="h-3 w-3" />
-                      {BULAN_NAMES[laporan.bulan]} {laporan.tahun}
-                    </span>
-                  </div>
-                  <h3 className="font-medium text-gray-900 truncate">{laporan.judul}</h3>
-                  <div className="flex items-center gap-4 mt-2 text-sm text-gray-600">
-                    <span>
-                      <span className="font-medium text-green-600">{laporan.aktivitasSelesai}</span>
-                      /{laporan.totalAktivitas} aktivitas selesai
-                    </span>
-                    <span className="font-medium">{laporan.persenPenyelesaian.toFixed(0)}%</span>
-                    {laporan.totalProyek > 0 && (
-                      <span>{laporan.totalProyek} proyek</span>
-                    )}
-                  </div>
-                  {/* Progress bar */}
-                  <div className="mt-2 h-1.5 w-full max-w-xs bg-gray-100 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-green-500 rounded-full transition-all"
-                      style={{ width: `${Math.min(laporan.persenPenyelesaian, 100)}%` }}
-                    />
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <Link href={`/laporan-bulanan/${laporan.id}`}>
-                    <Button variant="outline" size="sm">
-                      <FileText className="h-4 w-4 mr-1" />
-                      Detail
-                    </Button>
-                  </Link>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-red-500 hover:text-red-600"
-                    onClick={() => setDeleteTarget(laporan)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
+  const raw = await searchParams;
+  const first = (key: string) => {
+    const value = raw[key];
+    return typeof value === "string" ? value : value?.[0];
+  };
+  // ?tahun=all = semua tahun; tanpa param = tahun berjalan (default UI lama).
+  const tahunRaw = first("tahun");
+  const tahunNum = tahunRaw ? Number.parseInt(tahunRaw, 10) : NaN;
+  const tahun =
+    tahunRaw === "all"
+      ? undefined
+      : Number.isFinite(tahunNum) && tahunNum >= 2020 && tahunNum <= 2100
+        ? tahunNum
+        : new Date().getFullYear();
+  const bulanRaw = first("bulan");
+  const bulanNum = bulanRaw ? Number.parseInt(bulanRaw, 10) : NaN;
+  const bulan =
+    Number.isFinite(bulanNum) && bulanNum >= 1 && bulanNum <= 12 ? bulanNum : undefined;
 
-      {/* Generate Dialog */}
-      <Dialog open={generateOpen} onOpenChange={setGenerateOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Generate Laporan Bulanan</DialogTitle>
-            <DialogDescription>
-              Pilih scope, target, dan periode laporan yang ingin di-generate.
-              Jika laporan sudah ada untuk periode yang sama, snapshot akan diperbarui.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label>Scope</Label>
-              <Select value={genScope} onValueChange={(v) => setGenScope(v as "TIM" | "PEGAWAI")}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="TIM">Tim</SelectItem>
-                  <SelectItem value="PEGAWAI">Pegawai (Saya)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {genScope === "TIM" && (
-              <div>
-                <Label>Tim</Label>
-                <Select value={genTimId} onValueChange={setGenTimId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Pilih tim..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {timData?.data?.map((tim) => (
-                      <SelectItem key={tim.id} value={tim.id}>
-                        {tim.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>Tahun</Label>
-                <Select value={String(genTahun)} onValueChange={(v) => setGenTahun(Number(v))}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {years.map((y) => (
-                      <SelectItem key={y} value={String(y)}>
-                        {y}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Bulan</Label>
-                <Select value={String(genBulan)} onValueChange={(v) => setGenBulan(Number(v))}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {BULAN_NAMES.slice(1).map((nama, i) => (
-                      <SelectItem key={i + 1} value={String(i + 1)}>
-                        {nama}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setGenerateOpen(false)}>
-              Batal
-            </Button>
-            <Button
-              onClick={handleGenerate}
-              disabled={isGenerating || (genScope === "TIM" && !genTimId)}
-            >
-              {isGenerating ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <RefreshCw className="h-4 w-4 mr-2" />
-              )}
-              Generate
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Confirm Dialog */}
-      <Dialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Hapus Laporan</DialogTitle>
-            <DialogDescription>
-              Yakin ingin menghapus laporan <strong>{deleteTarget?.judul}</strong>?
-              Tindakan ini tidak dapat dibatalkan.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteTarget(null)}>
-              Batal
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={isDeleting}
-              onClick={() => {
-                if (deleteTarget) {
-                  hapus(deleteTarget.id, { onSuccess: () => setDeleteTarget(null) });
-                }
-              }}
-            >
-              {isDeleting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-              Hapus
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+  return (
+    <Suspense key={`${tahun ?? "all"}|${bulan ?? ""}`} fallback={<LaporanSectionLoading />}>
+      <LaporanSection session={session} tahun={tahun} bulan={bulan} />
+    </Suspense>
   );
 }
