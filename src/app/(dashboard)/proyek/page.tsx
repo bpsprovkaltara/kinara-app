@@ -1,394 +1,136 @@
-"use client";
-
 /**
  * Modul: Halaman: /proyek
- * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
- * Semua state, form, query, dan handler ada di sini;
- * blok JSX besar didelegerasi ke sub-komponen presentasi di presentation/components/proyek/.
+ * Tanggung jawab: Server Component — resolve daftar proyek (filter
+ * search/status/page dari searchParams) + stats agregat via composition
+ * dengan paritas otorisasi route GET /api/v1/proyek (migrasi 016 Task 7);
+ * interaksi dan dialog tetap di komponen klien.
  */
 
-import { useState, useMemo, useCallback, useEffect } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { CreateProyekSchema, UpdateProyekSchema, type CreateProyekInput, type UpdateProyekInput } from "@/shared/validations/proyek.validation";
-import { format } from "date-fns";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { Loader2 } from "lucide-react";
 
-import { Card } from "@/presentation/components/ui/card";
-import { ListPagination } from "@/presentation/components/shared/list-pagination";
+import { getSafeSession } from "@/infrastructure/auth/safe-session";
+import { resolveListProyekUseCase } from "@/application/composition/proyek";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+import { buildPaginationMeta } from "@/shared/utils/pagination";
+import { ProyekListQuerySchema } from "@/shared/validations/proyek.validation";
+import type { Proyek } from "@/presentation/hooks/use-proyek";
+import { ProyekClient, type ProyekStats } from "@/presentation/components/proyek/proyek-client";
 
-import {
-  useProyekList,
-  useCreateProyek,
-  useUpdateProyek,
-  useDeleteProyek,
-  type Proyek,
-} from "@/presentation/hooks/use-proyek";
-import { useRKKetuaList } from "@/presentation/hooks/use-rk-ketua";
-import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
-import { useAnggotaTimList } from "@/presentation/hooks/use-tim";
-import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
-
-import { ProyekTableView } from "@/presentation/components/proyek/proyek-table-view";
-import { ProyekKanbanView } from "@/presentation/components/proyek/proyek-kanban-view";
-import { ProyekCalendarView } from "@/presentation/components/proyek/proyek-calendar-view";
-import { ProyekGanttView } from "@/presentation/components/proyek/proyek-gantt-view";
-import { ProyekStatsCards } from "@/presentation/components/proyek/proyek-stats-cards";
-import { ProyekToolbar } from "@/presentation/components/proyek/proyek-toolbar";
-import { ProyekCreateDialog } from "@/presentation/components/proyek/proyek-create-dialog";
-import { ProyekEditDialog } from "@/presentation/components/proyek/proyek-edit-dialog";
-import { ProyekDeleteDialog } from "@/presentation/components/proyek/proyek-delete-dialog";
-import type { z } from "zod";
-
-type CreateFormValues = CreateProyekInput;
-type UpdateFormValues = UpdateProyekInput;
-
-type ViewMode = "table" | "kanban" | "calendar" | "gantt";
-
-const EMPTY_LIST: [] = [];
+/** Batas baris per halaman & jendela stats — paritas halaman lama. */
 const PAGE_LIMIT = 20;
+const STATS_LIMIT = 100;
 
-const viewModes: { value: ViewMode }[] = [
-  { value: "table" },
-  { value: "kanban" },
-  { value: "calendar" },
-  { value: "gantt" },
-];
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-// --- Page Component ---
+function ProyekSectionLoading() {
+  return (
+    <div className="flex items-center justify-center py-12">
+      <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+    </div>
+  );
+}
 
-export default function ProyekPage() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filterStatus, setFilterStatus] = useState<string>("all");
-  const [activeView, setActiveView] = useState<ViewMode>("table");
-  const [page, setPage] = useState(1);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [selectedProyek, setSelectedProyek] = useState<Proyek | null>(null);
-  const debouncedSearchQuery = useDebouncedValue(searchQuery.trim(), 300);
-
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedSearchQuery, filterStatus]);
-
-  const createForm = useForm<z.input<typeof CreateProyekSchema>, unknown, CreateFormValues>({
-    resolver: zodResolver(CreateProyekSchema),
-    defaultValues: { status: "DRAFT" },
-  });
-
-  const editForm = useForm<z.input<typeof UpdateProyekSchema>, unknown, UpdateFormValues>({
-    resolver: zodResolver(UpdateProyekSchema),
-  });
-
-  // Queries
-  const listFilters = useMemo(
-    () => ({
-      ...(debouncedSearchQuery ? { search: debouncedSearchQuery } : {}),
-      ...(filterStatus !== "all" ? { status: filterStatus } : {}),
-      page: String(page),
-      limit: String(PAGE_LIMIT),
+async function ProyekSection({
+  scope,
+  q,
+  status,
+  page,
+}: {
+  scope: { pegawaiId: string; role: string; unitKerjaId: string | null };
+  q: string;
+  status: string;
+  page: number;
+}) {
+  // Paritas GET /api/v1/proyek: scope selalu dikirim (fail-closed) dan repo
+  // membatasi baris sesuai role/keanggotaan tim pegawai.
+  const [listResult, statsResult] = await Promise.all([
+    resolveListProyekUseCase().execute({
+      filters: {
+        ...(q ? { search: q } : {}),
+        ...(status !== "all" ? { status } : {}),
+        page,
+        limit: PAGE_LIMIT,
+        scope,
+      },
     }),
-    [debouncedSearchQuery, filterStatus, page],
-  );
+    // Paritas useProyekList({ limit: "100" }) untuk stats tanpa filter.
+    resolveListProyekUseCase().execute({
+      filters: { limit: STATS_LIMIT, scope },
+    }),
+  ]);
 
-  const { data: proyekRes, isLoading } = useProyekList(listFilters);
-  const { data: statsProyekRes } = useProyekList({ limit: "100" });
-  const { data: rkKetuaRes } = useRKKetuaList();
-  const { data: pegawaiRes } = usePegawaiList();
-
-  // Mutations
-  const createMutation = useCreateProyek();
-  const updateMutation = useUpdateProyek();
-  const deleteMutation = useDeleteProyek();
-
-  // Data
-  const proyekList = useMemo(() => proyekRes?.data ?? [], [proyekRes?.data]);
-  const statsProyekList = useMemo(() => statsProyekRes?.data ?? [], [statsProyekRes?.data]);
-  const totalProyek = proyekRes?.total ?? proyekList.length;
-  const totalPages = proyekRes?.pagination?.totalPages ?? Math.max(1, Math.ceil(totalProyek / PAGE_LIMIT));
-  const rkKetuaList = useMemo(() => rkKetuaRes?.data ?? EMPTY_LIST, [rkKetuaRes?.data]);
-  const pegawaiList = useMemo(() => pegawaiRes?.data ?? EMPTY_LIST, [pegawaiRes?.data]);
-
-  // --- Create Form Dynamic PIC List ---
-  const createRkKetuaId = createForm.watch("rkKetuaId");
-  const createRkKetua = useMemo(() => rkKetuaList.find((r) => r.id === createRkKetuaId), [rkKetuaList, createRkKetuaId]);
-  const createTimId = createRkKetua?.timId || "";
-  const { data: createAnggotaRes } = useAnggotaTimList(createTimId);
-  const createAnggotaList = useMemo(() => createAnggotaRes?.data ?? EMPTY_LIST, [createAnggotaRes?.data]);
-
-  const createPicList = useMemo(() => {
-    if (!createTimId) return [];
-    return createAnggotaList.map((a: any) => ({
-      id: a.pegawai?.id || a.pegawaiId,
-      namaLengkap: a.pegawai?.namaLengkap || "?",
-      jabatan: a.pegawai?.jabatan || "",
-    }));
-  }, [createTimId, createAnggotaList]);
-
-  // Reset picId when filtered list changes and current picId is no longer valid
-  useEffect(() => {
-    const currentPicId = createForm.getValues("picId");
-    if (currentPicId && !createPicList.some((p) => p.id === currentPicId)) {
-      createForm.setValue("picId", "");
-    }
-  }, [createPicList, createForm]);
-
-  // --- Edit Form Dynamic PIC List ---
-  const editTimId = selectedProyek?.rkKetua?.tim?.id || "";
-  const { data: editAnggotaRes } = useAnggotaTimList(editTimId);
-  const editAnggotaList = useMemo(() => editAnggotaRes?.data ?? EMPTY_LIST, [editAnggotaRes?.data]);
-
-  const editPicList = useMemo(() => {
-    if (!editTimId) return pegawaiList;
-    return editAnggotaList.map((a: any) => ({
-      id: a.pegawai?.id || a.pegawaiId,
-      namaLengkap: a.pegawai?.namaLengkap || "?",
-      jabatan: a.pegawai?.jabatan || "",
-    }));
-  }, [editTimId, editAnggotaList, pegawaiList]);
-
-  // Stats
-  const stats = useMemo(() => {
-    const total = statsProyekList.length;
-    const berjalan = statsProyekList.filter((p) => p.status === "BERJALAN").length;
-    const draft = statsProyekList.filter((p) => p.status === "DRAFT").length;
-    const selesai = statsProyekList.filter((p) => p.status === "SELESAI").length;
-    return { total, berjalan, draft, selesai };
-  }, [statsProyekList]);
-
-  const handleViewTabKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      const currentIndex = viewModes.findIndex((m) => m.value === activeView);
-      let nextIndex = -1;
-
-      if (e.key === "ArrowRight") {
-        nextIndex = (currentIndex + 1) % viewModes.length;
-      } else if (e.key === "ArrowLeft") {
-        nextIndex = (currentIndex - 1 + viewModes.length) % viewModes.length;
-      } else if (e.key === "Home") {
-        nextIndex = 0;
-      } else if (e.key === "End") {
-        nextIndex = viewModes.length - 1;
-      }
-
-      if (nextIndex >= 0) {
-        e.preventDefault();
-        setActiveView(viewModes[nextIndex].value);
-        const buttons =
-          e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-        buttons[nextIndex]?.focus();
-      }
-    },
-    [activeView],
-  );
-
-  const handleCreate = createForm.handleSubmit(async (values) => {
-    try {
-      await createMutation.mutateAsync({
-        ...values,
-        description: values.description || undefined,
-        startDate: values.startDate ? format(new Date(values.startDate), "yyyy-MM-dd") : undefined,
-        endDate: values.endDate ? format(new Date(values.endDate), "yyyy-MM-dd") : undefined,
-      } as any);
-      setCreateOpen(false);
-      createForm.reset();
-    } catch {
-      // Error handled by mutation state
-    }
+  const list = unwrap(listResult);
+  const statsList = unwrap(statsResult);
+  // Bentuk identik respons API lama (tanggal ISO string) untuk props klien.
+  const proyekList = JSON.parse(
+    JSON.stringify(list.data.map((p) => p.toJSON())),
+  ) as Proyek[];
+  const stats: ProyekStats = {
+    total: statsList.data.length,
+    berjalan: statsList.data.filter((p) => p.toJSON().status === "BERJALAN").length,
+    draft: statsList.data.filter((p) => p.toJSON().status === "DRAFT").length,
+    selesai: statsList.data.filter((p) => p.toJSON().status === "SELESAI").length,
+  };
+  const pagination = buildPaginationMeta({
+    page,
+    limit: PAGE_LIMIT,
+    total: list.total,
   });
-
-  function openEdit(proyek: Proyek) {
-    setSelectedProyek(proyek);
-    editForm.reset({
-      name: proyek.name,
-      description: proyek.description || "",
-      picId: proyek.picId,
-      status: proyek.status as UpdateFormValues["status"],
-      startDate: (proyek.startDate ? proyek.startDate.split("T")[0] : "") as any,
-      endDate: (proyek.endDate ? proyek.endDate.split("T")[0] : "") as any,
-    });
-    setEditOpen(true);
-  }
-
-  const handleUpdate = editForm.handleSubmit(async (values) => {
-    if (!selectedProyek) return;
-    try {
-      await updateMutation.mutateAsync({
-        id: selectedProyek.id,
-        ...values,
-        description: values.description || undefined,
-        startDate: values.startDate ? format(new Date(values.startDate), "yyyy-MM-dd") : undefined,
-        endDate: values.endDate ? format(new Date(values.endDate), "yyyy-MM-dd") : undefined,
-      } as any);
-      setEditOpen(false);
-      setSelectedProyek(null);
-    } catch {
-      // Error handled by mutation state
-    }
-  });
-
-  // --- Delete ---
-  function openDelete(proyek: Proyek) {
-    setSelectedProyek(proyek);
-    setDeleteOpen(true);
-  }
-
-  async function handleDelete() {
-    if (!selectedProyek) return;
-    try {
-      await deleteMutation.mutateAsync(selectedProyek.id);
-      setDeleteOpen(false);
-      setSelectedProyek(null);
-    } catch {
-      // Error handled by mutation state
-    }
-  }
-
-  // --- View Handlers ---
-  async function handleStatusChange(proyekId: string, newStatus: string) {
-    await updateMutation.mutateAsync({ id: proyekId, status: newStatus });
-  }
-
-  async function handleDateChange(
-    proyekId: string,
-    updates: { startDate?: string; endDate?: string },
-  ) {
-    await updateMutation.mutateAsync({ id: proyekId, ...updates });
-  }
-
-  function handleQuickCreate(defaults: Record<string, unknown>) {
-    createForm.reset({
-      status: "DRAFT",
-      ...(defaults as Partial<CreateFormValues>),
-    });
-    setCreateOpen(true);
-  }
 
   return (
-    <>
-      <div className="space-y-6">
-        {/* Stats */}
-        <ProyekStatsCards
-          total={stats.total}
-          berjalan={stats.berjalan}
-          draft={stats.draft}
-          selesai={stats.selesai}
-        />
+    <ProyekClient
+      proyekList={proyekList}
+      total={list.total}
+      totalPages={pagination.totalPages}
+      page={page}
+      q={q}
+      status={status}
+      stats={stats}
+    />
+  );
+}
 
-        {/* Toolbar */}
-        <ProyekToolbar
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          filterStatus={filterStatus}
-          onFilterChange={setFilterStatus}
-          activeView={activeView}
-          onViewChange={setActiveView}
-          onViewTabKeyDown={handleViewTabKeyDown}
-          onCreate={() => {
-            createForm.reset();
-            setCreateOpen(true);
-          }}
-        />
+export default async function ProyekPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const session = await getSafeSession();
+  if (!session) {
+    redirect("/login");
+  }
 
-        {/* Views */}
-        {activeView === "table" && (
-          <ProyekTableView
-            proyekList={proyekList}
-            isLoading={isLoading}
-            total={totalProyek}
-            page={page}
-            totalPages={totalPages}
-            onPageChange={setPage}
-            onEdit={openEdit}
-            onDelete={openDelete}
-            onStatusChange={handleStatusChange}
-          />
-        )}
+  const raw = await searchParams;
+  const first = (key: string) => {
+    const value = raw[key];
+    return typeof value === "string" ? value : value?.[0];
+  };
+  // Paritas ProyekListQuerySchema: search trim ≤100, status enum, page ≥1.
+  // Input tidak valid di-fallback ke default (URL hanya di-set dari UI).
+  const parsed = ProyekListQuerySchema.safeParse({
+    search: first("q") || undefined,
+    status: first("status") || undefined,
+    page: first("page") || undefined,
+  });
+  const q = parsed.success ? (parsed.data.search ?? "") : "";
+  const status = parsed.success ? (parsed.data.status ?? "all") : "all";
+  const page = parsed.success ? parsed.data.page : 1;
 
-        {activeView === "kanban" && (
-          <ProyekKanbanView
-            proyekList={proyekList}
-            isLoading={isLoading}
-            onEdit={openEdit}
-            onDelete={openDelete}
-            onStatusChange={handleStatusChange}
-          />
-        )}
+  // Derive scope domain dari session — paritas route (fail-closed: session
+  // tanpa pegawai → scope kosong yang di-resolve repo menjadi "tidak
+  // melihat apa pun").
+  const pegawai = session.user?.pegawai;
+  const scope = {
+    pegawaiId: pegawai?.id ?? "__no_pegawai__",
+    role: pegawai?.role ?? "",
+    unitKerjaId: pegawai?.unitKerja?.id ?? null,
+  };
 
-        {activeView === "calendar" && (
-          <ProyekCalendarView
-            proyekList={proyekList}
-            isLoading={isLoading}
-            onEdit={openEdit}
-            onDelete={openDelete}
-            onDateChange={handleDateChange}
-            onQuickCreate={handleQuickCreate}
-          />
-        )}
-
-        {activeView === "gantt" && (
-          <ProyekGanttView
-            proyekList={proyekList}
-            isLoading={isLoading}
-            onEdit={openEdit}
-            onDelete={openDelete}
-            onDateChange={handleDateChange}
-          />
-        )}
-
-        {activeView !== "table" && proyekList.length > 0 && (
-          <Card className="border-warm-200">
-            <ListPagination
-              currentCount={proyekList.length}
-              itemLabel="proyek"
-              page={page}
-              total={totalProyek}
-              totalPages={totalPages}
-              onPageChange={setPage}
-            />
-          </Card>
-        )}
-
-        {/* Create Dialog */}
-        <ProyekCreateDialog
-          open={createOpen}
-          onOpenChange={setCreateOpen}
-          onSubmit={handleCreate}
-          register={createForm.register}
-          control={createForm.control}
-          errors={createForm.formState.errors}
-          setValue={createForm.setValue}
-          rkKetuaId={createRkKetuaId}
-          rkKetuaList={rkKetuaList}
-          picList={createPicList}
-          isPending={createMutation.isPending}
-          isError={createMutation.isError}
-        />
-
-        {/* Edit Dialog */}
-        <ProyekEditDialog
-          open={editOpen}
-          onOpenChange={setEditOpen}
-          onSubmit={handleUpdate}
-          register={editForm.register}
-          control={editForm.control}
-          errors={editForm.formState.errors}
-          proyekCode={selectedProyek?.code}
-          picList={editPicList}
-          isPending={updateMutation.isPending}
-          isError={updateMutation.isError}
-        />
-
-        {/* Delete Dialog */}
-        <ProyekDeleteDialog
-          open={deleteOpen}
-          onOpenChange={setDeleteOpen}
-          onConfirm={handleDelete}
-          isPending={deleteMutation.isPending}
-          isError={deleteMutation.isError}
-          namaProyek={selectedProyek?.name}
-        />
-      </div>
-    </>
+  return (
+    <Suspense key={`${q}|${status}|${page}`} fallback={<ProyekSectionLoading />}>
+      <ProyekSection scope={scope} q={q} status={status} page={page} />
+    </Suspense>
   );
 }
