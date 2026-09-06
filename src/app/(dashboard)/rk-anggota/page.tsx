@@ -1,814 +1,218 @@
-"use client";
-
-
 /**
  * Modul: Halaman: /rk-anggota
- * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
+ * Tanggung jawab: Server Component — daftar RK Anggota (filter q/status/
+ * proyek/page dari searchParams) via composition dengan paritas otorisasi
+ * route GET /api/v1/rk-anggota (use case scoped fail-closed + DTO mapper
+ * eksplisit) dan /api/v1/proyek (limit 100 untuk filter & lookup tabel);
+ * stats dihitung dari jendela 100 baris seperti halaman lama; interaksi dan
+ * dialog tetap di komponen klien (migrasi 016 Task 7).
  */
 
-import { useState, useMemo, useEffect } from "react";
-import {
-  Plus,
-  Search,
-  Pencil,
-  Trash2,
-  Loader2,
-  FileText,
-  Users2,
-  CheckCircle2,
-  FileEdit,
-  Send,
-  X,
-} from "lucide-react";
-import { cn } from "@/shared/utils/cn";
-import { useSession } from "next-auth/react";
-import Link from "next/link";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { Loader2 } from "lucide-react";
 
-import { StatCard } from "@/presentation/components/shared/stat-card";
-import { StatusBadge } from "@/presentation/components/shared/status-badge";
-import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
-import { EmptyState } from "@/presentation/components/shared/empty-state";
-import { ListPagination } from "@/presentation/components/shared/list-pagination";
-import { Button } from "@/presentation/components/ui/button";
-import { Card } from "@/presentation/components/ui/card";
-import { Input } from "@/presentation/components/ui/input";
-import { Label } from "@/presentation/components/ui/label";
-import { Textarea } from "@/presentation/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/presentation/components/ui/dialog";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/presentation/components/ui/tooltip";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/presentation/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/presentation/components/ui/table";
-import {
-  useRKAnggotaList,
-  useCreateRKAnggota,
-  useUpdateRKAnggota,
-  useDeleteRKAnggota,
-} from "@/presentation/hooks/use-rk-anggota";
-import { useProyekList } from "@/presentation/hooks/use-proyek";
-import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
-import { useAnggotaTimList } from "@/presentation/hooks/use-tim";
-import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
-import type { z } from "zod";
-import { MultiSelectCombobox } from "@/presentation/components/shared/multi-select-combobox";
+import { getSafeSession } from "@/infrastructure/auth/safe-session";
+import { unwrap } from "@/interface-adapters/http/unwrap";
+import { buildPaginationMeta } from "@/shared/utils/pagination";
+import { resolveListRKAnggotaUseCase } from "@/application/composition/rk-anggota";
+import { resolveListProyekUseCase } from "@/application/composition/proyek";
+import { RKAnggotaListQuerySchema } from "@/shared/validations/rk-anggota.validation";
+import { toRKAnggotaListItemDto } from "@/app/api/v1/rk-anggota/rk-anggota-list.dto";
+import type { Proyek } from "@/presentation/hooks/use-proyek";
+import { RKAnggotaClient } from "@/presentation/components/rk-anggota/rk-anggota-client";
 
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { CreateRKAnggotaSchema, UpdateRKAnggotaSchema, type CreateRKAnggotaInput, type UpdateRKAnggotaInput } from "@/shared/validations/rk-anggota.validation";
-import { FormError } from "@/presentation/components/ui/form-error";
-const statusOptions = [
-  { value: "DRAFT", label: "Draft" },
-  { value: "DIAJUKAN", label: "Diajukan" },
-  { value: "DISETUJUI", label: "Disetujui" },
-  { value: "REVISI", label: "Revisi" },
-  { value: "FINAL", label: "Final" },
-];
-
-const EMPTY_LIST: [] = [];
+/** Batas baris per halaman & jendela stats/proyek — paritas halaman lama. */
 const PAGE_LIMIT = 20;
+const STATS_LIMIT = 100;
+const PROYEK_LIMIT = 100;
 
-export default function RKAnggotaPage() {
-  const { data: session } = useSession();
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [proyekFilter, setProyekFilter] = useState<string>("all");
-  const [page, setPage] = useState(1);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [selectedRK, setSelectedRK] = useState<any>(null);
-  const debouncedSearchQuery = useDebouncedValue(searchQuery.trim(), 300);
-
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedSearchQuery, proyekFilter, statusFilter]);
-
-  // Fetch data
-  const listFilters = useMemo(
-    () => ({
-      ...(proyekFilter !== "all" ? { proyekId: proyekFilter } : {}),
-      ...(statusFilter !== "all" ? { status: statusFilter } : {}),
-      ...(debouncedSearchQuery ? { search: debouncedSearchQuery } : {}),
-      page: String(page),
-      limit: String(PAGE_LIMIT),
-    }),
-    [debouncedSearchQuery, page, proyekFilter, statusFilter],
+function RKAnggotaSectionLoading() {
+  return (
+    <div className="flex items-center justify-center py-12">
+      <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+    </div>
   );
-  const statsFilters = useMemo(
-    () => ({
-      ...(proyekFilter !== "all" ? { proyekId: proyekFilter } : {}),
-      limit: "100",
+}
+
+async function RKAnggotaSection({
+  scope,
+  q,
+  statusFilter,
+  proyekFilter,
+  page,
+  isAdmin,
+  userPegawaiId,
+}: {
+  scope: { pegawaiId: string; role: string; unitKerjaId: string | null };
+  q: string;
+  statusFilter: string;
+  proyekFilter: string;
+  page: number;
+  isAdmin: boolean;
+  userPegawaiId: string;
+}) {
+  // Paritas GET /api/v1/rk-anggota: scope selalu dikirim (fail-closed).
+  const [listResult, statsResult, proyekResult] = await Promise.all([
+    resolveListRKAnggotaUseCase().execute({
+      filters: {
+        ...(proyekFilter !== "all" ? { proyekId: proyekFilter } : {}),
+        ...(q ? { search: q } : {}),
+        ...(statusFilter !== "all" ? { status: statusFilter as never } : {}),
+        page,
+        limit: PAGE_LIMIT,
+        scope,
+      },
     }),
-    [proyekFilter],
-  );
+    // Jendela stats 100 baris (hanya filter proyek) — paritas halaman lama.
+    resolveListRKAnggotaUseCase().execute({
+      filters: {
+        ...(proyekFilter !== "all" ? { proyekId: proyekFilter } : {}),
+        limit: STATS_LIMIT,
+        scope,
+      },
+    }),
+    // Paritas useProyekList({ limit: "100" }) untuk filter, lookup tabel,
+    // dan resolusi tim di dialog (proyek → rkKetua → tim).
+    resolveListProyekUseCase().execute({
+      filters: { limit: PROYEK_LIMIT, scope },
+    }),
+  ]);
 
-  const { data: rkListData, isLoading } = useRKAnggotaList(listFilters);
-  const { data: statsRKListData } = useRKAnggotaList(statsFilters);
-  const { data: proyekListData } = useProyekList({ limit: "100" });
-  const { data: pegawaiListData } = usePegawaiList({ status: "AKTIF" });
-  const createMutation = useCreateRKAnggota();
-  const updateMutation = useUpdateRKAnggota();
-  const deleteMutation = useDeleteRKAnggota();
+  const list = unwrap(listResult);
+  const statsList = unwrap(statsResult);
+  const proyekListResult = unwrap(proyekResult);
 
-  const rkList = useMemo(() => rkListData?.data || [], [rkListData?.data]);
-  const statsRKList = useMemo(() => statsRKListData?.data || [], [statsRKListData?.data]);
-  const totalRK = rkListData?.total ?? rkList.length;
-  const totalPages = rkListData?.pagination?.totalPages ?? Math.max(1, Math.ceil(totalRK / PAGE_LIMIT));
-  const proyekList = useMemo(() => proyekListData?.data ?? EMPTY_LIST, [proyekListData?.data]);
-  const pegawaiList = useMemo(() => pegawaiListData?.data ?? EMPTY_LIST, [pegawaiListData?.data]);
+  // Mapper DTO sama dengan route agar shape FE terjaga (termasuk jabatan);
+  // fallback string kosong mengikuti mapping route.
+  const rkList = JSON.parse(
+    JSON.stringify(
+      list.data.map((entity) => {
+        const props = entity.toJSON();
+        return toRKAnggotaListItemDto({
+          id: props.id,
+          proyekId: props.proyekId,
+          code: props.code,
+          name: props.name,
+          description: props.description ?? null,
+          status: props.status,
+          sortOrder: props.sortOrder,
+          createdAt: props.createdAt,
+          updatedAt: props.updatedAt,
+          anggota: (props.anggota ?? []).map((a) => ({
+            id: a.id,
+            pegawaiId: a.pegawaiId,
+            pegawai: {
+              id: a.pegawai?.id ?? "",
+              namaLengkap: a.pegawai?.namaLengkap ?? "",
+              nip: a.pegawai?.nip ?? "",
+              jabatan: a.pegawai?.jabatan ?? "",
+            },
+          })),
+        });
+      }),
+    ),
+  ) as any[];
 
-  const createForm = useForm<z.input<typeof CreateRKAnggotaSchema>, unknown, CreateRKAnggotaInput>({
-    resolver: zodResolver(CreateRKAnggotaSchema),
-    defaultValues: { status: "DRAFT", code: "", pegawaiIds: [] },
+  const statsWindow = statsList.data.map((e) => e.toJSON());
+  const stats = {
+    total: statsWindow.length,
+    draft: statsWindow.filter((rk) => rk.status === "DRAFT").length,
+    disetujui: statsWindow.filter((rk) => rk.status === "DISETUJUI").length,
+    final: statsWindow.filter((rk) => rk.status === "FINAL").length,
+  };
+
+  const proyekList = JSON.parse(
+    JSON.stringify(proyekListResult.data.map((p) => p.toJSON())),
+  ) as Proyek[];
+
+  const pagination = buildPaginationMeta({
+    page,
+    limit: PAGE_LIMIT,
+    total: list.total,
   });
-
-  const editForm = useForm<z.input<typeof UpdateRKAnggotaSchema>, unknown, UpdateRKAnggotaInput>({
-    resolver: zodResolver(UpdateRKAnggotaSchema),
-  });
-
-  const userRole = session?.user?.pegawai?.role || "";
-  const isAdmin = ["PPK", "ADMIN_HR", "ATASAN"].includes(userRole);
-
-  const createProyekId = createForm.watch("proyekId");
-  const createProyek = useMemo(() => proyekList.find((p: any) => p.id === createProyekId), [proyekList, createProyekId]);
-  const createTimId = createProyek?.rkKetua?.tim?.id || "";
-  const { data: createAnggotaRes } = useAnggotaTimList(createTimId);
-  const createAnggotaList = useMemo(() => createAnggotaRes?.data ?? EMPTY_LIST, [createAnggotaRes?.data]);
-
-  const createPegawaiList = useMemo(() => {
-    if (!createTimId) return [];
-    return createAnggotaList.map((a: any) => ({
-      id: a.pegawai?.id || a.pegawaiId,
-      namaLengkap: a.pegawai?.namaLengkap || "?",
-      jabatan: a.pegawai?.jabatan || "",
-    }));
-  }, [createTimId, createAnggotaList]);
-
-  // Reset pegawaiIds in create form if the selected IDs are no longer in the filtered list
-  useEffect(() => {
-    const currentPegawaiIds = createForm.getValues("pegawaiIds") || [];
-    const validIds = currentPegawaiIds.filter(id => createPegawaiList.some(p => p.id === id));
-    if (validIds.length !== currentPegawaiIds.length) {
-      createForm.setValue("pegawaiIds", validIds);
-    }
-  }, [createPegawaiList, createForm]);
-
-  const isCreateKetua = useMemo(() => {
-    return createAnggotaList.some(
-      (a: any) => a.pegawaiId === session?.user?.pegawai?.id && a.isKetua === true
-    );
-  }, [createAnggotaList, session?.user?.pegawai?.id]);
-
-  const canApproveCreate = isAdmin || isCreateKetua;
-
-  const createStatusOptions = useMemo(() => {
-    if (canApproveCreate) return statusOptions;
-    return statusOptions.filter((opt) => opt.value !== "DISETUJUI" && opt.value !== "REVISI");
-  }, [canApproveCreate]);
-
-  // --- Edit Form Watching and Filtered Pegawai List ---
-  const editProyekId = selectedRK?.proyekId || "";
-  const editProyek = useMemo(() => proyekList.find((p: any) => p.id === editProyekId), [proyekList, editProyekId]);
-  const editTimId = editProyek?.rkKetua?.tim?.id || "";
-  const { data: editAnggotaRes } = useAnggotaTimList(editTimId);
-  const editAnggotaList = useMemo(() => editAnggotaRes?.data ?? EMPTY_LIST, [editAnggotaRes?.data]);
-
-  const isEditKetua = useMemo(() => {
-    return editAnggotaList.some(
-      (a: any) => a.pegawaiId === session?.user?.pegawai?.id && a.isKetua === true
-    );
-  }, [editAnggotaList, session?.user?.pegawai?.id]);
-
-  const canApproveEdit = isAdmin || isEditKetua;
-
-  const editStatusOptions = useMemo(() => {
-    if (canApproveEdit) return statusOptions;
-    return statusOptions.filter((opt) => opt.value !== "DISETUJUI" && opt.value !== "REVISI");
-  }, [canApproveEdit]);
-
-  // Stats
-  const stats = useMemo(() => {
-    const all = statsRKList;
-    return {
-      total: all.length,
-      draft: all.filter((rk: any) => rk.status === "DRAFT").length,
-      disetujui: all.filter((rk: any) => rk.status === "DISETUJUI").length,
-      final: all.filter((rk: any) => rk.status === "FINAL").length,
-    };
-  }, [statsRKList]);
-
-  function handleCreate() {
-    createForm.reset({
-      status: "DRAFT",
-      code: "",
-      proyekId: proyekFilter !== "all" ? proyekFilter : "",
-      // @ts-ignore - session.user.pegawai usually exists in this project's next-auth config
-      pegawaiIds: session?.user?.pegawai?.id ? [session.user.pegawai.id] : (session?.user?.id ? [session.user.id] : []),
-    });
-    setCreateOpen(true);
-  }
-
-  function handleEdit(rk: any) {
-    setSelectedRK(rk);
-    editForm.reset({
-      code: rk.code || "",
-      name: rk.name || "",
-      description: rk.description || "",
-      status: rk.status || "DRAFT",
-    });
-    setEditOpen(true);
-  }
-
-  function handleDelete(rk: any) {
-    setSelectedRK(rk);
-    setDeleteOpen(true);
-  }
-
-  const submitCreate = createForm.handleSubmit(async (values) => {
-    try {
-      await createMutation.mutateAsync({
-        ...values,
-        description: values.description || undefined,
-      });
-      setCreateOpen(false);
-      createForm.reset();
-    } catch (error: any) {
-      // Handled by createMutation state
-    }
-  });
-
-  const submitEdit = editForm.handleSubmit(async (values) => {
-    if (!selectedRK) return;
-    try {
-      await updateMutation.mutateAsync({ 
-        id: selectedRK.id, 
-        ...values,
-        description: values.description || undefined,
-      });
-      setEditOpen(false);
-      setSelectedRK(null);
-    } catch (error: any) {
-      // Handled by updateMutation state
-    }
-  });
-
-  async function submitDelete() {
-    if (!selectedRK) return;
-    try {
-      await deleteMutation.mutateAsync(selectedRK.id);
-      setDeleteOpen(false);
-      setSelectedRK(null);
-    } catch (error: any) {
-      // Handled by deleteMutation state
-    }
-  }
-
-  const isSubmitting =
-    createMutation.isPending ||
-    updateMutation.isPending ||
-    deleteMutation.isPending;
 
   return (
-    <>
-      <div className="space-y-6">
-        {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            title="Total RK"
-            value={stats.total}
-            icon={FileText}
-            iconColor="text-navy-500"
-            iconBgColor="bg-navy-50"
-          />
-          <StatCard
-            title="Draft"
-            value={stats.draft}
-            icon={FileEdit}
-            iconColor="text-gray-500"
-            iconBgColor="bg-gray-50"
-          />
-          <StatCard
-            title="Disetujui"
-            value={stats.disetujui}
-            icon={CheckCircle2}
-            iconColor="text-emerald-500"
-            iconBgColor="bg-emerald-50"
-          />
-          <StatCard
-            title="Final"
-            value={stats.final}
-            icon={CheckCircle2}
-            iconColor="text-blue-500"
-            iconBgColor="bg-blue-50"
-          />
-        </div>
+    <RKAnggotaClient
+      q={q}
+      statusFilter={statusFilter}
+      proyekFilter={proyekFilter}
+      page={page}
+      rkList={rkList}
+      total={list.total}
+      totalPages={pagination.totalPages}
+      stats={stats}
+      proyekList={proyekList}
+      userPegawaiId={userPegawaiId}
+      isAdmin={isAdmin}
+    />
+  );
+}
 
-        {/* Search, Filter & Actions */}
-        <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
-              <Input
-                placeholder="Cari RK Anggota..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 w-full sm:w-64 border-warm-200 rounded-lg"
-              />
-            </div>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className={cn(
-                "w-full sm:w-[180px] border-warm-200 rounded-lg transition-colors",
-                statusFilter !== "all" && "border-navy-400 bg-navy-50"
-              )}>
-                <SelectValue placeholder="Semua Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua Status</SelectItem>
-                {statusOptions.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={proyekFilter} onValueChange={setProyekFilter}>
-              <SelectTrigger className={cn(
-                "w-full sm:w-[200px] border-warm-200 rounded-lg transition-colors",
-                proyekFilter !== "all" && "border-navy-400 bg-navy-50"
-              )}>
-                <SelectValue placeholder="Semua Proyek" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua Proyek</SelectItem>
-                {proyekList.map((proyek: any) => (
-                  <SelectItem key={proyek.id} value={proyek.id}>
-                    {proyek.code} - {proyek.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <Button onClick={handleCreate} className="w-full sm:w-auto">
-            <Plus className="h-4 w-4" />
-            Tambah RK Anggota
-          </Button>
-        </div>
+export default async function RKAnggotaPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const session = await getSafeSession();
+  if (!session) {
+    redirect("/login");
+  }
 
-        {/* Table */}
-        <Card className="border-warm-200 overflow-hidden">
-          {isLoading ? (
-            <div className="flex items-center justify-center py-16">
-              <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
-              <span className="ml-2 text-sm text-navy-500">Memuat data...</span>
-            </div>
-          ) : rkList.length === 0 ? (
-            <EmptyState
-              icon={FileText}
-              title="Belum ada RK Anggota"
-              description={
-                searchQuery || statusFilter !== "all" || proyekFilter !== "all"
-                  ? "Tidak ditemukan data yang sesuai dengan pencarian."
-                  : "Buat rencana kinerja anggota pertama untuk memulai."
-              }
-              action={
-                !searchQuery ? (
-                  <Button size="sm" onClick={handleCreate}>
-                    <Plus className="h-4 w-4" />
-                    Tambah RK Anggota
-                  </Button>
-                ) : undefined
-              }
-            />
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-warm-50 hover:bg-warm-50">
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-20">
-                      Kode
-                    </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
-                      Nama RK Anggota
-                    </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
-                      Proyek
-                    </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
-                      Pegawai
-                    </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-28">
-                      Status
-                    </TableHead>
-                    <TableHead className="px-6 w-12" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rkList.map((rk: any) => {
-                    const proyek = proyekList.find(
-                      (p: any) => p.id === rk.proyekId,
-                    );
-                    const pegawai = Array.isArray(rk.anggota) ? rk.anggota[0]?.pegawai : null;
-                    return (
-                      <TableRow key={rk.id} className="hover:bg-warm-50/50">
-                        <TableCell className="px-6 py-4">
-                          <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-navy-800 text-white text-xs font-bold whitespace-nowrap">
-                            {rk.code}
-                          </span>
-                        </TableCell>
-                        <TableCell className="px-6 py-4">
-                          <div>
-                            <p className="font-medium text-navy-900">{rk.name}</p>
-                            {rk.description && (
-                              <p className="text-xs text-navy-400 mt-0.5 line-clamp-1">
-                                {rk.description}
-                              </p>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="px-6 py-4">
-                          {proyek ? (
-                            <div className="max-w-[200px]">
-                              <p className="text-sm text-navy-700 truncate">{proyek.name}</p>
-                              <p className="text-xs text-navy-400">{proyek.code}</p>
-                            </div>
-                          ) : (
-                            <span className="text-xs text-navy-400">-</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="px-6 py-4">
-                          {pegawai ? (
-                            <div className="flex items-center gap-2">
-                              <AvatarInitials name={pegawai.namaLengkap} size="sm" />
-                              <div className="text-sm">
-                                <p className="font-medium text-navy-900">
-                                  {pegawai.namaLengkap}
-                                  {Array.isArray(rk.anggota) && rk.anggota.length > 1 && (
-                                    <span className="ml-1.5 text-[10px] text-navy-400 font-normal">
-                                      +{rk.anggota.length - 1} lainnya
-                                    </span>
-                                  )}
-                                </p>
-                                <p className="text-xs text-navy-400">{pegawai.jabatan}</p>
-                              </div>
-                            </div>
-                          ) : (
-                            <span className="text-xs text-navy-400">-</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="px-6 py-4">
-                          <StatusBadge status={rk.status} />
-                        </TableCell>
-                        <TableCell className="px-6 py-4">
-                          <TooltipProvider delayDuration={300}>
-                            <div className="flex items-center gap-1">
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
-                                    onClick={() => handleEdit(rk)}
-                                  >
-                                    <Pencil className="h-3.5 w-3.5 text-navy-400" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>Edit</TooltipContent>
-                              </Tooltip>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-red-50"
-                                    onClick={() => handleDelete(rk)}
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5 text-red-400" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>Hapus</TooltipContent>
-                              </Tooltip>
-                            </div>
-                          </TooltipProvider>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          )}
+  const raw = await searchParams;
+  const first = (key: string) => {
+    const value = raw[key];
+    return typeof value === "string" ? value : value?.[0];
+  };
+  // Paritas RKAnggotaListQuerySchema: proyekId uuid, search trim, status enum,
+  // page ≥1. Input tidak valid di-fallback ke default (URL di-set dari UI).
+  const parsed = RKAnggotaListQuerySchema.safeParse({
+    proyekId: first("proyek") || undefined,
+    search: first("q") || undefined,
+    status: first("status") || undefined,
+    page: first("page") || undefined,
+  });
+  const q = parsed.success ? (parsed.data.search ?? "") : "";
+  const statusFilter =
+    parsed.success && parsed.data.status ? parsed.data.status : "all";
+  const proyekFilter =
+    parsed.success && parsed.data.proyekId ? parsed.data.proyekId : "all";
+  const page = parsed.success ? parsed.data.page : 1;
 
-          {/* Footer */}
-          {rkList.length > 0 && (
-            <div className="border-t border-warm-100">
-              <ListPagination
-                currentCount={rkList.length}
-                itemLabel="RK Anggota"
-                page={page}
-                total={totalRK}
-                totalPages={totalPages}
-                onPageChange={setPage}
-              />
-            </div>
-          )}
-        </Card>
+  // Derive scope domain dari session — paritas route (fail-closed: session
+  // tanpa pegawai → scope yang di-resolve use case menjadi "tidak melihat
+  // apa pun").
+  const pegawai = session.user?.pegawai;
+  const scope = {
+    pegawaiId: pegawai?.id ?? "__no_pegawai__",
+    role: pegawai?.role ?? "",
+    unitKerjaId: pegawai?.unitKerja?.id ?? null,
+  };
 
-        {/* Create Dialog */}
-        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>Tambah RK Anggota</DialogTitle>
-              <DialogDescription>
-                Tambahkan Rencana Kinerja Anggota baru
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={submitCreate} className="space-y-4 py-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>
-                    Proyek <span className="text-red-500">*</span>
-                  </Label>
-                  <Controller
-                    name="proyekId"
-                    control={createForm.control}
-                    render={({ field }) => (
-                      <Select
-                        value={field.value}
-                        onValueChange={field.onChange}
-                      >
-                        <SelectTrigger className={cn(createForm.formState.errors.proyekId && "border-red-400")}>
-                          <SelectValue placeholder="Pilih Proyek" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {proyekList.map((proyek: any) => (
-                            <SelectItem key={proyek.id} value={proyek.id}>
-                              {proyek.code} - {proyek.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                  <FormError message={createForm.formState.errors.proyekId?.message} />
-                </div>
-                <div className="space-y-2">
-                  <Label>
-                    Pegawai <span className="text-red-500">*</span>
-                  </Label>
-                  <Controller
-                    name="pegawaiIds"
-                    control={createForm.control}
-                    render={({ field }) => (
-                      <MultiSelectCombobox
-                        options={createPegawaiList.map((p: any) => ({
-                          value: p.id,
-                          label: p.namaLengkap,
-                          description: p.jabatan,
-                        }))}
-                        value={Array.isArray(field.value) ? field.value : []}
-                        onChange={(val) => field.onChange(val)}
-                        placeholder={createProyekId ? "Pilih Pegawai (bisa lebih dari satu)" : "Pilih Proyek terlebih dahulu"}
-                        disabled={!createProyekId}
-                        className={cn(createForm.formState.errors.pegawaiIds && "border-red-400")}
-                      />
-                    )}
-                  />
-                  <FormError message={createForm.formState.errors.pegawaiIds?.message as string | undefined} />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>
-                    Code <span className="text-navy-400">(opsional)</span>
-                  </Label>
-                  <Input
-                    {...createForm.register("code")}
-                    placeholder="Auto-generated (misal: RKA-01)"
-                    className={cn(createForm.formState.errors.code && "border-red-400")}
-                  />
-                  <FormError message={createForm.formState.errors.code?.message} />
-                </div>
-                <div className="space-y-2">
-                  <Label>Status</Label>
-                  <Controller
-                    name="status"
-                    control={createForm.control}
-                    render={({ field }) => (
-                      <Select
-                        value={field.value}
-                        onValueChange={field.onChange}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {createStatusOptions.map((opt) => (
-                            <SelectItem key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                  <FormError message={createForm.formState.errors.status?.message} />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label>
-                  Nama RK <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  {...createForm.register("name")}
-                  placeholder="Nama Rencana Kinerja"
-                  className={cn(createForm.formState.errors.name && "border-red-400")}
-                />
-                <FormError message={createForm.formState.errors.name?.message} />
-              </div>
-              <div className="space-y-2">
-                <Label>Deskripsi</Label>
-                <Textarea
-                  {...createForm.register("description")}
-                  placeholder="Deskripsi RK (opsional)"
-                  rows={3}
-                />
-                <FormError message={createForm.formState.errors.description?.message} />
-              </div>
-              
-              {createMutation.isError && (
-                <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
-                  Gagal membuat RK Anggota. Silakan coba lagi.
-                </p>
-              )}
+  // Paritas halaman lama: admin/atasan (PPK/ADMIN_HR/ATASAN) boleh
+  // menyetujui/merevisi; selain itu hanya ketua tim proyek terpilih.
+  const isAdmin = ["PPK", "ADMIN_HR", "ATASAN"].includes(scope.role);
 
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setCreateOpen(false)}
-                >
-                  Batal
-                </Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting && (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  )}
-                  Simpan
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+  // Pegawai session sebagai pilihan awal anggota — paritas halaman lama
+  // (fallback ke user id bila pegawai tidak ada).
+  const userPegawaiId = pegawai?.id ?? (session.user?.id as string) ?? "";
 
-        {/* Edit Dialog */}
-        <Dialog open={editOpen} onOpenChange={setEditOpen}>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>Edit RK Anggota</DialogTitle>
-              <DialogDescription>
-                Ubah informasi Rencana Kinerja Anggota
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={submitEdit} className="space-y-4 py-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>
-                    Code <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    {...editForm.register("code")}
-                    className={cn(editForm.formState.errors.code && "border-red-400")}
-                  />
-                  <FormError message={editForm.formState.errors.code?.message} />
-                </div>
-                <div className="space-y-2">
-                  <Label>Status</Label>
-                  <Controller
-                    name="status"
-                    control={editForm.control}
-                    render={({ field }) => (
-                      <Select
-                        value={field.value}
-                        onValueChange={field.onChange}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {editStatusOptions.map((opt) => (
-                            <SelectItem key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                  <FormError message={editForm.formState.errors.status?.message} />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label>
-                  Nama RK <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  {...editForm.register("name")}
-                  className={cn(editForm.formState.errors.name && "border-red-400")}
-                />
-                <FormError message={editForm.formState.errors.name?.message} />
-              </div>
-              <div className="space-y-2">
-                <Label>Deskripsi</Label>
-                <Textarea
-                  {...editForm.register("description")}
-                  rows={3}
-                />
-                <FormError message={editForm.formState.errors.description?.message} />
-              </div>
-
-              {updateMutation.isError && (
-                <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
-                  Gagal mengubah RK Anggota. Silakan coba lagi.
-                </p>
-              )}
-
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setEditOpen(false)}
-                >
-                  Batal
-                </Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting && (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  )}
-                  Simpan Perubahan
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-
-        {/* Delete Dialog */}
-        <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Hapus RK Anggota</DialogTitle>
-              <DialogDescription>
-                Apakah Anda yakin ingin menghapus RK Anggota &quot;
-                {selectedRK?.name}&quot;? Semua IKI Anggota dan Task Item
-                terkait juga akan terhapus. Tindakan ini tidak dapat dibatalkan.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => setDeleteOpen(false)}
-                disabled={isSubmitting}
-              >
-                Batal
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={submitDelete}
-                disabled={isSubmitting}
-              >
-                {isSubmitting && (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                )}
-                Hapus
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </div>
-    </>
+  return (
+    <Suspense
+      key={`${q}|${statusFilter}|${proyekFilter}|${page}`}
+      fallback={<RKAnggotaSectionLoading />}
+    >
+      <RKAnggotaSection
+        scope={scope}
+        q={q}
+        statusFilter={statusFilter}
+        proyekFilter={proyekFilter}
+        page={page}
+        isAdmin={isAdmin}
+        userPegawaiId={userPegawaiId}
+      />
+    </Suspense>
   );
 }
