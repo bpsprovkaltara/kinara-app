@@ -59,7 +59,8 @@ halaman `(dashboard)/`.
 (2) implementasi dan config executable — `src/`, `prisma/schema.prisma`,
 `prisma/migrations/`, `package.json`, `.github/workflows/ci.yml`, config test,
 `.env.example`; (3) test kontrak di `tests/`; (4) ADR di `docs/decisions/`;
-(5) `docs/README.md` sebagai indeks dokumentasi manusia.
+(5) peta dokumentasi di `README.md` — rincian di `docs/architecture.md`,
+    `docs/operations.md`, `docs/development.md`, ADR, dan `docs/api.md`.
 
 **Working copy mengalahkan `HEAD`.** Working tree dapat berisi pekerjaan orang
 lain — jangan reset, restore, atau mengganti file dari `HEAD`.
@@ -135,7 +136,7 @@ jangan `fetch` ke route handler sendiri dan jangan `useQuery` dari
 handler `/api/v1/**` via React Query hook di `src/presentation/hooks/` yang
 membungkus `src/shared/lib/api-client.ts`, lalu `router.refresh()`. React
 Query hanya untuk kebutuhan klien sejati — polling, optimistic update,
-infinite scroll, autocomplete. Kontrak lengkap: `docs/refactor/ARCHITECTURE.md`.
+infinite scroll, autocomplete. Kontrak lengkap: `docs/architecture.md`.
 Form wajib React Hook Form + resolver Zod. Ikuti komponen shadcn/ui dan
 komponen shared yang sudah ada sebelum membuat pola UI baru.
 
@@ -277,7 +278,7 @@ Integration test **wajib** memakai database bernama persis `kinara_test` lewat
   JSDoc untuk export publik; blok panjang untuk use case, auth, dan route dengan
   aturan bisnis/otorisasi. **Bahasa komentar Indonesia, identifier Inggris.**
   Jangan mengomentari kode yang sudah jelas dari nama simbol. Panduan lengkap di
-  `docs/CODE_DOCUMENTATION.md`.
+  `docs/code-documentation.md`.
 - Bahasa UI dan istilah domain Indonesia; identifier teknis Inggris.
 - Jangan menambah dependency baru untuk hal yang bisa diselesaikan dependency
   terpasang. Jangan membuat file dokumentasi top-level baru tanpa scope.
@@ -320,7 +321,7 @@ klaim gate per-file yang tidak ada · perubahan schema punya migration yang
 direview dan `pnpm db:generate` sudah dijalankan · secret tidak masuk diff, dan
 upload/cron/mobile/integrasi tetap fail-safe · dokumentasi in-code berbahasa
 Indonesia ditambah hanya untuk alasan, constraint, atau kontrak publik, dengan
-`GUIDE.md`/`docs/architecture.md`/ADR diperbarui bila sumber itu memang berubah ·
+`docs/architecture.md`/ADR diperbarui bila sumber itu memang berubah ·
 `git diff --check` bersih dan diff hanya berisi perubahan yang diminta · tidak
 ada command destruktif, commit, atau push kecuali diminta eksplisit.
 
@@ -335,9 +336,10 @@ ada command destruktif, commit, atau push kecuali diminta eksplisit.
 
 ## Rujukan
 
-`docs/README.md` adalah indeks dokumentasi mendalam — arsitektur naratif, API,
-database, development, deployment, runbook, konvensi dokumentasi kode, dan ADR.
-Setup dan pengujian ada di `GUIDE.md`. Skema, enum, model, dan relasi dibaca
+Peta dokumentasi mendalam ada di `README.md` (bagian Dokumentasi):
+`docs/architecture.md`, `docs/api.md`, `docs/database.md`,
+`docs/operations.md`, `docs/development.md`, `docs/code-documentation.md`,
+dan ADR di `docs/decisions/`. Skema, enum, model, dan relasi dibaca
 langsung dari `prisma/schema.prisma`; daftar endpoint dari `src/app/api/v1/**`
 dan `docs/api.md`; akun seed demo dari `prisma/seeds/demo-fixtures.ts`.
 

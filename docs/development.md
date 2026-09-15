@@ -1,6 +1,8 @@
 # Development guide
 
-Extended local setup and debugging reference. For quick-start see [README.md](../README.md). For commands cheat sheet see [GUIDE.md](../GUIDE.md).
+Extended local setup and debugging reference. For quick-start see
+[README.md](../README.md); arsitektur: [architecture.md](./architecture.md);
+operasi: [operations.md](./operations.md).
 
 ---
 
@@ -96,6 +98,51 @@ Generate a real secret: `openssl rand -base64 32`
 | `pnpm run db:studio` | Prisma Studio at port 5555 |
 | `pnpm run test:setup` | Create test database |
 | `pnpm run db:fix-deleted-anggota` | One-off maintenance script |
+
+## Branching & commit
+
+| Branch | Tujuan |
+|---|---|
+| `main` | Production-ready, protected — tidak pernah commit langsung |
+| `feat/<desc>` | Fitur/modul domain baru |
+| `fix/<short-description>` | Bug fix |
+| `refactor/<short-description>` | Restrukturisasi tanpa perubahan perilaku |
+| `chore/<short-description>` | Tooling, dependency, config |
+| `docs/<short-description>` | Dokumentasi saja |
+
+Branch dari `main`, hapus setelah merge. Commit: `<type>(<scope>): <subject>`
+— type: `feat|fix|refactor|chore|docs|test|style|perf`; scope = domain/lapisan
+(`iku`, `tim`, `auth`, `db`); subject lowercase imperatif, maks 72 karakter.
+
+## Kontribusi & review
+
+Checklist PR — semua wajib sebelum merge:
+
+- `pnpm run type-check`, `pnpm lint`, `pnpm test -- --run` — nol error
+- Logika bisnis baru/berubah punya test di `tests/`
+- Endpoint baru mengikuti pola V2 dengan `withErrorMapping`
+- Perubahan skema: output `pnpm run db:generate` di-commit + file migration
+  disertakan; [architecture.md](./architecture.md) diperbarui bila pola
+  arsitektural baru muncul
+- Tidak ada secret/kredensial/`.env` ter-stage
+
+PR di-review minimal 1 approval: kepatuhan Clean Architecture, kebenaran
+otorisasi, edge case test yang hilang. Author yang merge dan menghapus branch.
+
+## Konvensi kode
+
+- Bahasa Indonesia untuk nama domain, field, teks UI; Inggris untuk identifier
+  kode dan istilah teknis.
+- Tabel `snake_case` (`@map`), model Prisma PascalCase; timestamp
+  `createdAt/updatedAt/deletedAt` dipetakan snake_case.
+- Soft delete: query selalu filter `deletedAt: null`; record domain tidak
+  pernah hard-delete.
+- `sortOrder` default `65535` (fractional indexing compatible).
+- Import Prisma client hanya dari
+  `src/infrastructure/database/prisma/client.ts`.
+- Komentar/JSDoc: standar di [code-documentation.md](./code-documentation.md)
+  (+ rule Cursor `.cursor/rules/code-documentation.mdc`). Header file baru
+  idempoten: `pnpm run docs:annotate` / `docs:annotate:exports`.
 
 ---
 

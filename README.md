@@ -30,18 +30,18 @@ pendukung, dan notifikasi.
 
 | Lapisan | Teknologi |
 |---|---|
-| Framework | Next.js 16.2 (App Router, Cache Components) + React 19.2 |
+| Framework | Next.js 16.3 (App Router, Cache Components) + React 19.2 |
 | Bahasa | TypeScript 5.7, `strict: true` |
-| Basis data | PostgreSQL 16 + Prisma 6.19 (UUID PK) |
+| Basis data | PostgreSQL 16 + Prisma 7.8 (driver adapter `@prisma/adapter-pg`) |
 | Cache | Redis 7 via `ioredis` — **aktif dipakai** lewat `cacheAside()` |
 | Auth | NextAuth v5 beta (JWT, Credentials) + bearer JWT mobile, bcryptjs |
 | Push | `firebase-admin` (FCM) |
 | UI | Tailwind CSS 3 + shadcn/ui (Radix UI), lucide-react, Geist |
 | Data | TanStack React Query v5, TanStack Table v8 |
 | Grafik / DnD | Recharts 3, dnd-kit |
-| Form | React Hook Form v7 + Zod 3 |
+| Form | React Hook Form v7 + Zod 4 |
 | Uji | Vitest 3 + coverage v8, Playwright 1.61 (E2E) |
-| Paket | pnpm 10.30 (lokal), npm (CI) |
+| Paket | pnpm 10.30 — lockfile tunggal `pnpm-lock.yaml`, lokal dan CI |
 | Runtime | Node.js 22 LTS |
 
 ### Arsitektur
@@ -258,37 +258,32 @@ di-commit dan harus tetap konsisten.
   jatuh kembali ke cookie.
 - Password di-hash bcrypt. Otorisasi dicek per request lewat policy.
 
-Pelaporan kerentanan: [SECURITY.md](./SECURITY.md).
+Pelaporan kerentanan: email maintainer **izzudin609@gmail.com** dengan subjek
+`[SECURITY] Kinara — <deskripsi singkat>` — jangan dibuka sebagai issue publik.
 
 ## Deployment
 
 Image produksi dibangun dari `Dockerfile` dan dideploy lewat Coolify. `UPLOAD_DIR`
-wajib menunjuk persistent mount. Prosedur lengkap dan rollback ada di
-[docs/deployment.md](./docs/deployment.md) dan
-[docs/deployment-coolify.md](./docs/deployment-coolify.md).
+harus di-mount persistent. Prosedur deploy, cron, backup, rollback, dan playbook
+insiden: [docs/operations.md](./docs/operations.md).
 
 ## Dokumentasi
 
 | Berkas | Isi |
 |---|---|
-| [GUIDE.md](./GUIDE.md) | Setup lokal, perintah, pengujian, alur QA manual |
 | [CLAUDE.md](./CLAUDE.md) / [AGENTS.md](./AGENTS.md) | Konvensi arsitektur, invariant, Definition of Done |
-| [docs/architecture.md](./docs/architecture.md) | Desain sistem, diagram C4, aliran data, keputusan |
+| [docs/architecture.md](./docs/architecture.md) | Kontrak arsitektur, diagram C4, aliran data, stack |
 | [docs/api.md](./docs/api.md) | Seluruh endpoint beserta skema dan contoh |
 | [docs/database.md](./docs/database.md) | ERD, deskripsi tabel, strategi index |
-| [docs/development.md](./docs/development.md) | Setup lanjutan, debugging, masalah umum |
-| [docs/deployment.md](./docs/deployment.md) | Environment, prosedur deploy dan rollback |
-| [docs/runbook.md](./docs/runbook.md) | Playbook insiden, monitoring, eskalasi |
-| [docs/CODE_DOCUMENTATION.md](./docs/CODE_DOCUMENTATION.md) | Standar dokumentasi in-code |
+| [docs/operations.md](./docs/operations.md) | Environment, deploy, cron, backup, playbook insiden |
+| [docs/development.md](./docs/development.md) | Setup lanjutan, branching/commit, konvensi, debugging |
+| [docs/code-documentation.md](./docs/code-documentation.md) | Standar dokumentasi in-code |
 | [docs/decisions/](./docs/decisions/) | ADR — keputusan arsitektur |
-| [CONTRIBUTING.md](./CONTRIBUTING.md) | Branching, konvensi commit, proses PR |
-| [SECURITY.md](./SECURITY.md) | Pelaporan kerentanan, versi yang didukung |
-
-Knowledge graph kode tersedia di `graphify-out/GRAPH_REPORT.md`.
 
 ## Kontribusi
 
-Baca [CONTRIBUTING.md](./CONTRIBUTING.md) lebih dulu. Ringkasnya:
+Ringkasnya (rincian: [docs/development.md](./docs/development.md), bagian
+Branching & commit dan Kontribusi & review):
 
 - Conventional Commits berbahasa Indonesia.
 - Perbaikan bug dimulai dari uji gagal yang reproducible di `tests/`.
@@ -296,7 +291,7 @@ Baca [CONTRIBUTING.md](./CONTRIBUTING.md) lebih dulu. Ringkasnya:
   terpisah.
 - Perubahan skema wajib punya migrasi yang direview dan `pnpm db:generate`.
 - Komentar dan JSDoc berbahasa Indonesia, identifier teknis berbahasa Inggris.
-- Perbarui `GUIDE.md` bila perintah atau setup berubah, dan
+- Perbarui `docs/development.md` bila perintah atau setup berubah, dan
   `docs/architecture.md` bila pola lintas layer berubah.
 
 ## Lisensi
