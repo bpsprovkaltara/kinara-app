@@ -54,3 +54,7 @@ CLAUDE.md
 
 # code intelligence index (CodeGraph)
 .codegraph/
+
+# PII pegawai (NIP, nama, nomor HP dari ekspor KipApp) — jangan pernah masuk git
+/docs/plan/private/
+/tests/fixtures/kipapp/private/

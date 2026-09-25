@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { createPrismaClient } from '@/infrastructure/database/prisma/client';
 import { importKipappPayload } from '@/application/services/kipapp/kipapp-import-service';
@@ -8,9 +8,10 @@ import { seedWilayahKaltara } from '../../../prisma/seeds/wilayah-kaltara';
 import { seedMenaraEmployees } from './seed-menara-employees';
 
 const prisma = createPrismaClient();
-const fixturePath = join(process.cwd(), 'tests/fixtures/kipapp/proyek-sample.json');
+const fixturePath = join(process.cwd(), 'tests/fixtures/kipapp/private/proyek-sample.json');
 
-describe('KIPAPP import proyek', () => {
+// Fixture = ekspor KipApp asli (PII), gitignored; test di-skip bila file tidak ada.
+describe.skipIf(!existsSync(fixturePath))('KIPAPP import proyek', () => {
   beforeAll(async () => {
     await seedWilayahKaltara(prisma);
     await seedJabatanKipapp(prisma);
@@ -50,8 +51,11 @@ describe('KIPAPP import proyek', () => {
 
     const tim = await prisma.tim.findFirst({ where: { kipappTimId: '61270', deletedAt: null } });
     expect(tim).toBeTruthy();
+    const expectedNip = payload
+      .flatMap((entry: { anggota: Array<{ pegawaiid: string; nipbaru?: string }> }) => entry.anggota)
+      .find((a: { pegawaiid: string }) => String(a.pegawaiid) === '78301')?.nipbaru;
     const bound = await prisma.pegawai.findFirst({ where: { kipappPegawaiId: '78301' } });
-    expect(bound).toMatchObject({ nip: '199703162019121001', menaraPegawaiId: 'test-menara-199703162019121001' });
+    expect(bound).toMatchObject({ nip: expectedNip, menaraPegawaiId: `test-menara-${expectedNip}` });
   });
 
   it('fails with sync guidance when NIP is absent from Menara', async () => {
