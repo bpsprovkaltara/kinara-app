@@ -1,0 +1,35 @@
+[
+  {
+    "anggota": [
+      {
+        "anggotaid": "990401",
+        "gelarbelakang": "S.Tr.Stat.",
+        "gelardepan": null,
+        "isadmin": 1,
+        "jabatanid": "206",
+        "nama": "Pegawai Contoh Satu",
+        "namajabatan": "Pelaksana Uji",
+        "nipbaru": "199901012099991001",
+        "niplama": "000000001",
+        "pegawaiid": "990001"
+      }
+    ],
+    "kodeunitkerja": "FAKE-UNIT",
+    "kodewilayah": "6500",
+    "namaketua": "Pegawai Contoh Satu",
+    "namaproyek": "Proyek Uji Sintetis",
+    "namatim": "Tim Uji Sintetis",
+    "namaunitkerja": "Unit Kerja Uji Sintetis",
+    "namawilayah": "Wilayah Uji Sintetis",
+    "niplamaketua": "000000001",
+    "pegawaiidketua": "990001",
+    "periodeid": 8,
+    "proyekid": "990101",
+    "rencanakinerjaketua": "Rencana kinerja ketua sintetis",
+    "rkketuaid": "990301",
+    "tahun": 2026,
+    "timkerjaid": "990201",
+    "unitkerjaid": "990501",
+    "wilayahid": "990601"
+  }
+]

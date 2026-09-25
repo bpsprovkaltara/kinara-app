@@ -1,0 +1,29 @@
+[
+  {
+    "anggota": [
+      {
+        "isketua": 1,
+        "jabatan": "Pelaksana Uji",
+        "jabatanid": "206",
+        "nama": "Pegawai Contoh Dua",
+        "nipbaru": "199901012099991002",
+        "niplama": "000000002",
+        "pegawaiid": "990002",
+        "rencanakinerja": [
+          {
+            "id": "990701",
+            "rencanakinerja": "Rencana kinerja sintetis",
+            "rkketuaid": "990302"
+          }
+        ]
+      }
+    ],
+    "leveltim": 1,
+    "nama": "Pegawai Contoh Dua",
+    "namatim": "Tim Matriks Uji Sintetis",
+    "nipbaru": "199901012099991002",
+    "niplama": "000000002",
+    "pegawaiid": "990002",
+    "timkerjaid": "990202"
+  }
+]
