@@ -60,3 +60,8 @@ CLAUDE.md
 # PII pegawai (NIP, nama, nomor HP dari ekspor KipApp) — jangan pernah masuk git
 /docs/plan/private/
 /tests/fixtures/kipapp/private/
+
+# Artefak sesi agent — arsip workspace, bukan source repository
+/docs/superpowers/
+/plans/
+.impeccable/

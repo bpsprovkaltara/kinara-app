@@ -1,105 +1,69 @@
-# Development guide
+# Pengembangan — Kinara
 
-Extended local setup and debugging reference. For quick-start see
-[README.md](../README.md); arsitektur: [architecture.md](./architecture.md);
-operasi: [operations.md](./operations.md).
+## Prasyarat
 
----
-
-## Prerequisites
-
-| Tool | Version | Notes |
-|---|---|---|
-| Node.js | 22 LTS | Use nvm or fnm to manage versions |
-| pnpm | 10.30 | `corepack enable` or `npm i -g pnpm` |
-| PostgreSQL | 16 | Wajib terpasang dan berjalan pada host lokal |
-
-```bash
-node --version    # v22.x.x
-pnpm --version    # 10.30.x
-psql --version    # psql (PostgreSQL) 16.x
-```
-
----
+Node 22, pnpm 12.6.0 dari packageManager WIP dan PostgreSQL 16 pada host. Verifikasi `node --version`, `pnpm --version`, `psql --version`, `pg_isready`. CI/Docker masih pin pnpm 10.30.0; jangan menimpa manifest/lock untuk menyelaraskannya pada tugas dokumentasi.
 
 ## Setup lokal
 
+Prasyarat: Node 22, pnpm sesuai `packageManager` (12.6.0), PostgreSQL 16 host-local. Docker Compose repository hanya untuk staging/production. Jalankan dari root checkout; database `kinara` harus baru atau target dev yang telah disetujui.
+
 ```bash
-git clone <repo-url> kinara && cd kinara
-
-pnpm install
-
+corepack enable
+pnpm install --frozen-lockfile
 cp .env.example .env
-# Edit: DATABASE_URL, NEXTAUTH_SECRET, NEXTAUTH_URL
-
+openssl rand -base64 32
 pg_isready -h localhost -p 5432
 createdb kinara
-
-pnpm run db:generate
-pnpm run db:migrate
-pnpm run db:seed
-
-pnpm dev                      # http://localhost:3000
+# Isi DATABASE_URL ke kinara; AUTH_SECRET/NEXTAUTH_SECRET sama,
+# AUTH_URL/NEXTAUTH_URL http://localhost:3000. Redis opsional.
+pnpm db:generate
+pnpm db:migrate
+pnpm db:seed
+pnpm dev
 ```
 
----
+Buka http://localhost:3000. Seed demo dan akun ada di `prisma/seeds/demo-fixtures.ts`; gunakan hanya pada database lokal. Rincian database test ada pada bagian Testing di dokumen ini.
 
-Development dan test tidak memakai Docker Compose. File Compose repository dikhususkan untuk production/staging agar state dan credential lokal tidak tercampur dengan deployment.
 
-## Instalasi PostgreSQL host-local
+PostgreSQL macOS: `brew install postgresql@16`, `brew services start postgresql@16`; Windows memakai installer PostgreSQL 16 lalu buat DB lewat psql/pgAdmin. Pilih kredensial DB lokal sendiri, jangan menyalin credential produksi.
 
-### macOS
+## Environment
 
-```bash
-brew install postgresql@16
-brew services start postgresql@16
-createdb kinara
-```
+Salin `.env.example`, isi credential lokal; jangan membaca/mencetak `.env` atau menyalinnya ke issue. `openssl rand -base64 32` membuat secret auth. Detail nama variabel dan kegunaan di [operations](operations.md). Untuk test salin `.env.test.example` menjadi `.env.test`, isi DATABASE_URL ke kinara_test dan auth secret test.
 
-`DATABASE_URL="postgresql://$(whoami)@localhost:5432/kinara"`
+## Scripts
 
-### Windows
+Seluruh scripts dari package.json working tree; perintah di bawah bukan izin menjalankan mutasi:
 
-Install PostgreSQL 16 from postgresql.org. Create database `kinara` via pgAdmin or psql.
+| Perintah | Script verbatim | Penggunaan |
+|---|---|---|
+| `pnpm dev` | `next dev` | Perintah aplikasi/tooling. |
+| `pnpm build` | `next build` | Perintah aplikasi/tooling. |
+| `pnpm start` | `next start` | Perintah aplikasi/tooling. |
+| `pnpm lint` | `eslint src` | Perintah aplikasi/tooling. |
+| `pnpm db:generate` | `prisma generate` | Perintah aplikasi/tooling. |
+| `pnpm db:push` | `prisma db push` | Mutasi database; verifikasi target dan otorisasi sebelum menjalankan. |
+| `pnpm db:migrate` | `prisma migrate dev` | Mutasi database; verifikasi target dan otorisasi sebelum menjalankan. |
+| `pnpm db:migrate:deploy` | `prisma migrate deploy` | Mutasi database; verifikasi target dan otorisasi sebelum menjalankan. |
+| `pnpm db:seed` | `tsx prisma/seed.ts` | Mutasi database; verifikasi target dan otorisasi sebelum menjalankan. |
+| `pnpm db:studio` | `prisma studio` | Perintah aplikasi/tooling. |
+| `pnpm db:fix-deleted-anggota` | `tsx scripts/fix-deleted-anggota.ts` | Mutasi database; verifikasi target dan otorisasi sebelum menjalankan. |
+| `pnpm push:test` | `tsx scripts/send-test-push.ts` | Mutasi database; verifikasi target dan otorisasi sebelum menjalankan. |
+| `pnpm test:setup` | `bash scripts/test-setup.sh` | Pengujian sesuai suite/config yang disebut. |
+| `pnpm test` | `vitest run` | Pengujian sesuai suite/config yang disebut. |
+| `pnpm test:watch` | `vitest` | Pengujian sesuai suite/config yang disebut. |
+| `pnpm test:unit` | `vitest run --config vitest.unit.config.ts` | Pengujian sesuai suite/config yang disebut. |
+| `pnpm test:ui` | `vitest --ui` | Pengujian sesuai suite/config yang disebut. |
+| `pnpm test:coverage` | `vitest run --coverage` | Pengujian sesuai suite/config yang disebut. |
+| `pnpm test:coverage:menara` | `vitest run --coverage --config vitest.menara-coverage.config.ts` | Pengujian sesuai suite/config yang disebut. |
+| `pnpm test:e2e:menara` | `playwright test tests/e2e/menara-pegawai.spec.ts --project=chromium` | Pengujian sesuai suite/config yang disebut. |
+| `pnpm type-check` | `tsc --noEmit` | Perintah aplikasi/tooling. |
+| `pnpm docs:annotate` | `node scripts/annotate-source-docs.mjs` | Generator source; jangan jalankan pada pekerjaan dokumentasi saja. |
+| `pnpm docs:annotate:exports` | `node scripts/annotate-export-jsdoc.mjs` | Generator source; jangan jalankan pada pekerjaan dokumentasi saja. |
+| `pnpm db:reset` | `prisma migrate reset` | Mutasi database; verifikasi target dan otorisasi sebelum menjalankan. |
 
-`DATABASE_URL="postgresql://postgres:<password>@localhost:5432/kinara"`
-
----
-
-## .env file
-
-```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/kinara"
-NEXTAUTH_SECRET="dev-secret-min-32-chars-change-in-prod"
-NEXTAUTH_URL="http://localhost:3000"
-REDIS_URL="redis://localhost:6379"
-NEXT_PUBLIC_APP_URL="http://localhost:3000"
-```
-
-Generate a real secret: `openssl rand -base64 32`
-
----
-
-## All npm scripts
-
-| Script | Description |
-|---|---|
-| `pnpm dev` | Dev server with HMR, port 3000 |
-| `pnpm build` | Production build |
-| `pnpm start` | Start production server |
-| `pnpm lint` | ESLint |
-| `pnpm run type-check` | `tsc --noEmit` |
-| `pnpm test` | Vitest (watch mode) |
-| `pnpm run test:ui` | Vitest browser UI |
-| `pnpm run db:generate` | Regenerate Prisma client — **required after every schema change** |
-| `pnpm run db:migrate` | Create + apply migration (interactive) |
-| `pnpm run db:push` | Push schema without migration file (local prototype only) |
-| `pnpm run db:seed` | Seed sample data |
-| `pnpm run db:studio` | Prisma Studio at port 5555 |
-| `pnpm run test:setup` | Create test database |
-| `pnpm run db:fix-deleted-anggota` | One-off maintenance script |
-
-## Branching & commit
+## Branching dan commit
 
 | Branch | Tujuan |
 |---|---|
@@ -114,214 +78,31 @@ Branch dari `main`, hapus setelah merge. Commit: `<type>(<scope>): <subject>`
 — type: `feat|fix|refactor|chore|docs|test|style|perf`; scope = domain/lapisan
 (`iku`, `tim`, `auth`, `db`); subject lowercase imperatif, maks 72 karakter.
 
-## Kontribusi & review
+## Alur menambah fitur
 
-Checklist PR — semua wajib sebelum merge:
+1. Tentukan entity/invariant, acceptance criteria, serta test gagal untuk bug/fitur.
+2. Bila schema berubah, siapkan migration ter-review dan generate client pada database dev terverifikasi.
+3. Entity → repository interface/DTO → use case → validasi Zod → Prisma repository.
+4. Rakit lewat application/composition; policy mengendalikan akses resource/Actor, bukan UI.
+5. Boundary HTTP tipis menjaga auth, parsing dan envelope; tambah hook/form/UI sesuai kontrak server.
+6. Uji positive/negative path, rollback/idempotensi bila atomik/integrasi; perbarui API/database/design bila kontrak berubah.
 
-- `pnpm run type-check`, `pnpm lint`, `pnpm test -- --run` — nol error
-- Logika bisnis baru/berubah punya test di `tests/`
-- Endpoint baru mengikuti pola V2 dengan `withErrorMapping`
-- Perubahan skema: output `pnpm run db:generate` di-commit + file migration
-  disertakan; [architecture.md](./architecture.md) diperbarui bila pola
-  arsitektural baru muncul
-- Tidak ada secret/kredensial/`.env` ter-stage
-
-PR di-review minimal 1 approval: kepatuhan Clean Architecture, kebenaran
-otorisasi, edge case test yang hilang. Author yang merge dan menghapus branch.
+Kinara: mutasi web lewat Route V2 dan router.refresh; data awal server langsung composition/unwrap. Tambah access-domain-policy jika traversal hierarki diperlukan.
 
 ## Konvensi kode
 
-- Bahasa Indonesia untuk nama domain, field, teks UI; Inggris untuk identifier
-  kode dan istilah teknis.
-- Tabel `snake_case` (`@map`), model Prisma PascalCase; timestamp
-  `createdAt/updatedAt/deletedAt` dipetakan snake_case.
-- Soft delete: query selalu filter `deletedAt: null`; record domain tidak
-  pernah hard-delete.
-- `sortOrder` default `65535` (fractional indexing compatible).
-- Import Prisma client hanya dari
-  `src/infrastructure/database/prisma/client.ts`.
-- Komentar/JSDoc: standar di [code-documentation.md](./code-documentation.md)
-  (+ rule Cursor `.cursor/rules/code-documentation.mdc`). Header file baru
-  idempoten: `pnpm run docs:annotate` / `docs:annotate:exports`.
-
----
-
-## Path aliases
-
-Defined in `tsconfig.json` and mirrored in `vitest.config.ts`:
-
-```
-@/*              → src/*
-@/core/*         → src/core/*
-@/infrastructure/* → src/infrastructure/*
-@/presentation/* → src/presentation/*
-@/shared/*       → src/shared/*
-```
-
----
+Istilah UI/domain Indonesia, identifier teknis Inggris; entity immutable dan update mengembalikan instance baru. Expected failure Result, exception terpetakan boundary. Alias `@/*` → `src/*`; Prisma hanya infrastructure/composition. Gunakan library/komponen incumbent dan jangan impor UI kit. Timestamp createdAt/updatedAt/deletedAt; tabel snake_case, sortOrder default 65535, soft-delete partial uniqueness. Komentar/JSDoc berbahasa Indonesia mengikuti [code-documentation](code-documentation.md); generator annotate tidak wajib dijalankan untuk pembaruan docs.
 
 ## Testing
 
-### Run
-
-```bash
-pnpm test                              # Watch mode
-pnpm test -- --run                     # Single run (CI)
-pnpm test -- src/core                  # Filter by directory
-pnpm test -- tests/api/tim.test.ts     # Single file
-pnpm test -- --coverage                # V8 coverage report
-pnpm run test:ui                       # Browser UI at localhost:51204
-```
-
-### Test database
-
-Tests run against a dedicated `kinara_test` database, not your dev database.
-
-```bash
-pnpm run test:setup     # Creates kinara_test and runs seed
-```
-
-`.env.test`:
-```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/kinara_test"
-NEXTAUTH_SECRET="test-secret"
-NEXTAUTH_URL="http://localhost:3000"
-```
-
-### Test file locations
-
-```
-tests/
-├── setup.ts                  # Global Vitest config
-├── utils/test-helpers.ts     # Test data factories
-└── api/
-    ├── tim.test.ts
-    ├── proyek.test.ts
-    └── task-item.test.ts
-```
-
----
-
-## Prisma workflow
-
-Every schema change requires two commands:
-
-```bash
-# 1. Create a tracked migration (preferred)
-pnpm run db:migrate
-# Enter name when prompted, e.g. "add_bukti_url_to_task_items"
-
-# 2. Regenerate the client
-pnpm run db:generate
-```
-
-Quick prototype (no migration file — dev only):
-
-```bash
-pnpm run db:push
-pnpm run db:generate
-```
-
-Visual data browser:
-
-```bash
-pnpm run db:studio    # http://localhost:5555
-```
-
----
-
-## Adding a new domain
-
-Follow this order — each step depends on the previous:
-
-1. Add model to `prisma/schema.prisma` → `db:migrate` + `db:generate`
-2. `src/core/entities/<Entity>.ts`
-3. `src/core/repositories/I<Entity>Repository.ts`
-4. `src/core/use-cases/<domain>/` — Create, List, Get, Update, Delete
-5. `src/shared/validations/<domain>.validation.ts`
-6. `src/infrastructure/database/repositories/Prisma<Entity>Repository.ts`
-7. `src/app/api/v1/<domain>/route.ts` + `[id]/route.ts` (V2 pattern with `withErrorMapping`)
-8. `src/presentation/hooks/use-<domain>.ts`
-9. `src/app/(dashboard)/<domain>/page.tsx`
-10. `tests/api/<domain>.test.ts`
-
----
+`pnpm test` = vitest run satu kali; watch adalah `pnpm test:watch`. `pnpm test:unit` tidak membutuhkan DB; unit file terarah dengan `pnpm test:unit -- tests/unit/<area>/<file>.test.ts`. Suite penuh memakai kinara_test (`tests/setup.ts`, `tests/global-setup.ts`, node, forks singleFork). `pnpm test:setup` menyiapkan DB test; jangan gunakan DB dev. Coverage V8 threshold global 80% pada empat metrik dengan exclude config, bukan gate setiap file. `pnpm test:e2e:menara` Chromium memakai scripts/e2e-menara-server.sh yang memvalidasi localhost dan DB kinara_test serta menjalankan seed; E2E_BASE_URL membypass startup otomatis. Uji authz, concurrency/rollback, idempotensi, failure integration dan upload negative path.
 
 ## Debugging
 
-### Query logging
+Client Prisma/tipenya stale: `pnpm db:generate` setelah perubahan schema. DATABASE_URL hilang: cek keberadaan file environment dan cwd, jangan output nilainya. Unique conflict: cek constraint aktif dan data duplikat pada DB target; jangan menghapus data untuk menyembunyikan bug. Migration drift: baca status/migration SQL, backup dan identifikasi baseline; jangan otomatis force-reset. Port terpakai: identifikasi proses dengan lsof, hentikan hanya proses dev yang dimiliki. Debug auth memakai log yang diminimalkan tanpa session/credential pribadi.
 
-Temporarily in `src/infrastructure/database/prisma/client.ts`:
+Redis unavailable harus BYPASS, bukan API down. Browser Menara gagal startup bila DATABASE_URL bukan kinara_test lokal.
 
-```typescript
-const prisma = new PrismaClient({ log: ['query', 'warn', 'error'] });
-```
+## Kontribusi
 
-Remove before committing.
-
-### Session inspection
-
-In a server component or API route:
-
-```typescript
-const session = await auth();
-console.log(JSON.stringify(session?.user, null, 2));
-```
-
-### Prisma Studio
-
-```bash
-pnpm run db:studio    # Browse and edit records at localhost:5555
-```
-
----
-
-## Common issues
-
-### `Environment variable not found: DATABASE_URL`
-
-`.env` missing from root, or running from a different working directory. Verify file exists and contains `DATABASE_URL`.
-
-### `Cannot find module '@prisma/client'` or stale types
-
-Run `pnpm run db:generate`. Happens after pulling a branch with schema changes.
-
-### `Unique constraint failed on fields: (...)`
-
-A non-deleted record with the same natural key already exists. Either soft-delete it first, or check why the duplicate is being created.
-
-### Port 3000 already in use
-
-```bash
-lsof -ti:3000 | xargs kill -9
-```
-
-### `next build` fails with type errors
-
-Run `pnpm run type-check` to see the full error list before building. Most common cause: schema changed without regenerating the Prisma client.
-
-### Migration drift (`P3005: The database schema is not empty`)
-
-For local dev only:
-
-```bash
-pnpm run db:push --force-reset    # Destroys all local data — dev only
-```
-
-For production: investigate, restore backup if needed.
-
-### Module not found with `@/...` alias
-
-Path aliases only work inside Next.js and Vitest. For standalone `tsx` scripts, ensure the script's `tsconfig` includes the alias or use relative imports.
-
----
-
-## Code quality gates
-
-All must pass before pushing:
-
-```bash
-pnpm run type-check    # Zero TypeScript errors
-pnpm lint              # Zero ESLint errors
-pnpm test -- --run     # All tests pass
-```
+Review working tree sebelum/sesudah; jangan reset WIP. Sertakan bukti test sesuai matriks AGENTS dan diff-check; untuk docs saja cukup source/heading/link/checksum. Perubahan schema sertakan migration dan regenerate client; jangan commit generated output bila gitignored. PR menjelaskan perubahan, verifikasi nyata, batas dan risiko; review dependency rule, authz dan negative path. Konvensi incumbent mengharuskan minimal satu approval review dan branch cleanup setelah merge. Baca workflow workspace dan claim lintas-harness sebelum edit.

@@ -1,10 +1,8 @@
 # Kinara — Sistem Manajemen Kinerja ASN
 
-Kinara adalah aplikasi web pengelolaan kinerja pegawai (SKP — Sasaran Kinerja
-Pegawai) untuk ASN di lingkungan BPS. Aplikasi ini menurunkan rencana kinerja
-secara berjenjang, dari indikator organisasi sampai aktivitas harian tiap
-pegawai, lengkap dengan siklus penugasan periodik, laporan bulanan, bukti
-pendukung, dan notifikasi.
+Aplikasi manajemen kinerja pegawai BPS: perencanaan IKU, tim, rencana kinerja, proyek, aktivitas, bukti dan penugasan periodik. Web dipakai pegawai, ketua tim, PPK dan Admin HR; API juga melayani Kinara Mobile.
+
+URL produksi: diisi operator — belum ditetapkan.
 
 ## Fitur
 
@@ -28,273 +26,71 @@ pendukung, dan notifikasi.
 
 ## Teknologi
 
-| Lapisan | Teknologi |
+| Area | Versi aktif / sumber |
 |---|---|
-| Framework | Next.js 16.3 (App Router, Cache Components) + React 19.2 |
-| Bahasa | TypeScript 5.7, `strict: true` |
-| Basis data | PostgreSQL 16 + Prisma 7.8 (driver adapter `@prisma/adapter-pg`) |
-| Cache | Redis 7 via `ioredis` — **aktif dipakai** lewat `cacheAside()` |
-| Auth | NextAuth v5 beta (JWT, Credentials) + bearer JWT mobile, bcryptjs |
-| Push | `firebase-admin` (FCM) |
-| UI | Tailwind CSS 3 + shadcn/ui (Radix UI), lucide-react, Geist |
-| Data | TanStack React Query v5, TanStack Table v8 |
-| Grafik / DnD | Recharts 3, dnd-kit |
-| Form | React Hook Form v7 + Zod 4 |
-| Uji | Vitest 3 + coverage v8, Playwright 1.61 (E2E) |
-| Paket | pnpm 10.30 — lockfile tunggal `pnpm-lock.yaml`, lokal dan CI |
-| Runtime | Node.js 22 LTS |
+| Framework | Next.js 16.3.3, React 19.2.8 |
+| Bahasa | TypeScript 5.9.3, strict |
+| Database | PostgreSQL 16 (Compose), Prisma CLI/client 7.8.0, adapter-pg 7.10.0 |
+| Cache | Redis 7 (Compose), ioredis 5.11.0 |
+| Auth | NextAuth 5.0.0-beta.32; cookie web + bearer mobile |
+| UI | Tailwind 3.4.19, shadcn/ui, Radix, Geist 1.7.0 |
+| Data/form | React Query 5.100.6, React Hook Form 7.74.0, Zod 4.5.4 |
+| Push | firebase-admin 14.2.0 |
+| Pengujian | Vitest 3.2.6, Playwright 1.61.0 |
+| Runtime/paket | Docker dan CI Node 22; packageManager pnpm 12.6.0 |
 
-### Arsitektur
+Versi dependency adalah versi resolved importer runtime dari **seluruh** `pnpm-lock.yaml` multi-document; header package-manager tidak menggantikan importer. Versi server/container berasal dari Dockerfile, Compose, dan CI; `package.json` menentukan script serta packageManager.
 
-Clean Architecture dengan dependency mengalir ke dalam:
-**App → Interface Adapters / Application → Core**. Lapisan `core/` tidak pernah
-mengimpor Next.js, Prisma, atau modul infrastruktur; perangkaian port ke adapter
-konkret hanya terjadi di composition root.
-
-Endpoint baru mengikuti pola Route V2 — boundary tipis dengan urutan tetap:
-
-```text
-HTTP → withErrorMapping() → auth() / isValidCronSecret()
-     → parse + validasi Zod → policy → composition root → use case
-     → unwrap() → ok() / created() / noContent()
-```
-
-Route tidak boleh berisi try/catch berulang, instansiasi repository langsung,
-atau logika bisnis. Kegagalan terduga dikembalikan sebagai `Result` dari core,
-bukan di-throw.
-
-## Prasyarat
-
-- Node.js 22 LTS dan pnpm 10.30.
-- PostgreSQL 16 terpasang di host (pengembangan **dan** pengujian).
-- Redis 7 (opsional saat dev — tanpa `REDIS_URL` aplikasi tetap jalan lewat
-  jalur `BYPASS`).
-
-> `docker-compose.yml` **hanya** untuk produksi/staging (profile `production`).
-> Jangan dipakai untuk pengembangan atau pengujian.
+Dockerfile masih menyiapkan pnpm 10.30.0 secara eksplisit, sementara manifest WIP pin 12.6.0. Dokumentasi mencatat perbedaan ini; source deployment belum diubah.
 
 ## Mulai cepat
 
+Prasyarat: Node 22, pnpm sesuai `packageManager` (12.6.0), PostgreSQL 16 host-local. Docker Compose repository hanya untuk staging/production. Jalankan dari root checkout; database `kinara` harus baru atau target dev yang telah disetujui.
+
 ```bash
-# 1. Pasang dependency
-pnpm install
-
-# 2. Salin environment dan isi nilainya
+corepack enable
+pnpm install --frozen-lockfile
 cp .env.example .env
-
-# 3. Pastikan PostgreSQL 16 jalan, lalu buat database
+openssl rand -base64 32
 pg_isready -h localhost -p 5432
 createdb kinara
-
-# 4. Siapkan skema dan data contoh
+# Isi DATABASE_URL ke kinara; AUTH_SECRET/NEXTAUTH_SECRET sama,
+# AUTH_URL/NEXTAUTH_URL http://localhost:3000. Redis opsional.
 pnpm db:generate
 pnpm db:migrate
 pnpm db:seed
-
-# 5. Jalankan dev server
 pnpm dev
 ```
 
-Buka [http://localhost:3000](http://localhost:3000).
-
-### Akun seed
-
-| Peran | Email | Password |
-|---|---|---|
-| PPK (admin) | `admin@kinara.dev` | `admin123` |
-| Ketua tim ke-N | `ketua<N>@kinara.dev` | `ketua<N>` |
-| Anggota ke-N | `anggota<N>@kinara.dev` | `anggota<N>` |
-
-Seed juga mengisi unit kerja BPS Kalimantan Utara, wilayah Kaltara, jabatan
-KIPAPP, kategori pekerjaan, periode, serta rantai IKU → RK Ketua → Proyek →
-Kegiatan/RK Anggota → Aktivitas.
-
-## Variabel lingkungan
-
-Salin `.env.example` → `.env`. Untuk pengujian, `.env.test.example` → `.env.test`.
-
-| Variabel | Wajib | Keterangan |
-|---|---|---|
-| `DATABASE_URL` | ya | Koneksi PostgreSQL |
-| `AUTH_SECRET` / `NEXTAUTH_SECRET` | ya | Kunci penandatangan JWT, minimal 32 byte. Kedua variabel harus bernilai sama |
-| `AUTH_URL` / `NEXTAUTH_URL` | ya | URL kanonis aplikasi, mis. `http://localhost:3000` |
-| `NEXT_PUBLIC_APP_URL` | tidak | URL publik untuk sisi klien |
-| `REDIS_URL` | tidak | Koneksi Redis. Tanpa ini cache di-bypass, aplikasi tetap berfungsi |
-| `UPLOAD_DIR` | ya | Direktori berkas unggahan. Di produksi wajib menunjuk persistent mount |
-| `UPLOAD_QUOTA_BYTES` | tidak | Kuota unggahan per pegawai |
-| `CRON_SECRET` | ya | Nilai header `x-cron-secret`. Kosong berarti seluruh route cron menolak (fail-closed) |
-| `MENARA_BASE_URL` / `MENARA_API_KEY` | tidak | Integrasi Menara |
-| `MENARA_READ_ONLY` | tidak | Aktif hanya bila nilainya persis `"true"` |
-| `FIREBASE_SERVICE_ACCOUNT` | tidak | Service account FCM (base64). Tanpa ini push memakai fallback no-op |
-| `PUSH_TEST_ENABLED` / `PUSH_TEST_PEGAWAI_ID` | tidak | Pengaman skrip uji push |
-| `API_PROFILE` | tidak | Profil telemetry API |
-
-Secret backend (`MENARA_API_KEY`, `FIREBASE_SERVICE_ACCOUNT`, `CRON_SECRET`)
-**tidak boleh** diberi prefix `NEXT_PUBLIC_`.
-
-## Perintah
-
-| Perintah | Kegunaan |
-|---|---|
-| `pnpm dev` | Dev server pada port 3000 |
-| `pnpm build` / `pnpm start` | Build dan jalankan versi produksi |
-| `pnpm lint` | ESLint pada `src` |
-| `pnpm type-check` | `tsc --noEmit` |
-| `pnpm test` | Vitest — unit + integrasi (butuh PostgreSQL) |
-| `pnpm test:unit` | Vitest tanpa database |
-| `pnpm test:watch` / `pnpm test:ui` | Mode watch dan UI |
-| `pnpm test:coverage` | Coverage v8, threshold global 80% |
-| `pnpm test:setup` | Siapkan database `kinara_test` |
-| `pnpm test:e2e:menara` | Playwright, alur pegawai Menara (chromium) |
-| `pnpm db:generate` | Regenerasi Prisma client — **wajib setelah tiap ubah skema** |
-| `pnpm db:migrate` | `prisma migrate dev` |
-| `pnpm db:migrate:deploy` | `prisma migrate deploy` (CI/produksi) |
-| `pnpm db:push` | Push skema tanpa berkas migrasi (dev saja) |
-| `pnpm db:seed` | Isi data contoh |
-| `pnpm db:studio` | Prisma Studio pada port 5555 |
-| `pnpm db:reset` | **DESTRUKTIF** — reset seluruh database |
-| `pnpm push:test` | Kirim push uji (butuh `PUSH_TEST_ENABLED=true`) |
-| `pnpm docs:annotate` | Anotasi dokumentasi kode |
-
-## Struktur repository
-
-```text
-kinara/
-├── prisma/
-│   ├── schema.prisma          # Kontrak data — source of truth
-│   ├── migrations/            # Riwayat migrasi
-│   ├── seed.ts + seeds/       # Data contoh
-├── src/
-│   ├── core/                  # Domain murni — tanpa dependensi eksternal
-│   │   ├── entities/          # Model immutable
-│   │   ├── repositories/      # Interface + DTO + filter type
-│   │   ├── use-cases/         # Satu class per operasi, mengembalikan Result
-│   │   └── errors/
-│   ├── application/           # composition/ (DI), policies/, services/
-│   ├── interface-adapters/    # http/: api-response, map-error-to-http,
-│   │                          #        with-error-mapping, telemetry, cron-auth
-│   ├── infrastructure/        # database/ (Prisma), auth/, cache/, menara/,
-│   │                          # notifications/, uploads/
-│   ├── app/                   # App Router: (auth)/, (dashboard)/, api/v1/
-│   ├── presentation/          # components/ + hooks React Query
-│   ├── shared/                # validations/ (Zod), lib/, utils/, constants/
-│   ├── shared-kernel/         # result.ts — Result, ok, err, isOk, isErr
-│   └── types/                 # Augmentasi tipe (next-auth.d.ts)
-├── tests/                     # unit/, api/, integration/, e2e/, fixtures/, mocks/
-├── docs/                      # Dokumentasi lanjutan + decisions/ (ADR)
-├── scripts/                   # Skrip utilitas dan pemeliharaan
-├── docker-compose.yml         # PostgreSQL 16 + Redis 7 — produksi/staging saja
-└── Dockerfile                 # Image produksi multi-stage (node:22-alpine)
-```
-
-Alias path: `@/*` → `src/*`, plus `@/core/*`, `@/infrastructure/*`,
-`@/presentation/*`, `@/shared/*`.
-
-## API
-
-Base path `/api/v1/`. Respons sukses:
-
-```json
-{ "success": true, "data": [] }
-```
-
-Respons gagal:
-
-```json
-{ "error": "Validation failed", "code": "VALIDATION_ERROR", "details": [] }
-```
-
-| `AppError.code` | HTTP |
-|---|---|
-| `VALIDATION_ERROR` | 400 |
-| `AUTHORIZATION_ERROR` | 403 |
-| `NOT_FOUND` | 404 |
-| `CONFLICT` | 409 |
-| `APPLICATION_ERROR` dan non-`AppError` | 500 |
-
-Daftar endpoint lengkap ada di [docs/api.md](./docs/api.md).
-
-## Pengujian
-
-```bash
-pnpm test:setup          # sekali, menyiapkan DB kinara_test
-pnpm test:unit           # cepat, tanpa DB
-pnpm test                # unit + integrasi
-pnpm test:coverage       # threshold global 80%
-```
-
-Uji integrasi **wajib** memakai database bernama persis `kinara_test` lewat
-`.env.test` — jangan menunjuk database pengembangan.
-
-| Perubahan | Verifikasi minimum |
-|---|---|
-| Dokumentasi saja | `git diff --check` + cek path/perintah |
-| Core / use case / policy | `pnpm test:unit -- tests/unit/<area>/<test>.test.ts` |
-| Route / auth / cron | Unit boundary terkait + uji API relevan |
-| Repository / skema / integrasi | `pnpm test:setup`, lalu uji integrasi terarah |
-| Menara | Unit service/repository/contract; `pnpm test:e2e:menara` bila alur UI berubah |
-| Upload / mobile / notifikasi | Unit security/service + integrasi; tanpa mengirim push nyata |
-| Perubahan luas | `pnpm type-check`, `pnpm lint`, `pnpm test`, `pnpm test:coverage` |
-
-Mulai dari uji tersempit lalu perluas sesuai risiko. Perilaku baru butuh jalur
-positif **dan** negatif.
-
-CI (`.github/workflows/ci.yml`, Node 22): Gitleaks → `npm ci` →
-`prisma generate` → type-check → lint → `prisma migrate deploy` ke `kinara_test`
-→ test → coverage. Kedua lockfile (`pnpm-lock.yaml` dan `package-lock.json`)
-di-commit dan harus tetap konsisten.
-
-## Keamanan
-
-- Jangan pernah commit secret — Gitleaks berjalan di setiap push dan PR.
-- Endpoint cron fail-closed lewat `isValidCronSecret()`; middleware saja tidak
-  cukup.
-- Unggahan hanya masuk lewat `POST /api/v1/upload` dan hanya disajikan lewat
-  `/api/v1/uploads/[...path]`. Nama, ekstensi, dan MIME dari klien tidak
-  dipercaya: ada allowlist, batas 10 MiB, dan verifikasi signature berkas.
-- Path tersimpan bersifat opaque, terkurung di `UPLOAD_DIR`, terikat `pegawaiId`,
-  dibatasi kuota, dan tercatat sebagai `StagedUpload`. Claim bersifat single-use.
-- Bearer token selalu menang atas cookie; bearer tidak valid **tidak** boleh
-  jatuh kembali ke cookie.
-- Password di-hash bcrypt. Otorisasi dicek per request lewat policy.
-
-Pelaporan kerentanan: email maintainer **izzudin609@gmail.com** dengan subjek
-`[SECURITY] Kinara — <deskripsi singkat>` — jangan dibuka sebagai issue publik.
+Buka http://localhost:3000. Seed demo dan akun ada di `prisma/seeds/demo-fixtures.ts`; gunakan hanya pada database lokal. Rincian setup dan test database terpisah di [pengembangan](docs/development.md).
 
 ## Deployment
 
-Image produksi dibangun dari `Dockerfile` dan dideploy lewat Coolify. `UPLOAD_DIR`
-harus di-mount persistent. Prosedur deploy, cron, backup, rollback, dan playbook
-insiden: [docs/operations.md](./docs/operations.md).
-
-## Dokumentasi
-
-| Berkas | Isi |
-|---|---|
-| [CLAUDE.md](./CLAUDE.md) / [AGENTS.md](./AGENTS.md) | Konvensi arsitektur, invariant, Definition of Done |
-| [docs/architecture.md](./docs/architecture.md) | Kontrak arsitektur, diagram C4, aliran data, stack |
-| [docs/api.md](./docs/api.md) | Seluruh endpoint beserta skema dan contoh |
-| [docs/database.md](./docs/database.md) | ERD, deskripsi tabel, strategi index |
-| [docs/operations.md](./docs/operations.md) | Environment, deploy, cron, backup, playbook insiden |
-| [docs/development.md](./docs/development.md) | Setup lanjutan, branching/commit, konvensi, debugging |
-| [docs/code-documentation.md](./docs/code-documentation.md) | Standar dokumentasi in-code |
-| [docs/decisions/](./docs/decisions/) | ADR — keputusan arsitektur |
+Dockerfile Node 22, runner non-root port 3000, health `/api/health`. Compose hanya PostgreSQL 16/Redis 7 dengan profile `production`. Migrasi terpisah sebelum mengganti image; mount uploads persisten. [Runbook operasi](docs/operations.md).
 
 ## Kontribusi
 
-Ringkasnya (rincian: [docs/development.md](./docs/development.md), bagian
-Branching & commit dan Kontribusi & review):
+Ikuti [AGENTS.md](AGENTS.md) dan [pengembangan](docs/development.md). Pertahankan dependency rule, authz, data dan WIP; Conventional Commits berbahasa Indonesia. Verifikasi proporsional sebelum review. Paket `private: true`; penggunaan internal, belum ada lisensi publik.
 
-- Conventional Commits berbahasa Indonesia.
-- Perbaikan bug dimulai dari uji gagal yang reproducible di `tests/`.
-- Ubah hanya berkas dan baris yang dibutuhkan; refactor tak berkaitan dilaporkan
-  terpisah.
-- Perubahan skema wajib punya migrasi yang direview dan `pnpm db:generate`.
-- Komentar dan JSDoc berbahasa Indonesia, identifier teknis berbahasa Inggris.
-- Perbarui `docs/development.md` bila perintah atau setup berubah, dan
-  `docs/architecture.md` bila pola lintas layer berubah.
+## Keamanan
 
-## Lisensi
+Secret melalui environment/secret manager, jangan masuk source atau log. Authz wajib fail-closed. Bearer menang atas cookie, cron ber-secret, upload terverifikasi dan soft delete wajib. Rincian pada [AGENTS.md](AGENTS.md). Kontak pelaporan: diisi operator — belum ditetapkan.
 
-Privat — penggunaan internal BPS Provinsi Kalimantan Utara. Tidak ada lisensi
-publik yang diberikan.
+## Dokumentasi
+
+| Dokumen | Fungsi |
+|---|---|
+| [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md) | Hukum agent; CLAUDE symlink ke AGENTS |
+| [PRODUCT.md](PRODUCT.md) | Fakta produk durabel |
+| [DESIGN.md](DESIGN.md) | Authority visual dan token normatif |
+| [architecture](docs/architecture.md) | Lapisan, aliran request, kontrak lint dan pengecualian |
+| [api](docs/api.md) | Auth, endpoint, envelope dan contoh |
+| [database](docs/database.md) | Model, relasi, index, migrasi dan akses data |
+| [operations](docs/operations.md) | Deployment, health, backup, rollback dan insiden |
+| [development](docs/development.md) | Setup, seluruh scripts, testing dan kontribusi |
+| [code-documentation](docs/code-documentation.md) | Komentar/JSDoc dan generator dokumentasi |
+| [ADR 0001](docs/decisions/0001-record-architecture-decisions.md) | Proses pencatatan keputusan |
+| [ADR 0002](docs/decisions/0002-result-use-cases-and-authz-policy-boundaries.md) | Result dan policy authz |
+| [ADR 0003](docs/decisions/0003-activity-log-interception.md) | Activity log interception |
+
+Proyek terkait: [Kinara Mobile](../kinara-mobile), [Menara](../menara).

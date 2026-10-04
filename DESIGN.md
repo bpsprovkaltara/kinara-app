@@ -226,7 +226,8 @@ components:
 
 # Design System: Kinara
 
-## Overview
+
+## Identitas dan karakter
 
 **Creative North Star: "calm, dense, professional"**
 
@@ -244,7 +245,11 @@ Yang ditolak sistem ini: hero besar, gradien dekoratif, blob, ilustrasi abstrak,
 - Amber hanya aksen, indikator aktif, dan sinyal fokus.
 - Kedalaman rendah: border dan kontras latar lebih dulu daripada bayangan.
 
-## Colors
+## Stack visual
+
+Tailwind CSS 3.4.19, shadcn/ui New York, Radix, Lucide dan Geist Sans. Fraunces hanya pada login. Source: `src/app/globals.css`, `tailwind.config.ts`, `src/app/layout.tsx`, `src/presentation/components/ui/` dan `src/presentation/components/shared/`. Nilai frontmatter normatif; CSS/komponen aktif menentukan implementasi.
+
+## Token warna
 
 Palet ini dua lapis dan tidak boleh dilebur. Lapisan semantik adalah kanal HSL mentah di `:root`. Lapisan merek adalah hex `navy`, `amber`, dan `warm`. Keduanya nyata; nilainya tidak identik.
 
@@ -305,7 +310,7 @@ Blok `.dark` di `globals.css` lengkap (kunci `dark-*` di frontmatter). Tidak ada
 
 **The Amber Signal Rule.** Amber adalah aksen, indikator aktif, dan sinyal fokus. Bukan warna bidang kerja dan bukan isi kartu biasa.
 
-## Typography
+## Tipografi
 
 **Display Font:** Fraunces (dengan Georgia, serif)
 **Body Font:** Geist Sans (dengan system-ui, sans-serif)
@@ -338,11 +343,14 @@ Ritme spasi yang dipakai ulang: `8px` untuk jarak ikon dan teks, `12px` untuk gr
 
 Header halaman menumpuk di layar kecil dan sejajar horizontal mulai `sm`. Tabel boleh menggulir horizontal; kolom tidak boleh dihimpit sampai tidak terbaca.
 
-## Elevation & Depth
+
+
+### Kedalaman dan elevasi
+
 
 Sistem ini low shadow. Kedalaman sehari-hari adalah kontras latar (navy di samping warm off-white), border, dan kartu putih. Bayangan tidak membawa warna, kecuali denyut amber sekali pada kontrol yang memang memakai animasi `pulse-once`.
 
-### Shadow Vocabulary
+#### Shadow Vocabulary
 
 Nilai berikut adalah bayangan bawaan Tailwind yang dipakai komponen. Proyek tidak mendefinisikan ulang `boxShadow`.
 
@@ -353,7 +361,10 @@ Nilai berikut adalah bayangan bawaan Tailwind yang dipakai komponen. Proyek tida
 
 **The Low Shadow Rule.** Permukaan istirahat memakai shadow-sm. Shadow lebih kuat hanya untuk hover, overlay, atau benda yang sedang diangkat. Jangan memakai bayangan berwarna atau kaca tebal pada layar kerja.
 
-## Shapes
+
+
+### Bentuk dan radius
+
 
 Sudut mengikuti `--radius: 0.5rem`. `sm` adalah radius itu minus `4px` (`0.25rem`), `md` minus `2px` (`0.375rem`), `lg` sama dengan radius (`0.5rem`). Kartu memakai `0.75rem`. Badge status, avatar, dan batang progres memakai radius penuh (`9999px`).
 
@@ -367,7 +378,7 @@ Stroke field dan kartu primitif `1px` warna border. Kartu metrik memakai border 
 
 **The Familiar Radius Rule.** Kontrol biasa memakai `0.375rem`. Kartu memakai `0.75rem`. Radius penuh hanya untuk badge status, avatar, dan progres, bukan untuk tombol biasa.
 
-## Components
+## Komponen
 
 ### Buttons
 
@@ -392,7 +403,7 @@ StatusBadge menimpa primitif menjadi radius penuh, `11px`, berat 500, padding `2
 
 - **Corner Style:** `0.75rem`.
 - **Background:** putih (`card`). Kartu metrik juga putih, dengan border warm-200.
-- **Shadow Strategy:** shadow-sm saat diam. Lihat Elevation.
+- **Shadow Strategy:** shadow-sm saat diam. Lihat bagian Layout (kedalaman dan elevasi).
 - **Border:** `1px` token border pada primitif. Jangan menyarangkan kartu.
 - **Internal Padding:** header, konten, dan footer primitif `24px` (konten dan footer tanpa padding atas). Kartu metrik padat memakai `20px`. Judul kartu semibold, tracking ketat, leading none. Deskripsi `0.875rem` muted-foreground. Angka metrik memakai peran metric.
 
@@ -413,22 +424,37 @@ Sidebar lebar `260px`, latar navy-950. Item: radius `0.5rem`, padding `10px 16px
 - **Mobile:** sheet yang sama, bukan sidebar kedua yang bergaya lain.
 - **Header:** judul page-title navy-900. Pemicu cari desktop adalah pill hangat (warm-100, radius `0.5rem`), bukan tombol primary.
 
-## Do's and Don'ts
+## Motion
 
-### Do:
+Transisi warna kontrol sekitar 150 ms. `globals.css` menonaktifkan fade-up, aurora dan grid-pan/grid-sweep ketika `prefers-reduced-motion: reduce`; jangan menambah animasi yang mengabaikan preferensi ini.
 
-- **Do** jaga deep navy structure, warm off-white workspace, amber accents, white cards, dan low shadow.
-- **Do** pakai `0.875rem` sebagai teks UI default dan `1.25rem` untuk judul halaman.
-- **Do** pakai ring `1px` warna ring pada `focus-visible` untuk kontrol interaktif.
-- **Do** sertakan teks pada badge status. Warna saja tidak cukup.
-- **Do** pakai `transition-colors` sekitar `150ms`. Hormati `prefers-reduced-motion` untuk fade-up, aurora, dan animasi grid.
-- **Do** biarkan tabel, daftar tugas, dan filter menjadi isi utama. Grafik hanya pelengkap.
+## Aksesibilitas
 
-### Don't:
+Target WCAG 2.2 AA. Fokus keyboard harus terlihat; tombol ikon punya nama aksesibel; field memakai label nyata; dialog memakai fokus/keyboard primitive; status selalu disertai teks. Tabel pada layar kecil menggulir lokal, bukan menghimpit kolom. Target ini panduan desain, bukan klaim hasil audit aksesibilitas.
 
-- **Don't** membuat landing page pemasaran, hero besar, blob, atau gradien dekoratif untuk layar aplikasi.
-- **Don't** memakai pill besar untuk tombol biasa, atau menyarangkan kartu.
-- **Don't** menggelapkan bidang kerja di luar sidebar, atau mendominasi layar dengan ungu-biru.
-- **Don't** menyamakan hex `navy` / `warm` dengan kanal HSL semantik.
-- **Don't** memakai Fraunces di shell kerja, atau bayangan berwarna sebagai elevasi default.
-- **Don't** mengirim status tanpa label, atau menjelaskan UI dengan kalimat yang seharusnya menjadi label kontrol.
+
+### Praktik wajib
+
+- jaga deep navy structure, warm off-white workspace, amber accents, white cards, dan low shadow.
+- pakai `0.875rem` sebagai teks UI default dan `1.25rem` untuk judul halaman.
+- pakai ring `1px` warna ring pada `focus-visible` untuk kontrol interaktif.
+- sertakan teks pada badge status. Warna saja tidak cukup.
+- pakai `transition-colors` sekitar `150ms`. Hormati `prefers-reduced-motion` untuk fade-up, aurora, dan animasi grid.
+- biarkan tabel, daftar tugas, dan filter menjadi isi utama. Grafik hanya pelengkap.
+
+## Anti-referensi
+
+- membuat landing page pemasaran, hero besar, blob, atau gradien dekoratif untuk layar aplikasi.
+- memakai pill besar untuk tombol biasa, atau menyarangkan kartu.
+- menggelapkan bidang kerja di luar sidebar, atau mendominasi layar dengan ungu-biru.
+- menyamakan hex `navy` / `warm` dengan kanal HSL semantik.
+- memakai Fraunces di shell kerja, atau bayangan berwarna sebagai elevasi default.
+- mengirim status tanpa label, atau menjelaskan UI dengan kalimat yang seharusnya menjadi label kontrol.
+
+## Catatan pemakaian
+
+Pola layar padat dari dokumen desain lama tetap berlaku: header berisi judul/deskripsi/action, filter dekat toolbar, tabel atau daftar sebagai isi utama, pagination server untuk resource besar, empty state hanya ketika data benar-benar kosong. Grafik mendukung pekerjaan, bukan mengambil alih halaman. State loading/error/disabled harus terlihat dan field memakai React Hook Form/Zod.
+
+Primitif berada di `src/presentation/components/ui/`; komponen bersama di `src/presentation/components/shared/` meliputi PageHeader, StatCard, StatusBadge, ProgressBar dan EmptyState. Utility `cn` di `src/shared/utils/cn.ts` menggabungkan clsx dan tailwind-merge. Lucide untuk ikon; tombol ikon tetap punya nama aksesibel. Hindari hardcode warna yang mengabaikan layer HSL dan palette Tailwind.
+
+Jika pola dipakai di repo lain, adaptasikan Link/layout dan font loader sesuai framework target sambil menjaga token, state keyboard dan hierarki; jangan menyalin akun, data, atau klaim produk Kinara. Target lain memverifikasi dependency/versinya sendiri, bukan memakai daftar versi historis docs/design.

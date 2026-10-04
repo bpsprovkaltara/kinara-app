@@ -1,10 +1,10 @@
 # Panduan Dokumentasi Kode
 
-Dokumen ini melengkapi rule Cursor `.cursor/rules/code-documentation.mdc` dan bagian **Dokumentasi Kode** di `CLAUDE.md`.
+Dokumen ini melengkapi rule Cursor `.cursor/rules/code-documentation.mdc` dan bagian **Cara kerja** di [AGENTS.md](../AGENTS.md).
 
 ## Tujuan
 
-Membantu developer dan AI agent menulis komentar yang **berguna** — menjelaskan konteks, batasan, dan keputusan — tanpa mengomentari kode yang sudah self-explanatory.
+Membantu pengembang dan agent menulis komentar yang **berguna** — menjelaskan konteks, batasan, dan keputusan — tanpa mengomentari kode yang sudah jelas dari nama dan struktur.
 
 ## Tingkat dokumentasi
 
@@ -18,10 +18,10 @@ Pakai untuk:
 
 ### 2. JSDoc sedang
 
-Pakai untuk fungsi/hook **exported** di `src/shared`, `src/infrastructure`, `src/presentation/hooks`:
+Pakai untuk fungsi/hook **yang diekspor** di `src/shared`, `src/infrastructure`, `src/presentation/hooks`:
 
 - Satu kalimat tujuan
-- `@param` / `@returns` bila parameter tidak obvious
+- `@param` / `@returns` bila parameter tidak jelas dari tipe/nama
 - `@throws` atau `@example` hanya jika membantu
 
 ### 3. Blok panjang
@@ -37,7 +37,7 @@ Pakai untuk:
 | Layer | Contoh topik yang wajib dijelaskan |
 |-------|-------------------------------------|
 | `core/use-cases` | Siapa boleh, status workflow, soft delete |
-| `infrastructure/auth` | JWT, cookie, secret, middleware vs RSC |
+| `infrastructure/auth` | JWT, cookie, secret, proxy/auth boundary vs Server Component |
 | `app/api/v1` | Filter query, pagination, error HTTP |
 | `presentation` | Debounce, optimistic UI, empty state |
 | `shared/validations` | Field opsional, transform Zod |
@@ -64,4 +64,6 @@ Skrip hanya menambah dokumentasi pada file/export yang **belum** punya blok `/**
 - **Rule**: `.cursor/rules/code-documentation.mdc` (`alwaysApply: true`)
 - **Hook**: `.cursor/hooks.json` → `postToolUse` mengingatkan agent setelah edit file di `src/`
 
-Agent lain (Claude Code, dll.) dapat mengikuti bagian **Dokumentasi Kode** di `CLAUDE.md` dan `AGENTS.md`.
+Agent lain (Claude Code, dll.) dapat mengikuti [AGENTS.md](../AGENTS.md).
+
+Generator melakukan perubahan source secara massal; pembaruan dokumentasi saja tidak menjalankannya. Review output generator seperti perubahan kode. Rule dan hook Cursor di atas adalah konfigurasi repository, bukan klaim hook tersedia/aktif pada semua harness. Baca script dan runtime sebelum mengandalkannya.

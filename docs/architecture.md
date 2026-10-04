@@ -1,14 +1,6 @@
-# Arsitektur
+# Arsitektur — Kinara
 
-Kinara — Sistem Manajemen Kinerja ASN. Dokumen ini menggabungkan **kontrak
-arsitektur** (aturan yang ditegakkan lint) dan **narasi arsitektur** (aliran
-request, data, dan keputusan). Kontrak untuk manusia; pasangannya
-`eslint.config.mjs` untuk mesin — kalau keduanya berbeda, konfigurasi ESLint
-yang benar dan dokumen ini yang harus diperbaiki.
-
-Dokumen terkait: [database.md](./database.md) · [api.md](./api.md) ·
-[operations.md](./operations.md) · [development.md](./development.md) ·
-[decisions/](./decisions/) (ADR).
+Kontrak ini mengikuti working tree. `eslint.config.mjs` menegakkan pagar; bila narasi berbeda, source/config executable menang. [API](api.md), [database](database.md), [operasi](operations.md), [pengembangan](development.md).
 
 ## Prinsip
 
@@ -23,7 +15,52 @@ Router:
 | **Single Responsibility** | Satu use case = satu operasi bisnis, satu class, satu method `execute()`. |
 | **Composition Root tunggal** | Perangkaian port ke adapter konkret hanya di `src/application/composition/`. |
 
-## Kontrak
+## Tech stack
+
+| Area | Versi aktif / sumber |
+|---|---|
+| Framework | Next.js 16.3.3, React 19.2.8 |
+| Bahasa | TypeScript 5.9.3, strict |
+| Database | PostgreSQL 16 (Compose), Prisma CLI/client 7.8.0, adapter-pg 7.10.0 |
+| Cache | Redis 7 (Compose), ioredis 5.11.0 |
+| Auth | NextAuth 5.0.0-beta.32; cookie web + bearer mobile |
+| UI | Tailwind 3.4.19, shadcn/ui, Radix, Geist 1.7.0 |
+| Data/form | React Query 5.100.6, React Hook Form 7.74.0, Zod 4.5.4 |
+| Push | firebase-admin 14.2.0 |
+| Pengujian | Vitest 3.2.6, Playwright 1.61.0 |
+| Runtime/paket | Docker dan CI Node 22; packageManager pnpm 12.6.0 |
+
+Versi dependency adalah versi resolved importer runtime dari **seluruh** `pnpm-lock.yaml` multi-document; header package-manager tidak menggantikan importer. Versi server/container berasal dari Dockerfile, Compose, dan CI; `package.json` menentukan script serta packageManager.
+
+## System context
+
+```mermaid
+C4Context
+    title System context — Kinara
+
+    Person(pegawai, "Pegawai / ASN", "Merencanakan dan memantau pekerjaan.")
+    Person(ketua, "Ketua Tim", "Mengelola rencana dan tugas tim.")
+    Person(ppk, "PPK / Admin HR", "Mengelola periode, IKU dan pegawai.")
+
+    System(kinara, "Kinara", "Aplikasi perencanaan dan pelacakan kinerja ASN.")
+    System(mobile, "Kinara Mobile", "Android client, bearer JWT + FCM.")
+
+    SystemDb(postgres, "PostgreSQL 16", "Penyimpanan relasional utama.")
+    SystemDb(redis, "Redis 7", "Cache untuk dashboard metrics, search, rencana kinerja.")
+
+    Rel(pegawai, kinara, "HTTPS")
+    Rel(ketua, kinara, "HTTPS")
+    Rel(ppk, kinara, "HTTPS")
+    Rel(mobile, kinara, "HTTPS /api/v1, bearer JWT")
+    Rel(kinara, postgres, "Prisma ORM / TCP 5432")
+    Rel(kinara, redis, "TCP 6379, opsional (BYPASS tanpa REDIS_URL)")
+```
+
+Tanpa `REDIS_URL` atau saat Redis gagal, request **tetap berjalan** dengan
+status `BYPASS` — cache tidak boleh menjatuhkan API. Invalidasi hanya
+setelah write/transaksi sukses.
+
+## Struktur dan lapisan
 
 ### Bentuk folder
 
@@ -99,54 +136,10 @@ melewati `MAX`, jadi menambah pengecualian selalu terlihat di review.
 Router mengandung `(group)`/`[param]` yang bagi minimatch adalah sintaks
 glob — setiap entri dilewatkan `escapeGlob()`.
 
-## Tech stack
 
-Sumber kebenaran versi: `package.json` + `pnpm-lock.yaml`.
 
-| Lapisan | Teknologi |
-|---|---|
-| Framework | Next.js 16.3 (App Router, Cache Components) + React 19.2 |
-| Bahasa | TypeScript 5.7, `strict: true` |
-| Basis data | PostgreSQL 16 + Prisma 7.8 (driver adapter `@prisma/adapter-pg`, config CLI di `prisma.config.ts`) |
-| Auth | NextAuth v5 beta (JWT strategy, Credentials) + `@auth/prisma-adapter`, bearer JWT mobile, bcryptjs |
-| Cache | Redis 7 via `ioredis` — aktif lewat `cacheAside()` + versioned invalidation |
-| Push | `firebase-admin` (FCM) |
-| UI | Tailwind CSS 3 + shadcn/ui (Radix UI), lucide-react, Geist |
-| Data | TanStack React Query v5, TanStack Table v8 |
-| Grafik / DnD | Recharts 3, dnd-kit |
-| Form | React Hook Form v7 + Zod 4 |
-| Uji | Vitest 3 (coverage v8), Playwright 1.61 (E2E) |
-| Paket | pnpm 10.30 — lockfile tunggal `pnpm-lock.yaml`, lokal dan CI |
+### Entry point
 
-## System context
-
-```mermaid
-C4Context
-    title System context — Kinara
-
-    Person(pegawai, "Pegawai / ASN", "Plans and tracks own performance tasks.")
-    Person(ketua, "Ketua Tim", "Manages team performance plans and member tasks.")
-    Person(ppk, "PPK / Admin HR", "Manages periods, KPIs, and employee records.")
-
-    System(kinara, "Kinara", "Next.js web application. Performance planning and tracking for ASN.")
-    System(mobile, "Kinara Mobile", "Android client, bearer JWT + FCM.")
-
-    SystemDb(postgres, "PostgreSQL 16", "Primary relational store.")
-    SystemDb(redis, "Redis 7", "Cache untuk dashboard metrics, search, rencana kinerja.")
-
-    Rel(pegawai, kinara, "HTTPS")
-    Rel(ketua, kinara, "HTTPS")
-    Rel(ppk, kinara, "HTTPS")
-    Rel(mobile, kinara, "HTTPS /api/v1, bearer JWT")
-    Rel(kinara, postgres, "Prisma ORM / TCP 5432")
-    Rel(kinara, redis, "TCP 6379, opsional (BYPASS tanpa REDIS_URL)")
-```
-
-Tanpa `REDIS_URL` atau saat Redis gagal, request **tetap berjalan** dengan
-status `BYPASS` — cache tidak boleh menjatuhkan API. Invalidasi hanya
-setelah write/transaksi sukses.
-
-## Entry point — empat peran
 
 | Kebutuhan | Bentuk |
 |---|---|
@@ -245,7 +238,10 @@ Policy hidup di `src/application/policies/`: `role-policy.ts`,
 `team-membership.ts`, `unit-scope-policy.ts`. Penyembunyian UI bukan
 otorisasi.
 
-## Data
+
+
+### Data
+
 
 `prisma/schema.prisma` adalah sumber kebenaran skema, enum, dan relasi —
 detail lengkap (ERD, tabel, index, konvensi) di [database.md](./database.md).
@@ -268,7 +264,32 @@ Poin arsitektural:
 - **Audit trail (prototype)**: `ActivityLog` menulis diff field-level untuk
   mutasi Pegawai — lihat ADR 0003; rollout entity lain bertahap.
 
-## Konformansi V2
+## Model keamanan
+
+Cookie web dan bearer mobile melalui facade auth; bearer selalu menang dan invalid tidak fallback. Proxy root hanya gate kasar; policy hierarki dan unit scope tetap otoritatif. Cron memverifikasi secret secara fail-closed. Soft delete dan partial uniqueness menjaga record aktif. Upload memiliki ownership, signature, quota dan staged claim single-use.
+
+## Integrasi eksternal
+
+Integrasi eksternal: **Menara** (read-only, sync lease + fencing,
+`MENARA_READ_ONLY` aktif hanya untuk literal `"true"`) dan **KIPAPP**
+(hanya PPK/ADMIN_HR; staging `kipapp_raw_payload` + `kipapp_import_batch`,
+idempotensi hash, scope `tim_matriks`/`proyek`, pipeline boleh `PARTIAL`).
+Notifikasi: web persist ke PostgreSQL; push FCM ke Android via
+`FirebasePushNotificationSender`, fallback aman `NullPushNotificationSender`.
+
+Keputusan terstruktur tercatat sebagai ADR di
+[decisions/](./decisions/): 0001 proses pencatatan keputusan, 0002
+Result/use case/batas policy authz, 0003 interception activity log.
+
+## Kontrak lint
+
+Pagar di `eslint.config.mjs` dan ceiling di `eslint.legacy-allowlist.mjs`: core bebas layer luar/framework, app/presentation tidak mengakses Prisma, page/layout tanpa query client langsung, batas ukuran file. Allowlist hanya menyusut; `escapeGlob()` menjaga path `(group)`/`[param]`.
+
+## Design decisions
+
+ADR immutable: [0001](decisions/0001-record-architecture-decisions.md) pencatatan keputusan; [0002](decisions/0002-result-use-cases-and-authz-policy-boundaries.md) Result dan batas policy; [0003](decisions/0003-activity-log-interception.md) prototype interception audit Pegawai. Web memakai mutasi route yang menjadi kontrak bersama mobile; Redis opsional tidak mengurangi availability.
+
+## Pengecualian
 
 Seluruh route `/api/v1` memakai pola V2 (composition + `withErrorMapping` +
 `unwrap`). Outlier yang diketahui: upload filesystem, sebagian KIPAPP raw
@@ -282,14 +303,3 @@ Cron terjadwal (auth `x-cron-secret`, constant-time via
 - `POST /api/v1/cron/notifikasi/deadline`
 - `POST /api/v1/cron/uploads/cleanup`
 - `POST /api/v1/cron/integrations/menara`
-
-Integrasi eksternal: **Menara** (read-only, sync lease + fencing,
-`MENARA_READ_ONLY` aktif hanya untuk literal `"true"`) dan **KIPAPP**
-(hanya PPK/ADMIN_HR; staging `kipapp_raw_payload` + `kipapp_import_batch`,
-idempotensi hash, scope `tim_matriks`/`proyek`, pipeline boleh `PARTIAL`).
-Notifikasi: web persist ke PostgreSQL; push FCM ke Android via
-`FirebasePushNotificationSender`, fallback aman `NullPushNotificationSender`.
-
-Keputusan terstruktur tercatat sebagai ADR di
-[decisions/](./decisions/): 0001 proses pencatatan keputusan, 0002
-Result/use case/batas policy authz, 0003 interception activity log.
