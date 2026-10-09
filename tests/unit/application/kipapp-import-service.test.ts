@@ -56,4 +56,24 @@ describe('service impor KIPAPP — jalur gagal finalisasi', () => {
     await createKipappImportService({ prisma: {} as never, invalidateCaches }).importPayload(input);
     expect(invalidateCaches).not.toHaveBeenCalled();
   });
+
+  it('runScope melempar: hasil ERROR, finalisasi ERROR sekali, cache tidak diinvalidasi', async () => {
+    mocks.runScope.mockReset().mockRejectedValueOnce(new Error('scope meledak'));
+    mocks.finalizeRun.mockResolvedValueOnce(undefined);
+    const invalidateCaches = vi.fn(async () => undefined);
+    const result = await createKipappImportService({ prisma: {} as never, invalidateCaches }).importPayload(input);
+    expect(result.status).toBe('ERROR');
+    expect(mocks.finalizeRun).toHaveBeenCalledTimes(1);
+    expect(mocks.finalizeRun.mock.calls[0][2]).toMatchObject({ status: 'ERROR' });
+    expect(invalidateCaches).not.toHaveBeenCalled();
+  });
+
+  it('finalisasi dan finalisasi ERROR sama-sama gagal: tetap mengembalikan ERROR dan menginvalidasi cache', async () => {
+    mocks.finalizeRun.mockRejectedValueOnce(new Error('db mati')).mockRejectedValueOnce(new Error('db masih mati'));
+    const invalidateCaches = vi.fn(async () => undefined);
+    const result = await createKipappImportService({ prisma: {} as never, invalidateCaches }).importPayload(input);
+    expect(result.status).toBe('ERROR');
+    expect(mocks.finalizeRun).toHaveBeenCalledTimes(2);
+    expect(invalidateCaches).toHaveBeenCalledTimes(1);
+  });
 });

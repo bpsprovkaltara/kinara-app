@@ -13,14 +13,14 @@ import {
   type KipappScopeHandler,
 } from '@/application/services/kipapp/kipapp-entry';
 
-type Row = { id: string; fail?: 'entry' | 'prisma' | 'fatal' | 'after-write' | 'pool' };
+type Row = { id: string; fail?: 'entry' | 'prisma' | 'fatal' | 'after-write' | 'pool' | 'validation' };
 
 const fakePrisma = {
   $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({}),
 } as unknown as PrismaClient;
 
 const handler: KipappScopeHandler<Row, Row> = {
-  schema: z.object({ id: z.string().min(1), fail: z.enum(['entry', 'prisma', 'fatal', 'after-write', 'pool']).optional() }),
+  schema: z.object({ id: z.string().min(1), fail: z.enum(['entry', 'prisma', 'fatal', 'after-write', 'pool', 'validation']).optional() }),
   prepareUnits: async (_prisma, valid) => ({ units: singleUnits(valid, (row) => row.id), errors: [] }),
   apply: async (_tx, row, counters) => {
     if (row.fail === 'entry') throw new KipappEntryError('PARENT_MISSING', 'induk hilang');
@@ -30,6 +30,7 @@ const handler: KipappScopeHandler<Row, Row> = {
     if (row.fail === 'pool') {
       throw new Prisma.PrismaClientKnownRequestError('pool', { code: 'P2024', clientVersion: 'test' });
     }
+    if (row.fail === 'validation') throw new Prisma.PrismaClientValidationError('x', { clientVersion: 'test' });
     if (row.fail === 'fatal') throw new Error('koneksi putus');
     record(counters, 'inserted');
     if (row.fail === 'after-write') throw new KipappEntryError('HIERARCHY_CONFLICT', 'konflik setelah write');
@@ -47,6 +48,16 @@ describe('runEntries', () => {
     expect(run.status).toBe('PARTIAL');
     expect(run.counters).toMatchObject({ inserted: 2, failed: 1 });
     expect(run.errorDetails).toEqual([expect.objectContaining({ entryIndex: 1, code: 'VALIDATION_ERROR' })]);
+  });
+
+  it('PrismaClientValidationError di tengah → PARTIAL ENTRY_FAILED tanpa pesan mentah, entri berikutnya commit', async () => {
+    const run = await runEntries(fakePrisma, handler, [{ id: 'a' }, { id: 'b', fail: 'validation' }, { id: 'c' }], noFence);
+    expect(run.status).toBe('PARTIAL');
+    expect(run.counters).toMatchObject({ inserted: 2, failed: 1 });
+    expect(run.committedUnits).toBe(2);
+    expect(run.errorDetails).toEqual([
+      { entryIndex: 1, externalId: 'b', code: 'ENTRY_FAILED', message: 'Nilai entri ditolak validasi database' },
+    ]);
   });
 
   it('error entri dan constraint DB dicatat per entri', async () => {

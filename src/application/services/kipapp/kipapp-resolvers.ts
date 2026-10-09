@@ -28,7 +28,8 @@ export function clipName(value: string): string {
 function parseIntOr(value: unknown, fallback: number): number {
   if (value === undefined || value === null || value === '') return fallback;
   const n = typeof value === 'number' ? value : parseInt(String(value), 10);
-  return Number.isFinite(n) ? n : fallback;
+  // Hanya int4 valid yang diterima; selain itu pakai fallback.
+  return Number.isInteger(n) && n >= -2147483648 && n <= 2147483647 ? n : fallback;
 }
 
 function hierarchyConflict(message: string): KipappEntryError {

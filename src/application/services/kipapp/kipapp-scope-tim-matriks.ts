@@ -20,7 +20,8 @@ import {
 export function parseLevel(value: unknown): number | undefined {
   if (value === undefined || value === null || value === '') return undefined;
   const n = Number(value);
-  return Number.isFinite(n) ? n : undefined;
+  // Kolom level bertipe int4: nilai pecahan/di luar rentang tidak boleh sampai ke Prisma.
+  return Number.isInteger(n) && n >= -2147483648 && n <= 2147483647 ? n : undefined;
 }
 
 export function isFlagOn(value: number | boolean | undefined): boolean {

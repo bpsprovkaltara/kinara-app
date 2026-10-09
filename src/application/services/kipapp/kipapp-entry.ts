@@ -164,15 +164,23 @@ function validateEntries<T>(
 }
 
 /** Error yang hanya menggagalkan satu unit; selain ini dianggap kegagalan infrastruktur. */
-function isEntryLevel(error: unknown): error is KipappEntryError | Prisma.PrismaClientKnownRequestError {
+function isEntryLevel(
+  error: unknown,
+): error is KipappEntryError | Prisma.PrismaClientKnownRequestError | Prisma.PrismaClientValidationError {
   if (error instanceof KipappEntryError) return true;
+  // Nilai entri ditolak validasi Prisma (mis. float untuk kolom Int): salah satu entri, bukan infrastruktur.
+  if (error instanceof Prisma.PrismaClientValidationError) return true;
   if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
   // P1xxx (koneksi) dan P2024 (pool habis) adalah kegagalan infrastruktur, bukan salah satu entri.
   return !(error.code.startsWith('P1') || error.code === 'P2024');
 }
 
-function toDetail(error: KipappEntryError | Prisma.PrismaClientKnownRequestError) {
+function toDetail(error: KipappEntryError | Prisma.PrismaClientKnownRequestError | Prisma.PrismaClientValidationError) {
   if (error instanceof KipappEntryError) return { code: error.code, message: error.message };
+  // Pesan mentah Prisma dapat memuat detail query, jadi tidak diteruskan.
+  if (error instanceof Prisma.PrismaClientValidationError) {
+    return { code: 'ENTRY_FAILED' as const, message: 'Nilai entri ditolak validasi database' };
+  }
   const target = error.meta?.target ? ` pada ${String(error.meta.target)}` : '';
   return { code: 'ENTRY_FAILED' as const, message: `Write ditolak database (${error.code}${target})` };
 }

@@ -14,6 +14,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { z } from 'zod';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import {
@@ -22,9 +23,18 @@ import {
   type LegacyRkMapping,
 } from '@/application/services/kipapp/kipapp-legacy-cutover';
 
+const mappingSchema = z.array(
+  z.object({
+    legacyRkAnggotaId: z.string().min(1),
+    reuseFor: z.string().min(1).optional(),
+    aktivitas: z.record(z.string()).optional(),
+  }),
+);
+
 function flag(name: string): string | undefined {
   const index = process.argv.indexOf(name);
-  return index >= 0 ? process.argv[index + 1] : undefined;
+  const value = index >= 0 ? process.argv[index + 1] : undefined;
+  return value?.startsWith('--') ? undefined : value;
 }
 
 async function main() {
@@ -42,7 +52,12 @@ async function main() {
       if (!rawPayloadId || !mappingPath) throw new Error('Wajib --raw <rawPayloadId> dan --mapping <file.json>');
       // Mutasi data domain hanya dengan konfirmasi eksplisit.
       if (!dryRun && !process.argv.includes('--confirm')) throw new Error('Tambahkan --dry-run untuk simulasi atau --confirm untuk menerapkan');
-      const mappings = JSON.parse(readFileSync(mappingPath, 'utf8')) as LegacyRkMapping[];
+      const parsed = mappingSchema.safeParse(JSON.parse(readFileSync(mappingPath, 'utf8')));
+      if (!parsed.success) {
+        console.error(JSON.stringify(parsed.error.issues, null, 2));
+        process.exit(1);
+      }
+      const mappings: LegacyRkMapping[] = parsed.data;
       const results = await applyLegacyCutover(prisma, { rawPayloadId, mappings, dryRun });
       console.log(JSON.stringify(results, null, 2));
       if (!dryRun && results.some((r) => r.status === 'APPLIED')) await invalidatePlanningViews();

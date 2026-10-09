@@ -44,6 +44,15 @@ describe('scope tim_matriks & proyek (M1)', () => {
     expect(tim2.anggota).toHaveLength(3);
   });
 
+  it('leveltim non-integer tidak menggagalkan impor: level diabaikan, entri lain tetap commit', async () => {
+    const fractional = { ...graph.timMatriks[0], leveltim: 1.5 };
+    const run = await runEntries(prisma, timMatriksHandler, [fractional, graph.timMatriks[1]], noFence);
+    expect(run.status).not.toBe('ERROR');
+    expect(run.errorDetails).toEqual([]);
+    const tim = await prisma.tim.findUniqueOrThrow({ where: { kipappTimId: graph.ids.tim1 } });
+    expect(Number.isInteger(tim.kipappLevel ?? 0)).toBe(true);
+  });
+
   it('entri invalid dan entri dengan pegawai tak terselesaikan gagal sendiri; entri lain commit (PARTIAL)', async () => {
     const newTimId = `${graph.prefix}19`;
     const unresolved = { ...graph.timMatriks[0], timkerjaid: newTimId, anggota: [{ pegawaiid: `${graph.prefix}49`, nipbaru: '123', nama: 'Tanpa Menara' }] };
