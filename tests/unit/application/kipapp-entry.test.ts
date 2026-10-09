@@ -13,19 +13,22 @@ import {
   type KipappScopeHandler,
 } from '@/application/services/kipapp/kipapp-entry';
 
-type Row = { id: string; fail?: 'entry' | 'prisma' | 'fatal' | 'after-write' };
+type Row = { id: string; fail?: 'entry' | 'prisma' | 'fatal' | 'after-write' | 'pool' };
 
 const fakePrisma = {
   $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({}),
 } as unknown as PrismaClient;
 
 const handler: KipappScopeHandler<Row, Row> = {
-  schema: z.object({ id: z.string().min(1), fail: z.enum(['entry', 'prisma', 'fatal', 'after-write']).optional() }),
+  schema: z.object({ id: z.string().min(1), fail: z.enum(['entry', 'prisma', 'fatal', 'after-write', 'pool']).optional() }),
   prepareUnits: async (_prisma, valid) => ({ units: singleUnits(valid, (row) => row.id), errors: [] }),
   apply: async (_tx, row, counters) => {
     if (row.fail === 'entry') throw new KipappEntryError('PARENT_MISSING', 'induk hilang');
     if (row.fail === 'prisma') {
       throw new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test', meta: { target: ['code'] } });
+    }
+    if (row.fail === 'pool') {
+      throw new Prisma.PrismaClientKnownRequestError('pool', { code: 'P2024', clientVersion: 'test' });
     }
     if (row.fail === 'fatal') throw new Error('koneksi putus');
     record(counters, 'inserted');
@@ -73,6 +76,13 @@ describe('runEntries', () => {
     expect(run.counters).toMatchObject({ inserted: 1, failed: 2 });
     expect(run.errorDetails.map((d) => [d.entryIndex, d.code])).toEqual([[1, 'NOT_PROCESSED'], [2, 'NOT_PROCESSED']]);
     expect(run.errorMessage).toContain('koneksi putus');
+  });
+
+  it('P2024 (pool habis) dianggap infrastruktur: loop berhenti, sisa NOT_PROCESSED', async () => {
+    const run = await runEntries(fakePrisma, handler, [{ id: 'a' }, { id: 'b', fail: 'pool' }, { id: 'c' }], noFence);
+    expect(run.status).toBe('ERROR');
+    expect(run.counters.inserted).toBe(1);
+    expect(run.errorDetails.map((d) => [d.entryIndex, d.code])).toEqual([[1, 'NOT_PROCESSED'], [2, 'NOT_PROCESSED']]);
   });
 
   it('lease hilang menghentikan loop dengan kode LEASE_LOST', async () => {
