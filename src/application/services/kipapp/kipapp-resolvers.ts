@@ -96,6 +96,26 @@ export async function resolveOrganisasi(
   const kipappUnitKerjaId = entry.unitkerjaid ?? '100';
   const existing = await tx.unitKerja.findUnique({ where: { kipappUnitKerjaId } });
   if (existing?.deletedAt) throw tombstoneError('UnitKerja', kipappUnitKerjaId);
+
+  // Crosswalk lewat kode hanya bila kode diberikan eksplisit (bukan default); hanya mengisi anchor kosong.
+  if (!existing && entry.kodeunitkerja) {
+    const byCode = await tx.unitKerja.findFirst({ where: { code: entry.kodeunitkerja, deletedAt: null } });
+    if (byCode) {
+      if (byCode.kipappUnitKerjaId !== null) {
+        throw new KipappEntryError(
+          'OWNERSHIP_CONFLICT',
+          `UnitKerja kode ${entry.kodeunitkerja} sudah tertaut ke ID KIPAPP ${byCode.kipappUnitKerjaId}, bukan ${kipappUnitKerjaId}`,
+        );
+      }
+      const linked = await tx.unitKerja.update({
+        where: { id: byCode.id },
+        data: { kipappUnitKerjaId, ...(byCode.wilayahId ? {} : { wilayahId: wilayah.id }) },
+      });
+      record(c, 'updated');
+      return { wilayah, unitKerja: linked };
+    }
+  }
+
   if (!existing) {
     const code = entry.kodeunitkerja ?? 'BPS-KALTARA';
     const unitKerja = await tx.unitKerja.create({
@@ -116,14 +136,12 @@ export async function resolveOrganisasi(
   if (existing.wilayahId && existing.wilayahId !== wilayah.id) {
     throw hierarchyConflict(`UnitKerja KIPAPP ${kipappUnitKerjaId} sudah tertaut ke wilayah lain`);
   }
-  const data: Prisma.UnitKerjaUncheckedUpdateInput = {};
-  if (!existing.wilayahId) data.wilayahId = wilayah.id;
-  if (entry.namaunitkerja && entry.namaunitkerja !== existing.name) data.name = entry.namaunitkerja;
-  if (Object.keys(data).length === 0) {
+  // Nama UnitKerja milik Menara/lokal: hanya dipakai saat create, tidak disegarkan.
+  if (existing.wilayahId) {
     record(c, 'skipped');
     return { wilayah, unitKerja: existing };
   }
-  const unitKerja = await tx.unitKerja.update({ where: { id: existing.id }, data });
+  const unitKerja = await tx.unitKerja.update({ where: { id: existing.id }, data: { wilayahId: wilayah.id } });
   record(c, 'updated');
   return { wilayah, unitKerja };
 }
@@ -268,7 +286,13 @@ export async function ensureRkKetuaChain(
     });
     record(c, 'inserted');
   } else {
-    if (iku.timId && iku.timId !== input.timId) throw hierarchyConflict(`IKU stub RK Ketua KIPAPP ${id} tertaut ke tim lain`);
+    if (
+      (iku.timId && iku.timId !== input.timId) ||
+      iku.periodeId !== input.periodeId ||
+      (iku.unitKerjaId && iku.unitKerjaId !== input.unitKerjaId)
+    ) {
+      throw hierarchyConflict(`IKU stub RK Ketua KIPAPP ${id} tertaut ke tim/periode/unit kerja lain`);
+    }
     if (name && name !== iku.name) {
       iku = await tx.iKU.update({ where: { id: iku.id }, data: { name } });
       record(c, 'updated');
@@ -328,6 +352,15 @@ export async function upsertProyek(tx: Tx, input: { kipappProyekId: string; name
 
 /** Field sumber PIC hanya `isPrimary`; `peran`/`catatan` lokal tidak ditimpa. Satu PIC utama per proyek. */
 export async function upsertProyekPic(tx: Tx, proyekId: string, pegawaiId: string, isPrimary: boolean, c: EntityCounters) {
+  // Demosi dulu: indeks unik parsial membatasi satu PIC utama per proyek, jadi PIC utama lama
+  // harus turun sebelum yang baru dibuat/dipromosikan.
+  if (isPrimary) {
+    const demoted = await tx.proyekPIC.updateMany({
+      where: { proyekId, pegawaiId: { not: pegawaiId }, isPrimary: true },
+      data: { isPrimary: false },
+    });
+    c.updated += demoted.count;
+  }
   const existing = await tx.proyekPIC.findUnique({ where: { proyekId_pegawaiId: { proyekId, pegawaiId } } });
   if (!existing) {
     await tx.proyekPIC.create({ data: { proyekId, pegawaiId, isPrimary, peran: isPrimary ? 'PIC' : 'Anggota' } });
@@ -337,12 +370,5 @@ export async function upsertProyekPic(tx: Tx, proyekId: string, pegawaiId: strin
     record(c, 'updated');
   } else {
     record(c, 'skipped');
-  }
-  if (isPrimary) {
-    const demoted = await tx.proyekPIC.updateMany({
-      where: { proyekId, pegawaiId: { not: pegawaiId }, isPrimary: true },
-      data: { isPrimary: false },
-    });
-    c.updated += demoted.count;
   }
 }

@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { emptyEntityCounters } from '@/application/services/kipapp/kipapp-entry';
-import { ensureRkKetuaChain, resolvePegawai, resolvePeriode } from '@/application/services/kipapp/kipapp-resolvers';
+import {
+  ensureRkKetuaChain, resolveOrganisasi, resolvePegawai, resolvePeriode, upsertProyek, upsertProyekPic, upsertTim,
+} from '@/application/services/kipapp/kipapp-resolvers';
 import { buildM1Graph } from './m1-graph';
 import { seedMenaraEmployees } from './seed-menara-employees';
 
@@ -93,5 +95,98 @@ describe('resolver KIPAPP M1', () => {
     await expect(
       prisma.$transaction((tx) => ensureRkKetuaChain(tx, { ...base, timId: otherTim.id }, emptyEntityCounters())),
     ).rejects.toMatchObject({ code: 'HIERARCHY_CONFLICT' });
+  });
+
+  it('organisasi: UnitKerja berjangkar tidak di-rename; crosswalk kode mengisi anchor; anchor lain → konflik', async () => {
+    const rnd = `${graph.prefix}${Math.floor(Math.random() * 1000)}`;
+    const anchorId = `uk-${rnd}`;
+    const unit = await prisma.unitKerja.create({ data: { name: 'Nama Lokal', code: `UKA-${rnd}`, kipappUnitKerjaId: anchorId } });
+    // Panggilan pertama hanya boleh mengisi wilayahId yang kosong; panggilan kedua murni skipped.
+    await prisma.$transaction((tx) => resolveOrganisasi(tx, { unitkerjaid: anchorId, namaunitkerja: 'Nama Lain' }, emptyEntityCounters()));
+    const skipped = emptyEntityCounters();
+    await prisma.$transaction((tx) => resolveOrganisasi(tx, { unitkerjaid: anchorId, namaunitkerja: 'Nama Lain' }, skipped));
+    expect((await prisma.unitKerja.findUniqueOrThrow({ where: { id: unit.id } })).name).toBe('Nama Lokal');
+    expect(skipped).toMatchObject({ inserted: 0, updated: 0 });
+    expect(skipped.skipped).toBeGreaterThanOrEqual(1);
+
+    const code = `UKC-${rnd}`;
+    const local = await prisma.unitKerja.create({ data: { name: 'Nama Crosswalk', code } });
+    const newId = `uk-new-${rnd}`;
+    const c = emptyEntityCounters();
+    await prisma.$transaction((tx) => resolveOrganisasi(tx, { unitkerjaid: newId, kodeunitkerja: code, namaunitkerja: 'Nama Sumber' }, c));
+    const linked = await prisma.unitKerja.findUniqueOrThrow({ where: { id: local.id } });
+    expect(linked).toMatchObject({ kipappUnitKerjaId: newId, name: 'Nama Crosswalk' });
+    expect(c.updated).toBeGreaterThanOrEqual(1);
+
+    await expect(
+      prisma.$transaction((tx) => resolveOrganisasi(tx, { unitkerjaid: `uk-lain-${rnd}`, kodeunitkerja: code }, emptyEntityCounters())),
+    ).rejects.toMatchObject({ code: 'OWNERSHIP_CONFLICT' });
+  });
+
+  it('rantai RK Ketua: IKU stub dengan periode berbeda → HIERARCHY_CONFLICT', async () => {
+    const mk = async (label: string) => {
+      const year = 3000 + Math.floor(Math.random() * 6000);
+      return prisma.periodeKinerja.create({ data: { name: `${label} ${year}`, year, startDate: new Date(`${year}-01-01`), endDate: new Date(`${year}-12-31`) } });
+    };
+    const [p1, p2] = [await mk('P1'), await mk('P2')];
+    const unit = await prisma.unitKerja.findUniqueOrThrow({ where: { slug: 'kipapp-menara-test' } });
+    const tim = await prisma.tim.create({ data: { name: `Tim periode ${graph.prefix}` } });
+    const base = { kipappRkKetuaId: `${graph.prefix}98`, fallbackName: 'f', name: 'N', timId: tim.id, unitKerjaId: unit.id };
+    await prisma.$transaction((tx) => ensureRkKetuaChain(tx, { ...base, periodeId: p1.id }, emptyEntityCounters()));
+    await expect(
+      prisma.$transaction((tx) => ensureRkKetuaChain(tx, { ...base, periodeId: p2.id }, emptyEntityCounters())),
+    ).rejects.toMatchObject({ code: 'HIERARCHY_CONFLICT' });
+  });
+
+  it('proyek: induk beda → HIERARCHY_CONFLICT; soft-deleted → KIPAPP_ID_SOFT_DELETED', async () => {
+    const year = 3000 + Math.floor(Math.random() * 6000);
+    const periode = await prisma.periodeKinerja.create({ data: { name: `PRY ${year}`, year, startDate: new Date(`${year}-01-01`), endDate: new Date(`${year}-12-31`) } });
+    const unit = await prisma.unitKerja.findUniqueOrThrow({ where: { slug: 'kipapp-menara-test' } });
+    const tim = await prisma.tim.create({ data: { name: `Tim PRY ${graph.prefix}` } });
+    const chain = async (suffix: string) => prisma.$transaction((tx) => ensureRkKetuaChain(tx, {
+      kipappRkKetuaId: `${graph.prefix}${suffix}`, fallbackName: 'f', timId: tim.id, periodeId: periode.id, unitKerjaId: unit.id,
+    }, emptyEntityCounters()));
+    const [rk1, rk2] = [await chain('71'), await chain('72')];
+    const kipappProyekId = `${graph.prefix}73`;
+    const proyek = await prisma.$transaction((tx) => upsertProyek(tx, { kipappProyekId, name: 'Proyek', rkKetuaId: rk1.id }, emptyEntityCounters()));
+    await expect(
+      prisma.$transaction((tx) => upsertProyek(tx, { kipappProyekId, name: 'Proyek', rkKetuaId: rk2.id }, emptyEntityCounters())),
+    ).rejects.toMatchObject({ code: 'HIERARCHY_CONFLICT' });
+    await prisma.proyek.update({ where: { id: proyek.id }, data: { deletedAt: new Date() } });
+    await expect(
+      prisma.$transaction((tx) => upsertProyek(tx, { kipappProyekId, name: 'Proyek', rkKetuaId: rk1.id }, emptyEntityCounters())),
+    ).rejects.toMatchObject({ code: 'KIPAPP_ID_SOFT_DELETED' });
+  });
+
+  it('PIC: primary baru mendemosi primary lama tanpa menimpa peran lokal', async () => {
+    const year = 3000 + Math.floor(Math.random() * 6000);
+    const periode = await prisma.periodeKinerja.create({ data: { name: `PIC ${year}`, year, startDate: new Date(`${year}-01-01`), endDate: new Date(`${year}-12-31`) } });
+    const unit = await prisma.unitKerja.findUniqueOrThrow({ where: { slug: 'kipapp-menara-test' } });
+    const tim = await prisma.tim.create({ data: { name: `Tim PIC ${graph.prefix}` } });
+    const rk = await prisma.$transaction((tx) => ensureRkKetuaChain(tx, {
+      kipappRkKetuaId: `${graph.prefix}81`, fallbackName: 'f', timId: tim.id, periodeId: periode.id, unitKerjaId: unit.id,
+    }, emptyEntityCounters()));
+    const proyek = await prisma.$transaction((tx) => upsertProyek(tx, { kipappProyekId: `${graph.prefix}82`, name: 'P', rkKetuaId: rk.id }, emptyEntityCounters()));
+    const [a, b] = await Promise.all([linkable, conflicting].map((p) => prisma.pegawai.findUniqueOrThrow({ where: { nip: p.nipbaru } })));
+    await prisma.proyekPIC.create({ data: { proyekId: proyek.id, pegawaiId: a.id, isPrimary: true, peran: 'Peran Lokal' } });
+    await prisma.$transaction((tx) => upsertProyekPic(tx, proyek.id, b.id, true, emptyEntityCounters()));
+    const picA = await prisma.proyekPIC.findUniqueOrThrow({ where: { proyekId_pegawaiId: { proyekId: proyek.id, pegawaiId: a.id } } });
+    const picB = await prisma.proyekPIC.findUniqueOrThrow({ where: { proyekId_pegawaiId: { proyekId: proyek.id, pegawaiId: b.id } } });
+    expect(picA).toMatchObject({ isPrimary: false, peran: 'Peran Lokal' });
+    expect(picB.isPrimary).toBe(true);
+  });
+
+  it('tim: soft-deleted → KIPAPP_ID_SOFT_DELETED; name undefined mempertahankan nama', async () => {
+    const year = 3000 + Math.floor(Math.random() * 6000);
+    const periode = await prisma.periodeKinerja.create({ data: { name: `TIM ${year}`, year, startDate: new Date(`${year}-01-01`), endDate: new Date(`${year}-12-31`) } });
+    const unit = await prisma.unitKerja.findUniqueOrThrow({ where: { slug: 'kipapp-menara-test' } });
+    const input = { kipappTimId: `${graph.prefix}91`, fallbackName: 'Fallback', unitKerjaId: unit.id, periodeId: periode.id };
+    await prisma.$transaction((tx) => upsertTim(tx, { ...input, name: 'Nama Tim' }, emptyEntityCounters()));
+    const kept = await prisma.$transaction((tx) => upsertTim(tx, input, emptyEntityCounters()));
+    expect(kept.name).toBe('Nama Tim');
+    await prisma.tim.update({ where: { id: kept.id }, data: { deletedAt: new Date() } });
+    await expect(
+      prisma.$transaction((tx) => upsertTim(tx, input, emptyEntityCounters())),
+    ).rejects.toMatchObject({ code: 'KIPAPP_ID_SOFT_DELETED' });
   });
 });
