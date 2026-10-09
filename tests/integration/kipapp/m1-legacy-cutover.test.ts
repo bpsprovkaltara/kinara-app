@@ -143,4 +143,52 @@ describe('cutover RK importer lama (M1 §4.5)', () => {
     expect(result.errorDetails[0]).toMatchObject({ code: 'LEGACY_RK_MAPPING_REQUIRED', message: expect.stringMatching(/tidak terbukti/) });
     expect((await inventoryLegacyRk(prisma)).unprovenAnchors).toContainEqual(expect.objectContaining({ kipappRkId: `${fresh.prefix}999` }));
   });
+
+  it('RK berkode lama yang tidak terdeteksi (anggotaid null) gagal tanpa menulis apa pun', async () => {
+    const fresh = buildM1Graph();
+    await seedM1Graph(prisma, fresh);
+    const legacy = await createLegacyRk(fresh, 0, [{ code: 'U1' }]);
+    const target = `${fresh.prefix}941`;
+    const blocked = await importRows(fresh, 'undetected', [fresh.rkRow({ rkproyekid: target, pegawai: 0 })]);
+    await prisma.anggotaRKAnggota.updateMany({ where: { rkAnggotaId: legacy.rk.id }, data: { kipappAnggotaId: null } });
+
+    const result = await applyLegacyCutover(prisma, { rawPayloadId: blocked.rawPayloadId, dryRun: false, mappings: [{ legacyRkAnggotaId: legacy.rk.id, reuseFor: target }] });
+    expect(result[0]).toMatchObject({ status: 'FAILED', code: 'LEGACY_RK_MAPPING_REQUIRED' });
+    expect(await prisma.rKAnggota.count({ where: { code: rkAnggotaCode(target) } })).toBe(0);
+    expect(await prisma.aktivitas.count({ where: { rkAnggotaId: legacy.rk.id } })).toBe(1);
+    expect(await prisma.rKAnggota.findUniqueOrThrow({ where: { id: legacy.rk.id } })).toMatchObject({ deletedAt: null });
+  });
+
+  it('apply ulang multi-tujuan setelah sukses (legacy terarsip) melapor APPLIED tanpa perubahan', async () => {
+    const fresh = buildM1Graph();
+    await seedM1Graph(prisma, fresh);
+    const legacy = await createLegacyRk(fresh, 1, [{ code: 'R1' }]);
+    const target = `${fresh.prefix}951`;
+    const blocked = await importRows(fresh, 'reapply', [fresh.rkRow({ rkproyekid: target, pegawai: 1 })]);
+    const input = { rawPayloadId: blocked.rawPayloadId, dryRun: false, mappings: [{ legacyRkAnggotaId: legacy.rk.id, aktivitas: { [legacy.aktivitas[0].id]: target } }] };
+    expect((await applyLegacyCutover(prisma, input))[0].status).toBe('APPLIED');
+    expect((await applyLegacyCutover(prisma, input))[0]).toMatchObject({ status: 'APPLIED', counters: { inserted: 0, updated: 0, skipped: 0 } });
+  });
+
+  it('pemetaan untuk RK lama yang pasangannya tidak punya baris di payload gagal; RK lama tetap aktif', async () => {
+    const fresh = buildM1Graph();
+    await seedM1Graph(prisma, fresh);
+    const legacy = await createLegacyRk(fresh, 0, []);
+    const other = await importRows(fresh, 'norows', [fresh.rkRow({ rkproyekid: `${fresh.prefix}961`, pegawai: 1 })]);
+    const result = await applyLegacyCutover(prisma, { rawPayloadId: other.rawPayloadId, dryRun: false, mappings: [{ legacyRkAnggotaId: legacy.rk.id }] });
+    expect(result[0]).toMatchObject({ status: 'FAILED', code: 'LEGACY_RK_MAPPING_REQUIRED' });
+    expect(await prisma.rKAnggota.findUniqueOrThrow({ where: { id: legacy.rk.id } })).toMatchObject({ deletedAt: null });
+  });
+
+  it('reuseFor yang anchor-nya sudah dipakai RK lain gagal; RK lama tidak berubah', async () => {
+    const fresh = buildM1Graph();
+    await seedM1Graph(prisma, fresh);
+    const target = `${fresh.prefix}971`;
+    expect((await importRows(fresh, 'taken', [fresh.rkRow({ rkproyekid: target, pegawai: 2 })])).status).toBe('OK');
+    const legacy = await createLegacyRk(fresh, 0, [{ code: 'T1' }]);
+    const blocked = await importRows(fresh, 'taken2', [fresh.rkRow({ rkproyekid: target, pegawai: 0 })]);
+    const result = await applyLegacyCutover(prisma, { rawPayloadId: blocked.rawPayloadId, dryRun: false, mappings: [{ legacyRkAnggotaId: legacy.rk.id, reuseFor: target }] });
+    expect(result[0]).toMatchObject({ status: 'FAILED', code: 'LEGACY_RK_MAPPING_REQUIRED' });
+    expect(await prisma.rKAnggota.findUniqueOrThrow({ where: { id: legacy.rk.id } })).toMatchObject({ code: legacyRkCode(fresh.ids.proyek1, fresh.pegawai[0].pegawaiid), deletedAt: null });
+  });
 });

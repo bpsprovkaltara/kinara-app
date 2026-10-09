@@ -234,13 +234,32 @@ export async function applyLegacyCutover(
 
   const results: CutoverGroupResult[] = [];
   for (const mapping of input.mappings) {
-    const legacyRk = await prisma.rKAnggota.findUnique({ where: { id: mapping.legacyRkAnggotaId } });
+    const legacyRk = await prisma.rKAnggota.findUnique({ where: { id: mapping.legacyRkAnggotaId }, include: { anggota: { where: { deletedAt: null } } } });
     const match = legacyRk ? LEGACY_CODE.exec(legacyRk.code) : null;
+    const fail = (message: string) =>
+      results.push({ legacyRkAnggotaId: mapping.legacyRkAnggotaId, status: 'FAILED', code: 'LEGACY_RK_MAPPING_REQUIRED', message, counters: emptyEntityCounters() });
+    const alreadyApplied = () =>
+      results.push({ legacyRkAnggotaId: mapping.legacyRkAnggotaId, status: 'APPLIED', message: 'Sudah diterapkan sebelumnya', counters: emptyEntityCounters() });
+    if (!legacyRk) {
+      fail('RK lama tidak ditemukan');
+      continue;
+    }
     if (!match) {
-      const alreadyReused = legacyRk !== null && mapping.reuseFor !== undefined && legacyRk.code === rkAnggotaCode(mapping.reuseFor);
-      results.push(alreadyReused
-        ? { legacyRkAnggotaId: mapping.legacyRkAnggotaId, status: 'APPLIED', message: 'Sudah diterapkan sebelumnya', counters: emptyEntityCounters() }
-        : { legacyRkAnggotaId: mapping.legacyRkAnggotaId, status: 'FAILED', code: 'LEGACY_RK_MAPPING_REQUIRED', message: 'Bukan RK hasil importer lama', counters: emptyEntityCounters() });
+      // Sukses hanya boleh dilaporkan bila RK memang sudah memakai ID tujuan (reuseFor) yang dipetakan.
+      const reused = legacyRk.deletedAt === null && mapping.reuseFor !== undefined
+        && legacyRk.code === rkAnggotaCode(mapping.reuseFor)
+        && legacyRk.anggota.some((a) => a.kipappRkId === mapping.reuseFor);
+      if (reused) alreadyApplied();
+      else fail('Bukan RK hasil importer lama dan belum memakai RK tujuan yang dipetakan');
+      continue;
+    }
+    if (legacyRk.deletedAt !== null) {
+      alreadyApplied();
+      continue;
+    }
+    const detected = await findLegacyRk(prisma, match[1], match[2]);
+    if (!detected || detected.id !== legacyRk.id) {
+      fail('RK tidak memenuhi kriteria RK hasil importer lama (kode, Proyek, dan association ber-anggotaid); tidak ada yang diubah');
       continue;
     }
     const [, kipappProyekId, kipappPegawaiId] = match;
