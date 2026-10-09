@@ -476,7 +476,8 @@ model AnggotaRKAnggota {
   id              String    @id @default(uuid())
   rkAnggotaId     String    @map("rk_anggota_id")
   pegawaiId       String    @map("pegawai_id")
-  kipappAnggotaId String?   @unique @map("kipapp_anggota_id")
+  /// Referensi keanggotaan proyek KIPAPP; satu anggotaid dapat dipakai beberapa RK (bukan kunci upsert).
+  kipappAnggotaId String?   @map("kipapp_anggota_id")
   kipappRkId      String?   @unique @map("kipapp_rk_id")
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
@@ -488,6 +489,7 @@ model AnggotaRKAnggota {
   @@index([rkAnggotaId, pegawaiId, deletedAt])
   @@index([pegawaiId, deletedAt])
   @@index([rkAnggotaId, deletedAt])
+  @@index([kipappAnggotaId])
   @@map("anggota_rk_anggota")
 }
 
@@ -792,11 +794,15 @@ model KipappRawPayload {
   processedAt   DateTime?         @map("processed_at")
   processStatus String?           @map("process_status")
   errorMessage  String?           @map("error_message")
+  /// Lease pemrosesan (fencing): hanya pemegang token aktif yang boleh menulis hasil.
+  leaseToken     String?           @map("lease_token")
+  leaseExpiresAt DateTime?         @map("lease_expires_at")
   batch         KipappImportBatch @relation(fields: [batchId], references: [id])
 
   @@index([scope, processStatus])
   @@index([externalKey])
   @@index([payloadHash])
+  @@index([scope, payloadHash])
   @@map("kipapp_raw_payload")
 }
 
