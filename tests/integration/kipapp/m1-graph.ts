@@ -25,6 +25,40 @@ export function runPrefix(): string {
   return `${Date.now() % 10_000_000}`.padStart(7, '0') + `${Math.floor(Math.random() * 90) + 10}`;
 }
 
+/** Periode sintetis yang dibuat graf pada proses ini dan belum dilepas (kunci: tahun). */
+const livePeriodes = new Map<number, number>();
+
+/**
+ * Periode sintetis per graf, supaya impor M1 tidak membuat/menautkan periode "nyata"
+ * (8/2026) yang bentrok dengan test lain pada `periode_kinerja.year` (unik untuk baris aktif).
+ * - `periodeid` = prefix numerik (9 digit, < 2^31) → unik per graf seperti ID sintetis lain.
+ * - `tahun` = 9000..9999: Prisma/`new Date(`${tahun}-01-01`)` di resolvePeriode hanya menerima
+ *   tahun <= 9999, jadi rentang di atas tahun nyata dan di luar rentang acak m1-constraints
+ *   (3000..8999) itu satu-satunya yang aman; createTestPeriode memakai >= 100_000. Slot dipilih
+ *   dari prefix lalu digeser (probe) bila sudah dipakai graf lain di proses ini, sehingga unik
+ *   dalam satu run. Antar-run keunikan dijaga {@link releaseM1Periodes} (soft delete di afterAll
+ *   membebaskan partial unique index tahun).
+ */
+function syntheticPeriode(prefix: string) {
+  let tahun = 9000 + (Number(prefix) % 1000);
+  while (livePeriodes.has(tahun)) tahun = tahun === 9999 ? 9000 : tahun + 1;
+  const periodeid = Number(prefix);
+  livePeriodes.set(tahun, periodeid);
+  return { periodeid, tahun };
+}
+
+/**
+ * Soft delete periode sintetis semua graf yang dibangun di proses ini (panggil di afterAll).
+ * Hard delete tidak dipakai: Tim/IKU/Proyek merujuk periode. Soft delete cukup untuk
+ * membebaskan tahun pada partial unique index `WHERE deleted_at IS NULL`.
+ */
+export async function releaseM1Periodes(prisma: PrismaClient): Promise<void> {
+  const ids = [...livePeriodes.values()];
+  livePeriodes.clear();
+  if (ids.length === 0) return;
+  await prisma.periodeKinerja.updateMany({ where: { kipappPeriodeId: { in: ids }, deletedAt: null }, data: { deletedAt: new Date() } });
+}
+
 export function buildM1Graph(prefix = runPrefix()) {
   const nip = (i: number) => `1990${prefix.padStart(10, '0')}${String(i).padStart(4, '0')}`;
   const ids = {
@@ -34,7 +68,8 @@ export function buildM1Graph(prefix = runPrefix()) {
   };
   const pegawai = [0, 1, 2].map((i) => ({ pegawaiid: `${prefix}4${i}`, nipbaru: nip(i), nama: `Pegawai Uji ${prefix}-${i}` }));
   const anggotaId = (level: 1 | 2, i: number) => `${prefix}5${level}${i}`;
-  const org = { periodeid: 8, tahun: 2026, kodewilayah: '6500', unitkerjaid: '100' };
+  const periode = syntheticPeriode(prefix);
+  const org = { ...periode, kodewilayah: '6500', unitkerjaid: '100' };
 
   const timMatriks = ([1, 2] as const).map((level) => ({
     timkerjaid: level === 1 ? ids.tim1 : ids.tim2,
@@ -67,7 +102,7 @@ export function buildM1Graph(prefix = runPrefix()) {
     const p = pegawai[o.pegawai];
     const ketua = pegawai[level - 1];
     return {
-      periodeid: 8, tahun: 2026, wilayahid: '6500_11', kodewilayah: '6500', namawilayah: 'Kalimantan Utara',
+      ...periode, wilayahid: '6500_11', kodewilayah: '6500', namawilayah: 'Kalimantan Utara',
       unitkerjaid: '100', kodeunitkerja: '6500', namaunitkerja: 'BPS Provinsi Kalimantan Utara',
       rkketuaid: level === 1 ? ids.rkKetua1 : ids.rkKetua2, isUsedSasaran: 0, isUsedIndikator: 0, isused: 0,
       rencanakinerjaketua: `RK Ketua Uji ${prefix} ${level}`,
@@ -81,7 +116,7 @@ export function buildM1Graph(prefix = runPrefix()) {
     };
   }
 
-  return { prefix, ids, pegawai, timMatriks, proyek, rkRow, anggotaId };
+  return { prefix, periode, ids, pegawai, timMatriks, proyek, rkRow, anggotaId };
 }
 
 export type M1Graph = ReturnType<typeof buildM1Graph>;

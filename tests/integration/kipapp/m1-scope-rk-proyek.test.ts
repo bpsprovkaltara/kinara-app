@@ -3,7 +3,7 @@ import { PrismaClient } from '@/infrastructure/database/prisma/generated-client'
 import { noFence } from '@/application/services/kipapp/kipapp-entry';
 import { rkAnggotaCode } from '@/application/services/kipapp/kipapp-rk-anggota';
 import { runScope } from '@/application/services/kipapp/kipapp-scopes';
-import { RK_PROYEK_CAPTURE_KEYS, buildM1Graph, seedM1Graph } from './m1-graph';
+import { RK_PROYEK_CAPTURE_KEYS, buildM1Graph, seedM1Graph, releaseM1Periodes } from './m1-graph';
 
 const prisma = new PrismaClient();
 const graph = buildM1Graph();
@@ -13,7 +13,7 @@ const run = (payload: unknown) => runScope(prisma, 'rk_proyek', payload, noFence
 
 describe('scope rk_proyek (M1)', () => {
   beforeAll(async () => { await seedM1Graph(prisma, graph); });
-  afterAll(async () => { await prisma.$disconnect(); });
+  afterAll(async () => { await releaseM1Periodes(prisma); await prisma.$disconnect(); });
 
   it('baris sintetis memakai 31 key capture /rk/proyek', () => {
     expect(Object.keys(graph.rkRow({ rkproyekid: rk(0), pegawai: 0 }))).toEqual([...RK_PROYEK_CAPTURE_KEYS]);

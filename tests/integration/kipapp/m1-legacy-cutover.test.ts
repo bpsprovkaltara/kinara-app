@@ -3,7 +3,7 @@ import { PrismaClient } from '@/infrastructure/database/prisma/generated-client'
 import { createKipappImportService } from '@/application/services/kipapp/kipapp-import-service';
 import { applyLegacyCutover, inventoryLegacyRk, legacyRkCode } from '@/application/services/kipapp/kipapp-legacy-cutover';
 import { rkAnggotaCode } from '@/application/services/kipapp/kipapp-rk-anggota';
-import { buildM1Graph, seedM1Graph, type M1Graph } from './m1-graph';
+import { buildM1Graph, seedM1Graph, type M1Graph, releaseM1Periodes } from './m1-graph';
 
 const prisma = new PrismaClient();
 const service = createKipappImportService({ prisma, invalidateCaches: async () => undefined });
@@ -35,7 +35,7 @@ describe('cutover RK importer lama (M1 §4.5)', () => {
   const rk = (n: number) => `${graph.prefix}9${String(n).padStart(2, '0')}`;
 
   beforeAll(async () => { graph = buildM1Graph(); await seedM1Graph(prisma, graph); });
-  afterAll(async () => { await prisma.$disconnect(); });
+  afterAll(async () => { await releaseM1Periodes(prisma); await prisma.$disconnect(); });
 
   it('RK lama tanpa aktivitas diganti otomatis dan diarsipkan (soft delete); impor ulang idempoten', async () => {
     const legacy = await createLegacyRk(graph, 0, []);

@@ -3,7 +3,7 @@ import { PrismaClient } from '@/infrastructure/database/prisma/generated-client'
 import { ConflictError } from '@/application/errors/ConflictError';
 import { createKipappImportService } from '@/application/services/kipapp/kipapp-import-service';
 import { rkAnggotaCode } from '@/application/services/kipapp/kipapp-rk-anggota';
-import { buildM1Graph, seedM1Graph } from './m1-graph';
+import { buildM1Graph, seedM1Graph, releaseM1Periodes } from './m1-graph';
 
 const prisma = new PrismaClient();
 const graph = buildM1Graph();
@@ -16,7 +16,7 @@ const rkName = async (id: string) =>
 
 describe('service impor KIPAPP (M1)', () => {
   beforeAll(async () => { await seedM1Graph(prisma, graph); });
-  afterAll(async () => { await prisma.$disconnect(); });
+  afterAll(async () => { await releaseM1Periodes(prisma); await prisma.$disconnect(); });
 
   it('A → B → A berakhir pada A; impor A terakhir memakai ulang raw dan tetap mengevaluasi state', async () => {
     const payloadA = [graph.rkRow({ rkproyekid: rk(1), pegawai: 0, rencanakinerja: 'Nama A' })];

@@ -3,14 +3,14 @@ import { PrismaClient } from '@/infrastructure/database/prisma/generated-client'
 import { noFence, runEntries } from '@/application/services/kipapp/kipapp-entry';
 import { proyekHandler } from '@/application/services/kipapp/kipapp-scope-proyek';
 import { timMatriksHandler } from '@/application/services/kipapp/kipapp-scope-tim-matriks';
-import { buildM1Graph, seedM1Graph } from './m1-graph';
+import { buildM1Graph, seedM1Graph, releaseM1Periodes } from './m1-graph';
 
 const prisma = new PrismaClient();
 const graph = buildM1Graph();
 
 describe('scope tim_matriks & proyek (M1)', () => {
   beforeAll(async () => { await seedM1Graph(prisma, graph); });
-  afterAll(async () => { await prisma.$disconnect(); });
+  afterAll(async () => { await releaseM1Periodes(prisma); await prisma.$disconnect(); });
 
   it('graf awal: Tim berlevel, roster+ketua, RK Ketua, Proyek+PIC, tanpa RKAnggota', async () => {
     const tim1 = await prisma.tim.findUniqueOrThrow({ where: { kipappTimId: graph.ids.tim1 }, include: { anggota: { where: { deletedAt: null } } } });
@@ -80,13 +80,13 @@ describe('scope tim_matriks & proyek (M1)', () => {
     const kipappPeriodeId = 700_000 + Math.floor(Math.random() * 100_000);
     try {
       const run = await runEntries(prisma, timMatriksHandler, [
-        { timkerjaid: `${graph.prefix}17`, namatim: 'Tim periode default', periodeid: 8, tahun: 2026 },
+        { timkerjaid: `${graph.prefix}17`, namatim: 'Tim periode default', ...graph.periode },
         { timkerjaid: `${graph.prefix}18`, namatim: 'Tim periode lain', periodeid: kipappPeriodeId, tahun: year },
       ], noFence);
       expect(run.status).toBe('OK');
       const first = await prisma.tim.findUniqueOrThrow({ where: { kipappTimId: `${graph.prefix}17` }, include: { periode: true } });
       const second = await prisma.tim.findUniqueOrThrow({ where: { kipappTimId: `${graph.prefix}18` }, include: { periode: true } });
-      expect(first.periode?.kipappPeriodeId).toBe(8);
+      expect(first.periode?.kipappPeriodeId).toBe(graph.periode.periodeid);
       expect(second.periode).toMatchObject({ kipappPeriodeId, year });
     } finally {
       // Data uji periode acak tidak boleh menumpuk di kinara_test bersama.
