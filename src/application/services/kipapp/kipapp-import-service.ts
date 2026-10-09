@@ -603,7 +603,7 @@ export async function reprocessKipappRawPayload(
 export async function importKipappPayload(
   prisma: PrismaClient,
   input: {
-    scope: 'tim_matriks' | 'proyek';
+    scope: string;
     source: string;
     payload: unknown;
     externalKey?: string;
