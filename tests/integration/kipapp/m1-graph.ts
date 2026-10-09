@@ -3,6 +3,14 @@
  * `/api/v1/rk/proyek` (31 key) tanpa membawa nama/NIP asli — ini bentuk anonimisasinya.
  */
 
+import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { noFence, runEntries } from '@/application/services/kipapp/kipapp-entry';
+import { proyekHandler } from '@/application/services/kipapp/kipapp-scope-proyek';
+import { timMatriksHandler } from '@/application/services/kipapp/kipapp-scope-tim-matriks';
+import { seedJabatanKipapp } from '../../../prisma/seeds/jabatan-kipapp-mapping';
+import { seedWilayahKaltara } from '../../../prisma/seeds/wilayah-kaltara';
+import { seedMenaraEmployees } from './seed-menara-employees';
+
 /** Key persis response `/api/v1/rk/proyek` pada capture lokal, urutan sumber. */
 export const RK_PROYEK_CAPTURE_KEYS = [
   'periodeid', 'tahun', 'wilayahid', 'kodewilayah', 'namawilayah', 'unitkerjaid', 'kodeunitkerja', 'namaunitkerja',
@@ -77,3 +85,15 @@ export function buildM1Graph(prefix = runPrefix()) {
 }
 
 export type M1Graph = ReturnType<typeof buildM1Graph>;
+
+/** Menyiapkan prasyarat rk_proyek sesuai urutan bootstrap: Menara → tim_matriks → proyek. */
+export async function seedM1Graph(prisma: PrismaClient, graph: M1Graph): Promise<void> {
+  await seedWilayahKaltara(prisma);
+  await seedJabatanKipapp(prisma);
+  await seedMenaraEmployees(prisma, graph.pegawai);
+  const tim = await runEntries(prisma, timMatriksHandler, graph.timMatriks, noFence);
+  const proyek = await runEntries(prisma, proyekHandler, graph.proyek, noFence);
+  if (tim.status !== 'OK' || proyek.status !== 'OK') {
+    throw new Error(`Seed graf M1 gagal: ${JSON.stringify([tim.errorDetails, proyek.errorDetails])}`);
+  }
+}
