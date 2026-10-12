@@ -356,8 +356,8 @@ Panduan dokumentasi kode: [code-documentation](docs/code-documentation.md). ADR 
 <!-- SKILL-ROUTING:START -->
 ## Skills
 
-Skill lokal berada di `.claude/skills/`; verifikasi discovery pada harness aktif. Skill metodologi (Superpowers,
-`documentation-lookup`, dll.) global — tidak diulang di sini.
+Skill stack repo ini ada di `.claude/skills/` (tidak ikut clone; pakai hanya
+jika terpasang). `e2e-testing` global. Tabel berikut trigger khusus repo.
 
 | Skill | Kondisi Pemicu (Trigger) |
 |---|---|
