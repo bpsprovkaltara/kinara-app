@@ -3,9 +3,14 @@
  * Tanggung jawab: Model domain Aktivitas — logika bisnis dan invariant.
  */
 
+import { resolveStatusTautan, type StatusTautan } from '../services/aktivitas-status-tautan';
+
 export interface AktivitasProps {
   id: string;
-  rkAnggotaId: string;
+  /** null = aktivitas belum tertaut ke RK (M2). */
+  rkAnggotaId: string | null;
+  /** Pemilik aktivitas belum tertaut; opsional untuk aktivitas tertaut (tidak dipakai otorisasi). */
+  pegawaiId?: string | null;
   kegiatanId?: string | null;
   siklusId?: string | null;
   kategoriPekerjaanId?: string | null;
@@ -45,6 +50,8 @@ export interface AktivitasProps {
     code: string;
     name: string;
     proyekId?: string;
+    /** Terisi bila RK diarsipkan (soft delete) → keadaan PERLU_TAUTAN_ULANG. */
+    deletedAt?: Date | null;
     anggota: Array<{
       /** pegawaiId dibutuhkan oleh DTO list untuk filter dan mapping tim. */
       pegawaiId: string;
@@ -86,6 +93,20 @@ export class Aktivitas {
   }
   get rkAnggotaId() {
     return this.props.rkAnggotaId;
+  }
+  get pegawaiId(): string | null {
+    return this.props.pegawaiId ?? null;
+  }
+
+  /**
+   * Keadaan tautan turunan. Repository selalu memuat `rkAnggota.deletedAt`
+   * agar RK diarsipkan terdeteksi sebagai PERLU_TAUTAN_ULANG.
+   */
+  get statusTautan(): StatusTautan {
+    return resolveStatusTautan({
+      rkAnggotaId: this.props.rkAnggotaId,
+      rkAnggotaDeletedAt: this.props.rkAnggota?.deletedAt,
+    });
   }
   get kegiatanId() {
     return this.props.kegiatanId;

@@ -5,6 +5,7 @@
 
 import { Aktivitas } from '../../entities/Aktivitas';
 import { IAktivitasRepository, UpdateAktivitasDTO } from '../../repositories/IAktivitasRepository';
+import { requireRkAktif } from '@/core/services/aktivitas-status-tautan';
 import { err, ok } from '@/shared-kernel/result';
 import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
@@ -32,22 +33,32 @@ export class UpdateAktivitasUseCase {
         return err(domainErrorFromMessage('Gunakan endpoint submit review untuk mengajukan aktivitas'));
       }
 
-      if (
+      // Mengisi Kegiatan/siklus hanya bermakna pada RK aktif (M2 §4.3); null atau nilai sama tidak mengubah apa pun.
+      const fillsKegiatan =
         req.data.kegiatanId !== undefined &&
         req.data.kegiatanId !== null &&
-        req.data.kegiatanId !== existing.kegiatanId
-      ) {
-        const match = await this.repo.assertKegiatanProyekMatch(
-          existing.rkAnggotaId,
-          req.data.kegiatanId,
-        );
-        if (!match) {
-          return err(domainErrorFromMessage('Kegiatan harus berada di proyek yang sama dengan RK Anggota'));
+        req.data.kegiatanId !== existing.kegiatanId;
+      const fillsSiklus =
+        req.data.siklusId !== undefined &&
+        req.data.siklusId !== null &&
+        req.data.siklusId !== existing.siklusId;
+      if (fillsKegiatan || fillsSiklus) {
+        const rk = requireRkAktif(existing);
+        if (rk.error) return err(rk.error);
+        if (fillsKegiatan) {
+          const match = await this.repo.assertKegiatanProyekMatch(rk.rkAnggotaId, req.data.kegiatanId as string);
+          if (!match) {
+            return err(domainErrorFromMessage('Kegiatan harus berada di proyek yang sama dengan RK Anggota'));
+          }
         }
       }
 
       if (req.data.code && req.data.code !== existing.code) {
-        const dup = await this.repo.codeExists(existing.rkAnggotaId, existing.kegiatanId, req.data.code, req.id);
+        // Belum tertaut: kode unik per pemilik; tertaut: per RK + Kegiatan (perilaku lama).
+        const dup = existing.rkAnggotaId
+          ? await this.repo.codeExists(existing.rkAnggotaId, existing.kegiatanId, req.data.code, req.id)
+          : existing.pegawaiId !== null &&
+            (await this.repo.unlinkedCodeExists(existing.pegawaiId, req.data.code, req.id));
         if (dup) return err(domainErrorFromMessage('Kode aktivitas sudah dipakai'));
       }
 

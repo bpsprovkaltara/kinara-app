@@ -36,6 +36,7 @@ const aktivitasInclude = {
       code: true,
       name: true,
       proyekId: true,
+      deletedAt: true,
       anggota: {
         where: { deletedAt: null },
         select: {
@@ -64,6 +65,7 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     return new Aktivitas({
       id: data.id,
       rkAnggotaId: data.rkAnggotaId,
+      pegawaiId: data.pegawaiId ?? null,
       kegiatanId: data.kegiatanId,
       siklusId: data.siklusId,
       kategoriPekerjaanId: data.kategoriPekerjaanId,
@@ -100,6 +102,7 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
             code: data.rkAnggota.code,
             name: data.rkAnggota.name,
             proyekId: data.rkAnggota.proyekId,
+            deletedAt: data.rkAnggota.deletedAt ?? null,
             anggota: data.rkAnggota.anggota.map((a: any) => ({
               // pegawaiId diteruskan agar DTO list dapat memetakan anggota + filter scope.
               pegawaiId: a.pegawaiId,
@@ -392,6 +395,19 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     };
     if (excludeId) where.id = { not: excludeId };
     const count = await this.prisma.aktivitas.count({ where });
+    return count > 0;
+  }
+
+  async unlinkedCodeExists(pegawaiId: string, code: string, excludeId?: string): Promise<boolean> {
+    const count = await this.prisma.aktivitas.count({
+      where: {
+        pegawaiId,
+        rkAnggotaId: null,
+        code,
+        deletedAt: null,
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
+    });
     return count > 0;
   }
 

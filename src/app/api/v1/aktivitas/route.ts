@@ -95,6 +95,8 @@ export async function GET(request: NextRequest) {
       return toAktivitasListItemDto({
         id: props.id,
         rkAnggotaId: props.rkAnggotaId,
+        pegawaiId: props.pegawaiId ?? null,
+        statusTautan: entity.statusTautan,
         kegiatanId: props.kegiatanId ?? null,
         siklusId: props.siklusId ?? null,
         kategoriPekerjaanId: props.kategoriPekerjaanId ?? null,
@@ -119,17 +121,19 @@ export async function GET(request: NextRequest) {
         sortOrder: props.sortOrder,
         createdAt: props.createdAt,
         updatedAt: props.updatedAt,
-        rkAnggota: {
-          id: props.rkAnggota?.id ?? '',
-          code: props.rkAnggota?.code ?? '',
-          name: props.rkAnggota?.name ?? '',
-          proyekId: props.rkAnggota?.proyekId ?? '',
-          anggota: (props.rkAnggota?.anggota ?? []).map((a) => ({
-            pegawaiId: a.pegawaiId,
-            pegawai: a.pegawai,
-          })),
-          proyek: props.rkAnggota?.proyek ?? null,
-        },
+        rkAnggota: props.rkAnggota
+          ? {
+              id: props.rkAnggota.id,
+              code: props.rkAnggota.code,
+              name: props.rkAnggota.name,
+              proyekId: props.rkAnggota.proyekId ?? '',
+              anggota: props.rkAnggota.anggota.map((a) => ({
+                pegawaiId: a.pegawaiId,
+                pegawai: a.pegawai,
+              })),
+              proyek: props.rkAnggota.proyek ?? null,
+            }
+          : null,
         kegiatan: props.kegiatan
           ? {
               id: props.kegiatan.id,

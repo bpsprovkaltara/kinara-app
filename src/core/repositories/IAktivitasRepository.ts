@@ -108,6 +108,8 @@ export interface IAktivitasRepository {
     code: string,
     excludeId?: string,
   ): Promise<boolean>;
+  /** Kode aktivitas belum tertaut unik per pemilik untuk baris aktif (partial unique M2). */
+  unlinkedCodeExists(pegawaiId: string, code: string, excludeId?: string): Promise<boolean>;
   generateNextCode(rkAnggotaId: string, kegiatanId?: string | null): Promise<string>;
   assertKegiatanProyekMatch(rkAnggotaId: string, kegiatanId: string): Promise<boolean>;
   createMany(data: CreateAktivitasDTO[]): Promise<Aktivitas[]>;
