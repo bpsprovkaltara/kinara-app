@@ -366,9 +366,11 @@ Response adds `statusTautan`.
 
 ### Workflow endpoints
 
-Review, verify, propose, approve, reject, and auto-assess return `400` for non-linked rows:
+These return `400` when the aktivitas has no active RK: `POST /api/v1/aktivitas/[id]/submit-review`, `.../mark-reviewed`, `.../verify`, `.../approve-proposal`, `.../reject-proposal`, and `PATCH /api/v1/aktivitas/[id]` when setting `kegiatanId` / `siklusId`:
 - `Aktivitas belum tertaut ke RK` (BELUM_TERTAUT)
 - `RK diarsipkan — tautkan ulang aktivitas` (PERLU_TAUTAN_ULANG)
+
+The auto-assess cron skips unlinked and archived-RK rows silently.
 
 ---
 
