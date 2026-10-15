@@ -332,6 +332,46 @@ Updatable: `name`, `description`, `status`, `startDate`, `dueDate`, `completedAt
 
 ---
 
+## Aktivitas
+
+Aktivitas (M2 "Aktivitas ringan") dapat dicatat tanpa RK. Keadaan tautan (`statusTautan`) diturunkan, bukan kolom:
+
+| `statusTautan` | Arti |
+|---|---|
+| `TERTAUT` | Terhubung ke RK Anggota aktif |
+| `BELUM_TERTAUT` | `rkAnggotaId` null — dicatat saja; milik `pegawaiId` |
+| `PERLU_TAUTAN_ULANG` | RK Anggota-nya sudah diarsipkan (soft delete) |
+
+### POST /api/v1/aktivitas
+
+- `rkAnggotaId` is optional. Without it the aktivitas is created as *belum tertaut* with an auto code `CTT-NNNN` (4 digits, per owner).
+- `pegawaiId` is optional (the owner, default: caller). Naming another pegawai is PPK/ADMIN_HR only (`403` otherwise; `404` for an unknown or inactive target).
+- `kegiatanId` / `siklusId` without `rkAnggotaId` returns `400`.
+
+### GET /api/v1/aktivitas
+
+| Param | Type | Description |
+|---|---|---|
+| `statusTautan` | comma list | `TERTAUT,BELUM_TERTAUT,PERLU_TAUTAN_ULANG`. Default: `TERTAUT,PERLU_TAUTAN_ULANG` (old clients never see unlinked rows) |
+
+The DTO adds `statusTautan` and `pegawaiId`; `rkAnggota` is `null` for unlinked rows. Unlinked rows are visible to the owner and the owner's team ketua only, and are excluded from search, dashboard metrics, and laporan bulanan.
+
+### GET /api/v1/aktivitas/[id]
+
+Response adds `statusTautan`.
+
+### PATCH /api/v1/aktivitas/[id]
+
+`rkAnggotaId` and `pegawaiId` in the body are ignored (stripped, not rejected).
+
+### Workflow endpoints
+
+Review, verify, propose, approve, reject, and auto-assess return `400` for non-linked rows:
+- `Aktivitas belum tertaut ke RK` (BELUM_TERTAUT)
+- `RK diarsipkan — tautkan ulang aktivitas` (PERLU_TAUTAN_ULANG)
+
+---
+
 ## Periode Kinerja
 
 **Write access:** `PPK`. **Read:** all roles.

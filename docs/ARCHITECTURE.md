@@ -664,7 +664,7 @@ Staging ringan: `kipapp_raw_payload` + `kipapp_import_batch`. Pipeline:
 
 #### Aktivitas dual-path (M3)
 
-`Aktivitas` wajib punya `rkAnggotaId`; `kegiatanId` opsional. Jika `kegiatanId` terisi, use case memvalidasi `Kegiatan.proyekId === RKAnggota.proyekId` (gagal → error validasi). Tabel `kegiatan_rk_anggota` dihapus; relasi Kegiatan↔RKAnggota **derived** dari baris `aktivitas`.
+`Aktivitas` biasanya punya `rkAnggotaId`; sejak M2 boleh null (belum tertaut, dimiliki `pegawaiId`, tanpa `kegiatanId`/`siklusId`). `kegiatanId` opsional. Jika `kegiatanId` terisi, use case memvalidasi `Kegiatan.proyekId === RKAnggota.proyekId` (gagal → error validasi). Tabel `kegiatan_rk_anggota` dihapus; relasi Kegiatan↔RKAnggota **derived** dari baris `aktivitas`.
 
 #### Proyek multi-PIC
 
