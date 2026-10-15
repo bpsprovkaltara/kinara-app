@@ -135,11 +135,19 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
   }
 
   async create(data: CreateAktivitasDTO): Promise<Aktivitas> {
-    const code =
-      data.code || (await this.generateNextCode(data.rkAnggotaId, data.kegiatanId));
+    const rkAnggotaId = data.rkAnggotaId ?? null;
+    const pegawaiId = data.pegawaiId ?? null;
+    let code = data.code;
+    if (!code) {
+      // Aktivitas belum tertaut memakai urutan CTT- per pemilik (M2), terpisah dari AKT- per RK.
+      if (rkAnggotaId) code = await this.generateNextCode(rkAnggotaId, data.kegiatanId);
+      else if (pegawaiId) code = await this.generateNextUnlinkedCode(pegawaiId);
+      else throw new Error('Aktivitas wajib punya RK Anggota atau pemilik');
+    }
     const result = await this.prisma.aktivitas.create({
       data: {
-        rkAnggotaId: data.rkAnggotaId,
+        rkAnggotaId,
+        pegawaiId,
         kegiatanId: data.kegiatanId ?? null,
         siklusId: data.siklusId ?? null,
         kategoriPekerjaanId: data.kategoriPekerjaanId ?? null,
@@ -168,12 +176,15 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     const results = await this.prisma.$transaction(async (tx) => {
       const created: any[] = [];
       for (const item of data) {
+        // createMany hanya untuk aktivitas tertaut; aktivitas belum tertaut lewat create().
+        if (!item.rkAnggotaId) throw new Error('createMany hanya menerima aktivitas tertaut ke RK Anggota');
         const code =
           item.code ||
           (await this.generateNextCodeForTx(tx, item.rkAnggotaId, item.kegiatanId));
         const r = await tx.aktivitas.create({
           data: {
             rkAnggotaId: item.rkAnggotaId,
+            pegawaiId: item.pegawaiId ?? null,
             kegiatanId: item.kegiatanId ?? null,
             siklusId: item.siklusId ?? null,
             kategoriPekerjaanId: item.kategoriPekerjaanId ?? null,
@@ -435,6 +446,19 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
         `;
     const max = row?.max_number ?? 0;
     return `${prefix}-${(max + 1).toString().padStart(2, '0')}`;
+  }
+
+  async generateNextUnlinkedCode(pegawaiId: string): Promise<string> {
+    const [row] = await this.prisma.$queryRaw<Array<{ max_number: number | null }>>`
+      SELECT MAX((substring(code FROM '^CTT-([0-9]+)$'))::int) AS max_number
+      FROM aktivitas
+      WHERE pegawai_id = ${pegawaiId}
+        AND rk_anggota_id IS NULL
+        AND deleted_at IS NULL
+        AND code ~ '^CTT-[0-9]+$'
+    `;
+    const max = row?.max_number ?? 0;
+    return `CTT-${(max + 1).toString().padStart(4, '0')}`;
   }
 
   async count(filters: AktivitasFilters = {}): Promise<number> {

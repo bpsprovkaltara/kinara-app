@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { Aktivitas } from '@/core/entities/Aktivitas';
 import type { IAktivitasRepository } from '@/core/repositories/IAktivitasRepository';
 import { UpdateAktivitasUseCase } from '@/core/use-cases/aktivitas/UpdateAktivitas';
+import { CreateAktivitasUseCase } from '@/core/use-cases/aktivitas/CreateAktivitas';
+import { ProposeAktivitasUseCase } from '@/core/use-cases/aktivitas/ProposeAktivitas';
 import {
   PESAN_BELUM_TERTAUT,
   PESAN_PERLU_TAUTAN_ULANG,
@@ -93,5 +95,72 @@ describe('UpdateAktivitas — aktivitas belum tertaut / RK diarsipkan', () => {
     await new UpdateAktivitasUseCase(repo).execute({ id: 'akt-1', data: { code: 'AKT-09' } });
     expect(repo.codeExists).toHaveBeenCalledWith('rk-1', undefined, 'AKT-09', 'akt-1');
     expect(repo.unlinkedCodeExists).not.toHaveBeenCalled();
+  });
+});
+
+describe('CreateAktivitas — belum tertaut', () => {
+  it('membuat catatan milik pegawaiId dengan origin BOTTOM_UP tanpa status usulan', async () => {
+    const repo = makeRepo();
+    const result = await new CreateAktivitasUseCase(repo).execute({ pegawaiId: 'peg-1', name: 'Catatan harian' });
+    expect(result.ok).toBe(true);
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rkAnggotaId: null,
+        pegawaiId: 'peg-1',
+        kegiatanId: null,
+        siklusId: null,
+        origin: 'BOTTOM_UP',
+        approvalStatus: null,
+      }),
+    );
+    expect(repo.assertKegiatanProyekMatch).not.toHaveBeenCalled();
+  });
+
+  it('menolak tanpa pemilik', async () => {
+    const repo = makeRepo();
+    const result = await new CreateAktivitasUseCase(repo).execute({ name: 'Catatan' });
+    expectErr(result, 'Pemilik aktivitas wajib diisi untuk aktivitas belum tertaut');
+    expect(repo.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['kegiatanId', { kegiatanId: 'keg-1' }],
+    ['siklusId', { siklusId: 'sik-1' }],
+  ])('menolak %s pada aktivitas belum tertaut', async (_label, extra) => {
+    const repo = makeRepo();
+    const result = await new CreateAktivitasUseCase(repo).execute({ pegawaiId: 'peg-1', name: 'Catatan', ...extra });
+    expect(expectErr(result, PESAN_BELUM_TERTAUT).code).toBe('VALIDATION_ERROR');
+    expect(repo.create).not.toHaveBeenCalled();
+  });
+
+  it.each(['DONE', 'REVIEW'])('menolak status awal %s', async (status) => {
+    const repo = makeRepo();
+    const result = await new CreateAktivitasUseCase(repo).execute({ pegawaiId: 'peg-1', name: 'Catatan', status });
+    expect(result.ok).toBe(false);
+    expect(repo.create).not.toHaveBeenCalled();
+  });
+
+  it('menolak kode CTT- yang sudah dipakai pemilik', async () => {
+    const repo = makeRepo({ unlinkedCodeExists: vi.fn(async () => true) });
+    const result = await new CreateAktivitasUseCase(repo).execute({ pegawaiId: 'peg-1', name: 'Catatan', code: 'CTT-0001' });
+    expect(expectErr(result, 'Kode aktivitas sudah dipakai').code).toBe('CONFLICT');
+    expect(repo.unlinkedCodeExists).toHaveBeenCalledWith('peg-1', 'CTT-0001');
+  });
+
+  it('jalur tertaut tidak berubah (cek kegiatan + kode per RK)', async () => {
+    const repo = makeRepo();
+    await new CreateAktivitasUseCase(repo).execute({ rkAnggotaId: 'rk-1', kegiatanId: 'keg-1', code: 'AKT-02', name: 'Tugas' });
+    expect(repo.assertKegiatanProyekMatch).toHaveBeenCalledWith('rk-1', 'keg-1');
+    expect(repo.codeExists).toHaveBeenCalledWith('rk-1', 'keg-1', 'AKT-02');
+    expect(repo.unlinkedCodeExists).not.toHaveBeenCalled();
+  });
+});
+
+describe('ProposeAktivitas — tetap menuntut RK', () => {
+  it('menolak usulan tanpa RK', async () => {
+    const repo = makeRepo();
+    const result = await new ProposeAktivitasUseCase(repo).execute({ name: 'Usulan' });
+    expect(expectErr(result, PESAN_BELUM_TERTAUT).code).toBe('VALIDATION_ERROR');
+    expect(repo.create).not.toHaveBeenCalled();
   });
 });

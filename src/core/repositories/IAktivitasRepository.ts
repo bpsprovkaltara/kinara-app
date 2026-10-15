@@ -6,7 +6,10 @@
 import { Aktivitas } from '../entities/Aktivitas';
 
 export interface CreateAktivitasDTO {
-  rkAnggotaId: string;
+  /** Kosong/null = aktivitas belum tertaut (M2); wajib `pegawaiId`. */
+  rkAnggotaId?: string | null;
+  /** Pemilik aktivitas belum tertaut; opsional untuk aktivitas tertaut. */
+  pegawaiId?: string | null;
   kegiatanId?: string | null;
   siklusId?: string | null;
   kategoriPekerjaanId?: string | null;
@@ -111,6 +114,8 @@ export interface IAktivitasRepository {
   /** Kode aktivitas belum tertaut unik per pemilik untuk baris aktif (partial unique M2). */
   unlinkedCodeExists(pegawaiId: string, code: string, excludeId?: string): Promise<boolean>;
   generateNextCode(rkAnggotaId: string, kegiatanId?: string | null): Promise<string>;
+  /** Kode berikutnya `CTT-NNNN` per pemilik untuk aktivitas belum tertaut aktif. */
+  generateNextUnlinkedCode(pegawaiId: string): Promise<string>;
   assertKegiatanProyekMatch(rkAnggotaId: string, kegiatanId: string): Promise<boolean>;
   createMany(data: CreateAktivitasDTO[]): Promise<Aktivitas[]>;
   count(filters?: AktivitasFilters): Promise<number>;

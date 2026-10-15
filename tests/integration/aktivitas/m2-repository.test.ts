@@ -70,3 +70,27 @@ describe('PrismaAktivitasRepository — keadaan tautan', () => {
     expect(await repo.unlinkedCodeExists(owner.id, 'CTT-0800')).toBe(false);
   });
 });
+
+describe('PrismaAktivitasRepository — create belum tertaut', () => {
+  it('menghasilkan CTT-0001, CTT-0002 per pemilik dan memakai max baris aktif', async () => {
+    const fresh = await createM2Pegawai(prisma, owner.unitKerja);
+    const a = await repo.create({ pegawaiId: fresh.id, name: 'Catatan Test M2 seq 1' });
+    const b = await repo.create({ pegawaiId: fresh.id, name: 'Catatan Test M2 seq 2' });
+    expect(a.code).toBe('CTT-0001');
+    expect(b.code).toBe('CTT-0002');
+    expect(a.rkAnggotaId).toBeNull();
+    expect(a.statusTautan).toBe('BELUM_TERTAUT');
+
+    const otherOwner = await createM2Pegawai(prisma, owner.unitKerja);
+    expect((await repo.create({ pegawaiId: otherOwner.id, name: 'Catatan Test M2 seq lain' })).code).toBe('CTT-0001');
+
+    await repo.softDelete(b.id);
+    expect((await repo.create({ pegawaiId: fresh.id, name: 'Catatan Test M2 seq 3' })).code).toBe('CTT-0002');
+  });
+
+  it('create tertaut tetap memakai kode AKT- per RK', async () => {
+    const created = await repo.create({ rkAnggotaId, name: 'Aktivitas Test M2 tertaut seq' });
+    expect(created.code).toMatch(/^AKT-\d{2,}$/);
+    expect(created.statusTautan).toBe('TERTAUT');
+  });
+});
