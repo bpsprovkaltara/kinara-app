@@ -8,7 +8,7 @@ import { buildProyekScopeWhere } from '@/infrastructure/database/repositories/pr
 import { buildRKAnggotaScopeWhere } from '@/infrastructure/database/repositories/rk-anggota-list-scope';
 import { buildRKKetuaScopeWhere } from '@/infrastructure/database/repositories/rk-ketua-list-scope';
 import { buildTimScopeWhere } from '@/infrastructure/database/repositories/tim-list-scope';
-import { buildAktivitasScopeWhere } from '@/infrastructure/database/repositories/aktivitas-list-scope';
+import { buildAktivitasScopeWhere, buildStatusTautanWhere } from '@/infrastructure/database/repositories/aktivitas-list-scope';
 import { buildPegawaiScopeWhere } from '@/infrastructure/database/repositories/pegawai-list-scope';
 import { buildKegiatanScopeWhere } from '@/infrastructure/database/repositories/kegiatan-list-scope';
 
@@ -71,7 +71,28 @@ describe('api list scopes', () => {
       ],
     });
     expect(buildAktivitasScopeWhere(pegawaiScope)).toEqual({
-      rkAnggota: buildRKAnggotaScopeWhere(pegawaiScope),
+      OR: [
+        { rkAnggota: { is: buildRKAnggotaScopeWhere(pegawaiScope) } },
+        {
+          rkAnggotaId: null,
+          OR: [
+            { pegawaiId: 'pegawai-1' },
+            {
+              pegawai: {
+                anggotaTim: {
+                  some: {
+                    deletedAt: null,
+                    tim: {
+                      deletedAt: null,
+                      anggota: { some: { pegawaiId: 'pegawai-1', isKetua: true, deletedAt: null } },
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        },
+      ],
     });
     expect(buildRKKetuaScopeWhere(pegawaiScope)).toEqual({
       tim: {
@@ -92,5 +113,15 @@ describe('api list scopes', () => {
     expect(buildRKKetuaScopeWhere(atasanScope)).toEqual({ tim: { unitKerjaId: 'unit-1' } });
     expect(buildTimScopeWhere(atasanScope)).toEqual({ unitKerjaId: 'unit-1' });
     expect(buildPegawaiScopeWhere(adminScope)).toEqual({});
+  });
+
+  it('builds link-state filters for aktivitas', () => {
+    expect(buildStatusTautanWhere(['BELUM_TERTAUT'])).toEqual({ OR: [{ rkAnggotaId: null }] });
+    expect(buildStatusTautanWhere(['TERTAUT', 'PERLU_TAUTAN_ULANG'])).toEqual({
+      OR: [
+        { rkAnggota: { is: { deletedAt: null } } },
+        { rkAnggota: { is: { deletedAt: { not: null } } } },
+      ],
+    });
   });
 });

@@ -112,6 +112,8 @@ export class PrismaSearchRepository implements ISearchRepository {
                 { code: { contains: q, mode: 'insensitive' } },
               ],
               deletedAt: null,
+              // Search global hanya aktivitas tertaut (M2 §5.3); scope kini juga memuat baris belum tertaut.
+              rkAnggotaId: { not: null },
             },
             buildAktivitasScopeWhere(scope),
           ],

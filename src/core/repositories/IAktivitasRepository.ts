@@ -4,6 +4,7 @@
  */
 
 import { Aktivitas } from '../entities/Aktivitas';
+import type { StatusTautan } from '../services/aktivitas-status-tautan';
 
 export interface CreateAktivitasDTO {
   /** Kosong/null = aktivitas belum tertaut (M2); wajib `pegawaiId`. */
@@ -77,8 +78,10 @@ export interface AktivitasFilters {
   rkAnggotaId?: string;
   kegiatanId?: string;
   siklusId?: string;
-  /** Filter berdasarkan pegawai yang tercantum sebagai anggota RK Anggota. */
+  /** Filter pegawai: anggota RK Anggota, atau pemilik aktivitas belum tertaut. */
   pegawaiId?: string;
+  /** Keadaan tautan yang dikembalikan; undefined = DEFAULT_LIST_STATUS_TAUTAN (kompatibel klien lama). */
+  statusTautan?: StatusTautan[];
   /** Filter berdasarkan tim melalui hierarki RKAnggota → Proyek → RKKetua. */
   timId?: string;
   /** Pencarian teks pada code/name/description aktivitas + relasi kegiatan/rk-anggota. */

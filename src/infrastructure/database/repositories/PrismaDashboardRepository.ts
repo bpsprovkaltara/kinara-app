@@ -161,7 +161,11 @@ export class PrismaDashboardRepository implements IDashboardRepository {
           anggota: { some: { pegawaiId } },
         },
         deletedAt: null,
-      } : { deletedAt: null },
+      } : {
+        deletedAt: null,
+        // Metrik dashboard hanya aktivitas tertaut (M2 §5.3).
+        rkAnggotaId: { not: null },
+      },
       orderBy: { updatedAt: 'desc' },
       take: 4,
       select: {

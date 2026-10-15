@@ -21,7 +21,8 @@ import {
   AktivitasFilters,
   AktivitasListScope,
 } from '@/core/repositories/IAktivitasRepository';
-import { buildAktivitasScopeWhere } from './aktivitas-list-scope';
+import { buildAktivitasScopeWhere, buildStatusTautanWhere } from './aktivitas-list-scope';
+import { DEFAULT_LIST_STATUS_TAUTAN } from '@/core/services/aktivitas-status-tautan';
 import { Aktivitas } from '@/core/entities/Aktivitas';
 
 /**
@@ -287,6 +288,8 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     const parts: Prisma.AktivitasWhereInput[] = [];
 
     if (!filters.includeDeleted) parts.push({ deletedAt: null });
+    // Keadaan tautan (M2): default mempertahankan perilaku lama untuk klien lama.
+    parts.push(buildStatusTautanWhere(filters.statusTautan ?? DEFAULT_LIST_STATUS_TAUTAN));
     if (filters.rkAnggotaId) parts.push({ rkAnggotaId: filters.rkAnggotaId });
     if (filters.kegiatanId) parts.push({ kegiatanId: filters.kegiatanId });
     if (filters.siklusId) parts.push({ siklusId: filters.siklusId });
@@ -294,10 +297,13 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     if (filters.approvalStatus) parts.push({ approvalStatus: filters.approvalStatus as Prisma.EnumApprovalStatusNullableFilter });
     if (filters.origin) parts.push({ origin: filters.origin as Prisma.EnumOriginAktivitasFilter });
 
-    // Filter pegawai yang terhubung sebagai anggota RK Anggota
+    // Filter pegawai: anggota RK Anggota, atau pemilik aktivitas belum tertaut (tidak punya anggota RK).
     if (filters.pegawaiId) {
       parts.push({
-        rkAnggota: { anggota: { some: { pegawaiId: filters.pegawaiId, deletedAt: null } } },
+        OR: [
+          { rkAnggota: { is: { anggota: { some: { pegawaiId: filters.pegawaiId, deletedAt: null } } } } },
+          { rkAnggotaId: null, pegawaiId: filters.pegawaiId },
+        ],
       });
     }
 
