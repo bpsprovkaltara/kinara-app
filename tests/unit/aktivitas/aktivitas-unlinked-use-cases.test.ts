@@ -72,6 +72,32 @@ describe('UpdateAktivitas — aktivitas belum tertaut / RK diarsipkan', () => {
     expectErr(result, PESAN_BELUM_TERTAUT);
   });
 
+  it('menolak status REVIEWED pada aktivitas belum tertaut', async () => {
+    const repo = makeRepo({ findById: vi.fn(async () => unlinked()) });
+    const result = await new UpdateAktivitasUseCase(repo).execute({ id: 'akt-1', data: { status: 'REVIEWED' } });
+    expectErr(result, PESAN_BELUM_TERTAUT);
+    expect(repo.update).not.toHaveBeenCalled();
+  });
+
+  it('menolak status REVISI pada aktivitas dengan RK diarsipkan', async () => {
+    const repo = makeRepo({ findById: vi.fn(async () => archived()) });
+    const result = await new UpdateAktivitasUseCase(repo).execute({ id: 'akt-1', data: { status: 'REVISI' } });
+    expectErr(result, PESAN_PERLU_TAUTAN_ULANG);
+    expect(repo.update).not.toHaveBeenCalled();
+  });
+
+  it('tetap mengizinkan status IN_PROGRESS pada aktivitas belum tertaut', async () => {
+    const repo = makeRepo({ findById: vi.fn(async () => unlinked()) });
+    const result = await new UpdateAktivitasUseCase(repo).execute({ id: 'akt-1', data: { status: 'IN_PROGRESS' } });
+    expect(result.ok).toBe(true);
+  });
+
+  it('tetap mengizinkan REVIEWED pada aktivitas tertaut (perilaku lama)', async () => {
+    const repo = makeRepo();
+    const result = await new UpdateAktivitasUseCase(repo).execute({ id: 'akt-1', data: { status: 'REVIEWED' } });
+    expect(result.ok).toBe(true);
+  });
+
   it('mengizinkan edit field dasar aktivitas belum tertaut', async () => {
     const repo = makeRepo({ findById: vi.fn(async () => unlinked()) });
     const result = await new UpdateAktivitasUseCase(repo).execute({ id: 'akt-1', data: { name: 'Baru', status: 'BLOCKED' } });

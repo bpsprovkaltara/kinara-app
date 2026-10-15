@@ -354,7 +354,7 @@ Aktivitas (M2 "Aktivitas ringan") dapat dicatat tanpa RK. Keadaan tautan (`statu
 |---|---|---|
 | `statusTautan` | comma list | `TERTAUT,BELUM_TERTAUT,PERLU_TAUTAN_ULANG`. Default: `TERTAUT,PERLU_TAUTAN_ULANG` (old clients never see unlinked rows) |
 
-The DTO adds `statusTautan` and `pegawaiId`; `rkAnggota` is `null` for unlinked rows. Unlinked rows are visible to the owner and the owner's team ketua only, and are excluded from search, dashboard metrics, and laporan bulanan.
+The DTO adds `statusTautan` and `pegawaiId`; `rkAnggota` is `null` for unlinked rows. Unlinked rows are visible to the owner, the ketua of the owner's active Tim, and PPK/ADMIN_HR, and are excluded from search, dashboard metrics, and laporan bulanan.
 
 ### GET /api/v1/aktivitas/[id]
 
@@ -362,11 +362,13 @@ Response adds `statusTautan`.
 
 ### PATCH /api/v1/aktivitas/[id]
 
-`rkAnggotaId` and `pegawaiId` in the body are ignored (stripped, not rejected).
+`rkAnggotaId`, `pegawaiId`, and `siklusId` in the body are ignored (stripped, not rejected). `kegiatanId` is accepted only on an aktivitas with an active RK. The response adds `statusTautan`.
+
+An unlinked aktivitas cannot reach `DONE` (DONE requires verification against an RK); finishing comes after linking (M3).
 
 ### Workflow endpoints
 
-These return `400` when the aktivitas has no active RK: `POST /api/v1/aktivitas/[id]/submit-review`, `.../mark-reviewed`, `.../verify`, `.../approve-proposal`, `.../reject-proposal`, and `PATCH /api/v1/aktivitas/[id]` when setting `kegiatanId` / `siklusId`:
+These return `400` when the aktivitas has no active RK: `POST /api/v1/aktivitas/[id]/submit-review`, `.../mark-reviewed`, `.../verify`, `.../approve-proposal`, `.../reject-proposal`, and `PATCH /api/v1/aktivitas/[id]` when setting `kegiatanId` or `status` `REVIEWED` / `REVISI`:
 - `Aktivitas belum tertaut ke RK` (BELUM_TERTAUT)
 - `RK diarsipkan — tautkan ulang aktivitas` (PERLU_TAUTAN_ULANG)
 

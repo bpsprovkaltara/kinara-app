@@ -491,6 +491,8 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
         deletedAt: null,
         tipePeriode: 'PERIODIK',
         status: { notIn: ['DONE'] },
+        // Sama dengan closeWithCarryOver: baris RK diarsipkan tetap di siklus lama (M2 §4.3/§5.3).
+        rkAnggota: { deletedAt: null },
       },
       include: aktivitasInclude,
     });

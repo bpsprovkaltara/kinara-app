@@ -210,6 +210,9 @@ export class PrismaSiklusPenugasanRepository implements ISiklusPenugasanReposito
           deletedAt: null,
           tipePeriode: 'PERIODIK',
           status: { notIn: ['DONE'] },
+          // RK diarsipkan (PERLU_TAUTAN_ULANG) tidak boleh dibawa: auto-assess melewatinya
+          // sehingga tak pernah DONE, dan carry-over akan mereset progres ke TODO (M2 §4.3/§5.3).
+          rkAnggota: { deletedAt: null },
         },
         select: { id: true },
       });

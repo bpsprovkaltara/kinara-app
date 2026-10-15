@@ -107,6 +107,21 @@ describe('POST /api/v1/aktivitas (M2)', () => {
     expect(status).toBe(403);
   });
 
+  it('non-admin menyebut pegawai lain pada POST tertaut → 403 (spec §5.1)', async () => {
+    const { status } = await call(listPOST, 'POST', '/api/v1/aktivitas', owner, {
+      name: 'Aktivitas Test M2 http tertaut lain', rkAnggotaId, pegawaiId: pegawaiLain.id,
+    });
+    expect(status).toBe(403);
+  });
+
+  it('non-admin menyebut dirinya sendiri pada POST tertaut → 201', async () => {
+    const { status, json } = await call(listPOST, 'POST', '/api/v1/aktivitas', owner, {
+      name: 'Aktivitas Test M2 http tertaut sendiri', rkAnggotaId, pegawaiId: owner.id,
+    });
+    expect(status).toBe(201);
+    expect(json.data.statusTautan).toBe('TERTAUT');
+  });
+
   it('admin mencatat untuk pegawai aktif lain → 201 milik target', async () => {
     const { status, json } = await call(listPOST, 'POST', '/api/v1/aktivitas', admin, { name: 'Catatan Test M2 http admin', pegawaiId: pegawaiLain.id });
     expect(status).toBe(201);
@@ -183,11 +198,12 @@ describe('Detail, PATCH, DELETE, workflow (M2)', () => {
   });
 
   it('PATCH mengabaikan rkAnggotaId/pegawaiId dari body (klien lama) dan tetap menyimpan field dasar', async () => {
-    const { status } = await call(
+    const { status, json } = await call(
       detailPATCH, 'PATCH', `/api/v1/aktivitas/${catatanId}`, owner,
       { name: 'Catatan Test M2 http diubah', rkAnggotaId, pegawaiId: pegawaiLain.id }, catatanId,
     );
     expect(status).toBe(200);
+    expect(json.data.statusTautan).toBe('BELUM_TERTAUT');
     const row = await prisma.aktivitas.findUniqueOrThrow({ where: { id: catatanId } });
     expect(row).toMatchObject({ name: 'Catatan Test M2 http diubah', rkAnggotaId: null, pegawaiId: owner.id });
   });

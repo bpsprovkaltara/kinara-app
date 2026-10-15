@@ -110,8 +110,10 @@ export async function isKetuaOfAnyActiveTim(
 /**
  * Mengembalikan true bila `ketuaPegawaiId` adalah ketua dari tim yang
  * beranggotakan `targetPegawaiId` (aktif di kedua sisi).
- * Dipakai route laporan-bulanan scope=PEGAWAI untuk memverifikasi bahwa
- * ketua boleh generate laporan bagi anggotanya.
+ * Dipakai route laporan-bulanan scope=PEGAWAI (ketua boleh generate laporan
+ * bagi anggotanya) dan policy akses Aktivitas (ketua boleh membaca/mengubah
+ * aktivitas belum tertaut milik anggotanya). Tim dan keanggotaan yang
+ * di-soft-delete tidak dihitung.
  */
 export async function isKetuaOfPegawai(
   prisma: PrismaClient,

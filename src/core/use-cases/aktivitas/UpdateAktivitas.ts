@@ -33,6 +33,12 @@ export class UpdateAktivitasUseCase {
         return err(domainErrorFromMessage('Gunakan endpoint submit review untuk mengajukan aktivitas'));
       }
 
+      // REVIEWED/REVISI adalah keputusan review; tanpa RK aktif tidak ada yang ditinjau (M2 §4.3).
+      if (req.data.status === 'REVIEWED' || req.data.status === 'REVISI') {
+        const rk = requireRkAktif(existing);
+        if (rk.error) return err(rk.error);
+      }
+
       // Mengisi Kegiatan/siklus hanya bermakna pada RK aktif (M2 §4.3); null atau nilai sama tidak mengubah apa pun.
       const fillsKegiatan =
         req.data.kegiatanId !== undefined &&

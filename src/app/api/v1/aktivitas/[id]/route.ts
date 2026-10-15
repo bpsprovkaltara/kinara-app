@@ -84,7 +84,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         completedAt: completedAt === null ? null : completedAt ? new Date(completedAt) : undefined,
       },
     }));
-        return ok(result.aktivitas?.toJSON());
+    // `statusTautan` aditif (M2), konsisten dengan GET [id].
+    return ok(result.aktivitas ? { ...result.aktivitas.toJSON(), statusTautan: result.aktivitas.statusTautan } : undefined);
   });
 }
 
