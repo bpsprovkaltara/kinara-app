@@ -111,6 +111,8 @@ const testAktivitasWhere = {
     { rkAnggota: testRKAnggotaWhere },
     { kegiatan: testKegiatanWhere },
     { siklus: testSiklusPenugasanWhere },
+    // Aktivitas belum tertaut (M2) tidak punya RK; temukan lewat pemiliknya.
+    { pegawai: testPegawaiWhere },
   ],
 };
 

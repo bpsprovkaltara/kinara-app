@@ -128,9 +128,9 @@ export async function evaluateAktivitasQuickStatusAccess(
 
   if (!aktivitas) return { allowed: false, reason: 'Aktivitas not found' };
 
-  const isOwner = aktivitas.rkAnggota.anggota.some(
+  const isOwner = aktivitas.rkAnggota?.anggota.some(
     (anggota) => anggota.pegawaiId === pegawaiId,
-  );
+  ) ?? false;
   return {
     allowed: isOwner,
     reason: isOwner ? undefined : 'Forbidden',
