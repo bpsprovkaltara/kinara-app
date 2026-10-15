@@ -18,6 +18,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { getStatusTautanBadge } from "@/presentation/components/task/task-status-tautan";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
@@ -175,6 +176,8 @@ function renderTaskRow(
     isMine,
   });
 
+  const tautanBadge = getStatusTautanBadge(task.statusTautan);
+
   // Warna spine kiri — netral bila tidak ada tim
   const spineClass = tim
     ? getTeamColor(tim.id).spine
@@ -203,6 +206,17 @@ function renderTaskRow(
             {shouldRenderMineBadge && (
               <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-navy-100 text-navy-700 border border-navy-200">
                 Saya
+              </span>
+            )}
+            {/* Keadaan tautan RK (M2): catatan tanpa RK atau RK sudah diarsipkan. */}
+            {tautanBadge && (
+              <span
+                className={cn(
+                  "inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold border",
+                  tautanBadge.className,
+                )}
+              >
+                {tautanBadge.label}
               </span>
             )}
           </div>

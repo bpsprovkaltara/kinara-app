@@ -9,7 +9,9 @@ import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 
 interface Aktivitas {
   id: string;
-  rkAnggotaId: string;
+  rkAnggotaId: string | null;
+  pegawaiId?: string | null;
+  statusTautan?: "TERTAUT" | "BELUM_TERTAUT" | "PERLU_TAUTAN_ULANG";
   code: string;
   name: string;
   description?: string;
@@ -68,6 +70,8 @@ interface AktivitasFilters {
   rkAnggotaId?: string;
   kegiatanId?: string;
   pegawaiId?: string;
+  /** Keadaan tautan (dipisah koma); kosong = default server (tanpa BELUM_TERTAUT). */
+  statusTautan?: string;
   timId?: string;
   siklusId?: string;
   status?: string;

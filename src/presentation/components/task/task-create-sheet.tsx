@@ -12,6 +12,7 @@ import { cn } from "@/shared/utils/cn";
 import { Controller, type UseFormReturn } from "react-hook-form";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
+import { Checkbox } from "@/presentation/components/ui/checkbox";
 import { Label } from "@/presentation/components/ui/label";
 import { Textarea } from "@/presentation/components/ui/textarea";
 import {
@@ -72,6 +73,10 @@ export interface TaskCreateSheetProps {
 
   /** Apakah mutation gagal */
   isError: boolean;
+
+  /** Mode catatan tanpa RK (M2): Kegiatan & RK Anggota tidak dipilih. */
+  catatSaja: boolean;
+  onCatatSajaChange: (v: boolean) => void;
 }
 
 /**
@@ -88,13 +93,15 @@ export function TaskCreateSheet({
   onKegiatanChange,
   isPending,
   isError,
+  catatSaja,
+  onCatatSajaChange,
 }: TaskCreateSheetProps) {
   return (
     <FormSheet
       open={open}
       onOpenChange={onOpenChange}
       title="Tambah Aktivitas"
-      description="Pilih kegiatan dan RK Anggota, lalu isi detail aktivitas."
+      description="Pilih kegiatan dan RK Anggota, atau catat saja tanpa RK."
       footer={
         <>
           <Button
@@ -107,7 +114,7 @@ export function TaskCreateSheet({
           <Button
             type="submit"
             form="create-aktivitas-form"
-            disabled={isPending || !selectedKegiatanId}
+            disabled={isPending || (!catatSaja && !selectedKegiatanId)}
           >
             {isPending && (
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -122,13 +129,28 @@ export function TaskCreateSheet({
         onSubmit={onSubmit}
         className="space-y-4"
       >
+        <div className="flex items-start gap-2 rounded-lg border border-warm-200 p-3">
+          <Checkbox
+            id="catat-saja"
+            checked={catatSaja}
+            onCheckedChange={(v) => onCatatSajaChange(v === true)}
+          />
+          <div className="space-y-0.5">
+            <Label htmlFor="catat-saja">Belum ditautkan — catat saja</Label>
+            <p className="text-xs text-navy-400">
+              Aktivitas disimpan sebagai catatan dan dapat ditautkan ke RK nanti.
+            </p>
+          </div>
+        </div>
+
         <div className="space-y-2">
           <Label>
-            Kegiatan <span className="text-red-500">*</span>
+            Kegiatan {!catatSaja && <span className="text-red-500">*</span>}
           </Label>
           <Select
             value={selectedKegiatanId}
             onValueChange={onKegiatanChange}
+            disabled={catatSaja}
           >
             <SelectTrigger>
               <SelectValue placeholder="Pilih Kegiatan" />
@@ -143,7 +165,7 @@ export function TaskCreateSheet({
           </Select>
         </div>
 
-        {selectedKegiatanId && (
+        {!catatSaja && selectedKegiatanId && (
           <div className="space-y-2">
             <Label>
               RK Anggota <span className="text-red-500">*</span>
@@ -257,7 +279,7 @@ export function TaskCreateSheet({
 
         {isError && (
           <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
-            Gagal membuat aktivitas. Pastikan RK Anggota sudah dipilih.
+            {catatSaja ? "Gagal mencatat aktivitas." : "Gagal membuat aktivitas. Pastikan RK Anggota sudah dipilih."}
           </p>
         )}
       </form>
