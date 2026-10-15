@@ -120,13 +120,16 @@ export async function isKetuaOfPegawai(
 ): Promise<boolean> {
   const membership = await prisma.anggotaTim.findFirst({
     where: {
-      pegawaiId: ketuaPegawaiId,
-      isKetua: true,
+      pegawaiId: targetPegawaiId,
       deletedAt: null,
+      // Tim yang di-soft-delete tidak boleh memberi hak ketua (M2: dipakai juga
+      // oleh policy aktivitas belum tertaut).
       tim: {
-        anggota: { some: { pegawaiId: targetPegawaiId, deletedAt: null } },
+        deletedAt: null,
+        anggota: { some: { pegawaiId: ketuaPegawaiId, isKetua: true, deletedAt: null } },
       },
     },
+    select: { id: true },
   });
 
   return membership !== null;
