@@ -110,8 +110,13 @@ export function useAktivitas(id: string) {
 export function useCreateAktivitas() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: Partial<Aktivitas>) =>
-      apiPost<Aktivitas>("/aktivitas", data),
+    // RK/pemilik boleh kosong: aktivitas belum tertaut (M2).
+    mutationFn: (
+      data: Partial<Omit<Aktivitas, "rkAnggotaId">> & {
+        rkAnggotaId?: string | null;
+        pegawaiId?: string | null;
+      },
+    ) => apiPost<Aktivitas>("/aktivitas", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: keys.lists() });
     },
