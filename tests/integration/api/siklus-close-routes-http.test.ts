@@ -13,6 +13,7 @@ const prisma = new PrismaClient();
 let auth: ReturnType<typeof vi.fn>;
 const r: Record<string, RouteHandler> = {};
 let fx: OrgFixture;
+let other: OrgFixture;
 const CRON_SECRET = 'test-cron-secret-0123456789abcdef';
 
 const as = (actor: Actor | null) => auth.mockResolvedValue(actor ? sessionFor(actor) : null);
@@ -36,8 +37,11 @@ beforeAll(async () => {
     schedule: (await import('@/app/api/v1/siklus-penugasan/[id]/schedule-release/route')).POST,
     close: (await import('@/app/api/v1/siklus-penugasan/[id]/close/route')).POST,
     autoAssess: (await import('@/app/api/v1/cron/penugasan/auto-assess/route')).POST,
+    list: (await import('@/app/api/v1/siklus-penugasan/route')).GET,
+    create: (await import('@/app/api/v1/siklus-penugasan/route')).POST,
   });
   fx = await createOrgFixture(prisma, 'Siklus');
+  other = await createOrgFixture(prisma, 'Siklus Lain');
 });
 
 afterEach(() => {
@@ -126,5 +130,48 @@ describe('POST /api/v1/cron/penugasan/auto-assess', () => {
     const one = await invoke(r.autoAssess, { method: 'POST', path: `${path}?siklusId=${closed.id}`, headers: { 'x-cron-secret': CRON_SECRET } });
     expect(one.status).toBe(200);
     expect(one.json).toMatchObject({ success: true, processed: 1 });
+  });
+});
+
+describe('GET/POST /api/v1/siklus-penugasan', () => {
+  it('daftar dibatasi tim yang dapat diakses; meminta tim lain ditolak', async () => {
+    const own = await siklus({ start: '2026-10-01', end: '2026-10-31', status: 'DRAFT' });
+    const foreign = await prisma.siklusPenugasan.create({
+      data: { timId: other.tim.id, jenis: 'BULANAN', startDate: new Date('2026-10-01'), endDate: new Date('2026-10-31') },
+    });
+
+    as(null);
+    expect((await invoke(r.list)).status).toBe(401);
+    as(fx.anggota);
+    expect((await invoke(r.list, { path: '/api/v1/siklus-penugasan?status=SALAH' })).status).toBe(400);
+
+    const mine = await invoke(r.list);
+    expect(mine.status).toBe(200);
+    const ids = mine.json.data.map((x: { id: string }) => x.id);
+    expect(ids).toContain(own.id);
+    expect(ids).not.toContain(foreign.id);
+    expect((await invoke(r.list, { path: `/api/v1/siklus-penugasan?timId=${other.tim.id}` })).status).toBe(403);
+    expect((await invoke(r.list, { path: `/api/v1/siklus-penugasan?timId=${fx.tim.id}` })).status).toBe(200);
+
+    as(fx.outsider);
+    const none = await invoke(r.list);
+    expect(none.json).toMatchObject({ data: [], total: 0 });
+
+    as(fx.ppk);
+    const all = (await invoke(r.list)).json.data.map((x: { id: string }) => x.id);
+    expect(all).toEqual(expect.arrayContaining([own.id, foreign.id]));
+  });
+
+  it('membuat siklus hanya oleh ketua tim dengan payload valid', async () => {
+    const body = { timId: fx.tim.id, periodeKinerjaId: fx.periode.id, jenis: 'MINGGUAN', startDate: '2026-11-02', endDate: '2026-11-08' };
+    as(null);
+    expect((await invoke(r.create, { method: 'POST', body })).status).toBe(401);
+    as(fx.anggota);
+    expect((await invoke(r.create, { method: 'POST', body })).status).toBe(403);
+    as(fx.ketua);
+    expect((await invoke(r.create, { method: 'POST', body: { ...body, jenis: 'TAHUNAN_X' } })).status).toBe(400);
+    const res = await invoke(r.create, { method: 'POST', body });
+    expect(res.status).toBe(201);
+    expect(res.json.data).toMatchObject({ timId: fx.tim.id, jenis: 'MINGGUAN', status: 'DRAFT' });
   });
 });
