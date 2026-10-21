@@ -28,14 +28,17 @@ export class NextRequest {
 
 export class NextResponse {
   status: number;
+  // Route dengan withApiTelemetry menulis Server-Timing/X-Cache ke header.
+  headers: Headers;
   private payload: unknown;
 
-  constructor(body: unknown, init?: { status?: number }) {
+  constructor(body: unknown, init?: { status?: number; headers?: HeadersInit }) {
     this.payload = body;
     this.status = init?.status ?? 200;
+    this.headers = new Headers(init?.headers);
   }
 
-  static json(body: unknown, init?: { status?: number }) {
+  static json(body: unknown, init?: { status?: number; headers?: HeadersInit }) {
     return new NextResponse(body, init);
   }
 

@@ -61,7 +61,8 @@ export async function invoke(handler: RouteHandler, options: InvokeOptions = {})
   } catch {
     json = null;
   }
-  return { status: res.status, json: json as { success?: boolean; data?: any; error?: string; code?: string; total?: number } };
+  const resHeaders = (res as { headers?: Headers }).headers ?? new Headers();
+  return { status: res.status, headers: resHeaders, json: json as { success?: boolean; data?: any; error?: string; code?: string; total?: number } };
 }
 
 let seq = 0;
