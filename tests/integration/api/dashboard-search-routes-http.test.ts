@@ -23,6 +23,8 @@ beforeAll(async () => {
   r.metrics = (await import('@/app/api/v1/dashboard/metrics/route')).GET;
   r.search = (await import('@/app/api/v1/search/route')).GET;
   r.rencana = (await import('@/app/api/v1/rencana-kinerja/route')).GET;
+  // Statistik PPK menghitung seluruh data; mulai dari DB kosong agar sisa file lain tidak ikut terhitung.
+  await deleteAllTestData(prisma);
   fx = await createOrgFixture(prisma, 'Dash A');
   other = await createOrgFixture(prisma, 'Dash B');
   await prisma.aktivitas.update({ where: { id: fx.aktivitas.id }, data: { status: 'DONE', completedAt: new Date() } });
