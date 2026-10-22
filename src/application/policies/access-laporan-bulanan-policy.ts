@@ -97,3 +97,27 @@ export async function evaluateLaporanBulananAccessPolicy(
 
   return { allowed: false, reason: 'Parameter akses tidak lengkap' };
 }
+
+/**
+ * Batas visibilitas daftar laporan untuk non-admin, setara dengan
+ * `evaluateLaporanBulananAccessPolicy` per laporan: laporan TIM dari tim yang
+ * diketuai, serta laporan PEGAWAI milik sendiri atau milik anggota tim yang
+ * diketuai. Admin (PPK/ADMIN_HR) tidak memakai fungsi ini.
+ */
+export async function getLaporanBulananVisibility(
+  prisma: PrismaClient,
+  pegawaiId: string,
+): Promise<{ timIds: string[]; pegawaiIds: string[] }> {
+  const ketuaOf = await prisma.anggotaTim.findMany({
+    where: { pegawaiId, isKetua: true, deletedAt: null },
+    select: { timId: true },
+  });
+  const timIds = ketuaOf.map((m) => m.timId);
+  const members = timIds.length
+    ? await prisma.anggotaTim.findMany({
+        where: { timId: { in: timIds }, deletedAt: null },
+        select: { pegawaiId: true },
+      })
+    : [];
+  return { timIds, pegawaiIds: [...new Set([pegawaiId, ...members.map((m) => m.pegawaiId)])] };
+}
