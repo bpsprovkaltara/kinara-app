@@ -150,11 +150,101 @@ describe('POST /api/v1/bahan/fetch-metadata', () => {
     const res = await invoke(r.metadata, { method: 'POST', body: { url: 'https://example.com/artikel' } });
     expect(res.status).toBe(200);
     expect(res.json.data).toEqual({ judul: 'Judul Halaman', deskripsi: 'Deskripsi OG', faviconUrl: 'https://example.com/favicon.ico' });
-    expect(fetchMock).toHaveBeenCalledWith('https://example.com/artikel', expect.objectContaining({ redirect: 'follow' }));
+    expect(fetchMock).toHaveBeenCalledWith('https://example.com/artikel', expect.objectContaining({ redirect: 'manual' }));
 
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('timeout')));
     const failed = await invoke(r.metadata, { method: 'POST', body: { url: 'https://example.com/lambat' } });
     expect(failed.status).toBe(200);
     expect(failed.json.data).toEqual({});
+  });
+
+  describe('SSRF', () => {
+    // DNS palsu per hostname; hostname tak dikenal gagal resolve seperti DNS sungguhan.
+    const resolveTo = (table: Record<string, { v4?: string[]; v6?: string[] }>) => {
+      const fail = () => Promise.reject(Object.assign(new Error('ENOTFOUND'), { code: 'ENOTFOUND' }));
+      dns.resolve4.mockImplementation((h: string) => (table[h]?.v4 ? Promise.resolve(table[h].v4) : fail()));
+      dns.resolve6.mockImplementation((h: string) => (table[h]?.v6 ? Promise.resolve(table[h].v6) : fail()));
+    };
+    const redirect = (location: string, status = 302) => new Response(null, { status, headers: { location } });
+    const post = (url: string) => invoke(r.metadata, { method: 'POST', body: { url } });
+
+    afterEach(() => {
+      dns.resolve4.mockReset();
+      dns.resolve6.mockReset();
+    });
+
+    it('memblokir literal IPv6 dalam kurung siku tanpa melakukan fetch', async () => {
+      as(fx.anggota);
+      resolveTo({});
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      for (const url of ['http://[::1]/', 'http://[::ffff:127.0.0.1]/', 'http://[fe80::1]/', 'http://[::]/']) {
+        expect((await post(url)).status, url).toBe(403);
+      }
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('memblokir rentang non-publik lain (0/8, CGNAT, benchmark, multicast, IPv4-mapped)', async () => {
+      as(fx.anggota);
+      vi.stubGlobal('fetch', vi.fn());
+      for (const ip of ['0.0.0.0', '100.64.0.1', '198.18.0.1', '224.0.0.1', '255.255.255.255']) {
+        resolveTo({ 'host.example': { v4: [ip] } });
+        expect((await post('https://host.example')).status, ip).toBe(403);
+      }
+      for (const ip of ['::ffff:7f00:1', '::', 'ff02::1']) {
+        resolveTo({ 'host.example': { v6: [ip] } });
+        expect((await post('https://host.example')).status, ip).toBe(403);
+      }
+    });
+
+    it('host yang tidak bisa di-resolve tidak di-fetch (fail-closed), respons tetap kosong', async () => {
+      as(fx.anggota);
+      resolveTo({});
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      const res = await post('https://hanya-di-etc-hosts.internal/');
+      expect(res.status).toBe(200);
+      expect(res.json.data).toEqual({});
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('redirect ke alamat internal diblokir dan tidak diikuti', async () => {
+      as(fx.anggota);
+      resolveTo({ 'publik.example': { v4: ['93.184.216.34'] }, '169.254.169.254': { v4: ['169.254.169.254'] } });
+      const fetchMock = vi.fn().mockResolvedValueOnce(redirect('http://169.254.169.254/latest/meta-data/'));
+      vi.stubGlobal('fetch', fetchMock);
+      expect((await post('https://publik.example/r')).status).toBe(403);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls[0][1]).toMatchObject({ redirect: 'manual' });
+    });
+
+    it('redirect ke skema non-http dan redirect berlebih tidak diikuti', async () => {
+      as(fx.anggota);
+      resolveTo({ 'publik.example': { v4: ['93.184.216.34'] } });
+      const ftp = vi.fn().mockResolvedValueOnce(redirect('ftp://publik.example/x'));
+      vi.stubGlobal('fetch', ftp);
+      expect((await post('https://publik.example/a')).status).toBe(400);
+      expect(ftp).toHaveBeenCalledTimes(1);
+
+      const loop = vi.fn().mockImplementation(() => Promise.resolve(redirect('/lagi', 301)));
+      vi.stubGlobal('fetch', loop);
+      const res = await post('https://publik.example/a');
+      expect(res.status).toBe(200);
+      expect(res.json.data).toEqual({});
+      expect(loop).toHaveBeenCalledTimes(4); // permintaan awal + 3 redirect
+    });
+
+    it('redirect relatif ke host publik diikuti dan metadata diambil dari halaman akhir', async () => {
+      as(fx.anggota);
+      resolveTo({ 'publik.example': { v4: ['93.184.216.34'] }, 'www.publik.example': { v4: ['93.184.216.35'] } });
+      const fetchMock = vi.fn()
+        .mockResolvedValueOnce(redirect('https://www.publik.example/baru', 301))
+        .mockResolvedValueOnce(new Response(html, { headers: { 'content-type': 'text/html' } }));
+      vi.stubGlobal('fetch', fetchMock);
+      const res = await post('https://publik.example/lama');
+      expect(res.status).toBe(200);
+      expect(res.json.data).toMatchObject({ judul: 'Judul Halaman', faviconUrl: 'https://www.publik.example/favicon.ico' });
+      expect(fetchMock.mock.calls[1][0]).toBe('https://www.publik.example/baru');
+    });
   });
 });
