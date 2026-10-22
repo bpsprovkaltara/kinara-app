@@ -124,6 +124,12 @@ export class PrismaLaporanBulananRepository implements ILaporanBulananRepository
     if (filters.tahun) where.tahun = filters.tahun;
     if (filters.bulan) where.bulan = filters.bulan;
     if (filters.periodeKinerjaId) where.periodeKinerjaId = filters.periodeKinerjaId;
+    if (filters.visibleTo) {
+      where.OR = [
+        { scope: 'TIM', timId: { in: filters.visibleTo.timIds } },
+        { scope: 'PEGAWAI', pegawaiId: { in: filters.visibleTo.pegawaiIds } },
+      ];
+    }
 
     const page = filters.page ?? 1;
     const limit = filters.limit ?? 20;
@@ -182,6 +188,12 @@ export class PrismaLaporanBulananRepository implements ILaporanBulananRepository
     if (filters.tahun) where.tahun = filters.tahun;
     if (filters.bulan) where.bulan = filters.bulan;
     if (filters.periodeKinerjaId) where.periodeKinerjaId = filters.periodeKinerjaId;
+    if (filters.visibleTo) {
+      where.OR = [
+        { scope: 'TIM', timId: { in: filters.visibleTo.timIds } },
+        { scope: 'PEGAWAI', pegawaiId: { in: filters.visibleTo.pegawaiIds } },
+      ];
+    }
     return this.prisma.laporanBulanan.count({ where });
   }
 }

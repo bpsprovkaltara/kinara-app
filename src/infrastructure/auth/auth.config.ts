@@ -12,7 +12,9 @@ export const authConfig: NextAuthConfig = {
   providers: [
     Credentials({
       async authorize(credentials) {
-        return authenticateCredentials(credentials);
+        // NextAuth ikut mengirim csrfToken/callbackUrl; loginSchema bersifat .strict(),
+        // jadi hanya field login yang diteruskan.
+        return authenticateCredentials({ email: credentials?.email, password: credentials?.password });
       },
     }),
   ],

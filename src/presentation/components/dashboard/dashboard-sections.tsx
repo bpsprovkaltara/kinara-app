@@ -269,7 +269,8 @@ export function TaskTerbaruSection() {
       </div>
       <div className="divide-y divide-warm-100">
         {recentTasks.map((task) => {
-          const style = taskStatusStyles[task.status];
+          // Status di luar peta (mis. enum baru) jatuh ke gaya TODO, bukan crash.
+          const style = taskStatusStyles[task.status] ?? taskStatusStyles.TODO;
           return (
             <div key={task.id || task.name} className="px-5 py-3.5 hover:bg-warm-50/50 transition-colors">
               <div className="flex items-start gap-3">
