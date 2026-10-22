@@ -269,6 +269,7 @@ describe('Penugasan periodik — full workflow', () => {
       expect(lampiranList.length).toBeGreaterThan(0);
 
       await new ApproveAktivitasLampiranUseCase(lampiranRepo).execute(
+        aktivitasId,
         lampiranList[0].id,
         fx.ketuaPegawaiId,
       );
@@ -306,6 +307,7 @@ describe('Penugasan periodik — full workflow', () => {
       ).execute(id);
 
       await new RejectAktivitasLampiranUseCase(lampiranRepo).execute(
+        id,
         lampiran.value.lampiran!.id,
         fx.ketuaPegawaiId,
         'Foto tidak terbaca',

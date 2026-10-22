@@ -74,6 +74,19 @@ describe('Review lampiran dan aktivitas oleh ketua', () => {
     expect(approved.json.data).toMatchObject({ status: 'APPROVED', verifiedById: fx.ketua.id });
   });
 
+  it('ketua tim lain tidak dapat approve/reject lampiran tim ini lewat id aktivitas miliknya', async () => {
+    const akt = await aktivitas();
+    const lampiran = await prisma.aktivitasLampiran.create({ data: { aktivitasId: akt.id, jenis: 'LINK', judul: 'Lampiran Tim A', url: 'https://example.com/a' } });
+    // aktivitas milik tim B: lolos policy ketua untuk other.ketua
+    const params = { id: other.aktivitas.id, lampiranId: lampiran.id };
+
+    as(other.ketua);
+    expect((await invoke(r.approveLampiran, { method: 'POST', params })).status).toBe(404);
+    expect((await invoke(r.rejectLampiran, { method: 'POST', params, body: { catatanRevisi: 'Disabotase' } })).status).toBe(404);
+    expect(await prisma.aktivitasLampiran.findUniqueOrThrow({ where: { id: lampiran.id } }))
+      .toMatchObject({ status: 'PENDING', verifiedById: null, catatanRevisi: null });
+  });
+
   it('mark reviewed hanya dari status REVIEW', async () => {
     const akt = await aktivitas();
     const params = { id: akt.id };
