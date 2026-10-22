@@ -100,6 +100,57 @@ describe('GET /api/v1/laporan-bulanan', () => {
     const tim = await invoke(r.list, { path: `/api/v1/laporan-bulanan?scope=TIM&timId=${fx.tim.id}` });
     expect(tim.json.data.map((l: { timId: string }) => l.timId)).toEqual([fx.tim.id]);
   });
+
+  describe('scoping non-admin mengikuti policy detail', () => {
+    type Row = { id: string; scope: string; timId: string | null; pegawaiId: string | null };
+    let other: OrgFixture;
+    let otherIds: string[];
+    const ids = (res: { json: { data?: Row[] } }) => (res.json.data ?? []).map((l) => l.id);
+    const list = async (query = '') => {
+      const res = await invoke(r.list, { path: `/api/v1/laporan-bulanan?limit=100${query}` });
+      expect(res.status).toBe(200);
+      return res;
+    };
+
+    beforeAll(async () => {
+      other = await createOrgFixture(prisma, 'Laporan Lain');
+      as(other.ketua);
+      const timB = await generate({ scope: 'TIM', timId: other.tim.id, tahun: 2026, bulan: 3 });
+      const pegB = await generate({ scope: 'PEGAWAI', pegawaiId: other.anggota.id, tahun: 2026, bulan: 3 });
+      otherIds = [timB.json.data.id, pegB.json.data.id];
+    });
+
+    it('ketua tanpa filter hanya melihat laporan timnya dan laporan anggotanya', async () => {
+      as(fx.ketua);
+      const res = await list();
+      expect(res.json.data.length).toBeGreaterThan(0);
+      for (const l of res.json.data as Row[]) {
+        const visible = l.scope === 'TIM' ? l.timId === fx.tim.id : [fx.ketua.id, fx.anggota.id].includes(l.pegawaiId!);
+        expect(visible, JSON.stringify(l)).toBe(true);
+      }
+      expect(ids(res)).not.toEqual(expect.arrayContaining([otherIds[0]]));
+      expect(res.json.total).toBe(res.json.data.length);
+    });
+
+    it('filter timId/pegawaiId ke target yang tidak berhak tidak membocorkan laporan', async () => {
+      as(fx.anggota);
+      expect((await list(`&timId=${other.tim.id}`)).json.total).toBe(0);
+      expect((await list(`&pegawaiId=${other.anggota.id}`)).json.total).toBe(0);
+      // anggota biasa tidak melihat laporan TIM, termasuk timnya sendiri
+      expect((await list(`&scope=TIM&timId=${fx.tim.id}`)).json.total).toBe(0);
+
+      as(fx.ketua);
+      expect((await list(`&timId=${other.tim.id}`)).json.total).toBe(0);
+      expect((await list(`&pegawaiId=${other.anggota.id}`)).json.total).toBe(0);
+      expect((await list(`&pegawaiId=${fx.outsider.id}`)).json.total).toBe(0);
+      const anggota = await list(`&pegawaiId=${fx.anggota.id}`);
+      expect(anggota.json.total).toBeGreaterThan(0);
+      expect((anggota.json.data as Row[]).every((l) => l.pegawaiId === fx.anggota.id)).toBe(true);
+
+      as(other.ketua);
+      expect(ids(await list())).toEqual(expect.arrayContaining(otherIds));
+    });
+  });
 });
 
 describe('GET/DELETE /api/v1/laporan-bulanan/[id]', () => {

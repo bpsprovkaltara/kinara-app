@@ -4,7 +4,9 @@
  *   1. auth, 2. validasi Zod, 3. resolve use case, 4. eksekusi, 5. map respons.
  *
  * Otorisasi:
- *   - GET: semua pegawai — filter sesuai hak akses (admin: semua, lainnya: milik sendiri/timnya).
+ *   - GET: semua pegawai — admin: semua; lainnya: laporan TIM dari tim yang
+ *     diketuai dan laporan PEGAWAI milik sendiri/anggota tim yang diketuai
+ *     (sama dengan policy detail).
  *   - POST (generate): admin atau ketua tim ybs.
  */
 
@@ -19,11 +21,9 @@ import {
   resolveGenerateLaporanBulananUseCase,
 } from '@/application/composition/laporan-bulanan';
 import { isAdminOrHR } from '@/application/policies/role-policy';
-import {
-  getKetuaTimIds,
-  isKetuaTim,
-  isKetuaOfPegawai,
-} from '@/application/policies/team-membership';
+import { isKetuaTim, isKetuaOfPegawai } from '@/application/policies/team-membership';
+import { getLaporanBulananVisibility } from '@/application/policies/access-laporan-bulanan-policy';
+import type { LaporanBulananFilters } from '@/core/repositories/ILaporanBulananRepository';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
@@ -57,23 +57,13 @@ export async function GET(request: NextRequest) {
       throw new AppError('VALIDATION_ERROR', 'Parameter tidak valid', query.error.errors);
     }
 
-    const filters = { ...query.data };
+    const filters: LaporanBulananFilters = { ...query.data };
 
-    // Batasi akses untuk non-admin: hanya laporan yang bisa diakses
+    // Non-admin dibatasi ke laporan yang lolos policy detail; filter timId/
+    // pegawaiId dari query hanya mempersempit di dalam batas ini, sehingga
+    // target yang tidak berhak menghasilkan daftar kosong.
     if (!isAdminOrHR(session)) {
-      // Jika tidak ada filter spesifik, kembalikan laporan milik pegawai atau tim mereka
-      if (!filters.timId && !filters.pegawaiId) {
-        // Dapatkan tim yang diketuai pegawai
-        const timIds = await getKetuaTimIds(prisma, pegawaiId);
-
-        // Non-admin tanpa filter: tampilkan semua laporan dari tim yang diketuai + laporan pribadi
-        // Implementasi sederhana: filter ke pegawaiId saja untuk anggota biasa
-        if (timIds.length === 0) {
-          filters.pegawaiId = pegawaiId;
-        }
-        // Ketua tim: filter tidak dibatasi (mereka bisa lihat semua laporan tim mereka)
-        // — biarkan filter kosong agar use case kembalikan semua yang relevan
-      }
+      filters.visibleTo = await getLaporanBulananVisibility(prisma, pegawaiId);
     }
 
     // 3. Resolve use case
