@@ -69,6 +69,9 @@ export const taskStatusStyles: Record<string, { border: string; bg: string; done
   IN_PROGRESS: { border: "border-amber-400 bg-amber-50", bg: "" },
   TODO: { border: "border-navy-200 bg-white", bg: "" },
   BLOCKED: { border: "border-red-300 bg-red-50", bg: "", dot: true },
+  REVIEW: { border: "border-violet-400 bg-violet-50", bg: "" },
+  REVIEWED: { border: "border-indigo-400 bg-indigo-50", bg: "" },
+  REVISI: { border: "border-orange-400 bg-orange-50", bg: "" },
 };
 
 /** Komponen: getHeatColor. */
