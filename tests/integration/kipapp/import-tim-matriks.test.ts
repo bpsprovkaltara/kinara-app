@@ -6,6 +6,7 @@ import { importKipappPayload } from '@/application/services/kipapp/kipapp-import
 import { seedJabatanKipapp } from '../../../prisma/seeds/jabatan-kipapp-mapping';
 import { seedWilayahKaltara } from '../../../prisma/seeds/wilayah-kaltara';
 import { seedMenaraEmployees } from './seed-menara-employees';
+import { deleteAllTestData } from '../../utils/delete-all-test-data';
 
 const prisma = new PrismaClient();
 const fixturePath = join(process.cwd(), 'tests/fixtures/kipapp/contoh_tim2.json');
@@ -25,6 +26,10 @@ describe('KIPAPP import tim_matriks', () => {
   });
 
   afterAll(async () => {
+    // Import membuat periode/tim/proyek/pegawai bernama data nyata (tanpa penanda
+    // test) sehingga cleanupTestData tidak menyentuhnya; kosongkan agar tidak
+    // bocor ke file test berikutnya dalam run yang sama.
+    await deleteAllTestData(prisma);
     await prisma.$disconnect();
   });
 
