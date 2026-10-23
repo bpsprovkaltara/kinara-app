@@ -36,43 +36,97 @@ export const JenisAktivitasEnum = z.enum([
 
 export const SatuanTargetEnum = z.enum(['DOKUMEN', 'KEGIATAN', 'LAPORAN', 'ORANG']);
 
-export const createAktivitasSchema = z
-  .object({
-    rkAnggotaId: z.string().uuid('Invalid RK Anggota ID'),
-    kegiatanId: z.string().uuid('Invalid Kegiatan ID').optional().nullable(),
-    siklusId: z.string().uuid('Invalid Siklus ID').optional().nullable(),
-    kategoriPekerjaanId: z.string().uuid('Invalid Kategori Pekerjaan ID').optional().nullable(),
-    code: z
-      .string()
-      .max(50)
-      .refine((v) => v === '' || /^AKT-\d{2,}$/.test(v), 'Code harus berformat AKT-XX')
-      .optional()
-      .transform((v) => (v === '' ? undefined : v)),
-    name: z.string().min(1).max(500),
-    description: z.string().max(2000).optional(),
-    status: CreatableAktivitasStatusEnum.optional().default('TODO'),
-    output: JenisAktivitasEnum.optional(),
-    jumlahTarget: z.coerce.number().min(0).optional(),
-    satuanTarget: SatuanTargetEnum.optional(),
-    buktiUrl: z
-      .string()
-      .url('URL tidak valid')
-      .max(2000)
-      .optional()
-      .or(z.literal(''))
-      .transform((v) => (v === '' ? undefined : v)),
-    buktiFilePath: z.string().max(500).optional(),
-    startDate: z.string().optional(),
-    dueDate: z.string().optional(),
-    sortOrder: z.number().optional(),
-  });
+/** Kode aktivitas tertaut: AKT-XX. Kode aktivitas belum tertaut (M2): CTT-XXXX. */
+const AKTIVITAS_CODE_PATTERN = /^AKT-\d{2,}$/;
+const CATATAN_CODE_PATTERN = /^CTT-\d{4,}$/;
+
+/** Kode AKT- saja — dipakai alur yang selalu tertaut (delegasi, bulk). */
+const aktivitasCodeSchema = z
+  .string()
+  .max(50)
+  .refine((v) => v === '' || AKTIVITAS_CODE_PATTERN.test(v), 'Code harus berformat AKT-XX')
+  .optional()
+  .transform((v) => (v === '' ? undefined : v));
+
+/** Nilai keadaan tautan; disalin dari core (test menjaga keduanya tetap sinkron). */
+export const StatusTautanEnum = z.enum(['TERTAUT', 'BELUM_TERTAUT', 'PERLU_TAUTAN_ULANG']);
+
+export const createAktivitasBaseSchema = z.object({
+  // Kosong = aktivitas belum tertaut (catatan draf, M2).
+  rkAnggotaId: z.string().uuid('Invalid RK Anggota ID').optional().nullable(),
+  // Pemilik; default aktor. Pegawai lain hanya PPK/ADMIN_HR (ditegakkan policy, bukan Zod).
+  pegawaiId: z.string().uuid('Invalid Pegawai ID').optional().nullable(),
+  kegiatanId: z.string().uuid('Invalid Kegiatan ID').optional().nullable(),
+  siklusId: z.string().uuid('Invalid Siklus ID').optional().nullable(),
+  kategoriPekerjaanId: z.string().uuid('Invalid Kategori Pekerjaan ID').optional().nullable(),
+  code: z
+    .string()
+    .max(50)
+    .refine(
+      (v) => v === '' || AKTIVITAS_CODE_PATTERN.test(v) || CATATAN_CODE_PATTERN.test(v),
+      'Code harus berformat AKT-XX atau CTT-XXXX',
+    )
+    .optional()
+    .transform((v) => (v === '' ? undefined : v)),
+  name: z.string().min(1).max(500),
+  description: z.string().max(2000).optional(),
+  status: CreatableAktivitasStatusEnum.optional().default('TODO'),
+  output: JenisAktivitasEnum.optional(),
+  jumlahTarget: z.coerce.number().min(0).optional(),
+  satuanTarget: SatuanTargetEnum.optional(),
+  buktiUrl: z
+    .string()
+    .url('URL tidak valid')
+    .max(2000)
+    .optional()
+    .or(z.literal(''))
+    .transform((v) => (v === '' ? undefined : v)),
+  buktiFilePath: z.string().max(500).optional(),
+  startDate: z.string().optional(),
+  dueDate: z.string().optional(),
+  sortOrder: z.number().optional(),
+});
+
+export const createAktivitasSchema = createAktivitasBaseSchema.superRefine((data, ctx) => {
+  if (data.rkAnggotaId) {
+    if (data.code && !AKTIVITAS_CODE_PATTERN.test(data.code)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['code'], message: 'Code harus berformat AKT-XX' });
+    }
+    return;
+  }
+  // Aktivitas belum tertaut = catatan draf (M2 §3.3): tanpa Kegiatan/siklus.
+  if (data.kegiatanId) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['kegiatanId'],
+      message: 'Aktivitas belum tertaut tidak boleh memiliki Kegiatan',
+    });
+  }
+  if (data.siklusId) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['siklusId'],
+      message: 'Aktivitas belum tertaut tidak boleh masuk siklus penugasan',
+    });
+  }
+  if (data.code && !CATATAN_CODE_PATTERN.test(data.code)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['code'],
+      message: 'Code aktivitas belum tertaut harus berformat CTT-XXXX',
+    });
+  }
+});
 
 export const updateAktivitasSchema = z
   .object({
     code: z
       .string()
       .max(50)
-      .refine((v) => !v || /^AKT-\d{2,}$/.test(v), 'Code harus berformat AKT-XX')
+      .refine(
+        (v) => !v || AKTIVITAS_CODE_PATTERN.test(v) || CATATAN_CODE_PATTERN.test(v),
+        'Code harus berformat AKT-XX atau CTT-XXXX',
+      )
       .optional(),
     name: z.string().min(1).max(500),
     description: z.string().max(2000).optional(),
@@ -123,6 +177,14 @@ export const AktivitasListQuerySchema = z.object({
   siklusId: z.string().uuid('Invalid Siklus ID').optional(),
   status: AktivitasStatusEnum.optional(),
   search: z.string().trim().min(1).max(100).optional(),
+  // Daftar dipisah koma; undefined = default repository (TERTAUT + PERLU_TAUTAN_ULANG).
+  statusTautan: z
+    .string()
+    .optional()
+    .transform((v) =>
+      v === undefined ? undefined : v.split(',').map((s) => s.trim()).filter(Boolean),
+    )
+    .pipe(z.array(StatusTautanEnum).min(1, 'statusTautan tidak boleh kosong').optional()),
   page: z.coerce.number().int().min(1, 'Page must be greater than 0').optional().default(1),
   limit: z.coerce
     .number()
@@ -135,7 +197,11 @@ export const AktivitasListQuerySchema = z.object({
 
 export const bulkCreateAktivitasSchema = z.object({
   tasks: z
-    .array(createAktivitasSchema)
+    .array(
+      createAktivitasBaseSchema
+        .omit({ pegawaiId: true })
+        .extend({ rkAnggotaId: z.string().uuid('Invalid RK Anggota ID'), code: aktivitasCodeSchema }),
+    )
     .min(1, 'At least one task is required')
     .max(50, 'Maximum 50 per bulk operation'),
 });
@@ -146,9 +212,10 @@ export const bulkCreateAktivitasSchema = z.object({
  * Target boleh berupa RK Anggota yang sudah ada atau pegawai aktif yang akan
  * dibuatkan RK Anggota otomatis oleh endpoint bulk.
  */
-export const delegasiAktivitasItemSchema = createAktivitasSchema
-  .omit({ rkAnggotaId: true })
+export const delegasiAktivitasItemSchema = createAktivitasBaseSchema
+  .omit({ rkAnggotaId: true, pegawaiId: true })
   .extend({
+    code: aktivitasCodeSchema,
     rkAnggotaId: z.string().uuid('Invalid RK Anggota ID').optional(),
     pegawaiId: z.string().uuid('Invalid Pegawai ID').optional(),
     siklusId: z.string().uuid().optional().nullable(),

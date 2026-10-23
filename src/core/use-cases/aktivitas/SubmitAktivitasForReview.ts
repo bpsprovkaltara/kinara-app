@@ -6,6 +6,7 @@
 import { IAktivitasRepository } from '@/core/repositories/IAktivitasRepository';
 import { IAktivitasLampiranRepository } from '@/core/repositories/IAktivitasLampiranRepository';
 import { IKategoriPekerjaanRepository } from '@/core/repositories/IKategoriPekerjaanRepository';
+import { requireRkAktif } from '@/core/services/aktivitas-status-tautan';
 import { err, ok } from '@/shared-kernel/result';
 import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
@@ -22,6 +23,9 @@ export class SubmitAktivitasForReviewUseCase {
     try {
       const aktivitas = await this.aktivitasRepo.findById(aktivitasId);
       if (!aktivitas) return err(domainErrorFromMessage('Aktivitas tidak ditemukan'));
+      // Review, penilaian, dan usulan menuntut RK aktif (M2 §4.3).
+      const rk = requireRkAktif(aktivitas);
+      if (rk.error) return err(rk.error);
       if (!aktivitas.canSubmitForReview()) {
         return err(domainErrorFromMessage('Status aktivitas tidak dapat diajukan untuk review'));
       }

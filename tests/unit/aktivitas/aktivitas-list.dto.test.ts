@@ -6,6 +6,8 @@ describe("toAktivitasListItemDto", () => {
     const dto = toAktivitasListItemDto({
       id: "aktivitas-1",
       rkAnggotaId: "rka-1",
+      pegawaiId: null,
+      statusTautan: "TERTAUT",
       kegiatanId: "kegiatan-1",
       siklusId: null,
       kategoriPekerjaanId: "kategori-1",
@@ -53,6 +55,7 @@ describe("toAktivitasListItemDto", () => {
 
     expect(dto).toMatchObject({
       id: "aktivitas-1",
+      statusTautan: "TERTAUT",
       jumlahTarget: 3.5,
       rkAnggota: {
         rkAnggotaId: "rka-1",
@@ -64,6 +67,49 @@ describe("toAktivitasListItemDto", () => {
       kegiatan: {
         id: "kegiatan-1",
       },
+    });
+  });
+
+  it("maps an unlinked aktivitas with null rkAnggota and tim", () => {
+    const dto = toAktivitasListItemDto({
+      id: "aktivitas-2",
+      rkAnggotaId: null,
+      pegawaiId: "pegawai-1",
+      statusTautan: "BELUM_TERTAUT",
+      kegiatanId: null,
+      siklusId: null,
+      kategoriPekerjaanId: null,
+      code: "CTT-0001",
+      name: "Catatan",
+      description: null,
+      status: "TODO",
+      origin: "BOTTOM_UP",
+      approvalStatus: null,
+      tipePeriode: "PERIODIK",
+      output: null,
+      jumlahTarget: null,
+      satuanTarget: null,
+      buktiUrl: null,
+      buktiFilePath: null,
+      startDate: null,
+      dueDate: null,
+      completedAt: null,
+      rentangNilai: null,
+      dinilaiById: null,
+      dinilaiAt: null,
+      sortOrder: 1,
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      rkAnggota: null,
+      kegiatan: null,
+    });
+
+    expect(dto).toMatchObject({
+      rkAnggotaId: null,
+      pegawaiId: "pegawai-1",
+      statusTautan: "BELUM_TERTAUT",
+      rkAnggota: null,
+      tim: null,
     });
   });
 });

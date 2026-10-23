@@ -33,6 +33,12 @@ export interface LaporanBulananFilters {
   page?: number;
   limit?: number;
   includeDeleted?: boolean;
+  /**
+   * Batas visibilitas untuk non-admin, digabung AND dengan filter lain:
+   * laporan TIM dengan `timId` di `timIds` atau laporan PEGAWAI dengan
+   * `pegawaiId` di `pegawaiIds`. Tidak diisi = tanpa batas (admin).
+   */
+  visibleTo?: { timIds: string[]; pegawaiIds: string[] };
 }
 
 export interface ILaporanBulananRepository {

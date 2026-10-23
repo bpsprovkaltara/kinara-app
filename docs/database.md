@@ -270,6 +270,19 @@ Leaf nodes. Directly under `rk_anggota`.
 | `bukti_url` | External URL `varchar(2000)` |
 | `completed_at` | Set when transitioning to `DONE` |
 
+### `aktivitas` (M2 — aktivitas ringan)
+
+Migration `20261011120000_aktivitas_ringan_m2`. Supersedes the `task_items` description above for the `aktivitas` table.
+
+| Column / constraint | Notes |
+|---|---|
+| `rk_anggota_id` | Nullable; FK `ON DELETE RESTRICT` (was cascade). Null = belum tertaut |
+| `pegawai_id` | Owner column (FK to `pegawai`, `ON DELETE RESTRICT`); set for unlinked rows (null on pre-M2 linked rows; no data migration) |
+| `aktivitas_owner_required_chk` | `rk_anggota_id IS NOT NULL OR pegawai_id IS NOT NULL` |
+| `aktivitas_unlinked_no_kegiatan_chk` | Unlinked rows must have `kegiatan_id IS NULL` |
+| `aktivitas_unlinked_no_siklus_chk` | Unlinked rows must have `siklus_id IS NULL` |
+| `aktivitas_pegawai_code_unlinked_active_key` | Partial unique `(pegawai_id, code) WHERE rk_anggota_id IS NULL AND deleted_at IS NULL` (`CTT-NNNN` codes) |
+
 ### `activity_logs`
 
 Append-only audit trail. Field-level change tracking with string serialization.

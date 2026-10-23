@@ -347,9 +347,10 @@ async function createAktivitasMany(
     });
     createdRows.push(aktivitas);
     assignments.push({
-      rkAnggotaId: aktivitas.rkAnggotaId,
+      rkAnggotaId: task.rkAnggotaId,
       aktivitasId: aktivitas.id,
-      pegawaiIds: aktivitas.rkAnggota.anggota.map((anggota) => anggota.pegawaiId),
+      // Delegasi selalu tertaut (task.rkAnggotaId sudah di-resolve); `?.` hanya untuk tipe nullable M2.
+      pegawaiIds: aktivitas.rkAnggota?.anggota.map((anggota) => anggota.pegawaiId) ?? [],
     });
   }
   return { data: createdRows, assignments };

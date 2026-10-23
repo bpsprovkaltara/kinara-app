@@ -169,6 +169,7 @@ model Pegawai {
   siklusReleased            SiklusPenugasan[]              @relation("SiklusReleasedBy")
   aktivitasApproved         Aktivitas[]                    @relation("AktivitasApprovedBy")
   aktivitasDinilai          Aktivitas[]                    @relation("AktivitasDinilaiBy")
+  aktivitasMilik            Aktivitas[]                    @relation("AktivitasPemilik")
   aktivitasLampiranVerified AktivitasLampiran[]            @relation("LampiranVerifiedBy")
   aktivitasLampiranUploaded AktivitasLampiran[]            @relation("LampiranUploadedBy")
   atasan                    Pegawai?                       @relation("PegawaiHierarchy", fields: [atasanId], references: [id])
@@ -522,7 +523,9 @@ model Kegiatan {
 
 model Aktivitas {
   id                   String                 @id @default(uuid())
-  rkAnggotaId          String                 @map("rk_anggota_id")
+  rkAnggotaId          String?                @map("rk_anggota_id")
+  // Pemilik aktivitas belum tertaut (M2); wajib bila rk_anggota_id null (CHECK di migration).
+  pegawaiId            String?                @map("pegawai_id")
   kegiatanId           String?                @map("kegiatan_id")
   siklusId             String?                @map("siklus_id")
   kategoriPekerjaanId  String?                @map("kategori_pekerjaan_id")
@@ -557,7 +560,8 @@ model Aktivitas {
   createdAt            DateTime               @default(now()) @map("created_at")
   updatedAt            DateTime               @updatedAt @map("updated_at")
   deletedAt            DateTime?              @map("deleted_at")
-  rkAnggota            RKAnggota              @relation(fields: [rkAnggotaId], references: [id], onDelete: Cascade)
+  rkAnggota            RKAnggota?             @relation(fields: [rkAnggotaId], references: [id], onDelete: Restrict)
+  pegawai              Pegawai?               @relation("AktivitasPemilik", fields: [pegawaiId], references: [id], onDelete: Restrict)
   kegiatan             Kegiatan?              @relation(fields: [kegiatanId], references: [id])
   siklus               SiklusPenugasan?       @relation(fields: [siklusId], references: [id])
   kategoriPekerjaan    KategoriPekerjaan?     @relation(fields: [kategoriPekerjaanId], references: [id])
@@ -568,6 +572,7 @@ model Aktivitas {
   lampiran             AktivitasLampiran[]
 
   // Uniqueness baris aktif: partial unique aktivitas_rk_kegiatan_code_active_key (migration)
+  // Aktivitas belum tertaut: partial unique aktivitas_pegawai_code_unlinked_active_key + 3 CHECK (migration M2)
   @@index([rkAnggotaId, kegiatanId, code, deletedAt])
   @@index([rkAnggotaId])
   @@index([kegiatanId])
@@ -576,6 +581,7 @@ model Aktivitas {
   @@index([rentangNilai])
   @@index([dinilaiById])
   @@index([rkAnggotaId, deletedAt])
+  @@index([pegawaiId, deletedAt])
   @@index([kegiatanId, deletedAt])
   @@index([status, deletedAt])
   @@index([approvalStatus, deletedAt])

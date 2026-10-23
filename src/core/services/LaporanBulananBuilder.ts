@@ -91,6 +91,16 @@ export interface LaporanPegawaiSnapshot {
 
 export type LaporanSnapshot = LaporanTimSnapshot | LaporanPegawaiSnapshot;
 
+/**
+ * Query builder ini memfilter relasi `rkAnggota`, sehingga baris tanpa RK tidak
+ * pernah muncul; guard ini hanya menyempitkan tipe sejak `rkAnggotaId` nullable (M2).
+ */
+function hasRkAnggota<T extends { rkAnggota: unknown }>(
+  row: T,
+): row is T & { rkAnggota: NonNullable<T['rkAnggota']> } {
+  return row.rkAnggota !== null && row.rkAnggota !== undefined;
+}
+
 /** Builder laporan bulanan: orkestrasi query dan penyusunan snapshot. */
 export class LaporanBulananBuilder {
   constructor(private prisma: PrismaClient) {}
@@ -130,7 +140,7 @@ export class LaporanBulananBuilder {
     if (!tim) throw new Error(`Tim ${timId} tidak ditemukan`);
 
     // Ambil semua aktivitas untuk tim ini dalam bulan yang diminta
-    const aktivitasRows = await this.prisma.aktivitas.findMany({
+    const aktivitasRows = (await this.prisma.aktivitas.findMany({
       where: {
         deletedAt: null,
         rkAnggota: {
@@ -169,7 +179,7 @@ export class LaporanBulananBuilder {
           },
         },
       },
-    });
+    })).filter(hasRkAnggota);
 
     // Hitung ringkasan global
     let totalAktivitas = 0;
@@ -353,7 +363,7 @@ export class LaporanBulananBuilder {
     });
     if (!pegawai) throw new Error(`Pegawai ${pegawaiId} tidak ditemukan`);
 
-    const aktivitasRows = await this.prisma.aktivitas.findMany({
+    const aktivitasRows = (await this.prisma.aktivitas.findMany({
       where: {
         deletedAt: null,
         rkAnggota: {
@@ -382,7 +392,7 @@ export class LaporanBulananBuilder {
         },
       },
       orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }],
-    });
+    })).filter(hasRkAnggota);
 
     let totalAktivitas = 0;
     let aktivitasSelesai = 0;

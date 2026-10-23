@@ -31,7 +31,7 @@ export async function POST(
     if (!access.context?.isKetua) throw new AuthorizationError('Forbidden');
 
     const useCase = resolveApproveAktivitasLampiranUseCase();
-    const result = unwrap(await useCase.execute(lampiranId, pegawaiId));
+    const result = unwrap(await useCase.execute(id, lampiranId, pegawaiId));
     await invalidatePlanningViews();
 
     return ok(result.lampiran?.toJSON());

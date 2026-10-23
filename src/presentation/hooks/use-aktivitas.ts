@@ -9,7 +9,9 @@ import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 
 interface Aktivitas {
   id: string;
-  rkAnggotaId: string;
+  rkAnggotaId: string | null;
+  pegawaiId?: string | null;
+  statusTautan?: "TERTAUT" | "BELUM_TERTAUT" | "PERLU_TAUTAN_ULANG";
   code: string;
   name: string;
   description?: string;
@@ -68,6 +70,8 @@ interface AktivitasFilters {
   rkAnggotaId?: string;
   kegiatanId?: string;
   pegawaiId?: string;
+  /** Keadaan tautan (dipisah koma); kosong = default server (tanpa BELUM_TERTAUT). */
+  statusTautan?: string;
   timId?: string;
   siklusId?: string;
   status?: string;
@@ -110,8 +114,13 @@ export function useAktivitas(id: string) {
 export function useCreateAktivitas() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: Partial<Aktivitas>) =>
-      apiPost<Aktivitas>("/aktivitas", data),
+    // RK/pemilik boleh kosong: aktivitas belum tertaut (M2).
+    mutationFn: (
+      data: Partial<Omit<Aktivitas, "rkAnggotaId">> & {
+        rkAnggotaId?: string | null;
+        pegawaiId?: string | null;
+      },
+    ) => apiPost<Aktivitas>("/aktivitas", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: keys.lists() });
     },

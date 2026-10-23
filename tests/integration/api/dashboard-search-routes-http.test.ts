@@ -1,0 +1,140 @@
+/**
+ * HTTP dashboard metrics, global search, dan hierarki rencana kinerja.
+ * Tanpa REDIS_URL cache-aside berjalan BYPASS: API tetap harus melayani
+ * langsung dari PostgreSQL.
+ */
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
+import { deleteAllTestData } from '../../utils/delete-all-test-data';
+
+vi.mock('@/infrastructure/auth/auth', () => ({ auth: vi.fn() }));
+
+const prisma = new PrismaClient();
+let auth: ReturnType<typeof vi.fn>;
+const r: Record<string, RouteHandler> = {};
+let fx: OrgFixture;
+let other: OrgFixture;
+
+const as = (actor: Actor | null) => auth.mockResolvedValue(actor ? sessionFor(actor) : null);
+
+beforeAll(async () => {
+  auth = vi.mocked((await import('@/infrastructure/auth/auth')).auth);
+  r.metrics = (await import('@/app/api/v1/dashboard/metrics/route')).GET;
+  r.search = (await import('@/app/api/v1/search/route')).GET;
+  r.rencana = (await import('@/app/api/v1/rencana-kinerja/route')).GET;
+  // Statistik PPK menghitung seluruh data; mulai dari DB kosong agar sisa file lain tidak ikut terhitung.
+  await deleteAllTestData(prisma);
+  fx = await createOrgFixture(prisma, 'Dash A');
+  other = await createOrgFixture(prisma, 'Dash B');
+  await prisma.aktivitas.update({ where: { id: fx.aktivitas.id }, data: { status: 'DONE', completedAt: new Date() } });
+  await prisma.aktivitas.create({
+    data: { rkAnggotaId: fx.rkAnggota.id, kegiatanId: fx.kegiatan.id, code: 'ACT-HTTP-DASH-2', name: 'Aktivitas HTTP Dash Kedua', status: 'IN_PROGRESS', dueDate: new Date('2026-12-01') },
+  });
+});
+
+afterAll(async () => {
+  await deleteAllTestData(prisma);
+  await prisma.$disconnect();
+});
+
+describe('GET /api/v1/dashboard/metrics', () => {
+  it('401 tanpa session', async () => {
+    as(null);
+    expect((await invoke(r.metrics)).status).toBe(401);
+  });
+
+  it('anggota melihat statistik personal dari aktivitas di RK Anggota-nya', async () => {
+    as(fx.anggota);
+    const res = await invoke(r.metrics);
+    expect(res.status).toBe(200);
+    // Tanpa REDIS_URL cache dilewati, bukan gagal.
+    expect(res.headers.get('X-Cache')).toBe('BYPASS');
+    const { stats, recentTasks, teams } = res.json.data;
+    expect(stats.personalTaskTotal).toBe(2);
+    expect(stats.personalTaskCount).toBe(1);
+    expect(stats.personalTaskPercentage).toBe('50%');
+    expect(stats.totalProyek).toBe(1);
+    expect(teams.map((t: { name: string }) => t.name)).toEqual(['Tim HTTP Dash A']);
+    expect(recentTasks.length).toBe(2);
+  });
+
+  it('ketua tim melihat agregat tim yang dipimpinnya', async () => {
+    as(fx.ketua);
+    const { stats } = (await invoke(r.metrics)).json.data;
+    expect(stats.ketuaProyek).toBe(1);
+    expect(stats.ketuaTask).toBe('1 / 2');
+    expect(stats.ketuaTaskPercentage).toBe('50%');
+    expect(stats.ketuaRkAnggota).toBe(1);
+    expect(stats.ketuaAnggota).toBeGreaterThanOrEqual(1);
+  });
+
+  it('PPK melihat seluruh proyek; pegawai luar tim tidak melihat apa pun', async () => {
+    as(fx.ppk);
+    const ppk = (await invoke(r.metrics)).json.data.stats;
+    expect(ppk.totalProyek).toBe(2);
+    expect(ppk.totalIku).toBe(2);
+
+    as(other.outsider);
+    const outsider = (await invoke(r.metrics)).json.data;
+    expect(outsider.stats.totalProyek).toBe(0);
+    expect(outsider.stats.personalTaskTotal).toBe(0);
+    expect(outsider.recentTasks).toEqual([]);
+  });
+
+  it('ADMIN_HR mendapat hitungan pegawai unit', async () => {
+    as(fx.adminHr);
+    const { stats } = (await invoke(r.metrics)).json.data;
+    expect(stats.unitPegawai).toBeGreaterThanOrEqual(6);
+    expect(stats.totalPegawai).toBeGreaterThanOrEqual(12);
+  });
+});
+
+describe('GET /api/v1/search', () => {
+  it('401 tanpa session; kueri < 2 karakter mengembalikan hasil kosong', async () => {
+    as(null);
+    expect((await invoke(r.search, { path: '/api/v1/search?q=HTTP' })).status).toBe(401);
+
+    as(fx.ppk);
+    const short = await invoke(r.search, { path: '/api/v1/search?q=H' });
+    expect(short.status).toBe(200);
+    expect(short.json.data).toEqual({ proyek: [], rkAnggota: [], rkKetua: [], tim: [], pegawai: [], aktivitas: [] });
+  });
+
+  it('hasil dibatasi scope aktor dan limit', async () => {
+    as(fx.anggota);
+    const own = (await invoke(r.search, { path: '/api/v1/search?q=Dash' })).json.data;
+    const ownText = JSON.stringify(own);
+    expect(ownText).toContain('Proyek HTTP Dash A');
+    expect(ownText).not.toContain('Proyek HTTP Dash B');
+    expect(own.aktivitas.length).toBeGreaterThanOrEqual(1);
+
+    as(fx.ppk);
+    const all = JSON.stringify((await invoke(r.search, { path: '/api/v1/search?q=Proyek HTTP Dash&limit=50' })).json.data);
+    expect(all).toContain('Proyek HTTP Dash A');
+    expect(all).toContain('Proyek HTTP Dash B');
+
+    const limited = (await invoke(r.search, { path: '/api/v1/search?q=HTTP&limit=1' })).json.data;
+    for (const group of Object.values(limited) as unknown[][]) expect(group.length).toBeLessThanOrEqual(1);
+    const invalidLimit = await invoke(r.search, { path: '/api/v1/search?q=HTTP&limit=abc' });
+    expect(invalidLimit.status).toBe(200);
+  });
+});
+
+describe('GET /api/v1/rencana-kinerja', () => {
+  it('401 tanpa session, 400 tanpa periodeId, 200 dengan hierarki periode', async () => {
+    as(null);
+    expect((await invoke(r.rencana, { path: `/api/v1/rencana-kinerja?periodeId=${fx.periode.id}` })).status).toBe(401);
+
+    as(fx.ppk);
+    expect((await invoke(r.rencana)).status).toBe(400);
+
+    const res = await invoke(r.rencana, { path: `/api/v1/rencana-kinerja?periodeId=${fx.periode.id}` });
+    expect(res.status).toBe(200);
+    expect(res.json.total).toBe(res.json.data.length);
+    const text = JSON.stringify(res.json.data);
+    expect(text).toContain('IKU HTTP Dash A');
+    expect(text).toContain('Proyek HTTP Dash A');
+    expect(text).not.toContain('IKU HTTP Dash B');
+  });
+});

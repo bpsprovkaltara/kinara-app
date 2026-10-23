@@ -1,0 +1,187 @@
+/**
+ * HTTP Pegawai — create/detail/update/delete, reset password, dan toggle aktif
+ * lewat route handler, termasuk mode MENARA_READ_ONLY.
+ */
+import { randomUUID } from 'crypto';
+import { compare } from 'bcryptjs';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { createActor, createOrgFixture, invoke, sessionFor, uniq, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
+import { deleteAllTestData } from '../../utils/delete-all-test-data';
+
+vi.mock('@/infrastructure/auth/auth', () => ({ auth: vi.fn() }));
+
+const prisma = new PrismaClient();
+let auth: ReturnType<typeof vi.fn>;
+const r: Record<string, RouteHandler> = {};
+let fx: OrgFixture;
+
+const as = (actor: Actor | null) => auth.mockResolvedValue(actor ? sessionFor(actor) : null);
+
+function formPayload(overrides: Record<string, unknown> = {}) {
+  return {
+    nip: `99${Date.now().toString().slice(-16)}`.slice(0, 18).padEnd(18, '0'),
+    namaLengkap: 'Pegawai HTTP Form',
+    jabatan: 'Kepala Dinas',
+    jenisJabatan: 'JPT',
+    golongan: 'IV/b',
+    status: 'AKTIF',
+    role: 'PEGAWAI',
+    unitKerjaId: fx.unit.id,
+    tanggalMasuk: '2020-01-01',
+    ...overrides,
+  };
+}
+
+beforeAll(async () => {
+  auth = vi.mocked((await import('@/infrastructure/auth/auth')).auth);
+  const list = await import('@/app/api/v1/pegawai/route');
+  const detail = await import('@/app/api/v1/pegawai/[id]/route');
+  Object.assign(r, {
+    create: list.POST,
+    get: detail.GET, patch: detail.PATCH, delete: detail.DELETE,
+    resetPassword: (await import('@/app/api/v1/pegawai/[id]/reset-password/route')).PATCH,
+    toggleActive: (await import('@/app/api/v1/pegawai/[id]/toggle-active/route')).PATCH,
+  });
+  fx = await createOrgFixture(prisma, 'Pegawai');
+});
+
+afterEach(() => {
+  delete process.env.MENARA_READ_ONLY;
+});
+
+afterAll(async () => {
+  await deleteAllTestData(prisma);
+  await prisma.$disconnect();
+});
+
+describe('POST /api/v1/pegawai', () => {
+  it('hanya PPK/ADMIN_HR; payload divalidasi termasuk kecocokan jabatan-golongan', async () => {
+    const body = formPayload({ email: `test-${uniq()}@example.com`, password: 'Rahasia123!' });
+
+    as(null);
+    expect((await invoke(r.create, { method: 'POST', body })).status).toBe(401);
+    as(fx.atasan);
+    expect((await invoke(r.create, { method: 'POST', body })).status).toBe(403);
+
+    as(fx.adminHr);
+    const mismatch = await invoke(r.create, { method: 'POST', body: { ...body, golongan: 'II/a' } });
+    expect(mismatch.status).toBe(400);
+    expect((await invoke(r.create, { method: 'POST', body: { ...body, email: 'bukan-email' } })).status).toBe(400);
+
+    const res = await invoke(r.create, { method: 'POST', body });
+    expect(res.status).toBe(201);
+    expect(res.json.data).toMatchObject({ nip: body.nip, namaLengkap: 'Pegawai HTTP Form', role: 'PEGAWAI' });
+  });
+
+  it('ditolak saat MENARA_READ_ONLY aktif', async () => {
+    process.env.MENARA_READ_ONLY = 'true';
+    as(fx.ppk);
+    const res = await invoke(r.create, { method: 'POST', body: formPayload({ email: `test-${uniq()}@example.com`, password: 'Rahasia123!' }) });
+    expect(res.status).toBe(403);
+  });
+});
+
+describe('GET/PATCH/DELETE /api/v1/pegawai/[id]', () => {
+  it('detail hanya untuk PPK/ADMIN_HR', async () => {
+    as(null);
+    expect((await invoke(r.get, { params: { id: fx.anggota.id } })).status).toBe(401);
+    as(fx.atasan);
+    expect((await invoke(r.get, { params: { id: fx.anggota.id } })).status).toBe(403);
+    as(fx.ppk);
+    expect((await invoke(r.get, { params: { id: randomUUID() } })).status).toBe(404);
+    const res = await invoke(r.get, { params: { id: fx.anggota.id } });
+    expect(res.status).toBe(200);
+    expect(res.json.data.id).toBe(fx.anggota.id);
+  });
+
+  it('update penuh di mode normal; mode read-only hanya menerima role/atasanId', async () => {
+    const target = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
+    const params = { id: target.id };
+
+    as(null);
+    expect((await invoke(r.patch, { method: 'PATCH', params, body: {} })).status).toBe(401);
+    as(fx.anggota);
+    expect((await invoke(r.patch, { method: 'PATCH', params, body: {} })).status).toBe(403);
+
+    as(fx.adminHr);
+    expect((await invoke(r.patch, { method: 'PATCH', params, body: { namaLengkap: 'X' } })).status).toBe(400);
+    const full = await invoke(r.patch, { method: 'PATCH', params, body: formPayload({ nip: target.nip, namaLengkap: 'Pegawai HTTP Diubah' }) });
+    expect(full.status).toBe(200);
+    expect(full.json.data.namaLengkap).toBe('Pegawai HTTP Diubah');
+
+    process.env.MENARA_READ_ONLY = 'true';
+    const profil = await invoke(r.patch, { method: 'PATCH', params, body: { namaLengkap: 'Tidak Boleh' } });
+    expect(profil.status).toBe(400);
+    expect((await invoke(r.patch, { method: 'PATCH', params, body: {} })).status).toBe(400);
+    const lokal = await invoke(r.patch, { method: 'PATCH', params, body: { role: 'ATASAN', atasanId: fx.atasan.id } });
+    expect(lokal.status).toBe(200);
+    expect(lokal.json.data).toMatchObject({ role: 'ATASAN', atasanId: fx.atasan.id });
+  });
+
+  it('delete: soft delete di mode normal, ditolak di mode read-only', async () => {
+    const target = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
+    const params = { id: target.id };
+
+    as(null);
+    expect((await invoke(r.delete, { method: 'DELETE', params })).status).toBe(401);
+    as(fx.anggota);
+    expect((await invoke(r.delete, { method: 'DELETE', params })).status).toBe(403);
+
+    as(fx.ppk);
+    process.env.MENARA_READ_ONLY = 'true';
+    expect((await invoke(r.delete, { method: 'DELETE', params })).status).toBe(403);
+    delete process.env.MENARA_READ_ONLY;
+
+    expect((await invoke(r.delete, { method: 'DELETE', params: { id: randomUUID() } })).status).toBe(404);
+    const res = await invoke(r.delete, { method: 'DELETE', params });
+    expect(res.status).toBe(200);
+    expect((await prisma.pegawai.findUnique({ where: { id: target.id } }))?.deletedAt).toBeInstanceOf(Date);
+  });
+});
+
+describe('Reset password dan toggle aktif', () => {
+  it('reset password menyimpan hash baru; password lemah ditolak, pegawai tak ada/terhapus 404', async () => {
+    const target = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
+    const params = { id: target.id };
+
+    as(null);
+    expect((await invoke(r.resetPassword, { method: 'PATCH', params, body: {} })).status).toBe(401);
+    as(fx.atasan);
+    expect((await invoke(r.resetPassword, { method: 'PATCH', params, body: { newPassword: 'Baru1234!' } })).status).toBe(403);
+
+    as(fx.adminHr);
+    expect((await invoke(r.resetPassword, { method: 'PATCH', params, body: { newPassword: 'lemah' } })).status).toBe(400);
+    expect((await invoke(r.resetPassword, { method: 'PATCH', params: { id: randomUUID() }, body: { newPassword: 'Baru1234!' } })).status).toBe(404);
+
+    const res = await invoke(r.resetPassword, { method: 'PATCH', params, body: { newPassword: 'Baru1234!' } });
+    expect(res.status).toBe(200);
+    const user = await prisma.user.findUnique({ where: { id: target.userId } });
+    expect(await compare('Baru1234!', user!.password!)).toBe(true);
+
+    // Soft delete: pegawai terhapus tidak ditemukan oleh repository.
+    await prisma.pegawai.update({ where: { id: target.id }, data: { deletedAt: new Date() } });
+    expect((await invoke(r.resetPassword, { method: 'PATCH', params, body: { newPassword: 'Baru1234!' } })).status).toBe(404);
+  });
+
+  it('toggle aktif mengubah status user; body invalid ditolak, pegawai tak ada/terhapus 404', async () => {
+    const target = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
+    const params = { id: target.id };
+
+    as(null);
+    expect((await invoke(r.toggleActive, { method: 'PATCH', params, body: {} })).status).toBe(401);
+    as(fx.anggota);
+    expect((await invoke(r.toggleActive, { method: 'PATCH', params, body: { isActive: false } })).status).toBe(403);
+
+    as(fx.ppk);
+    expect((await invoke(r.toggleActive, { method: 'PATCH', params, body: { isActive: 'tidak' } })).status).toBe(400);
+    expect((await invoke(r.toggleActive, { method: 'PATCH', params: { id: randomUUID() }, body: { isActive: false } })).status).toBe(404);
+
+    const off = await invoke(r.toggleActive, { method: 'PATCH', params, body: { isActive: false } });
+    expect(off.status).toBe(200);
+    expect((await prisma.user.findUnique({ where: { id: target.userId } }))?.isActive).toBe(false);
+
+    await prisma.pegawai.update({ where: { id: target.id }, data: { deletedAt: new Date() } });
+    expect((await invoke(r.toggleActive, { method: 'PATCH', params, body: { isActive: true } })).status).toBe(404);
+  });
+});

@@ -37,7 +37,7 @@ export async function POST(
     if (!v.success) throw new ValidationError('Validation failed', v.error.errors);
 
     const useCase = resolveRejectAktivitasLampiranUseCase();
-    const result = unwrap(await useCase.execute(lampiranId, pegawaiId, v.data.catatanRevisi));
+    const result = unwrap(await useCase.execute(id, lampiranId, pegawaiId, v.data.catatanRevisi));
     await invalidatePlanningViews();
 
     return ok(result.lampiran?.toJSON());

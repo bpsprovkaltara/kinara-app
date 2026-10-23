@@ -15,6 +15,7 @@
  *   BLOCKED      | (any)                    | NILAI_75_80  — terblokir
  *
  *   Aktivitas yang sudah DONE di-skip.
+ *   Aktivitas tanpa RK aktif (belum tertaut / RK diarsipkan) di-skip.
  *   dinilaiById = null menandakan penilaian sistem (bukan manusia).
  */
 
@@ -32,6 +33,8 @@ export class AutoAssessSiklusAktivitasUseCase {
     for (const a of targets) {
       // Guard defensif: skip jika ternyata sudah DONE
       if (a.status === 'DONE') continue;
+      // Aktivitas tanpa RK aktif tidak dinilai otomatis (M2 §4.3); RK diarsipkan menunggu penautan ulang (M3).
+      if (a.statusTautan !== 'TERTAUT') continue;
 
       const rentangNilai = computeAutoScore(
         a.status,
