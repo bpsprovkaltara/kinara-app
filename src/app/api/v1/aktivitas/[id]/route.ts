@@ -42,7 +42,8 @@ export async function GET(_request: NextRequest, { params }: Params) {
     const repo = resolveAktivitasRepository();
     const aktivitas = await repo.findByIdInScope(id, scope);
     if (!aktivitas) throw new NotFoundError('Aktivitas tidak ditemukan');
-    return ok(aktivitas.toJSON());
+    // `statusTautan` aditif (M2): turunan, sehingga tidak ada di props entity.
+    return ok({ ...aktivitas.toJSON(), statusTautan: aktivitas.statusTautan });
   });
 }
 
@@ -83,7 +84,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         completedAt: completedAt === null ? null : completedAt ? new Date(completedAt) : undefined,
       },
     }));
-        return ok(result.aktivitas?.toJSON());
+    // `statusTautan` aditif (M2), konsisten dengan GET [id].
+    return ok(result.aktivitas ? { ...result.aktivitas.toJSON(), statusTautan: result.aktivitas.statusTautan } : undefined);
   });
 }
 

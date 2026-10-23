@@ -1,6 +1,7 @@
 /**
  * Modul: API: /api/v1/aktivitas
  * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
+ * POST tanpa rkAnggotaId membuat aktivitas belum tertaut (M2).
  * Tidak ada raw prisma.<model>.<query> di sini — hanya policy (via prisma client) + use case.
  */
 
@@ -24,6 +25,7 @@ import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import type { AuthSession } from '@/interface-adapters/http/session';
 import {
   evaluateCreateAktivitasAccess,
+  resolveCreateAktivitasOwner,
   assertDueDateWithinSiklus,
 } from '@/application/policies/access-aktivitas-policy';
 
@@ -35,6 +37,7 @@ function parseListQuery(searchParams: URLSearchParams) {
     timId: searchParams.get('timId') || undefined,
     siklusId: searchParams.get('siklusId') || undefined,
     status: searchParams.get('status') || undefined,
+    statusTautan: searchParams.get('statusTautan') || undefined,
     search: searchParams.get('search') || undefined,
     page: searchParams.get('page') || undefined,
     limit: searchParams.get('limit') || undefined,
@@ -59,6 +62,7 @@ export async function GET(request: NextRequest) {
       timId,
       siklusId,
       status,
+      statusTautan,
       search,
       page,
       limit,
@@ -81,6 +85,7 @@ export async function GET(request: NextRequest) {
           timId,
           siklusId,
           status,
+          statusTautan,
           search,
           page,
           limit,
@@ -95,6 +100,8 @@ export async function GET(request: NextRequest) {
       return toAktivitasListItemDto({
         id: props.id,
         rkAnggotaId: props.rkAnggotaId,
+        pegawaiId: props.pegawaiId ?? null,
+        statusTautan: entity.statusTautan,
         kegiatanId: props.kegiatanId ?? null,
         siklusId: props.siklusId ?? null,
         kategoriPekerjaanId: props.kategoriPekerjaanId ?? null,
@@ -119,17 +126,19 @@ export async function GET(request: NextRequest) {
         sortOrder: props.sortOrder,
         createdAt: props.createdAt,
         updatedAt: props.updatedAt,
-        rkAnggota: {
-          id: props.rkAnggota?.id ?? '',
-          code: props.rkAnggota?.code ?? '',
-          name: props.rkAnggota?.name ?? '',
-          proyekId: props.rkAnggota?.proyekId ?? '',
-          anggota: (props.rkAnggota?.anggota ?? []).map((a) => ({
-            pegawaiId: a.pegawaiId,
-            pegawai: a.pegawai,
-          })),
-          proyek: props.rkAnggota?.proyek ?? null,
-        },
+        rkAnggota: props.rkAnggota
+          ? {
+              id: props.rkAnggota.id,
+              code: props.rkAnggota.code,
+              name: props.rkAnggota.name,
+              proyekId: props.rkAnggota.proyekId ?? '',
+              anggota: props.rkAnggota.anggota.map((a) => ({
+                pegawaiId: a.pegawaiId,
+                pegawai: a.pegawai,
+              })),
+              proyek: props.rkAnggota.proyek ?? null,
+            }
+          : null,
         kegiatan: props.kegiatan
           ? {
               id: props.kegiatan.id,
@@ -164,27 +173,35 @@ export async function POST(request: NextRequest) {
       throw new ValidationError('Validation failed', v.error.errors);
     }
 
-    const decision = await evaluateCreateAktivitasAccess(prisma, pegawaiId, v.data.rkAnggotaId);
-    if (!decision.allowed) {
-      throw new AuthorizationError(decision.reason || 'Forbidden');
-    }
+    // Pemilik eksplisit (M2 §5.1): default aktor; pegawai lain hanya PPK/ADMIN_HR.
+    const ownerPegawaiId = await resolveCreateAktivitasOwner(prisma, pegawaiId, v.data.pegawaiId);
 
-    // Validasi dueDate dalam rentang siklus — helper melempar NotFoundError/ValidationError
-    // dengan pesan identik seperti implementasi lama (raw prisma.siklusPenugasan.findFirst).
-    if (v.data.siklusId && v.data.dueDate) {
-      await assertDueDateWithinSiklus(prisma, v.data.siklusId, v.data.dueDate);
+    if (v.data.rkAnggotaId) {
+      const decision = await evaluateCreateAktivitasAccess(prisma, pegawaiId, v.data.rkAnggotaId);
+      if (!decision.allowed) {
+        throw new AuthorizationError(decision.reason || 'Forbidden');
+      }
+
+      // Validasi dueDate dalam rentang siklus — helper melempar NotFoundError/ValidationError
+      // dengan pesan identik seperti implementasi lama (raw prisma.siklusPenugasan.findFirst).
+      if (v.data.siklusId && v.data.dueDate) {
+        await assertDueDateWithinSiklus(prisma, v.data.siklusId, v.data.dueDate);
+      }
     }
 
     const useCase = resolveCreateAktivitasUseCase();
-    const { startDate, dueDate, ...rest } = v.data;
+    const { startDate, dueDate, pegawaiId: requestedPegawaiId, ...rest } = v.data;
     const result = unwrap(await useCase.execute({
       ...rest,
+      // Aktivitas tertaut menyimpan pegawaiId hanya bila dikirim eksplisit (tidak dipakai otorisasi).
+      pegawaiId: rest.rkAnggotaId && !requestedPegawaiId ? null : ownerPegawaiId,
       startDate: startDate ? new Date(startDate) : undefined,
       dueDate: dueDate ? new Date(dueDate) : undefined,
     }));
 
     await invalidatePlanningViews();
 
-    return created(result.aktivitas?.toJSON());
+    // `statusTautan` aditif (M2), sama seperti GET detail.
+    return created(result.aktivitas && { ...result.aktivitas.toJSON(), statusTautan: result.aktivitas.statusTautan });
   });
 }

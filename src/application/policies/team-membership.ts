@@ -110,8 +110,10 @@ export async function isKetuaOfAnyActiveTim(
 /**
  * Mengembalikan true bila `ketuaPegawaiId` adalah ketua dari tim yang
  * beranggotakan `targetPegawaiId` (aktif di kedua sisi).
- * Dipakai route laporan-bulanan scope=PEGAWAI untuk memverifikasi bahwa
- * ketua boleh generate laporan bagi anggotanya.
+ * Dipakai route laporan-bulanan scope=PEGAWAI (ketua boleh generate laporan
+ * bagi anggotanya) dan policy akses Aktivitas (ketua boleh membaca/mengubah
+ * aktivitas belum tertaut milik anggotanya). Tim dan keanggotaan yang
+ * di-soft-delete tidak dihitung.
  */
 export async function isKetuaOfPegawai(
   prisma: PrismaClient,
@@ -120,13 +122,16 @@ export async function isKetuaOfPegawai(
 ): Promise<boolean> {
   const membership = await prisma.anggotaTim.findFirst({
     where: {
-      pegawaiId: ketuaPegawaiId,
-      isKetua: true,
+      pegawaiId: targetPegawaiId,
       deletedAt: null,
+      // Tim yang di-soft-delete tidak boleh memberi hak ketua (M2: dipakai juga
+      // oleh policy aktivitas belum tertaut).
       tim: {
-        anggota: { some: { pegawaiId: targetPegawaiId, deletedAt: null } },
+        deletedAt: null,
+        anggota: { some: { pegawaiId: ketuaPegawaiId, isKetua: true, deletedAt: null } },
       },
     },
+    select: { id: true },
   });
 
   return membership !== null;

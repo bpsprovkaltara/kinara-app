@@ -6,6 +6,9 @@
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { resolveStatusTautan } from '@/core/services/aktivitas-status-tautan';
+import { isKetuaOfPegawai } from './team-membership';
 
 export type AccessDecision = {
   allowed: boolean;
@@ -81,7 +84,9 @@ export async function evaluateAktivitasAccessPolicy(
   const aktivitas = await prisma.aktivitas.findUnique({
     where: { id: aktivitasId },
     select: {
-      rkAnggota: { select: rkAnggotaAccessSelect },
+      rkAnggotaId: true,
+      pegawaiId: true,
+      rkAnggota: { select: { deletedAt: true, ...rkAnggotaAccessSelect } },
     },
   });
 
@@ -89,7 +94,28 @@ export async function evaluateAktivitasAccessPolicy(
     return { allowed: false, reason: "Aktivitas not found" };
   }
 
-  const { isOwner, isKetua } = evaluateRkAnggotaAccess(aktivitas.rkAnggota, pegawaiId);
+  const statusTautan = resolveStatusTautan({
+    rkAnggotaId: aktivitas.rkAnggotaId,
+    rkAnggotaDeletedAt: aktivitas.rkAnggota?.deletedAt,
+  });
+
+  let isOwner: boolean;
+  let isKetua: boolean;
+  if (statusTautan === "BELUM_TERTAUT") {
+    // Belum tertaut (M2 §4.1): pemilik = pegawaiId; ketua = ketua Tim aktif mana pun
+    // tempat pemilik punya keanggotaan aktif.
+    isOwner = aktivitas.pegawaiId === pegawaiId;
+    isKetua =
+      aktivitas.pegawaiId !== null &&
+      (await isKetuaOfPegawai(prisma, pegawaiId, aktivitas.pegawaiId));
+  } else {
+    const rk = evaluateRkAnggotaAccess(aktivitas.rkAnggota, pegawaiId);
+    // RK diarsipkan: pegawaiId (bila terisi) ikut diakui pemilik agar jejak lama tetap terbuka.
+    // Aktivitas TERTAUT tidak memakai pegawaiId untuk otorisasi.
+    isOwner =
+      rk.isOwner || (statusTautan === "PERLU_TAUTAN_ULANG" && aktivitas.pegawaiId === pegawaiId);
+    isKetua = rk.isKetua;
+  }
 
   return {
     allowed: isOwner || isKetua,
@@ -111,6 +137,9 @@ export async function evaluateAktivitasQuickStatusAccess(
   const aktivitas = await prisma.aktivitas.findFirst({
     where: { id: aktivitasId, deletedAt: null },
     select: {
+      rkAnggotaId: true,
+      pegawaiId: true,
+      pegawai: { select: { status: true, deletedAt: true } },
       rkAnggota: {
         select: {
           anggota: {
@@ -128,9 +157,13 @@ export async function evaluateAktivitasQuickStatusAccess(
 
   if (!aktivitas) return { allowed: false, reason: 'Aktivitas not found' };
 
-  const isOwner = aktivitas.rkAnggota.anggota.some(
-    (anggota) => anggota.pegawaiId === pegawaiId,
-  );
+  // Belum tertaut (M2 §4.2): hanya pemilik AKTIF; ketua/admin tetap tanpa bypass.
+  const isOwner =
+    aktivitas.rkAnggotaId === null
+      ? aktivitas.pegawaiId === pegawaiId &&
+        aktivitas.pegawai?.status === 'AKTIF' &&
+        aktivitas.pegawai.deletedAt === null
+      : (aktivitas.rkAnggota?.anggota.some((anggota) => anggota.pegawaiId === pegawaiId) ?? false);
   return {
     allowed: isOwner,
     reason: isOwner ? undefined : 'Forbidden',
@@ -202,4 +235,33 @@ export async function evaluateCreateAktivitasAccess(
     reason: isOwner || isKetua ? undefined : "Forbidden",
     context: { isOwner, isKetua, isAdmin: false },
   };
+}
+
+/**
+ * Menentukan pemilik (`pegawaiId`) aktivitas yang dibuat (M2 §3.3/§5.1):
+ * default aktor sendiri; menyebut pegawai lain hanya boleh PPK/ADMIN_HR dan
+ * target harus Pegawai AKTIF yang belum dihapus. Melempar AuthorizationError (403)
+ * atau NotFoundError (404) seperti helper policy lain di file ini.
+ */
+export async function resolveCreateAktivitasOwner(
+  prisma: PrismaClient,
+  actorPegawaiId: string,
+  requestedPegawaiId?: string | null,
+): Promise<string> {
+  if (!requestedPegawaiId || requestedPegawaiId === actorPegawaiId) return actorPegawaiId;
+
+  const actor = await prisma.pegawai.findUnique({
+    where: { id: actorPegawaiId },
+    select: { role: true },
+  });
+  if (!ADMIN_ROLES.includes(actor?.role ?? '')) {
+    throw new AuthorizationError('Hanya PPK/ADMIN_HR yang dapat mencatat aktivitas untuk pegawai lain');
+  }
+
+  const target = await prisma.pegawai.findFirst({
+    where: { id: requestedPegawaiId, deletedAt: null, status: 'AKTIF' },
+    select: { id: true },
+  });
+  if (!target) throw new NotFoundError('Pegawai tidak ditemukan');
+  return target.id;
 }

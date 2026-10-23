@@ -94,6 +94,7 @@ function makeAktivitas(overrides: {
   return {
     id: overrides.id,
     status: overrides.status,
+    statusTautan: 'TERTAUT',
     dueDate: overrides.dueDate ?? null,
     submittedForReviewAt: overrides.submittedForReviewAt ?? null,
   };

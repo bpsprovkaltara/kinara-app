@@ -21,7 +21,8 @@ import {
   AktivitasFilters,
   AktivitasListScope,
 } from '@/core/repositories/IAktivitasRepository';
-import { buildAktivitasScopeWhere } from './aktivitas-list-scope';
+import { buildAktivitasScopeWhere, buildStatusTautanWhere } from './aktivitas-list-scope';
+import { DEFAULT_LIST_STATUS_TAUTAN } from '@/core/services/aktivitas-status-tautan';
 import { Aktivitas } from '@/core/entities/Aktivitas';
 
 /**
@@ -36,6 +37,7 @@ const aktivitasInclude = {
       code: true,
       name: true,
       proyekId: true,
+      deletedAt: true,
       anggota: {
         where: { deletedAt: null },
         select: {
@@ -64,6 +66,7 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     return new Aktivitas({
       id: data.id,
       rkAnggotaId: data.rkAnggotaId,
+      pegawaiId: data.pegawaiId ?? null,
       kegiatanId: data.kegiatanId,
       siklusId: data.siklusId,
       kategoriPekerjaanId: data.kategoriPekerjaanId,
@@ -100,6 +103,7 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
             code: data.rkAnggota.code,
             name: data.rkAnggota.name,
             proyekId: data.rkAnggota.proyekId,
+            deletedAt: data.rkAnggota.deletedAt ?? null,
             anggota: data.rkAnggota.anggota.map((a: any) => ({
               // pegawaiId diteruskan agar DTO list dapat memetakan anggota + filter scope.
               pegawaiId: a.pegawaiId,
@@ -132,11 +136,19 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
   }
 
   async create(data: CreateAktivitasDTO): Promise<Aktivitas> {
-    const code =
-      data.code || (await this.generateNextCode(data.rkAnggotaId, data.kegiatanId));
+    const rkAnggotaId = data.rkAnggotaId ?? null;
+    const pegawaiId = data.pegawaiId ?? null;
+    let code = data.code;
+    if (!code) {
+      // Aktivitas belum tertaut memakai urutan CTT- per pemilik (M2), terpisah dari AKT- per RK.
+      if (rkAnggotaId) code = await this.generateNextCode(rkAnggotaId, data.kegiatanId);
+      else if (pegawaiId) code = await this.generateNextUnlinkedCode(pegawaiId);
+      else throw new Error('Aktivitas wajib punya RK Anggota atau pemilik');
+    }
     const result = await this.prisma.aktivitas.create({
       data: {
-        rkAnggotaId: data.rkAnggotaId,
+        rkAnggotaId,
+        pegawaiId,
         kegiatanId: data.kegiatanId ?? null,
         siklusId: data.siklusId ?? null,
         kategoriPekerjaanId: data.kategoriPekerjaanId ?? null,
@@ -165,12 +177,15 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     const results = await this.prisma.$transaction(async (tx) => {
       const created: any[] = [];
       for (const item of data) {
+        // createMany hanya untuk aktivitas tertaut; aktivitas belum tertaut lewat create().
+        if (!item.rkAnggotaId) throw new Error('createMany hanya menerima aktivitas tertaut ke RK Anggota');
         const code =
           item.code ||
           (await this.generateNextCodeForTx(tx, item.rkAnggotaId, item.kegiatanId));
         const r = await tx.aktivitas.create({
           data: {
             rkAnggotaId: item.rkAnggotaId,
+            pegawaiId: item.pegawaiId ?? null,
             kegiatanId: item.kegiatanId ?? null,
             siklusId: item.siklusId ?? null,
             kategoriPekerjaanId: item.kategoriPekerjaanId ?? null,
@@ -273,6 +288,8 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     const parts: Prisma.AktivitasWhereInput[] = [];
 
     if (!filters.includeDeleted) parts.push({ deletedAt: null });
+    // Keadaan tautan (M2): default mempertahankan perilaku lama untuk klien lama.
+    parts.push(buildStatusTautanWhere(filters.statusTautan ?? DEFAULT_LIST_STATUS_TAUTAN));
     if (filters.rkAnggotaId) parts.push({ rkAnggotaId: filters.rkAnggotaId });
     if (filters.kegiatanId) parts.push({ kegiatanId: filters.kegiatanId });
     if (filters.siklusId) parts.push({ siklusId: filters.siklusId });
@@ -280,10 +297,13 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     if (filters.approvalStatus) parts.push({ approvalStatus: filters.approvalStatus as Prisma.EnumApprovalStatusNullableFilter });
     if (filters.origin) parts.push({ origin: filters.origin as Prisma.EnumOriginAktivitasFilter });
 
-    // Filter pegawai yang terhubung sebagai anggota RK Anggota
+    // Filter pegawai: anggota RK Anggota, atau pemilik aktivitas belum tertaut (tidak punya anggota RK).
     if (filters.pegawaiId) {
       parts.push({
-        rkAnggota: { anggota: { some: { pegawaiId: filters.pegawaiId, deletedAt: null } } },
+        OR: [
+          { rkAnggota: { is: { anggota: { some: { pegawaiId: filters.pegawaiId, deletedAt: null } } } } },
+          { rkAnggotaId: null, pegawaiId: filters.pegawaiId },
+        ],
       });
     }
 
@@ -395,6 +415,19 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     return count > 0;
   }
 
+  async unlinkedCodeExists(pegawaiId: string, code: string, excludeId?: string): Promise<boolean> {
+    const count = await this.prisma.aktivitas.count({
+      where: {
+        pegawaiId,
+        rkAnggotaId: null,
+        code,
+        deletedAt: null,
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
+    });
+    return count > 0;
+  }
+
   async generateNextCode(
     rkAnggotaId: string,
     kegiatanId?: string | null,
@@ -421,6 +454,19 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     return `${prefix}-${(max + 1).toString().padStart(2, '0')}`;
   }
 
+  async generateNextUnlinkedCode(pegawaiId: string): Promise<string> {
+    const [row] = await this.prisma.$queryRaw<Array<{ max_number: number | null }>>`
+      SELECT MAX((substring(code FROM '^CTT-([0-9]+)$'))::int) AS max_number
+      FROM aktivitas
+      WHERE pegawai_id = ${pegawaiId}
+        AND rk_anggota_id IS NULL
+        AND deleted_at IS NULL
+        AND code ~ '^CTT-[0-9]+$'
+    `;
+    const max = row?.max_number ?? 0;
+    return `CTT-${(max + 1).toString().padStart(4, '0')}`;
+  }
+
   async count(filters: AktivitasFilters = {}): Promise<number> {
     const where = this.buildWhere(filters);
     return this.prisma.aktivitas.count({ where });
@@ -445,6 +491,8 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
         deletedAt: null,
         tipePeriode: 'PERIODIK',
         status: { notIn: ['DONE'] },
+        // Sama dengan closeWithCarryOver: baris RK diarsipkan tetap di siklus lama (M2 §4.3/§5.3).
+        rkAnggota: { deletedAt: null },
       },
       include: aktivitasInclude,
     });

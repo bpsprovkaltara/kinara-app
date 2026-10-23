@@ -4,9 +4,13 @@
  */
 
 import { Aktivitas } from '../entities/Aktivitas';
+import type { StatusTautan } from '../services/aktivitas-status-tautan';
 
 export interface CreateAktivitasDTO {
-  rkAnggotaId: string;
+  /** Kosong/null = aktivitas belum tertaut (M2); wajib `pegawaiId`. */
+  rkAnggotaId?: string | null;
+  /** Pemilik aktivitas belum tertaut; opsional untuk aktivitas tertaut. */
+  pegawaiId?: string | null;
   kegiatanId?: string | null;
   siklusId?: string | null;
   kategoriPekerjaanId?: string | null;
@@ -74,8 +78,10 @@ export interface AktivitasFilters {
   rkAnggotaId?: string;
   kegiatanId?: string;
   siklusId?: string;
-  /** Filter berdasarkan pegawai yang tercantum sebagai anggota RK Anggota. */
+  /** Filter pegawai: anggota RK Anggota, atau pemilik aktivitas belum tertaut. */
   pegawaiId?: string;
+  /** Keadaan tautan yang dikembalikan; undefined = DEFAULT_LIST_STATUS_TAUTAN (kompatibel klien lama). */
+  statusTautan?: StatusTautan[];
   /** Filter berdasarkan tim melalui hierarki RKAnggota → Proyek → RKKetua. */
   timId?: string;
   /** Pencarian teks pada code/name/description aktivitas + relasi kegiatan/rk-anggota. */
@@ -108,7 +114,11 @@ export interface IAktivitasRepository {
     code: string,
     excludeId?: string,
   ): Promise<boolean>;
+  /** Kode aktivitas belum tertaut unik per pemilik untuk baris aktif (partial unique M2). */
+  unlinkedCodeExists(pegawaiId: string, code: string, excludeId?: string): Promise<boolean>;
   generateNextCode(rkAnggotaId: string, kegiatanId?: string | null): Promise<string>;
+  /** Kode berikutnya `CTT-NNNN` per pemilik untuk aktivitas belum tertaut aktif. */
+  generateNextUnlinkedCode(pegawaiId: string): Promise<string>;
   assertKegiatanProyekMatch(rkAnggotaId: string, kegiatanId: string): Promise<boolean>;
   createMany(data: CreateAktivitasDTO[]): Promise<Aktivitas[]>;
   count(filters?: AktivitasFilters): Promise<number>;

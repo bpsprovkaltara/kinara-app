@@ -36,6 +36,7 @@ import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import type { AktivitasPelaksanaanRow } from "@/presentation/components/task/aktivitas-pelaksanaan-sheet";
 import { TaskStatsCards } from "@/presentation/components/task/task-stats-cards";
+import { Tabs, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
 import { TaskToolbar } from "@/presentation/components/task/task-toolbar";
 import { TaskCreateSheet } from "@/presentation/components/task/task-create-sheet";
 import { TaskEditSheet } from "@/presentation/components/task/task-edit-sheet";
@@ -44,6 +45,7 @@ import { TaskDeleteDialog } from "@/presentation/components/task/task-delete-dia
 type ViewMode = "table" | "kanban" | "calendar";
 /** Skop pelaksana: semua / tugas saya / tugas anggota */
 type AssigneeScope = "all" | "mine" | "members";
+type TautanView = "tertaut" | "belum";
 const PAGE_LIMIT = 20;
 
 const TaskTableView = dynamic(
@@ -170,14 +172,20 @@ export default function TaskPage() {
   const [pelaksanaanOpen, setPelaksanaanOpen] = useState(false);
   const [selectedKegiatanId, setSelectedKegiatanId] = useState<string>("");
   const [createDefaults, setCreateDefaults] = useState<Record<string, unknown>>({});
+  // Tab keadaan tautan (M2): "belum" menampilkan catatan tanpa RK.
+  const [tautanView, setTautanView] = useState<TautanView>("tertaut");
+  const isBelumTertautView = tautanView === "belum";
+  const [catatSaja, setCatatSaja] = useState(false);
 
   // Fetch aktivitas dengan filter server-side tim dan siklus
   const { data: aktivitasRes, isLoading } = useAktivitasList({
     pegawaiId,
-    timId: timFilter !== "all" ? timFilter : undefined,
-    siklusId: siklusFilter !== "all" ? siklusFilter : undefined,
+    // Tab "Belum tertaut": filter Tim/Siklus/Kegiatan tidak berlaku untuk catatan tanpa RK.
+    statusTautan: isBelumTertautView ? "BELUM_TERTAUT" : undefined,
+    timId: !isBelumTertautView && timFilter !== "all" ? timFilter : undefined,
+    siklusId: !isBelumTertautView && siklusFilter !== "all" ? siklusFilter : undefined,
     status: statusFilter !== "all" ? statusFilter : undefined,
-    kegiatanId: kegiatanFilter !== "all" ? kegiatanFilter : undefined,
+    kegiatanId: !isBelumTertautView && kegiatanFilter !== "all" ? kegiatanFilter : undefined,
     search: debouncedSearch || undefined,
     page,
     limit: PAGE_LIMIT,
@@ -242,6 +250,7 @@ export default function TaskPage() {
     siklusFilter,
     statusFilter,
     timFilter,
+    tautanView,
   ]);
 
   const handleViewTabKeyDown = useCallback(
@@ -309,11 +318,12 @@ export default function TaskPage() {
     setCreateDefaults(defaults);
     createForm.reset({
       status: defaultStatus as any,
-      rkAnggotaId: "",
+      rkAnggotaId: isBelumTertautView ? undefined : "",
       name: (defaults.name as string) ?? "",
       dueDate: (defaults.dueDate as string) ?? "",
     });
     setSelectedKegiatanId(kegiatanFilter !== "all" ? kegiatanFilter : "");
+    setCatatSaja(isBelumTertautView);
     setCreateOpen(true);
   }
 
@@ -442,6 +452,13 @@ export default function TaskPage() {
         {/* Stats */}
         <TaskStatsCards stats={stats} />
 
+        <Tabs value={tautanView} onValueChange={(v) => setTautanView(v as TautanView)}>
+          <TabsList>
+            <TabsTrigger value="tertaut">Tertaut RK</TabsTrigger>
+            <TabsTrigger value="belum">Belum tertaut</TabsTrigger>
+          </TabsList>
+        </Tabs>
+
         {/* Toolbar */}
         <TaskToolbar
           activeView={activeView}
@@ -551,6 +568,15 @@ export default function TaskPage() {
           }}
           isPending={isSubmitting}
           isError={createMutation.isError}
+          catatSaja={catatSaja}
+          onCatatSajaChange={(v) => {
+            setCatatSaja(v);
+            if (v) {
+              // Catatan tanpa RK tidak membawa Kegiatan/RK (M2 §3.3).
+              setSelectedKegiatanId("");
+              createForm.setValue("rkAnggotaId", undefined);
+            }
+          }}
         />
 
         {/* Sheet edit aktivitas */}

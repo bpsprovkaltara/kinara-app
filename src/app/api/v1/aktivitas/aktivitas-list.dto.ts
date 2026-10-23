@@ -3,13 +3,17 @@
  * Tanggung jawab: Modul sumber app/api/v1/aktivitas/aktivitas-list.dto.ts.
  */
 
+import type { StatusTautan } from '@/core/services/aktivitas-status-tautan';
+
 interface DecimalLike {
   toString(): string;
 }
 
 interface AktivitasListRow {
   id: string;
-  rkAnggotaId: string;
+  rkAnggotaId: string | null;
+  pegawaiId: string | null;
+  statusTautan: StatusTautan;
   kegiatanId: string | null;
   siklusId: string | null;
   kategoriPekerjaanId: string | null;
@@ -52,7 +56,7 @@ interface AktivitasListRow {
       id: string;
       rkKetua?: { timId: string; tim?: { id: string; name: string } | null } | null;
     } | null;
-  };
+  } | null;
   kegiatan: {
     id: string;
     code: string;
@@ -71,6 +75,8 @@ export function toAktivitasListItemDto(row: AktivitasListRow) {
   return {
     id: row.id,
     rkAnggotaId: row.rkAnggotaId,
+    pegawaiId: row.pegawaiId,
+    statusTautan: row.statusTautan,
     kegiatanId: row.kegiatanId,
     siklusId: row.siklusId,
     kategoriPekerjaanId: row.kategoriPekerjaanId,
@@ -95,22 +101,25 @@ export function toAktivitasListItemDto(row: AktivitasListRow) {
     sortOrder: row.sortOrder,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-    rkAnggota: {
-      rkAnggotaId: row.rkAnggotaId,
-      rkAnggota: {
-        id: row.rkAnggota.id,
-        code: row.rkAnggota.code,
-        name: row.rkAnggota.name,
-        proyekId: row.rkAnggota.proyekId,
-        anggota: row.rkAnggota.anggota.map((anggota) => ({
-          pegawaiId: anggota.pegawaiId,
-          pegawai: anggota.pegawai,
-        })),
-      },
-    },
+    // Aktivitas belum tertaut tidak punya RK → `rkAnggota` null; `statusTautan` menjelaskan alasannya.
+    rkAnggota: row.rkAnggota
+      ? {
+          rkAnggotaId: row.rkAnggotaId,
+          rkAnggota: {
+            id: row.rkAnggota.id,
+            code: row.rkAnggota.code,
+            name: row.rkAnggota.name,
+            proyekId: row.rkAnggota.proyekId,
+            anggota: row.rkAnggota.anggota.map((anggota) => ({
+              pegawaiId: anggota.pegawaiId,
+              pegawai: anggota.pegawai,
+            })),
+          },
+        }
+      : null,
     kegiatan: row.kegiatan,
     // Tim diekstrak dari hierarki RKAnggota → Proyek → RKKetua → Tim
-    tim: row.rkAnggota.proyek?.rkKetua?.tim
+    tim: row.rkAnggota?.proyek?.rkKetua?.tim
       ? { id: row.rkAnggota.proyek.rkKetua.tim.id, name: row.rkAnggota.proyek.rkKetua.tim.name }
       : null,
   };

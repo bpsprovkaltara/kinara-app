@@ -34,7 +34,7 @@ export class PrismaReleaseSiklusRecipientProvider implements IReleaseSiklusRecip
       pegawaiIds: [
         ...new Set(
           siklus.aktivitas.flatMap((aktivitas) =>
-            aktivitas.rkAnggota.anggota.map((anggota) => anggota.pegawaiId),
+            aktivitas.rkAnggota?.anggota.map((anggota) => anggota.pegawaiId) ?? [],
           ),
         ),
       ],
