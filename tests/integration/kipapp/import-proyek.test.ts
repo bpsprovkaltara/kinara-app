@@ -57,7 +57,9 @@ describe('KIPAPP import proyek', () => {
     expect(tim).toBeTruthy();
     const bound = await prisma.pegawai.findFirst({ where: { kipappPegawaiId: '78301' } });
     expect(bound).toMatchObject({ nip: '199703162019121001', menaraPegawaiId: 'test-menara-199703162019121001' });
-  });
+    // Import penuh fixture memakan ~3,3–3,7 detik terisolasi dan mendekati 5 detik
+    // dalam suite penuh di WSL; batas default 5000 ms membuatnya flaky.
+  }, 15_000);
 
   it('fails with sync guidance when NIP is absent from Menara', async () => {
     const payload = JSON.parse(readFileSync(fixturePath, 'utf-8'));
