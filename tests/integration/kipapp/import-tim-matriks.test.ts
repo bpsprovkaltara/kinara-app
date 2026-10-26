@@ -2,13 +2,14 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
-import { importKipappPayload } from '@/application/services/kipapp/kipapp-import-service';
+import { createKipappImportService } from '@/application/services/kipapp/kipapp-import-service';
 import { seedJabatanKipapp } from '../../../prisma/seeds/jabatan-kipapp-mapping';
 import { seedWilayahKaltara } from '../../../prisma/seeds/wilayah-kaltara';
 import { seedMenaraEmployees } from './seed-menara-employees';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
 
 const prisma = new PrismaClient();
+const service = createKipappImportService({ prisma, invalidateCaches: async () => undefined });
 const fixturePath = join(process.cwd(), 'tests/fixtures/kipapp/contoh_tim2.json');
 
 describe('KIPAPP import tim_matriks', () => {
@@ -35,7 +36,7 @@ describe('KIPAPP import tim_matriks', () => {
 
   it('imports contoh_tim2.json and binds existing Menara pegawai into tim + rk ketua', async () => {
     const payload = JSON.parse(readFileSync(fixturePath, 'utf-8'));
-    const result = await importKipappPayload(prisma, {
+    const result = await service.importPayload({
       scope: 'tim_matriks',
       source: 'test',
       payload,
@@ -60,12 +61,14 @@ describe('KIPAPP import tim_matriks', () => {
     const bound = await prisma.pegawai.findFirst({ where: { kipappPegawaiId: '119403' } });
     expect(bound).toMatchObject({ nip: '197712082000121002', menaraPegawaiId: 'test-menara-197712082000121002' });
 
-    const duplicate = await importKipappPayload(prisma, {
+    const duplicate = await service.importPayload({
       scope: 'tim_matriks',
       source: 'test',
       payload,
       externalKey: 'contoh_tim2',
     });
-    expect(duplicate.counters.skipped).toBeGreaterThanOrEqual(1);
+    // Raw identik dipakai ulang dan dievaluasi ulang: tidak ada baris baru.
+    expect(duplicate).toMatchObject({ reused: true, rawPayloadId: result.rawPayloadId });
+    expect(duplicate.counters.inserted).toBe(0);
   });
 });

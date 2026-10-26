@@ -2,13 +2,14 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
-import { importKipappPayload } from '@/application/services/kipapp/kipapp-import-service';
+import { createKipappImportService } from '@/application/services/kipapp/kipapp-import-service';
 import { seedJabatanKipapp } from '../../../prisma/seeds/jabatan-kipapp-mapping';
 import { seedWilayahKaltara } from '../../../prisma/seeds/wilayah-kaltara';
 import { seedMenaraEmployees } from './seed-menara-employees';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
 
 const prisma = new PrismaClient();
+const service = createKipappImportService({ prisma, invalidateCaches: async () => undefined });
 const fixturePath = join(process.cwd(), 'tests/fixtures/kipapp/proyek-sample.json');
 
 describe('KIPAPP import proyek', () => {
@@ -33,9 +34,11 @@ describe('KIPAPP import proyek', () => {
     await prisma.$disconnect();
   });
 
-  it('imports proyek sample and creates proyek + PIC + RKAnggota', async () => {
+  it('imports proyek sample and creates proyek + PIC without RKAnggota', async () => {
     const payload = JSON.parse(readFileSync(fixturePath, 'utf-8'));
-    const result = await importKipappPayload(prisma, {
+    const proyekBefore = await prisma.proyek.findFirst({ where: { kipappProyekId: '398951', deletedAt: null } });
+    const rkBefore = proyekBefore ? await prisma.rKAnggota.count({ where: { proyekId: proyekBefore.id } }) : 0;
+    const result = await service.importPayload({
       scope: 'proyek',
       source: 'test',
       payload,
@@ -43,15 +46,16 @@ describe('KIPAPP import proyek', () => {
     });
 
     expect(result.status).toBe('OK');
-    expect(result.counters.inserted + result.counters.updated).toBeGreaterThan(0);
+    expect(result.counters.inserted + result.counters.updated + result.counters.skipped).toBeGreaterThan(0);
 
     const proyek = await prisma.proyek.findFirst({
       where: { kipappProyekId: '398951', deletedAt: null },
-      include: { pics: true, rkAnggota: { where: { deletedAt: null } } },
+      include: { pics: true },
     });
     expect(proyek).toBeTruthy();
     expect(proyek!.pics.length).toBeGreaterThan(0);
-    expect(proyek!.rkAnggota.length).toBeGreaterThan(0);
+    // Sumber tunggal RKAnggota adalah scope rk_proyek.
+    expect(await prisma.rKAnggota.count({ where: { proyekId: proyek!.id } })).toBe(rkBefore);
 
     const tim = await prisma.tim.findFirst({ where: { kipappTimId: '61270', deletedAt: null } });
     expect(tim).toBeTruthy();
@@ -59,11 +63,12 @@ describe('KIPAPP import proyek', () => {
     expect(bound).toMatchObject({ nip: '199703162019121001', menaraPegawaiId: 'test-menara-199703162019121001' });
   });
 
-  it('fails with sync guidance when NIP is absent from Menara', async () => {
+  it('fails only the entry whose NIP is absent from Menara, with sync guidance', async () => {
     const payload = JSON.parse(readFileSync(fixturePath, 'utf-8'));
     payload[0].anggota = [{ ...payload[0].anggota[0], pegawaiid: 'missing-menara-test', nipbaru: '198001012000011999' }];
-    const result = await importKipappPayload(prisma, { scope: 'proyek', source: 'test', payload, externalKey: 'missing-menara-test' });
-    expect(result.status).toBe('ERROR');
+    const result = await service.importPayload({ scope: 'proyek', source: 'test', payload, externalKey: 'missing-menara-test' });
+    expect(result.status).toBe('PARTIAL');
+    expect(result.errorDetails).toEqual([expect.objectContaining({ entryIndex: 0, code: 'PEGAWAI_UNRESOLVED' })]);
     expect(result.errorMessage).toMatch(/belum tersedia dari Menara.*sync Menara/i);
   });
 });

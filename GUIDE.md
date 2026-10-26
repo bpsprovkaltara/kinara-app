@@ -329,7 +329,7 @@ curl http://localhost:3000/api/v1/integrations/kipapp/batches
 curl -X POST http://localhost:3000/api/v1/integrations/kipapp/raw-payloads/<id>/reprocess
 ```
 
-Scope yang didukung: `tim_matriks`, `proyek`. Idempotensi via hash payload (`kipapp_raw_payload.payload_hash`).
+Scope yang didukung: `tim_matriks`, `proyek`, `rk_proyek`. Idempotensi via hash payload (`kipapp_raw_payload.payload_hash`).
 
 Setelah `pnpm run db:seed`, master Wilayah Kaltara dan mapping Jabatan KIPAPP terisi otomatis (`prisma/seeds/wilayah-kaltara.ts`, `jabatan-kipapp-mapping.ts`).
 

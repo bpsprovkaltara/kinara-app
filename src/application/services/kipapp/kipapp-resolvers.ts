@@ -1,0 +1,375 @@
+/**
+ * Modul: resolver & writer graf KIPAPP bersama (spec M1 §4.1).
+ * Semua fungsi berjalan di dalam transaksi entri. Kepemilikan baris ditentukan per
+ * entitas lewat anchor ID KIPAPP; kode deterministik hanya kode tampilan. Field lokal
+ * (status, description, sortOrder, target) tidak pernah direset saat menyegarkan.
+ */
+
+import {
+  JenisSatker,
+  JenisWilayah,
+  type Prisma,
+} from '@/infrastructure/database/prisma/generated-client';
+import {
+  KipappEntryError,
+  record,
+  tombstoneError,
+  type EntityCounters,
+  type Tx,
+} from '@/application/services/kipapp/kipapp-entry';
+
+const NAME_MAX = 500;
+
+/** Nama mengikuti batas `VarChar(500)` schema. */
+export function clipName(value: string): string {
+  return value.slice(0, NAME_MAX);
+}
+
+function parseIntOr(value: unknown, fallback: number): number {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = typeof value === 'number' ? value : parseInt(String(value), 10);
+  // Hanya int4 valid yang diterima; selain itu pakai fallback.
+  return Number.isInteger(n) && n >= -2147483648 && n <= 2147483647 ? n : fallback;
+}
+
+function hierarchyConflict(message: string): KipappEntryError {
+  return new KipappEntryError('HIERARCHY_CONFLICT', `${message}; selesaikan secara eksplisit`);
+}
+
+export async function resolvePeriode(tx: Tx, entry: { periodeid?: unknown; tahun?: unknown }, c: EntityCounters) {
+  // Default dari importer lama dipertahankan: payload tim_matriks tidak membawa metadata periode.
+  const kipappPeriodeId = parseIntOr(entry.periodeid, 8);
+  const year = parseIntOr(entry.tahun, new Date().getFullYear());
+
+  const anchored = await tx.periodeKinerja.findUnique({ where: { kipappPeriodeId } });
+  if (anchored?.deletedAt) throw tombstoneError('PeriodeKinerja', kipappPeriodeId);
+  if (anchored) {
+    record(c, 'skipped');
+    return anchored;
+  }
+
+  const byYear = await tx.periodeKinerja.findFirst({ where: { year, deletedAt: null } });
+  if (byYear) {
+    if (byYear.kipappPeriodeId !== null) {
+      throw new KipappEntryError(
+        'OWNERSHIP_CONFLICT',
+        `Periode tahun ${year} sudah tertaut ke periode KIPAPP ${byYear.kipappPeriodeId}, bukan ${kipappPeriodeId}`,
+      );
+    }
+    // Crosswalk tahun hanya mengisi anchor; status/isActive periode lokal tidak diubah.
+    const linked = await tx.periodeKinerja.update({ where: { id: byYear.id }, data: { kipappPeriodeId } });
+    record(c, 'updated');
+    return linked;
+  }
+
+  const created = await tx.periodeKinerja.create({
+    data: {
+      name: `Tahun ${year}`,
+      year,
+      startDate: new Date(`${year}-01-01`),
+      endDate: new Date(`${year}-12-31`),
+      status: 'AKTIF',
+      isActive: true,
+      kipappPeriodeId,
+    },
+  });
+  record(c, 'inserted');
+  return created;
+}
+
+export async function resolveOrganisasi(
+  tx: Tx,
+  entry: { kodewilayah?: string; unitkerjaid?: string; kodeunitkerja?: string; namaunitkerja?: string },
+  c: EntityCounters,
+) {
+  const kodeBps = entry.kodewilayah ?? '6500';
+  let wilayah = await tx.wilayah.findUnique({ where: { kodeBps } });
+  if (wilayah?.deletedAt) throw tombstoneError('Wilayah', kodeBps);
+  if (!wilayah) {
+    wilayah = await tx.wilayah.create({
+      data: { kodeBps, nama: 'Kalimantan Utara', jenis: JenisWilayah.PROVINSI, kipappWilayahId: `${kodeBps}_11` },
+    });
+    record(c, 'inserted');
+  } else {
+    record(c, 'skipped');
+  }
+
+  const kipappUnitKerjaId = entry.unitkerjaid ?? '100';
+  const existing = await tx.unitKerja.findUnique({ where: { kipappUnitKerjaId } });
+  if (existing?.deletedAt) throw tombstoneError('UnitKerja', kipappUnitKerjaId);
+
+  // Crosswalk lewat kode hanya bila kode diberikan eksplisit (bukan default); hanya mengisi anchor kosong.
+  if (!existing && entry.kodeunitkerja) {
+    const byCode = await tx.unitKerja.findFirst({ where: { code: entry.kodeunitkerja, deletedAt: null } });
+    if (byCode) {
+      if (byCode.kipappUnitKerjaId !== null) {
+        throw new KipappEntryError(
+          'OWNERSHIP_CONFLICT',
+          `UnitKerja kode ${entry.kodeunitkerja} sudah tertaut ke ID KIPAPP ${byCode.kipappUnitKerjaId}, bukan ${kipappUnitKerjaId}`,
+        );
+      }
+      const linked = await tx.unitKerja.update({
+        where: { id: byCode.id },
+        data: { kipappUnitKerjaId, ...(byCode.wilayahId ? {} : { wilayahId: wilayah.id }) },
+      });
+      record(c, 'updated');
+      return { wilayah, unitKerja: linked };
+    }
+  }
+
+  if (!existing) {
+    const code = entry.kodeunitkerja ?? 'BPS-KALTARA';
+    const unitKerja = await tx.unitKerja.create({
+      data: {
+        name: entry.namaunitkerja ?? 'BPS Provinsi Kalimantan Utara',
+        code,
+        slug: `kipapp-${code.toLowerCase()}`,
+        kipappUnitKerjaId,
+        kodeBps: code,
+        jenisSatker: JenisSatker.PROVINSI,
+        wilayahId: wilayah.id,
+      },
+    });
+    record(c, 'inserted');
+    return { wilayah, unitKerja };
+  }
+
+  if (existing.wilayahId && existing.wilayahId !== wilayah.id) {
+    throw hierarchyConflict(`UnitKerja KIPAPP ${kipappUnitKerjaId} sudah tertaut ke wilayah lain`);
+  }
+  // Nama UnitKerja milik Menara/lokal: hanya dipakai saat create, tidak disegarkan.
+  if (existing.wilayahId) {
+    record(c, 'skipped');
+    return { wilayah, unitKerja: existing };
+  }
+  const unitKerja = await tx.unitKerja.update({ where: { id: existing.id }, data: { wilayahId: wilayah.id } });
+  record(c, 'updated');
+  return { wilayah, unitKerja };
+}
+
+export type PegawaiRef = {
+  kipappPegawaiId: string;
+  nip: string;
+  jabatanId?: string | null;
+  gelarDepan?: string | null;
+  gelarBelakang?: string | null;
+};
+
+/**
+ * Pegawai tidak pernah dibuat oleh KIPAPP: harus sudah ada dari Menara.
+ * Pengecualian pengaitan NIP hanya mengisi anchor + field profil KIPAPP terbatas.
+ */
+export async function resolvePegawai(tx: Tx, ref: PegawaiRef, c: EntityCounters) {
+  const anchored = await tx.pegawai.findUnique({ where: { kipappPegawaiId: ref.kipappPegawaiId } });
+  if (anchored?.deletedAt) throw tombstoneError('Pegawai', ref.kipappPegawaiId);
+  if (anchored) {
+    record(c, 'skipped');
+    return anchored;
+  }
+
+  if (!/^\d{18}$/.test(ref.nip)) {
+    throw new KipappEntryError(
+      'PEGAWAI_UNRESOLVED',
+      `Pegawai KIPAPP ${ref.kipappPegawaiId} belum memiliki NIP Menara yang valid. Jalankan sync Menara lebih dahulu.`,
+    );
+  }
+  const byNip = await tx.pegawai.findFirst({ where: { nip: ref.nip, deletedAt: null } });
+  if (!byNip) {
+    throw new KipappEntryError(
+      'PEGAWAI_UNRESOLVED',
+      `NIP ${ref.nip} belum tersedia dari Menara. Jalankan sync Menara lebih dahulu sebelum import KIPAPP.`,
+    );
+  }
+  if (byNip.kipappPegawaiId !== null) {
+    throw new KipappEntryError(
+      'OWNERSHIP_CONFLICT',
+      `Pegawai NIP ${ref.nip} sudah tertaut ke ID KIPAPP ${byNip.kipappPegawaiId}, bukan ${ref.kipappPegawaiId}`,
+    );
+  }
+  // NIP, role, atasan, dan identitas utama Menara sengaja tidak disentuh.
+  const linked = await tx.pegawai.update({
+    where: { id: byNip.id },
+    data: {
+      kipappPegawaiId: ref.kipappPegawaiId,
+      jabatanId: ref.jabatanId ?? undefined,
+      gelarDepan: ref.gelarDepan ?? undefined,
+      gelarBelakang: ref.gelarBelakang ?? undefined,
+    },
+  });
+  record(c, 'updated');
+  return linked;
+}
+
+export async function upsertTim(
+  tx: Tx,
+  input: { kipappTimId: string; name?: string; fallbackName: string; level?: number; unitKerjaId: string; periodeId: string },
+  c: EntityCounters,
+) {
+  const existing = await tx.tim.findUnique({ where: { kipappTimId: input.kipappTimId } });
+  if (existing?.deletedAt) throw tombstoneError('Tim', input.kipappTimId);
+  if (!existing) {
+    const tim = await tx.tim.create({
+      data: {
+        name: input.name ?? input.fallbackName,
+        kipappTimId: input.kipappTimId,
+        kipappLevel: input.level,
+        unitKerjaId: input.unitKerjaId,
+        periodeId: input.periodeId,
+        isActive: true,
+      },
+    });
+    record(c, 'inserted');
+    return tim;
+  }
+
+  if (
+    (existing.unitKerjaId && existing.unitKerjaId !== input.unitKerjaId) ||
+    (existing.periodeId && existing.periodeId !== input.periodeId)
+  ) {
+    throw hierarchyConflict(`Tim KIPAPP ${input.kipappTimId} sudah tertaut ke unit kerja/periode lain`);
+  }
+  const data: Prisma.TimUncheckedUpdateInput = {};
+  if (input.name && input.name !== existing.name) data.name = input.name;
+  if (input.level !== undefined && input.level !== existing.kipappLevel) data.kipappLevel = input.level;
+  if (!existing.unitKerjaId) data.unitKerjaId = input.unitKerjaId;
+  if (!existing.periodeId) data.periodeId = input.periodeId;
+  if (Object.keys(data).length === 0) {
+    record(c, 'skipped');
+    return existing;
+  }
+  const tim = await tx.tim.update({ where: { id: existing.id }, data });
+  record(c, 'updated');
+  return tim;
+}
+
+/** Keanggotaan yang tidak hadir di payload dipertahankan; hanya flag ketua yang disegarkan. */
+export async function upsertAnggotaTim(tx: Tx, timId: string, pegawaiId: string, isKetua: boolean, c: EntityCounters) {
+  const existing = await tx.anggotaTim.findFirst({ where: { timId, pegawaiId, deletedAt: null } });
+  if (!existing) {
+    await tx.anggotaTim.create({ data: { timId, pegawaiId, isKetua } });
+    record(c, 'inserted');
+    return;
+  }
+  if (existing.isKetua === isKetua) {
+    record(c, 'skipped');
+    return;
+  }
+  await tx.anggotaTim.update({ where: { id: existing.id }, data: { isKetua } });
+  record(c, 'updated');
+}
+
+/**
+ * IKU stub memenuhi FK wajib `RKKetua.ikuId` tanpa melonggarkan schema.
+ * Nama fallback hanya dipakai saat create; tidak pernah menimpa nama sumber.
+ */
+export async function ensureRkKetuaChain(
+  tx: Tx,
+  input: { kipappRkKetuaId: string; name?: string; fallbackName: string; timId: string; periodeId: string; unitKerjaId: string },
+  c: EntityCounters,
+) {
+  const id = input.kipappRkKetuaId;
+  const name = input.name ? clipName(input.name) : undefined;
+  const createName = name ?? clipName(input.fallbackName);
+
+  let iku = await tx.iKU.findUnique({ where: { kipappRkKetuaId: id } });
+  if (iku?.deletedAt) throw tombstoneError('IKU stub', id);
+  if (!iku) {
+    iku = await tx.iKU.create({
+      data: {
+        periodeId: input.periodeId,
+        timId: input.timId,
+        unitKerjaId: input.unitKerjaId,
+        code: `IKU-KIPAPP-${id}`,
+        name: createName,
+        target: 100,
+        kipappRkKetuaId: id,
+      },
+    });
+    record(c, 'inserted');
+  } else {
+    if (
+      (iku.timId && iku.timId !== input.timId) ||
+      iku.periodeId !== input.periodeId ||
+      (iku.unitKerjaId && iku.unitKerjaId !== input.unitKerjaId)
+    ) {
+      throw hierarchyConflict(`IKU stub RK Ketua KIPAPP ${id} tertaut ke tim/periode/unit kerja lain`);
+    }
+    if (name && name !== iku.name) {
+      iku = await tx.iKU.update({ where: { id: iku.id }, data: { name } });
+      record(c, 'updated');
+    } else {
+      record(c, 'skipped');
+    }
+  }
+
+  const existing = await tx.rKKetua.findUnique({ where: { kipappRkKetuaId: id } });
+  if (existing?.deletedAt) throw tombstoneError('RK Ketua', id);
+  if (!existing) {
+    const created = await tx.rKKetua.create({
+      data: { ikuId: iku.id, timId: input.timId, code: `RKK-${id}`, name: createName, kipappRkKetuaId: id },
+    });
+    record(c, 'inserted');
+    return created;
+  }
+  if (existing.ikuId !== iku.id || existing.timId !== input.timId) {
+    throw hierarchyConflict(`RK Ketua KIPAPP ${id} tertaut ke IKU/tim lain`);
+  }
+  if (name && name !== existing.name) {
+    const updated = await tx.rKKetua.update({ where: { id: existing.id }, data: { name } });
+    record(c, 'updated');
+    return updated;
+  }
+  record(c, 'skipped');
+  return existing;
+}
+
+export async function upsertProyek(tx: Tx, input: { kipappProyekId: string; name: string; rkKetuaId: string }, c: EntityCounters) {
+  const name = clipName(input.name);
+  const existing = await tx.proyek.findUnique({ where: { kipappProyekId: input.kipappProyekId } });
+  if (existing?.deletedAt) throw tombstoneError('Proyek', input.kipappProyekId);
+  if (!existing) {
+    const created = await tx.proyek.create({
+      data: {
+        rkKetuaId: input.rkKetuaId,
+        code: `PRY-KIPAPP-${input.kipappProyekId}`,
+        name,
+        kipappProyekId: input.kipappProyekId,
+        status: 'BERJALAN',
+      },
+    });
+    record(c, 'inserted');
+    return created;
+  }
+  // Perpindahan induk tidak dilakukan diam-diam: aktivitas dan hak akses ikut terdampak.
+  if (existing.rkKetuaId !== input.rkKetuaId) throw hierarchyConflict(`Proyek KIPAPP ${input.kipappProyekId} tertaut ke RK Ketua lain`);
+  if (name === existing.name) {
+    record(c, 'skipped');
+    return existing;
+  }
+  const updated = await tx.proyek.update({ where: { id: existing.id }, data: { name } });
+  record(c, 'updated');
+  return updated;
+}
+
+/** Field sumber PIC hanya `isPrimary`; `peran`/`catatan` lokal tidak ditimpa. Satu PIC utama per proyek. */
+export async function upsertProyekPic(tx: Tx, proyekId: string, pegawaiId: string, isPrimary: boolean, c: EntityCounters) {
+  // Demosi dulu: indeks unik parsial membatasi satu PIC utama per proyek, jadi PIC utama lama
+  // harus turun sebelum yang baru dibuat/dipromosikan.
+  if (isPrimary) {
+    const demoted = await tx.proyekPIC.updateMany({
+      where: { proyekId, pegawaiId: { not: pegawaiId }, isPrimary: true },
+      data: { isPrimary: false },
+    });
+    c.updated += demoted.count;
+  }
+  const existing = await tx.proyekPIC.findUnique({ where: { proyekId_pegawaiId: { proyekId, pegawaiId } } });
+  if (!existing) {
+    await tx.proyekPIC.create({ data: { proyekId, pegawaiId, isPrimary, peran: isPrimary ? 'PIC' : 'Anggota' } });
+    record(c, 'inserted');
+  } else if (existing.isPrimary !== isPrimary) {
+    await tx.proyekPIC.update({ where: { id: existing.id }, data: { isPrimary } });
+    record(c, 'updated');
+  } else {
+    record(c, 'skipped');
+  }
+}

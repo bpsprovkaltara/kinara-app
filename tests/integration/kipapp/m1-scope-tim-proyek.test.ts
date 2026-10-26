@@ -1,0 +1,152 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { noFence, runEntries } from '@/application/services/kipapp/kipapp-entry';
+import { proyekHandler } from '@/application/services/kipapp/kipapp-scope-proyek';
+import { timMatriksHandler } from '@/application/services/kipapp/kipapp-scope-tim-matriks';
+import { buildM1Graph, seedM1Graph, releaseM1Periodes } from './m1-graph';
+
+const prisma = new PrismaClient();
+const graph = buildM1Graph();
+
+describe('scope tim_matriks & proyek (M1)', () => {
+  beforeAll(async () => { await seedM1Graph(prisma, graph); });
+  afterAll(async () => { await releaseM1Periodes(prisma); await prisma.$disconnect(); });
+
+  it('graf awal: Tim berlevel, roster+ketua, RK Ketua, Proyek+PIC, tanpa RKAnggota', async () => {
+    const tim1 = await prisma.tim.findUniqueOrThrow({ where: { kipappTimId: graph.ids.tim1 }, include: { anggota: { where: { deletedAt: null } } } });
+    expect(tim1).toMatchObject({ name: `Tim Uji ${graph.prefix} L1`, kipappLevel: 1 });
+    expect(tim1.anggota).toHaveLength(3);
+    expect(tim1.anggota.filter((a) => a.isKetua)).toHaveLength(1);
+    const proyek = await prisma.proyek.findUniqueOrThrow({ where: { kipappProyekId: graph.ids.proyek1 }, include: { pics: true, rkAnggota: true, rkKetua: true } });
+    expect(proyek.pics).toHaveLength(3);
+    expect(proyek.rkAnggota).toHaveLength(0);
+    expect(proyek.rkKetua.name).toBe(`RK Ketua Uji ${graph.prefix} 1`);
+  });
+
+  it('last-sync-wins: nama & level tim disegarkan, deskripsi lokal tetap; impor identik → skipped', async () => {
+    const tim = await prisma.tim.findUniqueOrThrow({ where: { kipappTimId: graph.ids.tim1 } });
+    await prisma.tim.update({ where: { id: tim.id }, data: { description: 'catatan lokal' } });
+    const changed = [{ ...graph.timMatriks[0], namatim: 'Nama Baru', leveltim: 2 }];
+    const run = await runEntries(prisma, timMatriksHandler, changed, noFence);
+    expect(run.status).toBe('OK');
+    expect(run.counters.updated).toBeGreaterThanOrEqual(1);
+    expect(await prisma.tim.findUniqueOrThrow({ where: { id: tim.id } })).toMatchObject({ name: 'Nama Baru', kipappLevel: 2, description: 'catatan lokal' });
+
+    const again = await runEntries(prisma, timMatriksHandler, changed, noFence);
+    expect(again.counters).toMatchObject({ inserted: 0, updated: 0, failed: 0 });
+  });
+
+  it('pegawai ganda dalam roster satu entri tidak menggagalkan entri', async () => {
+    const entry = graph.timMatriks[1];
+    const run = await runEntries(prisma, timMatriksHandler, [{ ...entry, anggota: [...entry.anggota, entry.anggota[0]] }], noFence);
+    expect(run.status).toBe('OK');
+    const tim2 = await prisma.tim.findUniqueOrThrow({ where: { kipappTimId: graph.ids.tim2 }, include: { anggota: { where: { deletedAt: null } } } });
+    expect(tim2.anggota).toHaveLength(3);
+  });
+
+  it('leveltim non-integer tidak menggagalkan impor: level diabaikan, entri lain tetap commit', async () => {
+    const fractional = { ...graph.timMatriks[0], leveltim: 1.5 };
+    const run = await runEntries(prisma, timMatriksHandler, [fractional, graph.timMatriks[1]], noFence);
+    expect(run.status).not.toBe('ERROR');
+    expect(run.errorDetails).toEqual([]);
+    const tim = await prisma.tim.findUniqueOrThrow({ where: { kipappTimId: graph.ids.tim1 } });
+    expect(Number.isInteger(tim.kipappLevel ?? 0)).toBe(true);
+  });
+
+  it('entri invalid dan entri dengan pegawai tak terselesaikan gagal sendiri; entri lain commit (PARTIAL)', async () => {
+    const newTimId = `${graph.prefix}19`;
+    const unresolved = { ...graph.timMatriks[0], timkerjaid: newTimId, anggota: [{ pegawaiid: `${graph.prefix}49`, nipbaru: '123', nama: 'Tanpa Menara' }] };
+    const run = await runEntries(prisma, timMatriksHandler, [{ namatim: 'tanpa id' }, unresolved, graph.timMatriks[1]], noFence);
+    expect(run.status).toBe('PARTIAL');
+    expect(run.errorDetails.map((d) => [d.entryIndex, d.code])).toEqual([[0, 'VALIDATION_ERROR'], [1, 'PEGAWAI_UNRESOLVED']]);
+    // Rollback per entri: Tim dari entri gagal tidak tersisa.
+    expect(await prisma.tim.findUnique({ where: { kipappTimId: newTimId } })).toBeNull();
+  });
+
+  it('proyek: nama RK Ketua disegarkan dari rencanakinerjaketua; induk berbeda → HIERARCHY_CONFLICT', async () => {
+    const renamed = [{ ...graph.proyek[0], rencanakinerjaketua: 'RK Ketua Diperbarui' }];
+    expect((await runEntries(prisma, proyekHandler, renamed, noFence)).status).toBe('OK');
+    const rkKetua = await prisma.rKKetua.findUniqueOrThrow({ where: { kipappRkKetuaId: graph.ids.rkKetua1 } });
+    expect(rkKetua.name).toBe('RK Ketua Diperbarui');
+
+    const moved = [{ ...graph.proyek[0], rkketuaid: graph.ids.rkKetua2, timkerjaid: graph.ids.tim2 }];
+    const run = await runEntries(prisma, proyekHandler, moved, noFence);
+    expect(run.status).toBe('ERROR');
+    expect(run.errorDetails[0].code).toBe('HIERARCHY_CONFLICT');
+  });
+
+  it('metadata periode dibaca per entri, bukan disalin dari entri pertama', async () => {
+    const year = 3000 + Math.floor(Math.random() * 6000);
+    const kipappPeriodeId = 700_000 + Math.floor(Math.random() * 100_000);
+    try {
+      const run = await runEntries(prisma, timMatriksHandler, [
+        { timkerjaid: `${graph.prefix}17`, namatim: 'Tim periode default', ...graph.periode },
+        { timkerjaid: `${graph.prefix}18`, namatim: 'Tim periode lain', periodeid: kipappPeriodeId, tahun: year },
+      ], noFence);
+      expect(run.status).toBe('OK');
+      const first = await prisma.tim.findUniqueOrThrow({ where: { kipappTimId: `${graph.prefix}17` }, include: { periode: true } });
+      const second = await prisma.tim.findUniqueOrThrow({ where: { kipappTimId: `${graph.prefix}18` }, include: { periode: true } });
+      expect(first.periode?.kipappPeriodeId).toBe(graph.periode.periodeid);
+      expect(second.periode).toMatchObject({ kipappPeriodeId, year });
+    } finally {
+      // Data uji periode acak tidak boleh menumpuk di kinara_test bersama.
+      const timIds = [`${graph.prefix}17`, `${graph.prefix}18`];
+      await prisma.anggotaTim.deleteMany({ where: { tim: { kipappTimId: { in: timIds } } } });
+      await prisma.tim.deleteMany({ where: { kipappTimId: { in: timIds } } });
+      await prisma.periodeKinerja.deleteMany({ where: { kipappPeriodeId } });
+    }
+  });
+
+  it('proyek tanpa timkerjaid → PARENT_MISSING', async () => {
+    const { timkerjaid: _t, ...noTim } = graph.proyek[1];
+    const run = await runEntries(prisma, proyekHandler, [noTim], noFence);
+    expect(run.errorDetails[0].code).toBe('PARENT_MISSING');
+  });
+
+  it('Tim soft-deleted ditolak tanpa membuat pengganti', async () => {
+    const extra = buildM1Graph();
+    await seedM1Graph(prisma, extra);
+    await prisma.tim.update({ where: { kipappTimId: extra.ids.tim1 }, data: { deletedAt: new Date() } });
+    const run = await runEntries(prisma, timMatriksHandler, [extra.timMatriks[0]], noFence);
+    expect(run.errorDetails[0].code).toBe('KIPAPP_ID_SOFT_DELETED');
+    expect(await prisma.tim.count({ where: { kipappTimId: extra.ids.tim1 } })).toBe(1);
+  });
+
+  it('last-sync-wins: isKetua anggota tim berpindah mengikuti sumber', async () => {
+    const entry = graph.timMatriks[1];
+    const pegawaiOf = async (kipappPegawaiId: string) => (await prisma.pegawai.findUniqueOrThrow({ where: { kipappPegawaiId } })).id;
+    const tim = await prisma.tim.findUniqueOrThrow({ where: { kipappTimId: graph.ids.tim2 } });
+    const current = await prisma.anggotaTim.findFirstOrThrow({ where: { timId: tim.id, isKetua: true, deletedAt: null } });
+    const newKetua = entry.anggota[0];
+    const target = (await pegawaiOf(newKetua.pegawaiid)) === current.pegawaiId ? entry.anggota[1] : newKetua;
+    const flipped = { ...entry, anggota: entry.anggota.map((a) => ({ ...a, isketua: a.pegawaiid === target.pegawaiid ? 1 : 0 })) };
+    const run = await runEntries(prisma, timMatriksHandler, [flipped], noFence);
+    expect(run.status).toBe('OK');
+    expect(run.counters.updated).toBeGreaterThanOrEqual(1);
+    const rows = await prisma.anggotaTim.findMany({ where: { timId: tim.id, deletedAt: null } });
+    expect(rows.filter((r) => r.isKetua).map((r) => r.pegawaiId)).toEqual([await pegawaiOf(target.pegawaiid)]);
+    expect(rows.find((r) => r.pegawaiId === current.pegawaiId)?.isKetua).toBe(false);
+  });
+
+  it('last-sync-wins: ProyekPIC primary berpindah via isadmin; nama proyek disegarkan, deskripsi lokal tetap', async () => {
+    const entry = graph.proyek[1];
+    const proyek = await prisma.proyek.findUniqueOrThrow({ where: { kipappProyekId: graph.ids.proyek2 } });
+    await prisma.proyek.update({ where: { id: proyek.id }, data: { description: 'deskripsi lokal' } });
+    const adminPegawai = entry.anggota[2];
+    const changed = {
+      ...entry,
+      namaproyek: `Proyek Baru ${graph.prefix}`,
+      anggota: entry.anggota.map((a) => ({ ...a, isadmin: a.pegawaiid === adminPegawai.pegawaiid ? 1 : 0 })),
+    };
+    const run = await runEntries(prisma, proyekHandler, [changed], noFence);
+    expect(run.status).toBe('OK');
+    const pics = await prisma.proyekPIC.findMany({ where: { proyekId: proyek.id }, include: { pegawai: true } });
+    expect(pics.filter((p) => p.isPrimary).map((p) => p.pegawai.kipappPegawaiId)).toEqual([adminPegawai.pegawaiid]);
+    expect(await prisma.proyek.findUniqueOrThrow({ where: { id: proyek.id } })).toMatchObject({ name: `Proyek Baru ${graph.prefix}`, description: 'deskripsi lokal' });
+  });
+
+  it('proyek tidak pernah membuat RKAnggota (setelah semua re-run)', async () => {
+    const count = await prisma.rKAnggota.count({ where: { proyek: { kipappProyekId: { in: [graph.ids.proyek1, graph.ids.proyek2] } } } });
+    expect(count).toBe(0);
+  });
+});

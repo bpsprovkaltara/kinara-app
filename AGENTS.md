@@ -208,13 +208,20 @@ Integration test **wajib** memakai database bernama persis `kinara_test` lewat
   `"true"`; saat aktif, create/delete Pegawai lokal ditolak dan update hanya
   menerima field lokal `role` dan `atasanId`. Pertahankan crosswalk unit,
   rekonsiliasi deaktivasi, dan status/summary sync.
-- **KIPAPP** — hanya PPK/ADMIN_HR. Memvalidasi payload, menyimpan
-  `KipappRawPayload`/`KipappImportBatch`, memakai hash payload untuk deduplikasi
-  payload sukses, mendukung scope `tim_matriks` dan `proyek` plus reprocess.
-  Pertahankan external ID, filter `deletedAt: null`, counter
+- **KIPAPP** — hanya PPK/ADMIN_HR. Memvalidasi envelope, menyimpan
+  `KipappRawPayload`/`KipappImportBatch`, lalu memproses scope `tim_matriks`,
+  `proyek` (Proyek + PIC saja), dan `rk_proyek` (satu `RKAnggota` per
+  `rkproyekid`; `kipappAnggotaId` adalah referensi non-unik). Setiap entri
+  divalidasi dan ditulis dalam transaksinya sendiri; detail gagal di
+  `errorDetails`. Raw sukses dengan konteks sama dipakai ulang **dan dievaluasi
+  ulang** (last-sync-wins), bukan dilewati. Raw diproses di bawah lease
+  ber-fencing; raw yang sedang diproses → 409. Pertahankan external ID, filter
+  `deletedAt: null`, penolakan ID KIPAPP soft-deleted, counter
   `inserted/updated/skipped/failed`, status `OK/PARTIAL/ERROR`, dan invalidasi
   planning cache. **Pipeline memang dapat menghasilkan `PARTIAL` — jangan
-  diam-diam mengubahnya jadi all-or-nothing.**
+  diam-diam mengubahnya jadi all-or-nothing.** RK kasar importer lama dicutover
+  lewat `scripts/kipapp-legacy-rk-cutover.ts` (preflight read-only, apply butuh
+  pemetaan yang direview).
 - **Notifikasi** — web dipersist ke PostgreSQL lewat `/api/v1/notifications`;
   token Android didaftarkan/dihapus lewat `/api/v1/device-tokens`. Bila
   `FIREBASE_SERVICE_ACCOUNT` tersedia, assignment, release siklus, dan deadline

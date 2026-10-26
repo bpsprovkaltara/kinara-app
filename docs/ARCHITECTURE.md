@@ -660,6 +660,7 @@ Staging ringan: `kipapp_raw_payload` + `kipapp_import_batch`. Pipeline:
 1. `POST /api/v1/integrations/kipapp/import` — terima JSON, simpan raw, transform.
 2. Scope `tim_matriks` → Wilayah, UnitKerja, Tim, Pegawai, IKU, RKKetua, …
 3. Scope `proyek` → Proyek, ProyekPIC, RKAnggota, Kegiatan, …
+   Scope `rk_proyek` juga didukung.
 4. `POST .../raw-payloads/[id]/reprocess` — replay transform tanpa duplikasi entity (idempotensi hash).
 
 #### Aktivitas dual-path (M3)
