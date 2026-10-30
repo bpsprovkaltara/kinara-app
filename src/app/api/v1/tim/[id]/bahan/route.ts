@@ -1,7 +1,7 @@
 /**
  * Modul: API: /api/v1/tim/[id]/bahan
  * Tanggung jawab: Route handler REST; auth + otorisasi keanggotaan tim + validasi Zod.
- *   - GET: daftar bahan yang terlampir ke tim (semua anggota dapat akses).
+ *   - GET: daftar bahan yang terlampir ke tim (scope baca tim: anggota, ATASAN unit, admin).
  *   - POST: lampirkan bahan ke tim (semua anggota aktif dapat melampirkan).
  */
 
@@ -11,6 +11,8 @@ import { prisma } from '@/infrastructure/database/prisma/client';
 import { AttachBahanSchema } from '@/shared/validations/bahan.validation';
 import { resolveBahanRepository } from '@/application/composition/bahan';
 import { evaluateTimBahanAccessPolicy } from '@/application/policies/access-tim-bahan-policy';
+import { canReadTim } from '@/application/policies/access-tim-policy';
+import { NotFoundError } from '@/application/errors/NotFoundError';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
@@ -25,6 +27,11 @@ export async function GET(_req: NextRequest, { params }: Params) {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id: timId } = await params;
+    // Baca mengikuti scope tim (lebih luas dari hak lampir: ATASAN unit dan admin ikut boleh).
+    const pegawaiId = getPegawaiIdFromSession(session);
+    if (!pegawaiId || !(await canReadTim(prisma, pegawaiId, timId))) {
+      throw new NotFoundError('Tim not found');
+    }
     const data = await resolveBahanRepository().listByTim(timId);
     return ok(data, { total: data.length });
   });

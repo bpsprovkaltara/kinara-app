@@ -4,6 +4,24 @@
  */
 
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { buildProyekScopeWhere } from '@/infrastructure/database/repositories/proyek-list-scope';
+import type { ProyekListScope } from '@/core/repositories/IProyekRepository';
+
+/**
+ * True bila proyek aktif `proyekId` berada dalam scope baca aktor — scope yang
+ * sama dengan daftar dan detail proyek. Dipakai sub-resource proyek (mis. bahan
+ * proyek/kegiatan) yang tidak memuat proyeknya sendiri; false dipetakan ke 404.
+ */
+export async function canReadProyek(
+  prisma: PrismaClient,
+  scope: ProyekListScope,
+  proyekId: string,
+): Promise<boolean> {
+  const count = await prisma.proyek.count({
+    where: { AND: [{ id: proyekId, deletedAt: null }, buildProyekScopeWhere(scope)] },
+  });
+  return count > 0;
+}
 
 export type AccessDecision = {
   allowed: boolean;

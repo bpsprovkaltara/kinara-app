@@ -13,6 +13,10 @@ import { ok } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { isAdminOrHR } from '@/application/policies/role-policy';
+import { canReadTim } from '@/application/policies/access-tim-policy';
+import { NotFoundError } from '@/application/errors/NotFoundError';
+import { prisma } from '@/infrastructure/database/prisma/client';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 
 type Params = { params: Promise<{ id: string }> };
@@ -27,11 +31,15 @@ export async function GET(request: NextRequest, { params }: Params) {
     }
 
     const { id } = await params;
+    // Scope sama dengan daftar tim; di luar scope dibalas 404 agar keberadaan tim tidak bocor.
+    // GET murni baca, jadi tidak ada invalidasi cache di sini.
+    const pegawaiId = getPegawaiIdFromSession(session);
+    if (!pegawaiId || !(await canReadTim(prisma, pegawaiId, id))) {
+      throw new NotFoundError('Tim not found');
+    }
+
     const useCase = resolveGetTimUseCase();
     const result = unwrap(await useCase.execute({ id }));
-
-
-    await invalidatePlanningViews();
 
     return ok(result.tim.toJSON());
   });

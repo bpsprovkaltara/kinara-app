@@ -15,7 +15,10 @@ import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { UpdateAnggotaTimSchema } from "@/shared/validations/tim.validation";
 import { auth } from "@/infrastructure/auth/auth";
+import { NotFoundError } from "@/application/errors/NotFoundError";
 import { isAdminOrHR } from '@/application/policies/role-policy';
+import { isAnggotaOfTim } from '@/application/policies/access-tim-policy';
+import { prisma } from '@/infrastructure/database/prisma/client';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 
 type Params = { params: Promise<{ id: string; anggotaId: string }> };
@@ -29,13 +32,17 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { anggotaId } = await params;
+    const { id, anggotaId } = await params;
 
     // Gate: hanya PPK dan ADMIN_HR yang boleh mengubah komposisi tim
     if (!isAdminOrHR(session)) {
       throw new AuthorizationError(
         "Forbidden: Hanya PPK atau ADMIN_HR yang dapat mengelola anggota tim",
       );
+    }
+    // Use case hanya mengenal anggotaId; pastikan record itu milik tim di URL.
+    if (!(await isAnggotaOfTim(prisma, anggotaId, id))) {
+      throw new NotFoundError("Anggota tim not found");
     }
     const body = await request.json();
     const validation = UpdateAnggotaTimSchema.safeParse(body);
@@ -64,13 +71,16 @@ export async function DELETE(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { anggotaId } = await params;
+    const { id, anggotaId } = await params;
 
     // Gate: hanya PPK dan ADMIN_HR yang boleh menghapus anggota tim
     if (!isAdminOrHR(session)) {
       throw new AuthorizationError(
         "Forbidden: Hanya PPK atau ADMIN_HR yang dapat menghapus anggota tim",
       );
+    }
+    if (!(await isAnggotaOfTim(prisma, anggotaId, id))) {
+      throw new NotFoundError("Anggota tim not found");
     }
 
     const useCase = resolveRemoveAnggotaTimUseCase();

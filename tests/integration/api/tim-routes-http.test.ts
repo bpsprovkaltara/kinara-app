@@ -100,7 +100,8 @@ describe('POST/PATCH/DELETE /api/v1/tim', () => {
     expect((await invoke(r.patch, { method: 'PATCH', params, body: {} })).status).toBe(401);
     expect((await invoke(r.delete, { method: 'DELETE', params })).status).toBe(401);
 
-    as(fx.anggota);
+    // ATASAN unit tim: dalam scope baca (lihat access-tim-policy) tetapi bukan admin.
+    as(fx.atasan);
     expect((await invoke(r.get, { params: { id: randomUUID() } })).status).toBe(404);
     const detail = await invoke(r.get, { params });
     expect(detail.status).toBe(200);

@@ -7,6 +7,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveCreateUnitKerjaUseCase } from '@/application/composition/unit-kerja';
 import { ValidationError } from '@/application/errors/ValidationError';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { isAdminOrHR } from '@/application/policies/role-policy';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { CreateUnitKerjaSchema, UnitKerjaListQuerySchema } from '@/shared/validations/unit-kerja.validation';
@@ -51,6 +53,10 @@ export async function POST(request: NextRequest) {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    // Unit kerja adalah data referensi organisasi: tulis hanya PPK/ADMIN_HR, sama seperti Pegawai.
+    if (!isAdminOrHR(session)) {
+      throw new AuthorizationError('Hanya PPK atau ADMIN_HR yang dapat membuat unit kerja');
     }
 
     const body = await request.json();

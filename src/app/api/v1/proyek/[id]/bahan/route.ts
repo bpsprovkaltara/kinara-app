@@ -8,8 +8,9 @@ import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { AttachBahanSchema } from '@/shared/validations/bahan.validation';
 import { resolveBahanRepository } from '@/application/composition/bahan';
-import { evaluateProyekEditAccessPolicy } from '@/application/policies/access-proyek-policy';
-import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { canReadProyek, evaluateProyekEditAccessPolicy } from '@/application/policies/access-proyek-policy';
+import { getPegawaiIdFromSession, type AuthSession } from '@/interface-adapters/http/session';
+import { NotFoundError } from '@/application/errors/NotFoundError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { ValidationError } from '@/application/errors/ValidationError';
@@ -20,9 +21,13 @@ type Params = { params: Promise<{ id: string }> };
 /** GET — Daftar/filter resource. */
 export async function GET(_req: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
-    const session = await auth();
+    const session = await auth() as AuthSession | null;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id: proyekId } = await params;
+    // Scope sama dengan GET /proyek/:id; di luar scope → 404. Session tanpa pegawai fail-closed.
+    const pegawai = session.user?.pegawai;
+    const scope = { pegawaiId: pegawai?.id ?? '__no_pegawai__', role: pegawai?.role ?? '', unitKerjaId: pegawai?.unitKerja?.id ?? null };
+    if (!(await canReadProyek(prisma, scope, proyekId))) throw new NotFoundError('Proyek not found');
     const data = await resolveBahanRepository().listByProyek(proyekId);
     return ok(data, { total: data.length });
   });
