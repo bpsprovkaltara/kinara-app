@@ -115,11 +115,11 @@ describe('POST /api/v1/siklus-penugasan/[id]/close', () => {
 describe('POST /api/v1/cron/penugasan/auto-assess', () => {
   it('fail-closed tanpa/dengan secret salah; secret benar memproses siklus tertutup', async () => {
     const path = '/api/v1/cron/penugasan/auto-assess';
-    expect((await invoke(r.autoAssess, { method: 'POST', path })).status).toBe(403);
+    expect((await invoke(r.autoAssess, { method: 'POST', path })).status).toBe(401);
 
     process.env.CRON_SECRET = CRON_SECRET;
-    expect((await invoke(r.autoAssess, { method: 'POST', path })).status).toBe(403);
-    expect((await invoke(r.autoAssess, { method: 'POST', path, headers: { 'x-cron-secret': 'salah' } })).status).toBe(403);
+    expect((await invoke(r.autoAssess, { method: 'POST', path })).status).toBe(401);
+    expect((await invoke(r.autoAssess, { method: 'POST', path, headers: { 'x-cron-secret': 'salah' } })).status).toBe(401);
 
     const all = await invoke(r.autoAssess, { method: 'POST', path, headers: { 'x-cron-secret': CRON_SECRET } });
     expect(all.status).toBe(200);

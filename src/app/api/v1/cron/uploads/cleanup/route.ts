@@ -6,7 +6,7 @@ import { cleanupOrphanedUploads } from "@/infrastructure/uploads/staged-upload-s
 /** POST — Hapus staged upload yang tidak diklaim setelah 24 jam. */
 export async function POST(request: NextRequest) {
   if (!isValidCronSecret(request.headers.get("x-cron-secret"))) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const result = await cleanupOrphanedUploads(prisma, process.env.UPLOAD_DIR || "./uploads");
   return NextResponse.json({ success: true, data: result });
