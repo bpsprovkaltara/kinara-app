@@ -12,7 +12,11 @@ import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { AddAnggotaTimSchema } from '@/shared/validations/tim.validation';
 import { auth } from '@/infrastructure/auth/auth';
+import { NotFoundError } from '@/application/errors/NotFoundError';
 import { isAdminOrHR } from '@/application/policies/role-policy';
+import { canReadTim } from '@/application/policies/access-tim-policy';
+import { prisma } from '@/infrastructure/database/prisma/client';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 
 type Params = { params: Promise<{ id: string }> };
@@ -27,6 +31,11 @@ export async function GET(request: NextRequest, { params }: Params) {
     }
 
     const { id } = await params;
+    // Roster mengikuti scope baca tim; di luar scope → 404.
+    const pegawaiId = getPegawaiIdFromSession(session);
+    if (!pegawaiId || !(await canReadTim(prisma, pegawaiId, id))) {
+      throw new NotFoundError('Tim not found');
+    }
 
     const data = await resolveAnggotaTimRepository().listByTimWithPegawai(id);
     return ok(data, { total: data.length });

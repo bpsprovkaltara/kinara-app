@@ -92,7 +92,7 @@ Soft-delete. Returns `204`.
 
 ## Tim (Teams)
 
-**Write access:** `PPK`, `ADMIN_HR`. **Read:** all roles.
+**Write access:** `PPK`, `ADMIN_HR`. **Read:** scoped by role (see `GET /api/v1/tim/[id]`).
 
 ### GET /api/v1/tim
 
@@ -107,6 +107,10 @@ Soft-delete. Returns `204`.
 ```
 
 ### GET /api/v1/tim/[id]
+
+Same read scope as the list (`PPK`/`ADMIN_HR` all teams, `ATASAN` teams in their unit,
+others only teams they are an active member of). Out of scope returns `404`. The same
+scope applies to `GET /api/v1/tim/[id]/anggota` and `GET /api/v1/tim/[id]/bahan`.
 
 ### PATCH /api/v1/tim/[id]
 
@@ -124,7 +128,8 @@ List team members with `pegawai` details.
 
 ### DELETE /api/v1/tim/[id]/anggota/[anggotaId]
 
-Soft-deletes the `AnggotaTim` join record.
+Soft-deletes the `AnggotaTim` join record. `PATCH`/`DELETE` return `404` when
+`anggotaId` does not belong to team `[id]`.
 
 ---
 
@@ -406,11 +411,15 @@ The auto-assess cron skips unlinked and archived-RK rows silently.
 
 ## Unit Kerja
 
-**Read-only.**
+**Read:** all roles. **Write access:** `PPK`, `ADMIN_HR`.
 
 ### GET /api/v1/unit-kerja
 
 Returns all active unit kerja records.
+
+### POST /api/v1/unit-kerja
+
+Creates a unit kerja. Other roles receive `403`.
 
 ---
 

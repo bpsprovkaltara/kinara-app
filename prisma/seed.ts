@@ -744,7 +744,8 @@ async function main() {
   await seedKategoriPekerjaan(prisma);
   await seedUnitKerjaHierarchy(prisma);
 
-  const bahanByJudul = await ensureBahan(unitKerja.id, adminUser.id);
+  // Bahan.createdById menyimpan ID Pegawai (beda dengan createdById model lain yang merujuk User).
+  const bahanByJudul = await ensureBahan(unitKerja.id, adminPegawai.id);
   const kategoriRows = await prisma.kategoriPekerjaan.findMany({ where: { deletedAt: null } });
   const kategoriByKode = new Map(kategoriRows.map((row) => [row.kode, row.id]));
 

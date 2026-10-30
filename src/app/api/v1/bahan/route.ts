@@ -64,7 +64,8 @@ export async function POST(request: NextRequest) {
     }
 
     const useCase = resolveCreateBahanUseCase();
-    const result = unwrap(await useCase.execute({ ...v.data, createdById: session.user?.id }));
+    // createdById = ID Pegawai (bukan session.user.id): filter PERSONAL dan policy bahan membandingkan dengan pegawaiId.
+    const result = unwrap(await useCase.execute({ ...v.data, createdById: getPegawaiIdFromSession(session) ?? undefined }));
 
     return created(result.bahan?.toJSON());
   });
