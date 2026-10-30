@@ -93,6 +93,10 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
       submittedForReviewAt: data.submittedForReviewAt ?? undefined,
       reviewedByKetuaAt: data.reviewedByKetuaAt ?? undefined,
       autoAssessedAt: data.autoAssessedAt ?? undefined,
+      // Hasil keputusan usulan BOTTOM_UP: tanpa ini alasan penolakan tersimpan tapi tak pernah sampai ke API.
+      approvedById: data.approvedById ?? null,
+      approvedAt: data.approvedAt ?? null,
+      rejectionReason: data.rejectionReason ?? null,
       sortOrder: data.sortOrder,
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,

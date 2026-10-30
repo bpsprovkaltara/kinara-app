@@ -7,7 +7,12 @@
  * Versi V2: mendukung hierarki induk–anak lintas satker (cascade).
  * IKU induk (Prov) memiliki indukIkuId = null.
  * IKU anak (Kab/Kota) memiliki indukIkuId yang menunjuk ke IKU induk.
+ *
+ * Guard status penurunan melempar ConflictError (bukan Error biasa) agar
+ * use case dapat meneruskannya sebagai 409, bukan 500.
  */
+
+import { ConflictError } from '@/core/errors/domain-error';
 
 export type StatusPenurunan =
   | 'DITUGASKAN'
@@ -108,7 +113,7 @@ export class IKU {
       throw new Error('IKU induk tidak dapat diterima — hanya IKU anak');
     }
     if (this.props.statusPenurunan !== 'DITUGASKAN' && this.props.statusPenurunan !== 'DITOLAK') {
-      throw new Error(`Tidak dapat terima dari status ${this.props.statusPenurunan}`);
+      throw new ConflictError(`Tidak dapat terima dari status ${this.props.statusPenurunan}`);
     }
     return new IKU({
       ...this.props,
@@ -127,7 +132,7 @@ export class IKU {
     }
     const boleh: StatusPenurunan[] = ['DITUGASKAN', 'DITERIMA', 'DITOLAK'];
     if (!boleh.includes(this.props.statusPenurunan)) {
-      throw new Error(`Tidak dapat ajukan revisi dari status ${this.props.statusPenurunan}`);
+      throw new ConflictError(`Tidak dapat ajukan revisi dari status ${this.props.statusPenurunan}`);
     }
     if (targetUsulan < 0 || targetUsulan > 100) {
       throw new Error('Target usulan harus antara 0 dan 100');
@@ -147,7 +152,7 @@ export class IKU {
    */
   setujuiRevisi(approverId: string): IKU {
     if (this.props.statusPenurunan !== 'USULAN_REVISI') {
-      throw new Error('Hanya usulan revisi yang dapat disetujui');
+      throw new ConflictError('Hanya usulan revisi yang dapat disetujui');
     }
     if (this.props.targetUsulan === undefined) {
       throw new Error('targetUsulan tidak ada');
@@ -170,7 +175,7 @@ export class IKU {
    */
   tolakRevisi(): IKU {
     if (this.props.statusPenurunan !== 'USULAN_REVISI') {
-      throw new Error('Hanya usulan revisi yang dapat ditolak');
+      throw new ConflictError('Hanya usulan revisi yang dapat ditolak');
     }
     return new IKU({
       ...this.props,

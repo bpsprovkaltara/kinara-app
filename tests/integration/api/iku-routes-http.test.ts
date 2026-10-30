@@ -267,4 +267,31 @@ describe('Kaskade IKU via HTTP', () => {
       expect((await post(route, anakId, { targetUsulan: 10 })).status).toBe(401);
     }
   });
+
+  it('transisi status yang tidak sah → 409 CONFLICT, bukan 500', async () => {
+    const induk = await createProvIku('IKU HTTP Transisi');
+    as(ppkProv);
+    const anakId: string = (await post(routes.turunkan, induk.id)).json.data.created[0].id;
+
+    as(ppkKab);
+    expect((await post(routes.terima, anakId)).status).toBe(200);
+    // Menerima ulang dari DITERIMA.
+    const terimaUlang = await post(routes.terima, anakId);
+    expect(terimaUlang.status).toBe(409);
+    expect(terimaUlang.json.code).toBe('CONFLICT');
+
+    expect((await post(routes.revisi, anakId, { targetUsulan: 60 })).status).toBe(200);
+    as(ppkProv);
+    expect((await post(routes.approve, anakId)).status).toBe(200);
+    // Mengajukan revisi dari DISETUJUI (status akhir alur revisi).
+    as(ppkKab);
+    const revisiUlang = await post(routes.revisi, anakId, { targetUsulan: 50 });
+    expect(revisiUlang.status).toBe(409);
+    expect(revisiUlang.json.code).toBe('CONFLICT');
+
+    // Status tidak berubah oleh percobaan yang ditolak.
+    const saved = await prisma.iKU.findUniqueOrThrow({ where: { id: anakId } });
+    expect(saved.statusPenurunan).toBe('DISETUJUI');
+    expect(Number(saved.target)).toBe(60); // kolom Decimal(5,2)
+  });
 });

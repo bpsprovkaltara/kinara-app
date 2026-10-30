@@ -55,6 +55,8 @@ export class AjukanRevisiTargetIKUUseCase {
 
       return ok({ iku: savedIku });
     } catch (error) {
+      // Guard entity (mis. transisi status tidak sah → ConflictError) diteruskan apa adanya.
+      if (error instanceof AppError) return err(error);
       const message = error instanceof Error ? error.message : 'Gagal mengajukan revisi target IKU';
       return err(new AppError('APPLICATION_ERROR', message));
     }
