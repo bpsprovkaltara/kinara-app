@@ -41,14 +41,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const repository = resolvePegawaiRepository();
     const pegawai = await repository.findById(id);
 
+    // findById sudah memfilter deletedAt: null — pegawai terhapus berakhir 404 di sini.
     if (!pegawai) {
       throw new NotFoundError("Pegawai tidak ditemukan");
-    }
-
-    if (pegawai.deletedAt) {
-      throw new ValidationError(
-        "Tidak dapat mereset password pegawai yang sudah dihapus",
-      );
     }
 
     const hashed = await hashPassword(validation.data.newPassword);
