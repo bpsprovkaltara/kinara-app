@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { IKU, type IKUProps } from '@/core/entities/IKU';
 import { Pegawai, type PegawaiProps } from '@/core/entities/Pegawai';
 import { UnitKerja, type UnitKerjaProps } from '@/core/entities/UnitKerja';
+import { ConflictError } from '@/core/errors/domain-error';
 
 const now = new Date('2026-01-01');
 
@@ -49,6 +50,13 @@ describe('IKU', () => {
     expect(() => anak('DITERIMA').setujuiRevisi('x')).toThrow('Hanya usulan revisi yang dapat disetujui');
     expect(() => anak('DITERIMA').tolakRevisi()).toThrow('Hanya usulan revisi yang dapat ditolak');
     expect(() => iku({ indukIkuId: 'induk', statusPenurunan: 'USULAN_REVISI' }).setujuiRevisi('x')).toThrow('targetUsulan tidak ada');
+  });
+
+  it('guard status penurunan melempar ConflictError agar boundary HTTP membalas 409', () => {
+    expect(() => anak('DITERIMA').terima()).toThrow(ConflictError);
+    expect(() => anak('DISETUJUI').ajukanRevisi(50)).toThrow(ConflictError);
+    expect(() => anak('DITERIMA').setujuiRevisi('x')).toThrow(ConflictError);
+    expect(() => anak('DITERIMA').tolakRevisi()).toThrow(ConflictError);
   });
 
   it('update, soft delete, restore, dan toJSON', () => {
