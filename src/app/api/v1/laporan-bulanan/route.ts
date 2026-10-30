@@ -10,7 +10,7 @@
  *   - POST (generate): admin atau ketua tim ybs.
  */
 
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import {
   LaporanBulananListQuerySchema,
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
   return withErrorMapping(async () => {
     // 1. Auth
     const session = await auth();
-    if (!session) throw new AppError('AUTHORIZATION_ERROR', 'Unauthorized');
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const pegawaiId = getPegawaiIdFromSession(session);
     if (!pegawaiId) throw new AppError('AUTHORIZATION_ERROR', 'Pegawai tidak ditemukan');
@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
     // 1. Auth
     const session = await auth();
-    if (!session) throw new AppError('AUTHORIZATION_ERROR', 'Unauthorized');
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const pegawaiId = getPegawaiIdFromSession(session);
     if (!pegawaiId) throw new AppError('AUTHORIZATION_ERROR', 'Pegawai tidak ditemukan');

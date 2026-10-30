@@ -786,7 +786,7 @@ Route agregat read-only — `dashboard/metrics`, `search`, `rencana-kinerja` —
 
 ### 8.2 Cron penugasan
 
-4 endpoint terjadwal: `POST /api/v1/cron/penugasan/{open-cycles, close-cycles, release-scheduled, auto-assess}`. Autentikasi **bukan** via session melainkan header `x-cron-secret`, dibandingkan **constant-time** dengan `isValidCronSecret()` (`crypto.timingSafeEqual`) di `src/interface-adapters/http/cron-auth.ts`. Gagal/tanpa secret → `403 Forbidden` (fail-closed).
+4 endpoint terjadwal: `POST /api/v1/cron/penugasan/{open-cycles, close-cycles, release-scheduled, auto-assess}`. Autentikasi **bukan** via session melainkan header `x-cron-secret`, dibandingkan **constant-time** dengan `isValidCronSecret()` (`crypto.timingSafeEqual`) di `src/interface-adapters/http/cron-auth.ts`. Gagal/tanpa secret → `401 Unauthorized` (fail-closed).
 
 ---
 

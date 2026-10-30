@@ -15,7 +15,7 @@ import { withCronAdvisoryLock } from '@/shared/utils/cron-advisory-lock';
 export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
     if (!isValidCronSecret(request.headers.get('x-cron-secret'))) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const service = resolveDeadlineNotificationService();

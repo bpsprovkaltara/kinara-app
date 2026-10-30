@@ -38,7 +38,7 @@ afterAll(async () => {
 describe('POST /api/v1/laporan-bulanan', () => {
   it('menolak tanpa session dan payload tidak valid', async () => {
     as(null);
-    expect((await generate({})).status).toBe(403);
+    expect((await generate({})).status).toBe(401);
 
     as(fx.ketua);
     expect((await generate({ scope: 'TIM', tahun: 2026, bulan: 3 })).status).toBe(400);
@@ -82,7 +82,7 @@ describe('POST /api/v1/laporan-bulanan', () => {
 describe('GET /api/v1/laporan-bulanan', () => {
   it('menolak tanpa session dan query tidak valid', async () => {
     as(null);
-    expect((await invoke(r.list)).status).toBe(403);
+    expect((await invoke(r.list)).status).toBe(401);
     as(fx.ppk);
     expect((await invoke(r.list, { path: '/api/v1/laporan-bulanan?bulan=13' })).status).toBe(400);
   });
@@ -161,8 +161,8 @@ describe('GET/DELETE /api/v1/laporan-bulanan/[id]', () => {
     const pegawaiLaporan = (await generate({ scope: 'PEGAWAI', pegawaiId: fx.anggota.id, tahun: 2026, bulan: 5 })).json.data;
 
     as(null);
-    expect((await invoke(r.get, { params: { id: timLaporan.id } })).status).toBe(403);
-    expect((await invoke(r.delete, { method: 'DELETE', params: { id: timLaporan.id } })).status).toBe(403);
+    expect((await invoke(r.get, { params: { id: timLaporan.id } })).status).toBe(401);
+    expect((await invoke(r.delete, { method: 'DELETE', params: { id: timLaporan.id } })).status).toBe(401);
 
     as(fx.ppk);
     expect((await invoke(r.get, { params: { id: randomUUID() } })).status).toBe(404);
