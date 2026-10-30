@@ -118,6 +118,21 @@ describe('Review lampiran dan aktivitas oleh ketua', () => {
     const saved = await prisma.aktivitas.findUniqueOrThrow({ where: { id: usulan.id } });
     expect(saved).toMatchObject({ approvalStatus: 'DITOLAK', rejectionReason: 'Di luar lingkup', approvedById: fx.ketua.id });
   });
+
+  it('alasan penolakan dan penolak usulan ikut di respons API, bukan hanya di database', async () => {
+    const usulan = await aktivitas({ status: 'TODO', origin: 'BOTTOM_UP', approvalStatus: 'USULAN' });
+    as(fx.ketua);
+    const res = await invoke(r.rejectProposal, { method: 'POST', params: { id: usulan.id }, body: { rejectionReason: 'Duplikat kegiatan lain' } });
+    expect(res.status).toBe(200);
+    expect(res.json.data).toMatchObject({ rejectionReason: 'Duplikat kegiatan lain', approvedById: fx.ketua.id });
+    expect(res.json.data.approvedAt).toEqual(expect.any(String));
+
+    // Anggota pengusul membaca ulang detail usulannya dan melihat alasannya.
+    as(fx.anggota);
+    const detail = await invoke(r.get, { params: { id: usulan.id } });
+    expect(detail.status).toBe(200);
+    expect(detail.json.data).toMatchObject({ approvalStatus: 'DITOLAK', rejectionReason: 'Duplikat kegiatan lain', approvedById: fx.ketua.id });
+  });
 });
 
 describe('Detail, ubah, dan hapus aktivitas', () => {
