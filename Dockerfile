@@ -1,13 +1,10 @@
-FROM node:22-alpine AS base
+# Semua stage memakai Bun; tidak ada Node di image.
+FROM oven/bun:1.3.14-alpine AS base
 
 WORKDIR /app
 
-# Required by some Node native modules on Alpine; libstdc++/libgcc for bun.
-RUN apk add --no-cache libc6-compat curl libstdc++ libgcc
-
-# Bun is the package manager; the app still runs on Node until the runtime PR.
-COPY --from=oven/bun:1.3.14-alpine /usr/local/bin/bun /usr/local/bin/bun
-RUN ln -s bun /usr/local/bin/bunx
+# openssl untuk query engine Prisma di alpine; curl untuk healthcheck.
+RUN apk add --no-cache libc6-compat curl openssl
 
 ENV NEXT_TELEMETRY_DISABLED=1
 

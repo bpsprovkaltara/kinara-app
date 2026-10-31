@@ -5,7 +5,7 @@
  */
 
 import { PrismaClient } from "@/infrastructure/database/prisma/generated-client";
-import bcrypt from "bcryptjs";
+import { hashPassword } from "@/shared/utils/password";
 import {
   DEMO_ACCOUNTS,
   DEMO_TEAMS,
@@ -139,7 +139,7 @@ function projectSuffix(project: DemoProjectFixture) {
 }
 
 async function ensureUser(account: (typeof DEMO_ACCOUNTS)[number]) {
-  const password = await bcrypt.hash(account.password, 10);
+  const password = await hashPassword(account.password);
   return prisma.user.upsert({
     where: { email: account.email },
     update: {

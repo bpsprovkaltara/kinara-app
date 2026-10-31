@@ -1,21 +1,27 @@
 /**
  * Utility: Password Hashing
  *
- * Utilities for hashing and verifying passwords using bcrypt.
+ * Utilities for hashing and verifying passwords with Bun.password (bcrypt),
+ * so hashes made by bcryptjs before the Bun migration stay valid.
  */
 
-import bcrypt from 'bcryptjs';
-
 const SALT_ROUNDS = 10;
+// bcrypt reads only the first 72 bytes; Bun pre-hashes longer input, so cut it
+// to 72 bytes to match bcryptjs.
+const BCRYPT_MAX_BYTES = 72;
+
+function bcryptInput(password: string): Uint8Array {
+  return new TextEncoder().encode(password).subarray(0, BCRYPT_MAX_BYTES);
+}
 
 /** Util: hashPassword. */
-export async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, SALT_ROUNDS);
+export async function hashPassword(password: string, cost = SALT_ROUNDS): Promise<string> {
+  return Bun.password.hash(bcryptInput(password), { algorithm: 'bcrypt', cost });
 }
 
 /** Util: verifyPassword. */
 export async function verifyPassword(password: string, hashedPassword: string): Promise<boolean> {
-  return bcrypt.compare(password, hashedPassword);
+  return Bun.password.verify(bcryptInput(password), hashedPassword);
 }
 
 /** Util: validatePasswordStrength. */
