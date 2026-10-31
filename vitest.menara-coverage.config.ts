@@ -5,6 +5,9 @@ import path from 'node:path';
 export default defineConfig({
   test: {
     environment: 'node',
+    // Di runtime Bun, `import { z } from 'zod'` yang di-externalize terbaca
+    // undefined; inline zod agar ditransform vite.
+    server: { deps: { inline: ['zod'] } },
     globals: true,
     setupFiles: ['./tests/setup.ts'],
     include: [
@@ -14,7 +17,7 @@ export default defineConfig({
       'tests/unit/pegawai/menara-read-only.test.ts',
     ],
     coverage: {
-      provider: 'v8',
+      provider: 'istanbul',
       reporter: ['text', 'json-summary'],
       reportsDirectory: 'coverage/menara',
       include: [

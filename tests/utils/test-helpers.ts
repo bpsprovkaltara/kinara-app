@@ -5,7 +5,7 @@
  */
 
 import { Prisma, PrismaClient } from '@/infrastructure/database/prisma/generated-client';
-import { hash } from "bcryptjs";
+import { hashPassword } from "@/shared/utils/password";
 
 type TestPrismaClient = PrismaClient | Prisma.TransactionClient;
 
@@ -127,7 +127,7 @@ const testBahanWhere = {
  * Create test user
  */
 export const createTestUser = async (prisma: PrismaClient, overrides = {}) => {
-  const hashedPassword = await hash("Test123!", 10);
+  const hashedPassword = await hashPassword("Test123!");
 
   return prisma.user.create({
     data: {
