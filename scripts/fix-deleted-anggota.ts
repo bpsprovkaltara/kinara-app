@@ -72,8 +72,8 @@ async function main() {
   } else {
     console.log('❌ Invalid action. Use "restore" or "delete"\n');
     console.log('Examples:');
-    console.log('  pnpm db:fix-deleted-anggota -- restore');
-    console.log('  pnpm db:fix-deleted-anggota -- delete\n');
+    console.log('  bun run db:fix-deleted-anggota -- restore');
+    console.log('  bun run db:fix-deleted-anggota -- delete\n');
   }
 }
 

@@ -16,5 +16,5 @@ if (!["localhost", "127.0.0.1"].includes(url.hostname) || database !== "kinara_t
 }
 '
 
-pnpm run db:seed
-exec pnpm run dev
+bun run db:seed
+exec bun run dev

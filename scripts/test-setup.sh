@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Siapkan environment uji: pastikan .env.test ada, jalankan migrate & generate Prisma.
-# Usage: pnpm test:setup
+# Usage: bun run test:setup
 #        bash scripts/test-setup.sh
 
 set -euo pipefail
@@ -29,21 +29,21 @@ if [[ ! "${DATABASE_URL:-}" =~ ^postgres(ql)?://[^@/]+@(localhost|127\.0\.0\.1)(
 fi
 
 echo "📦 Installing dependencies (if needed)..."
-if command -v pnpm >/dev/null 2>&1; then
-  pnpm install
+if command -v bun >/dev/null 2>&1; then
+  bun install
 else
-  echo "❌ pnpm is required (see packageManager in package.json)"
+  echo "❌ bun is required (see packageManager in package.json)"
   exit 1
 fi
 
 echo "🗄️  Applying migrations..."
-pnpm exec prisma migrate deploy
+bunx prisma migrate deploy
 
 echo "🌱 Generating Prisma client..."
-pnpm exec prisma generate
+bunx prisma generate
 
 echo "✅ Test environment ready!"
 echo ""
 echo "Run tests:"
-echo "  pnpm test"
-echo "  pnpm run test:ui"
+echo "  bun run test"
+echo "  bun run test:ui"
