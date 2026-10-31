@@ -47,28 +47,48 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      # vitest stays on Node until the runtime PR.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Generate Prisma Client
-        run: npx prisma generate
+        run: bunx prisma generate
 
       - name: Type check
-        run: npm run type-check
+        run: bun run type-check
 
       - name: Lint
-        run: npm run lint
+        run: bun run lint
 
       - name: Run migrations
-        run: npx prisma migrate deploy
+        run: bunx prisma migrate deploy
 
       - name: Unit & integration tests
-        run: npm test
+        run: bun run test
 
       - name: Coverage
-        run: npm run test:coverage -- --coverage.reporter=text-summary
+        run: bun run test:coverage -- --coverage.reporter=text-summary
+
+      - name: Build production image
+        run: docker build -t kinara:ci .
+
+      # Container smoke: the app must answer /api/health against the migrated CI DB.
+      - name: Smoke test image
+        run: |
+          docker run -d --name kinara-smoke --network host \
+            -e PORT=3999 -e DATABASE_URL -e AUTH_SECRET -e NEXTAUTH_SECRET -e NEXTAUTH_URL \
+            kinara:ci
+          for i in $(seq 1 30); do
+            if [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3999/api/health)" = 200 ]; then echo "ready after ${i}x2s"; exit 0; fi
+            sleep 2
+          done
+          docker logs kinara-smoke
+          exit 1
