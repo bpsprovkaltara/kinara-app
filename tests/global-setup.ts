@@ -12,6 +12,7 @@
 import type { TestProject } from 'vitest/node';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { seedKategoriPekerjaan } from '../prisma/seeds/kategori-pekerjaan';
+import { seedTestAccounts } from '../prisma/seeds/test-accounts';
 import { prepareLocalTestDatabase } from './utils/test-db';
 
 declare module 'vitest' {
@@ -46,6 +47,9 @@ export default async function setup(project: TestProject) {
 
     // Seed data referensi (idempotent) yang dibutuhkan test read-only.
     await seedKategoriPekerjaan(prisma);
+    // Akun uji seragam untuk E2E dan test yang login; file yang memanggil
+    // `deleteAllTestData` ikut menghapusnya.
+    await seedTestAccounts(prisma);
   } finally {
     await prisma.$disconnect();
   }

@@ -17,6 +17,8 @@ import { seedJabatanKipapp } from "./seeds/jabatan-kipapp-mapping";
 import { seedKategoriPekerjaan } from "./seeds/kategori-pekerjaan";
 import { seedWilayahKaltara } from "./seeds/wilayah-kaltara";
 import { seedUnitKerjaHierarchy } from "./seeds/unit-kerja-hierarchy";
+import { assertSeedTarget } from "./seeds/seed-guard";
+import { seedTestAccounts, TEST_ACCOUNTS, TEST_PASSWORD } from "./seeds/test-accounts";
 
 const prisma = new PrismaClient();
 
@@ -651,6 +653,7 @@ async function ensureAktivitas(
 }
 
 async function main() {
+  assertSeedTarget(process.env.DATABASE_URL);
   validateDemoSeedFixture();
   console.log("Starting database seed...");
 
@@ -919,6 +922,8 @@ async function main() {
     }
   }
 
+  await seedTestAccounts(prisma);
+
   const summary = getDemoSeedSummary();
   console.log("\nDatabase seeding completed successfully.");
   console.log(
@@ -930,6 +935,7 @@ async function main() {
   for (const account of DEMO_ACCOUNTS) {
     console.log(`- ${account.roleLabel}: ${account.email} / ${account.password}`);
   }
+  console.log(`\nAkun uji (sandi ${TEST_PASSWORD}): ${TEST_ACCOUNTS.map((account) => account.email).join(", ")}`);
 }
 
 main()
