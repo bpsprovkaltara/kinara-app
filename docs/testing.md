@@ -26,6 +26,38 @@ Helper hanya membaca variabel `TEST_*` dari `.env.test`. Worktree tanpa `.env.te
 
 Jalankan Vitest lewat `bun run test` atau `bun --bun vitest`: hashing memakai `Bun.password`, yang tidak ada bila Vitest jalan di Node.
 
+## Akun uji
+
+`prisma/seeds/test-accounts.ts` adalah sumber tunggal akun uji untuk seed dev (`bun run db:seed`), seed test (`tests/global-setup.ts`), dan E2E. Semua akun memakai sandi `TEST_PASSWORD` (default `Test1234!`, bukan rahasia), nama `Uji <Role>`, dan NIP palsu `190001012000011<urutan>`.
+
+| Role | Akun | Unit | Akses utama |
+|---|---|---|---|
+| PPK | `ppk@test.local` | Unit Uji A | dashboard PPK; kelola pegawai, IKU, tim, integrasi |
+| ADMIN_HR | `admin_hr@test.local` | Unit Uji A | kelola pegawai dan mapping integrasi seperti PPK; dashboard umum |
+| ATASAN | `atasan@test.local` | Unit Uji A | dashboard atasan; baca IKU dan pegawai; atasan langsung `pegawai` |
+| PEGAWAI | `pegawai@test.local` | Unit Uji A | dashboard pegawai; aktivitas sendiri; ditolak kelola pegawai |
+| AUDITOR | `auditor@test.local` | Unit Uji A | dashboard auditor (baca saja) |
+| — | `nonaktif@test.local` | Unit Uji A | login ditolak (user nonaktif, pegawai `NON_AKTIF`) |
+| — | `tanpaunit@test.local` | — | login ditolak (tanpa data pegawai, jadi tanpa unit) |
+| PEGAWAI | `pegawai2@test.local` | Unit Uji B | isolasi unit: tidak melihat data Unit Uji A |
+
+Ketua tim bukan role: kinara menandainya lewat `AnggotaTim.isKetua`. Seed dev juga tetap membuat dataset demo `*@kinara.dev` (README).
+
+Seed menolak berjalan bila `NODE_ENV=production` atau nama DB bukan `kinara`, `*_dev`, atau `*_test` (`prisma/seeds/seed-guard.ts`). Menjalankannya berulang tidak membuat duplikat.
+
+## Kategori skenario
+
+Kategori TESTING.md §7 yang dipakai kinara:
+
+1. autentikasi dan sesi: login tiap akun role, `nonaktif` dan `tanpaunit` ditolak (`tests/integration/seed/test-accounts.test.ts`);
+2. matriks akses role, termasuk kasus ditolak;
+3. alur utama per entitas (IKU → RK Ketua → Proyek → Kegiatan/RK Anggota → Aktivitas);
+4. validasi dan kasus tepi;
+5. transisi status dan persetujuan (usulan aktivitas, lampiran, revisi IKU);
+6. kontrak integrasi (KIPAPP, Menara);
+7. job latar (cron penugasan, notifikasi deadline);
+10. isolasi data antar-unit (`pegawai2` di Unit Uji B).
+
 ## Redis
 
 Test tidak memakai Redis. Tanpa `REDIS_URL`, `cacheAside()` berjalan `BYPASS`, dan test dashboard/search memastikan API tetap melayani.

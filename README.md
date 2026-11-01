@@ -103,6 +103,9 @@ Buka [http://localhost:3000](http://localhost:3000).
 | PPK (admin) | `admin@kinara.dev` | `admin123` |
 | Ketua tim ke-N | `ketua<N>@kinara.dev` | `ketua<N>` |
 | Anggota ke-N | `anggota<N>@kinara.dev` | `anggota<N>` |
+| Akun uji per role | `<role>@test.local` (mis. `ppk@test.local`) | `Test1234!` |
+
+Daftar akun uji dan aksesnya ada di [docs/testing.md](docs/testing.md#akun-uji).
 
 Seed juga mengisi unit kerja BPS Kalimantan Utara, wilayah Kaltara, jabatan
 KIPAPP, kategori pekerjaan, periode, serta rantai IKU → RK Ketua → Proyek →
