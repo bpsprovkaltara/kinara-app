@@ -80,7 +80,7 @@ pnpm lint · pnpm type-check
 pnpm test              # vitest run, unit + integration, butuh PostgreSQL
 pnpm test:unit         # vitest.unit.config.ts, tanpa DB
 pnpm test:coverage · pnpm test:watch · pnpm test:ui
-pnpm test:setup        # scripts/test-setup.sh — siapkan DB kinara_test
+pnpm test:setup        # scripts/test-setup.sh — .env.test, dependency, Prisma client
 pnpm test:e2e:menara   # Playwright chromium
 
 pnpm db:generate · pnpm db:migrate · pnpm db:migrate:deploy
@@ -191,8 +191,9 @@ fractional indexing), versioning API `/api/v1/`. Operasi atomik seperti release
 siklus, membership, dan bulk delegation harus menjaga transaction boundary dan
 perilaku rollback.
 
-Integration test **wajib** memakai database bernama persis `kinara_test` lewat
-`.env.test`/`DATABASE_URL` — bukan database development.
+Integration test **wajib** memakai DB uji per worktree `kinara_<slug>_test`
+yang dibuat global setup dari `TEST_DATABASE_URL` — bukan database development.
+Detail di [testing](docs/testing.md).
 
 ### Integrasi
 
@@ -295,7 +296,7 @@ Integration test **wajib** memakai database bernama persis `kinara_test` lewat
 | Dokumentasi saja | `git diff --check -- <file>` + cek path/command terhadap source |
 | Core/use case/policy | `pnpm test:unit -- tests/unit/<area>/<test>.test.ts` |
 | Route/auth/cron | unit boundary terkait + test API relevan |
-| Repository/schema/integrasi | `pnpm test:setup`, lalu integration test terarah pada `kinara_test` |
+| Repository/schema/integrasi | `pnpm test:setup`, lalu integration test terarah (DB `kinara_<slug>_test`) |
 | Menara | unit service/repository/contract; `pnpm test:e2e:menara` bila flow UI berubah |
 | Upload/mobile/notifikasi | unit security/service + integration; jangan kirim push nyata tanpa opt-in |
 | Perubahan luas | `pnpm type-check`, `pnpm lint`, `pnpm test`, `pnpm test:coverage` |
@@ -303,7 +304,7 @@ Integration test **wajib** memakai database bernama persis `kinara_test` lewat
 Vitest 3 `environment: node`, `pool: forks`, `singleFork`. Setup `tests/setup.ts`,
 global setup `tests/global-setup.ts`, helper `tests/utils/`, mock `next/server`
 di-alias ke `tests/mocks/next-server.ts`. `tests/unit/` harus berjalan **tanpa
-DB**; `tests/api/` dan `tests/integration/` boleh memakai `kinara_test`;
+DB**; `tests/api/` dan `tests/integration/` boleh memakai `kinara_<slug>_test`;
 `tests/e2e/` adalah Playwright dan dikecualikan dari Vitest.
 
 `vitest.config.ts` mendefinisikan threshold global 80% untuk lines, functions,
@@ -341,7 +342,7 @@ ada command destruktif, commit, atau push kecuali diminta eksplisit.
 
 ## Rujukan
 
-`docs/README.md` adalah indeks dokumentasi mendalam — arsitektur naratif, API,
+[Testing](docs/testing.md) memuat DB uji per worktree. `docs/README.md` adalah indeks dokumentasi mendalam — arsitektur naratif, API,
 database, development, deployment, runbook, konvensi dokumentasi kode, dan ADR.
 Setup dan pengujian ada di `GUIDE.md`. Skema, enum, model, dan relasi dibaca
 langsung dari `prisma/schema.prisma`; daftar endpoint dari `src/app/api/v1/**`

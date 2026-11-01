@@ -143,7 +143,7 @@ Secret backend (`MENARA_API_KEY`, `FIREBASE_SERVICE_ACCOUNT`, `CRON_SECRET`)
 | `pnpm test:unit` | Vitest tanpa database |
 | `pnpm test:watch` / `pnpm test:ui` | Mode watch dan UI |
 | `pnpm test:coverage` | Coverage v8, threshold global 80% |
-| `pnpm test:setup` | Siapkan database `kinara_test` |
+| `pnpm test:setup` | Siapkan `.env.test`, dependency, dan Prisma client |
 | `pnpm test:e2e:menara` | Playwright, alur pegawai Menara (chromium) |
 | `pnpm db:generate` | Regenerasi Prisma client — **wajib setelah tiap ubah skema** |
 | `pnpm db:migrate` | `prisma migrate dev` |
@@ -216,14 +216,14 @@ Daftar endpoint lengkap ada di [docs/api.md](./docs/api.md).
 ## Pengujian
 
 ```bash
-pnpm test:setup          # sekali, menyiapkan DB kinara_test
+pnpm test:setup          # sekali: .env.test, dependency, Prisma client
 pnpm test:unit           # cepat, tanpa DB
 pnpm test                # unit + integrasi
 pnpm test:coverage       # threshold global 80%
 ```
 
-Uji integrasi **wajib** memakai database bernama persis `kinara_test` lewat
-`.env.test` — jangan menunjuk database pengembangan.
+Uji integrasi **wajib** memakai DB uji per worktree `kinara_<slug>_test` yang
+dibuat otomatis dari `TEST_DATABASE_URL` — lihat [docs/testing.md](docs/testing.md).
 
 | Perubahan | Verifikasi minimum |
 |---|---|

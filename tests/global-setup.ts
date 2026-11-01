@@ -1,54 +1,39 @@
 /**
- * Global setup Vitest: menyiapkan data referensi (lookup) di DB test sebelum
- * seluruh suite berjalan. Data referensi seperti KategoriPekerjaan dibutuhkan
- * oleh test read-only, tetapi TIDAK ikut dibersihkan oleh `cleanupTestData`
- * (yang hanya menghapus baris ber-prefix test). Seed bersifat idempotent.
+ * Global setup Vitest: menyiapkan DB uji worktree ini (`kinara_<slug>_test`,
+ * dibuat dari templat lewat `tests/utils/test-db.ts`), lalu data referensi
+ * (lookup) yang dibutuhkan test read-only. Data referensi seperti
+ * KategoriPekerjaan TIDAK ikut dibersihkan oleh `cleanupTestData` (yang hanya
+ * menghapus baris ber-prefix test). Seed bersifat idempotent.
  *
- * Catatan: globalSetup berjalan di proses utama Vitest, bukan worker, sehingga
- * `test.env` belum berlaku di sini. URL DB test dibaca langsung dari `.env.test`
- * agar seed mengenai `kinara_test`, bukan DB development.
+ * Catatan: globalSetup berjalan di proses utama Vitest, bukan worker. URL DB
+ * run dioper ke worker lewat `provide`; `tests/setup.ts` memasangnya sebagai
+ * `DATABASE_URL` sebelum singleton Prisma dibuat.
  */
-import path from 'path';
-import fs from 'fs';
+import type { TestProject } from 'vitest/node';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { seedKategoriPekerjaan } from '../prisma/seeds/kategori-pekerjaan';
+import { prepareLocalTestDatabase } from './utils/test-db';
 
-function resolveTestDatabaseUrl(): string | undefined {
-  const file = path.resolve(__dirname, '../.env.test');
-  if (!fs.existsSync(file)) return process.env.DATABASE_URL;
-  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
-    const match = line.match(/^\s*DATABASE_URL\s*=\s*(.*)\s*$/);
-    if (!match) continue;
-    let value = match[1].trim();
-    if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
-    ) {
-      value = value.slice(1, -1);
-    }
-    return value;
+declare module 'vitest' {
+  export interface ProvidedContext {
+    kinaraTestDatabaseUrl: string;
   }
-  return process.env.DATABASE_URL;
 }
 
-export default async function setup() {
-  const url = resolveTestDatabaseUrl();
+export default async function setup(project: TestProject) {
+  const url = await prepareLocalTestDatabase();
   if (!url) {
-    throw new Error('DATABASE_URL test wajib tersedia sebelum global setup');
-  }
-
-  const databaseName = decodeURIComponent(new URL(url).pathname.slice(1));
-  if (databaseName !== 'kinara_test') {
     throw new Error(
-      `Global setup menolak membersihkan database selain kinara_test (diterima: ${databaseName || 'tidak diketahui'})`,
+      'TEST_DATABASE_URL wajib diisi (env atau .env.test, tanpa nama DB) untuk suite integrasi; lihat docs/testing.md',
     );
   }
+  project.provide('kinaraTestDatabaseUrl', url);
 
-  const prisma = new PrismaClient(url ? { datasourceUrl: url } : undefined);
+  const prisma = new PrismaClient({ datasourceUrl: url });
   try {
-    // Mulai dari kondisi bersih: kosongkan seluruh tabel aplikasi agar tidak ada
-    // baris yatim (orphan) dari run sebelumnya yang gagal. Aman karena DB ini
-    // khusus test (kinara_test). `_prisma_migrations` dikecualikan.
+    // DB run baru dibuat dari templat, tetapi tetap kosongkan seluruh tabel
+    // aplikasi supaya data yang mungkin ikut di templat tidak bocor ke test.
+    // Aman karena nama DB sudah lolos guard `_test`. `_prisma_migrations` dikecualikan.
     const tables = await prisma.$queryRawUnsafe<Array<{ tablename: string }>>(
       `SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`,
     );

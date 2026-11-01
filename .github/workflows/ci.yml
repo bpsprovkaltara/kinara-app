@@ -38,6 +38,8 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/kinara_test
+      # Server saja; tests/utils/test-db.ts menurunkan kinara_main_test dari templat.
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/
       NEXTAUTH_SECRET: ci-test-secret-key-minimum-32-chars
       AUTH_SECRET: ci-test-secret-key-minimum-32-chars
       NEXTAUTH_URL: http://localhost:3000
