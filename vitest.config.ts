@@ -25,8 +25,7 @@ export default defineConfig({
       thresholds: {
         lines: 80,
         functions: 80,
-        // shortcut: istanbul (v8 tidak jalan di Bun) mengukur cabang 73%, naikkan ke 80 lewat fachriizzudin/project-rules#59.
-        branches: 73,
+        branches: 80,
         statements: 80,
       },
       exclude: [
