@@ -3,6 +3,8 @@ import {
   evaluateAktivitasAccessPolicy,
   evaluateAktivitasQuickStatusAccess,
   resolveCreateAktivitasOwner,
+  assertDueDateWithinSiklus,
+  evaluateCreateAktivitasAccess,
 } from "@/application/policies/access-aktivitas-policy";
 
 describe("evaluateAktivitasAccessPolicy", () => {
@@ -261,5 +263,70 @@ describe("resolveCreateAktivitasOwner", () => {
     await expect(resolveCreateAktivitasOwner(prismaFor("PPK", null), "admin-1", "t-x")).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
+  });
+});
+
+describe("evaluateAktivitasAccessPolicy — tidak ditemukan dan data tak lengkap", () => {
+  it("aktivitas tidak ditemukan; pegawai tanpa role bukan admin", async () => {
+    const prisma = { pegawai: { findUnique: async () => null }, aktivitas: { findUnique: async () => null } } as any;
+    expect(await evaluateAktivitasAccessPolicy(prisma, "x", "a1")).toEqual({ allowed: false, reason: "Aktivitas not found" });
+  });
+
+  it("aktivitas tertaut dengan proyek tanpa RK Ketua → hanya pemilik RK", async () => {
+    const aktivitas = { rkAnggotaId: "rk1", pegawaiId: null, rkAnggota: { deletedAt: null, anggota: [], proyek: { rkKetua: null } } };
+    const prisma = { pegawai: { findUnique: async () => ({ role: "PEGAWAI" }) }, aktivitas: { findUnique: async () => aktivitas } } as any;
+    expect(await evaluateAktivitasAccessPolicy(prisma, "p", "a1")).toMatchObject({ allowed: false, reason: "Forbidden" });
+  });
+});
+
+describe("evaluateAktivitasQuickStatusAccess — RK tanpa data anggota", () => {
+  it("rkAnggota null pada aktivitas tertaut → ditolak", async () => {
+    const prisma = { aktivitas: { findFirst: async () => ({ rkAnggotaId: "rk1", pegawaiId: "p", pegawai: null, rkAnggota: null }) } } as any;
+    expect(await evaluateAktivitasQuickStatusAccess(prisma, "p", "a1")).toMatchObject({ allowed: false, reason: "Forbidden" });
+  });
+});
+
+describe("assertDueDateWithinSiklus", () => {
+  const prismaWith = (siklus: unknown) => ({ siklusPenugasan: { findFirst: async () => siklus } }) as any;
+  const siklus = { startDate: new Date("2026-11-01T00:00:00Z"), endDate: new Date("2026-11-30T00:00:00Z") };
+
+  it("siklus tidak ada → NotFoundError", async () => {
+    await expect(assertDueDateWithinSiklus(prismaWith(null), "s1", "2026-11-10")).rejects.toThrow("Siklus penugasan tidak ditemukan");
+  });
+
+  it("dueDate tidak valid → ValidationError", async () => {
+    await expect(assertDueDateWithinSiklus(prismaWith(siklus), "s1", "bukan-tanggal")).rejects.toThrow("Format dueDate tidak valid");
+  });
+
+  it("menerima tanggal batas dan menolak di luar rentang", async () => {
+    await expect(assertDueDateWithinSiklus(prismaWith(siklus), "s1", "2026-11-01")).resolves.toBeUndefined();
+    await expect(assertDueDateWithinSiklus(prismaWith(siklus), "s1", "2026-11-30")).resolves.toBeUndefined();
+    await expect(assertDueDateWithinSiklus(prismaWith(siklus), "s1", "2026-10-31")).rejects.toThrow("rentang siklus");
+    await expect(assertDueDateWithinSiklus(prismaWith(siklus), "s1", "2026-12-01")).rejects.toThrow("rentang siklus");
+  });
+});
+
+describe("evaluateCreateAktivitasAccess", () => {
+  const prismaWith = (role: string | null, rkAnggota: unknown) => ({
+    pegawai: { findUnique: async () => (role ? { role } : null) },
+    rKAnggota: { findUnique: async () => rkAnggota },
+  }) as any;
+  const rk = (anggota: string[], tim: Array<{ pegawaiId: string; isKetua: boolean }>) => ({
+    anggota: anggota.map((pegawaiId) => ({ pegawaiId })),
+    proyek: { rkKetua: { tim: { anggota: tim } } },
+  });
+
+  it("admin lolos tanpa membaca RK", async () => {
+    expect(await evaluateCreateAktivitasAccess(prismaWith("PPK", null), "a", "rk1")).toMatchObject({ allowed: true, context: { isAdmin: true } });
+  });
+
+  it("RK tidak ditemukan", async () => {
+    expect(await evaluateCreateAktivitasAccess(prismaWith(null, null), "x", "rk1")).toEqual({ allowed: false, reason: "RK Anggota not found" });
+  });
+
+  it("anggota RK dan ketua tim lolos; anggota tim non-ketua ditolak", async () => {
+    expect(await evaluateCreateAktivitasAccess(prismaWith("PEGAWAI", rk(["p"], [])), "p", "rk1")).toMatchObject({ allowed: true, context: { isOwner: true } });
+    expect(await evaluateCreateAktivitasAccess(prismaWith("PEGAWAI", rk([], [{ pegawaiId: "p", isKetua: true }])), "p", "rk1")).toMatchObject({ allowed: true, context: { isKetua: true } });
+    expect(await evaluateCreateAktivitasAccess(prismaWith("PEGAWAI", rk([], [{ pegawaiId: "p", isKetua: false }])), "p", "rk1")).toMatchObject({ allowed: false, reason: "Forbidden" });
   });
 });
