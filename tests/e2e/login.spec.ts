@@ -1,0 +1,29 @@
+/** Satu-satunya spec yang menguji form login; spec lain memakai storageState. */
+import { expect, test } from '@playwright/test';
+import { submitLogin as submit, TEST_PASSWORD } from './roles';
+
+test.describe('form login', () => {
+  test('akun aktif masuk ke dashboard', async ({ page }) => {
+    await submit(page, 'pegawai@test.local', TEST_PASSWORD);
+    await page.waitForURL(/\/dashboard/);
+  });
+
+  test('sandi salah ditolak dan tetap di halaman login', async ({ page }) => {
+    await submit(page, 'pegawai@test.local', 'salah-sandi');
+    await expect(page.getByText('Email atau password salah')).toBeVisible();
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  for (const email of ['nonaktif@test.local', 'tanpaunit@test.local']) {
+    test(`${email} ditolak`, async ({ page }) => {
+      await submit(page, email, TEST_PASSWORD);
+      await expect(page.getByText(/Email atau password salah|tidak aktif/)).toBeVisible();
+      await expect(page).toHaveURL(/\/login/);
+    });
+  }
+
+  test('tanpa sesi, dashboard dialihkan ke login', async ({ page }) => {
+    await page.goto('/dashboard');
+    await expect(page).toHaveURL(/\/login/);
+  });
+});

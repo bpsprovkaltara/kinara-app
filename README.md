@@ -147,7 +147,8 @@ Secret backend (`MENARA_API_KEY`, `FIREBASE_SERVICE_ACCOUNT`, `CRON_SECRET`)
 | `pnpm test:watch` / `pnpm test:ui` | Mode watch dan UI |
 | `pnpm test:coverage` | Coverage v8, threshold global 80% |
 | `pnpm test:setup` | Siapkan `.env.test`, dependency, dan Prisma client |
-| `pnpm test:e2e:menara` | Playwright, alur pegawai Menara (chromium) |
+| `bun run test:e2e` | Playwright headless: login, matriks role, alur Menara ([testing](docs/testing.md#e2e)) |
+| `bun run test:e2e:menara` | Playwright, alur pegawai Menara saja |
 | `pnpm db:generate` | Regenerasi Prisma client — **wajib setelah tiap ubah skema** |
 | `pnpm db:migrate` | `prisma migrate dev` |
 | `pnpm db:migrate:deploy` | `prisma migrate deploy` (CI/produksi) |
@@ -234,7 +235,7 @@ dibuat otomatis dari `TEST_DATABASE_URL` — lihat [docs/testing.md](docs/testin
 | Core / use case / policy | `pnpm test:unit -- tests/unit/<area>/<test>.test.ts` |
 | Route / auth / cron | Unit boundary terkait + uji API relevan |
 | Repository / skema / integrasi | `pnpm test:setup`, lalu uji integrasi terarah |
-| Menara | Unit service/repository/contract; `pnpm test:e2e:menara` bila alur UI berubah |
+| Menara | Unit service/repository/contract; `bun run test:e2e:menara` bila alur UI berubah |
 | Upload / mobile / notifikasi | Unit security/service + integrasi; tanpa mengirim push nyata |
 | Perubahan luas | `pnpm type-check`, `pnpm lint`, `pnpm test`, `pnpm test:coverage` |
 

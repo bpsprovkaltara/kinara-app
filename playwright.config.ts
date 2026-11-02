@@ -1,18 +1,53 @@
+import { execFileSync } from 'node:child_process';
 import { defineConfig, devices } from '@playwright/test';
 
-const baseURL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:3000';
+/** Port bebas dari OS, dipilih sekali di proses utama; worker mewarisi env. */
+function freePort(): string {
+  const script = "const s=require('net').createServer().listen(0,'127.0.0.1',()=>{console.log(s.address().port);s.close()})";
+  return execFileSync(process.execPath, ['-e', script], { encoding: 'utf8' }).trim();
+}
 
-/** Chromium-only smoke suite; API bisnis diintersep, auth memakai akun seed lokal. */
+const port = (process.env.E2E_PORT ??= freePort());
+// localhost, bukan 127.0.0.1: next dev memblokir resource dev dari origin 127.0.0.1.
+const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}`;
+const testSecret = 'e2e-test-secret-key-minimum-32-chars';
+
+/**
+ * Chromium headless. Project `setup` login sekali per role lewat form dan
+ * menyimpan `.auth/<role>.json`; spec lain memakai storageState itu.
+ */
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: false,
   retries: process.env.CI ? 1 : 0,
   workers: 1,
+  timeout: 60_000,
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
-  use: { baseURL, trace: 'on-first-retry', screenshot: 'only-on-failure', video: 'retain-on-failure' },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  use: { baseURL, trace: 'retain-on-failure', screenshot: 'only-on-failure', video: 'retain-on-failure' },
+  projects: [
+    { name: 'setup', testMatch: /auth\.setup\.ts/ },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
+  ],
   webServer: process.env.E2E_BASE_URL ? undefined : {
-    command: 'bash scripts/e2e-menara-server.sh', url: baseURL, reuseExistingServer: !process.env.CI, timeout: 120_000,
-    env: { ...process.env, MENARA_READ_ONLY: 'true' },
+    command: 'bash scripts/e2e-server.sh',
+    url: `${baseURL}/api/health`,
+    // Jangan pernah menguji server worktree lain yang kebetulan hidup.
+    reuseExistingServer: false,
+    timeout: 180_000,
+    env: {
+      ...process.env,
+      PORT: port,
+      AUTH_URL: baseURL,
+      NEXTAUTH_URL: baseURL,
+      NEXT_PUBLIC_APP_URL: baseURL,
+      AUTH_SECRET: testSecret,
+      NEXTAUTH_SECRET: testSecret,
+      AUTH_TRUST_HOST: 'true',
+      // Tanpa Redis dan Menara sungguhan: cache BYPASS, profil pegawai read-only.
+      REDIS_URL: '',
+      MENARA_BASE_URL: '',
+      MENARA_API_KEY: '',
+      MENARA_READ_ONLY: 'true',
+    },
   },
 });
