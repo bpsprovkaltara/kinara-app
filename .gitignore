@@ -46,6 +46,7 @@ next-env.d.ts
 docs/resources/
 /playwright-report/
 /test-results/
+/.auth/
 
 # prisma
 prisma/migrations/migration_lock.toml

@@ -81,7 +81,7 @@ pnpm test              # vitest run, unit + integration, butuh PostgreSQL
 pnpm test:unit         # vitest.unit.config.ts, tanpa DB
 pnpm test:coverage · pnpm test:watch · pnpm test:ui
 pnpm test:setup        # scripts/test-setup.sh — .env.test, dependency, Prisma client
-pnpm test:e2e:menara   # Playwright chromium
+bun run test:e2e       # Playwright headless: login + matriks role + Menara
 
 pnpm db:generate · pnpm db:migrate · pnpm db:migrate:deploy
 pnpm db:seed · pnpm db:studio
@@ -297,7 +297,7 @@ Detail di [testing](docs/testing.md).
 | Core/use case/policy | `pnpm test:unit -- tests/unit/<area>/<test>.test.ts` |
 | Route/auth/cron | unit boundary terkait + test API relevan |
 | Repository/schema/integrasi | `pnpm test:setup`, lalu integration test terarah (DB `kinara_<slug>_test`) |
-| Menara | unit service/repository/contract; `pnpm test:e2e:menara` bila flow UI berubah |
+| Menara | unit service/repository/contract; `bun run test:e2e:menara` bila flow UI berubah |
 | Upload/mobile/notifikasi | unit security/service + integration; jangan kirim push nyata tanpa opt-in |
 | Perubahan luas | `pnpm type-check`, `pnpm lint`, `pnpm test`, `pnpm test:coverage` |
 

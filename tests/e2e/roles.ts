@@ -1,0 +1,83 @@
+/**
+ * Matriks role E2E. Akun berasal dari prisma/seeds/test-accounts.ts (sumber
+ * tunggal); `.auth/<role>.json` dibuat project `setup`.
+ */
+import { TEST_ACCOUNTS, TEST_PASSWORD } from '../../prisma/seeds/test-accounts';
+
+export { TEST_PASSWORD };
+
+export interface DeniedCase {
+  /** Kasus ditolak: halaman/API milik role lain, harus berakhir 403. */
+  label: string;
+  method: 'GET' | 'POST' | 'PUT';
+  path: string;
+  /** Halaman yang memicu request; tanpa ini request dikirim langsung dengan sesi role. */
+  page?: string;
+}
+
+export interface RoleCase {
+  key: string;
+  email: string;
+  /** Teks khas dashboard role ini. */
+  dashboardText: string;
+  /** Menu sidebar yang wajib tampil / tidak tampil. */
+  nav: { visible: string[]; hidden: string[] };
+  denied: DeniedCase | null;
+}
+
+const email = (key: string) => {
+  const account = TEST_ACCOUNTS.find((row) => row.key === key);
+  if (!account) throw new Error(`Akun uji ${key} tidak ada di TEST_ACCOUNTS`);
+  return account.email;
+};
+
+export const storageStatePath = (key: string) => `.auth/${key}.json`;
+
+const ikuPage: DeniedCase = { label: 'halaman IKU (PPK/ADMIN_HR/ATASAN)', method: 'GET', path: '/api/v1/iku', page: '/iku' };
+
+export const ROLE_CASES: RoleCase[] = [
+  {
+    key: 'ppk',
+    email: email('ppk'),
+    dashboardText: 'Indikator Kinerja Individu JPT',
+    nav: { visible: ['IKU', 'Pegawai'], hidden: [] },
+    // PPK role tertinggi: tidak ada halaman role lain yang tertutup baginya.
+    denied: null,
+  },
+  {
+    key: 'admin_hr',
+    email: email('admin_hr'),
+    dashboardText: 'Total Pegawai',
+    nav: { visible: ['Pegawai'], hidden: ['IKU'] },
+    denied: { label: 'membuat IKU (khusus PPK)', method: 'POST', path: '/api/v1/iku' },
+  },
+  {
+    key: 'atasan',
+    email: email('atasan'),
+    dashboardText: 'Pegawai di Unit',
+    nav: { visible: ['Capaian'], hidden: ['Pegawai'] },
+    denied: { label: 'mengubah mapping unit Menara (PPK/ADMIN_HR)', method: 'PUT', path: '/api/v1/integrations/menara/unit-mappings' },
+  },
+  {
+    key: 'pegawai',
+    email: email('pegawai'),
+    dashboardText: 'RK Anggota Saya',
+    nav: { visible: ['Aktivitas Saya'], hidden: ['IKU', 'Pegawai', 'Capaian'] },
+    denied: ikuPage,
+  },
+  {
+    key: 'auditor',
+    email: email('auditor'),
+    dashboardText: 'Indikator Kinerja Individu JPT',
+    nav: { visible: ['Aktivitas Saya'], hidden: ['IKU', 'Pegawai'] },
+    denied: ikuPage,
+  },
+];
+
+/** Isi dan kirim form login; tunggu hydration dulu supaya isian tidak tertimpa. */
+export async function submitLogin(page: import('@playwright/test').Page, email: string, password: string) {
+  await page.goto('/login', { waitUntil: 'networkidle' });
+  await page.getByLabel('Email').fill(email);
+  await page.locator('input#password').fill(password);
+  await page.getByRole('button', { name: 'Masuk' }).click();
+}

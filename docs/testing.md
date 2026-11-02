@@ -45,12 +45,25 @@ Ketua tim bukan role: kinara menandainya lewat `AnggotaTim.isKetua`. Seed dev ju
 
 Seed menolak berjalan bila `NODE_ENV=production` atau nama DB bukan `kinara`, `*_dev`, atau `*_test` (`prisma/seeds/seed-guard.ts`). Menjalankannya berulang tidak membuat duplikat.
 
+## E2E
+
+`bun run test:e2e` menjalankan Playwright dengan Chromium headless (default; mode headed hanya bila diminta). Butuh `TEST_DATABASE_URL` yang sama dengan Vitest.
+
+- `playwright.config.ts` memilih port bebas lalu menjalankan `scripts/e2e-server.sh` dengan `reuseExistingServer: false`, jadi E2E tidak pernah menguji server worktree lain. `E2E_BASE_URL` melewati server bawaan.
+- `scripts/e2e-server.sh` menyiapkan `kinara_<slug>_e2e_test` dari templat uji yang sama (`scripts/e2e-prepare-db.ts`), menjalankan `db:seed`, lalu `next dev`. Redis dan Menara dimatikan; secret auth bernilai uji.
+- Project `setup` (`tests/e2e/auth.setup.ts`) login sekali per role lewat form dan menyimpan `.auth/<role>.json` (di-gitignore). Spec lain memakai storageState itu.
+- `tests/e2e/login.spec.ts` satu-satunya spec yang menguji form login: akun aktif masuk, sandi salah, `nonaktif` dan `tanpaunit` ditolak, dashboard tanpa sesi dialihkan.
+- `tests/e2e/role-matrix.spec.ts`: tiap role membuka dashboard-nya, melihat menu miliknya, dan mendapat 403 untuk satu halaman/API role lain (matriks di `tests/e2e/roles.ts`). PPK tidak punya kasus ditolak karena role tertinggi.
+- Trace, screenshot, dan video hanya disimpan saat gagal, di `test-results/` (di-gitignore). CI menjalankan job `e2e` di setiap PR dan mengunggah `test-results/` bila gagal.
+
+Kinara menegakkan akses di API, bukan di routing halaman: halaman role lain tetap terbuka, tetapi menunya disembunyikan dan API-nya menjawab 403.
+
 ## Kategori skenario
 
 Kategori TESTING.md §7 yang dipakai kinara:
 
 1. autentikasi dan sesi: login tiap akun role, `nonaktif` dan `tanpaunit` ditolak (`tests/integration/seed/test-accounts.test.ts`);
-2. matriks akses role, termasuk kasus ditolak;
+2. matriks akses role, termasuk kasus ditolak (`tests/e2e/role-matrix.spec.ts`);
 3. alur utama per entitas (IKU → RK Ketua → Proyek → Kegiatan/RK Anggota → Aktivitas);
 4. validasi dan kasus tepi;
 5. transisi status dan persetujuan (usulan aktivitas, lampiran, revisi IKU);
