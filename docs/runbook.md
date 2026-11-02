@@ -218,13 +218,13 @@ pg_dump \
 ### Apply migration (production)
 
 ```bash
-# Check status first
+# Migrations run automatically when the container starts (scripts/docker-entrypoint.sh).
+# Manual check or apply bypasses the entrypoint:
 docker run --rm --env-file /etc/kinara/production.env \
-  kinara:<tag> npx prisma migrate status
+  --entrypoint bun kinara:<tag> run prisma migrate status
 
-# Apply
 docker run --rm --env-file /etc/kinara/production.env \
-  kinara:<tag> npx prisma migrate deploy
+  --entrypoint bun kinara:<tag> run db:migrate:deploy
 ```
 
 ### Disable a user account

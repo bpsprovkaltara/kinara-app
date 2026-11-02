@@ -77,18 +77,28 @@ jobs:
       - name: Build production image
         run: docker build -t kinara:ci .
 
-      # Container smoke: the app must answer /api/health against the migrated CI DB.
+      # Container smoke pada DB kosong: entrypoint harus memigrasi dari nol lalu
+      # /api/health menjawab; restart membuktikan run kedua idempoten.
       - name: Smoke test image
+        env:
+          SMOKE_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/kinara_smoke
         run: |
+          psql "$DATABASE_URL" -c 'CREATE DATABASE kinara_smoke'
           docker run -d --name kinara-smoke --network host \
-            -e PORT=3999 -e DATABASE_URL -e AUTH_SECRET -e NEXTAUTH_SECRET -e NEXTAUTH_URL \
+            -e PORT=3999 -e DATABASE_URL="$SMOKE_DATABASE_URL" -e AUTH_SECRET -e NEXTAUTH_SECRET -e NEXTAUTH_URL \
             kinara:ci
-          for i in $(seq 1 30); do
-            if [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3999/api/health)" = 200 ]; then echo "ready after ${i}x2s"; exit 0; fi
-            sleep 2
-          done
-          docker logs kinara-smoke
-          exit 1
+          wait_healthy() {
+            for i in $(seq 1 30); do
+              if [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3999/api/health)" = 200 ]; then echo "ready after ${i}x2s"; return 0; fi
+              sleep 2
+            done
+            docker logs kinara-smoke
+            return 1
+          }
+          wait_healthy
+          docker restart kinara-smoke
+          wait_healthy
+          docker logs kinara-smoke 2>&1 | grep -q 'No pending migrations to apply'
 
   e2e:
     runs-on: ubuntu-latest

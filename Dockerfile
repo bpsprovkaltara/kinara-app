@@ -41,6 +41,7 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/prisma ./prisma
 # Prisma resolves its query engine from the generator output path at runtime.
 COPY --from=builder /app/src/infrastructure/database/prisma/generated-client ./src/infrastructure/database/prisma/generated-client
+COPY --from=builder --chmod=755 /app/scripts/docker-entrypoint.sh ./scripts/docker-entrypoint.sh
 
 USER nextjs
 
@@ -49,4 +50,6 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD curl --fail --silent --show-error http://127.0.0.1:3000/api/health >/dev/null || exit 1
 
+# Migrasi otomatis saat start agar deploy pertama ke DB kosong tanpa langkah manual.
+ENTRYPOINT ["./scripts/docker-entrypoint.sh"]
 CMD ["bun", "run", "start"]
