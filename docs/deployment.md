@@ -71,13 +71,12 @@ docker run -d \
 ## First deploy (fresh database)
 
 ```bash
-# 1. Apply all migrations (non-interactive, safe for production)
-docker run --rm --env-file .env kinara:<tag> npx prisma migrate deploy
-
-# 2. Start application
+# 1. Start application. The entrypoint (scripts/docker-entrypoint.sh) runs
+#    `prisma migrate deploy` first, so an empty database is migrated from zero;
+#    later starts report "No pending migrations to apply".
 docker run -d --name kinara ... kinara:<tag>
 
-# 3. (Staging only) Seed sample data
+# 2. (Staging only) Seed sample data
 docker run --rm --env-file .env kinara:<tag> npx tsx prisma/seed.ts
 ```
 
@@ -94,7 +93,7 @@ flowchart TD
     C -->|No| D[Fix and re-push]
     C -->|Yes| E[Build Docker image]
     E --> F[Push to registry]
-    F --> G[prisma migrate deploy on target DB]
+    F --> G[Container start: entrypoint runs prisma migrate deploy]
     G --> H[Swap application container]
     H --> I[Verify health check]
     I --> J{200 OK?}
@@ -112,18 +111,14 @@ docker build -t kinara:$IMAGE_TAG .
 # 2. Push to registry
 docker push registry.example.com/kinara:$IMAGE_TAG
 
-# 3. Run migration against production DB
-docker run --rm --env-file /etc/kinara/production.env \
-  kinara:$IMAGE_TAG npx prisma migrate deploy
-
-# 4. Replace container
+# 3. Replace container (the entrypoint applies pending migrations before start)
 docker stop kinara && docker rm kinara
 docker run -d --name kinara \
   --env-file /etc/kinara/production.env \
   -p 3000:3000 \
   kinara:$IMAGE_TAG
 
-# 5. Health check
+# 4. Health check
 curl -f http://localhost:3000/login || echo "FAILED"
 ```
 

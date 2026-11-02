@@ -10,7 +10,9 @@ otomatis dari laptop atau CI.
 - Port aplikasi: `3000`; readiness path: `GET /api/health`.
 - Mount persistent storage ke `/app/data/uploads`. Pastikan user container UID
   `1001` dapat menulis sebelum smoke test upload.
-- Jalankan migration satu kali untuk release: `npm run db:migrate:deploy`.
+- Migration berjalan otomatis saat container start lewat
+  `scripts/docker-entrypoint.sh` (`prisma migrate deploy` dengan retry), termasuk
+  deploy pertama ke database kosong. Tidak ada langkah manual.
 - Aplikasi production tetap dibangun dari `Dockerfile`. PostgreSQL dapat berupa
   resource Docker terkelola Coolify atau service Compose profile `production`;
   jangan mengekspos port database ke host publik.

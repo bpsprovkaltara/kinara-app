@@ -361,7 +361,7 @@ pnpm run db:generate       # Regenerate Prisma client
 pnpm run db:push           # Push schema without migration file (dev only, never production)
 ```
 
-For production: `npx prisma migrate deploy` — non-interactive, fails on schema drift.
+For production: `prisma migrate deploy` — non-interactive, fails on schema drift. The container entrypoint (`scripts/docker-entrypoint.sh`) runs it on every start.
 
 Migration history in `prisma/migrations/`:
 
