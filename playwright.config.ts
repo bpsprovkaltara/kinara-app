@@ -23,7 +23,9 @@ export default defineConfig({
   failOnFlakyTests: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   fullyParallel: true,
-  workers: process.env.CI ? 1 : undefined,
+  // Satu worker: `next dev` mengompilasi on-demand dan run paralel membebani mesin
+  // sampai login timeout. Spec tidak berbagi state; paralel layak setelah E2E memakai build.
+  workers: 1,
   timeout: 60_000,
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   use: { baseURL, trace: 'retain-on-failure', screenshot: 'only-on-failure', video: 'retain-on-failure' },

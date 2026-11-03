@@ -94,7 +94,7 @@ Seed menolak berjalan bila `NODE_ENV=production` atau nama DB bukan `kinara`, `*
 - `tests/e2e/role-matrix.spec.ts`: tiap role membuka dashboard-nya, melihat menu miliknya, lolos scan axe, dan mendapat 403 untuk satu halaman/API role lain (matriks di `tests/e2e/roles.ts`). PPK tidak punya kasus ditolak karena role tertinggi.
 - Axe (`tests/e2e/accessibility.ts`): tag WCAG 2.0/2.1/2.2 A dan AA; pelanggaran serious/critical menggagalkan test. Aturan yang dikenal gagal hanya dimatikan per aturan di `DISABLED_RULES`, dengan tautan issue.
 - Di CI (`CI` terisi) `forbidOnly` dan `failOnFlakyTests` aktif dengan retry 1 hanya untuk trace: test yang lulus setelah retry tetap gagal. Lokal retry 0.
-- Spec berjalan paralel (`fullyParallel`): semuanya hanya membaca (mock route, GET, dan POST/PUT yang ditolak 403 sebelum menulis). CI memakai 1 worker karena satu `next dev` di runner 2 vCPU mengompilasi halaman on-demand; lokal default Playwright.
+- Spec tidak berbagi state (mock route, GET, dan POST/PUT yang ditolak 403 sebelum menulis), jadi `fullyParallel` aktif. Worker tetap 1 di lokal dan CI: `next dev` mengompilasi on-demand, dan run 5 worker lokal menaikkan load mesin sampai login timeout. Paralel layak setelah E2E memakai build produksi (butuh perbaikan cookie di bawah).
 - E2E lokal memakai `next dev`, bukan build produksi: login di `next start` lewat HTTP gagal karena nama cookie sesi (ditemukan di fachriizzudin/project-rules#71, dilacak sebagai issue terpisah).
 - Pasang browser sekali: `bunx playwright install chromium`.
 - Trace, screenshot, dan video hanya disimpan saat gagal, di `test-results/` (di-gitignore). CI menjalankan job `e2e` di setiap PR dan mengunggah `test-results/` bila gagal.
