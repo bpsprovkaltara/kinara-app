@@ -13,6 +13,7 @@ function bcryptInput(password: string): Uint8Array {
   return new TextEncoder().encode(password).subarray(0, BCRYPT_MAX_BYTES);
 }
 
+/** Hash dan verifikasi bcrypt via `Bun.password`; cost default 10, sama dengan hash lama. */
 export class BunPasswordHasher implements PasswordHasher {
   constructor(private readonly cost = SALT_ROUNDS) {}
 

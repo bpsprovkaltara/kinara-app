@@ -22,13 +22,13 @@ Satu config (`vitest.config.ts`) memuat kedua project, jadi coverage keduanya te
 
 Provider istanbul (V8 butuh `node:inspector`, tidak ada di Bun). `include` mencakup seluruh `src/` dan `proxy.ts`; exclude hanya client Prisma hasil generate dan berkas `*.d.ts` (`vitest.config.ts`, alasan per baris).
 
-Threshold global = floor baseline, hanya boleh naik, target 80. Selisihnya dari 80 berasal dari kode browser yang belum punya lane: `src/presentation/` (±1% lines) dan halaman/layout `.tsx` di `src/app/` (0%).
+Threshold global = floor baseline, hanya boleh naik, target 80. Selisihnya dari 80 berasal dari kode browser yang belum punya lane: `src/presentation/` (18/3354 lines) dan halaman/layout `.tsx` di `src/app/` (0/1414 lines). Pembanding like-for-like di Vitest 4 dengan daftar exclude lama (tanpa `include`): lines 90,36 / functions 88,46 / branches 81,27 / statements 88,06 — di atas 80 seperti di Vitest 3.
 
 | Metrik | Baseline | Threshold | Diukur | Tindak lanjut |
 |---|---|---|---|---|
 | lines | 53,45% | 53 | 2026-11-04 | menuju 80% lewat lane browser, issue tindak lanjut |
-| functions | 42,96% | 42 | 2026-11-04 | idem |
-| branches | 44,35% | 44 | 2026-11-04 | idem |
+| functions | 42,99% | 42 | 2026-11-04 | idem |
+| branches | 44,34% | 44 | 2026-11-04 | idem |
 | statements | 52,39% | 52 | 2026-11-04 | idem |
 
 Dua gate 80% (lines/functions/branches/statements) tetap berlaku:
@@ -94,7 +94,7 @@ Seed menolak berjalan bila `NODE_ENV=production` atau nama DB bukan `kinara`, `*
 - `tests/e2e/role-matrix.spec.ts`: tiap role membuka dashboard-nya, melihat menu miliknya, lolos scan axe, dan mendapat 403 untuk satu halaman/API role lain (matriks di `tests/e2e/roles.ts`). PPK tidak punya kasus ditolak karena role tertinggi.
 - Axe (`tests/e2e/accessibility.ts`): tag WCAG 2.0/2.1/2.2 A dan AA; pelanggaran serious/critical menggagalkan test. Aturan yang dikenal gagal hanya dimatikan per aturan di `DISABLED_RULES`, dengan tautan issue.
 - Di CI (`CI` terisi) `forbidOnly` dan `failOnFlakyTests` aktif dengan retry 1 hanya untuk trace: test yang lulus setelah retry tetap gagal. Lokal retry 0.
-- Spec berjalan paralel (`fullyParallel`): semuanya hanya membaca (mock route, GET, dan POST/PUT yang ditolak 403 sebelum menulis). CI memakai 1 worker; lokal default Playwright.
+- Spec berjalan paralel (`fullyParallel`): semuanya hanya membaca (mock route, GET, dan POST/PUT yang ditolak 403 sebelum menulis). CI memakai 1 worker karena satu `next dev` di runner 2 vCPU mengompilasi halaman on-demand; lokal default Playwright.
 - E2E lokal memakai `next dev`, bukan build produksi: login di `next start` lewat HTTP gagal karena nama cookie sesi (ditemukan di fachriizzudin/project-rules#71, dilacak sebagai issue terpisah).
 - Pasang browser sekali: `bunx playwright install chromium`.
 - Trace, screenshot, dan video hanya disimpan saat gagal, di `test-results/` (di-gitignore). CI menjalankan job `e2e` di setiap PR dan mengunggah `test-results/` bila gagal.

@@ -234,8 +234,8 @@ Detail di [testing](docs/testing.md).
 
 - Jangan commit secret; CI menjalankan **Gitleaks** pada setiap push/PR. Secret
   backend (`MENARA_API_KEY`, `FIREBASE_SERVICE_ACCOUNT`, `CRON_SECRET`) **tidak
-  boleh** berprefix `NEXT_PUBLIC_`. Password wajib di-hash bcrypt
-  (`src/shared/utils/password.ts`).
+  boleh** berprefix `NEXT_PUBLIC_`. Password wajib di-hash bcrypt lewat port
+  `PasswordHasher` (`src/core/ports/`), adapter `src/infrastructure/auth/BunPasswordHasher.ts`.
 - Environment (`.env.example` → `.env`, test `.env.test.example` → `.env.test`):
   `DATABASE_URL`, `REDIS_URL`, `AUTH_SECRET`/`NEXTAUTH_SECRET` (harus sama, >=32
   byte), `AUTH_URL`/`NEXTAUTH_URL`, `NEXT_PUBLIC_APP_URL`, `UPLOAD_DIR`,

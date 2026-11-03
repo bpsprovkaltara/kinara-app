@@ -55,7 +55,8 @@ export default defineConfig({
         branches: 44,
         statements: 52,
         [SERVER_CODE]: GATE_80,
-        // Gate Menara 80% (dulu vitest.menara-coverage.config.ts).
+        // Gate Menara 80% (dulu vitest.menara-coverage.config.ts): agregat 4 file ini sendiri,
+        // supaya file Menara yang turun tidak tertutup agregat kode server yang besar.
         '{src/application/services/menara-sync-service.ts,src/infrastructure/menara/menara-client.ts,src/shared/config/menara-feature.ts,src/shared/validations/menara-sync.validation.ts}':
           GATE_80,
       },
