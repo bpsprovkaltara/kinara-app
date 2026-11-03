@@ -19,7 +19,7 @@ pendukung, dan notifikasi.
 - **RBAC lima peran**: PPK, Admin HR, Atasan, Pegawai, Auditor. Otorisasi
   ditegakkan per request lewat policy, bukan sekadar penyembunyian UI.
 - **Autentikasi ganda**: session cookie NextAuth untuk web, bearer JWT untuk
-  klien mobile [Kinara Mobile](../kinara-mobile).
+  klien mobile [Kinara Mobile](../../02-dormant/kinara-mobile).
 - **Notifikasi** tersimpan di database untuk web, plus push FCM ke Android.
 - **Integrasi eksternal**: Menara (sinkronisasi pegawai, read-only) dan KIPAPP
   (impor tim matriks dan proyek).
