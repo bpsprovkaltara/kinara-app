@@ -5,6 +5,7 @@
 
 import { NextResponse } from 'next/server';
 import { authenticateCredentials } from '@/core/use-cases/auth/AuthenticateCredentials';
+import { resolvePasswordHasher } from '@/application/composition/auth';
 import { signMobileToken } from '@/infrastructure/auth/mobile-jwt';
 import { loginRateLimiter } from '@/infrastructure/auth/login-rate-limit';
 
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
   const key = await loginRateLimiter.key(clientIp(request), email);
   if (await loginRateLimiter.isBlocked(key)) return noStore({ success: false, error: 'Terlalu banyak percobaan login' }, 429, { 'Retry-After': '900' });
 
-  const user = await authenticateCredentials(body);
+  const user = await authenticateCredentials(body, resolvePasswordHasher());
   if (!user) {
     await loginRateLimiter.recordFailure(key);
     return noStore({ success: false, error: 'Email atau password salah' }, 401);

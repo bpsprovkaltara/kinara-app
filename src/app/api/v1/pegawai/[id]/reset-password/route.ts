@@ -12,7 +12,7 @@ import { AuthorizationError } from "@/application/errors/AuthorizationError";
 import { NotFoundError } from "@/application/errors/NotFoundError";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { resetPasswordSchema } from "@/shared/validations/pegawai.validation";
-import { hashPassword } from "@/shared/utils/password";
+import { resolvePasswordHasher } from "@/application/composition/auth";
 import { auth } from "@/infrastructure/auth/auth";
 import { isAdminOrHR } from "@/application/policies/role-policy";
 
@@ -46,7 +46,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       throw new NotFoundError("Pegawai tidak ditemukan");
     }
 
-    const hashed = await hashPassword(validation.data.newPassword);
+    const hashed = await resolvePasswordHasher().hash(validation.data.newPassword);
     await repository.resetPassword(id, hashed);
 
     return NextResponse.json({ success: true });

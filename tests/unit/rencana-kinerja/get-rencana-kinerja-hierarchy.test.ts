@@ -10,6 +10,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GetRencanaKinerjaHierarchyUseCase } from '@/core/use-cases/rencana-kinerja/GetRencanaKinerjaHierarchy';
 import type { IIKURepository, RencanaKinerjaIKUView } from '@/core/repositories/IIKURepository';
+import { assertErr, assertOk } from '../../utils/result-assertions';
 
 // ─── Fixture minimal hierarki IKU ────────────────────────────────────────────
 
@@ -52,12 +53,11 @@ describe('GetRencanaKinerjaHierarchyUseCase', () => {
     });
 
     expect(result.ok).toBe(true);
-    if (result.ok) {
-      // Value identik dengan yang dikembalikan repo
-      expect(result.value).toBe(hierarchy);
-      expect(result.value).toHaveLength(1);
-      expect(result.value[0].code).toBe('IKU-001');
-    }
+    assertOk(result);
+    // Value identik dengan yang dikembalikan repo
+    expect(result.value).toBe(hierarchy);
+    expect(result.value).toHaveLength(1);
+    expect(result.value[0].code).toBe('IKU-001');
   });
 
   it('meneruskan periodeId ke repo.findRencanaKinerjaHierarchy dengan benar', async () => {
@@ -77,9 +77,8 @@ describe('GetRencanaKinerjaHierarchyUseCase', () => {
     const result = await new GetRencanaKinerjaHierarchyUseCase(repo).execute({ periodeId: 'periode-kosong' });
 
     expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value).toHaveLength(0);
-    }
+    assertOk(result);
+    expect(result.value).toHaveLength(0);
   });
 
   it('repo throw → APPLICATION_ERROR', async () => {
@@ -90,8 +89,7 @@ describe('GetRencanaKinerjaHierarchyUseCase', () => {
     const result = await new GetRencanaKinerjaHierarchyUseCase(repo).execute({ periodeId: 'periode-err' });
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('APPLICATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('APPLICATION_ERROR');
   });
 });

@@ -1,6 +1,15 @@
 import { defineConfig } from 'vitest/config';
 import path from 'path';
 
+// Kode server (bukan komponen/halaman browser) tetap ber-gate 80% di keempat metrik.
+const SERVER_CODE =
+  '{src/{core,application,infrastructure,interface-adapters,shared,shared-kernel}/**,src/app/api/**}';
+const GATE_80 = { lines: 80, functions: 80, branches: 80, statements: 80 };
+
+/**
+ * Dua project (TESTING.md §2b): `unit` tanpa DB/Redis/jaringan, dan
+ * `integration` terhadap DB uji worktree (`tests/global-setup.ts`).
+ */
 export default defineConfig({
   test: {
     environment: 'node',
@@ -11,42 +20,45 @@ export default defineConfig({
     // Nilai non-rahasia khusus test; DATABASE_URL diisi tests/setup.ts dari globalSetup.
     env: { NEXTAUTH_SECRET: 'test-secret', AUTH_SECRET: 'test-secret' },
     setupFiles: ['./tests/setup.ts'],
-    globalSetup: ['./tests/global-setup.ts'],
-    exclude: ['tests/e2e/**', 'node_modules/**'],
     pool: 'forks',
-    poolOptions: {
-      forks: {
-        singleFork: true,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          include: ['tests/unit/**/*.test.ts'],
+        },
       },
-    },
+      {
+        extends: true,
+        test: {
+          name: 'integration',
+          include: ['tests/integration/**/*.test.ts', 'tests/api/**/*.test.ts'],
+          globalSetup: ['./tests/global-setup.ts'],
+          // Semua file berbagi satu DB run; jalankan berurutan seperti singleFork di Vitest 3.
+          fileParallelism: false,
+        },
+      },
+    ],
     coverage: {
-      provider: 'istanbul',
+      provider: 'istanbul', // v8 butuh node:inspector, tidak ada di Bun
       reporter: ['text', 'json', 'html'],
-      thresholds: {
-        lines: 80,
-        functions: 80,
-        branches: 80,
-        statements: 80,
-      },
+      include: ['src/**', 'proxy.ts'],
       exclude: [
-        'node_modules/**',
-        '.next/**',
-        'prisma/**',
-        'scratch/**',
-        'scripts/**',
-        'src/app/**/page.tsx',
-        'src/app/**/layout.tsx',
-        'src/app/**/loading.tsx',
-        'src/components/**',
-        'src/infrastructure/database/prisma/generated-client/**',
-        'src/presentation/**',
-        'tests/**',
-        '*.mjs',
-        'check-*.ts',
-        'next-env.d.ts',
-        '**/*.config.ts',
-        '**/types/**',
+        'src/infrastructure/database/prisma/generated-client/**', // client Prisma hasil `prisma generate`
+        'src/**/*.d.ts', // deklarasi tipe saja
       ],
+      thresholds: {
+        // Floor global = baseline terukur (docs/testing.md); hanya boleh naik, target 80.
+        lines: 53,
+        functions: 42,
+        branches: 44,
+        statements: 52,
+        [SERVER_CODE]: GATE_80,
+        // Gate Menara 80% (dulu vitest.menara-coverage.config.ts).
+        '{src/application/services/menara-sync-service.ts,src/infrastructure/menara/menara-client.ts,src/shared/config/menara-feature.ts,src/shared/validations/menara-sync.validation.ts}':
+          GATE_80,
+      },
     },
   },
   resolve: {

@@ -8,7 +8,7 @@ import type { PrismaClient } from '@/infrastructure/database/prisma/generated-cl
 import { createTestPegawai, createTestPeriode, createTestTim, createTestUnitKerja, createTestUser } from './test-helpers';
 
 export type RouteResult = { status: number; json: () => Promise<unknown> };
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- handler route Next punya signature beragam
 export type RouteHandler = (req: NextRequest, ctx?: any) => Promise<RouteResult | Response>;
 
 export type Actor = {

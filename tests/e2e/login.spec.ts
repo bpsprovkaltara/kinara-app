@@ -6,6 +6,7 @@ test.describe('form login', () => {
   test('akun aktif masuk ke dashboard', async ({ page }) => {
     await submit(page, 'pegawai@test.local', TEST_PASSWORD);
     await page.waitForURL(/\/dashboard/);
+    await expect(page.getByRole('navigation').first()).toBeVisible();
   });
 
   test('sandi salah ditolak dan tetap di halaman login', async ({ page }) => {

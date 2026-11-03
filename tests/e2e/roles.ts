@@ -74,9 +74,16 @@ export const ROLE_CASES: RoleCase[] = [
   },
 ];
 
-/** Isi dan kirim form login; tunggu hydration dulu supaya isian tidak tertimpa. */
+/**
+ * Isi dan kirim form login. Tunggu React memasang handler di form dulu: sebelum
+ * hydration, submit jatuh ke submit HTML biasa dan isian tertimpa.
+ */
 export async function submitLogin(page: import('@playwright/test').Page, email: string, password: string) {
-  await page.goto('/login', { waitUntil: 'networkidle' });
+  await page.goto('/login');
+  await page.waitForFunction(() => {
+    const form = document.querySelector('form');
+    return !!form && Object.keys(form).some((key) => key.startsWith('__reactProps'));
+  });
   await page.getByLabel('Email').fill(email);
   await page.locator('input#password').fill(password);
   await page.getByRole('button', { name: 'Masuk' }).click();

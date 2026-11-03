@@ -5,7 +5,9 @@
  * (`tests/global-setup.ts`), dan E2E. Semua data fiktif.
  */
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
-import { hashPassword } from '@/shared/utils/password';
+import { BunPasswordHasher } from '@/infrastructure/auth/BunPasswordHasher';
+
+const passwordHasher = new BunPasswordHasher();
 
 /** Bukan rahasia: sandi bersama semua akun uji. */
 export const TEST_PASSWORD = process.env.TEST_PASSWORD || 'Test1234!';
@@ -67,7 +69,7 @@ export async function seedTestAccounts(prisma: PrismaClient) {
   }
 
   // Satu hash untuk semua akun: sandinya sama, bcrypt mahal.
-  const password = await hashPassword(TEST_PASSWORD);
+  const password = await passwordHasher.hash(TEST_PASSWORD);
   const atasanEmail = 'atasan@test.local';
   let atasanPegawaiId: string | null = null;
 

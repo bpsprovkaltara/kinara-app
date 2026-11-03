@@ -3,6 +3,7 @@ import {
   UpdateAktivitasQuickStatusUseCase,
   type IAktivitasQuickStatusPort,
 } from '@/core/use-cases/aktivitas/UpdateAktivitasQuickStatus';
+import { assertErr, assertOk } from '../../utils/result-assertions';
 
 function makePort(currentStatus: string): IAktivitasQuickStatusPort {
   return {
@@ -47,7 +48,8 @@ describe('UpdateAktivitasQuickStatusUseCase', () => {
     });
 
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.value.data).toEqual({ id: 'aktivitas-1', status: 'BLOCKED' });
+    assertOk(result);
+    expect(result.value.data).toEqual({ id: 'aktivitas-1', status: 'BLOCKED' });
     expect(port.updateStatusIfCurrent).not.toHaveBeenCalled();
   });
 
@@ -59,7 +61,8 @@ describe('UpdateAktivitasQuickStatusUseCase', () => {
     });
 
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe('CONFLICT');
+    assertErr(result);
+    expect(result.error.code).toBe('CONFLICT');
     expect(port.updateStatusIfCurrent).not.toHaveBeenCalled();
   });
 
@@ -71,7 +74,8 @@ describe('UpdateAktivitasQuickStatusUseCase', () => {
     });
 
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe('CONFLICT');
+    assertErr(result);
+    expect(result.error.code).toBe('CONFLICT');
   });
 
   it('returns not found when the activity does not exist', async () => {
@@ -84,7 +88,8 @@ describe('UpdateAktivitasQuickStatusUseCase', () => {
     });
 
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe('NOT_FOUND');
+    assertErr(result);
+    expect(result.error.code).toBe('NOT_FOUND');
   });
 
   it('returns conflict when a concurrent workflow transition wins the race', async () => {
@@ -97,6 +102,7 @@ describe('UpdateAktivitasQuickStatusUseCase', () => {
     });
 
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe('CONFLICT');
+    assertErr(result);
+    expect(result.error.code).toBe('CONFLICT');
   });
 });

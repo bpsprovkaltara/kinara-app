@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SiklusPenugasan } from '@/core/entities/SiklusPenugasan';
 import type { ISiklusPenugasanRepository } from '@/core/repositories/ISiklusPenugasanRepository';
 import { ReleaseSiklusPenugasanUseCase } from '@/core/use-cases/siklus-penugasan/ReleaseSiklusPenugasan';
+import { assertErr, assertOk } from '../../utils/result-assertions';
 
 function draft() {
   return new SiklusPenugasan({
@@ -34,9 +35,9 @@ describe('atomic siklus release', () => {
 
     expect(manual.ok).toBe(true);
     expect(cron.ok).toBe(true);
-    if (manual.ok && cron.ok) {
-      expect([manual.value.transitioned, cron.value.transitioned].sort()).toEqual([false, true]);
-    }
+    assertOk(manual);
+    assertOk(cron);
+    expect([manual.value.transitioned, cron.value.transitioned].sort()).toEqual([false, true]);
     expect(releaseDraft).toHaveBeenCalledTimes(2);
   });
 
@@ -48,6 +49,7 @@ describe('atomic siklus release', () => {
     const result = await new ReleaseSiklusPenugasanUseCase(repo).execute('missing', null);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe('NOT_FOUND');
+    assertErr(result);
+    expect(result.error.code).toBe('NOT_FOUND');
   });
 });

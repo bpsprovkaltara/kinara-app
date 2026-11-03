@@ -13,8 +13,10 @@ import {
   PegawaiFilters,
 } from "@/core/repositories/IPegawaiRepository";
 import { Pegawai } from "@/core/entities/Pegawai";
-import { hashPassword } from "@/shared/utils/password";
+import { BunPasswordHasher } from '@/infrastructure/auth/BunPasswordHasher';
 import { buildPegawaiScopeWhere } from "./pegawai-list-scope";
+
+const passwordHasher = new BunPasswordHasher();
 
 export class PrismaPegawaiRepository implements IPegawaiRepository {
   constructor(private prisma: PrismaClient) {}
@@ -118,7 +120,7 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
   };
 
   async create(data: CreatePegawaiDTO): Promise<Pegawai> {
-    const hashedPassword = await hashPassword(data.password);
+    const hashedPassword = await passwordHasher.hash(data.password);
 
     const result = await this.prisma.$transaction(async (tx) => {
       // 1. Create User

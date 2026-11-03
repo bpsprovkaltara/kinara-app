@@ -27,6 +27,7 @@ import type {
   DashboardRecentActivityRow,
   DashboardPegawaiRow,
 } from '@/core/repositories/IDashboardRepository';
+import { assertErr } from '../../utils/result-assertions';
 
 // ─── Scope fixture ────────────────────────────────────────────────────────────
 
@@ -332,9 +333,8 @@ describe('GetDashboardMetricsUseCase', () => {
     const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_PPK);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('APPLICATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('APPLICATION_ERROR');
   });
 
   // ─── 6. Verifikasi struktur output ────────────────────────────────────────

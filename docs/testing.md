@@ -1,10 +1,48 @@
 # Testing
 
-Standar workspace ada di `TESTING.md` (§2–§5). Dokumen ini mencatat penerapannya di kinara.
+Standar workspace ada di `TESTING.md` (§2–§5b). Dokumen ini mencatat penerapannya di kinara.
+
+## Lane dan perintah
+
+Lane kinara: server-bun, e2e, docker (`TESTING.md` §2a). Kode server dites di Bun (`bun --bun vitest`); Playwright berjalan di Node 24 (`.node-version`).
+
+| Tier | Perintah | Isi |
+|---|---|---|
+| Cepat, tanpa service | `bun run check` | lint + typecheck + `test:unit` |
+| Unit | `bun run test:unit` | project Vitest `unit`: `tests/unit/**`; tanpa DB/Redis/jaringan |
+| Integrasi | `bun run test:integration` | project `integration`: `tests/integration/**` dan `tests/api/**` terhadap DB uji worktree, berurutan (satu DB run) |
+| Keduanya | `bun run test` | unit + integrasi |
+| Gate CI | `bun run test:coverage` | unit + integrasi dengan threshold coverage |
+| E2E | `bun run test:e2e` | Playwright: login, matriks role + axe, UI Menara |
+| E2E Menara | `bun run test:e2e:menara` | alias `test:e2e` yang difilter ke `tests/e2e/menara-pegawai.spec.ts` |
+
+Satu config (`vitest.config.ts`) memuat kedua project, jadi coverage keduanya tergabung. Test di `tests/unit/` tidak boleh memakai DB: project `unit` tidak punya globalSetup, sehingga `DATABASE_URL` tidak pernah diisi.
+
+## Coverage
+
+Provider istanbul (V8 butuh `node:inspector`, tidak ada di Bun). `include` mencakup seluruh `src/` dan `proxy.ts`; exclude hanya client Prisma hasil generate dan berkas `*.d.ts` (`vitest.config.ts`, alasan per baris).
+
+Threshold global = floor baseline, hanya boleh naik, target 80. Selisihnya dari 80 berasal dari kode browser yang belum punya lane: `src/presentation/` (±1% lines) dan halaman/layout `.tsx` di `src/app/` (0%).
+
+| Metrik | Baseline | Threshold | Diukur | Tindak lanjut |
+|---|---|---|---|---|
+| lines | 53,45% | 53 | 2026-11-04 | menuju 80% lewat lane browser, issue tindak lanjut |
+| functions | 42,96% | 42 | 2026-11-04 | idem |
+| branches | 44,35% | 44 | 2026-11-04 | idem |
+| statements | 52,39% | 52 | 2026-11-04 | idem |
+
+Dua gate 80% (lines/functions/branches/statements) tetap berlaku:
+
+- kode server: `src/{core,application,infrastructure,interface-adapters,shared,shared-kernel}/**` dan `src/app/api/**` (terukur 88,96 / 87,14 / 80,31 / 86,66);
+- integrasi Menara (dulu `vitest.menara-coverage.config.ts`): `menara-sync-service.ts`, `menara-client.ts`, `menara-feature.ts`, `menara-sync.validation.ts`. Kini dihitung dari seluruh suite; angkanya sama dengan config lama.
+
+## Aturan lint test
+
+`eslint.config.mjs` (blok `test/*`) menegakkan `TESTING.md` §5b sebagai error: `@vitest/eslint-plugin` di `tests/` (kecuali `tests/e2e/`), `eslint-plugin-playwright` di `tests/e2e/`, dan `require-description` dari `@eslint-community/eslint-plugin-eslint-comments` di keduanya. Helper `expect*`/`assert*` dihitung sebagai assertion; `expect(nilai, pesan)` diizinkan. Untuk `Result`, pakai `assertOk`/`assertErr` dari `tests/utils/result-assertions.ts`, bukan `if (result.ok) expect(...)`.
 
 ## Database uji
 
-`bun run test` menjalankan seluruh Vitest. `tests/global-setup.ts` menyiapkan DB integrasi sekali per run lewat `tests/utils/test-db.ts`:
+`tests/global-setup.ts` (globalSetup project `integration`) menyiapkan DB integrasi sekali per run lewat `tests/utils/test-db.ts`:
 
 | Database | Nama |
 |---|---|
@@ -15,7 +53,7 @@ Standar workspace ada di `TESTING.md` (§2–§5). Dokumen ini mencatat penerapa
 - Nama harus cocok `^[a-z0-9_]+_test$` sebelum query pertama dikirim. `deleteAllTestData` memakai pola yang sama.
 - Templat dibangun ulang dengan `prisma migrate deploy` hanya bila hash `prisma/migrations` berubah (disimpan sebagai komentar DB). DB run dibuat ulang setiap run dengan `CREATE DATABASE ... TEMPLATE`.
 - `TEST_DATABASE_URL` menunjuk server lokal saja, tanpa nama DB dan tanpa `?host=`. `DATABASE_URL` aplikasi tidak pernah dipakai; `tests/setup.ts` mengisinya dengan URL DB run dari global setup.
-- Tanpa `TEST_DATABASE_URL`, `bun run test` gagal dengan pesan jelas. `bun run test:unit` (`tests/unit/`) tidak butuh DB.
+- Tanpa `TEST_DATABASE_URL`, `bun run test:integration` gagal dengan pesan jelas. `bun run test:unit` tidak butuh DB.
 
 ```bash
 cp .env.test.example .env.test   # isi user dan sandi server lokal
@@ -24,7 +62,7 @@ bun run test
 
 Helper hanya membaca variabel `TEST_*` dari `.env.test`. Worktree tanpa `.env.test` memakai milik checkout utama. CI memakai `postgres:16-alpine` dan `TEST_DATABASE_URL` tanpa nama DB, sehingga run CI memakai `kinara_main_test`.
 
-Jalankan Vitest lewat `bun run test` atau `bun --bun vitest`: hashing memakai `Bun.password`, yang tidak ada bila Vitest jalan di Node.
+Jalankan Vitest lewat script di atas atau `bun --bun vitest`: adapter `BunPasswordHasher` memakai `Bun.password`, yang tidak ada bila Vitest jalan di Node. `Bun.*` hanya dipakai di adapter itu (`src/infrastructure/auth/`), di belakang port `PasswordHasher` (`src/core/ports/`); test core memakai port, adapter diuji terhadap `Bun.password` asli termasuk fixture hash bcryptjs lama (`tests/unit/infrastructure/bun-password-hasher.test.ts`).
 
 ## Akun uji
 
@@ -53,7 +91,12 @@ Seed menolak berjalan bila `NODE_ENV=production` atau nama DB bukan `kinara`, `*
 - `scripts/e2e-server.sh` menyiapkan `kinara_<slug>_e2e_test` dari templat uji yang sama (`scripts/e2e-prepare-db.ts`), menjalankan `db:seed`, lalu `next dev`. Redis dan Menara dimatikan; secret auth bernilai uji.
 - Project `setup` (`tests/e2e/auth.setup.ts`) login sekali per role lewat form dan menyimpan `.auth/<role>.json` (di-gitignore). Spec lain memakai storageState itu.
 - `tests/e2e/login.spec.ts` satu-satunya spec yang menguji form login: akun aktif masuk, sandi salah, `nonaktif` dan `tanpaunit` ditolak, dashboard tanpa sesi dialihkan.
-- `tests/e2e/role-matrix.spec.ts`: tiap role membuka dashboard-nya, melihat menu miliknya, dan mendapat 403 untuk satu halaman/API role lain (matriks di `tests/e2e/roles.ts`). PPK tidak punya kasus ditolak karena role tertinggi.
+- `tests/e2e/role-matrix.spec.ts`: tiap role membuka dashboard-nya, melihat menu miliknya, lolos scan axe, dan mendapat 403 untuk satu halaman/API role lain (matriks di `tests/e2e/roles.ts`). PPK tidak punya kasus ditolak karena role tertinggi.
+- Axe (`tests/e2e/accessibility.ts`): tag WCAG 2.0/2.1/2.2 A dan AA; pelanggaran serious/critical menggagalkan test. Aturan yang dikenal gagal hanya dimatikan per aturan di `DISABLED_RULES`, dengan tautan issue.
+- Di CI (`CI` terisi) `forbidOnly` dan `failOnFlakyTests` aktif dengan retry 1 hanya untuk trace: test yang lulus setelah retry tetap gagal. Lokal retry 0.
+- Spec berjalan paralel (`fullyParallel`): semuanya hanya membaca (mock route, GET, dan POST/PUT yang ditolak 403 sebelum menulis). CI memakai 1 worker; lokal default Playwright.
+- E2E lokal memakai `next dev`, bukan build produksi: login di `next start` lewat HTTP gagal karena nama cookie sesi (ditemukan di fachriizzudin/project-rules#71, dilacak sebagai issue terpisah).
+- Pasang browser sekali: `bunx playwright install chromium`.
 - Trace, screenshot, dan video hanya disimpan saat gagal, di `test-results/` (di-gitignore). CI menjalankan job `e2e` di setiap PR dan mengunggah `test-results/` bila gagal.
 
 Kinara menegakkan akses di API, bukan di routing halaman: halaman role lain tetap terbuka, tetapi menunya disembunyikan dan API-nya menjawab 403.

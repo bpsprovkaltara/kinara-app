@@ -13,6 +13,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ListPenugasanTargetUseCase } from '@/core/use-cases/penugasan-target/ListPenugasanTarget';
 import type { IPenugasanTargetRepository } from '@/core/repositories/IPenugasanTargetRepository';
 import { PenugasanTarget } from '@/core/entities/PenugasanTarget';
+import { assertErr, assertOk } from '../../utils/result-assertions';
 
 // ─── Factory ──────────────────────────────────────────────────────────────────
 
@@ -43,10 +44,9 @@ describe('ListPenugasanTargetUseCase', () => {
     const result = await new ListPenugasanTargetUseCase(repo).execute({ filters });
 
     expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value.data).toBe(items);
-      expect(result.value.total).toBe(2);
-    }
+    assertOk(result);
+    expect(result.value.data).toBe(items);
+    expect(result.value.total).toBe(2);
     expect(repo.findAll).toHaveBeenCalledWith(filters);
     expect(repo.count).toHaveBeenCalledWith(filters);
   });
@@ -60,10 +60,9 @@ describe('ListPenugasanTargetUseCase', () => {
     const result = await new ListPenugasanTargetUseCase(repo).execute({});
 
     expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value.data).toEqual([]);
-      expect(result.value.total).toBe(0);
-    }
+    assertOk(result);
+    expect(result.value.data).toEqual([]);
+    expect(result.value.total).toBe(0);
     expect(repo.findAll).toHaveBeenCalledWith(undefined);
     expect(repo.count).toHaveBeenCalledWith(undefined);
   });
@@ -91,10 +90,9 @@ describe('ListPenugasanTargetUseCase', () => {
     const result = await new ListPenugasanTargetUseCase(repo).execute({});
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('APPLICATION_ERROR');
-      expect(result.error.message).toBe('Koneksi DB gagal');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('APPLICATION_ERROR');
+    expect(result.error.message).toBe('Koneksi DB gagal');
   });
 
   it('repository.count melempar error → APPLICATION_ERROR', async () => {
@@ -106,8 +104,7 @@ describe('ListPenugasanTargetUseCase', () => {
     const result = await new ListPenugasanTargetUseCase(repo).execute({});
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('APPLICATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('APPLICATION_ERROR');
   });
 });

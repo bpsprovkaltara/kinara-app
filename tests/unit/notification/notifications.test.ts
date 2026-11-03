@@ -13,6 +13,7 @@ import { MarkAllNotificationsReadUseCase } from '@/core/use-cases/notification/M
 import { MarkNotificationReadUseCase } from '@/core/use-cases/notification/MarkNotificationRead';
 import type { INotificationRepository } from '@/core/repositories/INotificationRepository';
 import { Notification } from '@/core/entities/Notification';
+import { assertErr, assertOk } from '../../utils/result-assertions';
 
 // ─── Factory entity Notification ─────────────────────────────────────────────
 
@@ -51,11 +52,10 @@ describe('ListNotificationsUseCase', () => {
     });
 
     expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value.data).toHaveLength(2);
-      expect(result.value.total).toBe(10);
-      expect(result.value.unreadCount).toBe(3);
-    }
+    assertOk(result);
+    expect(result.value.data).toHaveLength(2);
+    expect(result.value.total).toBe(10);
+    expect(result.value.unreadCount).toBe(3);
   });
 
   it('meneruskan userId, skip, take ke findByUser dengan benar', async () => {
@@ -100,9 +100,8 @@ describe('ListNotificationsUseCase', () => {
     const result = await new ListNotificationsUseCase(repo).execute({ userId: 'u', skip: 0, take: 10 });
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('APPLICATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('APPLICATION_ERROR');
   });
 });
 
@@ -117,9 +116,8 @@ describe('MarkAllNotificationsReadUseCase', () => {
     const result = await new MarkAllNotificationsReadUseCase(repo).execute({ userId: 'user-1' });
 
     expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value.count).toBe(7);
-    }
+    assertOk(result);
+    expect(result.value.count).toBe(7);
     expect(repo.markAllReadForUser).toHaveBeenCalledWith('user-1');
   });
 
@@ -131,9 +129,8 @@ describe('MarkAllNotificationsReadUseCase', () => {
     const result = await new MarkAllNotificationsReadUseCase(repo).execute({ userId: 'user-1' });
 
     expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value.count).toBe(0);
-    }
+    assertOk(result);
+    expect(result.value.count).toBe(0);
   });
 
   it('repo throw → APPLICATION_ERROR', async () => {
@@ -144,9 +141,8 @@ describe('MarkAllNotificationsReadUseCase', () => {
     const result = await new MarkAllNotificationsReadUseCase(repo).execute({ userId: 'user-1' });
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('APPLICATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('APPLICATION_ERROR');
   });
 });
 
@@ -166,9 +162,8 @@ describe('MarkNotificationReadUseCase', () => {
     });
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('NOT_FOUND');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('NOT_FOUND');
     expect(markRead).not.toHaveBeenCalled();
   });
 
@@ -187,9 +182,8 @@ describe('MarkNotificationReadUseCase', () => {
     });
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('AUTHORIZATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('AUTHORIZATION_ERROR');
     expect(markRead).not.toHaveBeenCalled();
   });
 
@@ -209,9 +203,8 @@ describe('MarkNotificationReadUseCase', () => {
     });
 
     expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value).toBe(updatedNotif);
-    }
+    assertOk(result);
+    expect(result.value).toBe(updatedNotif);
     expect(markRead).toHaveBeenCalledWith('notif-1');
   });
 
@@ -229,10 +222,9 @@ describe('MarkNotificationReadUseCase', () => {
     });
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      // Harus NOT_FOUND, bukan AUTHORIZATION_ERROR
-      expect(result.error.code).toBe('NOT_FOUND');
-    }
+    assertErr(result);
+    // Harus NOT_FOUND, bukan AUTHORIZATION_ERROR
+    expect(result.error.code).toBe('NOT_FOUND');
   });
 
   it('repo throw saat markRead → APPLICATION_ERROR', async () => {
@@ -248,8 +240,7 @@ describe('MarkNotificationReadUseCase', () => {
     });
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('APPLICATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('APPLICATION_ERROR');
   });
 });

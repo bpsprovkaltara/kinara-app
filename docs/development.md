@@ -86,7 +86,7 @@ Generate a real secret: `openssl rand -base64 32`
 | `pnpm build` | Production build |
 | `pnpm start` | Start production server |
 | `pnpm lint` | ESLint |
-| `pnpm run type-check` | `tsc --noEmit` |
+| `bun run typecheck` | `tsc --noEmit` |
 | `pnpm test` | Vitest (watch mode) |
 | `pnpm run test:ui` | Vitest browser UI |
 | `pnpm run db:generate` | Regenerate Prisma client — **required after every schema change** |
@@ -251,7 +251,7 @@ lsof -ti:3000 | xargs kill -9
 
 ### `next build` fails with type errors
 
-Run `pnpm run type-check` to see the full error list before building. Most common cause: schema changed without regenerating the Prisma client.
+Run `bun run typecheck` to see the full error list before building. Most common cause: schema changed without regenerating the Prisma client.
 
 ### Migration drift (`P3005: The database schema is not empty`)
 
@@ -274,7 +274,7 @@ Path aliases only work inside Next.js and Vitest. For standalone `tsx` scripts, 
 All must pass before pushing:
 
 ```bash
-pnpm run type-check    # Zero TypeScript errors
+bun run typecheck    # Zero TypeScript errors
 pnpm lint              # Zero ESLint errors
 pnpm test -- --run     # All tests pass
 ```

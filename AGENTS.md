@@ -72,38 +72,36 @@ Jangan mengarang konteks, API, script, endpoint, atau gate CI.
 
 ## Perintah
 
-Lokal memakai **pnpm** (`packageManager: pnpm@10.30.0`).
+Lokal memakai **bun** (`packageManager: bun@1.3.14`). Kontrak script dan lane
+test ada di `docs/testing.md`.
 
 ```bash
-pnpm dev · pnpm build · pnpm start
-pnpm lint · pnpm type-check
-pnpm test              # vitest run, unit + integration, butuh PostgreSQL
-pnpm test:unit         # vitest.unit.config.ts, tanpa DB
-pnpm test:coverage · pnpm test:watch · pnpm test:ui
-pnpm test:setup        # scripts/test-setup.sh — .env.test, dependency, Prisma client
-bun run test:e2e       # Playwright headless: login + matriks role + Menara
+bun run dev · bun run build · bun run start
+bun run check          # lint + typecheck + test:unit
+bun run lint · bun run typecheck
+bun run test:unit      # project Vitest unit, tanpa DB
+bun run test:integration  # project integration, DB kinara_<slug>_test
+bun run test           # unit + integration
+bun run test:coverage  # gate CI: threshold global + gate 80% kode server dan Menara
+bun run test:watch · bun run test:ui
+bun run test:setup     # scripts/test-setup.sh — .env.test, dependency, Prisma client
+bun run test:e2e       # Playwright headless: login + matriks role + axe + Menara
+bun run test:e2e:menara   # alias test:e2e yang difilter ke spec Menara
 
-pnpm db:generate · pnpm db:migrate · pnpm db:migrate:deploy
-pnpm db:seed · pnpm db:studio
-pnpm push:test         # butuh PUSH_TEST_ENABLED=true
-pnpm docs:annotate
+bun run db:generate · bun run db:migrate · bun run db:migrate:deploy
+bun run db:seed · bun run db:studio
+bun run push:test      # butuh PUSH_TEST_ENABLED=true
+bun run docs:annotate
 ```
 
-**Ketidakpastian terbatas — dua lockfile hidup berdampingan.** `package.json`
-men-declare `packageManager: pnpm@10.30.0` dan ada `pnpm-lock.yaml` serta
-`pnpm-workspace.yaml`, tetapi CI (`.github/workflows/ci.yml`, Node 22) memakai
-`cache: npm` dengan `npm ci` → `npx prisma generate` → `npm run type-check` →
-`npm run lint` → `npx prisma migrate deploy` ke PostgreSQL `kinara_test` →
-`npm test` → `npm run test:coverage`, dan `package-lock.json` ikut di-commit.
-Konsekuensinya: **jangan menghapus, me-rename, meregenerasi, atau "memilih" salah
-satu lockfile** sebagai efek samping pekerjaan lain. Perubahan dependency harus
-menjaga `pnpm-lock.yaml` dan `package-lock.json` tetap konsisten. Penyelarasan
-package manager adalah keputusan tersendiri yang belum diambil.
+Lockfile tunggal `bun.lock`; CI dan Dockerfile memakai `bun install --frozen-lockfile`
+(`preinstall` menolak package manager lain). Jangan membuat atau meng-commit
+lockfile package manager lain.
 
 `docker-compose.yml` **hanya** untuk produksi/staging (profile `production`).
 Jangan dipakai untuk dev/test.
 
-Jangan menjalankan `pnpm db:reset`, `prisma migrate reset`, `pnpm db:push`, atau
+Jangan menjalankan `bun run db:reset`, `prisma migrate reset`, `bun run db:push`, atau
 query mutasi ke database yang belum diverifikasi tanpa konfirmasi eksplisit.
 
 ## Invariant dan alur
@@ -173,7 +171,7 @@ semua anggota, anggota CRUD miliknya sendiri.
 ### Database dan soft delete
 
 `prisma/schema.prisma` (PostgreSQL, UUID PK) adalah sumber kebenaran skema,
-enum, dan relasi — jangan menyalinnya ke dokumen ini. Jalankan `pnpm db:generate`
+enum, dan relasi — jangan menyalinnya ke dokumen ini. Jalankan `bun run db:generate`
 setelah setiap perubahan schema, dan sertakan migration yang direview, terutama
 SQL index dan backfill.
 
@@ -294,24 +292,28 @@ Detail di [testing](docs/testing.md).
 | Perubahan | Verifikasi minimum |
 |---|---|
 | Dokumentasi saja | `git diff --check -- <file>` + cek path/command terhadap source |
-| Core/use case/policy | `pnpm test:unit -- tests/unit/<area>/<test>.test.ts` |
+| Core/use case/policy | `bun run test:unit tests/unit/<area>/<test>.test.ts` |
 | Route/auth/cron | unit boundary terkait + test API relevan |
-| Repository/schema/integrasi | `pnpm test:setup`, lalu integration test terarah (DB `kinara_<slug>_test`) |
+| Repository/schema/integrasi | `bun run test:setup`, lalu `bun run test:integration <file>` (DB `kinara_<slug>_test`) |
 | Menara | unit service/repository/contract; `bun run test:e2e:menara` bila flow UI berubah |
 | Upload/mobile/notifikasi | unit security/service + integration; jangan kirim push nyata tanpa opt-in |
-| Perubahan luas | `pnpm type-check`, `pnpm lint`, `pnpm test`, `pnpm test:coverage` |
+| Cepat | `bun run check` |
+| Perubahan luas | `bun run check`, `bun run test:integration`, `bun run test:coverage`, `bun run test:e2e` |
 
-Vitest 3 `environment: node`, `pool: forks`, `singleFork`. Setup `tests/setup.ts`,
-global setup `tests/global-setup.ts`, helper `tests/utils/`, mock `next/server`
-di-alias ke `tests/mocks/next-server.ts`. `tests/unit/` harus berjalan **tanpa
-DB**; `tests/api/` dan `tests/integration/` boleh memakai `kinara_<slug>_test`;
-`tests/e2e/` adalah Playwright dan dikecualikan dari Vitest.
+Vitest 4, satu `vitest.config.ts` dengan project `unit` (`tests/unit/`, **tanpa
+DB**) dan `integration` (`tests/api/`, `tests/integration/`, DB
+`kinara_<slug>_test`, berurutan). `environment: node`, `pool: forks`. Setup
+`tests/setup.ts`, global setup `tests/global-setup.ts` (project integration),
+helper `tests/utils/`, mock `next/server` di-alias ke
+`tests/mocks/next-server.ts`. `tests/e2e/` adalah Playwright di Node 24
+(`.node-version`) dan dikecualikan dari Vitest. Lint test (§5b workspace) error,
+bukan warning; untuk `Result` pakai `assertOk`/`assertErr` dari
+`tests/utils/result-assertions.ts`.
 
-`vitest.config.ts` mendefinisikan threshold global 80% untuk lines, functions,
-branches, dan statements, dan CI menjalankan coverage. Target kode baru/berubah
->=80% — tetapi **jangan mengklaim setiap file otomatis ter-gate**: config punya
-daftar `exclude`, dan `vitest.unit.config.ts` terpisah. Mulai dari test tersempit
-lalu perluas sesuai risiko. Perilaku baru butuh positive **dan** negative path;
+Coverage menghitung seluruh `src/`. Threshold global = floor baseline (lihat
+`docs/testing.md`), ditambah gate 80% untuk kode server dan integrasi Menara;
+CI menjalankan `test:coverage`. Target kode baru/berubah >=80%. Mulai dari test
+tersempit lalu perluas sesuai risiko. Perilaku baru butuh positive **dan** negative path;
 operasi atomik menguji rollback/concurrency; integrasi menguji idempotensi dan
 failure mode. **Jangan memperbaiki test yang benar untuk menyembunyikan bug
 implementasi.**
@@ -321,10 +323,10 @@ implementasi.**
 Requirement dan acceptance criteria terpenuhi tanpa scope tambahan · dependency
 rule, Route V2, auth/authz, soft delete, transaction, cache, dan kontrak
 integrasi yang tersentuh tetap benar · test tersempit yang relevan hijau, dan
-perubahan luas juga menjalankan type-check, lint, suite, serta coverage · kode
+perubahan luas juga menjalankan typecheck, lint, suite, serta coverage · kode
 baru/berubah menargetkan coverage >=80% dengan negative path bermakna, tanpa
 klaim gate per-file yang tidak ada · perubahan schema punya migration yang
-direview dan `pnpm db:generate` sudah dijalankan · secret tidak masuk diff, dan
+direview dan `bun run db:generate` sudah dijalankan · secret tidak masuk diff, dan
 upload/cron/mobile/integrasi tetap fail-safe · dokumentasi in-code berbahasa
 Indonesia ditambah hanya untuk alasan, constraint, atau kontrak publik, dengan
 `GUIDE.md`/`docs/architecture.md`/ADR diperbarui bila sumber itu memang berubah ·
