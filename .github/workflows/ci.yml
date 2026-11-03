@@ -40,7 +40,9 @@ jobs:
       # Temuan riwayat yang sudah ditriage ada di .gitleaksignore.
       - name: Gitleaks (full history)
         if: ${{ github.event_name == 'push' }}
-        run: gitleaks git --no-banner --redact .
+        # Default gitleaks = `git log --all`; fetch-depth 0 membawa semua branch
+        # remote, jadi batasi ke riwayat commit yang di-push.
+        run: gitleaks git --no-banner --redact --log-opts="HEAD" .
 
   quality:
     runs-on: ubuntu-latest
