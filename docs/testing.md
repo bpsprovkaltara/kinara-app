@@ -26,10 +26,10 @@ Threshold global = floor baseline, hanya boleh naik, target 80. Selisihnya dari 
 
 | Metrik | Baseline | Threshold | Diukur | Tindak lanjut |
 |---|---|---|---|---|
-| lines | 53,45% | 53 | 2026-11-04 | menuju 80% lewat lane browser, issue tindak lanjut |
-| functions | 42,99% | 42 | 2026-11-04 | idem |
-| branches | 44,34% | 44 | 2026-11-04 | idem |
-| statements | 52,39% | 52 | 2026-11-04 | idem |
+| lines | 53,45% | 53 | 2026-11-04 | menuju 80% lewat lane browser, bpsprovkaltara/kinara-app#43 |
+| functions | 42,99% | 42 | 2026-11-04 | #43 |
+| branches | 44,34% | 44 | 2026-11-04 | #43 |
+| statements | 52,39% | 52 | 2026-11-04 | #43 |
 
 Dua gate 80% (lines/functions/branches/statements) tetap berlaku:
 
@@ -92,10 +92,10 @@ Seed menolak berjalan bila `NODE_ENV=production` atau nama DB bukan `kinara`, `*
 - Project `setup` (`tests/e2e/auth.setup.ts`) login sekali per role lewat form dan menyimpan `.auth/<role>.json` (di-gitignore). Spec lain memakai storageState itu.
 - `tests/e2e/login.spec.ts` satu-satunya spec yang menguji form login: akun aktif masuk, sandi salah, `nonaktif` dan `tanpaunit` ditolak, dashboard tanpa sesi dialihkan.
 - `tests/e2e/role-matrix.spec.ts`: tiap role membuka dashboard-nya, melihat menu miliknya, lolos scan axe, dan mendapat 403 untuk satu halaman/API role lain (matriks di `tests/e2e/roles.ts`). PPK tidak punya kasus ditolak karena role tertinggi.
-- Axe (`tests/e2e/accessibility.ts`): tag WCAG 2.0/2.1/2.2 A dan AA; pelanggaran serious/critical menggagalkan test. Aturan yang dikenal gagal hanya dimatikan per aturan di `DISABLED_RULES`, dengan tautan issue.
+- Axe (`tests/e2e/accessibility.ts`): tag WCAG 2.0/2.1/2.2 A dan AA; pelanggaran serious/critical menggagalkan test. Aturan yang dikenal gagal hanya dimatikan per aturan di `DISABLED_RULES`, dengan tautan issue: `color-contrast`, `button-name`, dan `scrollable-region-focusable` dimatikan sementara karena pelanggaran di dashboard (#45); hapus saat issue-nya selesai.
 - Di CI (`CI` terisi) `forbidOnly` dan `failOnFlakyTests` aktif dengan retry 1 hanya untuk trace: test yang lulus setelah retry tetap gagal. Lokal retry 0.
 - Spec tidak berbagi state (mock route, GET, dan POST/PUT yang ditolak 403 sebelum menulis), jadi `fullyParallel` aktif. Worker tetap 1 di lokal dan CI: `next dev` mengompilasi on-demand, dan run 5 worker lokal menaikkan load mesin sampai login timeout. Paralel layak setelah E2E memakai build produksi (butuh perbaikan cookie di bawah).
-- E2E lokal memakai `next dev`, bukan build produksi: login di `next start` lewat HTTP gagal karena nama cookie sesi (ditemukan di fachriizzudin/project-rules#71, dilacak sebagai issue terpisah).
+- E2E lokal memakai `next dev`, bukan build produksi: login di `next start` lewat HTTP gagal karena nama cookie sesi (#44).
 - Pasang browser sekali: `bunx playwright install chromium`.
 - Trace, screenshot, dan video hanya disimpan saat gagal, di `test-results/` (di-gitignore). CI menjalankan job `e2e` di setiap PR dan mengunggah `test-results/` bila gagal.
 
