@@ -127,14 +127,15 @@ export default function LaporanBulananPage() {
         <div className="flex flex-col gap-1">
           <Label className="text-xs text-gray-600">Tahun</Label>
           <Select
-            value={String(filterTahun ?? "")}
-            onValueChange={(v) => setFilterTahun(v ? Number(v) : undefined)}
+            value={filterTahun === undefined ? "all" : String(filterTahun)}
+            onValueChange={(v) => setFilterTahun(v === "all" ? undefined : Number(v))}
           >
             <SelectTrigger className="w-32">
               <SelectValue placeholder="Semua" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Semua</SelectItem>
+              {/* Radix melarang value kosong; "all" = tanpa filter */}
+              <SelectItem value="all">Semua</SelectItem>
               {years.map((y) => (
                 <SelectItem key={y} value={String(y)}>
                   {y}
@@ -146,14 +147,15 @@ export default function LaporanBulananPage() {
         <div className="flex flex-col gap-1">
           <Label className="text-xs text-gray-600">Bulan</Label>
           <Select
-            value={String(filterBulan ?? "")}
-            onValueChange={(v) => setFilterBulan(v ? Number(v) : undefined)}
+            value={filterBulan === undefined ? "all" : String(filterBulan)}
+            onValueChange={(v) => setFilterBulan(v === "all" ? undefined : Number(v))}
           >
             <SelectTrigger className="w-40">
               <SelectValue placeholder="Semua" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Semua</SelectItem>
+              {/* Radix melarang value kosong; "all" = tanpa filter */}
+              <SelectItem value="all">Semua</SelectItem>
               {BULAN_NAMES.slice(1).map((nama, i) => (
                 <SelectItem key={i + 1} value={String(i + 1)}>
                   {nama}
