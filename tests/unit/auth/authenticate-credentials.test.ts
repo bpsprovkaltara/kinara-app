@@ -1,9 +1,14 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { authenticateCredentials } from '@/core/use-cases/auth/AuthenticateCredentials';
-import { hashPassword } from '@/shared/utils/password';
+import { describe, expect, it, vi } from 'vitest';
+import type { PasswordHasher } from '@/core/ports/PasswordHasher';
+import { authenticateCredentials as authenticate } from '@/core/use-cases/auth/AuthenticateCredentials';
 
-let passwordHash: string;
-beforeAll(async () => { passwordHash = await hashPassword('Password123!'); });
+// Use case diuji lewat port; adapter bcrypt asli diuji di bun-password-hasher.test.ts.
+const passwordHasher: PasswordHasher = {
+  hash: async (password) => `hash:${password}`,
+  verify: async (password, hash) => hash === `hash:${password}`,
+};
+const passwordHash = 'hash:Password123!';
+const authenticateCredentials = (input: unknown, database: never) => authenticate(input, passwordHasher, database);
 
 function databaseWith(user: unknown) {
   return { user: { findUnique: vi.fn().mockResolvedValue(user) } } as never;

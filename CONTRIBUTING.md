@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
 
 ## Pull request checklist
 
-- [ ] `pnpm run type-check` passes (zero errors)
+- [ ] `bun run typecheck` passes (zero errors)
 - [ ] `pnpm lint` passes
 - [ ] `pnpm test` passes
 - [ ] New or changed business logic has tests in `tests/`
@@ -85,7 +85,7 @@ Key implementation decisions and trade-offs.
 How to verify manually. Reference seed data if applicable.
 
 ## Checklist
-- [ ] type-check passes
+- [ ] typecheck passes
 - [ ] lint passes
 - [ ] tests pass
 - [ ] docs updated (if needed)

@@ -7,6 +7,9 @@
 import type { NextAuthConfig } from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import { authenticateCredentials } from '@/core/use-cases/auth/AuthenticateCredentials';
+import { BunPasswordHasher } from '@/infrastructure/auth/BunPasswordHasher';
+
+const passwordHasher = new BunPasswordHasher();
 
 export const authConfig: NextAuthConfig = {
   providers: [
@@ -14,7 +17,7 @@ export const authConfig: NextAuthConfig = {
       async authorize(credentials) {
         // NextAuth ikut mengirim csrfToken/callbackUrl; loginSchema bersifat .strict(),
         // jadi hanya field login yang diteruskan.
-        return authenticateCredentials({ email: credentials?.email, password: credentials?.password });
+        return authenticateCredentials({ email: credentials?.email, password: credentials?.password }, passwordHasher);
       },
     }),
   ],

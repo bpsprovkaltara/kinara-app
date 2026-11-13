@@ -3,6 +3,7 @@ import type { IDeviceTokenRepository } from '@/core/repositories/IDeviceTokenRep
 import { RegisterDeviceTokenUseCase } from '@/core/use-cases/device-token/RegisterDeviceToken';
 import { DeleteDeviceTokenUseCase } from '@/core/use-cases/device-token/DeleteDeviceToken';
 import { isErr, isOk } from '@/shared-kernel/result';
+import { assertErr, assertOk } from '../../utils/result-assertions';
 import { PrismaDeviceTokenRepository } from '@/infrastructure/database/repositories/PrismaDeviceTokenRepository';
 import {
   DeleteDeviceTokenSchema,
@@ -38,10 +39,9 @@ describe('RegisterDeviceTokenUseCase', () => {
       platform: 'ANDROID',
     });
     expect(isOk(result)).toBe(true);
-    if (isOk(result)) {
-      expect(result.value).toEqual({ id: 'device-token-id', platform: 'ANDROID', updatedAt });
-      expect(result.value).not.toHaveProperty('token');
-    }
+    assertOk(result);
+    expect(result.value).toEqual({ id: 'device-token-id', platform: 'ANDROID', updatedAt });
+    expect(result.value).not.toHaveProperty('token');
   });
 });
 
@@ -84,10 +84,9 @@ describe('DeleteDeviceTokenUseCase', () => {
     });
 
     expect(isErr(result)).toBe(true);
-    if (isErr(result)) {
-      expect(result.error.message).toBe('Gagal mencabut perangkat');
-      expect(result.error.message).not.toContain('token-yang-tidak-boleh-bocor');
-    }
+    assertErr(result);
+    expect(result.error.message).toBe('Gagal mencabut perangkat');
+    expect(result.error.message).not.toContain('token-yang-tidak-boleh-bocor');
   });
 });
 

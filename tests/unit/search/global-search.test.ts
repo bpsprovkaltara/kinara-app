@@ -9,6 +9,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GlobalSearchUseCase } from '@/core/use-cases/search/GlobalSearch';
 import type { ISearchRepository, GlobalSearchResult, GlobalSearchParams } from '@/core/repositories/ISearchRepository';
+import { assertErr, assertOk } from '../../utils/result-assertions';
 
 // ─── Fixture ─────────────────────────────────────────────────────────────────
 
@@ -37,13 +38,12 @@ describe('GlobalSearchUseCase', () => {
     const result = await new GlobalSearchUseCase(repo).execute(params);
 
     expect(result.ok).toBe(true);
-    if (result.ok) {
-      // Nilai diteruskan verbatim dari repo
-      expect(result.value).toBe(searchResult);
-      // Verifikasi data individual
-      expect(result.value.proyek).toHaveLength(1);
-      expect(result.value.tim[0].name).toBe('Tim Alpha');
-    }
+    assertOk(result);
+    // Nilai diteruskan verbatim dari repo
+    expect(result.value).toBe(searchResult);
+    // Verifikasi data individual
+    expect(result.value.proyek).toHaveLength(1);
+    expect(result.value.tim[0].name).toBe('Tim Alpha');
     // Pastikan params diteruskan utuh ke repo
     expect(globalSearch).toHaveBeenCalledWith(params);
   });
@@ -90,8 +90,7 @@ describe('GlobalSearchUseCase', () => {
     const result = await new GlobalSearchUseCase(repo).execute({ q: 'test', limit: 5, scope: SCOPE });
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('APPLICATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('APPLICATION_ERROR');
   });
 });

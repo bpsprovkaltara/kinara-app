@@ -5,8 +5,10 @@
 import { randomBytes } from 'node:crypto';
 import type { Prisma, PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import type { IMenaraSyncRepository, MenaraPegawaiRecord, SyncCounters, SyncInspection } from '@/core/repositories/IMenaraSyncRepository';
-import { hashPassword } from '@/shared/utils/password';
+import { BunPasswordHasher } from '@/infrastructure/auth/BunPasswordHasher';
 import { MenaraLeaseConflictError, PrismaMenaraSyncLeaseRepository } from './PrismaMenaraSyncLeaseRepository';
+
+const passwordHasher = new BunPasswordHasher();
 
 export class MenaraIdentityConflictError extends Error { readonly code = 'MENARA_IDENTITY_CONFLICT'; }
 export class MenaraUnitMappingError extends Error { readonly code = 'MENARA_UNIT_UNMAPPED'; }
@@ -141,7 +143,7 @@ export class PrismaMenaraSyncRepository implements IMenaraSyncRepository {
   private increment(value: SyncCounters, keys: Array<keyof SyncCounters>) { for (const key of keys) value[key] += 1; }
 
   private async preparePasswords(records: MenaraPegawaiRecord[]) {
-    return new Map(await Promise.all(records.map(async (record) => [record.id, await hashPassword(randomBytes(32).toString('base64url'))] as const)));
+    return new Map(await Promise.all(records.map(async (record) => [record.id, await passwordHasher.hash(randomBytes(32).toString('base64url'))] as const)));
   }
 
   private async advanceCursor(tx: Prisma.TransactionClient, token: string, nextCursor: string) {

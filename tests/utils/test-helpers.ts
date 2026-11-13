@@ -5,7 +5,9 @@
  */
 
 import { Prisma, PrismaClient } from '@/infrastructure/database/prisma/generated-client';
-import { hashPassword } from "@/shared/utils/password";
+import { BunPasswordHasher } from '@/infrastructure/auth/BunPasswordHasher';
+
+const passwordHasher = new BunPasswordHasher();
 
 type TestPrismaClient = PrismaClient | Prisma.TransactionClient;
 
@@ -127,7 +129,7 @@ const testBahanWhere = {
  * Create test user
  */
 export const createTestUser = async (prisma: PrismaClient, overrides = {}) => {
-  const hashedPassword = await hashPassword("Test123!");
+  const hashedPassword = await passwordHasher.hash("Test123!");
 
   return prisma.user.create({
     data: {

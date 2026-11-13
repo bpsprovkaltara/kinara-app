@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { CreatePenugasanTargetUseCase } from '@/core/use-cases/penugasan-target/CreatePenugasanTarget';
 import type { IPenugasanTargetRepository } from '@/core/repositories/IPenugasanTargetRepository';
 import { PenugasanTarget } from '@/core/entities/PenugasanTarget';
+import { assertErr, assertOk } from '../../utils/result-assertions';
 
 // ─── Factory ──────────────────────────────────────────────────────────────────
 
@@ -68,9 +69,8 @@ describe('CreatePenugasanTargetUseCase', () => {
     const result = await new CreatePenugasanTargetUseCase(repo, prisma as any).execute(baseRequest);
 
     expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value.penugasanTarget).toBe(pt);
-    }
+    assertOk(result);
+    expect(result.value.penugasanTarget).toBe(pt);
     expect(repo.create).toHaveBeenCalledWith({
       ...baseRequest,
       assignedById: 'ketua-prov',
@@ -94,9 +94,8 @@ describe('CreatePenugasanTargetUseCase', () => {
     const result = await new CreatePenugasanTargetUseCase(repo, prisma as any).execute(baseRequest);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('AUTHORIZATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('AUTHORIZATION_ERROR');
     expect(repo.create).not.toHaveBeenCalled();
   });
 
@@ -107,9 +106,8 @@ describe('CreatePenugasanTargetUseCase', () => {
     const result = await new CreatePenugasanTargetUseCase(repo, prisma as any).execute(baseRequest);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('VALIDATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('VALIDATION_ERROR');
     expect(repo.create).not.toHaveBeenCalled();
   });
 
@@ -121,9 +119,8 @@ describe('CreatePenugasanTargetUseCase', () => {
     const result = await new CreatePenugasanTargetUseCase(repo, prisma as any).execute(baseRequest);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('AUTHORIZATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('AUTHORIZATION_ERROR');
     expect(repo.create).not.toHaveBeenCalled();
   });
 
@@ -136,9 +133,8 @@ describe('CreatePenugasanTargetUseCase', () => {
     const result = await new CreatePenugasanTargetUseCase(repo, prisma as any).execute(baseRequest);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('APPLICATION_ERROR');
-      expect(result.error.message).toBe('DB error');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('APPLICATION_ERROR');
+    expect(result.error.message).toBe('DB error');
   });
 });

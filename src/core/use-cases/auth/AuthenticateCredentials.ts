@@ -7,15 +7,19 @@
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { loginSchema } from '@/shared/validations/auth.validation';
-import { verifyPassword } from '@/shared/utils/password';
+import type { PasswordHasher } from '@/core/ports/PasswordHasher';
 import type { MobileIdentity } from '@/infrastructure/auth/mobile-jwt';
 
-// Hash bcrypt cost 10, sama dengan hashPassword(), untuk meredam account enumeration.
+// Hash bcrypt cost 10, sama dengan hasher produksi, untuk meredam account enumeration.
 const DUMMY_PASSWORD_HASH = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 type AuthDatabase = Pick<PrismaClient, 'user'>;
 
 /** Memvalidasi credentials dan mengembalikan identitas session tanpa password. */
-export async function authenticateCredentials(input: unknown, database: AuthDatabase = prisma): Promise<MobileIdentity | null> {
+export async function authenticateCredentials(
+  input: unknown,
+  passwordHasher: PasswordHasher,
+  database: AuthDatabase = prisma,
+): Promise<MobileIdentity | null> {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) return null;
   const email = parsed.data.email.trim().toLowerCase();
@@ -26,7 +30,7 @@ export async function authenticateCredentials(input: unknown, database: AuthData
   const isEligible = Boolean(user && !user.deletedAt && user.isActive && user.pegawai && !user.pegawai.deletedAt && user.pegawai.status === 'AKTIF');
 
   // Dummy compare menyamakan jalur CPU untuk akun yang tidak ditemukan/tidak layak.
-  const passwordsMatch = await verifyPassword(parsed.data.password, isEligible && user ? user.password : DUMMY_PASSWORD_HASH);
+  const passwordsMatch = await passwordHasher.verify(parsed.data.password, isEligible && user ? user.password : DUMMY_PASSWORD_HASH);
   if (!isEligible || !user?.pegawai || !passwordsMatch) return null;
 
   return {

@@ -5,12 +5,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { authenticateCredentials } from '@/core/use-cases/auth/AuthenticateCredentials';
+import { BunPasswordHasher } from '@/infrastructure/auth/BunPasswordHasher';
 import { seedTestAccounts, TEST_ACCOUNTS, TEST_PASSWORD, TEST_UNITS } from '../../../prisma/seeds/test-accounts';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
 
 const prisma = new PrismaClient();
 const emails = TEST_ACCOUNTS.map((account) => account.email);
-const login = (email: string) => authenticateCredentials({ email, password: TEST_PASSWORD }, prisma);
+const login = (email: string) => authenticateCredentials({ email, password: TEST_PASSWORD }, new BunPasswordHasher(), prisma);
 
 beforeAll(async () => {
   await deleteAllTestData(prisma);

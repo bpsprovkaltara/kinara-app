@@ -1,5 +1,7 @@
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
-import { hashPassword } from '@/shared/utils/password';
+import { BunPasswordHasher } from '@/infrastructure/auth/BunPasswordHasher';
+
+const passwordHasher = new BunPasswordHasher();
 
 type KipappEmployee = { pegawaiid: string; nipbaru?: string; nama: string };
 
@@ -10,7 +12,7 @@ export async function seedMenaraEmployees(prisma: PrismaClient, employees: Kipap
     create: { name: 'Unit Menara Test', code: 'MENARA-TEST', slug: 'kipapp-menara-test' },
     update: {},
   });
-  const password = await hashPassword('MenaraTest123!');
+  const password = await passwordHasher.hash('MenaraTest123!');
   for (const employee of [...new Map(employees.filter((item) => /^\d{18}$/.test(item.nipbaru ?? '')).map((item) => [item.nipbaru!, item])).values()]) {
     const existing = await prisma.pegawai.findUnique({ where: { nip: employee.nipbaru! } });
     if (existing) {

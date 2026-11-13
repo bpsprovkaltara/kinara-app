@@ -5,7 +5,7 @@
  */
 
 import { PrismaClient } from "@/infrastructure/database/prisma/generated-client";
-import { hashPassword } from "@/shared/utils/password";
+import { BunPasswordHasher } from '@/infrastructure/auth/BunPasswordHasher';
 import {
   DEMO_ACCOUNTS,
   DEMO_TEAMS,
@@ -19,6 +19,8 @@ import { seedWilayahKaltara } from "./seeds/wilayah-kaltara";
 import { seedUnitKerjaHierarchy } from "./seeds/unit-kerja-hierarchy";
 import { assertSeedTarget } from "./seeds/seed-guard";
 import { seedTestAccounts, TEST_ACCOUNTS, TEST_PASSWORD } from "./seeds/test-accounts";
+
+const passwordHasher = new BunPasswordHasher();
 
 const prisma = new PrismaClient();
 
@@ -141,7 +143,7 @@ function projectSuffix(project: DemoProjectFixture) {
 }
 
 async function ensureUser(account: (typeof DEMO_ACCOUNTS)[number]) {
-  const password = await hashPassword(account.password);
+  const password = await passwordHasher.hash(account.password);
   return prisma.user.upsert({
     where: { email: account.email },
     update: {

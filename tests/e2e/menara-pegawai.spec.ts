@@ -19,9 +19,12 @@ test.describe('UI pegawai bersumber Menara (PPK)', () => {
 
   test('admin sees stale/source state, read-only actions, and sync loading/result/error', async ({ page }) => {
     await mockEmployeeList(page);
+    // POST ditahan sampai status loading diperiksa; timer membuat assert disabled balapan dengan respons.
+    let releaseSync!: () => void;
+    const syncReleased = new Promise<void>((resolve) => { releaseSync = resolve; });
     await page.route('**/api/v1/integrations/menara/sync', async (route) => {
       if (route.request().method() === 'GET') return route.fulfill({ json: { success: true, data: { status: 'SUCCEEDED', cursor: '9', isStale: true, readOnly: true, lastSuccessAt: '2026-01-01T00:00:00.000Z', summary: null } } });
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await syncReleased;
       return route.fulfill({ json: { success: true, data: { created: 1, updated: 2, deactivated: 3 } } });
     });
     await page.goto('/pegawai');
@@ -33,6 +36,8 @@ test.describe('UI pegawai bersumber Menara (PPK)', () => {
     const sync = page.getByRole('button', { name: /Sync dari Menara/ });
     await sync.click();
     await expect(sync).toBeDisabled();
+    releaseSync();
+    await expect(sync).toBeEnabled();
     await expect(page.getByText(/Sinkronisasi selesai: 1 baru, 2 diperbarui, 3 dinonaktifkan/)).toBeVisible();
 
     await page.unroute('**/api/v1/integrations/menara/sync');

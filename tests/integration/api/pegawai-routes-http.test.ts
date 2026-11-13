@@ -3,11 +3,13 @@
  * lewat route handler, termasuk mode MENARA_READ_ONLY.
  */
 import { randomUUID } from 'crypto';
-import { verifyPassword } from '@/shared/utils/password';
+import { BunPasswordHasher } from '@/infrastructure/auth/BunPasswordHasher';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createActor, createOrgFixture, invoke, sessionFor, uniq, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
+
+const passwordHasher = new BunPasswordHasher();
 
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: vi.fn() }));
 
@@ -157,7 +159,7 @@ describe('Reset password dan toggle aktif', () => {
     const res = await invoke(r.resetPassword, { method: 'PATCH', params, body: { newPassword: 'Baru1234!' } });
     expect(res.status).toBe(200);
     const user = await prisma.user.findUnique({ where: { id: target.userId } });
-    expect(await verifyPassword('Baru1234!', user!.password!)).toBe(true);
+    expect(await passwordHasher.verify('Baru1234!', user!.password!)).toBe(true);
 
     // Soft delete: pegawai terhapus tidak ditemukan oleh repository.
     await prisma.pegawai.update({ where: { id: target.id }, data: { deletedAt: new Date() } });

@@ -16,6 +16,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AjukanRevisiPenugasanTargetUseCase } from '@/core/use-cases/penugasan-target/AjukanRevisiPenugasanTarget';
 import type { IPenugasanTargetRepository } from '@/core/repositories/IPenugasanTargetRepository';
 import { PenugasanTarget } from '@/core/entities/PenugasanTarget';
+import { assertErr, assertOk } from '../../utils/result-assertions';
 
 // ─── Factory ──────────────────────────────────────────────────────────────────
 
@@ -78,9 +79,8 @@ describe('AjukanRevisiPenugasanTargetUseCase', () => {
     const result = await new AjukanRevisiPenugasanTargetUseCase(repo, prisma as any).execute(BASE_REQUEST);
 
     expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value.penugasanTarget).toBeDefined();
-    }
+    assertOk(result);
+    expect(result.value.penugasanTarget).toBeDefined();
     // repository.update dipanggil dengan status USULAN_REVISI dan targetUsulan 75
     expect(repo.update).toHaveBeenCalledWith(
       'pt-1',
@@ -139,9 +139,8 @@ describe('AjukanRevisiPenugasanTargetUseCase', () => {
     const result = await new AjukanRevisiPenugasanTargetUseCase(repo, prisma as any).execute(BASE_REQUEST);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('NOT_FOUND');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('NOT_FOUND');
     expect(repo.update).not.toHaveBeenCalled();
   });
 
@@ -153,9 +152,8 @@ describe('AjukanRevisiPenugasanTargetUseCase', () => {
     const result = await new AjukanRevisiPenugasanTargetUseCase(repo, prisma as any).execute(BASE_REQUEST);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('AUTHORIZATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('AUTHORIZATION_ERROR');
     expect(repo.update).not.toHaveBeenCalled();
   });
 
@@ -168,9 +166,8 @@ describe('AjukanRevisiPenugasanTargetUseCase', () => {
     const result = await new AjukanRevisiPenugasanTargetUseCase(repo, prisma as any).execute(BASE_REQUEST);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('APPLICATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('APPLICATION_ERROR');
     expect(repo.update).not.toHaveBeenCalled();
   });
 
@@ -182,8 +179,7 @@ describe('AjukanRevisiPenugasanTargetUseCase', () => {
     const result = await new AjukanRevisiPenugasanTargetUseCase(repo, prisma as any).execute(BASE_REQUEST);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('APPLICATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('APPLICATION_ERROR');
   });
 });

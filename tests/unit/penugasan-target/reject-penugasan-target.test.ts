@@ -14,6 +14,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { RejectPenugasanTargetUseCase } from '@/core/use-cases/penugasan-target/RejectPenugasanTarget';
 import type { IPenugasanTargetRepository } from '@/core/repositories/IPenugasanTargetRepository';
 import { PenugasanTarget } from '@/core/entities/PenugasanTarget';
+import { assertErr, assertOk } from '../../utils/result-assertions';
 
 // ─── Factory ──────────────────────────────────────────────────────────────────
 
@@ -73,9 +74,8 @@ describe('RejectPenugasanTargetUseCase', () => {
     const result = await new RejectPenugasanTargetUseCase(repo, prisma as any).execute(REQUEST);
 
     expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value.penugasanTarget).toBeDefined();
-    }
+    assertOk(result);
+    expect(result.value.penugasanTarget).toBeDefined();
     // repository.update dipanggil dengan targetUsulan null dan status DITOLAK
     expect(repo.update).toHaveBeenCalledWith(
       'pt-1',
@@ -93,9 +93,8 @@ describe('RejectPenugasanTargetUseCase', () => {
     const result = await new RejectPenugasanTargetUseCase(repo, prisma as any).execute(REQUEST);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('NOT_FOUND');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('NOT_FOUND');
     expect(repo.update).not.toHaveBeenCalled();
   });
 
@@ -107,9 +106,8 @@ describe('RejectPenugasanTargetUseCase', () => {
     const result = await new RejectPenugasanTargetUseCase(repo, prisma as any).execute(REQUEST);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('AUTHORIZATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('AUTHORIZATION_ERROR');
     expect(repo.update).not.toHaveBeenCalled();
   });
 
@@ -122,9 +120,8 @@ describe('RejectPenugasanTargetUseCase', () => {
     const result = await new RejectPenugasanTargetUseCase(repo, prisma as any).execute(REQUEST);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('APPLICATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('APPLICATION_ERROR');
     expect(repo.update).not.toHaveBeenCalled();
   });
 
@@ -136,8 +133,7 @@ describe('RejectPenugasanTargetUseCase', () => {
     const result = await new RejectPenugasanTargetUseCase(repo, prisma as any).execute(REQUEST);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('APPLICATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('APPLICATION_ERROR');
   });
 });

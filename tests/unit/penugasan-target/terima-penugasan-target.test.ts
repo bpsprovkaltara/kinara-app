@@ -15,6 +15,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { TerimaPenugasanTargetUseCase } from '@/core/use-cases/penugasan-target/TerimaPenugasanTarget';
 import type { IPenugasanTargetRepository } from '@/core/repositories/IPenugasanTargetRepository';
 import { PenugasanTarget } from '@/core/entities/PenugasanTarget';
+import { assertErr, assertOk } from '../../utils/result-assertions';
 
 // ─── Factory ──────────────────────────────────────────────────────────────────
 
@@ -71,9 +72,8 @@ describe('TerimaPenugasanTargetUseCase', () => {
     const result = await new TerimaPenugasanTargetUseCase(repo, prisma as any).execute(REQUEST);
 
     expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value.penugasanTarget).toBeDefined();
-    }
+    assertOk(result);
+    expect(result.value.penugasanTarget).toBeDefined();
     // repository.update dipanggil dengan status DITERIMA
     expect(repo.update).toHaveBeenCalledWith(
       'pt-1',
@@ -109,9 +109,8 @@ describe('TerimaPenugasanTargetUseCase', () => {
     const result = await new TerimaPenugasanTargetUseCase(repo, prisma as any).execute(REQUEST);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('NOT_FOUND');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('NOT_FOUND');
     expect(repo.update).not.toHaveBeenCalled();
   });
 
@@ -123,9 +122,8 @@ describe('TerimaPenugasanTargetUseCase', () => {
     const result = await new TerimaPenugasanTargetUseCase(repo, prisma as any).execute(REQUEST);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('AUTHORIZATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('AUTHORIZATION_ERROR');
     expect(repo.update).not.toHaveBeenCalled();
   });
 
@@ -138,9 +136,8 @@ describe('TerimaPenugasanTargetUseCase', () => {
     const result = await new TerimaPenugasanTargetUseCase(repo, prisma as any).execute(REQUEST);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('APPLICATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('APPLICATION_ERROR');
     expect(repo.update).not.toHaveBeenCalled();
   });
 
@@ -152,9 +149,8 @@ describe('TerimaPenugasanTargetUseCase', () => {
     const result = await new TerimaPenugasanTargetUseCase(repo, prisma as any).execute(REQUEST);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('APPLICATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('APPLICATION_ERROR');
   });
 
   it('guard entity: status DITERIMA tidak dapat diterima ulang → APPLICATION_ERROR', async () => {
@@ -165,8 +161,7 @@ describe('TerimaPenugasanTargetUseCase', () => {
     const result = await new TerimaPenugasanTargetUseCase(repo, prisma as any).execute(REQUEST);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('APPLICATION_ERROR');
-    }
+    assertErr(result);
+    expect(result.error.code).toBe('APPLICATION_ERROR');
   });
 });

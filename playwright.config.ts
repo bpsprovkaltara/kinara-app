@@ -18,8 +18,13 @@ const testSecret = 'e2e-test-secret-key-minimum-32-chars';
  */
 export default defineConfig({
   testDir: './tests/e2e',
-  fullyParallel: false,
+  forbidOnly: !!process.env.CI,
+  // Lulus setelah retry tetap gagal di CI; retry 1 hanya untuk merekam trace (TESTING.md §5).
+  failOnFlakyTests: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  fullyParallel: true,
+  // Satu worker: `next dev` mengompilasi on-demand dan run paralel membebani mesin
+  // sampai login timeout. Spec tidak berbagi state; paralel layak setelah E2E memakai build.
   workers: 1,
   timeout: 60_000,
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
@@ -28,6 +33,7 @@ export default defineConfig({
     { name: 'setup', testMatch: /auth\.setup\.ts/ },
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
   ],
+  // E2E_BASE_URL: uji server luar (mis. image produksi di CI), tanpa webServer lokal.
   webServer: process.env.E2E_BASE_URL ? undefined : {
     command: 'bash scripts/e2e-server.sh',
     url: `${baseURL}/api/health`,
