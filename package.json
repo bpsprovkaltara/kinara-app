@@ -26,7 +26,7 @@
     "test:watch": "bun --bun vitest",
     "test:ui": "bun --bun vitest --ui",
     "test:coverage": "bun --bun vitest run --coverage",
-    "test:e2e": "playwright test",
+    "test:e2e": "scripts/browser-slot.sh playwright test",
     "test:e2e:menara": "bun run test:e2e tests/e2e/menara-pegawai.spec.ts",
     "typecheck": "tsc --noEmit",
     "check": "bun run lint && bun run typecheck && bun run test:unit",

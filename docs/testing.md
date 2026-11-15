@@ -97,9 +97,15 @@ Seed menolak berjalan bila `NODE_ENV=production` atau nama DB bukan `kinara`, `*
 - Spec tidak berbagi state (mock route, GET, dan POST/PUT yang ditolak 403 sebelum menulis), jadi `fullyParallel` aktif. Worker tetap 1 di lokal dan CI: `next dev` mengompilasi on-demand, dan run 5 worker lokal menaikkan load mesin sampai login timeout. Paralel layak setelah E2E memakai build produksi (butuh perbaikan cookie di bawah).
 - E2E lokal memakai `next dev`, bukan build produksi: login di `next start` lewat HTTP gagal karena nama cookie sesi (#44).
 - Pasang browser sekali: `bunx playwright install chromium`.
+- `test:e2e` berjalan lewat `scripts/browser-slot.sh`, yang mengambil satu browser slot mesin (`TESTING.md` §5e) dan langsung menjalankan perintah bila `CI` terpasang. Bila slot dipakai, perintah menunggu lalu keluar dengan kode 75 tanpa menyalakan browser. Di lokal, `with-browser-slot` harus ada di `PATH` (`python3 ../../setup/machine-sync.py apply --only local-bin-links`). Sub-agent tidak menjalankan lane ini; lane ini dijalankan sekali di gate.
+- Batas worker lokal adalah nilai terkecil antara `PW_WORKERS` (anggaran mesin, default 2) dan batas repo ini, yaitu 1. Run dibatasi `globalTimeout` 30 menit.
 - Trace, screenshot, dan video hanya disimpan saat gagal, di `test-results/` (di-gitignore). CI menjalankan job `e2e` di setiap PR dan mengunggah `test-results/` bila gagal.
 
 Kinara menegakkan akses di API, bukan di routing halaman: halaman role lain tetap terbuka, tetapi menunya disembunyikan dan API-nya menjawab 403.
+
+## Profil lane
+
+Kinara adalah app Next.js full stack (`TESTING.md` §9). Bobot utama test ada di tier integration, lewat route handler dan server action terhadap Postgres uji. Lane browser hanya untuk form login, smoke matriks role dengan axe, dan beberapa journey UI. Test baru untuk logika atau otorisasi masuk ke tier integration, bukan ke E2E.
 
 ## Kategori skenario
 
