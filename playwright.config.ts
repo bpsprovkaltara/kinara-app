@@ -25,8 +25,11 @@ export default defineConfig({
   fullyParallel: true,
   // Satu worker: `next dev` mengompilasi on-demand dan run paralel membebani mesin
   // sampai login timeout. Spec tidak berbagi state; paralel layak setelah E2E memakai build.
-  workers: 1,
+  // PW_WORKERS adalah anggaran mesin (TESTING.md §5e); batas repo ini lebih rendah.
+  workers: process.env.CI ? 1 : Math.min(Number(process.env.PW_WORKERS ?? 2), 1),
   timeout: 60_000,
+  // Run yang macet harus melepas browser slot.
+  globalTimeout: 30 * 60_000,
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   use: { baseURL, trace: 'retain-on-failure', screenshot: 'only-on-failure', video: 'retain-on-failure' },
   projects: [
