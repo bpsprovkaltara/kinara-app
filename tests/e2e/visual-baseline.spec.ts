@@ -43,8 +43,9 @@
  *      terpisah, detail tim disajikan sebagai dialog dari daftar)
  *   5. daftar pegawai   -> /pegawai
  *   6. rencana kinerja  -> /rencana-kinerja
- *   7. satu formulir    -> /pegawai, dialog "Tambah Pegawai Baru"
- *      (create-pegawai-modal.tsx)
+ *   7. satu formulir    -> /tim, dialog "Buat Tim Baru"
+ *      (tim-create-dialog.tsx; bukan dialog tambah pegawai — tombolnya
+ *      tersembunyi saat MENARA_READ_ONLY=true di env E2E)
  *   8. satu dialog      -> /tim, dialog konfirmasi "Hapus Tim"
  *      (tim-delete-dialog.tsx)
  *
@@ -121,16 +122,24 @@ for (const viewport of [
       test('6. rencana kinerja', async ({ page }) => {
         await freezeClock(page);
         await page.goto('/rencana-kinerja');
-        await expect(page.getByText('RK Ketua').first()).toBeVisible();
+        // Dipersempit ke <main>: label "RK Ketua" juga muncul di tautan sidebar,
+        // yang tersembunyi di lebar mobile (off-canvas) sehingga .first() tanpa
+        // scope bisa menangkap elemen tersembunyi itu dan gagal toBeVisible().
+        await expect(page.locator('main').getByText('RK Ketua', { exact: true }).first()).toBeVisible();
         await expect(page).toHaveScreenshot(`rencana-kinerja-${viewport.key}.png`, SNAPSHOT_OPTIONS);
       });
 
-      test('7. satu formulir (dialog tambah pegawai)', async ({ page }) => {
+      test('7. satu formulir (dialog tambah tim)', async ({ page }) => {
         await freezeClock(page);
-        await page.goto('/pegawai');
-        await page.getByRole('button', { name: 'Tambah Pegawai' }).click();
-        await expect(page.getByText('Tambah Pegawai Baru').first()).toBeVisible();
-        await expect(page).toHaveScreenshot(`pegawai-form-${viewport.key}.png`, SNAPSHOT_OPTIONS);
+        await page.goto('/tim');
+        await expect(page.getByText('Nama Tim').first()).toBeVisible();
+        // Bukan dialog tambah pegawai: tombolnya tersembunyi saat
+        // MENARA_READ_ONLY=true (env E2E), karena create Pegawai lokal
+        // ditolak dalam mode itu (AGENTS.md). Dialog tambah tim tidak
+        // terpengaruh mode itu, jadi representatif untuk halaman acuan ini.
+        await page.getByRole('button', { name: 'Tambah Tim' }).click();
+        await expect(page.getByText('Buat Tim Baru').first()).toBeVisible();
+        await expect(page).toHaveScreenshot(`tim-form-${viewport.key}.png`, SNAPSHOT_OPTIONS);
       });
 
       test('8. satu dialog (konfirmasi hapus tim)', async ({ page }) => {

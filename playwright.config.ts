@@ -32,6 +32,11 @@ export default defineConfig({
   globalTimeout: 30 * 60_000,
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   use: { baseURL, trace: 'retain-on-failure', screenshot: 'only-on-failure', video: 'retain-on-failure' },
+  // outputDir dipindah ke subfolder sendiri: Playwright mengosongkan outputDir
+  // di awal tiap run. `test-results/visual-baseline/` (baseline tangkapan
+  // layar, issue #60) harus bertahan lintas run supaya run kedua bisa
+  // dibandingkan ke baseline run pertama — jadi tidak boleh ikut dibersihkan.
+  outputDir: 'test-results/artifacts',
   // Baseline tangkapan layar (issue #60) disimpan sebagai artefak di
   // `test-results/` (di-gitignore), bukan `tests/e2e/visual-baseline.spec.ts-snapshots/`
   // bawaan Playwright yang ikut ter-commit ke repo.
