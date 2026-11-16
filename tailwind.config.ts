@@ -1,8 +1,6 @@
 import type { Config } from "tailwindcss";
-import animate from "tailwindcss-animate";
 
 const config: Config = {
-  darkMode: ["class"],
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/presentation/components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -133,7 +131,10 @@ const config: Config = {
       },
     },
   },
-  plugins: [animate],
+  // Plugin animasi (tailwindcss-animate) dipindah ke `@import "tw-animate-css"`
+  // di globals.css karena v4 tidak lagi memuat plugin lama lewat array ini
+  // (lihat docs/decisions terkait Tailwind 4, issue #61).
+  plugins: [],
 };
 
 export default config;

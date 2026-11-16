@@ -1,6 +1,11 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
+/* Token warna/radius dan plugin lama dimuat dari config v3 yang sudah ada,
+   bukan ditulis ulang di @theme, agar nilai persis sama (issue #61). */
+@config "../../tailwind.config.ts";
+/* v4 memindahkan darkMode: ["class"] dari config JS ke CSS; selector .dark
+   dipertahankan persis sama (mode gelap sendiri tidak diaktifkan, M7 #59). */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
