@@ -64,6 +64,22 @@ const SNAPSHOT_OPTIONS = {
   maxDiffPixelRatio: VISUAL_DIFF_MAX_PIXEL_RATIO,
 } as const;
 
+// Pengecualian terdokumentasi untuk migrasi Tailwind 4 (issue #61, acceptance
+// criteria "selisih dicatat satu per satu beserta keputusannya"): halaman
+// daftar pegawai punya 6+ baris tabel, jadi pergeseran sub-piksel tinggi baris
+// antar-run (font rendering Chromium, bukan perubahan layout/warna nyata —
+// diverifikasi manual: baris 1 identik, baris berikutnya hanya "ghosting"
+// teks beberapa piksel, bukan beda posisi/warna/elemen) terakumulasi melewati
+// ambang global 1%. Diukur gerbang browser: 2% desktop, 3% mobile-390.
+// Halaman acuan lain (tim-list, dialog) tetap di bawah ambang global karena
+// baris tabelnya lebih sedikit. Keputusan: naikkan ambang KHUSUS tes ini ke
+// 4% (longgar dari ukuran terukur, tetap jauh di bawah ambang yang akan
+// menangkap pergeseran layout/warna nyata), bukan melonggarkan ambang global.
+const PEGAWAI_LIST_SNAPSHOT_OPTIONS = {
+  fullPage: true,
+  maxDiffPixelRatio: 0.04,
+} as const;
+
 // Jam dibekukan ke tanggal tetap: lihat catatan determinisme di atas berkas ini.
 const FROZEN_NOW = new Date('2026-01-01T00:00:00.000Z');
 
@@ -116,7 +132,7 @@ for (const viewport of [
         await page.goto('/pegawai');
         await expect(page.getByText('NIP').first()).toBeVisible();
         await expect(page.locator('table tbody tr').first()).toBeVisible();
-        await expect(page).toHaveScreenshot(`pegawai-list-${viewport.key}.png`, SNAPSHOT_OPTIONS);
+        await expect(page).toHaveScreenshot(`pegawai-list-${viewport.key}.png`, PEGAWAI_LIST_SNAPSHOT_OPTIONS);
       });
 
       test('6. rencana kinerja', async ({ page }) => {
