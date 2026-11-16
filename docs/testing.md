@@ -108,8 +108,9 @@ Kinara menegakkan akses di API, bukan di routing halaman: halaman role lain teta
 
 `tests/e2e/visual-baseline.spec.ts` merekam delapan halaman acuan (login,
 dashboard, daftar tim, detail tim via dialog "Kelola Anggota Tim", daftar
-pegawai, rencana kinerja, satu formulir via dialog "Tambah Pegawai Baru", satu
-dialog via konfirmasi "Hapus Tim") pada lebar desktop dan 390px, dengan akun
+pegawai, rencana kinerja, satu formulir via dialog "Buat Tim Baru" (bukan
+dialog tambah pegawai — tombolnya tersembunyi saat `MENARA_READ_ONLY=true` di
+env E2E), satu dialog via konfirmasi "Hapus Tim") pada lebar desktop dan 390px, dengan akun
 uji `ppk@test.local` dan seed tetap. Rekaman pertama dari kode sebelum migrasi
 Tailwind 4 (#59/#61) jadi baseline; tiket #60 sendiri tidak mengubah tampilan.
 
