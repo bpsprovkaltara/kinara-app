@@ -6,6 +6,7 @@
 import { NextRequest } from 'next/server';
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createTestPegawai, createTestPeriode, createTestTim, createTestUnitKerja, createTestUser } from './test-helpers';
+import { addTeamMembership } from '@/application/services/team-membership-writer';
 
 export type RouteResult = { status: number; json: () => Promise<unknown> };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- handler route Next punya signature beragam
@@ -107,12 +108,8 @@ export async function createOrgFixture(prisma: PrismaClient, label = 'A') {
 
   const periode = await createTestPeriode(prisma, { name: `Periode HTTP ${label}` });
   const tim = await createTestTim(prisma, { name: `Tim HTTP ${label}`, unitKerjaId: unit.id, periodeId: periode.id });
-  await prisma.anggotaTim.createMany({
-    data: [
-      { timId: tim.id, pegawaiId: ketua.id, isKetua: true },
-      { timId: tim.id, pegawaiId: anggota.id, isKetua: false },
-    ],
-  });
+  await addTeamMembership(prisma, { timId: tim.id, pegawaiId: ketua.id, isKetua: true });
+  await addTeamMembership(prisma, { timId: tim.id, pegawaiId: anggota.id, isKetua: false });
   const iku = await prisma.iKU.create({
     data: {
       periodeId: periode.id,

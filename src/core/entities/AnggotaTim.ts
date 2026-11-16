@@ -1,7 +1,15 @@
 /**
  * Modul: Entity: AnggotaTim
- * Tanggung jawab: Model domain Anggota Tim — logika bisnis dan invariant.
+ * Tanggung jawab: Model domain Anggota Tim — keanggotaan tim sebagai riwayat
+ *   periode (ADR 0003). Immutable: setiap transisi mengembalikan instance
+ *   baru, tidak pernah memutasi `props`.
  */
+
+/** Asal keanggotaan: diinput manual lewat UI, atau diimpor dari KIPAPP tim_matriks. */
+export type SumberKeanggotaanTim = "MANUAL" | "KIPAPP";
+
+/** Status lapangan keanggotaan. Hanya `SESUAI` dipakai saat ini — nilai lain menyusul di tiket lanjutan. */
+export type StatusKeanggotaanTim = "SESUAI";
 
 export interface AnggotaTimProps {
   id: string;
@@ -11,6 +19,13 @@ export interface AnggotaTimProps {
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date;
+  /** Tanggal mulai keanggotaan (hari ini pada zona waktu unit kerja tim saat ditambahkan). */
+  tanggalMulai: Date;
+  /** Tanggal selesai keanggotaan. Terisi bersamaan dengan `deletedAt` — lihat invariant di `validate()`. */
+  tanggalSelesai?: Date;
+  sumber: SumberKeanggotaanTim;
+  status: StatusKeanggotaanTim;
+  catatan?: string;
 }
 
 export class AnggotaTim {
@@ -27,6 +42,17 @@ export class AnggotaTim {
     }
     if (!this.props.pegawaiId || this.props.pegawaiId.trim().length === 0) {
       throw new Error("AnggotaTim pegawaiId is required");
+    }
+    // Invariant riwayat periode (ADR 0003): tanggalSelesai dan deletedAt terisi
+    // bersamaan (keanggotaan berakhir) atau keduanya kosong (masih aktif).
+    // Rejected state: hanya salah satu terisi — dijaga juga oleh CHECK
+    // constraint di database, divalidasi lagi di sini sebagai pertahanan lapis domain.
+    const tanggalSelesaiKosong = this.props.tanggalSelesai === undefined || this.props.tanggalSelesai === null;
+    const deletedAtKosong = this.props.deletedAt === undefined || this.props.deletedAt === null;
+    if (tanggalSelesaiKosong !== deletedAtKosong) {
+      throw new Error(
+        "AnggotaTim invariant violated: tanggalSelesai and deletedAt must be both set or both empty",
+      );
     }
   }
 
@@ -51,6 +77,21 @@ export class AnggotaTim {
   get deletedAt(): Date | undefined {
     return this.props.deletedAt;
   }
+  get tanggalMulai(): Date {
+    return this.props.tanggalMulai;
+  }
+  get tanggalSelesai(): Date | undefined {
+    return this.props.tanggalSelesai;
+  }
+  get sumber(): SumberKeanggotaanTim {
+    return this.props.sumber;
+  }
+  get status(): StatusKeanggotaanTim {
+    return this.props.status;
+  }
+  get catatan(): string | undefined {
+    return this.props.catatan;
+  }
 
   get isDeleted(): boolean {
     return this.props.deletedAt !== undefined && this.props.deletedAt !== null;
@@ -67,6 +108,22 @@ export class AnggotaTim {
     return new AnggotaTim({
       ...this.props,
       deletedAt: new Date(),
+      updatedAt: new Date(),
+    });
+  }
+
+  /**
+   * Keluarkan anggota: isi `tanggalSelesai` dan `deletedAt` bersamaan dengan
+   * tanggal yang sama (ADR 0003) — baris tetap tersimpan sebagai riwayat,
+   * bukan dihapus. `tanggalSelesai` dihitung pemanggil (zona waktu unit
+   * kerja tim), bukan di sini, karena entity core tidak mengakses database.
+   */
+  end(tanggalSelesai: Date): AnggotaTim {
+    if (this.props.deletedAt) throw new Error("AnggotaTim is already deleted");
+    return new AnggotaTim({
+      ...this.props,
+      tanggalSelesai,
+      deletedAt: tanggalSelesai,
       updatedAt: new Date(),
     });
   }

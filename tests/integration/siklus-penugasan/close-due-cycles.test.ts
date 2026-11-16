@@ -13,6 +13,7 @@ import {
   createTestUser,
   cleanupTestData,
 } from '../../utils/test-helpers';
+import { addTeamMembership } from '@/application/services/team-membership-writer';
 import { PrismaSiklusPenugasanRepository } from '@/infrastructure/database/repositories/PrismaSiklusPenugasanRepository';
 import { PrismaAktivitasRepository } from '@/infrastructure/database/repositories/PrismaAktivitasRepository';
 import { PrismaLaporanBulananRepository } from '@/infrastructure/database/repositories/PrismaLaporanBulananRepository';
@@ -50,9 +51,7 @@ describe('CloseDueCyclesForActiveTims', () => {
     const anggotaPegawai = await createTestPegawai(prisma, anggotaUser.id, {
       unitKerjaId: h.unitKerja.id,
     });
-    await prisma.anggotaTim.create({
-      data: { timId, pegawaiId: anggotaPegawai.id, isKetua: false },
-    });
+    await addTeamMembership(prisma, { timId, pegawaiId: anggotaPegawai.id, isKetua: false });
     const rka = await prisma.rKAnggota.create({
       data: {
         proyekId: h.proyek.id,

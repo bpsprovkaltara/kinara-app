@@ -9,6 +9,7 @@ import {
   createTestUser,
   cleanupTestData,
 } from '../utils/test-helpers';
+import { addTeamMembership } from '@/application/services/team-membership-writer';
 
 import { PrismaKategoriPekerjaanRepository } from '@/infrastructure/database/repositories/PrismaKategoriPekerjaanRepository';
 import { PrismaSiklusPenugasanRepository } from '@/infrastructure/database/repositories/PrismaSiklusPenugasanRepository';
@@ -51,9 +52,7 @@ async function setupFixture(): Promise<Fixture> {
     namaLengkap: 'Anggota Test',
   });
 
-  await prisma.anggotaTim.create({
-    data: { timId: h.tim.id, pegawaiId: anggotaPegawai.id, isKetua: false },
-  });
+  await addTeamMembership(prisma, { timId: h.tim.id, pegawaiId: anggotaPegawai.id, isKetua: false });
 
   const rkAnggota = await prisma.rKAnggota.create({
     data: {

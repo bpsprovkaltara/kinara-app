@@ -250,7 +250,10 @@ export async function upsertTim(
 export async function upsertAnggotaTim(tx: Tx, timId: string, pegawaiId: string, isKetua: boolean, c: EntityCounters) {
   const existing = await tx.anggotaTim.findFirst({ where: { timId, pegawaiId, deletedAt: null } });
   if (!existing) {
-    await addTeamMembership(tx, { timId, pegawaiId, isKetua });
+    // Impor KIPAPP tim_matriks: sumber eksplisit KIPAPP, bukan bawaan MANUAL
+    // pintu tulis (ADR 0003) — dipakai backfill migrasi untuk membedakan
+    // asal keanggotaan lama, dan tetap benar untuk baris baru lewat sync.
+    await addTeamMembership(tx, { timId, pegawaiId, isKetua, sumber: 'KIPAPP' });
     record(c, 'inserted');
     return;
   }

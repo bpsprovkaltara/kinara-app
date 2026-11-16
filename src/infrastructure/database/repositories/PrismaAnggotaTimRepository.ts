@@ -34,6 +34,11 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
       deletedAt: data.deletedAt || undefined, // Convert null to undefined
+      tanggalMulai: data.tanggalMulai,
+      tanggalSelesai: data.tanggalSelesai || undefined,
+      sumber: data.sumber,
+      status: data.status,
+      catatan: data.catatan || undefined,
     });
   }
 

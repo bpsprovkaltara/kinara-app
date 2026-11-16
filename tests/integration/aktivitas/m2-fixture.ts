@@ -10,6 +10,7 @@ import {
   createTestUnitKerja,
   createTestUser,
 } from '../../utils/test-helpers';
+import { addTeamMembership } from '@/application/services/team-membership-writer';
 
 let seq = 0;
 function uniq(): string {
@@ -65,9 +66,7 @@ export async function createM2Tim(
     data: { name: `Test Tim M2 ${uniq()}`, unitKerjaId, periodeId, isActive: true },
   });
   for (const member of members) {
-    await prisma.anggotaTim.create({
-      data: { timId: tim.id, pegawaiId: member.pegawaiId, isKetua: member.isKetua ?? false },
-    });
+    await addTeamMembership(prisma, { timId: tim.id, pegawaiId: member.pegawaiId, isKetua: member.isKetua ?? false });
   }
   return { id: tim.id };
 }
