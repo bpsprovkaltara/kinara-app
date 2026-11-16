@@ -16,7 +16,25 @@
    dari token warna di atas yang menang lewat cascade var() biasa. Dibuktikan
    build: tanpa blok ini, .font-sans terkompilasi jadi IBM Plex Sans dan body
    (className="font-sans" di layout.tsx) berubah font. Deklarasikan ulang di
-   sini (native @theme juga, bukan JS config) agar Geist Sans tetap menang. */
+   sini (native @theme juga, bukan JS config) agar Geist Sans tetap menang.
+
+   KLAIM DI ATAS TIDAK LENGKAP (ditemukan saat investigasi gate baseline
+   visual §5e, issue #62): blok @theme ini hanya menang untuk UTILITY CLASS
+   yang Tailwind compile dengan nilai ter-inline (mis. .font-sans), karena
+   @theme inline membakar nilainya saat compile time. bps-tokens.css JUGA
+   mendeklarasikan ulang --font-sans sebagai custom property POLOS (tanpa
+   @layer, di luar blok @theme-nya) di bagian "TYPOGRAPHY TOKENS" file itu.
+   Custom property tanpa layer SELALU menang atas custom property ber-layer
+   apa pun (termasuk @theme inline di atas, yang tetap dikompilasi ke dalam
+   @layer theme) — terlepas urutan file. Dibuktikan lewat dev server (curl
+   chunk CSS next dev): --font-sans hasil akhir di :root/html adalah IBM
+   Plex Sans, bukan Geist Sans — var(--font-sans) langsung (dipakai
+   bps-tokens.css sendiri di `html { font-family: var(--font-sans) }`)
+   mengenai nilai itu. Saat ini tidak kelihatan di halaman karena <body>
+   punya class="font-sans" (globals ini, lewat layout.tsx) yang menang
+   lewat urutan layer utilities > base, bukan lewat var() — tapi ini rapuh.
+   Tutup celah itu juga lewat custom property POLOS (unlayered), ditaruh di
+   blok :root Kinara di bawah supaya satu pola dengan token warna. */
 @theme inline {
   --font-sans: var(--font-geist-sans), system-ui, sans-serif;
 }
@@ -35,6 +53,12 @@
    periksa CSS terkompilasi, --background Kinara muncul lebih akhir dari
    --background BPS dan values tidak berubah di halaman mana pun. */
 :root {
+  /* Tutup celah custom property --font-sans polos bps-tokens.css (lihat
+     komentar di blok @theme inline di atas): deklarasi unlayered di sini
+     menang atas deklarasi unlayered bps-tokens.css karena urutan file
+     (bps-tokens.css diimpor lebih dulu), dan menang atas @theme mana pun
+     karena unlayered selalu menang atas layered. */
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
   --background: 30 33% 97%;
   --foreground: 210 50% 10%;
   --card: 0 0% 100%;
@@ -105,8 +129,42 @@
   * {
     @apply border-border;
   }
+  /* AKAR MASALAH gate baseline visual §5e (issue #62, 10/21 halaman gagal
+     2-7% pixel-diff): @layer base MILIK bps-tokens.css sendiri mendeklarasi
+     ulang html/body/:where(p) dengan metrik teks baru yang TIDAK ADA
+     sebelum issue #62 (dibuktikan git diff ke commit sebelum #62 — tidak
+     ada rule html/body sama sekali selain warna). bps-tokens.css didesain
+     "preflight-free" untuk konsumen TANPA Tailwind sendiri; Kinara sudah
+     punya preflight (line-height: 1.5 di html) dan sistem utility class
+     sendiri di semua komponen, jadi reset base layer registry itu murni
+     duplikat yang mengubah metrik render teks global — inilah sumber
+     "ghosting" di hampir semua label teks/ikon/border kartu:
+       1. html { text-rendering: optimizelegibility; -webkit-font-smoothing:
+          antialiased; -moz-osx-font-smoothing: grayscale } — mengubah
+          anti-aliasing glyph di SETIAP teks di SETIAP halaman (sebelumnya
+          default browser, tidak diset sama sekali).
+       2. body { line-height: var(--text-body-lh) } (nilai 1.55) — menimpa
+          1.5 bawaan preflight untuk SEMUA elemen yang tidak set line-height
+          sendiri, menggeser tinggi baris/kartu di layout flex/grid.
+       3. :where(p) { line-height: var(--text-body-lh) } — deklarasi
+          LANGSUNG (spesifisitas 0 tapi tetap menang atas inheritance) pada
+          <p> tanpa class ukuran teks eksplisit, mis. nama tim di
+          tim-list-card.tsx (halaman daftar tim & detail tim).
+     Reset di sini (bukan di bps-tokens.css — salinan registry, ADR 0003)
+     agar hasil render persis sama dengan sebelum issue #62. Class utility
+     Tailwind eksplisit (text-sm, leading-*, dst.) tetap menang seperti
+     biasa — reset ini hanya berlaku untuk elemen bare tanpa class. */
+  html {
+    text-rendering: auto;
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
+  }
   body {
     @apply bg-background text-foreground;
+    line-height: 1.5;
+  }
+  p {
+    line-height: inherit;
   }
 }
 
