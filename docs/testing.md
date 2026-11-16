@@ -15,6 +15,7 @@ Lane kinara: server-bun, e2e, docker (`TESTING.md` §2a). Kode server dites di B
 | Gate CI | `bun run test:coverage` | unit + integrasi dengan threshold coverage |
 | E2E | `bun run test:e2e` | Playwright: login, matriks role + axe, UI Menara |
 | E2E Menara | `bun run test:e2e:menara` | alias `test:e2e` yang difilter ke `tests/e2e/menara-pegawai.spec.ts` |
+| E2E baseline tangkapan layar | `bun run test:e2e:baseline` | project Playwright `visual-baseline` saja; dijalankan sengaja, bukan rutin — lihat §E2E |
 
 Satu config (`vitest.config.ts`) memuat kedua project, jadi coverage keduanya tergabung. Test di `tests/unit/` tidak boleh memakai DB: project `unit` tidak punya globalSetup, sehingga `DATABASE_URL` tidak pernah diisi.
 
@@ -102,6 +103,27 @@ Seed menolak berjalan bila `NODE_ENV=production` atau nama DB bukan `kinara`, `*
 - Trace, screenshot, dan video hanya disimpan saat gagal, di `test-results/` (di-gitignore). CI menjalankan job `e2e` di setiap PR dan mengunggah `test-results/` bila gagal.
 
 Kinara menegakkan akses di API, bukan di routing halaman: halaman role lain tetap terbuka, tetapi menunya disembunyikan dan API-nya menjawab 403.
+
+### Baseline tangkapan layar (issue #60)
+
+`tests/e2e/visual-baseline.spec.ts` merekam delapan halaman acuan (login,
+dashboard, daftar tim, detail tim via dialog "Kelola Anggota Tim", daftar
+pegawai, rencana kinerja, satu formulir via dialog "Tambah Pegawai Baru", satu
+dialog via konfirmasi "Hapus Tim") pada lebar desktop dan 390px, dengan akun
+uji `ppk@test.local` dan seed tetap. Rekaman pertama dari kode sebelum migrasi
+Tailwind 4 (#59/#61) jadi baseline; tiket #60 sendiri tidak mengubah tampilan.
+
+- Project Playwright terpisah `visual-baseline` (`playwright.config.ts`), **tidak**
+  ikut `bun run test:e2e` rutin. Jalankan sengaja: `bun run test:e2e:baseline`.
+- Ambang selisih "sama": `VISUAL_DIFF_MAX_PIXEL_RATIO` (0,01 = 1% piksel) di
+  `tests/e2e/visual-baseline.constants.ts`.
+- Snapshot tersimpan di `test-results/visual-baseline/` (di-gitignore;
+  `snapshotPathTemplate` di `playwright.config.ts`) — bukan artefak repo.
+- Determinisme: animasi dinonaktifkan bawaan Playwright (`toHaveScreenshot`
+  default `animations: 'disabled'`), jam dibekukan via `page.clock.install()`,
+  dan setiap capture menunggu elemen halaman nyata terlihat (tanpa sleep tetap
+  atau `networkidle`, sesuai lint `playwright/no-wait-for-timeout` dan
+  `playwright/no-networkidle`).
 
 ## Profil lane
 

@@ -32,9 +32,19 @@ export default defineConfig({
   globalTimeout: 30 * 60_000,
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   use: { baseURL, trace: 'retain-on-failure', screenshot: 'only-on-failure', video: 'retain-on-failure' },
+  // Baseline tangkapan layar (issue #60) disimpan sebagai artefak di
+  // `test-results/` (di-gitignore), bukan `tests/e2e/visual-baseline.spec.ts-snapshots/`
+  // bawaan Playwright yang ikut ter-commit ke repo.
+  snapshotPathTemplate: 'test-results/visual-baseline/{testFilePath}/{arg}{ext}',
   projects: [
     { name: 'setup', testMatch: /auth\.setup\.ts/ },
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
+    // visual-baseline punya spec sendiri: cegah dobel-match bila dijalankan
+    // tanpa filter --project (mis. `playwright test <file>`).
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'], testIgnore: /visual-baseline\.spec\.ts/ },
+    // Sengaja dijalankan: `bun run test:e2e:baseline` (--project=visual-baseline).
+    // `bun run test:e2e` memilih project secara eksplisit (setup+chromium) agar
+    // project ini TIDAK ikut rutin (acceptance criteria #60).
+    { name: 'visual-baseline', testMatch: /visual-baseline\.spec\.ts/, use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
   ],
   // E2E_BASE_URL: uji server luar (mis. image produksi di CI), tanpa webServer lokal.
   webServer: process.env.E2E_BASE_URL ? undefined : {
