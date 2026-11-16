@@ -153,7 +153,27 @@
      Reset di sini (bukan di bps-tokens.css — salinan registry, ADR 0003)
      agar hasil render persis sama dengan sebelum issue #62. Class utility
      Tailwind eksplisit (text-sm, leading-*, dst.) tetap menang seperti
-     biasa — reset ini hanya berlaku untuk elemen bare tanpa class. */
+     biasa — reset ini hanya berlaku untuk elemen bare tanpa class.
+
+     SUSULAN (ditemukan gate re-run setelah fix di atas, diff tidak
+     berubah): akar masalah SEBENARNYA bukan line-height/anti-aliasing,
+     melainkan margin. bps-tokens.css juga mendeklarasikan di @layer base
+     miliknya sendiri:
+       :where(h1,h2,h3,h4,h5,h6) { margin-block-end: 0.5em }
+       :where(h1 + p, h2 + p, h3 + p, h4 + p, ...) { margin-block-start: 0.75em }
+     Preflight Tailwind sebelum issue #62 me-reset margin heading/paragraf
+     ke 0 — SELURUH spacing di Kinara memang sengaja dikontrol eksplisit
+     lewat utility (gap-*, space-y-*, mt-*), bukan margin bawaan tag. Dua
+     rule bps-tokens.css itu bocor PERSIS ke kombinasi tag+class yang sudah
+     ada (mis. header.tsx: `<h1 className="text-xl ...">` lalu
+     `<p className="text-sm ... hidden sm:block">` sebagai sibling —
+     cocok persis selector `h1 + p`), karena utility Tailwind yang dipakai
+     (text-xl, text-sm) hanya mengatur font-size/line-height, tidak margin.
+     Dibuktikan: probe getComputedStyle() pada elemen `<h1
+     class="text-xl font-semibold text-navy-900">` terisolasi menunjukkan
+     margin-bottom 10px sebelum reset ini, 0px sesudahnya. Inilah penyebab
+     pergeseran vertikal seragam (dan terakumulasi ke bawah halaman) di
+     10/21 halaman acuan gate visual §5e. */
   html {
     text-rendering: auto;
     -webkit-font-smoothing: auto;
@@ -165,6 +185,12 @@
   }
   p {
     line-height: inherit;
+  }
+  :where(h1, h2, h3, h4, h5, h6) {
+    margin-block-end: 0;
+  }
+  :where(p + p, p + ul, p + ol, ul + p, ol + p, h1 + p, h2 + p, h3 + p, h4 + p) {
+    margin-block-start: 0;
   }
 }
 
