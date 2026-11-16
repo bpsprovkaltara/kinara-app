@@ -13,6 +13,11 @@ import {
   AnggotaTimWithPegawaiView,
 } from "@/core/repositories/IAnggotaTimRepository";
 import { AnggotaTim } from "@/core/entities/AnggotaTim";
+import {
+  addTeamMembership,
+  changeTeamMembershipRole,
+  removeTeamMembership,
+} from "@/application/services/team-membership-writer";
 
 export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
   constructor(private prisma: PrismaClient) {}
@@ -33,13 +38,7 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
   }
 
   async create(data: CreateAnggotaTimDTO): Promise<AnggotaTim> {
-    const result = await this.prisma.anggotaTim.create({
-      data: {
-        timId: data.timId,
-        pegawaiId: data.pegawaiId,
-        isKetua: data.isKetua ?? false,
-      },
-    });
+    const result = await addTeamMembership(this.prisma, data);
 
     return this.toDomain(result);
   }
@@ -97,34 +96,13 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
   }
 
   async update(id: string, data: UpdateAnggotaTimDTO): Promise<AnggotaTim> {
-    const result = await this.prisma.anggotaTim.update({
-      where: { id },
-      data: {
-        isKetua: data.isKetua,
-      },
-    });
+    const result = await changeTeamMembershipRole(this.prisma, id, data.isKetua ?? false);
 
     return this.toDomain(result);
   }
 
   async softDelete(id: string): Promise<void> {
-    await this.prisma.anggotaTim.update({
-      where: { id },
-      data: {
-        deletedAt: new Date(),
-      },
-    });
-  }
-
-  async restore(id: string): Promise<AnggotaTim> {
-    const result = await this.prisma.anggotaTim.update({
-      where: { id },
-      data: {
-        deletedAt: null,
-      },
-    });
-
-    return this.toDomain(result);
+    await removeTeamMembership(this.prisma, id);
   }
 
   async count(filters: AnggotaTimFilters): Promise<number> {

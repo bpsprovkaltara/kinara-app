@@ -71,15 +71,6 @@ export class AnggotaTim {
     });
   }
 
-  restore(): AnggotaTim {
-    if (!this.props.deletedAt) throw new Error("AnggotaTim is not deleted");
-    return new AnggotaTim({
-      ...this.props,
-      deletedAt: undefined,
-      updatedAt: new Date(),
-    });
-  }
-
   toJSON(): AnggotaTimProps {
     return { ...this.props };
   }

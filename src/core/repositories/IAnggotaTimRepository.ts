@@ -71,11 +71,6 @@ export interface IAnggotaTimRepository {
   softDelete(id: string): Promise<void>;
 
   /**
-   * Restore soft-deleted anggota tim
-   */
-  restore(id: string): Promise<AnggotaTim>;
-
-  /**
    * Count total anggota tims
    */
   count(filters: AnggotaTimFilters): Promise<number>;

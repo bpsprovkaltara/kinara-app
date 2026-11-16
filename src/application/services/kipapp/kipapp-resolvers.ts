@@ -17,6 +17,10 @@ import {
   type EntityCounters,
   type Tx,
 } from '@/application/services/kipapp/kipapp-entry';
+import {
+  addTeamMembership,
+  changeTeamMembershipRole,
+} from '@/application/services/team-membership-writer';
 
 const NAME_MAX = 500;
 
@@ -246,7 +250,7 @@ export async function upsertTim(
 export async function upsertAnggotaTim(tx: Tx, timId: string, pegawaiId: string, isKetua: boolean, c: EntityCounters) {
   const existing = await tx.anggotaTim.findFirst({ where: { timId, pegawaiId, deletedAt: null } });
   if (!existing) {
-    await tx.anggotaTim.create({ data: { timId, pegawaiId, isKetua } });
+    await addTeamMembership(tx, { timId, pegawaiId, isKetua });
     record(c, 'inserted');
     return;
   }
@@ -254,7 +258,7 @@ export async function upsertAnggotaTim(tx: Tx, timId: string, pegawaiId: string,
     record(c, 'skipped');
     return;
   }
-  await tx.anggotaTim.update({ where: { id: existing.id }, data: { isKetua } });
+  await changeTeamMembershipRole(tx, existing.id, isKetua);
   record(c, 'updated');
 }
 

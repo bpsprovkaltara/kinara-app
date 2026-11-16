@@ -12,6 +12,7 @@ import {
   TimFilters,
 } from '@/core/repositories/ITimRepository';
 import { Tim } from '@/core/entities/Tim';
+import { addTeamMembership } from '@/application/services/team-membership-writer';
 
 export class PrismaTimRepository implements ITimRepository {
   constructor(private prisma: PrismaClient) { }
@@ -40,13 +41,25 @@ export class PrismaTimRepository implements ITimRepository {
           iku: {
             connect: data.ikuIds.map((id) => ({ id })),
           },
-          anggota: {
-            create: {
-              pegawaiId: data.ketuaPegawaiId,
-              isKetua: true,
-            },
-          },
         },
+      });
+
+      // Ketua jadi anggota pertama lewat pintu tulis keanggotaan bersama
+      // (satu-satunya tempat yang menulis AnggotaTim), supaya konsisten
+      // dengan tambah-anggota lewat use case tim dan impor KIPAPP.
+      await addTeamMembership(tx, {
+        timId: tim.id,
+        pegawaiId: data.ketuaPegawaiId,
+        isKetua: true,
+      });
+
+      await tx.pegawai.update({
+        where: { id: data.ketuaPegawaiId },
+        data: { role: 'ATASAN' },
+      });
+
+      return tx.tim.findUniqueOrThrow({
+        where: { id: tim.id },
         include: {
           anggota: {
             where: { deletedAt: null },
@@ -64,13 +77,6 @@ export class PrismaTimRepository implements ITimRepository {
           },
         },
       });
-
-      await tx.pegawai.update({
-        where: { id: data.ketuaPegawaiId },
-        data: { role: 'ATASAN' },
-      });
-
-      return tim;
     });
 
     return this.toDomain(result);
