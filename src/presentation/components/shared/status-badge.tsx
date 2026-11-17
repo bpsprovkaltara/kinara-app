@@ -4,7 +4,7 @@
  */
 
 import { cn } from "@/shared/utils/cn";
-import { Badge } from "@/presentation/components/ui/badge";
+import { Badge } from "@/presentation/components/registry-ui/badge";
 
 type StatusType =
   | "DRAFT"

@@ -14,7 +14,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 
 import { AddMemberDialog } from "@/presentation/components/shared/add-member-dialog";
-import { Button } from "@/presentation/components/ui/button";
+import { Button } from "@/presentation/components/registry-ui/button";
 import {
   Tabs,
   TabsContent,

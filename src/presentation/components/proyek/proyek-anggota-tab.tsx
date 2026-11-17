@@ -7,9 +7,9 @@
  */
 
 import { UserPlus, Users2, Trash2 } from "lucide-react";
-import { Card } from "@/presentation/components/ui/card";
-import { Button } from "@/presentation/components/ui/button";
-import { Badge } from "@/presentation/components/ui/badge";
+import { Card } from "@/presentation/components/registry-ui/card";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Badge } from "@/presentation/components/registry-ui/badge";
 import {
   Table,
   TableBody,

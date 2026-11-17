@@ -15,11 +15,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/presentation/components/ui/dialog";
-import { Button } from "@/presentation/components/ui/button";
-import { Input } from "@/presentation/components/ui/input";
-import { Label } from "@/presentation/components/ui/label";
-import { Badge } from "@/presentation/components/ui/badge";
-import { Checkbox } from "@/presentation/components/ui/checkbox";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Input } from "@/presentation/components/registry-ui/input";
+import { Label } from "@/presentation/components/registry-ui/label";
+import { Badge } from "@/presentation/components/registry-ui/badge";
+import { Checkbox } from "@/presentation/components/registry-ui/checkbox";
 import { ScrollArea } from "@/presentation/components/ui/scroll-area";
 import { AvatarInitials } from "./avatar-initials";
 import {

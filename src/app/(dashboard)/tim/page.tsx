@@ -20,8 +20,8 @@ import {
   CheckCircle2,
 } from "lucide-react";
 
-import { Button } from "@/presentation/components/ui/button";
-import { Input } from "@/presentation/components/ui/input";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Input } from "@/presentation/components/registry-ui/input";
 import {
   Select,
   SelectContent,

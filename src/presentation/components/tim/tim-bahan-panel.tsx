@@ -16,9 +16,9 @@
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { Link2, Loader2, Paperclip, Plus, Trash2 } from "lucide-react";
-import { Button } from "@/presentation/components/ui/button";
-import { Card } from "@/presentation/components/ui/card";
-import { Label } from "@/presentation/components/ui/label";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Card } from "@/presentation/components/registry-ui/card";
+import { Label } from "@/presentation/components/registry-ui/label";
 import {
   Select,
   SelectContent,
@@ -35,7 +35,7 @@ import {
   TableRow,
 } from "@/presentation/components/ui/table";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
-import { Badge } from "@/presentation/components/ui/badge";
+import { Badge } from "@/presentation/components/registry-ui/badge";
 import {
   useBahanList,
   useAttachTimBahan,

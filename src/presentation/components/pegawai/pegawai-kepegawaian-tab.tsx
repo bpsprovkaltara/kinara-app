@@ -4,7 +4,7 @@
  * Konten tab "Kepegawaian" — jabatan, pangkat, golongan, dan struktur organisasi.
  */
 
-import { Card, CardContent } from "@/presentation/components/ui/card";
+import { Card, CardContent } from "@/presentation/components/registry-ui/card";
 import { TabsContent } from "@/presentation/components/ui/tabs";
 import { JENIS_JABATAN_LABELS } from "./pegawai-detail.helpers";
 import type { PegawaiData } from "@/presentation/hooks/use-pegawai";

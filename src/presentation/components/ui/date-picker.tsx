@@ -12,7 +12,7 @@ import { id } from "date-fns/locale";
 import { Calendar as CalendarIcon, X } from "lucide-react";
 
 import { cn } from "@/shared/utils/cn";
-import { Button } from "@/presentation/components/ui/button";
+import { Button } from "@/presentation/components/registry-ui/button";
 import { Calendar } from "@/presentation/components/ui/calendar";
 import {
     Popover,

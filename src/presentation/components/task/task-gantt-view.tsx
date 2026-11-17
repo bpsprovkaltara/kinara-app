@@ -24,7 +24,7 @@ import { id as localeId } from "date-fns/locale";
 import { cn } from "@/shared/utils/cn";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
-import { Card } from "@/presentation/components/ui/card";
+import { Card } from "@/presentation/components/registry-ui/card";
 import {
   Popover,
   PopoverAnchor,

@@ -13,7 +13,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CreateProyekSchema, UpdateProyekSchema, type CreateProyekInput, type UpdateProyekInput } from "@/shared/validations/proyek.validation";
 import { format } from "date-fns";
 
-import { Card } from "@/presentation/components/ui/card";
+import { Card } from "@/presentation/components/registry-ui/card";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 
 import {

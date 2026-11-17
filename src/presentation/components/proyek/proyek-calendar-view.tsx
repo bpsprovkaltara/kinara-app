@@ -20,8 +20,8 @@ import {
 } from "date-fns";
 import { ChevronLeft, ChevronRight, Loader2, FolderKanban } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
-import { Card } from "@/presentation/components/ui/card";
-import { Button } from "@/presentation/components/ui/button";
+import { Card } from "@/presentation/components/registry-ui/card";
+import { Button } from "@/presentation/components/registry-ui/button";
 
 const INDONESIAN_MONTHS: Record<number, string> = {
   0: "Januari",

@@ -7,10 +7,10 @@
  */
 
 import { useState, useMemo } from "react";
-import { Button } from "@/presentation/components/ui/button";
-import { Input } from "@/presentation/components/ui/input";
-import { Badge } from "@/presentation/components/ui/badge";
-import { Checkbox } from "@/presentation/components/ui/checkbox";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Input } from "@/presentation/components/registry-ui/input";
+import { Badge } from "@/presentation/components/registry-ui/badge";
+import { Checkbox } from "@/presentation/components/registry-ui/checkbox";
 import {
   Tabs,
   TabsList,

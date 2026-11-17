@@ -19,9 +19,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/presentation/components/ui/dialog";
-import { Button } from "@/presentation/components/ui/button";
-import { Label } from "@/presentation/components/ui/label";
-import { Textarea } from "@/presentation/components/ui/textarea";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Label } from "@/presentation/components/registry-ui/label";
+import { Textarea } from "@/presentation/components/registry-ui/textarea";
 import {
   Select,
   SelectContent,

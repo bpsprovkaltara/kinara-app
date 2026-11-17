@@ -23,7 +23,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/presentation/components/ui/breadcrumb";
-import { Button } from "@/presentation/components/ui/button";
+import { Button } from "@/presentation/components/registry-ui/button";
 import { Loader2, AlertTriangle, ArrowLeft } from "lucide-react";
 import {
   usePegawai,

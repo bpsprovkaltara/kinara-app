@@ -18,9 +18,9 @@ import { FormError } from "@/presentation/components/ui/form-error";
 import { Pencil, Loader2, Calendar as CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
-import { Button } from "@/presentation/components/ui/button";
-import { Input } from "@/presentation/components/ui/input";
-import { Label } from "@/presentation/components/ui/label";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Input } from "@/presentation/components/registry-ui/input";
+import { Label } from "@/presentation/components/registry-ui/label";
 import { DatePicker } from "@/presentation/components/ui/date-picker";
 import {
   Dialog,

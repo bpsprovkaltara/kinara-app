@@ -23,7 +23,7 @@ import {
 import { id } from "date-fns/locale";
 
 import { cn } from "@/shared/utils/cn";
-import { Button } from "@/presentation/components/ui/button";
+import { Button } from "@/presentation/components/registry-ui/button";
 
 export type CalendarProps = {
     mode?: "single";

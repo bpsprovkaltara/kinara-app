@@ -19,10 +19,10 @@ import {
 import { normalizeTags } from "@/presentation/components/shared/tags-input";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
-import { Button } from "@/presentation/components/ui/button";
-import { Badge } from "@/presentation/components/ui/badge";
-import { Card } from "@/presentation/components/ui/card";
-import { Input } from "@/presentation/components/ui/input";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Badge } from "@/presentation/components/registry-ui/badge";
+import { Card } from "@/presentation/components/registry-ui/card";
+import { Input } from "@/presentation/components/registry-ui/input";
 import {
   Dialog,
   DialogContent,

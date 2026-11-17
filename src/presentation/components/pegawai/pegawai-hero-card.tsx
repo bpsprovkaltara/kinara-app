@@ -5,8 +5,8 @@
  */
 
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
-import { Card, CardContent } from "@/presentation/components/ui/card";
-import { Button } from "@/presentation/components/ui/button";
+import { Card, CardContent } from "@/presentation/components/registry-ui/card";
+import { Button } from "@/presentation/components/registry-ui/button";
 import { Pencil } from "lucide-react";
 import { StatusBadge } from "./pegawai-detail.helpers";
 import type { PegawaiData } from "@/presentation/hooks/use-pegawai";

@@ -5,7 +5,7 @@
  * Dipisahkan dari page agar dapat dipakai ulang oleh sub-komponen lain.
  */
 
-import { Badge } from "@/presentation/components/ui/badge";
+import { Badge } from "@/presentation/components/registry-ui/badge";
 
 /** Mapping status pegawai ke kelas Tailwind untuk badge. */
 export const STATUS_BADGE_STYLES: Record<string, string> = {

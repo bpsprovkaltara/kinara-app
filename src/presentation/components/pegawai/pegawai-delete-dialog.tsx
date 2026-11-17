@@ -12,7 +12,7 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/presentation/components/ui/dialog";
-import { Button } from "@/presentation/components/ui/button";
+import { Button } from "@/presentation/components/registry-ui/button";
 import { Loader2 } from "lucide-react";
 
 interface PegawaiDeleteDialogProps {

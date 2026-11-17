@@ -17,10 +17,10 @@ import { format } from "date-fns";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { FormError } from "@/presentation/components/ui/form-error";
-import { Button } from "@/presentation/components/ui/button";
+import { Button } from "@/presentation/components/registry-ui/button";
 import { DatePicker } from "@/presentation/components/ui/date-picker";
-import { Input } from "@/presentation/components/ui/input";
-import { Label } from "@/presentation/components/ui/label";
+import { Input } from "@/presentation/components/registry-ui/input";
+import { Label } from "@/presentation/components/registry-ui/label";
 import {
   Dialog,
   DialogContent,

@@ -6,7 +6,7 @@
  * Tanggung jawab: Komponen UI reusable presentasi.
  */
 
-import { Button } from "@/presentation/components/ui/button";
+import { Button } from "@/presentation/components/registry-ui/button";
 
 interface ListPaginationProps {
   currentCount: number;

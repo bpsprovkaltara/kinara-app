@@ -22,9 +22,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/presentation/components/ui/select";
-import { Button } from "@/presentation/components/ui/button";
-import { Label } from "@/presentation/components/ui/label";
-import { Badge } from "@/presentation/components/ui/badge";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Label } from "@/presentation/components/registry-ui/label";
+import { Badge } from "@/presentation/components/registry-ui/badge";
 import { Loader2, X, UserPlus, Check } from "lucide-react";
 import { useKegiatanList, useAssignRKAnggota } from "@/presentation/hooks/use-kegiatan";
 import { useParams } from "next/navigation";

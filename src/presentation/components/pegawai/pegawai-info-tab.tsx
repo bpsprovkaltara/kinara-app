@@ -4,7 +4,7 @@
  * Konten tab "Informasi" — data pribadi dan unit organisasi pegawai.
  */
 
-import { Card, CardContent } from "@/presentation/components/ui/card";
+import { Card, CardContent } from "@/presentation/components/registry-ui/card";
 import { TabsContent } from "@/presentation/components/ui/tabs";
 import { StatusBadge, formatDate, calculateMasaKerja } from "./pegawai-detail.helpers";
 import type { PegawaiData } from "@/presentation/hooks/use-pegawai";

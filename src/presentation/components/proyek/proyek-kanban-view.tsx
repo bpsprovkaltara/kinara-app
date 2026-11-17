@@ -30,9 +30,9 @@ import {
   UserPlus,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
-import { Button } from "@/presentation/components/ui/button";
-import { Card } from "@/presentation/components/ui/card";
-import { Badge } from "@/presentation/components/ui/badge";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Card } from "@/presentation/components/registry-ui/card";
+import { Badge } from "@/presentation/components/registry-ui/badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import {
   Tooltip,

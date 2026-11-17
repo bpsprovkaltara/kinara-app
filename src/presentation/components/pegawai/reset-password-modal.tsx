@@ -8,9 +8,9 @@
 
 import { useState, useEffect } from "react";
 import { Loader2, KeyRound, Copy, Check } from "lucide-react";
-import { Button } from "@/presentation/components/ui/button";
-import { Input } from "@/presentation/components/ui/input";
-import { Label } from "@/presentation/components/ui/label";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Input } from "@/presentation/components/registry-ui/input";
+import { Label } from "@/presentation/components/registry-ui/label";
 import {
   Dialog,
   DialogContent,

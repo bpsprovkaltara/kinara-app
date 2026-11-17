@@ -14,7 +14,7 @@ import {
   UPLOAD_HINT,
   validateUploadFile,
 } from "@/shared/constants/upload.constants";
-import { Button } from "@/presentation/components/ui/button";
+import { Button } from "@/presentation/components/registry-ui/button";
 
 export interface UploadedFileInfo {
   filePath: string;

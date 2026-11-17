@@ -10,10 +10,10 @@
 import { Loader2 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { Controller, type UseFormReturn } from "react-hook-form";
-import { Button } from "@/presentation/components/ui/button";
-import { Input } from "@/presentation/components/ui/input";
-import { Label } from "@/presentation/components/ui/label";
-import { Textarea } from "@/presentation/components/ui/textarea";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Input } from "@/presentation/components/registry-ui/input";
+import { Label } from "@/presentation/components/registry-ui/label";
+import { Textarea } from "@/presentation/components/registry-ui/textarea";
 import {
   Select,
   SelectContent,

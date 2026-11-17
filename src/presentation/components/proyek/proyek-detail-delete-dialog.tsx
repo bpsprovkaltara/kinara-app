@@ -14,7 +14,7 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/presentation/components/ui/dialog";
-import { Button } from "@/presentation/components/ui/button";
+import { Button } from "@/presentation/components/registry-ui/button";
 
 interface ProyekDetailDeleteDialogProps {
   /** Status buka/tutup dialog */

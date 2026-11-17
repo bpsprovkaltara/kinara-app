@@ -26,10 +26,10 @@ import {
 } from "lucide-react";
 
 import { StatCard } from "@/presentation/components/shared/stat-card";
-import { Badge } from "@/presentation/components/ui/badge";
-import { Button } from "@/presentation/components/ui/button";
-import { Card } from "@/presentation/components/ui/card";
-import { Input } from "@/presentation/components/ui/input";
+import { Badge } from "@/presentation/components/registry-ui/badge";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Card } from "@/presentation/components/registry-ui/card";
+import { Input } from "@/presentation/components/registry-ui/input";
 import {
   Tooltip,
   TooltipContent,

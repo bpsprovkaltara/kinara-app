@@ -4,7 +4,7 @@
  */
 
 import { ListTodo, Plus, X } from "lucide-react";
-import { Button } from "@/presentation/components/ui/button";
+import { Button } from "@/presentation/components/registry-ui/button";
 import { cn } from "@/shared/utils/cn";
 
 interface TaskEmptyStateProps {
