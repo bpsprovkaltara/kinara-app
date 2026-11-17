@@ -1131,3 +1131,44 @@ model SyncApiClient {
 
   @@map("sync_api_client")
 }
+
+/// Tipe perubahan keanggotaan tim di feed "changes" Sync API (issue #56).
+/// Hanya jalur manual (tambah/keluar/ubah peran) dan ubah status — impor
+/// KIPAPP tidak memakai feed ini (lihat tim-membership-change-writer.ts).
+enum SyncTimMembershipChangeType {
+  TAMBAH
+  KELUAR
+  UBAH_PERAN
+  UBAH_STATUS
+}
+
+/// Counter singleton untuk kursor global feed changes (issue #56). Nilai
+/// dinaikkan dengan UPSERT ber-lock baris dalam transaksi mutasi yang sama
+/// (lihat tim-membership-change-writer.ts) — menjamin urutan kursor sama
+/// dengan urutan commit, tanpa butuh baris seed migrasi.
+model SyncTimMembershipChangeCursor {
+  id    Int    @id
+  value BigInt @default(0)
+
+  @@map("sync_tim_membership_change_cursor")
+}
+
+/// Satu entri per mutasi keanggotaan tim jalur manual/status (issue #56).
+/// `state` adalah keadaan lengkap AnggotaTim pada saat mutasi (serialized,
+/// lihat TimMembershipChangeState) — konsumen Sync API tidak perlu query
+/// balik. Tidak memakai relasi Prisma ke AnggotaTim/Tim/Pegawai (FK dibuat
+/// manual lewat SQL migrasi) agar model sumbernya tidak perlu diubah.
+model SyncTimMembershipChange {
+  id           String                      @id @default(uuid())
+  cursor       BigInt                      @unique
+  anggotaTimId String                      @map("anggota_tim_id")
+  timId        String                      @map("tim_id")
+  pegawaiId    String                      @map("pegawai_id")
+  changeType   SyncTimMembershipChangeType @map("change_type")
+  state        Json
+  occurredAt   DateTime                    @default(now()) @map("occurred_at")
+  createdAt    DateTime                    @default(now()) @map("created_at")
+
+  @@index([anggotaTimId])
+  @@map("sync_tim_membership_change")
+}

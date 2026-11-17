@@ -39,5 +39,44 @@ export const SyncTimSnapshotQuerySchema = z.object({
   snapshotCursor: z.string().min(1).optional(),
 });
 
+/** Keadaan lengkap AnggotaTim pada saat satu perubahan (issue #56). */
+export const SyncTimMembershipChangeStateSchema = z.object({
+  id: z.string().uuid(),
+  timId: z.string().uuid(),
+  pegawaiId: z.string().uuid(),
+  isKetua: z.boolean(),
+  tanggalMulai: z.string(),
+  tanggalSelesai: z.string().nullable(),
+  sumber: z.enum(['MANUAL', 'KIPAPP']),
+  status: z.string(),
+  catatan: z.string().nullable(),
+  deletedAt: z.string().nullable(),
+});
+
+export const SyncTimMembershipChangeTypeSchema = z.enum(['TAMBAH', 'KELUAR', 'UBAH_PERAN', 'UBAH_STATUS']);
+
+export const SyncTimMembershipChangeItemSchema = z.object({
+  cursor: z.string().min(1),
+  changeType: SyncTimMembershipChangeTypeSchema,
+  occurredAt: z.string(),
+  membership: SyncTimMembershipChangeStateSchema,
+});
+
+export const SyncTimMembershipChangesPageSchema = z.object({
+  items: z.array(SyncTimMembershipChangeItemSchema),
+  nextCursor: z.string().min(1),
+  hasMore: z.boolean(),
+});
+
+export const SyncTimChangesQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(200).default(100),
+  cursor: z.string().min(1).optional(),
+  snapshotCursor: z.string().min(1).optional(),
+});
+
+export type SyncTimMembershipChangeType = z.infer<typeof SyncTimMembershipChangeTypeSchema>;
+export type SyncTimMembershipChangeItem = z.infer<typeof SyncTimMembershipChangeItemSchema>;
+export type SyncTimMembershipChangesPage = z.infer<typeof SyncTimMembershipChangesPageSchema>;
+
 export type SyncTimMembershipItem = z.infer<typeof SyncTimMembershipItemSchema>;
 export type SyncTimMembershipSnapshot = z.infer<typeof SyncTimMembershipSnapshotSchema>;
