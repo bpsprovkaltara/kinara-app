@@ -29,8 +29,9 @@ describe('isCronApiPath / isSessionProtectedPath', () => {
     expect(isPublicMobileLogin('/api/v1/auth/me', 'POST')).toBe(false);
   });
 
-  it('cron dikecualikan dari session-protected paths', () => {
+  it('cron dan sync dikecualikan dari session-protected paths', () => {
     expect(isSessionProtectedPath('/api/v1/cron/penugasan/open-cycles')).toBe(false);
+    expect(isSessionProtectedPath('/api/v1/sync/tim/keanggotaan/snapshot')).toBe(false);
     expect(isSessionProtectedPath('/api/v1/aktivitas')).toBe(true);
     expect(isSessionProtectedPath('/dashboard')).toBe(true);
     expect(isSessionProtectedPath('/login')).toBe(false);

@@ -47,6 +47,7 @@ describe('authMiddleware', () => {
     expect((await run(request('/api/auth/session'))).kind).toBe('next');
     expect((await run(request('/api/v1/auth/login', { method: 'POST' }))).kind).toBe('next');
     expect((await run(request('/api/v1/cron/penugasan/auto-assess', { method: 'POST' }))).kind).toBe('next');
+    expect((await run(request('/api/v1/sync/tim/keanggotaan/snapshot', { authorization: 'Bearer knr_x' }))).kind).toBe('next');
     expect(getToken).not.toHaveBeenCalled();
   });
 

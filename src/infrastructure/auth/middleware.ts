@@ -16,7 +16,7 @@ import {
   hasAuthSessionCookie,
   isSecureAuthCookie,
 } from './session-cookies';
-import { isCronApiPath, isPublicMobileLogin, isSessionProtectedPath } from './protected-paths';
+import { isCronApiPath, isPublicMobileLogin, isSessionProtectedPath, isSyncApiPath } from './protected-paths';
 
 export { isCronApiPath, isSessionProtectedPath } from './protected-paths';
 
@@ -66,8 +66,8 @@ export async function authMiddleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Cron: lewati session gate; secret dicek di route handler
-  if (isCronApiPath(request.nextUrl.pathname)) {
+  // Cron dan Sync API: lewati session gate; auth dicek di route handler
+  if (isCronApiPath(request.nextUrl.pathname) || isSyncApiPath(request.nextUrl.pathname)) {
     return NextResponse.next();
   }
 
