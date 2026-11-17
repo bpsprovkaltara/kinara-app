@@ -201,10 +201,21 @@ export function MemberManagementPanel({
         case "role":
           compareResult = Number(b.isKetua) - Number(a.isKetua);
           break;
-        case "date":
-          compareResult =
-            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        case "date": {
+          // Kolom "Mulai" menampilkan tanggalMulai ?? createdAt; urutan
+          // harus mengikuti nilai yang terlihat, bukan createdAt mentah
+          // (zona waktu unit vs UTC bisa beda hari). createdAt hanya
+          // pemecah seri agar baris dengan tanggal kalender sama tetap
+          // deterministik.
+          const aShown = new Date(a.tanggalMulai ?? a.createdAt).getTime();
+          const bShown = new Date(b.tanggalMulai ?? b.createdAt).getTime();
+          compareResult = aShown - bShown;
+          if (compareResult === 0) {
+            compareResult =
+              new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+          }
           break;
+        }
       }
 
       return sortOrder === "asc" ? compareResult : -compareResult;
