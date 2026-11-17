@@ -1,0 +1,43 @@
+/**
+ * Modul: validasi query snapshot dan payload keanggotaan Sync API tim.
+ */
+import { z } from 'zod';
+
+export const SyncTimMembershipItemSchema = z.object({
+  id: z.string().uuid(),
+  timId: z.string().uuid(),
+  pegawaiId: z.string().uuid(),
+  isKetua: z.boolean(),
+  tanggalMulai: z.string(),
+  tanggalSelesai: z.string().nullable(),
+  sumber: z.enum(['MANUAL', 'KIPAPP']),
+  status: z.string(),
+  catatan: z.string().nullable(),
+  deletedAt: z.string().nullable(),
+  tim: z.object({
+    id: z.string().uuid(),
+    name: z.string(),
+    unitKerja: z.object({ id: z.string().uuid(), name: z.string(), code: z.string() }).nullable(),
+    periode: z.object({ id: z.string().uuid(), name: z.string(), year: z.number().int() }).nullable(),
+  }),
+  pegawai: z.object({
+    nip: z.string(),
+    menaraPegawaiId: z.string().nullable(),
+  }),
+});
+
+export const SyncTimMembershipSnapshotSchema = z.object({
+  items: z.array(SyncTimMembershipItemSchema),
+  snapshotCursor: z.string().min(1),
+  nextAfterId: z.string().uuid().nullable(),
+  hasMore: z.boolean(),
+});
+
+export const SyncTimSnapshotQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(200).default(100),
+  after: z.string().uuid().optional(),
+  snapshotCursor: z.string().min(1).optional(),
+});
+
+export type SyncTimMembershipItem = z.infer<typeof SyncTimMembershipItemSchema>;
+export type SyncTimMembershipSnapshot = z.infer<typeof SyncTimMembershipSnapshotSchema>;
