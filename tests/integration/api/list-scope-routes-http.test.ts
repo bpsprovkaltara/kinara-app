@@ -12,6 +12,7 @@ import {
   createTestUnitKerja,
   createTestUser,
 } from '../../utils/test-helpers';
+import { addTeamMembership } from '@/application/services/team-membership-writer';
 
 vi.mock('@/infrastructure/auth/auth', () => ({
   auth: vi.fn(),
@@ -123,9 +124,7 @@ async function createProjectTree({
     unitKerjaId,
     periodeId,
   });
-  await prisma.anggotaTim.create({
-    data: { timId: tim.id, pegawaiId, isKetua: true },
-  });
+  await addTeamMembership(prisma, { timId: tim.id, pegawaiId, isKetua: true });
   const iku = await prisma.iKU.create({
     data: {
       periodeId,

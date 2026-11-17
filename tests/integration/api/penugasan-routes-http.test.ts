@@ -11,6 +11,7 @@ import {
   cleanupTestData,
 } from '../../utils/test-helpers';
 import { getWeekBounds } from '@/shared/utils/siklus-dates';
+import { addTeamMembership } from '@/application/services/team-membership-writer';
 
 vi.mock('@/infrastructure/auth/auth', () => ({
   auth: vi.fn(),
@@ -74,17 +75,13 @@ async function setupFx(): Promise<Fx> {
     unitKerjaId: h.unitKerja.id,
     role: 'PEGAWAI',
   });
-  await prisma.anggotaTim.create({
-    data: { timId: h.tim.id, pegawaiId: anggotaPegawai.id, isKetua: false },
-  });
+  await addTeamMembership(prisma, { timId: h.tim.id, pegawaiId: anggotaPegawai.id, isKetua: false });
   const anggotaTanpaRkUser = await createTestUser(prisma);
   const anggotaTanpaRkPegawai = await createTestPegawai(prisma, anggotaTanpaRkUser.id, {
     unitKerjaId: h.unitKerja.id,
     role: 'PEGAWAI',
   });
-  await prisma.anggotaTim.create({
-    data: { timId: h.tim.id, pegawaiId: anggotaTanpaRkPegawai.id, isKetua: false },
-  });
+  await addTeamMembership(prisma, { timId: h.tim.id, pegawaiId: anggotaTanpaRkPegawai.id, isKetua: false });
   const rkAnggota = await prisma.rKAnggota.create({
     data: {
       proyekId: h.proyek.id,

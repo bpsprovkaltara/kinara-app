@@ -93,7 +93,9 @@ model UnitKerja {
   logo              String?
   phone             String?
   slug              String?      @unique
-  timezone          String?      @default("Asia/Jakarta")
+  /// IANA timezone unit kerja, dipakai team-membership-writer untuk "hari ini" (ADR 0003).
+  /// Bawaan Asia/Makassar (WITA, UTC+8) — zona Kaltara, satker aplikasi ini; dulu salah Asia/Jakarta (WIB).
+  timezone          String?      @default("Asia/Makassar")
   kipappUnitKerjaId String?      @unique @map("kipapp_unit_kerja_id")
   menaraUnitKerjaId String?      @unique @map("menara_unit_kerja_id")
   kodeBps           String?      @map("kode_bps")
@@ -316,15 +318,23 @@ model Tim {
 }
 
 model AnggotaTim {
-  id        String    @id @default(uuid())
-  timId     String    @map("tim_id")
-  pegawaiId String    @map("pegawai_id")
-  isKetua   Boolean   @default(false) @map("is_ketua")
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
-  deletedAt DateTime? @map("deleted_at")
-  pegawai   Pegawai   @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
-  tim       Tim       @relation(fields: [timId], references: [id], onDelete: Cascade)
+  id             String               @id @default(uuid())
+  timId          String               @map("tim_id")
+  pegawaiId      String               @map("pegawai_id")
+  isKetua        Boolean              @default(false) @map("is_ketua")
+  createdAt      DateTime             @default(now()) @map("created_at")
+  updatedAt      DateTime             @updatedAt @map("updated_at")
+  deletedAt      DateTime?            @map("deleted_at")
+  /// Tanggal mulai keanggotaan (hari ini pada zona waktu unit kerja tim saat ditambahkan). ADR 0003.
+  tanggalMulai   DateTime             @map("tanggal_mulai") @db.Date
+  /// Tanggal selesai keanggotaan. Terisi bersamaan dengan deletedAt — CHECK constraint
+  /// anggota_tim_tanggal_selesai_deleted_at_together (migration) menolak bila hanya salah satunya terisi.
+  tanggalSelesai DateTime?            @map("tanggal_selesai") @db.Date
+  sumber         SumberKeanggotaanTim @default(MANUAL)
+  status         StatusKeanggotaanTim @default(SESUAI)
+  catatan        String?
+  pegawai        Pegawai              @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+  tim            Tim                  @relation(fields: [timId], references: [id], onDelete: Cascade)
 
   // Uniqueness baris aktif: partial unique anggota_tim_tim_id_pegawai_id_active_key (migration)
   @@index([timId, pegawaiId, deletedAt])
@@ -332,6 +342,17 @@ model AnggotaTim {
   @@index([timId, deletedAt])
   @@index([isKetua, deletedAt])
   @@map("anggota_tim")
+}
+
+/// Asal keanggotaan tim: diinput manual lewat UI, atau dibawa impor KIPAPP tim_matriks. ADR 0003.
+enum SumberKeanggotaanTim {
+  MANUAL
+  KIPAPP
+}
+
+/// Status lapangan keanggotaan tim. Hanya SESUAI dipakai saat ini — nilai lain menyusul di tiket lanjutan. ADR 0003.
+enum StatusKeanggotaanTim {
+  SESUAI
 }
 
 model IKU {

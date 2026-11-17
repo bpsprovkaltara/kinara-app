@@ -11,9 +11,19 @@
  * identik) agar pemanggil bisa menyertakan tulisan ini di dalam
  * `prisma.$transaction()` miliknya sendiri — lihat AGENTS.md: operasi atomik
  * memakai transaksi di repository/service, bukan di route.
+ *
+ * Keanggotaan tim sebagai riwayat periode (ADR 0003): menambah anggota
+ * mengisi `tanggalMulai` = "hari ini" pada zona waktu `UnitKerja` pemilik
+ * tim (fallback `DEFAULT_UNIT_KERJA_TIMEZONE` bila tim tanpa unitKerjaId),
+ * dan `sumber` (MANUAL/KIPAPP). Mengeluarkan anggota mengisi `tanggalSelesai`
+ * dan `deletedAt` BERSAMAAN (satu tanggal yang sama) — baris tetap tersimpan
+ * sebagai riwayat, dan konvensi filter `deletedAt: null` yang sudah dipakai
+ * di seluruh policy akses (`team-membership.ts`, `access-tim-policy.ts`, dll.)
+ * tetap valid tanpa perubahan apa pun di sana.
  */
 
 import type { PrismaClient, Prisma } from '@/infrastructure/database/prisma/generated-client';
+import { DEFAULT_UNIT_KERJA_TIMEZONE, todayInTimezone } from '@/shared/utils/timezone';
 
 /** Client Prisma biasa atau klien transaksi — keduanya mengekspos model yang sama. */
 export type TeamMembershipWriterClient = PrismaClient | Prisma.TransactionClient;
@@ -22,6 +32,8 @@ export interface AddTeamMembershipInput {
   timId: string;
   pegawaiId: string;
   isKetua?: boolean;
+  /** Asal keanggotaan. Bawaan `MANUAL`; impor KIPAPP mengirim `'KIPAPP'` eksplisit. */
+  sumber?: 'MANUAL' | 'KIPAPP';
 }
 
 export interface TeamMembershipRecord {
@@ -32,21 +44,50 @@ export interface TeamMembershipRecord {
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
+  tanggalMulai: Date;
+  tanggalSelesai: Date | null;
+  sumber: 'MANUAL' | 'KIPAPP';
+  status: 'SESUAI';
+  catatan: string | null;
+}
+
+/**
+ * Zona waktu `UnitKerja` pemilik tim, atau `DEFAULT_UNIT_KERJA_TIMEZONE`
+ * bila tim tanpa `unitKerjaId`, unit tanpa `timezone`, atau tim tidak
+ * ditemukan (baris sedang dibuat di transaksi yang sama — pemanggil tetap
+ * harus memberi `timId` valid pada akhir transaksi).
+ */
+async function resolveUnitKerjaTimezone(
+  client: TeamMembershipWriterClient,
+  timId: string,
+): Promise<string> {
+  const tim = await client.tim.findUnique({
+    where: { id: timId },
+    select: { unitKerja: { select: { timezone: true } } },
+  });
+  return tim?.unitKerja?.timezone ?? DEFAULT_UNIT_KERJA_TIMEZONE;
 }
 
 /**
  * Tambah anggota baru ke tim. Pemanggil bertanggung jawab memvalidasi
  * duplikasi (pegawai sudah jadi anggota aktif) sebelum memanggil ini.
+ * `tanggalMulai` dihitung di sini dari zona waktu unit kerja tim — bukan
+ * tanggung jawab pemanggil — supaya satu pintu tulis selalu konsisten.
  */
 export async function addTeamMembership(
   client: TeamMembershipWriterClient,
   input: AddTeamMembershipInput,
 ): Promise<TeamMembershipRecord> {
+  const timezone = await resolveUnitKerjaTimezone(client, input.timId);
+  const tanggalMulai = todayInTimezone(timezone);
+
   return client.anggotaTim.create({
     data: {
       timId: input.timId,
       pegawaiId: input.pegawaiId,
       isKetua: input.isKetua ?? false,
+      sumber: input.sumber ?? 'MANUAL',
+      tanggalMulai,
     },
   });
 }
@@ -64,15 +105,30 @@ export async function changeTeamMembershipRole(
 }
 
 /**
- * Keluarkan anggota tim lewat soft delete (mengisi `deletedAt`), bukan hard
- * delete — invariant soft delete AGENTS.md berlaku untuk model ini.
+ * Keluarkan anggota tim: isi `tanggalSelesai` dan `deletedAt` BERSAMAAN,
+ * dengan tanggal yang sama (ADR 0003) — soft delete seperti biasa
+ * (`deletedAt`, invariant AGENTS.md), ditambah `tanggalSelesai` sebagai
+ * metadata riwayat yang selalu konsisten dengannya (CHECK constraint
+ * database menolak bila hanya salah satu terisi). Baris tetap tersimpan,
+ * bukan hard delete.
  */
 export async function removeTeamMembership(
   client: TeamMembershipWriterClient,
   id: string,
 ): Promise<void> {
+  const existing = await client.anggotaTim.findUniqueOrThrow({
+    where: { id },
+    select: { timId: true },
+  });
+  const timezone = await resolveUnitKerjaTimezone(client, existing.timId);
+  const tanggalSelesai = todayInTimezone(timezone);
+
+  // Keduanya terisi dalam SATU update (atomik): tanggalSelesai = tanggal
+  // kalender "hari ini" pada zona unit kerja (riwayat), deletedAt = timestamp
+  // presisi penuh seperti soft delete biasa (audit). CHECK constraint hanya
+  // menuntut keduanya non-null bersamaan, bukan nilai yang identik.
   await client.anggotaTim.update({
     where: { id },
-    data: { deletedAt: new Date() },
+    data: { tanggalSelesai, deletedAt: new Date() },
   });
 }

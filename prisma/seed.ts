@@ -19,6 +19,7 @@ import { seedWilayahKaltara } from "./seeds/wilayah-kaltara";
 import { seedUnitKerjaHierarchy } from "./seeds/unit-kerja-hierarchy";
 import { assertSeedTarget } from "./seeds/seed-guard";
 import { seedTestAccounts, TEST_ACCOUNTS, TEST_PASSWORD } from "./seeds/test-accounts";
+import { addTeamMembership } from "@/application/services/team-membership-writer";
 
 const passwordHasher = new BunPasswordHasher();
 
@@ -255,7 +256,7 @@ async function ensureAnggotaTim(timId: string, pegawaiId: string, isKetua: boole
     return;
   }
 
-  await prisma.anggotaTim.create({ data: { timId, pegawaiId, isKetua } });
+  await addTeamMembership(prisma, { timId, pegawaiId, isKetua });
 }
 
 async function ensureIku(

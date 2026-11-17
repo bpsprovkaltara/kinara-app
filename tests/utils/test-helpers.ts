@@ -6,6 +6,7 @@
 
 import { Prisma, PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { BunPasswordHasher } from '@/infrastructure/auth/BunPasswordHasher';
+import { addTeamMembership } from '@/application/services/team-membership-writer';
 
 const passwordHasher = new BunPasswordHasher();
 
@@ -255,12 +256,10 @@ export const createTestHierarchy = async (prisma: PrismaClient) => {
   const tim = await createTestTim(prisma);
 
   // Add pegawai to tim as ketua
-  await prisma.anggotaTim.create({
-    data: {
-      timId: tim.id,
-      pegawaiId: pegawai.id,
-      isKetua: true,
-    },
+  await addTeamMembership(prisma, {
+    timId: tim.id,
+    pegawaiId: pegawai.id,
+    isKetua: true,
   });
 
   const periode = await createTestPeriode(prisma);
