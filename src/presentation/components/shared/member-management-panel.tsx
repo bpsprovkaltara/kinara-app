@@ -60,6 +60,8 @@ import {
   History,
   AlertCircle,
   CalendarClock,
+  CircleOff,
+  CheckCircle2,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { format } from "date-fns";
@@ -76,6 +78,9 @@ interface AnggotaDetail {
   tanggalMulai?: string;
   tanggalSelesai?: string | null;
   sumber?: SumberKeanggotaan;
+  /** Status lapangan keanggotaan (issue #54). */
+  status?: StatusKeanggotaan;
+  catatan?: string | null;
   pegawai: {
     id: string;
     nip: string;
@@ -95,6 +100,8 @@ interface MemberManagementPanelProps {
   onRemoveMember: (anggotaId: string) => void;
   onBulkRemove?: (anggotaIds: string[]) => Promise<void>;
   onToggleRole?: (anggotaId: string, isKetua: boolean) => Promise<void>;
+  /** Buka dialog ubah status lapangan + catatan (issue #54). */
+  onChangeStatus?: (anggotaId: string) => void;
 }
 
 /**
@@ -128,6 +135,36 @@ function formatTanggal(value?: string | null) {
   return format(new Date(value), "dd MMM yyyy", { locale: idLocale });
 }
 
+/** Status lapangan keanggotaan (issue #54). */
+type StatusKeanggotaan = "SESUAI" | "TIDAK_AKTIF";
+
+/**
+ * Label status lapangan (issue #54): ikon + teks, bukan warna saja — sama
+ * dengan konvensi SumberBadge agar TIDAK_AKTIF tetap jelas bagi yang tidak
+ * membedakan warna.
+ */
+function StatusLapanganBadge({ status }: { status?: StatusKeanggotaan }) {
+  const isTidakAktif = status === "TIDAK_AKTIF";
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        "rounded-full text-[11px] font-medium gap-1",
+        isTidakAktif
+          ? "bg-amber-50 text-amber-700 border-amber-200"
+          : "bg-emerald-50 text-emerald-700 border-emerald-200"
+      )}
+    >
+      {isTidakAktif ? (
+        <CircleOff className="h-3 w-3" />
+      ) : (
+        <CheckCircle2 className="h-3 w-3" />
+      )}
+      {isTidakAktif ? "Tidak Aktif" : "Sesuai"}
+    </Badge>
+  );
+}
+
 type SortField = "name" | "nip" | "role" | "date";
 type SortOrder = "asc" | "desc";
 type RoleFilter = "all" | "ketua" | "anggota";
@@ -143,6 +180,7 @@ export function MemberManagementPanel({
   onRemoveMember,
   onBulkRemove,
   onToggleRole,
+  onChangeStatus,
 }: MemberManagementPanelProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
@@ -515,6 +553,9 @@ export function MemberManagementPanel({
                 Sumber
               </TableHead>
               <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                Status Lapangan
+              </TableHead>
+              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
                 <button
                   onClick={() => handleSort("role")}
                   className="flex items-center gap-2 hover:text-navy-700"
@@ -571,6 +612,9 @@ export function MemberManagementPanel({
                   <SumberBadge sumber={member.sumber} />
                 </TableCell>
                 <TableCell className="py-3">
+                  <StatusLapanganBadge status={member.status} />
+                </TableCell>
+                <TableCell className="py-3">
                   <Badge
                     variant="outline"
                     className={cn(
@@ -608,6 +652,21 @@ export function MemberManagementPanel({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-48">
+                      {onChangeStatus && (
+                        <DropdownMenuItem onClick={() => onChangeStatus(member.id)}>
+                          {member.status === "TIDAK_AKTIF" ? (
+                            <>
+                              <CheckCircle2 className="h-4 w-4 mr-2" />
+                              Tandai Sesuai
+                            </>
+                          ) : (
+                            <>
+                              <CircleOff className="h-4 w-4 mr-2" />
+                              Ubah Status Lapangan
+                            </>
+                          )}
+                        </DropdownMenuItem>
+                      )}
                       {onToggleRole && (
                         <>
                           <DropdownMenuItem
@@ -704,6 +763,9 @@ export function MemberManagementPanel({
                     Sumber
                   </TableHead>
                   <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                    Status Lapangan
+                  </TableHead>
+                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
                     Mulai
                   </TableHead>
                   <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
@@ -733,6 +795,9 @@ export function MemberManagementPanel({
                     </TableCell>
                     <TableCell className="py-3">
                       <SumberBadge sumber={member.sumber} />
+                    </TableCell>
+                    <TableCell className="py-3">
+                      <StatusLapanganBadge status={member.status} />
                     </TableCell>
                     <TableCell className="py-3 text-xs text-navy-500">
                       {formatTanggal(member.tanggalMulai)}

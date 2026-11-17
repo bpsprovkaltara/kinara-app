@@ -43,6 +43,8 @@ interface TimManageMembersDialogProps {
   onRemoveMember: (anggotaId: string) => void;
   /** Callback toggle peran ketua anggota. */
   onToggleRole: (anggotaId: string, isKetua: boolean) => Promise<void>;
+  /** Callback buka dialog ubah status lapangan + catatan (issue #54). */
+  onChangeStatus?: (anggotaId: string) => void;
 }
 
 /** Dialog yang membungkus MemberManagementPanel untuk mengelola anggota tim. */
@@ -57,6 +59,7 @@ export function TimManageMembersDialog({
   onAddMember,
   onRemoveMember,
   onToggleRole,
+  onChangeStatus,
 }: TimManageMembersDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -77,6 +80,7 @@ export function TimManageMembersDialog({
             onAddMember={onAddMember}
             onRemoveMember={onRemoveMember}
             onToggleRole={onToggleRole}
+            onChangeStatus={onChangeStatus}
           />
         </div>
       </DialogContent>
