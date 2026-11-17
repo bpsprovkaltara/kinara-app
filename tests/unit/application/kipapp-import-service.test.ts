@@ -20,6 +20,7 @@ const committed: EntryRunResult = {
   errorDetails: [{ entryIndex: 1, code: 'PARENT_MISSING', message: 'induk' }],
   committedUnits: 1,
   errorMessage: 'induk',
+  warnings: [],
 };
 const input = { scope: 'rk_proyek' as const, source: 'test', payload: [{}] };
 

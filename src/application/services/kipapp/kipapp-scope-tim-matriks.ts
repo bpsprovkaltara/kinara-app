@@ -14,6 +14,7 @@ import {
   resolvePegawai,
   resolvePeriode,
   upsertAnggotaTim,
+  endMissingKipappMemberships,
   upsertTim,
 } from '@/application/services/kipapp/kipapp-resolvers';
 
@@ -51,6 +52,7 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
       c,
     );
 
+    const presentPegawaiIds = new Set<string>();
     const seenRkKetua = new Set<string>();
     for (const anggota of entry.anggota) {
       const jabatan = anggota.jabatanid
@@ -61,6 +63,7 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
         { kipappPegawaiId: anggota.pegawaiid, nip: anggota.nipbaru || anggota.niplama || '', jabatanId: jabatan?.id },
         c,
       );
+      presentPegawaiIds.add(pegawai.id);
       await upsertAnggotaTim(tx, tim.id, pegawai.id, isFlagOn(anggota.isketua), c);
 
       for (const rk of anggota.rencanakinerja ?? []) {
@@ -80,5 +83,9 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
         );
       }
     }
+    if (entry.anggota.length === 0) {
+      return { warnings: [`Daftar anggota tim KIPAPP ${entry.timkerjaid} kosong; keanggotaan tidak diakhiri`] };
+    }
+    await endMissingKipappMemberships(tx, tim.id, presentPegawaiIds, c);
   },
 };

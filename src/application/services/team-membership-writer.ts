@@ -5,7 +5,7 @@
  *   (`AddAnggotaTim`/`UpdateAnggotaTim`/`RemoveAnggotaTim` lewat
  *   `PrismaAnggotaTimRepository`), pembuatan tim (`PrismaTimRepository.create`,
  *   ketua otomatis jadi anggota pertama), dan impor KIPAPP `tim_matriks`
- *   (`kipapp-resolvers.ts`).
+ *   (`kipapp-resolvers.ts`: buka, ubah sumber/peran, dan akhiri keanggotaan).
  *
  * Menerima `PrismaClient` biasa atau `Prisma.TransactionClient` (bentuk model
  * identik) agar pemanggil bisa menyertakan tulisan ini di dalam
@@ -89,6 +89,18 @@ export async function addTeamMembership(
       sumber: input.sumber ?? 'MANUAL',
       tanggalMulai,
     },
+  });
+}
+
+/** Ubah asal keanggotaan tanpa menyentuh status lapangan atau catatan. */
+export async function setTeamMembershipSource(
+  client: TeamMembershipWriterClient,
+  id: string,
+  sumber: 'MANUAL' | 'KIPAPP',
+): Promise<TeamMembershipRecord> {
+  return client.anggotaTim.update({
+    where: { id },
+    data: { sumber },
   });
 }
 

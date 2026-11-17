@@ -78,7 +78,7 @@ export type KipappScopeHandler<T, U> = {
     prisma: PrismaClient,
     valid: ValidEntry<T>[],
   ): Promise<{ units: EntryUnit<U>[]; errors: EntryErrorDetail[] }>;
-  apply(tx: Tx, value: U, counters: EntityCounters): Promise<void>;
+  apply(tx: Tx, value: U, counters: EntityCounters): Promise<void | { warnings?: string[] }>;
 };
 
 /** Dipanggil di awal setiap transaksi entri; melempar `KipappLeaseLostError` bila lease hilang. */
@@ -91,6 +91,7 @@ export type EntryRunResult = {
   errorDetails: EntryErrorDetail[];
   committedUnits: number;
   errorMessage?: string;
+  warnings: string[];
 };
 
 /** Roster tim besar melebihi batas default transaksi interaktif Prisma (5 detik). */
@@ -105,6 +106,7 @@ export function errorRun(message: string): EntryRunResult {
     errorDetails: [],
     committedUnits: 0,
     errorMessage: message,
+    warnings: [],
   };
 }
 
@@ -198,6 +200,7 @@ export async function runEntries<T, U>(
   const prepared = await handler.prepareUnits(prisma, validated.valid);
   const errorDetails = [...validated.errors, ...prepared.errors];
   const counters: ImportCounters = { inserted: 0, updated: 0, skipped: 0, failed: errorDetails.length };
+  const warnings: string[] = [];
   let succeeded = 0;
   let committedUnits = 0;
   let fatalMessage: string | undefined;
@@ -208,7 +211,8 @@ export async function runEntries<T, U>(
       const unitCounters = await prisma.$transaction(async (tx) => {
         await fence(tx);
         const local = emptyEntityCounters();
-        await handler.apply(tx, unit.value, local);
+        const applied = await handler.apply(tx, unit.value, local);
+        if (applied?.warnings) warnings.push(...applied.warnings);
         return local;
       }, KIPAPP_ENTRY_TX_OPTIONS);
       // Counter digabung hanya setelah commit.
@@ -240,5 +244,5 @@ export async function runEntries<T, U>(
 
   errorDetails.sort((a, b) => a.entryIndex - b.entryIndex);
   const status: ImportStatus = fatalMessage || succeeded === 0 ? 'ERROR' : counters.failed > 0 ? 'PARTIAL' : 'OK';
-  return { status, counters, errorDetails, committedUnits, errorMessage: fatalMessage ?? errorDetails[0]?.message };
+  return { status, counters, errorDetails, committedUnits, errorMessage: fatalMessage ?? errorDetails[0]?.message, warnings };
 }
