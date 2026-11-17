@@ -2,23 +2,24 @@
  * Issue 54 — Status lapangan pada keanggotaan: dialog ubah status
  * (SESUAI/TIDAK_AKTIF) + catatan opsional di "Kelola Anggota Tim".
  *
- * Ditulis sebagai spec terpisah (bukan ditambahkan ke role-matrix.spec.ts):
- * role-matrix.spec.ts memvalidasi satu DeniedCase per role lewat matriks
- * generik (lihat tests/e2e/roles.ts), bukan alur dialog multi-langkah. Spec
- * ini otomatis ikut `bun run test:e2e` (playwright.config.ts: semua
- * `tests/e2e/*.spec.ts` kecuali `visual-baseline.spec.ts` masuk project
- * `chromium`) — TIDAK perlu didaftarkan manual.
- *
- * Selector:
- * - Tombol baris tim: `button[title="Kelola Anggota"]` (visual-baseline.spec.ts).
- * - Dialog anggota: `getByRole('dialog')` — jangan pakai `table tbody tr` di
- *   `page`, itu mengenai tabel daftar tim di belakang overlay (CI timeout).
- * - Menu per-anggota: `button[aria-label="Menu anggota"]`.
- * - Catatan opsional (issue 54): TIDAK_AKTIF tanpa isi catatan, lalu revert
- *   ke SESUAI (dialog boleh mengosongkan catatan).
+ * Menu "Tandai Sesuai" membuka dialog yang sama (default = status baris
+ * sekarang). Revert harus memilih opsi "Sesuai" sebelum Simpan — jangan
+ * mengira label menu menyimpan SESUAI sendirian.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { storageStatePath } from './roles';
+
+async function openStatusDialog(page: Page, row: Locator) {
+  await row.getByRole('button', { name: 'Menu anggota' }).click();
+  await page.getByRole('menuitem', { name: /Ubah Status Lapangan|Tandai Sesuai/ }).click();
+}
+
+async function saveStatus(page: Page, dialog: Locator, option: 'Tidak Aktif' | 'Sesuai') {
+  await dialog.locator('#status-lapangan').click();
+  await page.getByRole('option', { name: option }).click();
+  await dialog.getByRole('button', { name: 'Simpan Status' }).click();
+  await expect(dialog).toHaveCount(0);
+}
 
 test.describe('dialog status lapangan keanggotaan (issue 54)', () => {
   test.use({ storageState: storageStatePath('ppk') });
@@ -32,24 +33,17 @@ test.describe('dialog status lapangan keanggotaan (issue 54)', () => {
 
     const firstRow = membersDialog.locator('table tbody tr').first();
     await expect(firstRow).toBeVisible();
-    await firstRow.getByRole('button', { name: 'Menu anggota' }).click();
 
-    await page.getByRole('menuitem', { name: 'Ubah Status Lapangan' }).click();
+    await openStatusDialog(page, firstRow);
     const statusDialog = page.getByRole('dialog').filter({ hasText: 'Ubah Status Lapangan' });
     await expect(statusDialog).toBeVisible();
-
-    await statusDialog.locator('#status-lapangan').click();
-    await page.getByRole('option', { name: 'Tidak Aktif' }).click();
-    await statusDialog.getByRole('button', { name: 'Simpan Status' }).click();
-
-    await expect(statusDialog).toHaveCount(0);
+    await saveStatus(page, statusDialog, 'Tidak Aktif');
     await expect(firstRow.getByText('Tidak Aktif')).toBeVisible();
 
-    await firstRow.getByRole('button', { name: 'Menu anggota' }).click();
-    await page.getByRole('menuitem', { name: 'Tandai Sesuai' }).click();
+    await openStatusDialog(page, firstRow);
     const revertDialog = page.getByRole('dialog').filter({ hasText: 'Ubah Status Lapangan' });
     await expect(revertDialog).toBeVisible();
-    await revertDialog.getByRole('button', { name: 'Simpan Status' }).click();
+    await saveStatus(page, revertDialog, 'Sesuai');
     await expect(firstRow.getByText('Sesuai', { exact: true })).toBeVisible();
   });
 });
