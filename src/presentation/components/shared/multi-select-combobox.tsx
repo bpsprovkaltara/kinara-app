@@ -9,8 +9,8 @@
 import * as React from "react";
 import { Check, ChevronsUpDown, X } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
-import { Button } from "@/presentation/components/ui/button";
-import { Badge } from "@/presentation/components/ui/badge";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Badge } from "@/presentation/components/registry-ui/badge";
 import {
   Command,
   CommandEmpty,

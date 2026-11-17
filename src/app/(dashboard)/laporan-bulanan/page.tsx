@@ -16,9 +16,9 @@ import {
   Calendar,
 } from "lucide-react";
 import { useSession } from "next-auth/react";
-import { Button } from "@/presentation/components/ui/button";
-import { Card } from "@/presentation/components/ui/card";
-import { Badge } from "@/presentation/components/ui/badge";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Card } from "@/presentation/components/registry-ui/card";
+import { Badge } from "@/presentation/components/registry-ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -34,7 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/presentation/components/ui/select";
-import { Label } from "@/presentation/components/ui/label";
+import { Label } from "@/presentation/components/registry-ui/label";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import {
   useLaporanBulananList,

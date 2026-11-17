@@ -9,8 +9,8 @@
 
 import React from "react";
 import { FileText, ClipboardList, ChevronDown, ChevronRight, Pencil, Trash2 } from "lucide-react";
-import { Card } from "@/presentation/components/ui/card";
-import { Button } from "@/presentation/components/ui/button";
+import { Card } from "@/presentation/components/registry-ui/card";
+import { Button } from "@/presentation/components/registry-ui/button";
 import {
   Table,
   TableBody,

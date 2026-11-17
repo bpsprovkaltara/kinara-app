@@ -10,8 +10,8 @@ import { useMemo, useRef, useState } from "react";
 import { format } from "date-fns";
 import { Loader2, Plus } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
-import { Input } from "@/presentation/components/ui/input";
-import { Button } from "@/presentation/components/ui/button";
+import { Input } from "@/presentation/components/registry-ui/input";
+import { Button } from "@/presentation/components/registry-ui/button";
 import { DateRangePicker } from "@/presentation/components/ui/date-range-picker";
 import {
   Select,

@@ -17,9 +17,9 @@ import {
   Clock,
   Target,
 } from "lucide-react";
-import { Button } from "@/presentation/components/ui/button";
-import { Card } from "@/presentation/components/ui/card";
-import { Badge } from "@/presentation/components/ui/badge";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Card } from "@/presentation/components/registry-ui/card";
+import { Badge } from "@/presentation/components/registry-ui/badge";
 import { useLaporanBulanan } from "@/presentation/hooks/use-laporan-bulanan";
 import type {
   LaporanTimSnapshot,

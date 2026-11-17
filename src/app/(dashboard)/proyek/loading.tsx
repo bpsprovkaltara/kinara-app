@@ -1,7 +1,7 @@
 /**
  * Skeleton loading untuk halaman Proyek — Phase 1 performance plan.
  */
-import { Skeleton } from "@/presentation/components/ui/skeleton";
+import { Skeleton } from "@/presentation/components/registry-ui/skeleton";
 
 export default function ProyekLoading() {
   return (

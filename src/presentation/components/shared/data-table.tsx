@@ -24,7 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/ui/table";
-import { Button } from "@/presentation/components/ui/button";
+import { Button } from "@/presentation/components/registry-ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface DataTableProps<TData, TValue> {

@@ -16,11 +16,11 @@ import {
 import { FormSheet } from "@/presentation/components/shared/form-sheet";
 import { FileDropzone, type UploadedFileInfo } from "@/presentation/components/shared/file-dropzone";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
-import { Button } from "@/presentation/components/ui/button";
-import { Input } from "@/presentation/components/ui/input";
-import { Label } from "@/presentation/components/ui/label";
-import { Textarea } from "@/presentation/components/ui/textarea";
-import { Badge } from "@/presentation/components/ui/badge";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Input } from "@/presentation/components/registry-ui/input";
+import { Label } from "@/presentation/components/registry-ui/label";
+import { Textarea } from "@/presentation/components/registry-ui/textarea";
+import { Badge } from "@/presentation/components/registry-ui/badge";
 import { useUploadFile } from "@/presentation/hooks/use-upload";
 import { useKategoriPekerjaan } from "@/presentation/hooks/use-kategori-pekerjaan";
 import {

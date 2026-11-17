@@ -12,8 +12,8 @@ import { cn } from "@/shared/utils/cn";
 import { normalizeTag } from "@/presentation/components/shared/tags-input";
 import { useBahanTags } from "@/presentation/hooks/use-bahan";
 import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
-import { Button } from "@/presentation/components/ui/button";
-import { Badge } from "@/presentation/components/ui/badge";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Badge } from "@/presentation/components/registry-ui/badge";
 import {
   Command,
   CommandEmpty,

@@ -18,9 +18,9 @@ import {
 import { AvatarGroup } from "@/presentation/components/shared/avatar-group";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
-import { Button } from "@/presentation/components/ui/button";
-import { Badge } from "@/presentation/components/ui/badge";
-import { Card } from "@/presentation/components/ui/card";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Badge } from "@/presentation/components/registry-ui/badge";
+import { Card } from "@/presentation/components/registry-ui/card";
 import {
   Table,
   TableBody,

@@ -13,7 +13,7 @@ import { Sidebar } from "./sidebar";
 import { Header } from "./header";
 import { MobileSidebar } from "./mobile-sidebar";
 import { GlobalSearchDialog } from "./global-search-dialog";
-import { Skeleton } from "@/presentation/components/ui/skeleton";
+import { Skeleton } from "@/presentation/components/registry-ui/skeleton";
 
 interface AppShellProps {
   children: React.ReactNode;

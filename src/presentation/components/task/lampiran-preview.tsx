@@ -15,7 +15,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/presentation/components/ui/dialog";
-import { Button } from "@/presentation/components/ui/button";
+import { Button } from "@/presentation/components/registry-ui/button";
 import {
   classifyLampiran,
   lampiranHref,

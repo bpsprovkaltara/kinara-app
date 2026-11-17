@@ -16,9 +16,9 @@
 
 import { useMemo, useState } from "react";
 import { AlertTriangle, Calendar, Clock, Loader2, Play, Plus, X } from "lucide-react";
-import { Button } from "@/presentation/components/ui/button";
-import { Input } from "@/presentation/components/ui/input";
-import { Label } from "@/presentation/components/ui/label";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Input } from "@/presentation/components/registry-ui/input";
+import { Label } from "@/presentation/components/registry-ui/label";
 import {
   useCloseSiklus,
   useCreateSiklus,

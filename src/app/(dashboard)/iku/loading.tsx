@@ -1,7 +1,7 @@
 /**
  * Skeleton loading untuk halaman IKU — Phase 1 performance plan.
  */
-import { Skeleton } from "@/presentation/components/ui/skeleton";
+import { Skeleton } from "@/presentation/components/registry-ui/skeleton";
 
 export default function IkuLoading() {
   return (

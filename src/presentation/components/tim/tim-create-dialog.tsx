@@ -13,10 +13,10 @@ import type { UseFormRegister, Control, FieldErrors } from "react-hook-form";
 import { Search, Loader2, UserPlus, X, CheckCircle2, Users2 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { FormError } from "@/presentation/components/ui/form-error";
-import { Button } from "@/presentation/components/ui/button";
-import { Input } from "@/presentation/components/ui/input";
-import { Label } from "@/presentation/components/ui/label";
-import { Checkbox } from "@/presentation/components/ui/checkbox";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Input } from "@/presentation/components/registry-ui/input";
+import { Label } from "@/presentation/components/registry-ui/label";
+import { Checkbox } from "@/presentation/components/registry-ui/checkbox";
 import { Combobox } from "@/presentation/components/ui/combobox";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import {

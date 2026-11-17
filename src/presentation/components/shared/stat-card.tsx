@@ -5,7 +5,7 @@
 
 import { type LucideIcon } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
-import { Card, CardContent } from "@/presentation/components/ui/card";
+import { Card, CardContent } from "@/presentation/components/registry-ui/card";
 
 interface StatCardProps {
   title: string;

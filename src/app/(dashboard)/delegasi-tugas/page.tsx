@@ -15,15 +15,15 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/presentation/components/shared/page-header";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
-import { Card } from "@/presentation/components/ui/card";
-import { Button } from "@/presentation/components/ui/button";
+import { Card } from "@/presentation/components/registry-ui/card";
+import { Button } from "@/presentation/components/registry-ui/button";
 import { useTimList } from "@/presentation/hooks/use-tim";
 import { useActivePeriode } from "@/presentation/hooks/use-periode";
 import { useSiklusPenugasanBatch } from "@/presentation/hooks/use-siklus-penugasan";
 import { DelegasiAktivitasSheet } from "@/presentation/components/task/delegasi-aktivitas-sheet";
 import { BulkDelegasiKegiatanSheet } from "@/presentation/components/task/bulk-delegasi-kegiatan-sheet";
 import { SiklusManagementCard } from "@/presentation/components/task/siklus-management-card";
-import { Separator } from "@/presentation/components/ui/separator";
+import { Separator } from "@/presentation/components/registry-ui/separator";
 
 /**
  * Komponen halaman delegasi tugas.

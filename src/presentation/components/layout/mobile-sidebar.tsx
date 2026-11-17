@@ -36,7 +36,7 @@ import {
 import { ScrollArea } from "@/presentation/components/ui/scroll-area";
 import { useMemo } from "react";
 import { useIsKetuaTim } from "@/presentation/hooks/use-anggota-tim";
-import { Skeleton } from "@/presentation/components/ui/skeleton";
+import { Skeleton } from "@/presentation/components/registry-ui/skeleton";
 
 interface MobileSidebarProps {
   open: boolean;

@@ -9,8 +9,8 @@
 import { useState, type KeyboardEvent } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
-import { Badge } from "@/presentation/components/ui/badge";
-import { Input } from "@/presentation/components/ui/input";
+import { Badge } from "@/presentation/components/registry-ui/badge";
+import { Input } from "@/presentation/components/registry-ui/input";
 
 interface TagsInputProps {
   value: string[];

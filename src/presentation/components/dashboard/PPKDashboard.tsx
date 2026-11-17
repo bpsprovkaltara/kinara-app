@@ -16,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/presentation/components/ui/select";
-import { Button } from "@/presentation/components/ui/button";
+import { Button } from "@/presentation/components/registry-ui/button";
 import { useDashboardMetrics } from "@/presentation/hooks/use-dashboard";
 import {
   RingkasanCapaianSection,

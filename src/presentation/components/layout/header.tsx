@@ -8,7 +8,7 @@
 
 import { useState } from "react";
 import { Search, Bell, Menu, Loader2 } from "lucide-react";
-import { Button } from "@/presentation/components/ui/button";
+import { Button } from "@/presentation/components/registry-ui/button";
 import { useRouter } from "next/navigation";
 import {
   Popover,

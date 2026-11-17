@@ -39,7 +39,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/presentation/components/ui/tooltip";
-import { Skeleton } from "@/presentation/components/ui/skeleton";
+import { Skeleton } from "@/presentation/components/registry-ui/skeleton";
 
 // Helper function to build navigation based on roles
 function buildNavGroups(role: string | undefined, isKetuaTim: boolean) {

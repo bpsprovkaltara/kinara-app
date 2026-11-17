@@ -17,9 +17,9 @@ import {
   type UploadedFileInfo,
 } from "@/presentation/components/shared/file-dropzone";
 import { CreatableTagsSelect } from "@/presentation/components/shared/creatable-tags-select";
-import { Input } from "@/presentation/components/ui/input";
-import { Label } from "@/presentation/components/ui/label";
-import { Button } from "@/presentation/components/ui/button";
+import { Input } from "@/presentation/components/registry-ui/input";
+import { Label } from "@/presentation/components/registry-ui/label";
+import { Button } from "@/presentation/components/registry-ui/button";
 import { UPLOAD_ACCEPT } from "@/shared/constants/upload.constants";
 import { useFetchBahanMetadata } from "@/presentation/hooks/use-bahan";
 import { Loader2, RefreshCw } from "lucide-react";

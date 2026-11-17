@@ -11,11 +11,11 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
-import { Card, CardContent } from "@/presentation/components/ui/card";
+import { Card, CardContent } from "@/presentation/components/registry-ui/card";
 import { ProgressBar } from "@/presentation/components/shared/progress-bar";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
-import { Button } from "@/presentation/components/ui/button";
+import { Button } from "@/presentation/components/registry-ui/button";
 import { useDashboardMetrics } from "@/presentation/hooks/use-dashboard";
 import {
   Select,

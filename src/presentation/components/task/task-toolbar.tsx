@@ -18,9 +18,9 @@ import {
   Layers,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
-import { Button } from "@/presentation/components/ui/button";
-import { Card } from "@/presentation/components/ui/card";
-import { Input } from "@/presentation/components/ui/input";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { Card } from "@/presentation/components/registry-ui/card";
+import { Input } from "@/presentation/components/registry-ui/input";
 import {
   Tooltip,
   TooltipContent,

@@ -10,8 +10,8 @@ import { useEffect, useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { Loader2 } from "lucide-react";
-import { Input } from "@/presentation/components/ui/input";
-import { Button } from "@/presentation/components/ui/button";
+import { Input } from "@/presentation/components/registry-ui/input";
+import { Button } from "@/presentation/components/registry-ui/button";
 import {
   Select,
   SelectContent,
