@@ -1,5 +1,43 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/* Token BPS (ADR 0003 repo design-system, issue #62): salinan registry
+   `bps-tokens.css` diimpor di sini, SEBELUM token Kinara di bawah. Isinya
+   mendeklarasikan --background/--primary/dst. di dalam `@layer base`nya
+   sendiri. Token Kinara sengaja TANPA @layer (lihat blok di bawah): pada
+   CSS Cascade Layers, aturan tanpa layer selalu menang atas aturan
+   ber-layer apa pun, terlepas urutan compile Tailwind — jadi token BPS
+   tidak pernah mengubah tampilan halaman yang sudah ada. Pola ini meniru
+   Menara/Suaraku (globals.css keduanya): token app juga tanpa @layer,
+   bukan prefix/namespacing terpisah. */
+@import "../styles/bps-tokens.css";
+/* bps-tokens.css mendeklarasikan --font-sans lewat @theme (native Tailwind
+   v4) dengan nilai IBM Plex Sans. @theme menang atas theme.extend.fontFamily
+   dari @config (v3 compat) untuk key yang SAMA, terlepas urutan file — beda
+   dari token warna di atas yang menang lewat cascade var() biasa. Dibuktikan
+   build: tanpa blok ini, .font-sans terkompilasi jadi IBM Plex Sans dan body
+   (className="font-sans" di layout.tsx) berubah font. Deklarasikan ulang di
+   sini (native @theme juga, bukan JS config) agar Geist Sans tetap menang.
+
+   KLAIM DI ATAS TIDAK LENGKAP (ditemukan saat investigasi gate baseline
+   visual §5e, issue #62): blok @theme ini hanya menang untuk UTILITY CLASS
+   yang Tailwind compile dengan nilai ter-inline (mis. .font-sans), karena
+   @theme inline membakar nilainya saat compile time. bps-tokens.css JUGA
+   mendeklarasikan ulang --font-sans sebagai custom property POLOS (tanpa
+   @layer, di luar blok @theme-nya) di bagian "TYPOGRAPHY TOKENS" file itu.
+   Custom property tanpa layer SELALU menang atas custom property ber-layer
+   apa pun (termasuk @theme inline di atas, yang tetap dikompilasi ke dalam
+   @layer theme) — terlepas urutan file. Dibuktikan lewat dev server (curl
+   chunk CSS next dev): --font-sans hasil akhir di :root/html adalah IBM
+   Plex Sans, bukan Geist Sans — var(--font-sans) langsung (dipakai
+   bps-tokens.css sendiri di `html { font-family: var(--font-sans) }`)
+   mengenai nilai itu. Saat ini tidak kelihatan di halaman karena <body>
+   punya class="font-sans" (globals ini, lewat layout.tsx) yang menang
+   lewat urutan layer utilities > base, bukan lewat var() — tapi ini rapuh.
+   Tutup celah itu juga lewat custom property POLOS (unlayered), ditaruh di
+   blok :root Kinara di bawah supaya satu pola dengan token warna. */
+@theme inline {
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+}
 /* Token warna/radius dan plugin lama dimuat dari config v3 yang sudah ada,
    bukan ditulis ulang di @theme, agar nilai persis sama (issue #61). */
 @config "../../tailwind.config.ts";
@@ -7,81 +45,152 @@
    dipertahankan persis sama (mode gelap sendiri tidak diaktifkan, M7 #59). */
 @custom-variant dark (&:where(.dark, .dark *));
 
-@layer base {
-  :root {
-    --background: 30 33% 97%;
-    --foreground: 210 50% 10%;
-    --card: 0 0% 100%;
-    --card-foreground: 210 50% 10%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 210 50% 10%;
-    --primary: 211 58% 24%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 30 20% 93%;
-    --secondary-foreground: 211 58% 24%;
-    --muted: 30 20% 93%;
-    --muted-foreground: 210 15% 45%;
-    --accent: 38 92% 50%;
-    --accent-foreground: 211 58% 10%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 30 20% 88%;
-    --input: 30 20% 88%;
-    --ring: 211 58% 24%;
-    --radius: 0.5rem;
-    --chart-1: 211 58% 24%;
-    --chart-2: 38 92% 50%;
-    --chart-3: 173 58% 39%;
-    --chart-4: 12 76% 61%;
-    --chart-5: 197 37% 24%;
-    --sidebar-background: 210 54% 10%;
-    --sidebar-foreground: 210 20% 85%;
-    --sidebar-accent: 210 40% 18%;
-    --sidebar-accent-foreground: 210 20% 95%;
-    --sidebar-border: 210 40% 18%;
-    --sidebar-ring: 38 92% 50%;
-  }
+/* Token Kinara — nilai identik dengan sebelum issue #62, hanya wrapper
+   @layer base dilepas (issue #61 menaruhnya di @layer base; tidak masalah
+   saat itu karena tidak ada import lain yang mendeklarasikan --background
+   dkk. di layer apa pun). Sekarang perlu tanpa @layer supaya pasti menang
+   atas @layer base milik bps-tokens.css di atas — dibuktikan: build lalu
+   periksa CSS terkompilasi, --background Kinara muncul lebih akhir dari
+   --background BPS dan values tidak berubah di halaman mana pun. */
+:root {
+  /* Tutup celah custom property --font-sans polos bps-tokens.css (lihat
+     komentar di blok @theme inline di atas): deklarasi unlayered di sini
+     menang atas deklarasi unlayered bps-tokens.css karena urutan file
+     (bps-tokens.css diimpor lebih dulu), dan menang atas @theme mana pun
+     karena unlayered selalu menang atas layered. */
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --background: 30 33% 97%;
+  --foreground: 210 50% 10%;
+  --card: 0 0% 100%;
+  --card-foreground: 210 50% 10%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 210 50% 10%;
+  --primary: 211 58% 24%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 30 20% 93%;
+  --secondary-foreground: 211 58% 24%;
+  --muted: 30 20% 93%;
+  --muted-foreground: 210 15% 45%;
+  --accent: 38 92% 50%;
+  --accent-foreground: 211 58% 10%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 30 20% 88%;
+  --input: 30 20% 88%;
+  --ring: 211 58% 24%;
+  --radius: 0.5rem;
+  --chart-1: 211 58% 24%;
+  --chart-2: 38 92% 50%;
+  --chart-3: 173 58% 39%;
+  --chart-4: 12 76% 61%;
+  --chart-5: 197 37% 24%;
+  --sidebar-background: 210 54% 10%;
+  --sidebar-foreground: 210 20% 85%;
+  --sidebar-accent: 210 40% 18%;
+  --sidebar-accent-foreground: 210 20% 95%;
+  --sidebar-border: 210 40% 18%;
+  --sidebar-ring: 38 92% 50%;
+}
 
-  .dark {
-    --background: 210 54% 6%;
-    --foreground: 210 20% 95%;
-    --card: 210 54% 8%;
-    --card-foreground: 210 20% 95%;
-    --popover: 210 54% 8%;
-    --popover-foreground: 210 20% 95%;
-    --primary: 211 70% 55%;
-    --primary-foreground: 210 54% 6%;
-    --secondary: 210 30% 15%;
-    --secondary-foreground: 210 20% 95%;
-    --muted: 210 30% 15%;
-    --muted-foreground: 210 15% 55%;
-    --accent: 38 92% 50%;
-    --accent-foreground: 210 54% 6%;
-    --destructive: 0 62% 30%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 210 30% 18%;
-    --input: 210 30% 18%;
-    --ring: 211 70% 55%;
-    --chart-1: 211 70% 55%;
-    --chart-2: 38 92% 55%;
-    --chart-3: 173 58% 45%;
-    --chart-4: 12 76% 55%;
-    --chart-5: 280 65% 60%;
-    --sidebar-background: 210 54% 5%;
-    --sidebar-foreground: 210 20% 85%;
-    --sidebar-accent: 210 40% 12%;
-    --sidebar-accent-foreground: 210 20% 95%;
-    --sidebar-border: 210 40% 12%;
-    --sidebar-ring: 38 92% 50%;
-  }
+.dark {
+  --background: 210 54% 6%;
+  --foreground: 210 20% 95%;
+  --card: 210 54% 8%;
+  --card-foreground: 210 20% 95%;
+  --popover: 210 54% 8%;
+  --popover-foreground: 210 20% 95%;
+  --primary: 211 70% 55%;
+  --primary-foreground: 210 54% 6%;
+  --secondary: 210 30% 15%;
+  --secondary-foreground: 210 20% 95%;
+  --muted: 210 30% 15%;
+  --muted-foreground: 210 15% 55%;
+  --accent: 38 92% 50%;
+  --accent-foreground: 210 54% 6%;
+  --destructive: 0 62% 30%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 210 30% 18%;
+  --input: 210 30% 18%;
+  --ring: 211 70% 55%;
+  --chart-1: 211 70% 55%;
+  --chart-2: 38 92% 55%;
+  --chart-3: 173 58% 45%;
+  --chart-4: 12 76% 55%;
+  --chart-5: 280 65% 60%;
+  --sidebar-background: 210 54% 5%;
+  --sidebar-foreground: 210 20% 85%;
+  --sidebar-accent: 210 40% 12%;
+  --sidebar-accent-foreground: 210 20% 95%;
+  --sidebar-border: 210 40% 12%;
+  --sidebar-ring: 38 92% 50%;
 }
 
 @layer base {
   * {
     @apply border-border;
   }
+  /* AKAR MASALAH gate baseline visual §5e (issue #62, 10/21 halaman gagal
+     2-7% pixel-diff): @layer base MILIK bps-tokens.css sendiri mendeklarasi
+     ulang html/body/:where(p) dengan metrik teks baru yang TIDAK ADA
+     sebelum issue #62 (dibuktikan git diff ke commit sebelum #62 — tidak
+     ada rule html/body sama sekali selain warna). bps-tokens.css didesain
+     "preflight-free" untuk konsumen TANPA Tailwind sendiri; Kinara sudah
+     punya preflight (line-height: 1.5 di html) dan sistem utility class
+     sendiri di semua komponen, jadi reset base layer registry itu murni
+     duplikat yang mengubah metrik render teks global — inilah sumber
+     "ghosting" di hampir semua label teks/ikon/border kartu:
+       1. html { text-rendering: optimizelegibility; -webkit-font-smoothing:
+          antialiased; -moz-osx-font-smoothing: grayscale } — mengubah
+          anti-aliasing glyph di SETIAP teks di SETIAP halaman (sebelumnya
+          default browser, tidak diset sama sekali).
+       2. body { line-height: var(--text-body-lh) } (nilai 1.55) — menimpa
+          1.5 bawaan preflight untuk SEMUA elemen yang tidak set line-height
+          sendiri, menggeser tinggi baris/kartu di layout flex/grid.
+       3. :where(p) { line-height: var(--text-body-lh) } — deklarasi
+          LANGSUNG (spesifisitas 0 tapi tetap menang atas inheritance) pada
+          <p> tanpa class ukuran teks eksplisit, mis. nama tim di
+          tim-list-card.tsx (halaman daftar tim & detail tim).
+     Reset di sini (bukan di bps-tokens.css — salinan registry, ADR 0003)
+     agar hasil render persis sama dengan sebelum issue #62. Class utility
+     Tailwind eksplisit (text-sm, leading-*, dst.) tetap menang seperti
+     biasa — reset ini hanya berlaku untuk elemen bare tanpa class.
+
+     SUSULAN (ditemukan gate re-run setelah fix di atas, diff tidak
+     berubah): akar masalah SEBENARNYA bukan line-height/anti-aliasing,
+     melainkan margin. bps-tokens.css juga mendeklarasikan di @layer base
+     miliknya sendiri:
+       :where(h1,h2,h3,h4,h5,h6) { margin-block-end: 0.5em }
+       :where(h1 + p, h2 + p, h3 + p, h4 + p, ...) { margin-block-start: 0.75em }
+     Preflight Tailwind sebelum issue #62 me-reset margin heading/paragraf
+     ke 0 — SELURUH spacing di Kinara memang sengaja dikontrol eksplisit
+     lewat utility (gap-*, space-y-*, mt-*), bukan margin bawaan tag. Dua
+     rule bps-tokens.css itu bocor PERSIS ke kombinasi tag+class yang sudah
+     ada (mis. header.tsx: `<h1 className="text-xl ...">` lalu
+     `<p className="text-sm ... hidden sm:block">` sebagai sibling —
+     cocok persis selector `h1 + p`), karena utility Tailwind yang dipakai
+     (text-xl, text-sm) hanya mengatur font-size/line-height, tidak margin.
+     Dibuktikan: probe getComputedStyle() pada elemen `<h1
+     class="text-xl font-semibold text-navy-900">` terisolasi menunjukkan
+     margin-bottom 10px sebelum reset ini, 0px sesudahnya. Inilah penyebab
+     pergeseran vertikal seragam (dan terakumulasi ke bawah halaman) di
+     10/21 halaman acuan gate visual §5e. */
+  html {
+    text-rendering: auto;
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
+  }
   body {
     @apply bg-background text-foreground;
+    line-height: 1.5;
+  }
+  p {
+    line-height: inherit;
+  }
+  :where(h1, h2, h3, h4, h5, h6) {
+    margin-block-end: 0;
+  }
+  :where(p + p, p + ul, p + ol, ul + p, ol + p, h1 + p, h2 + p, h3 + p, h4 + p) {
+    margin-block-start: 0;
   }
 }
 

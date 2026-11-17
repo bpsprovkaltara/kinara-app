@@ -75,5 +75,13 @@ export default defineConfig([
     'coverage/**',
     'src/infrastructure/database/prisma/generated-client/**',
     'next-env.d.ts',
+    // Salinan registry DS BPS (ADR 0003 repo design-system, issue #62):
+    // di-lint & dites di repo design-system, jangan diedit di sini — tarik
+    // ulang lewat `bunx shadcn@4.22.1 add @bps/<item> --overwrite` (lihat
+    // AGENTS.md). Pola ignore ini identik dengan eslint.config.mjs Menara
+    // dan Suaraku, disesuaikan ke path Kinara (alias "ui" dipindah ke
+    // registry-ui/ karena ui/ Kinara sudah berisi komponen lokal sendiri,
+    // bukan salinan registry — lihat komentar pada components.json).
+    'src/presentation/components/registry-ui/**',
   ]),
 ]);

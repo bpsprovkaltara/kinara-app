@@ -13,8 +13,11 @@
   "aliases": {
     "components": "@/presentation/components",
     "utils": "@/shared/utils/cn",
-    "ui": "@/presentation/components/ui",
+    "ui": "@/presentation/components/registry-ui",
     "lib": "@/shared/lib",
     "hooks": "@/presentation/hooks"
+  },
+  "registries": {
+    "@bps": "https://design.kaltarastats.id/r/{name}.json"
   }
 }
