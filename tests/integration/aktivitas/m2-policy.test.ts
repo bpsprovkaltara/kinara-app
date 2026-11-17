@@ -45,7 +45,7 @@ beforeAll(async () => {
   ]);
   await prisma.anggotaTim.updateMany({
     where: { timId: timKeanggotaan.id, pegawaiId: owner.id },
-    data: { deletedAt: new Date() },
+    data: { tanggalSelesai: new Date(), deletedAt: new Date() },
   });
   // Keanggotaan ketua di-soft-delete.
   const timKetuaDicopot = await createM2Tim(prisma, unitKerja.id, periode.id, [
@@ -54,7 +54,7 @@ beforeAll(async () => {
   ]);
   await prisma.anggotaTim.updateMany({
     where: { timId: timKetuaDicopot.id, pegawaiId: ketuaDicopot.id },
-    data: { deletedAt: new Date() },
+    data: { tanggalSelesai: new Date(), deletedAt: new Date() },
   });
 
   aktivitasId = (
