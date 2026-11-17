@@ -46,6 +46,14 @@ export interface AnggotaTim {
   isKetua: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Tanggal mulai keanggotaan (issue #52). */
+  tanggalMulai?: string;
+  /** Tanggal selesai keanggotaan — hanya terisi pada riwayat (issue #52). */
+  tanggalSelesai?: string | null;
+  /** Asal keanggotaan: manual atau impor KIPAPP (issue #52). */
+  sumber?: "MANUAL" | "KIPAPP";
+  status?: "SESUAI" | "TIDAK_AKTIF";
+  catatan?: string | null;
   pegawai?: {
     id: string;
     nip: string;
@@ -86,6 +94,7 @@ const timKeys = {
   details: () => [...timKeys.all, "detail"] as const,
   detail: (id: string) => [...timKeys.details(), id] as const,
   anggota: (timId: string) => [...timKeys.all, "anggota", timId] as const,
+  anggotaRiwayat: (timId: string) => [...timKeys.all, "anggota-riwayat", timId] as const,
 };
 
 // --- Query Hooks ---
@@ -122,6 +131,21 @@ export function useAnggotaTimList(timId: string) {
     queryKey: timKeys.anggota(timId),
     queryFn: () => apiGet<AnggotaTim[]>(`/tim/${timId}/anggota`),
     enabled: !!timId,
+  });
+}
+
+/**
+ * Hook React Query: useAnggotaTimRiwayat (issue #52).
+ * Riwayat anggota yang sudah keluar dari tim — endpoint sama dengan daftar
+ * anggota aktif, dibedakan lewat `?riwayat=true`. `enabled` default true;
+ * pemanggil biasanya hanya meng-enable saat tab/dialog riwayat dibuka agar
+ * tidak fetch sia-sia.
+ */
+export function useAnggotaTimRiwayat(timId: string, options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: timKeys.anggotaRiwayat(timId),
+    queryFn: () => apiGet<AnggotaTim[]>(`/tim/${timId}/anggota`, { riwayat: "true" }),
+    enabled: !!timId && (options.enabled ?? true),
   });
 }
 

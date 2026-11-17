@@ -34,6 +34,16 @@ export const TimIdSchema = z.object({
   id: z.string().uuid('Invalid tim ID'),
 });
 
+// Query GET /tim/:id/anggota (issue #52): `riwayat=true` beralih dari daftar
+// anggota aktif ke riwayat anggota yang sudah keluar. Pola enum string yang
+// sama dengan `TimListQuerySchema.isActive`.
+export const AnggotaTimListQuerySchema = z.object({
+  riwayat: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((value) => value === 'true'),
+});
+
 export const TimListQuerySchema = z.object({
   search: z.string().trim().min(1).max(100).optional(),
   ketuaPegawaiId: z.string().uuid('Invalid ketua pegawai ID').optional(),

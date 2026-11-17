@@ -152,4 +152,31 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
 
     return rows as AnggotaTimWithPegawaiView[];
   }
+
+  /**
+   * Riwayat anggota yang sudah keluar dari tim (issue #52): `deletedAt`
+   * terisi. Tidak memfilter status pegawai — baris riwayat tetap tampil
+   * walau pegawainya kemudian NON_AKTIF.
+   */
+  async listHistoryByTimWithPegawai(timId: string): Promise<AnggotaTimWithPegawaiView[]> {
+    const rows = await this.prisma.anggotaTim.findMany({
+      where: {
+        timId,
+        deletedAt: { not: null },
+      },
+      include: {
+        pegawai: {
+          select: {
+            id: true,
+            nip: true,
+            namaLengkap: true,
+            jabatan: true,
+          },
+        },
+      },
+      orderBy: [{ tanggalSelesai: 'desc' }],
+    });
+
+    return rows as AnggotaTimWithPegawaiView[];
+  }
 }

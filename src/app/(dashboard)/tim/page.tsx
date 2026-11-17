@@ -558,6 +558,7 @@ export default function TimManagementPage() {
         timName={selectedTim?.name ?? ""}
         members={anggotaList}
         isLoading={anggotaRes.isLoading}
+        isError={anggotaRes.isError}
         onAddMember={() => {
           setManageMembersOpen(false);
           openAddMember(selectedTim!);

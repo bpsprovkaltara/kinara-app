@@ -10,7 +10,7 @@ import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
-import { AddAnggotaTimSchema } from '@/shared/validations/tim.validation';
+import { AddAnggotaTimSchema, AnggotaTimListQuerySchema } from '@/shared/validations/tim.validation';
 import { auth } from '@/infrastructure/auth/auth';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 import { isAdminOrHR } from '@/application/policies/role-policy';
@@ -22,6 +22,10 @@ import { unwrap } from '@/interface-adapters/http/unwrap';
 type Params = { params: Promise<{ id: string }> };
 
 // GET /api/v1/tim/:id/anggota - List anggota tim with pegawai details
+// `?riwayat=true` (issue #52) mengembalikan riwayat anggota yang sudah
+// keluar, bukan anggota aktif — scope baca sama dengan anggota aktif
+// (canReadTim), supaya riwayat tidak terlihat di luar pihak yang boleh
+// melihat tim itu.
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
@@ -37,7 +41,17 @@ export async function GET(request: NextRequest, { params }: Params) {
       throw new NotFoundError('Tim not found');
     }
 
-    const data = await resolveAnggotaTimRepository().listByTimWithPegawai(id);
+    const query = AnggotaTimListQuerySchema.safeParse({
+      riwayat: request.nextUrl.searchParams.get('riwayat') ?? undefined,
+    });
+    if (!query.success) {
+      throw new ValidationError('Invalid filters', query.error.errors);
+    }
+
+    const repository = resolveAnggotaTimRepository();
+    const data = query.data.riwayat
+      ? await repository.listHistoryByTimWithPegawai(id)
+      : await repository.listByTimWithPegawai(id);
     return ok(data, { total: data.length });
   });
 }
