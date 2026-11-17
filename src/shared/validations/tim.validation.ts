@@ -30,6 +30,13 @@ export const UpdateAnggotaTimSchema = z.object({
   isKetua: z.boolean(),
 });
 
+// PATCH /tim/:id/anggota/:anggotaId/status (issue #54): ubah status lapangan
+// + catatan. catatan opsional, boleh dikosongkan (null) saat kembali ke SESUAI.
+export const UpdateAnggotaTimStatusSchema = z.object({
+  status: z.enum(['SESUAI', 'TIDAK_AKTIF']),
+  catatan: z.string().max(1000, 'Catatan terlalu panjang').nullable().optional(),
+});
+
 export const TimIdSchema = z.object({
   id: z.string().uuid('Invalid tim ID'),
 });
@@ -59,4 +66,5 @@ export type CreateTimInput = z.infer<typeof CreateTimSchema>;
 export type UpdateTimInput = z.infer<typeof UpdateTimSchema>;
 export type AddAnggotaTimInput = z.infer<typeof AddAnggotaTimSchema>;
 export type UpdateAnggotaTimInput = z.infer<typeof UpdateAnggotaTimSchema>;
+export type UpdateAnggotaTimStatusInput = z.infer<typeof UpdateAnggotaTimStatusSchema>;
 export type TimListQueryInput = z.infer<typeof TimListQuerySchema>;

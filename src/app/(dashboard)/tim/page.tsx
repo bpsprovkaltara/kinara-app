@@ -38,6 +38,7 @@ import {
   useAnggotaTimList,
   useAddAnggotaTim,
   useUpdateAnggotaTim,
+  useUpdateAnggotaTimStatus,
   useRemoveAnggotaTim,
   type Tim,
   type AnggotaTim,
@@ -64,6 +65,9 @@ const AddMemberDialog = dynamic(() =>
 const RemoveMemberDialog = dynamic(() =>
   import("@/presentation/components/shared/remove-member-dialog").then((m) => m.RemoveMemberDialog),
 );
+const StatusKeanggotaanDialog = dynamic(() =>
+  import("@/presentation/components/shared/status-keanggotaan-dialog").then((m) => m.StatusKeanggotaanDialog),
+);
 
 // --- Main Page Component ---
 export default function TimManagementPage() {
@@ -77,6 +81,8 @@ export default function TimManagementPage() {
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [removeMemberOpen, setRemoveMemberOpen] = useState(false);
   const [manageMembersOpen, setManageMembersOpen] = useState(false);
+  const [statusMemberOpen, setStatusMemberOpen] = useState(false);
+  const [memberToChangeStatus, setMemberToChangeStatus] = useState<AnggotaTim | null>(null);
   const [selectedTimId, setSelectedTimId] = useState<string | null>(null);
   const [memberToRemove, setMemberToRemove] = useState<AnggotaTim | null>(null);
 
@@ -119,6 +125,7 @@ export default function TimManagementPage() {
   const deleteMutation = useDeleteTim();
   const addAnggotaMutation = useAddAnggotaTim();
   const updateAnggotaMutation = useUpdateAnggotaTim();
+  const updateAnggotaStatusMutation = useUpdateAnggotaTimStatus();
   const removeMutation = useRemoveAnggotaTim();
 
   const timList = useMemo(() => timRes.data?.data ?? [], [timRes.data?.data]);
@@ -380,6 +387,22 @@ export default function TimManagementPage() {
     setRemoveMemberOpen(true);
   }
 
+  function openChangeStatus(anggota: AnggotaTim) {
+    setMemberToChangeStatus(anggota);
+    setStatusMemberOpen(true);
+  }
+
+  const handleChangeStatus = async (status: "SESUAI" | "TIDAK_AKTIF", catatan?: string | null) => {
+    if (!selectedTim || !memberToChangeStatus) return;
+    await updateAnggotaStatusMutation.mutateAsync({
+      timId: selectedTim.id,
+      anggotaId: memberToChangeStatus.id,
+      status,
+      catatan,
+    });
+    await anggotaRes.refetch();
+  };
+
   return (
     <>
       {/* Stats Overview */}
@@ -570,6 +593,22 @@ export default function TimManagementPage() {
           }
         }}
         onToggleRole={handleToggleRole}
+        onChangeStatus={(anggotaId) => {
+          const anggota = anggotaList.find((a) => a.id === anggotaId);
+          if (anggota) {
+            openChangeStatus(anggota);
+          }
+        }}
+      />
+
+      {/* STATUS LAPANGAN DIALOG (issue #54) */}
+      <StatusKeanggotaanDialog
+        open={statusMemberOpen}
+        onOpenChange={setStatusMemberOpen}
+        member={memberToChangeStatus as any}
+        onSubmitStatus={handleChangeStatus}
+        isLoading={updateAnggotaStatusMutation.isPending}
+        error={updateAnggotaStatusMutation.isError ? "Gagal mengubah status lapangan" : null}
       />
 
       {/* Success Toast Notification */}

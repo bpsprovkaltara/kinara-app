@@ -15,6 +15,7 @@ import { UpdateTimUseCase } from "@/core/use-cases/tim/UpdateTim";
 import { DeleteTimUseCase } from "@/core/use-cases/tim/DeleteTim";
 import { AddAnggotaTimUseCase } from "@/core/use-cases/tim/AddAnggotaTim";
 import { UpdateAnggotaTimUseCase } from "@/core/use-cases/tim/UpdateAnggotaTim";
+import { UpdateAnggotaTimStatusUseCase } from "@/core/use-cases/tim/UpdateAnggotaTimStatus";
 import { RemoveAnggotaTimUseCase } from "@/core/use-cases/tim/RemoveAnggotaTim";
 
 function buildRepository() {
@@ -61,6 +62,11 @@ export function resolveUpdateAnggotaTimUseCase() {
     buildAnggotaRepository(),
     new PrismaPegawaiRepository(prisma),
   );
+}
+
+/** Use case ubah status lapangan + catatan anggota tim (issue #54). */
+export function resolveUpdateAnggotaTimStatusUseCase() {
+  return new UpdateAnggotaTimStatusUseCase(buildAnggotaRepository());
 }
 
 export function resolveRemoveAnggotaTimUseCase() {

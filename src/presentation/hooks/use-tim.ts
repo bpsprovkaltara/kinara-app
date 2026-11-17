@@ -232,6 +232,36 @@ export function useUpdateAnggotaTim() {
   });
 }
 
+/**
+ * Hook React Query: useUpdateAnggotaTimStatus (issue #54).
+ * Ubah status lapangan (SESUAI/TIDAK_AKTIF) + catatan satu anggota tim.
+ */
+export function useUpdateAnggotaTimStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      timId,
+      anggotaId,
+      status,
+      catatan,
+    }: {
+      timId: string;
+      anggotaId: string;
+      status: "SESUAI" | "TIDAK_AKTIF";
+      catatan?: string | null;
+    }) => apiPatch<AnggotaTim>(`/tim/${timId}/anggota/${anggotaId}/status`, { status, catatan }),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: timKeys.anggota(variables.timId),
+      });
+      queryClient.invalidateQueries({ queryKey: timKeys.lists() });
+      queryClient.invalidateQueries({
+        queryKey: timKeys.detail(variables.timId),
+      });
+    },
+  });
+}
+
 /** Hook React Query: useRemoveAnggotaTim. */
 export function useRemoveAnggotaTim() {
   const queryClient = useQueryClient();

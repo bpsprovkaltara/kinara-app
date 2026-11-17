@@ -9,6 +9,7 @@ import {
   IAnggotaTimRepository,
   CreateAnggotaTimDTO,
   UpdateAnggotaTimDTO,
+  UpdateAnggotaTimStatusDTO,
   AnggotaTimFilters,
   AnggotaTimWithPegawaiView,
 } from "@/core/repositories/IAnggotaTimRepository";
@@ -16,6 +17,7 @@ import { AnggotaTim } from "@/core/entities/AnggotaTim";
 import {
   addTeamMembership,
   changeTeamMembershipRole,
+  changeTeamMembershipStatus,
   removeTeamMembership,
 } from "@/application/services/team-membership-writer";
 
@@ -39,6 +41,8 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
       sumber: data.sumber,
       status: data.status,
       catatan: data.catatan || undefined,
+      statusDiubahOlehId: data.statusDiubahOlehId || undefined,
+      statusDiubahPada: data.statusDiubahPada || undefined,
     });
   }
 
@@ -55,6 +59,16 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
         deletedAt: null, // Only find non-deleted records
       },
     });
+
+    return result ? this.toDomain(result) : null;
+  }
+
+  /**
+   * Termasuk baris yang sudah berakhir/dihapus (issue #54) — dipakai use case
+   * ubah status agar bisa membedakan "tidak ditemukan" dari "sudah berakhir".
+   */
+  async findByIdIncludingDeleted(id: string): Promise<AnggotaTim | null> {
+    const result = await this.prisma.anggotaTim.findUnique({ where: { id } });
 
     return result ? this.toDomain(result) : null;
   }
@@ -102,6 +116,13 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
 
   async update(id: string, data: UpdateAnggotaTimDTO): Promise<AnggotaTim> {
     const result = await changeTeamMembershipRole(this.prisma, id, data.isKetua ?? false);
+
+    return this.toDomain(result);
+  }
+
+  /** Ubah status lapangan + catatan, dan tulis ActivityLog, atomik (issue #54). */
+  async updateStatus(id: string, data: UpdateAnggotaTimStatusDTO): Promise<AnggotaTim> {
+    const result = await this.prisma.$transaction((tx) => changeTeamMembershipStatus(tx, id, data));
 
     return this.toDomain(result);
   }

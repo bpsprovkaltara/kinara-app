@@ -8,8 +8,12 @@
 /** Asal keanggotaan: diinput manual lewat UI, atau diimpor dari KIPAPP tim_matriks. */
 export type SumberKeanggotaanTim = "MANUAL" | "KIPAPP";
 
-/** Status lapangan keanggotaan. Hanya `SESUAI` dipakai saat ini — nilai lain menyusul di tiket lanjutan. */
-export type StatusKeanggotaanTim = "SESUAI";
+/**
+ * Status lapangan keanggotaan (issue #54). `SESUAI` = kondisi lapangan sesuai
+ * data; `TIDAK_AKTIF` = anggota tercatat di tim tapi tidak aktif di lapangan.
+ * Murni catatan lapangan — tidak mengubah hak akses data tim.
+ */
+export type StatusKeanggotaanTim = "SESUAI" | "TIDAK_AKTIF";
 
 export interface AnggotaTimProps {
   id: string;
@@ -26,6 +30,10 @@ export interface AnggotaTimProps {
   sumber: SumberKeanggotaanTim;
   status: StatusKeanggotaanTim;
   catatan?: string;
+  /** Pegawai yang terakhir mengubah status/catatan (issue #54). */
+  statusDiubahOlehId?: string;
+  /** Kapan status/catatan terakhir diubah (issue #54). */
+  statusDiubahPada?: Date;
 }
 
 export class AnggotaTim {
@@ -91,6 +99,12 @@ export class AnggotaTim {
   }
   get catatan(): string | undefined {
     return this.props.catatan;
+  }
+  get statusDiubahOlehId(): string | undefined {
+    return this.props.statusDiubahOlehId;
+  }
+  get statusDiubahPada(): Date | undefined {
+    return this.props.statusDiubahPada;
   }
 
   get isDeleted(): boolean {
