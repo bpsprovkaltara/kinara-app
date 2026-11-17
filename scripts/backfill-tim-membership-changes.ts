@@ -9,9 +9,9 @@
  *               database target mana pun, termasuk produksi)
  *   apply     — tulis entri yang belum ada; wajib --confirm
  *
- * Pemakaian:
- *   pnpm exec tsx scripts/backfill-tim-membership-changes.ts preflight
- *   pnpm exec tsx scripts/backfill-tim-membership-changes.ts apply --confirm
+ * Pemakaian (script `package.json`, dijalankan via bun — AGENTS.md package manager):
+ *   bun run sync:backfill-tim-changes preflight
+ *   bun run sync:backfill-tim-changes apply --confirm
  */
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { backfillTimMembershipChanges } from '@/application/services/sync-api/tim-membership-change-backfill';

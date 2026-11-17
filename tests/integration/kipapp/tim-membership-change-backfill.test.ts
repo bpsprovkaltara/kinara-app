@@ -5,7 +5,7 @@
  * (`scripts/backfill-tim-membership-changes.ts`):
  * `backfillTimMembershipChanges()`.
  */
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { addTeamMembership, removeTeamMembership } from '@/application/services/team-membership-writer';
 import { recordTimMembershipChange } from '@/application/services/sync-api/tim-membership-change-writer';
@@ -75,5 +75,61 @@ describe('backfillTimMembershipChanges (issue #57 AC4)', () => {
 
     const entries = await prisma.syncTimMembershipChange.findMany({ where: { anggotaTimId: membership.id } });
     expect(entries).toHaveLength(1);
+  });
+
+  it('tidak menulis entri basi: baris yang KELUAR setelah scan awal (sebelum transaksi per-baris berjalan) dicatat sesuai keadaan TERKINI (review P1)', async () => {
+    const unit = await createTestUnitKerja(prisma);
+    const tim = await createTestTim(prisma, { unitKerjaId: unit.id });
+    const pegawai = await createTestPegawai(prisma, undefined, { unitKerjaId: unit.id });
+    const membership = await addTeamMembership(prisma, { timId: tim.id, pegawaiId: pegawai.id, sumber: 'KIPAPP' });
+
+    // Simulasikan balapan nyata: scan awal (`anggotaTim.findMany`) melihat baris masih AKTIF,
+    // tapi SETELAH scan itu kembali (sebelum transaksi per-baris backfill berjalan untuk baris
+    // ini), proses normal lain meng-KELUARkan anggota ini dan COMMIT. Backfill yang benar harus
+    // membaca ULANG keadaan TERKINI di dalam transaksi per-baris (bukan memakai hasil scan yang
+    // sudah basi) sehingga entri yang ditulis adalah KELUAR, bukan TAMBAH basi.
+    const original = prisma.anggotaTim.findMany.bind(prisma.anggotaTim);
+    const spy = vi
+      .spyOn(prisma.anggotaTim, 'findMany')
+      .mockImplementationOnce(async (...args: unknown[]) => {
+        const rows = await (original as (...a: unknown[]) => Promise<unknown>)(...args);
+        await removeTeamMembership(prisma, membership.id);
+        return rows;
+      });
+
+    const result = await backfillTimMembershipChanges(prisma);
+    spy.mockRestore();
+    expect(result.inserted).toBeGreaterThanOrEqual(1);
+
+    const entries = await prisma.syncTimMembershipChange.findMany({ where: { anggotaTimId: membership.id } });
+    expect(entries).toHaveLength(1);
+    expect(entries[0].changeType).toBe('KELUAR');
+    expect(entries[0].state).toMatchObject({ deletedAt: expect.any(String) });
+  });
+
+  it('tidak menggandakan entri saat dua proses backfill konkuren memproses baris yang sama (review P1)', async () => {
+    const unit = await createTestUnitKerja(prisma);
+    const tim = await createTestTim(prisma, { unitKerjaId: unit.id });
+    const pegawai = await createTestPegawai(prisma, undefined, { unitKerjaId: unit.id });
+    const membership = await addTeamMembership(prisma, { timId: tim.id, pegawaiId: pegawai.id, sumber: 'KIPAPP' });
+
+    // Dua koneksi database terpisah (dua proses backfill konkuren nyata, bukan simulasi) —
+    // `anggotaTimId` BUKAN unique di `sync_tim_membership_change`, jadi pengecekan "sudah
+    // punya entri" tanpa row lock membership bisa dilewati bersamaan oleh keduanya.
+    const prismaA = new PrismaClient();
+    const prismaB = new PrismaClient();
+    try {
+      const [resultA, resultB] = await Promise.all([
+        backfillTimMembershipChanges(prismaA),
+        backfillTimMembershipChanges(prismaB),
+      ]);
+      expect(resultA.inserted + resultB.inserted).toBeGreaterThanOrEqual(1);
+
+      const entries = await prisma.syncTimMembershipChange.findMany({ where: { anggotaTimId: membership.id } });
+      expect(entries).toHaveLength(1);
+    } finally {
+      await prismaA.$disconnect();
+      await prismaB.$disconnect();
+    }
   });
 });

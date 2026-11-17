@@ -28,6 +28,17 @@ import { recordTimMembershipChange } from '@/application/services/sync-api/tim-m
 
 const NAME_MAX = 500;
 
+/**
+ * Satu event perubahan keanggotaan yang DIBUFFER (belum dicatat ke feed changes),
+ * dipakai `upsertAnggotaTim`/`endMissingKipappMemberships` dan `kipapp-scope-tim-matriks.ts`
+ * (review P2, issue #57): lihat komentar `upsertAnggotaTim` di bawah untuk alasan kenapa
+ * event tidak dicatat segera di modul ini.
+ */
+export interface PendingMembershipChangeEvent {
+  changeType: Parameters<typeof recordTimMembershipChange>[1]['changeType'];
+  membership: TeamMembershipRecord;
+}
+
 /** Nama mengikuti batas `VarChar(500)` schema. */
 export function clipName(value: string): string {
   return value.slice(0, NAME_MAX);
@@ -261,15 +272,33 @@ export async function upsertTim(
  * UBAH_PERAN (satu entri per mutasi, bukan dua, memakai state akhir setelah kedua kemungkinan
  * tulis). Konsumen tetap bisa membedakannya dari field `sumber`/`isKetua` pada `membership`
  * di entri itu sendiri (state lengkap selalu disertakan).
+ *
+ * Event TIDAK dicatat segera di sini (`pendingEvents.push`, bukan `recordTimMembershipChange`
+ * langsung) — review P2 issue #57: mencatat segera per anggota di dalam loop roster berarti
+ * kursor singleton (`sync_tim_membership_change_cursor`) terkunci sejak anggota PERTAMA,
+ * padahal loop masih perlu mengunci baris anggota berikutnya. Jalur manual
+ * (`PrismaAnggotaTimRepository`) selalu mengunci baris membership dulu baru kursor (satu baris
+ * per transaksi) — dua urutan yang terbalik ini bisa membentuk circular wait/deadlock nyata
+ * (PostgreSQL 40P01) antara transaksi impor dan transaksi manual yang berjalan konkuren.
+ * `kipapp-scope-tim-matriks.ts` mencatat seluruh `pendingEvents` SETELAH semua mutasi domain
+ * roster tim ini selesai, sehingga kursor baru pernah dikunci setelah semua baris anggota tim
+ * ini sudah berhasil dikunci/ditulis — lihat `tests/integration/kipapp/tim-matriks-import-lock-order.test.ts`.
  */
-export async function upsertAnggotaTim(tx: Tx, timId: string, pegawaiId: string, isKetua: boolean, c: EntityCounters) {
+export async function upsertAnggotaTim(
+  tx: Tx,
+  timId: string,
+  pegawaiId: string,
+  isKetua: boolean,
+  c: EntityCounters,
+  pendingEvents: PendingMembershipChangeEvent[],
+) {
   const existing = await tx.anggotaTim.findFirst({ where: { timId, pegawaiId, deletedAt: null } });
   if (!existing) {
     // Impor KIPAPP tim_matriks: sumber eksplisit KIPAPP, bukan bawaan MANUAL
     // pintu tulis (ADR 0003) — dipakai backfill migrasi untuk membedakan
     // asal keanggotaan lama, dan tetap benar untuk baris baru lewat sync.
     const created = await addTeamMembership(tx, { timId, pegawaiId, isKetua, sumber: 'KIPAPP' });
-    await recordTimMembershipChange(tx, { changeType: 'TAMBAH', membership: created });
+    pendingEvents.push({ changeType: 'TAMBAH', membership: created });
     record(c, 'inserted');
     return;
   }
@@ -284,7 +313,7 @@ export async function upsertAnggotaTim(tx: Tx, timId: string, pegawaiId: string,
     changed = true;
   }
   if (changed) {
-    await recordTimMembershipChange(tx, { changeType: 'UBAH_PERAN', membership: latest });
+    pendingEvents.push({ changeType: 'UBAH_PERAN', membership: latest });
   }
   record(c, changed ? 'updated' : 'skipped');
 }
@@ -295,12 +324,13 @@ export async function endMissingKipappMemberships(
   timId: string,
   presentPegawaiIds: Set<string>,
   c: EntityCounters,
+  pendingEvents: PendingMembershipChangeEvent[],
 ) {
   const active = await tx.anggotaTim.findMany({ where: { timId, deletedAt: null } });
   for (const row of active) {
     if (presentPegawaiIds.has(row.pegawaiId) || row.sumber !== 'KIPAPP') continue;
     const removed = await removeTeamMembership(tx, row.id);
-    await recordTimMembershipChange(tx, { changeType: 'KELUAR', membership: removed });
+    pendingEvents.push({ changeType: 'KELUAR', membership: removed });
     record(c, 'updated');
   }
 }

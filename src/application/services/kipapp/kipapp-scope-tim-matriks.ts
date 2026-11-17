@@ -16,7 +16,9 @@ import {
   upsertAnggotaTim,
   endMissingKipappMemberships,
   upsertTim,
+  type PendingMembershipChangeEvent,
 } from '@/application/services/kipapp/kipapp-resolvers';
+import { recordTimMembershipChange } from '@/application/services/sync-api/tim-membership-change-writer';
 
 export function parseLevel(value: unknown): number | undefined {
   if (value === undefined || value === null || value === '') return undefined;
@@ -54,6 +56,12 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
 
     const presentPegawaiIds = new Set<string>();
     const seenRkKetua = new Set<string>();
+    // Event changes keanggotaan DIBUFFER di sini, bukan dicatat segera per anggota — review P2
+    // issue #57 (lihat komentar `upsertAnggotaTim` di kipapp-resolvers.ts): mencatat segera akan
+    // mengunci kursor singleton sejak anggota pertama, padahal loop di bawah masih perlu
+    // mengunci baris anggota lain, berisiko deadlock nyata dengan transaksi jalur manual yang
+    // selalu mengunci baris membership dulu baru kursor.
+    const pendingEvents: PendingMembershipChangeEvent[] = [];
     for (const anggota of entry.anggota) {
       const jabatan = anggota.jabatanid
         ? await tx.jabatan.findFirst({ where: { kipappJabatanId: anggota.jabatanid } })
@@ -64,7 +72,7 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
         c,
       );
       presentPegawaiIds.add(pegawai.id);
-      await upsertAnggotaTim(tx, tim.id, pegawai.id, isFlagOn(anggota.isketua), c);
+      await upsertAnggotaTim(tx, tim.id, pegawai.id, isFlagOn(anggota.isketua), c, pendingEvents);
 
       for (const rk of anggota.rencanakinerja ?? []) {
         if (seenRkKetua.has(rk.rkketuaid)) continue;
@@ -86,6 +94,13 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
     if (entry.anggota.length === 0) {
       return { warnings: [`Daftar anggota tim KIPAPP ${entry.timkerjaid} kosong; keanggotaan tidak diakhiri`] };
     }
-    await endMissingKipappMemberships(tx, tim.id, presentPegawaiIds, c);
+    await endMissingKipappMemberships(tx, tim.id, presentPegawaiIds, c, pendingEvents);
+
+    // Kursor changes feed baru disentuh DI SINI — setelah SEMUA mutasi domain roster tim ini
+    // (upsert + akhiri) selesai, jadi setiap baris anggota tim ini sudah berhasil dikunci/ditulis
+    // sebelum transaksi ini menunggu/menahan lock kursor (lihat komentar di kipapp-resolvers.ts).
+    for (const event of pendingEvents) {
+      await recordTimMembershipChange(tx, event);
+    }
   },
 };
