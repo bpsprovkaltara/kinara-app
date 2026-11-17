@@ -12,6 +12,12 @@ import { Input } from "@/presentation/components/ui/input";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Checkbox } from "@/presentation/components/ui/checkbox";
 import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from "@/presentation/components/ui/tabs";
+import {
   Table,
   TableBody,
   TableCell,
@@ -34,6 +40,7 @@ import {
   SelectValue,
 } from "@/presentation/components/ui/select";
 import { AvatarInitials } from "./avatar-initials";
+import { EmptyState } from "./empty-state";
 import {
   Search,
   UserPlus,
@@ -48,15 +55,27 @@ import {
   UserMinus,
   Shield,
   Loader2,
+  Database,
+  UserCog,
+  History,
+  AlertCircle,
+  CalendarClock,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { format } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
+import { useAnggotaTimRiwayat } from "@/presentation/hooks/use-tim";
+
+/** Asal keanggotaan (issue #52): sumber tidak boleh disampaikan lewat warna saja. */
+type SumberKeanggotaan = "MANUAL" | "KIPAPP";
 
 interface AnggotaDetail {
   id: string;
   isKetua: boolean;
   createdAt: string;
+  tanggalMulai?: string;
+  tanggalSelesai?: string | null;
+  sumber?: SumberKeanggotaan;
   pegawai: {
     id: string;
     nip: string;
@@ -70,10 +89,43 @@ interface MemberManagementPanelProps {
   timName: string;
   members: AnggotaDetail[];
   isLoading?: boolean;
+  /** True jika daftar anggota aktif gagal dimuat. */
+  isError?: boolean;
   onAddMember: () => void;
   onRemoveMember: (anggotaId: string) => void;
   onBulkRemove?: (anggotaIds: string[]) => Promise<void>;
   onToggleRole?: (anggotaId: string, isKetua: boolean) => Promise<void>;
+}
+
+/**
+ * Label sumber keanggotaan (issue #52): ikon + teks, bukan warna saja, agar
+ * tetap jelas bagi yang tidak membedakan warna (buta warna, mode kontras).
+ */
+function SumberBadge({ sumber }: { sumber?: SumberKeanggotaan }) {
+  const isKipapp = sumber === "KIPAPP";
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        "rounded-full text-[11px] font-medium gap-1",
+        isKipapp
+          ? "bg-sky-50 text-sky-700 border-sky-200"
+          : "bg-navy-50 text-navy-600 border-navy-200"
+      )}
+    >
+      {isKipapp ? (
+        <Database className="h-3 w-3" />
+      ) : (
+        <UserCog className="h-3 w-3" />
+      )}
+      {isKipapp ? "KIPAPP" : "Manual"}
+    </Badge>
+  );
+}
+
+function formatTanggal(value?: string | null) {
+  if (!value) return "—";
+  return format(new Date(value), "dd MMM yyyy", { locale: idLocale });
 }
 
 type SortField = "name" | "nip" | "role" | "date";
@@ -86,6 +138,7 @@ export function MemberManagementPanel({
   timName,
   members,
   isLoading = false,
+  isError = false,
   onAddMember,
   onRemoveMember,
   onBulkRemove,
@@ -97,6 +150,10 @@ export function MemberManagementPanel({
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkActionLoading, setBulkActionLoading] = useState(false);
+  // Toggle Aktif/Riwayat (issue #52) — riwayat hanya di-fetch saat tabnya dibuka.
+  const [activeTab, setActiveTab] = useState<"aktif" | "riwayat">("aktif");
+  const riwayatRes = useAnggotaTimRiwayat(timId, { enabled: activeTab === "riwayat" });
+  const riwayatList = riwayatRes.data?.data ?? [];
 
   // Statistics
   const stats = useMemo(() => {
@@ -219,8 +276,33 @@ export function MemberManagementPanel({
     );
   }
 
+  if (isError) {
+    return (
+      <div className="border border-warm-200 rounded-xl bg-white">
+        <EmptyState
+          icon={AlertCircle}
+          title="Gagal memuat anggota tim"
+          description="Terjadi kesalahan saat memuat daftar anggota. Coba lagi beberapa saat."
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="border border-warm-200 rounded-xl bg-white overflow-hidden">
+    <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "aktif" | "riwayat")}>
+      <TabsList className="mb-4">
+        <TabsTrigger value="aktif" className="gap-1.5">
+          <Users2 className="h-3.5 w-3.5" />
+          Anggota Aktif
+        </TabsTrigger>
+        <TabsTrigger value="riwayat" className="gap-1.5">
+          <History className="h-3.5 w-3.5" />
+          Riwayat
+        </TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="aktif" className="mt-0">
+      <div className="border border-warm-200 rounded-xl bg-white overflow-hidden">
       {/* Header Section */}
       <div className="px-6 py-4 border-b border-warm-100 bg-warm-50/50">
         <div className="flex items-center justify-between mb-4">
@@ -419,6 +501,9 @@ export function MemberManagementPanel({
                 Jabatan
               </TableHead>
               <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                Sumber
+              </TableHead>
+              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
                 <button
                   onClick={() => handleSort("role")}
                   className="flex items-center gap-2 hover:text-navy-700"
@@ -432,7 +517,7 @@ export function MemberManagementPanel({
                   onClick={() => handleSort("date")}
                   className="flex items-center gap-2 hover:text-navy-700"
                 >
-                  Bergabung
+                  Mulai
                   {getSortIcon("date")}
                 </button>
               </TableHead>
@@ -472,6 +557,9 @@ export function MemberManagementPanel({
                   {member.pegawai.jabatan}
                 </TableCell>
                 <TableCell className="py-3">
+                  <SumberBadge sumber={member.sumber} />
+                </TableCell>
+                <TableCell className="py-3">
                   <Badge
                     variant="outline"
                     className={cn(
@@ -495,9 +583,7 @@ export function MemberManagementPanel({
                   </Badge>
                 </TableCell>
                 <TableCell className="py-3 text-xs text-navy-500">
-                  {format(new Date(member.createdAt), "dd MMM yyyy", {
-                    locale: idLocale,
-                  })}
+                  {formatTanggal(member.tanggalMulai ?? member.createdAt)}
                 </TableCell>
                 <TableCell className="py-3">
                   <DropdownMenu>
@@ -558,6 +644,98 @@ export function MemberManagementPanel({
           </p>
         </div>
       )}
-    </div>
+      </div>
+      </TabsContent>
+
+      <TabsContent value="riwayat" className="mt-0">
+        <div className="border border-warm-200 rounded-xl bg-white overflow-hidden">
+          <div className="px-6 py-4 border-b border-warm-100 bg-warm-50/50">
+            <h3 className="text-lg font-semibold text-navy-900 flex items-center gap-2">
+              <History className="h-5 w-5 text-navy-600" />
+              Riwayat Anggota
+            </h3>
+            <p className="text-sm text-navy-500 mt-0.5">
+              Anggota yang sudah keluar dari tim {timName}, beserta tanggal mulai dan selesai.
+            </p>
+          </div>
+
+          {riwayatRes.isLoading ? (
+            <div className="p-8 flex flex-col items-center justify-center">
+              <Loader2 className="h-8 w-8 animate-spin text-navy-400 mb-3" />
+              <p className="text-sm text-navy-500">Memuat riwayat anggota...</p>
+            </div>
+          ) : riwayatRes.isError ? (
+            <EmptyState
+              icon={AlertCircle}
+              title="Gagal memuat riwayat"
+              description="Terjadi kesalahan saat memuat riwayat anggota. Coba lagi beberapa saat."
+            />
+          ) : riwayatList.length === 0 ? (
+            <EmptyState
+              icon={CalendarClock}
+              title="Belum ada riwayat"
+              description="Anggota yang keluar dari tim ini akan tercatat di sini beserta tanggal mulai dan selesai."
+            />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-warm-50 hover:bg-warm-50">
+                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                    Anggota
+                  </TableHead>
+                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                    NIP
+                  </TableHead>
+                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                    Jabatan
+                  </TableHead>
+                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                    Sumber
+                  </TableHead>
+                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                    Mulai
+                  </TableHead>
+                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                    Selesai
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {riwayatList.map((member) => (
+                  <TableRow key={member.id} className="hover:bg-warm-50/50 transition-colors">
+                    <TableCell className="py-3">
+                      <div className="flex items-center gap-3">
+                        <AvatarInitials
+                          name={member.pegawai?.namaLengkap ?? "—"}
+                          size="md"
+                        />
+                        <span className="font-medium text-navy-900">
+                          {member.pegawai?.namaLengkap ?? "—"}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="py-3 text-navy-500 font-mono text-xs">
+                      {member.pegawai?.nip ?? "—"}
+                    </TableCell>
+                    <TableCell className="py-3 text-navy-600">
+                      {member.pegawai?.jabatan ?? "—"}
+                    </TableCell>
+                    <TableCell className="py-3">
+                      <SumberBadge sumber={member.sumber} />
+                    </TableCell>
+                    <TableCell className="py-3 text-xs text-navy-500">
+                      {formatTanggal(member.tanggalMulai)}
+                    </TableCell>
+                    <TableCell className="py-3 text-xs text-navy-500">
+                      {formatTanggal(member.tanggalSelesai)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </div>
+      </TabsContent>
+    </Tabs>
   );
 }

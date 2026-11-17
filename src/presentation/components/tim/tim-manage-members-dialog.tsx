@@ -35,6 +35,8 @@ interface TimManageMembersDialogProps {
   members: AnggotaTim[];
   /** True saat data anggota sedang dimuat. */
   isLoading: boolean;
+  /** True jika daftar anggota aktif gagal dimuat. */
+  isError?: boolean;
   /** Callback buka dialog tambah anggota (tutup dialog ini lalu buka AddMemberDialog). */
   onAddMember: () => void;
   /** Callback buka dialog konfirmasi hapus anggota berdasarkan anggotaId. */
@@ -51,6 +53,7 @@ export function TimManageMembersDialog({
   timName,
   members,
   isLoading,
+  isError = false,
   onAddMember,
   onRemoveMember,
   onToggleRole,
@@ -70,6 +73,7 @@ export function TimManageMembersDialog({
             timName={timName}
             members={members as any}
             isLoading={isLoading}
+            isError={isError}
             onAddMember={onAddMember}
             onRemoveMember={onRemoveMember}
             onToggleRole={onToggleRole}

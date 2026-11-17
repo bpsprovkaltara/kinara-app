@@ -5,11 +5,13 @@
  * Implementation will be in the infrastructure layer.
  */
 
-import { AnggotaTim } from '../entities/AnggotaTim';
+import { AnggotaTim, SumberKeanggotaanTim, StatusKeanggotaanTim } from '../entities/AnggotaTim';
 
 /**
- * Read-model: anggota tim aktif beserta detail pegawai ringkas.
- * Passthrough row (bukan domain entity) — dipakai GET /tim/:id/anggota.
+ * Read-model: anggota tim (aktif atau riwayat) beserta detail pegawai ringkas.
+ * Passthrough row (bukan domain entity) — dipakai GET /tim/:id/anggota
+ * (`listByTimWithPegawai`) dan GET /tim/:id/anggota?riwayat=true
+ * (`listHistoryByTimWithPegawai`, issue #52).
  */
 export interface AnggotaTimWithPegawaiView {
   id: string;
@@ -19,6 +21,13 @@ export interface AnggotaTimWithPegawaiView {
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
+  /** Tanggal mulai keanggotaan (ADR 0003). */
+  tanggalMulai: Date;
+  /** Tanggal selesai keanggotaan — null selama masih aktif. */
+  tanggalSelesai: Date | null;
+  sumber: SumberKeanggotaanTim;
+  status: StatusKeanggotaanTim;
+  catatan: string | null;
   pegawai: { id: string; nip: string; namaLengkap: string; jabatan: string } | null;
 }
 
@@ -81,4 +90,13 @@ export interface IAnggotaTimRepository {
    * Urutan: ketua lebih dulu (isKetua desc), lalu berdasarkan waktu bergabung (createdAt asc).
    */
   listByTimWithPegawai(timId: string): Promise<AnggotaTimWithPegawaiView[]>;
+
+  /**
+   * Ambil riwayat anggota yang sudah keluar dari tim (issue #52): baris
+   * `deletedAt` terisi (dan karenanya `tanggalSelesai` terisi, invariant
+   * ADR 0003). Tidak memfilter status `pegawai` — riwayat tetap relevan
+   * walau pegawainya kemudian NON_AKTIF. Urutan: tanggalSelesai terbaru
+   * lebih dulu.
+   */
+  listHistoryByTimWithPegawai(timId: string): Promise<AnggotaTimWithPegawaiView[]>;
 }
