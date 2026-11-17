@@ -10,8 +10,10 @@ import { TEST_DB_NAME_PATTERN } from './test-db';
  * berikutnya dalam run yang sama. Memakai DELETE, bukan TRUNCATE seperti global
  * setup: TRUNCATE membuat ulang file tiap tabel dan bisa >10 detik (melewati
  * hookTimeout), sedangkan tabel test kecil. Tabel yang masih dirujuk foreign key
- * dilewati lalu dicoba lagi sampai semua kosong. Menolak berjalan bila nama
- * database koneksi tidak cocok `^[a-z0-9_]+_test$`.
+ * dilewati lalu dicoba lagi sampai semua kosong. PostgreSQL membedakan
+ * `foreign_key_violation` (23503) dan `restrict_violation` (23001); keduanya
+ * harus di-retry. Menolak berjalan bila nama database koneksi tidak cocok
+ * `^[a-z0-9_]+_test$`.
  */
 export async function deleteAllTestData(prisma: PrismaClient): Promise<void> {
   const [{ name }] = await prisma.$queryRawUnsafe<Array<{ name: string }>>(
@@ -34,7 +36,7 @@ export async function deleteAllTestData(prisma: PrismaClient): Promise<void> {
             EXECUTE format('DELETE FROM %I', t);
             remaining := array_remove(remaining, t);
             progressed := true;
-          EXCEPTION WHEN foreign_key_violation THEN NULL;
+          EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN NULL;
           END;
         END LOOP;
         IF NOT progressed THEN
