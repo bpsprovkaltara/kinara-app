@@ -276,7 +276,7 @@ wajib menunjuk persistent mount. Prosedur lengkap dan rollback ada di
 |---|---|
 | [GUIDE.md](./GUIDE.md) | Setup lokal, perintah, pengujian, alur QA manual |
 | [CLAUDE.md](./CLAUDE.md) / [AGENTS.md](./AGENTS.md) | Konvensi arsitektur, invariant, Definition of Done |
-| [docs/architecture.md](./docs/architecture.md) | Desain sistem, diagram C4, aliran data, keputusan |
+| [docs/architecture.md](./docs/ARCHITECTURE.md) | Desain sistem, diagram C4, aliran data, keputusan |
 | [docs/api.md](./docs/api.md) | Seluruh endpoint beserta skema dan contoh |
 | [docs/database.md](./docs/database.md) | ERD, deskripsi tabel, strategi index |
 | [docs/development.md](./docs/development.md) | Setup lanjutan, debugging, masalah umum |
@@ -300,7 +300,7 @@ Baca [CONTRIBUTING.md](./CONTRIBUTING.md) lebih dulu. Ringkasnya:
 - Perubahan skema wajib punya migrasi yang direview dan `pnpm db:generate`.
 - Komentar dan JSDoc berbahasa Indonesia, identifier teknis berbahasa Inggris.
 - Perbarui `GUIDE.md` bila perintah atau setup berubah, dan
-  `docs/architecture.md` bila pola lintas layer berubah.
+  `docs/ARCHITECTURE.md` bila pola lintas layer berubah.
 
 ## Lisensi
 
