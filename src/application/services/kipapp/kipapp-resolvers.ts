@@ -20,6 +20,8 @@ import {
 import {
   addTeamMembership,
   changeTeamMembershipRole,
+  removeTeamMembership,
+  setTeamMembershipSource,
 } from '@/application/services/team-membership-writer';
 
 const NAME_MAX = 500;
@@ -246,7 +248,7 @@ export async function upsertTim(
   return tim;
 }
 
-/** Keanggotaan yang tidak hadir di payload dipertahankan; hanya flag ketua yang disegarkan. */
+/** Keanggotaan di payload dibuka atau disegarkan; status lapangan dan catatan tidak diubah. */
 export async function upsertAnggotaTim(tx: Tx, timId: string, pegawaiId: string, isKetua: boolean, c: EntityCounters) {
   const existing = await tx.anggotaTim.findFirst({ where: { timId, pegawaiId, deletedAt: null } });
   if (!existing) {
@@ -257,12 +259,31 @@ export async function upsertAnggotaTim(tx: Tx, timId: string, pegawaiId: string,
     record(c, 'inserted');
     return;
   }
-  if (existing.isKetua === isKetua) {
-    record(c, 'skipped');
-    return;
+  let changed = false;
+  if (existing.sumber === 'MANUAL') {
+    await setTeamMembershipSource(tx, existing.id, 'KIPAPP');
+    changed = true;
   }
-  await changeTeamMembershipRole(tx, existing.id, isKetua);
-  record(c, 'updated');
+  if (existing.isKetua !== isKetua) {
+    await changeTeamMembershipRole(tx, existing.id, isKetua);
+    changed = true;
+  }
+  record(c, changed ? 'updated' : 'skipped');
+}
+
+/** Akhiri keanggotaan aktif asal KIPAPP yang tidak ada di daftar; tambahan MANUAL dibiarkan. */
+export async function endMissingKipappMemberships(
+  tx: Tx,
+  timId: string,
+  presentPegawaiIds: Set<string>,
+  c: EntityCounters,
+) {
+  const active = await tx.anggotaTim.findMany({ where: { timId, deletedAt: null } });
+  for (const row of active) {
+    if (presentPegawaiIds.has(row.pegawaiId) || row.sumber !== 'KIPAPP') continue;
+    await removeTeamMembership(tx, row.id);
+    record(c, 'updated');
+  }
 }
 
 /**

@@ -9,7 +9,7 @@ vi.mock('@/application/composition/kipapp', () => ({
 }));
 
 const admin = { user: { id: 'u1', pegawai: { role: 'ADMIN_HR' } } };
-const result = (status: string) => ({ batchId: 'b', rawPayloadId: 'r', status, counters: { inserted: 0, updated: 0, skipped: 0, failed: 0 }, errorDetails: [], reused: false });
+const result = (status: string) => ({ batchId: 'b', rawPayloadId: 'r', status, counters: { inserted: 0, updated: 0, skipped: 0, failed: 0 }, errorDetails: [], reused: false, warnings: [] });
 const post = (body: string) => new NextRequest('http://test', { method: 'POST', body });
 const params = { params: Promise.resolve({ id: 'raw-1' }) };
 

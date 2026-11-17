@@ -6,7 +6,7 @@ import { acquireForImport, acquireForReprocess, fenceFor, finalizeRun } from '@/
 import { runPrefix } from './m1-graph';
 
 const prisma = new PrismaClient();
-const okRun: EntryRunResult = { status: 'OK', counters: { inserted: 1, updated: 0, skipped: 0, failed: 0 }, errorDetails: [], committedUnits: 1 };
+const okRun: EntryRunResult = { status: 'OK', counters: { inserted: 1, updated: 0, skipped: 0, failed: 0 }, errorDetails: [], committedUnits: 1, warnings: [] };
 const keyFor = (prefix: string, scope = 'rk_proyek') => ({ scope, source: 'test', externalKey: `lease-${prefix}`, payloadHash: `hash-${prefix}`, payload: [{ n: prefix }] });
 
 describe('lease raw payload KIPAPP', () => {

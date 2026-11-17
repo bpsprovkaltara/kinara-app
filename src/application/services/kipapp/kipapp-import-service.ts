@@ -37,6 +37,7 @@ export type ImportResult = {
   errorDetails: EntryErrorDetail[];
   /** true bila raw yang sudah ada dipakai ulang (dedup sukses atau reprocess). */
   reused: boolean;
+  warnings: string[];
 };
 
 export type KipappImportDeps = {
@@ -62,6 +63,7 @@ function toResult(lease: RawLease, run: EntryRunResult): ImportResult {
     errorMessage: run.errorMessage,
     errorDetails: run.errorDetails,
     reused: lease.reused,
+    warnings: run.warnings,
   };
 }
 
@@ -125,6 +127,7 @@ export function createKipappImportService(deps: KipappImportDeps) {
           errorMessage: 'Raw payload not found',
           errorDetails: [],
           reused: false,
+          warnings: [],
         };
       }
       return processLease(lease);
