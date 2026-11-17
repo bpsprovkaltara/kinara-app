@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { randomUUID } from 'crypto';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { invoke, type RouteHandler } from '../../utils/route-harness';
 import { createTestPegawai, createTestTim, createTestUnitKerja } from '../../utils/test-helpers';
@@ -100,5 +101,50 @@ describe('GET /api/v1/sync/tim/keanggotaan/snapshot', () => {
     await expect(createSyncApiClient(prisma, { name, scopes: [SYNC_API_SCOPE_TIM_READ] })).rejects.toMatchObject({
       code: 'CONFLICT',
     });
+  });
+
+  it('tidak mengembalikan keanggotaan yang sudah dihapus, belum mulai, atau sudah selesai pada waktu snapshot', async () => {
+    const unit = await createTestUnitKerja(prisma, { name: 'Unit Snapshot Filter' });
+    const tim = await createTestTim(prisma, { name: 'Tim Snapshot Filter', unitKerjaId: unit.id });
+    const nip = () => `19${randomUUID().replace(/-/g, '')}`.slice(0, 18);
+    const active = await createTestPegawai(prisma, undefined, { namaLengkap: 'Aktif Snapshot', unitKerjaId: unit.id, nip: nip() });
+    const deleted = await createTestPegawai(prisma, undefined, { namaLengkap: 'Deleted Snapshot', unitKerjaId: unit.id, nip: nip() });
+    const future = await createTestPegawai(prisma, undefined, { namaLengkap: 'Future Snapshot', unitKerjaId: unit.id, nip: nip() });
+    const ended = await createTestPegawai(prisma, undefined, { namaLengkap: 'Ended Snapshot', unitKerjaId: unit.id, nip: nip() });
+    const [activeRow, deletedRow, futureRow, endedRow] = await Promise.all([
+      addTeamMembership(prisma, { timId: tim.id, pegawaiId: active.id, sumber: 'MANUAL' }),
+      addTeamMembership(prisma, { timId: tim.id, pegawaiId: deleted.id, sumber: 'MANUAL' }),
+      addTeamMembership(prisma, { timId: tim.id, pegawaiId: future.id, sumber: 'MANUAL' }),
+      addTeamMembership(prisma, { timId: tim.id, pegawaiId: ended.id, sumber: 'MANUAL' }),
+    ]);
+    const at = new Date();
+    await prisma.anggotaTim.update({
+      where: { id: deletedRow.id },
+      data: { deletedAt: at, tanggalSelesai: new Date(at.getTime() - 86_400_000) },
+    });
+    await prisma.anggotaTim.update({
+      where: { id: futureRow.id },
+      data: { tanggalMulai: new Date(at.getTime() + 7 * 86_400_000) },
+    });
+    await prisma.anggotaTim.update({
+      where: { id: endedRow.id },
+      data: { deletedAt: at, tanggalSelesai: new Date(at.getTime() - 86_400_000) },
+    });
+    const { encodeSnapshotCursor } = await import('@/application/services/sync-api/tim-membership-snapshot');
+    const client = await createSyncApiClient(prisma, {
+      name: `filter-${Date.now()}`,
+      scopes: [SYNC_API_SCOPE_TIM_READ],
+    });
+    const cursor = encodeURIComponent(encodeSnapshotCursor(at));
+    const res = await invoke(GET, {
+      path: `/api/v1/sync/tim/keanggotaan/snapshot?limit=50&snapshotCursor=${cursor}`,
+      headers: { authorization: `Bearer ${client.plaintextKey}` },
+    });
+    expect(res.status).toBe(200);
+    const ids = ((res.json.data as { items: Array<{ id: string }> }).items).map((item) => item.id);
+    expect(ids).toContain(activeRow.id);
+    expect(ids).not.toContain(deletedRow.id);
+    expect(ids).not.toContain(futureRow.id);
+    expect(ids).not.toContain(endedRow.id);
   });
 });

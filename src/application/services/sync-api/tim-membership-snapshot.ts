@@ -1,6 +1,8 @@
 /**
  * Modul: snapshot keanggotaan tim untuk Sync API.
  * Keyset per id; snapshotCursor halaman pertama dipertahankan sampai selesai.
+ * Hanya keanggotaan yang aktif pada waktu snapshot (`at`): belum dihapus,
+ * sudah mulai, dan belum selesai.
  */
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { ValidationError } from '@/application/errors/ValidationError';
@@ -38,6 +40,9 @@ export async function listTimMembershipSnapshot(
   const rows = await prisma.anggotaTim.findMany({
     where: {
       createdAt: { lte: at },
+      deletedAt: null,
+      tanggalMulai: { lte: at },
+      OR: [{ tanggalSelesai: null }, { tanggalSelesai: { gt: at } }],
       ...(input.after ? { id: { gt: input.after } } : {}),
     },
     orderBy: { id: 'asc' },

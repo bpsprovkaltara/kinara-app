@@ -26,7 +26,8 @@ Query:
 Contoh payload: `tests/fixtures/sync/tim-keanggotaan-snapshot.example.json`.
 Skema: `SyncTimMembershipSnapshotSchema`.
 
-Unit kerja dan periode boleh `null`. Pegawai tanpa tautan Menara tetap dikirim dengan NIP.
+Keanggotaan yang dikembalikan adalah yang aktif pada waktu `snapshotCursor`
+(`deletedAt` kosong, `tanggalMulai <= at`, dan `tanggalSelesai` kosong atau setelah `at`).
 
 Tanpa kunci, kunci salah, dicabut, atau kedaluwarsa → 401.
 Kunci tanpa cakupan `tim:read` → 403.
