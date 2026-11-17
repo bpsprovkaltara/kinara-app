@@ -185,11 +185,15 @@ export async function changeTeamMembershipStatus(
  * metadata riwayat yang selalu konsisten dengannya (CHECK constraint
  * database menolak bila hanya salah satu terisi). Baris tetap tersimpan,
  * bukan hard delete.
+ *
+ * Mengembalikan baris setelah diubah (bukan `void`) agar pemanggil jalur
+ * manual bisa mencatat keadaan akhirnya ke feed changes Sync API (issue #56,
+ * `tim-membership-change-writer.ts`) tanpa query balik.
  */
 export async function removeTeamMembership(
   client: TeamMembershipWriterClient,
   id: string,
-): Promise<void> {
+): Promise<TeamMembershipRecord> {
   const existing = await client.anggotaTim.findUniqueOrThrow({
     where: { id },
     select: { timId: true },
@@ -201,7 +205,7 @@ export async function removeTeamMembership(
   // kalender "hari ini" pada zona unit kerja (riwayat), deletedAt = timestamp
   // presisi penuh seperti soft delete biasa (audit). CHECK constraint hanya
   // menuntut keduanya non-null bersamaan, bukan nilai yang identik.
-  await client.anggotaTim.update({
+  return client.anggotaTim.update({
     where: { id },
     data: { tanggalSelesai, deletedAt: new Date() },
   });

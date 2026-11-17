@@ -20,6 +20,7 @@ import {
   changeTeamMembershipStatus,
   removeTeamMembership,
 } from "@/application/services/team-membership-writer";
+import { recordTimMembershipChange } from "@/application/services/sync-api/tim-membership-change-writer";
 
 export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
   constructor(private prisma: PrismaClient) {}
@@ -46,8 +47,17 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
     });
   }
 
+  /**
+   * Create a new anggota tim. Atomik dengan satu entri feed changes Sync
+   * API TAMBAH (issue #56, jalur manual) — bila salah satu gagal, keduanya
+   * rollback.
+   */
   async create(data: CreateAnggotaTimDTO): Promise<AnggotaTim> {
-    const result = await addTeamMembership(this.prisma, data);
+    const result = await this.prisma.$transaction(async (tx) => {
+      const created = await addTeamMembership(tx, data);
+      await recordTimMembershipChange(tx, { changeType: 'TAMBAH', membership: created });
+      return created;
+    });
 
     return this.toDomain(result);
   }
@@ -114,21 +124,43 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
     return results.map((r) => this.toDomain(r));
   }
 
+  /**
+   * Update anggota tim (ubah peran/isKetua). Atomik dengan satu entri feed
+   * changes Sync API UBAH_PERAN (issue #56, jalur manual).
+   */
   async update(id: string, data: UpdateAnggotaTimDTO): Promise<AnggotaTim> {
-    const result = await changeTeamMembershipRole(this.prisma, id, data.isKetua ?? false);
+    const result = await this.prisma.$transaction(async (tx) => {
+      const updated = await changeTeamMembershipRole(tx, id, data.isKetua ?? false);
+      await recordTimMembershipChange(tx, { changeType: 'UBAH_PERAN', membership: updated });
+      return updated;
+    });
 
     return this.toDomain(result);
   }
 
-  /** Ubah status lapangan + catatan, dan tulis ActivityLog, atomik (issue #54). */
+  /**
+   * Ubah status lapangan + catatan, dan tulis ActivityLog, atomik (issue #54).
+   * Atomik juga dengan satu entri feed changes Sync API UBAH_STATUS (issue #56).
+   */
   async updateStatus(id: string, data: UpdateAnggotaTimStatusDTO): Promise<AnggotaTim> {
-    const result = await this.prisma.$transaction((tx) => changeTeamMembershipStatus(tx, id, data));
+    const result = await this.prisma.$transaction(async (tx) => {
+      const updated = await changeTeamMembershipStatus(tx, id, data);
+      await recordTimMembershipChange(tx, { changeType: 'UBAH_STATUS', membership: updated });
+      return updated;
+    });
 
     return this.toDomain(result);
   }
 
+  /**
+   * Soft delete anggota tim. Atomik dengan satu entri feed changes Sync API
+   * KELUAR (issue #56, jalur manual).
+   */
   async softDelete(id: string): Promise<void> {
-    await removeTeamMembership(this.prisma, id);
+    await this.prisma.$transaction(async (tx) => {
+      const removed = await removeTeamMembership(tx, id);
+      await recordTimMembershipChange(tx, { changeType: 'KELUAR', membership: removed });
+    });
   }
 
   async count(filters: AnggotaTimFilters): Promise<number> {

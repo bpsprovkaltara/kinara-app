@@ -6,21 +6,36 @@
  */
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { ValidationError } from '@/application/errors/ValidationError';
+import { readCurrentChangeCursor } from '@/application/services/sync-api/tim-membership-change-writer';
 import {
   SyncTimMembershipItemSchema,
   type SyncTimMembershipSnapshot,
 } from '@/shared/validations/sync-api.validation';
 
-export function encodeSnapshotCursor(at: Date): string {
-  return Buffer.from(JSON.stringify({ at: at.toISOString() }), 'utf8').toString('base64url');
+/**
+ * `changeCursor` (issue #56): nilai kursor feed changes yang sudah ter-commit
+ * pada saat snapshot dihitung — dibawa serta agar `GET .../changes` bisa
+ * dipakai mulai dari snapshot ini tanpa kehilangan perubahan (AC4), tanpa
+ * rawan race timestamp (lihat `tim-membership-changes.ts`). Default `0`
+ * untuk kompatibilitas mundur bila dipanggil tanpa argumen kedua.
+ */
+export function encodeSnapshotCursor(at: Date, changeCursor: bigint = BigInt(0)): string {
+  return Buffer.from(
+    JSON.stringify({ at: at.toISOString(), changeCursor: changeCursor.toString() }),
+    'utf8',
+  ).toString('base64url');
 }
 
-export function decodeSnapshotCursor(value: string): Date {
+export function decodeSnapshotCursor(value: string): { at: Date; changeCursor: bigint } {
   try {
-    const parsed = JSON.parse(Buffer.from(value, 'base64url').toString('utf8')) as { at?: string };
+    const parsed = JSON.parse(Buffer.from(value, 'base64url').toString('utf8')) as {
+      at?: string;
+      changeCursor?: string;
+    };
     const at = parsed.at ? new Date(parsed.at) : null;
     if (!at || Number.isNaN(at.getTime())) throw new Error('invalid');
-    return at;
+    const changeCursor = parsed.changeCursor ? BigInt(parsed.changeCursor) : BigInt(0);
+    return { at, changeCursor };
   } catch {
     throw new ValidationError('snapshotCursor tidak valid');
   }
@@ -34,8 +49,16 @@ export async function listTimMembershipSnapshot(
   prisma: PrismaClient,
   input: { limit: number; after?: string; snapshotCursor?: string },
 ): Promise<SyncTimMembershipSnapshot> {
-  const at = input.snapshotCursor ? decodeSnapshotCursor(input.snapshotCursor) : new Date();
-  const snapshotCursor = encodeSnapshotCursor(at);
+  // Baca high-water mark changes SEBELUM query utama (issue #56 AC4): bila
+  // ada mutasi yang commit di antara dua baca ini dan ikut masuk ke hasil
+  // snapshot, changeCursor yang dicatat lebih rendah dari seharusnya hanya
+  // membuat konsumen menerima perubahan itu dua kali lewat /changes nanti
+  // (duplikat, aman) — bukan kehilangan perubahan. Baca di urutan sebaliknya
+  // bisa membuat konsumen MELEWATKAN perubahan (tidak aman).
+  const { at, changeCursor } = input.snapshotCursor
+    ? decodeSnapshotCursor(input.snapshotCursor)
+    : { at: new Date(), changeCursor: await readCurrentChangeCursor(prisma) };
+  const snapshotCursor = encodeSnapshotCursor(at, changeCursor);
   const take = input.limit + 1;
   const rows = await prisma.anggotaTim.findMany({
     where: {
