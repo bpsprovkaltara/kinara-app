@@ -67,32 +67,63 @@ describe('GET /api/v1/sync/tim/keanggotaan/snapshot', () => {
     const pegawai = await createTestPegawai(prisma, undefined, {
       namaLengkap: 'Pegawai Sync',
       unitKerjaId: unit.id,
+      nip: `19${randomUUID().replace(/-/g, '')}`.slice(0, 18),
       menaraPegawaiId: null,
     });
-    await addTeamMembership(prisma, { timId: tim.id, pegawaiId: pegawai.id, sumber: 'MANUAL' });
+    const membership = await addTeamMembership(prisma, {
+      timId: tim.id,
+      pegawaiId: pegawai.id,
+      sumber: 'MANUAL',
+    });
     const client = await createSyncApiClient(prisma, {
       name: `ok-${Date.now()}`,
       scopes: [SYNC_API_SCOPE_TIM_READ],
     });
-    const first = await invoke(GET, {
-      path: '/api/v1/sync/tim/keanggotaan/snapshot?limit=1',
-      headers: { authorization: `Bearer ${client.plaintextKey}` },
-    });
-    expect(first.status).toBe(200);
-    expect(first.json.success).toBe(true);
-    const data = first.json.data as {
-      items: Array<{ pegawai: { nip: string; menaraPegawaiId: string | null } }>;
+
+    type SnapshotItem = {
+      id: string;
+      pegawaiId: string;
+      pegawai: { nip: string; menaraPegawaiId: string | null };
+    };
+    type SnapshotPage = {
+      items: SnapshotItem[];
       snapshotCursor: string;
+      nextAfterId: string | null;
       hasMore: boolean;
     };
-    expect(data.items[0]?.pegawai.nip).toBeTruthy();
-    expect(data.items[0]?.pegawai.menaraPegawaiId).toBeNull();
+
+    let after: string | undefined;
+    let snapshotCursor: string | undefined;
+    let ours: SnapshotItem | undefined;
+    for (let page = 0; page < 40 && !ours; page += 1) {
+      const params = new URLSearchParams({ limit: '50' });
+      if (after) params.set('after', after);
+      if (snapshotCursor) params.set('snapshotCursor', snapshotCursor);
+      const res = await invoke(GET, {
+        path: `/api/v1/sync/tim/keanggotaan/snapshot?${params.toString()}`,
+        headers: { authorization: `Bearer ${client.plaintextKey}` },
+      });
+      expect(res.status).toBe(200);
+      expect(res.json.success).toBe(true);
+      const data = res.json.data as SnapshotPage;
+      snapshotCursor = data.snapshotCursor;
+      ours = data.items.find((item) => item.pegawaiId === pegawai.id);
+      if (ours) break;
+      if (!data.hasMore || !data.nextAfterId) break;
+      after = data.nextAfterId;
+    }
+
+    expect(ours).toBeDefined();
+    expect(ours?.id).toBe(membership.id);
+    expect(ours?.pegawai.nip).toBe(pegawai.nip);
+    expect(ours?.pegawai.menaraPegawaiId).toBeNull();
+
     const second = await invoke(GET, {
-      path: `/api/v1/sync/tim/keanggotaan/snapshot?limit=1&after=${data.items[0] ? first.json.data.items[0].id : ''}&snapshotCursor=${encodeURIComponent(data.snapshotCursor)}`,
+      path: `/api/v1/sync/tim/keanggotaan/snapshot?limit=1&after=${ours?.id ?? ''}&snapshotCursor=${encodeURIComponent(snapshotCursor ?? '')}`,
       headers: { authorization: `Bearer ${client.plaintextKey}` },
     });
     expect(second.status).toBe(200);
-    expect((second.json.data as { snapshotCursor: string }).snapshotCursor).toBe(data.snapshotCursor);
+    expect((second.json.data as { snapshotCursor: string }).snapshotCursor).toBe(snapshotCursor);
   });
 
   it('menolak nama klien duplikat', async () => {
