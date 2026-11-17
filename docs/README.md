@@ -5,7 +5,7 @@ ke masing-masing file. Dokumen baru wajib terdaftar di halaman ini.
 
 ## Arsitektur dan data
 
-- [architecture.md](architecture.md) — struktur sistem, batas layer, dan alur request.
+- [ARCHITECTURE.md](ARCHITECTURE.md) — struktur sistem, batas layer, dan alur request.
 - [database.md](database.md) — skema, relasi, dan aturan migrasi.
 - [api.md](api.md) — referensi endpoint.
 

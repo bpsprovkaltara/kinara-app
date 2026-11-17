@@ -10,46 +10,12 @@ lampiran bukti, notifikasi, klien mobile, serta integrasi Menara dan KIPAPP.
 
 ## Arsitektur
 
-Next.js 16.2 App Router (Cache Components) + React 19.2, TypeScript 5.7 strict.
-PostgreSQL 16 + Prisma 6.19, client digenerate ke
-`src/infrastructure/database/prisma/generated-client/`. Redis 7 via `ioredis`.
-NextAuth v5 beta (Credentials/JWT) untuk web, bearer JWT mobile, bcryptjs.
-`firebase-admin` untuk FCM. TanStack React Query v5, React Hook Form + Zod 3,
-Tailwind CSS 3 + shadcn/ui. Vitest 3 dan Playwright 1.61.
-
-Clean Architecture, dependency mengalir ke dalam:
-`App → Interface Adapters/Application → Core`.
-
-| Direktori | Isi |
-|---|---|
-| `src/core/` | entities, repository **interface**, use case, errors |
-| `src/application/` | `composition/` (DI wiring), `policies/`, `services/` |
-| `src/interface-adapters/http/` | `api-response`, `map-error-to-http`, `with-error-mapping`, `with-api-telemetry`, `session`, `unwrap`, `cron-auth` |
-| `src/infrastructure/` | Prisma, auth, cache, Menara, notifications, uploads |
-| `src/app/` | App Router: `(auth)/`, `(dashboard)/`, `api/v1/` |
-| `src/presentation/` | components, hooks, providers |
-| `src/shared/` · `src/shared-kernel/` | validations Zod, lib, utils, constants · `result.ts` |
-
-- `src/core/` **tidak boleh** mengimpor Next.js, Prisma, atau modul infrastructure.
-- Use case mengembalikan `Promise<Result<T, AppError>>`; kegagalan terduga
-  dikembalikan sebagai `err(...)`, **jangan di-throw** dari core.
-- Entity immutable: `update()`/`softDelete()` mengembalikan instance baru.
-- Repository interface di `src/core/repositories/I<Entity>Repository.ts`,
-  implementasi di `src/infrastructure/database/repositories/Prisma<Entity>Repository.ts`.
-- **Selalu impor Prisma singleton** dari
-  `src/infrastructure/database/prisma/client.ts` — jangan `new PrismaClient()`
-  di luar `prisma/` dan `scripts/`.
-- Wiring dependency hanya di `src/application/composition/`; route tidak boleh
-  menginstansiasi adapter/repository sendiri.
-- Operasi multi-langkah yang harus atomik memakai `prisma.$transaction()` di
-  repository/service database, **bukan** di route. **Jangan menahan transaksi
-  selama network call** ke Menara/FCM.
-
-Menambah modul domain mengikuti urutan file: entity → repository interface →
-use case → Prisma repository → `application/composition/<domain>.ts` →
-`access-<domain>-policy.ts` bila butuh otorisasi hierarki → Zod validation →
-`app/api/v1/<domain>/route.ts` dan `[id]/route.ts` → hook React Query →
-halaman `(dashboard)/`.
+Lapisan dan dependency rule: [ARCHITECTURE](docs/ARCHITECTURE.md).
+`src/core/` **tidak boleh** mengimpor Next.js/Prisma/infrastructure. Impor
+Prisma singleton dari `src/infrastructure/database/prisma/client.ts` — jangan
+`new PrismaClient()` di luar `prisma/` dan `scripts/`. Soft-delete uniqueness
+memakai partial unique index `WHERE deleted_at IS NULL` — jangan
+`@@unique([…, deletedAt])`.
 
 ## Sumber kebenaran
 
@@ -335,20 +301,23 @@ ada command destruktif, commit, atau push kecuali diminta eksplisit.
 
 ## Workflow lintas-agent
 
-- Baca `../../WORKFLOW.md` sebelum memulai perubahan.
-- Untuk detail mode/scope dan quality gate, buka `../../PLAYBOOKS.md` bila relevan.
-- Berlaku sama di Claude Code dan OpenCode — keduanya membaca file ini dan
-  skill di `.claude/skills/`. Jangan menganggap capability tool tersedia tanpa
-  memeriksa runtime aktif.
-- OpenCode tidak memuat `../../WORKFLOW.md` otomatis; baca sendiri saat memulai.
+Jika `../../WORKFLOW.md` ada, repo ini berada di workspace pemilik: baca dan ikuti aturan workspace yang relevan sebagai tambahan. Jika tidak ada, instruksi dalam repo ini sudah cukup; ketiadaan dokumen atau tool workspace bukan penghalang untuk mengembangkan proyek.
+
+Invariant, keamanan, dan verifikasi di file ini tetap berlaku di kedua
+lingkungan. Jika aturan tambahan bertentangan dengan aturan repo, jelaskan
+konfliknya. Jangan melemahkan invariant, keamanan, atau verifikasi.
 
 ## Rujukan
 
-[Testing](docs/testing.md) memuat DB uji per worktree. `docs/README.md` adalah indeks dokumentasi mendalam — arsitektur naratif, API,
-database, development, deployment, runbook, konvensi dokumentasi kode, dan ADR.
-Setup dan pengujian ada di `GUIDE.md`. Skema, enum, model, dan relasi dibaca
-langsung dari `prisma/schema.prisma`; daftar endpoint dari `src/app/api/v1/**`
-dan `docs/api.md`; akun seed demo dari `prisma/seeds/demo-fixtures.ts`.
+[Testing](docs/testing.md); [ARCHITECTURE](docs/ARCHITECTURE.md);
+[CODE_DOCUMENTATION](docs/CODE_DOCUMENTATION.md); [README docs](docs/README.md);
+[API](docs/api.md); [database](docs/database.md); [`docs/decisions/`](docs/decisions/);
+[deployment-coolify](docs/deployment-coolify.md); [deployment](docs/deployment.md);
+[`docs/design/`](docs/design/); [development](docs/development.md);
+[runbook](docs/runbook.md); [`docs/superpowers/`](docs/superpowers/).
+Setup di `GUIDE.md`. Skema dari `prisma/schema.prisma`; endpoint dari
+`src/app/api/v1/**` dan `docs/api.md`; seed demo dari
+`prisma/seeds/demo-fixtures.ts`.
 
 <!-- SKILL-ROUTING:START -->
 ## Skills
@@ -377,3 +346,16 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+## Agent skills
+
+### Issue tracker
+
+Issue dilacak di GitHub Issues (`bpsprovkaltara/kinara-app`) via `gh`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Lima label kanonik default (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `CONTEXT.md` di root + ADR di `docs/decisions/`. See `docs/agents/domain.md`.
