@@ -4,9 +4,12 @@
  * dari jalur manual (tambah/keluar/ubah peran lewat
  * `PrismaAnggotaTimRepository`, use case `AddAnggotaTim`/`UpdateAnggotaTim`/
  * `RemoveAnggotaTim`) dan ubah status lapangan (issue #54,
- * `PrismaAnggotaTimRepository.updateStatus`). Impor KIPAPP (`kipapp-resolvers.ts`)
- * dan ketua otomatis saat `PrismaTimRepository.create` SENGAJA TIDAK memakai
- * modul ini — scope issue #56 hanya jalur manual dan status.
+ * `PrismaAnggotaTimRepository.updateStatus`), DAN SEJAK issue #57 oleh impor
+ * KIPAPP `tim_matriks` (`kipapp-resolvers.ts`: buka, ubah sumber/peran, dan
+ * akhiri keanggotaan — lihat komentar `upsertAnggotaTim` di sana untuk alasan
+ * "berubah sumber" dan "berubah peran" berbagi changeType `UBAH_PERAN`).
+ * Ketua otomatis saat `PrismaTimRepository.create` SENGAJA TIDAK memakai
+ * modul ini — di luar scope issue #56/#57.
  *
  * Jaminan "urutan kursor sama dengan urutan commit" (acceptance issue #56):
  * kursor diambil dengan `INSERT ... ON CONFLICT DO UPDATE ... RETURNING`

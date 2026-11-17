@@ -22,7 +22,9 @@ import {
   changeTeamMembershipRole,
   removeTeamMembership,
   setTeamMembershipSource,
+  type TeamMembershipRecord,
 } from '@/application/services/team-membership-writer';
+import { recordTimMembershipChange } from '@/application/services/sync-api/tim-membership-change-writer';
 
 const NAME_MAX = 500;
 
@@ -248,25 +250,41 @@ export async function upsertTim(
   return tim;
 }
 
-/** Keanggotaan di payload dibuka atau disegarkan; status lapangan dan catatan tidak diubah. */
+/**
+ * Keanggotaan di payload dibuka atau disegarkan; status lapangan dan catatan tidak diubah.
+ * Setiap mutasi nyata (buka, atau ubah sumber/peran) ikut dicatat ke feed changes Sync API
+ * (issue #57 AC1-AC3): tim_matriks dibatasi dua sumber kebenaran untuk AnggotaTim (`sumber`,
+ * `isKetua`), dan enum `SyncTimMembershipChangeType` tidak punya nilai terpisah untuk
+ * "sumber diadopsi dari manual" (hanya TAMBAH/KELUAR/UBAH_PERAN/UBAH_STATUS, lihat
+ * `schema.prisma`) — menambah nilai enum baru berarti migration skema, di luar scope minimum
+ * issue ini, jadi "berubah sumber" dan "berubah peran" dari impor SENGAJA berbagi changeType
+ * UBAH_PERAN (satu entri per mutasi, bukan dua, memakai state akhir setelah kedua kemungkinan
+ * tulis). Konsumen tetap bisa membedakannya dari field `sumber`/`isKetua` pada `membership`
+ * di entri itu sendiri (state lengkap selalu disertakan).
+ */
 export async function upsertAnggotaTim(tx: Tx, timId: string, pegawaiId: string, isKetua: boolean, c: EntityCounters) {
   const existing = await tx.anggotaTim.findFirst({ where: { timId, pegawaiId, deletedAt: null } });
   if (!existing) {
     // Impor KIPAPP tim_matriks: sumber eksplisit KIPAPP, bukan bawaan MANUAL
     // pintu tulis (ADR 0003) — dipakai backfill migrasi untuk membedakan
     // asal keanggotaan lama, dan tetap benar untuk baris baru lewat sync.
-    await addTeamMembership(tx, { timId, pegawaiId, isKetua, sumber: 'KIPAPP' });
+    const created = await addTeamMembership(tx, { timId, pegawaiId, isKetua, sumber: 'KIPAPP' });
+    await recordTimMembershipChange(tx, { changeType: 'TAMBAH', membership: created });
     record(c, 'inserted');
     return;
   }
+  let latest: TeamMembershipRecord = existing;
   let changed = false;
   if (existing.sumber === 'MANUAL') {
-    await setTeamMembershipSource(tx, existing.id, 'KIPAPP');
+    latest = await setTeamMembershipSource(tx, existing.id, 'KIPAPP');
     changed = true;
   }
   if (existing.isKetua !== isKetua) {
-    await changeTeamMembershipRole(tx, existing.id, isKetua);
+    latest = await changeTeamMembershipRole(tx, existing.id, isKetua);
     changed = true;
+  }
+  if (changed) {
+    await recordTimMembershipChange(tx, { changeType: 'UBAH_PERAN', membership: latest });
   }
   record(c, changed ? 'updated' : 'skipped');
 }
@@ -281,7 +299,8 @@ export async function endMissingKipappMemberships(
   const active = await tx.anggotaTim.findMany({ where: { timId, deletedAt: null } });
   for (const row of active) {
     if (presentPegawaiIds.has(row.pegawaiId) || row.sumber !== 'KIPAPP') continue;
-    await removeTeamMembership(tx, row.id);
+    const removed = await removeTeamMembership(tx, row.id);
+    await recordTimMembershipChange(tx, { changeType: 'KELUAR', membership: removed });
     record(c, 'updated');
   }
 }

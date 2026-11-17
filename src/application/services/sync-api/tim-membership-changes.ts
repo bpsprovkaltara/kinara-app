@@ -1,9 +1,10 @@
 /**
- * Modul: feed "changes" keanggotaan tim untuk Sync API (issue #56).
+ * Modul: feed "changes" keanggotaan tim untuk Sync API (issue #56, #57).
  * Konsumen menarik hanya perubahan sejak cursor terakhirnya — tambah,
- * keluar, ubah peran (jalur manual), dan ubah status masing-masing satu
- * entri, dalam urutan commit (lihat `tim-membership-change-writer.ts`
- * untuk jaminan urutan kursor == urutan commit).
+ * keluar, ubah peran (jalur manual dan impor KIPAPP tim_matriks), dan ubah
+ * status masing-masing satu entri, dalam urutan commit (lihat
+ * `tim-membership-change-writer.ts` untuk jaminan urutan kursor == urutan
+ * commit).
  */
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { ValidationError } from '@/application/errors/ValidationError';

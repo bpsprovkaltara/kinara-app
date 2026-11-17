@@ -34,6 +34,7 @@
     "docs:annotate": "node scripts/annotate-source-docs.mjs",
     "docs:annotate:exports": "node scripts/annotate-export-jsdoc.mjs",
     "sync:create-client": "bun scripts/create-sync-api-client.ts",
+    "sync:backfill-tim-changes": "bun scripts/backfill-tim-membership-changes.ts",
     "db:reset": "prisma migrate reset"
   },
   "prisma": {

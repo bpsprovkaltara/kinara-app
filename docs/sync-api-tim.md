@@ -32,7 +32,7 @@ Keanggotaan yang dikembalikan adalah yang aktif pada waktu `snapshotCursor`
 Tanpa kunci, kunci salah, dicabut, atau kedaluwarsa → 401.
 Kunci tanpa cakupan `tim:read` → 403.
 
-## Changes (issue #56)
+## Changes (issue #56, #57)
 
 `GET /api/v1/sync/tim/keanggotaan/changes`
 
@@ -40,10 +40,18 @@ Konsumen menarik hanya perubahan keanggotaan tim sejak cursor terakhirnya.
 Tambah anggota, keluarkan anggota, ubah peran, dan ubah status jalur manual
 masing-masing menghasilkan **satu entri**, berisi **keadaan lengkap**
 keanggotaan itu pada saat mutasi, **dalam urutan commit**. Impor KIPAPP
-tidak memakai feed ini — hanya jalur manual (UI tim) dan ubah status
-lapangan (issue #54).
+`tim_matriks` (issue #57) ikut memakai feed ini: keanggotaan yang dibuka
+menghasilkan `TAMBAH`, yang diakhiri menghasilkan `KELUAR`, dan yang berubah
+sumber (diadopsi dari MANUAL) dan/atau berubah peran menghasilkan **satu**
+entri `UBAH_PERAN` (state akhir setelah kedua kemungkinan tulis — tidak ada
+nilai changeType terpisah untuk "sumber diadopsi" supaya tidak perlu
+menambah nilai enum/migration skema; konsumen bisa membedakan dari field
+`sumber`/`isKetua` pada `membership` di entri itu sendiri). Impor ulang tanpa
+perubahan tidak menambah entri. Perintah `bun run sync:backfill-tim-changes`
+mengisi entri bagi keanggotaan yang sudah ada sebelum feed ini mencatatnya,
+dan aman dijalankan ulang.
 
-Header sama dengan snapshot: `Authorization: Bearer ***` (cakupan
+Header sama dengan snapshot: `Authorization: Bearer *** (cakupan
 `tim:read`).
 
 Query:
