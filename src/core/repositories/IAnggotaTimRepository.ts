@@ -28,6 +28,9 @@ export interface AnggotaTimWithPegawaiView {
   sumber: SumberKeanggotaanTim;
   status: StatusKeanggotaanTim;
   catatan: string | null;
+  /** Siapa dan kapan status/catatan terakhir diubah (issue #54). */
+  statusDiubahOlehId: string | null;
+  statusDiubahPada: Date | null;
   pegawai: { id: string; nip: string; namaLengkap: string; jabatan: string } | null;
 }
 
@@ -39,6 +42,19 @@ export interface CreateAnggotaTimDTO {
 
 export interface UpdateAnggotaTimDTO {
   isKetua?: boolean;
+}
+
+/**
+ * DTO ubah status lapangan + catatan (issue #54). `statusDiubahOlehId` adalah
+ * Pegawai.id aktor (disimpan di kolom audit baris); `actorUserId` adalah
+ * User.id aktor untuk `ActivityLog.actorId` (model ActivityLog mengacu ke User,
+ * bukan Pegawai).
+ */
+export interface UpdateAnggotaTimStatusDTO {
+  status: StatusKeanggotaanTim;
+  catatan?: string | null;
+  statusDiubahOlehId: string;
+  actorUserId: string;
 }
 
 export interface AnggotaTimFilters {
@@ -60,6 +76,13 @@ export interface IAnggotaTimRepository {
   findById(id: string): Promise<AnggotaTim | null>;
 
   /**
+   * Find anggota tim by ID termasuk baris yang sudah berakhir/dihapus (issue #54):
+   * dipakai use case ubah status untuk membedakan "tidak ditemukan" (404) dari
+   * "sudah berakhir" (409) — `findById` tidak cukup karena memfilter `deletedAt: null`.
+   */
+  findByIdIncludingDeleted(id: string): Promise<AnggotaTim | null>;
+
+  /**
    * Find anggota tim by tim and pegawai
    */
   findByTimAndPegawai(timId: string, pegawaiId: string): Promise<AnggotaTim | null>;
@@ -73,6 +96,14 @@ export interface IAnggotaTimRepository {
    * Update anggota tim
    */
   update(id: string, data: UpdateAnggotaTimDTO): Promise<AnggotaTim>;
+
+  /**
+   * Ubah status lapangan + catatan (issue #54). Menulis kolom audit
+   * (statusDiubahOlehId/statusDiubahPada) dan satu baris ActivityLog, atomik
+   * dalam transaksi database yang sama (AGENTS.md: operasi atomik di
+   * repository, bukan di route).
+   */
+  updateStatus(id: string, data: UpdateAnggotaTimStatusDTO): Promise<AnggotaTim>;
 
   /**
    * Soft delete anggota tim

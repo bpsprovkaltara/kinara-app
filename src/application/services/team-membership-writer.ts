@@ -47,8 +47,11 @@ export interface TeamMembershipRecord {
   tanggalMulai: Date;
   tanggalSelesai: Date | null;
   sumber: 'MANUAL' | 'KIPAPP';
-  status: 'SESUAI';
+  status: 'SESUAI' | 'TIDAK_AKTIF';
   catatan: string | null;
+  /** Siapa dan kapan status/catatan terakhir diubah (issue #54). */
+  statusDiubahOlehId: string | null;
+  statusDiubahPada: Date | null;
 }
 
 /**
@@ -114,6 +117,65 @@ export async function changeTeamMembershipRole(
     where: { id },
     data: { isKetua },
   });
+}
+
+/**
+ * Input ubah status lapangan + catatan (issue #54). `statusDiubahOlehId`
+ * adalah Pegawai.id aktor (kolom audit baris); `actorUserId` adalah User.id
+ * aktor untuk `ActivityLog.actorId` (model itu mengacu ke User, bukan Pegawai).
+ */
+export interface ChangeTeamMembershipStatusInput {
+  status: 'SESUAI' | 'TIDAK_AKTIF';
+  catatan?: string | null;
+  statusDiubahOlehId: string;
+  actorUserId: string;
+}
+
+/**
+ * Ubah status lapangan + catatan anggota tim, dan tulis satu baris
+ * ActivityLog (issue #54). Menerima `PrismaClient` biasa atau
+ * `Prisma.TransactionClient` seperti fungsi lain di modul ini — pemanggil
+ * (`PrismaAnggotaTimRepository.updateStatus`) membungkus pemanggilan ini
+ * dalam `prisma.$transaction()` supaya update status dan ActivityLog atomik
+ * (AGENTS.md: operasi atomik di repository/service, bukan di sini — fungsi
+ * ini sendiri tidak membuka transaksi baru agar tetap bisa disusun di dalam
+ * transaksi pemanggil lain, konsisten dengan `addTeamMembership` dkk).
+ */
+export async function changeTeamMembershipStatus(
+  client: TeamMembershipWriterClient,
+  id: string,
+  input: ChangeTeamMembershipStatusInput,
+): Promise<TeamMembershipRecord> {
+  const existing = await client.anggotaTim.findUniqueOrThrow({
+    where: { id },
+    select: { status: true },
+  });
+
+  const updated = await client.anggotaTim.update({
+    where: { id },
+    data: {
+      status: input.status,
+      catatan: input.catatan ?? null,
+      statusDiubahOlehId: input.statusDiubahOlehId,
+      statusDiubahPada: new Date(),
+    },
+  });
+
+  await client.activityLog.create({
+    data: {
+      entityType: 'anggota_tim',
+      entityId: id,
+      actorId: input.actorUserId,
+      verb: 'update_status',
+      field: 'status',
+      oldValue: existing.status,
+      newValue: input.status,
+      comment: input.catatan ?? null,
+      epoch: Date.now(),
+    },
+  });
+
+  return updated;
 }
 
 /**

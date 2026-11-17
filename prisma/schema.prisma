@@ -167,6 +167,8 @@ model Pegawai {
   gelarBelakang             String?                        @map("gelar_belakang")
   anggotaRKAnggota          AnggotaRKAnggota[]
   anggotaTim                AnggotaTim[]
+  /// Baris AnggotaTim yang status/catatannya terakhir diubah oleh pegawai ini (issue #54).
+  anggotaTimStatusDiubah    AnggotaTim[]                   @relation("AnggotaTimStatusDiubahOleh")
   proyekPics                ProyekPIC[]
   siklusReleased            SiklusPenugasan[]              @relation("SiklusReleasedBy")
   aktivitasApproved         Aktivitas[]                    @relation("AktivitasApprovedBy")
@@ -333,14 +335,21 @@ model AnggotaTim {
   sumber         SumberKeanggotaanTim @default(MANUAL)
   status         StatusKeanggotaanTim @default(SESUAI)
   catatan        String?
+  /// Pegawai yang terakhir mengubah status/catatan (issue #54). Nullable: baris lama
+  /// dan baris yang belum pernah diubah statusnya setelah dibuat tidak punya nilai.
+  statusDiubahOlehId String?          @map("status_diubah_oleh_id")
+  /// Kapan status/catatan terakhir diubah (issue #54).
+  statusDiubahPada   DateTime?        @map("status_diubah_pada")
   pegawai        Pegawai              @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
   tim            Tim                  @relation(fields: [timId], references: [id], onDelete: Cascade)
+  statusDiubahOleh Pegawai?           @relation("AnggotaTimStatusDiubahOleh", fields: [statusDiubahOlehId], references: [id])
 
   // Uniqueness baris aktif: partial unique anggota_tim_tim_id_pegawai_id_active_key (migration)
   @@index([timId, pegawaiId, deletedAt])
   @@index([pegawaiId, deletedAt])
   @@index([timId, deletedAt])
   @@index([isKetua, deletedAt])
+  @@index([statusDiubahOlehId])
   @@map("anggota_tim")
 }
 
@@ -350,9 +359,13 @@ enum SumberKeanggotaanTim {
   KIPAPP
 }
 
-/// Status lapangan keanggotaan tim. Hanya SESUAI dipakai saat ini — nilai lain menyusul di tiket lanjutan. ADR 0003.
+/// Status lapangan keanggotaan tim (issue #54). SESUAI = kondisi lapangan sesuai data;
+/// TIDAK_AKTIF = anggota tercatat di tim tapi tidak aktif di lapangan. Status ini TIDAK
+/// mengubah hak akses data tim (lihat access-tim-policy.ts: canReadTim tetap memakai
+/// deletedAt saja, bukan status) — murni catatan lapangan. ADR 0003.
 enum StatusKeanggotaanTim {
   SESUAI
+  TIDAK_AKTIF
 }
 
 model IKU {

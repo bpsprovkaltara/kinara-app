@@ -55,3 +55,21 @@ export async function isAnggotaOfTim(
   });
   return anggota !== null;
 }
+
+/**
+ * Ambil baris AnggotaTim `anggotaId` milik tim `timId`, AKTIF atau yang
+ * sudah berakhir (issue #54: ubah status lapangan harus tetap menolak dengan
+ * 409 "sudah berakhir", bukan 404 "tidak ditemukan" yang disamarkan seperti
+ * `isAnggotaOfTim`). IDOR tetap dicegah: baris milik tim lain tidak pernah
+ * ditemukan lewat `timId` di URL.
+ */
+export async function findAnggotaTimInTim(
+  prisma: PrismaClient,
+  anggotaId: string,
+  timId: string,
+): Promise<{ id: string; pegawaiId: string; deletedAt: Date | null } | null> {
+  return prisma.anggotaTim.findFirst({
+    where: { id: anggotaId, timId },
+    select: { id: true, pegawaiId: true, deletedAt: true },
+  });
+}
