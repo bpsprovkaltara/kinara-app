@@ -1133,8 +1133,11 @@ model SyncApiClient {
 }
 
 /// Tipe perubahan keanggotaan tim di feed "changes" Sync API (issue #56).
-/// Hanya jalur manual (tambah/keluar/ubah peran) dan ubah status — impor
-/// KIPAPP tidak memakai feed ini (lihat tim-membership-change-writer.ts).
+/// Jalur manual (tambah/keluar/ubah peran) dan ubah status, DITAMBAH impor
+/// KIPAPP tim_matriks sejak issue #57: buka (TAMBAH), akhiri (KELUAR), dan
+/// ubah sumber dan/atau peran (UBAH_PERAN — tidak ada nilai terpisah untuk
+/// "sumber diadopsi dari manual" supaya tidak perlu migration skema; lihat
+/// komentar `upsertAnggotaTim` di kipapp-resolvers.ts).
 enum SyncTimMembershipChangeType {
   TAMBAH
   KELUAR
