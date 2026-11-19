@@ -12,7 +12,10 @@ import {
   TimFilters,
 } from '@/core/repositories/ITimRepository';
 import { Tim } from '@/core/entities/Tim';
+import { NotFoundError } from '@/core/errors/domain-error';
 import { addTeamMembership } from '@/application/services/team-membership-writer';
+import { recordTimTeamChange } from '@/application/services/sync-api/tim-membership-change-writer';
+import { lockTimRow } from '@/application/services/sync-api/tim-row-lock';
 
 export class PrismaTimRepository implements ITimRepository {
   constructor(private prisma: PrismaClient) { }
@@ -187,52 +190,106 @@ export class PrismaTimRepository implements ITimRepository {
     return results.map((r) => this.toDomain(r));
   }
 
+  /**
+   * Update tim. Dibungkus transaksi karena perubahan nama/unit kerja/periode
+   * (field konsumen-visible) atomik dengan satu entri feed changes Sync API
+   * TIM_DIUBAH PER keanggotaan tim ini — aktif maupun berakhir (issue #58 AC1) — bila salah
+   * satu gagal, keduanya rollback. `before`/`after` dibandingkan untuk
+   * memastikan entri hanya ditulis bila field itu BENAR berubah (field lain
+   * seperti description/isActive/ikuIds tidak memicu entri).
+   *
+   * Baris tim DIKUNCI dulu sebelum membaca `before` (urutan lock tim →
+   * anggota → kursor, lihat `tim-row-lock.ts`): tanpa kunci, rename B yang
+   * commit di antara baca-`before` dan tulis rename A membuat A membandingkan
+   * dengan nilai basi — mis. A mengembalikan nama awal dan dianggap "tidak
+   * berubah" padahal nama di database sudah diganti B, sehingga entri
+   * perubahan hilang dan salinan konsumen menyimpang.
+   */
   async update(id: string, data: UpdateTimDTO): Promise<Tim> {
-    const updateData: any = {
-      name: data.name,
-      description: data.description,
-      isActive: data.isActive,
-    };
+    const result = await this.prisma.$transaction(async (tx) => {
+      await lockTimRow(tx, id, 'write');
+      const before = await tx.tim.findUniqueOrThrow({
+        where: { id },
+        select: { name: true, unitKerjaId: true, periodeId: true },
+      });
 
-    if (data.ikuIds !== undefined) {
-      updateData.iku = {
-        set: data.ikuIds.map(id => ({ id }))
+      const updateData: any = {
+        name: data.name,
+        description: data.description,
+        isActive: data.isActive,
       };
-    }
 
-    const result = await this.prisma.tim.update({
-      where: { id },
-      data: updateData,
-      include: {
-        anggota: {
-          where: { deletedAt: null },
-          include: {
-            pegawai: {
-              select: {
-                id: true,
-                namaLengkap: true,
-                nip: true,
-                jabatan: true,
-                status: true,
+      if (data.ikuIds !== undefined) {
+        updateData.iku = {
+          set: data.ikuIds.map(id => ({ id }))
+        };
+      }
+
+      const updated = await tx.tim.update({
+        where: { id },
+        data: updateData,
+        include: {
+          anggota: {
+            where: { deletedAt: null },
+            include: {
+              pegawai: {
+                select: {
+                  id: true,
+                  namaLengkap: true,
+                  nip: true,
+                  jabatan: true,
+                  status: true,
+                },
               },
             },
           },
+          iku: {
+            select: { id: true, code: true, name: true }
+          }
         },
-        iku: {
-          select: { id: true, code: true, name: true }
-        }
-      },
+      });
+
+      // UpdateTimDTO hari ini hanya mengizinkan ubah name lewat jalur manual
+      // (unitKerjaId/periodeId diisi lewat impor KIPAPP, lihat upsertTim di
+      // kipapp-resolvers.ts) — perbandingan generik ketiga field tetap aman
+      // dan otomatis berlaku bila field itu ditambah ke DTO ini nanti.
+      const teamFieldsChanged =
+        before.name !== updated.name ||
+        before.unitKerjaId !== updated.unitKerjaId ||
+        before.periodeId !== updated.periodeId;
+      if (teamFieldsChanged) {
+        await recordTimTeamChange(tx, { changeType: 'TIM_DIUBAH', timId: id });
+      }
+
+      return updated;
     });
 
     return this.toDomain(result);
   }
 
+  /**
+   * Soft delete tim. Atomik dengan satu entri feed changes Sync API
+   * TIM_DIHAPUS PER keanggotaan tim ini — aktif maupun yang sudah berakhir
+   * (issue #58 AC2, keputusan pengguna).
+   *
+   * Baris tim dikunci (`write`) lebih dulu: penghapus kedua yang menunggu
+   * kunci itu melihat tim SUDAH terhapus dan berhenti tanpa menulis apa pun
+   * (idempoten — tidak menimpa `deletedAt` dan tidak menggandakan TIM_DIHAPUS),
+   * dan penulis keanggotaan yang menunggu kunci `share` melihat tim terhapus lalu
+   * ditolak (lihat `PrismaAnggotaTimRepository`).
+   */
   async softDelete(id: string): Promise<void> {
-    await this.prisma.tim.update({
-      where: { id },
-      data: {
-        deletedAt: new Date(),
-      },
+    await this.prisma.$transaction(async (tx) => {
+      const locked = await lockTimRow(tx, id, 'write');
+      if (!locked) throw new NotFoundError('Tim tidak ditemukan');
+      if (locked.deletedAt) return;
+      await tx.tim.update({
+        where: { id },
+        data: {
+          deletedAt: new Date(),
+        },
+      });
+      await recordTimTeamChange(tx, { changeType: 'TIM_DIHAPUS', timId: id });
     });
   }
 

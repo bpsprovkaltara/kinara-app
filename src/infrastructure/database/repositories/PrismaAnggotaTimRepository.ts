@@ -4,7 +4,7 @@
  * Implements the IAnggotaTimRepository interface using Prisma.
  */
 
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { PrismaClient, type Prisma } from '@/infrastructure/database/prisma/generated-client';
 import {
   IAnggotaTimRepository,
   CreateAnggotaTimDTO,
@@ -21,6 +21,74 @@ import {
   removeTeamMembership,
 } from "@/application/services/team-membership-writer";
 import { recordTimMembershipChange } from "@/application/services/sync-api/tim-membership-change-writer";
+import { lockTimRow } from "@/application/services/sync-api/tim-row-lock";
+import { ConflictError, NotFoundError } from "@/core/errors/domain-error";
+
+/**
+ * Kunci baris tim `timId` (mode `share`) dan tolak bila tim terhapus/tidak ada
+ * (issue #58). Langkah PERTAMA setiap penulis keanggotaan (tambah, ubah peran,
+ * ubah status, keluarkan) supaya urutan lock global tim → anggota_tim → kursor
+ * konsisten dengan hapus/ubah tim dan impor: hapus tim yang sedang berjalan
+ * membuat penulis menunggu lalu ditolak (tidak ada entri keanggotaan SESUDAH
+ * TIM_DIHAPUS), dan penulis yang lebih dulu membuat hapus tim menunggu sehingga
+ * TIM_DIHAPUS membawa keadaan hasil mutasinya.
+ */
+async function lockActiveTim(tx: Prisma.TransactionClient, timId: string): Promise<void> {
+  const tim = await lockTimRow(tx, timId, 'share');
+  if (!tim || tim.deletedAt) throw new NotFoundError('Tim tidak ditemukan');
+}
+
+/**
+ * `timId` sebuah keanggotaan tidak pernah berubah (tidak ada jalur tulis yang
+ * memindahkan keanggotaan antar-tim), jadi dibaca SEBELUM kunci tim aman.
+ * Mengembalikan baris yang dibaca agar pemanggil tidak membaca ulang di luar
+ * kunci tim: `pegawaiId` (promosi ketua) dan `deletedAt` (keanggotaan sudah
+ * berakhir). Tim terhapus SELALU ditolak lebih dulu dari keadaan keanggotaan.
+ */
+async function lockActiveTimOfMembership(
+  tx: Prisma.TransactionClient,
+  anggotaId: string,
+): Promise<{ timId: string; pegawaiId: string; deletedAt: Date | null }> {
+  const membership = await tx.anggotaTim.findUniqueOrThrow({
+    where: { id: anggotaId },
+    select: { timId: true, pegawaiId: true, deletedAt: true },
+  });
+  await lockActiveTim(tx, membership.timId);
+  return membership;
+}
+
+/**
+ * Efek samping menjadikan `pegawaiId` ketua tim (peran ATASAN + ketua lama
+ * diturunkan), dijalankan DI DALAM transaksi penulis keanggotaan SETELAH
+ * `lockActiveTim` (issue #58, review independen): bila penulisan keanggotaan
+ * ditolak (tim terhapus/sedang dihapus) atau gagal, perubahan role dan
+ * penurunan ketua lama ikut rollback — tidak ada ATASAN "bocor" dari
+ * permintaan yang ditolak. Urutan lock: tim → pegawai → anggota_tim → kursor;
+ * baris pegawai diambil lebih dulu dari kursor supaya dua promosi pegawai yang
+ * sama tidak saling menunggu kursor dan baris pegawai.
+ *
+ * Mengembalikan keanggotaan ketua lama yang diturunkan; PEMANGGIL mencatat
+ * UBAH_PERAN-nya (`recordTimMembershipChange`) SESUDAH semua tulisan baris
+ * selesai, supaya kunci kursor tetap langkah terakhir sebelum commit.
+ */
+async function promoteToKetua(
+  tx: Prisma.TransactionClient,
+  timId: string,
+  pegawaiId: string,
+  exceptAnggotaId?: string,
+) {
+  await tx.pegawai.update({ where: { id: pegawaiId }, data: { role: 'ATASAN' } });
+  const ketuaLama = await tx.anggotaTim.findMany({
+    where: { timId, isKetua: true, deletedAt: null, ...(exceptAnggotaId ? { id: { not: exceptAnggotaId } } : {}) },
+    select: { id: true },
+    orderBy: { id: 'asc' },
+  });
+  const diturunkan = [];
+  for (const { id } of ketuaLama) {
+    diturunkan.push(await changeTeamMembershipRole(tx, id, false));
+  }
+  return diturunkan;
+}
 
 export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
   constructor(private prisma: PrismaClient) {}
@@ -51,10 +119,29 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
    * Create a new anggota tim. Atomik dengan satu entri feed changes Sync
    * API TAMBAH (issue #56, jalur manual) — bila salah satu gagal, keduanya
    * rollback.
+   *
+   * Tim harus ada dan belum dihapus (issue #58): snapshot menyembunyikan tim
+   * terhapus dan TIM_DIHAPUS hanya ditulis untuk keanggotaan yang sudah ada
+   * saat tim dihapus, jadi anggota baru di tim terhapus akan muncul sebagai
+   * TAMBAH tanpa penanda hapus. Baris tim dikunci `FOR SHARE` SEBELUM tulis
+   * (urutan lock: tim → anggota_tim → kursor, sama dengan hapus/ubah tim dan
+   * impor KIPAPP): hapus tim yang belum commit membuat tambah anggota menunggu
+   * lalu ditolak; tambah anggota yang lebih dulu membuat hapus tim menunggu
+   * dan TIM_DIHAPUS-nya ikut mencakup anggota baru itu.
+   *
+   * `isKetua: true` juga menjalankan efek sampingnya DI TRANSAKSI YANG SAMA
+   * (`promoteToKetua`): role pegawai → ATASAN dan ketua lama turun (satu entri
+   * UBAH_PERAN per ketua lama), sehingga penolakan karena tim terhapus tidak
+   * meninggalkan role ATASAN atau ketua lama yang sudah diturunkan.
    */
   async create(data: CreateAnggotaTimDTO): Promise<AnggotaTim> {
     const result = await this.prisma.$transaction(async (tx) => {
+      await lockActiveTim(tx, data.timId);
+      const diturunkan = data.isKetua ? await promoteToKetua(tx, data.timId, data.pegawaiId) : [];
       const created = await addTeamMembership(tx, data);
+      for (const membership of diturunkan) {
+        await recordTimMembershipChange(tx, { changeType: 'UBAH_PERAN', membership });
+      }
       await recordTimMembershipChange(tx, { changeType: 'TAMBAH', membership: created });
       return created;
     });
@@ -126,11 +213,21 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
 
   /**
    * Update anggota tim (ubah peran/isKetua). Atomik dengan satu entri feed
-   * changes Sync API UBAH_PERAN (issue #56, jalur manual).
+   * changes Sync API UBAH_PERAN (issue #56, jalur manual). Menolak NotFound bila
+   * tim sudah/sedang dihapus (`lockActiveTim`, issue #58).
+   *
+   * `isKetua: true` juga menjalankan efek sampingnya DI TRANSAKSI YANG SAMA
+   * (`promoteToKetua`): role pegawai → ATASAN dan ketua lama turun (satu entri
+   * UBAH_PERAN per ketua lama) — rollback bersama bila penulisan ditolak.
    */
   async update(id: string, data: UpdateAnggotaTimDTO): Promise<AnggotaTim> {
     const result = await this.prisma.$transaction(async (tx) => {
+      const { timId, pegawaiId } = await lockActiveTimOfMembership(tx, id);
+      const diturunkan = data.isKetua ? await promoteToKetua(tx, timId, pegawaiId, id) : [];
       const updated = await changeTeamMembershipRole(tx, id, data.isKetua ?? false);
+      for (const membership of diturunkan) {
+        await recordTimMembershipChange(tx, { changeType: 'UBAH_PERAN', membership });
+      }
       await recordTimMembershipChange(tx, { changeType: 'UBAH_PERAN', membership: updated });
       return updated;
     });
@@ -141,9 +238,15 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
   /**
    * Ubah status lapangan + catatan, dan tulis ActivityLog, atomik (issue #54).
    * Atomik juga dengan satu entri feed changes Sync API UBAH_STATUS (issue #56).
+   * Menolak NotFound bila tim sudah/sedang dihapus (`lockActiveTim`, issue #58),
+   * lalu Conflict bila keanggotaan sudah berakhir — urutan itu disengaja.
    */
   async updateStatus(id: string, data: UpdateAnggotaTimStatusDTO): Promise<AnggotaTim> {
     const result = await this.prisma.$transaction(async (tx) => {
+      const { deletedAt } = await lockActiveTimOfMembership(tx, id);
+      // Keanggotaan yang sudah berakhir tidak boleh diubah statusnya — riwayat tetap seperti saat
+      // berakhir. Diperiksa SESUDAH kunci tim: tim terhapus → 404 lebih dulu dari 409 ini.
+      if (deletedAt) throw new ConflictError('Keanggotaan sudah berakhir, status tidak dapat diubah');
       const updated = await changeTeamMembershipStatus(tx, id, data);
       await recordTimMembershipChange(tx, { changeType: 'UBAH_STATUS', membership: updated });
       return updated;
@@ -154,10 +257,12 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
 
   /**
    * Soft delete anggota tim. Atomik dengan satu entri feed changes Sync API
-   * KELUAR (issue #56, jalur manual).
+   * KELUAR (issue #56, jalur manual). Menolak NotFound bila tim sudah/sedang
+   * dihapus (`lockActiveTim`, issue #58).
    */
   async softDelete(id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
+      await lockActiveTimOfMembership(tx, id);
       const removed = await removeTeamMembership(tx, id);
       await recordTimMembershipChange(tx, { changeType: 'KELUAR', membership: removed });
     });

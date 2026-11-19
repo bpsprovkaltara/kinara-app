@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createActor, createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
+import { createGate, settledOrBlocked } from '../../utils/pg-lock-wait';
 
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: vi.fn() }));
 
@@ -193,4 +194,59 @@ describe('Bahan tim', () => {
     const otherTim = await invoke(r.attachBahan, { method: 'POST', params: { id: other.tim.id }, body: { bahanId: bahan.id } });
     expect(otherTim.status).toBe(201);
   });
+});
+
+describe('POST /api/v1/tim/[id]/anggota pada tim yang sudah dihapus (issue #58)', () => {
+  it('menolak 404 tanpa membuat keanggotaan maupun entri changes Sync API', async () => {
+    const baru = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
+    const tim = await prisma.tim.create({ data: { name: 'Tim HTTP Akan Dihapus', isActive: true } });
+    const params = { id: tim.id };
+    as(fx.ppk);
+    expect((await invoke(r.delete, { method: 'DELETE', params })).status).toBe(200);
+
+    const res = await invoke(r.addAnggota, { method: 'POST', params, body: { pegawaiId: baru.id } });
+
+    expect(res.status).toBe(404);
+    expect(await prisma.anggotaTim.count({ where: { timId: tim.id } })).toBe(0);
+    expect(await prisma.syncTimMembershipChange.count({ where: { timId: tim.id } })).toBe(0);
+  });
+
+  it('menolak 404 untuk tim yang tidak ada (bukan 500 akibat pelanggaran FK)', async () => {
+    const baru = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
+    as(fx.ppk);
+
+    const res = await invoke(r.addAnggota, { method: 'POST', params: { id: randomUUID() }, body: { pegawaiId: baru.id } });
+
+    expect(res.status).toBe(404);
+  });
+
+  it('balapan: hapus tim belum commit saat POST sudah lolos pra-cek → 404 (bukan 500 APPLICATION_ERROR), tanpa keanggotaan maupun entri changes', async () => {
+    const baru = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
+    const tim = await prisma.tim.create({ data: { name: 'Tim HTTP Balapan Hapus', isActive: true } });
+    const prismaDelete = new PrismaClient();
+    try {
+      const deleteWrote = createGate();
+      const releaseDelete = createGate();
+      const deleteTx = prismaDelete.$transaction(async (tx) => {
+        await tx.tim.update({ where: { id: tim.id }, data: { deletedAt: new Date() } });
+        deleteWrote.open();
+        await releaseDelete.opened;
+      }, { timeout: 20_000, maxWait: 20_000 });
+      await deleteWrote.opened;
+
+      // Pra-cek route membaca tim aktif (hapus belum commit), lalu repository menunggu lock tim.
+      as(fx.ppk);
+      const post = invoke(r.addAnggota, { method: 'POST', params: { id: tim.id }, body: { pegawaiId: baru.id } });
+      expect(await settledOrBlocked(prisma, post)).toBe('blocked');
+      releaseDelete.open();
+      await deleteTx;
+      const res = await post;
+
+      expect(res.status).toBe(404);
+      expect(await prisma.anggotaTim.count({ where: { timId: tim.id } })).toBe(0);
+      expect(await prisma.syncTimMembershipChange.count({ where: { timId: tim.id } })).toBe(0);
+    } finally {
+      await prismaDelete.$disconnect();
+    }
+  }, 30_000);
 });

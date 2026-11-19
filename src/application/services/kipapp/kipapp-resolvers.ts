@@ -24,9 +24,21 @@ import {
   setTeamMembershipSource,
   type TeamMembershipRecord,
 } from '@/application/services/team-membership-writer';
-import { recordTimMembershipChange } from '@/application/services/sync-api/tim-membership-change-writer';
+import {
+  recordTimMembershipChange,
+  type RecordTimTeamChangeInput,
+} from '@/application/services/sync-api/tim-membership-change-writer';
+import { lockTimRowByKipappId } from '@/application/services/sync-api/tim-row-lock';
 
 const NAME_MAX = 500;
+
+/**
+ * Event perubahan level TIM yang DIBUFFER (belum dicatat ke feed changes),
+ * dipakai `upsertTim` dan `kipapp-scope-tim-matriks.ts` (review independen,
+ * issue #58 — deadlock regresi sama dengan issue #57, lihat komentar
+ * `upsertTim` untuk alasannya).
+ */
+export type PendingTeamChangeEvent = RecordTimTeamChangeInput;
 
 /**
  * Satu event perubahan keanggotaan yang DIBUFFER (belum dicatat ke feed changes),
@@ -223,7 +235,15 @@ export async function upsertTim(
   tx: Tx,
   input: { kipappTimId: string; name?: string; fallbackName: string; level?: number; unitKerjaId: string; periodeId: string },
   c: EntityCounters,
+  pendingTeamChanges: PendingTeamChangeEvent[],
 ) {
+  // Kunci baris tim (bila sudah ada) SEBELUM membaca/membandingkan dan sebelum
+  // roster ditulis — termasuk saat tim tidak berubah (no-op). Tanpa kunci ini
+  // hapus tim bisa commit di tengah impor lalu anggota baru tercatat TAMBAH
+  // SESUDAH TIM_DIHAPUS (FK anggota_tim→tim hanya FOR KEY SHARE, tidak bentrok
+  // dengan UPDATE deleted_at), dan `existing` bisa basi terhadap rename
+  // konkuren. Urutan lock: tim → anggota_tim → kursor (`tim-row-lock.ts`).
+  await lockTimRowByKipappId(tx, input.kipappTimId);
   const existing = await tx.tim.findUnique({ where: { kipappTimId: input.kipappTimId } });
   if (existing?.deletedAt) throw tombstoneError('Tim', input.kipappTimId);
   if (!existing) {
@@ -258,6 +278,33 @@ export async function upsertTim(
   }
   const tim = await tx.tim.update({ where: { id: existing.id }, data });
   record(c, 'updated');
+
+  // Issue #58 AC1: nama/unit kerja/periode tim adalah field konsumen-visible
+  // — bila BENAR berubah (termasuk pengisian pertama null → nilai, satu-
+  // satunya jalan unitKerjaId/periodeId "berubah" lewat impor ini, lihat
+  // guard konflik kepemilikan di atas), catat satu entri TIM_DIUBAH per
+  // keanggotaan tim ini (aktif maupun berakhir). kipappLevel sengaja TIDAK diikutkan — bukan
+  // field yang dilihat konsumen Sync API (tidak ada di TimTeamChangeSnapshot).
+  //
+  // Event DIBUFFER (`pendingTeamChanges.push`), BUKAN dicatat segera lewat
+  // `recordTimTeamChange` di sini — review independen, issue #58: mencatat
+  // segera akan mengunci kursor singleton untuk SETIAP keanggotaan tim
+  // ini SEBELUM roster loop (`kipapp-scope-tim-matriks.ts`) sempat mengunci
+  // baris anggota yang akan ditulisnya sendiri (`upsertAnggotaTim`). Itu
+  // persis pola deadlock issue #57: kursor terkunci sebelum baris anggota —
+  // terbalik dari jalur manual (baris dulu, baru kursor) — berisiko circular
+  // wait/deadlock nyata (PostgreSQL 40P01) dengan transaksi manual konkuren.
+  // `kipapp-scope-tim-matriks.ts` mencatat seluruh `pendingTeamChanges`
+  // SETELAH semua mutasi domain roster selesai, sama seperti `pendingEvents`
+  // keanggotaan — lihat `tests/integration/kipapp/tim-team-changed-import-lock-order.test.ts`.
+  const teamFieldsChanged =
+    existing.name !== tim.name ||
+    existing.unitKerjaId !== tim.unitKerjaId ||
+    existing.periodeId !== tim.periodeId;
+  if (teamFieldsChanged) {
+    pendingTeamChanges.push({ changeType: 'TIM_DIUBAH', timId: tim.id });
+  }
+
   return tim;
 }
 

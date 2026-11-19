@@ -181,12 +181,15 @@ describe('resolver KIPAPP M1', () => {
     const periode = await prisma.periodeKinerja.create({ data: { name: `TIM ${year}`, year, startDate: new Date(`${year}-01-01`), endDate: new Date(`${year}-12-31`) } });
     const unit = await prisma.unitKerja.findUniqueOrThrow({ where: { slug: 'kipapp-menara-test' } });
     const input = { kipappTimId: `${graph.prefix}91`, fallbackName: 'Fallback', unitKerjaId: unit.id, periodeId: periode.id };
-    await prisma.$transaction((tx) => upsertTim(tx, { ...input, name: 'Nama Tim' }, emptyEntityCounters()));
-    const kept = await prisma.$transaction((tx) => upsertTim(tx, input, emptyEntityCounters()));
+    // `upsertTim` membuffer event TIM_DIUBAH (issue #58) alih-alih mencatatnya
+    // segera (lihat kipapp-resolvers.ts) — tim ini tidak punya keanggotaan,
+    // jadi buffer di sini selalu kosong; diteruskan apa adanya tanpa di-flush.
+    await prisma.$transaction((tx) => upsertTim(tx, { ...input, name: 'Nama Tim' }, emptyEntityCounters(), []));
+    const kept = await prisma.$transaction((tx) => upsertTim(tx, input, emptyEntityCounters(), []));
     expect(kept.name).toBe('Nama Tim');
     await prisma.tim.update({ where: { id: kept.id }, data: { deletedAt: new Date() } });
     await expect(
-      prisma.$transaction((tx) => upsertTim(tx, input, emptyEntityCounters())),
+      prisma.$transaction((tx) => upsertTim(tx, input, emptyEntityCounters(), [])),
     ).rejects.toMatchObject({ code: 'KIPAPP_ID_SOFT_DELETED' });
   });
 });

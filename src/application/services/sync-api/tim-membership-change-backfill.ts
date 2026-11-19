@@ -9,6 +9,15 @@
  * konsumen baru yang mulai dari changes (tanpa snapshot) melihat baris itu
  * sama seperti konsumen yang sudah ada (lihat ADR issue #49, user story #50).
  *
+ * Issue #58: tim yang SUDAH dihapus sebelum feed mencatat penghapusan tim
+ * juga diisi — setelah TAMBAH/KELUAR di atas, SEMUA keanggotaan pada tim
+ * terhapus (aktif maupun yang sudah berakhir, keputusan pengguna) yang belum
+ * bertanda mendapat satu entri TIM_DIHAPUS (lihat `backfillDeletedTim`),
+ * dengan keadaan keanggotaannya apa adanya; supaya konsumen yang menyimpan
+ * salinan keanggotaan itu tidak menyimpang selamanya (snapshot sudah
+ * menyembunyikan tim terhapus). Idempoten per keanggotaan: penanda TIM_DIHAPUS
+ * yang sudah ada (jalur normal, atau pengisian sebelumnya) tidak digandakan.
+ *
  * Aman dijalankan ulang (idempoten): tiap baris ditulis dalam transaksinya
  * sendiri dengan pengecekan ulang DI DALAM transaksi itu — baris yang sudah
  * punya entri (baik dari jalur normal maupun dari pemanggilan fungsi ini
@@ -30,13 +39,20 @@
  * baru setelah row lock didapat, cek entri existing; (3) baru
  * `recordTimMembershipChange` (lock kursor) bila belum ada — urutan ini
  * sama dengan jalur normal (manual/impor): membership-row lock →
- * existing-event check → cursor lock.
+ * existing-event check → cursor lock. Sebelum semuanya, baris TIM dikunci
+ * (`lockTimRow`, mode share): hapus/ubah tim yang konkuren memegang kursor lalu
+ * menulis entri TIM_* untuk anggota yang sama (FK entri → anggota_tim, FOR KEY
+ * SHARE) akan deadlock dengan FOR UPDATE di atas bila backfill sudah memegang
+ * baris anggota; dengan kunci tim lebih dulu, salah satunya menunggu di tim dan
+ * pengecekan entri berikutnya melihat entri TIM_* yang sudah commit.
  */
 import type { PrismaClient, Prisma } from '@/infrastructure/database/prisma/generated-client';
 import {
   recordTimMembershipChange,
+  recordTimTeamChange,
   type TimMembershipChangeType,
 } from '@/application/services/sync-api/tim-membership-change-writer';
+import { lockTimRow } from '@/application/services/sync-api/tim-row-lock';
 import type { TeamMembershipRecord } from '@/application/services/team-membership-writer';
 
 export interface BackfillTimMembershipChangesResult {
@@ -46,6 +62,12 @@ export interface BackfillTimMembershipChangesResult {
   inserted: number;
   /** Jumlah baris yang dilewati karena sudah punya entri. */
   skipped: number;
+  /**
+   * Jumlah entri TIM_DIHAPUS yang ditulis (atau, pada dry run, akan ditulis)
+   * untuk keanggotaan (aktif maupun berakhir) pada tim yang SUDAH dihapus
+   * tanpa penanda TIM_DIHAPUS (issue #58).
+   */
+  timDihapus: number;
 }
 
 /** Keadaan aktif → TAMBAH (baru muncul di feed); sudah berakhir → KELUAR (keadaan akhir). */
@@ -80,6 +102,56 @@ async function lockCurrentMembership(
 }
 
 /**
+ * Keanggotaan (aktif DAN berakhir) pada tim yang sudah dihapus tetapi belum
+ * punya entri TIM_DIHAPUS, dikelompokkan per tim (issue #58). Tim yang dihapus
+ * SEBELUM feed mencatat penghapusan tim (atau sebelum fan-out mencakup riwayat)
+ * tidak akan pernah mendapat TIM_DIHAPUS dari jalur normal; snapshot sudah
+ * menyembunyikannya, jadi tanpa pengisian ini konsumen yang pernah menarik
+ * keanggotaannya menyimpan salinan selamanya.
+ */
+async function findDeletedTimMembershipsWithoutMarker(prisma: PrismaClient): Promise<Map<string, string[]>> {
+  const memberships = await prisma.anggotaTim.findMany({
+    where: { tim: { deletedAt: { not: null } } },
+    select: { id: true, timId: true },
+  });
+  const marked = await prisma.syncTimMembershipChange.findMany({
+    where: { changeType: 'TIM_DIHAPUS', anggotaTimId: { in: memberships.map((row) => row.id) } },
+    select: { anggotaTimId: true },
+  });
+  const markedIds = new Set(marked.map((row) => row.anggotaTimId));
+  const byTim = new Map<string, string[]>();
+  for (const row of memberships) {
+    if (markedIds.has(row.id)) continue;
+    byTim.set(row.timId, [...(byTim.get(row.timId) ?? []), row.id]);
+  }
+  return byTim;
+}
+
+/**
+ * Tulis TIM_DIHAPUS untuk keanggotaan (aktif maupun berakhir) yang belum
+ * bertanda pada satu tim terhapus. Urutan lock tim → kursor (sama dengan hapus
+ * tim/impor): baris tim dikunci mode `write` lebih dulu sehingga backfill
+ * konkuren pada tim yang sama menunggu dan menemukan keanggotaan sudah bertanda
+ * saat giliran mereka.
+ */
+async function backfillDeletedTim(prisma: PrismaClient, timId: string): Promise<number> {
+  return prisma.$transaction(async (tx) => {
+    const tim = await lockTimRow(tx, timId, 'write');
+    if (!tim?.deletedAt) return 0;
+    const memberships = await tx.anggotaTim.findMany({ where: { timId }, select: { id: true } });
+    const marked = await tx.syncTimMembershipChange.findMany({
+      where: { changeType: 'TIM_DIHAPUS', anggotaTimId: { in: memberships.map((row) => row.id) } },
+      select: { anggotaTimId: true },
+    });
+    const markedIds = new Set(marked.map((row) => row.anggotaTimId));
+    const pending = memberships.map((row) => row.id).filter((id) => !markedIds.has(id));
+    if (pending.length === 0) return 0;
+    const cursors = await recordTimTeamChange(tx, { changeType: 'TIM_DIHAPUS', timId, anggotaTimIds: pending });
+    return cursors.length;
+  });
+}
+
+/**
  * Jalankan backfill satu kali. `dryRun` hanya menghitung baris yang AKAN
  * diisi tanpa menulis apa pun — dipakai mode `preflight` skrip CLI.
  */
@@ -99,11 +171,19 @@ export async function backfillTimMembershipChanges(
 
   // Hanya `id` yang dibutuhkan untuk menentukan kandidat — state aktual selalu dibaca
   // ULANG di dalam transaksi per-baris (lihat `lockCurrentMembership`), bukan dari sini.
-  const allMemberships = await prisma.anggotaTim.findMany({ select: { id: true } });
+  const allMemberships = await prisma.anggotaTim.findMany({ select: { id: true, timId: true } });
   const missing = allMemberships.filter((row) => !recordedIds.has(row.id));
 
   if (options.dryRun) {
-    return { scanned: allMemberships.length, inserted: missing.length, skipped: allMemberships.length - missing.length };
+    // Keanggotaan tanpa entri pada tim terhapus akan mendapat TAMBAH/KELUAR (di atas) LALU TIM_DIHAPUS.
+    const pendingByTim = await findDeletedTimMembershipsWithoutMarker(prisma);
+    const timDihapus = [...pendingByTim.values()].reduce((sum, ids) => sum + ids.length, 0);
+    return {
+      scanned: allMemberships.length,
+      inserted: missing.length,
+      skipped: allMemberships.length - missing.length,
+      timDihapus,
+    };
   }
 
   let inserted = 0;
@@ -111,6 +191,10 @@ export async function backfillTimMembershipChanges(
     // Transaksi per baris: lihat dokumentasi modul di atas untuk urutan lock yang wajib
     // dijaga (membership-row lock → existing-event check → cursor lock).
     const wrote = await prisma.$transaction(async (tx) => {
+      // Baris TIM dikunci lebih dulu (urutan global tim → anggota → kursor): hapus/ubah tim yang
+      // sedang berjalan menunggu atau ditunggu di sini, bukan di tengah kunci anggota (lihat
+      // `tim-row-lock.ts` — kunci anggota FOR UPDATE bentrok dengan FOR KEY SHARE entri TIM_*).
+      await lockTimRow(tx, candidate.timId, 'share');
       const current = await lockCurrentMembership(tx, candidate.id);
       if (!current) return false; // baris sudah tidak ada lagi (tidak terjadi lewat soft delete normal, tetap dijaga aman)
       const already = await tx.syncTimMembershipChange.findFirst({
@@ -127,5 +211,11 @@ export async function backfillTimMembershipChanges(
     if (wrote) inserted += 1;
   }
 
-  return { scanned: allMemberships.length, inserted, skipped: allMemberships.length - inserted };
+  // Setelah TAMBAH/KELUAR: TIM_DIHAPUS harus berkursor LEBIH BESAR dari entri keanggotaannya.
+  let timDihapus = 0;
+  for (const timId of (await findDeletedTimMembershipsWithoutMarker(prisma)).keys()) {
+    timDihapus += await backfillDeletedTim(prisma, timId);
+  }
+
+  return { scanned: allMemberships.length, inserted, skipped: allMemberships.length - inserted, timDihapus };
 }

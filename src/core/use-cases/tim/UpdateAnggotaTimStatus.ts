@@ -3,13 +3,13 @@
  * Tanggung jawab: Ubah status lapangan (SESUAI/TIDAK_AKTIF) + catatan pada
  *   satu baris AnggotaTim. Otorisasi (self/ketua/PPK/ADMIN_HR) adalah
  *   tanggung jawab route (lihat access policy di sana) — use case ini hanya
- *   menjaga invariant domain: baris harus ada dan belum berakhir.
+ *   menjaga invariant domain: baris harus ada (belum-berakhir dijaga repository).
  */
 
 import { AnggotaTim, StatusKeanggotaanTim } from '../../entities/AnggotaTim';
 import { IAnggotaTimRepository } from '../../repositories/IAnggotaTimRepository';
 import { err, ok } from '@/shared-kernel/result';
-import { ConflictError, NotFoundError, unexpectedDomainError } from '@/core/errors/domain-error';
+import { DomainError, NotFoundError, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface UpdateAnggotaTimStatusRequest {
   id: string;
@@ -33,11 +33,9 @@ export class UpdateAnggotaTimStatusUseCase {
         return err(new NotFoundError('Anggota tim tidak ditemukan'));
       }
 
-      // Keanggotaan yang sudah berakhir (tanggalSelesai/deletedAt terisi) tidak
-      // boleh diubah statusnya — riwayat tetap seperti saat berakhir.
-      if (existing.isDeleted) {
-        return err(new ConflictError('Keanggotaan sudah berakhir, status tidak dapat diubah'));
-      }
+      // Keanggotaan yang sudah berakhir (tanggalSelesai/deletedAt terisi) tidak boleh diubah
+      // statusnya (ConflictError) — dijaga repository SESUDAH kunci tim, supaya tim terhapus
+      // (NotFoundError) selalu menang atas 409 ini (issue #58).
 
       const anggotaTim: AnggotaTim = await this.anggotaTimRepository.updateStatus(request.id, {
         status: request.status,
@@ -48,6 +46,9 @@ export class UpdateAnggotaTimStatusUseCase {
 
       return ok({ anggotaTim });
     } catch (error) {
+      // Repository menolak tim terhapus/sedang dihapus dengan NotFoundError (issue #58) —
+      // pertahankan kodenya agar boundary HTTP memetakan 404, bukan 500.
+      if (error instanceof DomainError) return err(error);
       return err(unexpectedDomainError(error, 'Gagal mengubah status keanggotaan tim'));
     }
   }

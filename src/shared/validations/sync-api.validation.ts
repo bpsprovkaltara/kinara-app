@@ -39,6 +39,15 @@ export const SyncTimSnapshotQuerySchema = z.object({
   snapshotCursor: z.string().min(1).optional(),
 });
 
+/** Snapshot tim pada entri perubahan level tim TIM_DIUBAH/TIM_DIHAPUS (issue #58). */
+export const SyncTimTeamChangeSnapshotSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  unitKerja: z.object({ id: z.string().uuid(), name: z.string(), code: z.string() }).nullable(),
+  periode: z.object({ id: z.string().uuid(), name: z.string(), year: z.number().int() }).nullable(),
+  deletedAt: z.string().nullable(),
+});
+
 /** Keadaan lengkap AnggotaTim pada saat satu perubahan (issue #56). */
 export const SyncTimMembershipChangeStateSchema = z.object({
   id: z.string().uuid(),
@@ -51,9 +60,20 @@ export const SyncTimMembershipChangeStateSchema = z.object({
   status: z.string(),
   catatan: z.string().nullable(),
   deletedAt: z.string().nullable(),
+  // Hanya hadir pada entri TIM_DIUBAH/TIM_DIHAPUS (issue #58) — snapshot tim
+  // yang berubah, supaya konsumen tidak perlu query balik untuk tahu nama/
+  // unit kerja/periode/status hapus terbaru.
+  tim: SyncTimTeamChangeSnapshotSchema.optional(),
 });
 
-export const SyncTimMembershipChangeTypeSchema = z.enum(['TAMBAH', 'KELUAR', 'UBAH_PERAN', 'UBAH_STATUS']);
+export const SyncTimMembershipChangeTypeSchema = z.enum([
+  'TAMBAH',
+  'KELUAR',
+  'UBAH_PERAN',
+  'UBAH_STATUS',
+  'TIM_DIUBAH',
+  'TIM_DIHAPUS',
+]);
 
 export const SyncTimMembershipChangeItemSchema = z.object({
   cursor: z.string().min(1),

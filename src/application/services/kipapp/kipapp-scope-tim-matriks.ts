@@ -17,8 +17,9 @@ import {
   endMissingKipappMemberships,
   upsertTim,
   type PendingMembershipChangeEvent,
+  type PendingTeamChangeEvent,
 } from '@/application/services/kipapp/kipapp-resolvers';
-import { recordTimMembershipChange } from '@/application/services/sync-api/tim-membership-change-writer';
+import { recordTimMembershipChange, recordTimTeamChange } from '@/application/services/sync-api/tim-membership-change-writer';
 
 export function parseLevel(value: unknown): number | undefined {
   if (value === undefined || value === null || value === '') return undefined;
@@ -41,6 +42,12 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
   async apply(tx, entry, c) {
     const periode = await resolvePeriode(tx, entry, c);
     const { unitKerja } = await resolveOrganisasi(tx, entry, c);
+    // Event changes level TIM (TIM_DIUBAH) DIBUFFER di sini, bukan dicatat segera
+    // di dalam upsertTim — review independen issue #58, sama persis dengan alasan
+    // pendingEvents keanggotaan di bawah: mencatat segera akan mengunci kursor
+    // SEBELUM roster loop sempat mengunci baris anggotanya sendiri (deadlock nyata,
+    // lihat komentar `upsertTim` di kipapp-resolvers.ts).
+    const pendingTeamChanges: PendingTeamChangeEvent[] = [];
     const tim = await upsertTim(
       tx,
       {
@@ -52,6 +59,7 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
         periodeId: periode.id,
       },
       c,
+      pendingTeamChanges,
     );
 
     const presentPegawaiIds = new Set<string>();
@@ -91,16 +99,34 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
         );
       }
     }
-    if (entry.anggota.length === 0) {
-      return { warnings: [`Daftar anggota tim KIPAPP ${entry.timkerjaid} kosong; keanggotaan tidak diakhiri`] };
+    // Roster kosong tidak mengakhiri siapa pun (AC12 issue #49) — `endMissingKipappMemberships`
+    // dilewati, bukan di-early-return, supaya flush cursor di bawah (pendingEvents dan
+    // pendingTeamChanges) tetap SATU titik SETELAH semua mutasi domain baris anggota (termasuk
+    // endMissingKipappMemberships bila berjalan) — early return sebelum titik itu akan
+    // melewatkan entri TIM_DIUBAH yang dibuffer di upsertTim walau roster kosong (review
+    // independen, issue #58).
+    const emptyRosterWarning =
+      entry.anggota.length === 0
+        ? [`Daftar anggota tim KIPAPP ${entry.timkerjaid} kosong; keanggotaan tidak diakhiri`]
+        : undefined;
+    if (entry.anggota.length > 0) {
+      await endMissingKipappMemberships(tx, tim.id, presentPegawaiIds, c, pendingEvents);
     }
-    await endMissingKipappMemberships(tx, tim.id, presentPegawaiIds, c, pendingEvents);
 
     // Kursor changes feed baru disentuh DI SINI — setelah SEMUA mutasi domain roster tim ini
     // (upsert + akhiri) selesai, jadi setiap baris anggota tim ini sudah berhasil dikunci/ditulis
     // sebelum transaksi ini menunggu/menahan lock kursor (lihat komentar di kipapp-resolvers.ts).
     for (const event of pendingEvents) {
       await recordTimMembershipChange(tx, event);
+    }
+    // Perubahan level TIM (TIM_DIUBAH, dibuffer di upsertTim di atas) dicatat PALING TERAKHIR,
+    // setelah pendingEvents keanggotaan — tidak ada baris AnggotaTim baru yang perlu dikunci
+    // lagi setelah titik ini, jadi aman menyentuh kursor di sini (lihat komentar `upsertTim`).
+    for (const event of pendingTeamChanges) {
+      await recordTimTeamChange(tx, event);
+    }
+    if (emptyRosterWarning) {
+      return { warnings: emptyRosterWarning };
     }
   },
 };

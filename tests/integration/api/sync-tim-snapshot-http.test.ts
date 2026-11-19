@@ -7,6 +7,16 @@ import { addTeamMembership } from '@/application/services/team-membership-writer
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
 import { createSyncApiClient } from '@/application/services/sync-api/create-sync-api-client';
 import { SYNC_API_SCOPE_TIM_READ } from '@/infrastructure/auth/sync-api-key';
+import { PrismaTimRepository } from '@/infrastructure/database/repositories/PrismaTimRepository';
+
+/**
+ * String concat (bukan template literal `Bearer ${...}`) — lihat skill
+ * `secret-pattern-redaction-in-file-writes`: tooling penulis file bisa
+ * memangling template literal yang diikuti langsung kata "Bearer".
+ */
+function authHeader(plaintextKey: string): { authorization: string } {
+  return { authorization: 'Bearer ' + plaintextKey };
+}
 
 const prisma = new PrismaClient();
 let GET: RouteHandler;
@@ -177,5 +187,54 @@ describe('GET /api/v1/sync/tim/keanggotaan/snapshot', () => {
     expect(ids).not.toContain(deletedRow.id);
     expect(ids).not.toContain(futureRow.id);
     expect(ids).not.toContain(endedRow.id);
+  });
+
+  it('tim tanpa unit kerja/periode tertaut: snapshot mengembalikan unitKerja/periode null (bukan error)', async () => {
+    const tim = await createTestTim(prisma, { name: 'Tim Snapshot Tanpa Unit Periode' });
+    const pegawai = await createTestPegawai(prisma, undefined, { namaLengkap: 'Pegawai Tanpa Unit Periode' });
+    const membership = await addTeamMembership(prisma, { timId: tim.id, pegawaiId: pegawai.id, sumber: 'MANUAL' });
+    const { encodeSnapshotCursor } = await import('@/application/services/sync-api/tim-membership-snapshot');
+    const client = await createSyncApiClient(prisma, {
+      name: `no-unit-periode-${Date.now()}`,
+      scopes: [SYNC_API_SCOPE_TIM_READ],
+    });
+
+    const res = await invoke(GET, {
+      path: `/api/v1/sync/tim/keanggotaan/snapshot?limit=200&snapshotCursor=${encodeURIComponent(encodeSnapshotCursor(new Date()))}`,
+      headers: { authorization: `Bearer ${client.plaintextKey}` },
+    });
+    expect(res.status).toBe(200);
+    type Item = { id: string; tim: { unitKerja: unknown; periode: unknown } };
+    const item = (res.json.data as { items: Item[] }).items.find((i) => i.id === membership.id);
+    expect(item).toBeDefined();
+    expect(item!.tim.unitKerja).toBeNull();
+    expect(item!.tim.periode).toBeNull();
+  });
+
+  it('issue #58 (gapless snapshot/changes): keanggotaan tim yang sudah terhapus tidak muncul di snapshot', async () => {
+    // Konsistensi snapshot/changes (issue #49 AC41 "tanpa celah"): TIM_DIHAPUS
+    // sudah tercatat di /changes untuk keanggotaan ini (lihat
+    // tim-team-changes.test.ts AC2). Bila snapshot BARU (dibuat SETELAH hapus)
+    // tetap menyertakan keanggotaan ini seolah timnya masih aktif, konsumen
+    // yang onboarding dari snapshot ini lalu lanjut /changes dari cursor-nya
+    // TIDAK AKAN PERNAH melihat TIM_DIHAPUS (sudah terjadi di masa lalu,
+    // sebelum cursor baseline-nya) — salinannya permanen keliru.
+    const unit = await createTestUnitKerja(prisma, { name: `Unit Snapshot Tim Terhapus ${Date.now()}` });
+    const tim = await createTestTim(prisma, { name: 'Tim Akan Dihapus Snapshot', unitKerjaId: unit.id });
+    const pegawai = await createTestPegawai(prisma, undefined, { unitKerjaId: unit.id });
+    const membership = await addTeamMembership(prisma, { timId: tim.id, pegawaiId: pegawai.id, sumber: 'MANUAL' });
+    await new PrismaTimRepository(prisma).softDelete(tim.id);
+
+    const client = await createSyncApiClient(prisma, {
+      name: `deleted-team-${Date.now()}`,
+      scopes: [SYNC_API_SCOPE_TIM_READ],
+    });
+    const res = await invoke(GET, {
+      path: '/api/v1/sync/tim/keanggotaan/snapshot?limit=200',
+      headers: authHeader(client.plaintextKey),
+    });
+    expect(res.status).toBe(200);
+    const ids = ((res.json.data as { items: Array<{ id: string }> }).items).map((item) => item.id);
+    expect(ids).not.toContain(membership.id);
   });
 });

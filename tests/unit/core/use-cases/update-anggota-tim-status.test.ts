@@ -2,11 +2,12 @@
  * Unit: UpdateAnggotaTimStatusUseCase (issue #54) — Result contract murni
  * domain, tanpa DB. Otorisasi (self/ketua/PPK/ADMIN_HR) diuji di tier
  * integration (route), use case ini hanya menjaga invariant: baris harus ada
- * dan belum berakhir.
+ * (belum-berakhir dijaga repository, lihat tes integrasi).
  */
 import { describe, expect, it } from "vitest";
 import { UpdateAnggotaTimStatusUseCase } from "@/core/use-cases/tim/UpdateAnggotaTimStatus";
 import { AnggotaTim } from "@/core/entities/AnggotaTim";
+import { ConflictError } from "@/core/errors/domain-error";
 import { assertErr, assertOk } from "../../../utils/result-assertions";
 
 function buildAnggota(overrides: Partial<ConstructorParameters<typeof AnggotaTim>[0]> = {}) {
@@ -66,15 +67,17 @@ describe("UpdateAnggotaTimStatusUseCase", () => {
     expect(result.error.code).toBe("NOT_FOUND");
   });
 
-  it("mengembalikan CONFLICT bila keanggotaan sudah berakhir (tanggalSelesai/deletedAt terisi)", async () => {
+  it("meneruskan ConflictError repository untuk keanggotaan yang sudah berakhir (dijaga repository sesudah kunci tim, issue #58)", async () => {
     const ended = buildAnggota({
       tanggalSelesai: new Date("2026-02-01T00:00:00.000Z"),
       deletedAt: new Date("2026-02-01T00:00:00.000Z"),
     });
+    let updateStatusCalled = false;
     const repo = {
       findByIdIncludingDeleted: async () => ended,
       updateStatus: async () => {
-        throw new Error("updateStatus tidak boleh dipanggil untuk baris yang sudah berakhir");
+        updateStatusCalled = true;
+        throw new ConflictError("Keanggotaan sudah berakhir, status tidak dapat diubah");
       },
     } as any;
 
@@ -88,6 +91,8 @@ describe("UpdateAnggotaTimStatusUseCase", () => {
 
     assertErr(result);
     expect(result.error.code).toBe("CONFLICT");
+    // Use case TIDAK memutus lebih dulu: tim terhapus harus menang (404) atas keanggotaan berakhir (409).
+    expect(updateStatusCalled).toBe(true);
   });
 
   it("membungkus exception repository sebagai APPLICATION_ERROR", async () => {
