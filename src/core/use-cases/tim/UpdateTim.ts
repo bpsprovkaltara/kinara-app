@@ -6,7 +6,7 @@
 import { Tim } from '../../entities/Tim';
 import { ITimRepository, UpdateTimDTO } from '../../repositories/ITimRepository';
 import { Result, err, ok } from '@/shared-kernel/result';
-import { AppError, NotFoundError, ValidationError } from '@/core/errors/domain-error';
+import { AppError, DomainError, NotFoundError, ValidationError } from '@/core/errors/domain-error';
 
 export interface UpdateTimRequest {
   id: string;
@@ -33,6 +33,9 @@ export class UpdateTimUseCase {
       const tim = await this.timRepository.update(request.id, request.data);
       return ok({ tim });
     } catch (error) {
+      // Repository menolak tim terhapus/tidak ada setelah kunci baris dengan NotFoundError
+      // (balapan dengan hapus tim, issue #58) — pertahankan kodenya agar boundary HTTP memetakan 404, bukan 500.
+      if (error instanceof DomainError) return err(error);
       const message = error instanceof Error ? error.message : 'Failed to update tim';
       return err(new AppError('APPLICATION_ERROR', message));
     }

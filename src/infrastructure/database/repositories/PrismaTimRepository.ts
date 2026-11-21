@@ -204,10 +204,17 @@ export class PrismaTimRepository implements ITimRepository {
    * dengan nilai basi — mis. A mengembalikan nama awal dan dianggap "tidak
    * berubah" padahal nama di database sudah diganti B, sehingga entri
    * perubahan hilang dan salinan konsumen menyimpang.
+   *
+   * Tim yang tidak ada atau sudah terhapus pada saat kunci didapat ditolak
+   * `NotFoundError` (seperti `softDelete`/penulis keanggotaan).
    */
   async update(id: string, data: UpdateTimDTO): Promise<Tim> {
     const result = await this.prisma.$transaction(async (tx) => {
-      await lockTimRow(tx, id, 'write');
+      // Pra-cek use case dibaca SEBELUM kunci: penghapus konkuren bisa commit di antaranya,
+      // jadi keadaan terkini dari kunci yang menentukan (tim terhapus → 404, tanpa
+      // rename dan tanpa TIM_DIUBAH sesudah TIM_DIHAPUS).
+      const locked = await lockTimRow(tx, id, 'write');
+      if (!locked || locked.deletedAt) throw new NotFoundError('Tim tidak ditemukan');
       const before = await tx.tim.findUniqueOrThrow({
         where: { id },
         select: { name: true, unitKerjaId: true, periodeId: true },

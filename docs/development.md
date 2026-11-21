@@ -95,7 +95,7 @@ Generate a real secret: `openssl rand -base64 32`
 | `pnpm run db:seed` | Seed sample data |
 | `pnpm run db:studio` | Prisma Studio at port 5555 |
 | `pnpm run test:setup` | Create test database |
-| `pnpm run db:fix-deleted-anggota` | One-off maintenance script |
+| `bun run db:fix-deleted-anggota -- [list \| rejoin <id> [--confirm]]` | Daftar riwayat keanggotaan; `rejoin` membuat keanggotaan baru (preflight tanpa `--confirm`). Tanpa restore/hapus permanen |
 
 ---
 

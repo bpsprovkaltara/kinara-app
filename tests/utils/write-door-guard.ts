@@ -58,7 +58,14 @@ export interface ScopedRelation {
 
 const SKIP_DIRS = new Set(['node_modules', '.next', 'generated-client']);
 
-/** Daftar file `.ts`/`.tsx` di bawah `rootDir`, rekursif, melewati folder yang tidak relevan. */
+/**
+ * Ekstensi source yang dipindai. `.js`/`.mjs`/`.cjs` ikut: skrip ops di luar
+ * `src/` (mis. `audit-roles.mjs`, `scratch/*.js`) dapat memanggil Prisma sama
+ * bahayanya dengan `.ts`.
+ */
+const SOURCE_FILE_PATTERN = /\.(?:[cm]?js|tsx?)$/;
+
+/** Daftar file source di bawah `rootDir`, rekursif, melewati folder yang tidak relevan. */
 export function listSourceFiles(rootDir: string): string[] {
   const results: string[] = [];
   function walk(dir: string) {
@@ -68,13 +75,77 @@ export function listSourceFiles(rootDir: string): string[] {
       const stats = statSync(full);
       if (stats.isDirectory()) {
         walk(full);
-      } else if (entry.endsWith('.ts') || entry.endsWith('.tsx')) {
+      } else if (SOURCE_FILE_PATTERN.test(entry)) {
         results.push(full);
       }
     }
   }
   walk(rootDir);
   return results;
+}
+
+/**
+ * File source yang berada LANGSUNG di `dir` (tidak rekursif). Dipakai untuk
+ * root repo: skrip ops liar di root (mis. `check-anggota-status.ts`) luput dari
+ * pemindaian `src/` dan `scripts/`, sementara menelusuri root secara rekursif
+ * akan ikut memindai `src/`, `tests/`, dan worktree di `.claude/`.
+ */
+export function listRootSourceFiles(dir: string): string[] {
+  return readdirSync(dir)
+    .map((entry) => join(dir, entry))
+    .filter((full) => statSync(full).isFile() && SOURCE_FILE_PATTERN.test(full));
+}
+
+/**
+ * Escape metakarakter regex supaya string dipakai sebagai literal. WAJIB untuk
+ * setiap identifier/nama yang disisipkan ke pola: `$` adalah karakter identifier
+ * JS yang valid (`$members`, `members$`) sekaligus anchor regex, sehingga tanpa
+ * escape alias semacam itu diam-diam tidak pernah cocok dan guard dilewati.
+ */
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\\-/]/g, '\\$&');
+}
+
+/** Gabungkan nama-nama literal menjadi alternation regex yang sudah di-escape. */
+function literalAlternation(names: string[]): string {
+  return names.map(escapeRegExp).join('|');
+}
+
+/** Kelas karakter kutip untuk akses bracket: `'`, `"`, atau backtick. */
+const QUOTE = '[\'"`]';
+
+/**
+ * Pola pemanggilan method tulis: `<head>` lalu `.verb(`, `?.verb(`, atau
+ * `['verb'](` (bracket, boleh diawali `?.`), dengan whitespace/newline bebas
+ * sebelum `(`. Dijalankan pada window multi-baris, bukan satu baris.
+ */
+function callPattern(head: string, verbs: string): RegExp {
+  return new RegExp(
+    `${head}\\s*(?:\\??\\.\\s*(?:${verbs})|\\??\\.?\\s*\\[\\s*${QUOTE}(?:${verbs})${QUOTE}\\s*\\])\\s*\\(`,
+  );
+}
+
+/**
+ * Nama variabel yang diisi accessor model dalam satu source (alias garis-lurus):
+ * `const x = tx.anggotaTim;`, `const x = tx['anggotaTim']`, dan
+ * `const { anggotaTim: x } = tx`. Hanya alias yang SELESAI di accessor model
+ * (tidak diikuti `.`/`[`/`?`/`(`): `const rows = await tx.anggotaTim.findMany(...)`
+ * bukan alias. Keterbatasan yang diterima (heuristik teks, bukan type-check):
+ * alias yang dioper antar-fungsi/antar-file atau lewat parameter tidak terlacak.
+ */
+function findModelAliases(source: string, modelAccessor: string): string[] {
+  const accessor = escapeRegExp(modelAccessor);
+  const ident = '([A-Za-z_$][\\w$]*)';
+  const assigned = new RegExp(
+    `\\b(?:const|let|var)\\s+${ident}\\s*=\\s*[^;=\\n]*?(?:\\??\\.\\s*${accessor}|\\[\\s*${QUOTE}${accessor}${QUOTE}\\s*\\])(?![\\w$])(?!\\s*[.\\[?(])`,
+    'g',
+  );
+  const renamed = new RegExp(`\\{[^}]*(?<![\\w$])${accessor}\\s*:\\s*${ident}[^}]*\\}\\s*=`, 'g');
+  const names = new Set<string>();
+  for (const match of source.matchAll(assigned)) names.add(match[1]!);
+  for (const match of source.matchAll(renamed)) names.add(match[1]!);
+  names.delete(modelAccessor);
+  return [...names];
 }
 
 /**
@@ -136,7 +207,8 @@ export function findModelWriteViolations(
   if (allowedFiles.includes(filePath)) return [];
   const verbs = WRITE_VERBS.join('|');
   const nestedVerbs = NESTED_RELATION_VERBS.join('|');
-  const relationFields = (Array.isArray(relationField) ? relationField : [relationField]).join('|');
+  const accessor = escapeRegExp(modelAccessor);
+  const relationFields = literalAlternation(Array.isArray(relationField) ? relationField : [relationField]);
   // `\s*` (termasuk newline) di antara `.model` dan `.verb(` menangkap dot-chain
   // yang dipecah antar-baris oleh Prettier untuk pemanggilan panjang — diuji
   // pada window gabungan (bukan satu baris), sama seperti nested write di bawah.
@@ -145,20 +217,33 @@ export function findModelWriteViolations(
   // Prefiks `(?<![\\w$])` (bukan `\\.`) agar alias hasil destructuring
   // (`const { anggotaTim } = tx; anggotaTim.create(`) juga tertangkap, bukan
   // hanya accessor titik `tx.anggotaTim.create(`.
-  const accessorPattern = new RegExp(`(?<![\\w$])${modelAccessor}\\s*\\.\\s*(${verbs})\\s*\\(`);
-  // Notasi bracket (`tx['anggotaTim'].create(`/`tx["anggotaTim"].create(`) —
-  // jalan pintas yang sama bahayanya tapi tidak tertangkap pola accessor titik.
-  const bracketPattern = new RegExp(`\\[\\s*['"]${modelAccessor}['"]\\s*\\]\\s*\\.\\s*(${verbs})\\s*\\(`);
-  const nestedWritePattern = new RegExp(`\\b(?:${relationFields})\\s*:\\s*\\{\\s*(?:${nestedVerbs})\\b`);
+  // Notasi bracket (`tx['anggotaTim'].create(`) dan akses method lewat bracket
+  // (`tx.anggotaTim['create'](`, `tx['anggotaTim']['create'](`) serta optional
+  // chaining (`tx?.anggotaTim?.create(`) — jalan pintas yang sama bahayanya.
+  const accessorPattern = callPattern(`(?:(?<![\\w$])${accessor}|\\[\\s*${QUOTE}${accessor}${QUOTE}\\s*\\])`, verbs);
+  // Alias variabel (`const members = tx.anggotaTim; members.create(`, atau
+  // `const { anggotaTim: members } = tx`): nama alias dikumpulkan dari seluruh
+  // source lalu dipindai sebagai accessor tambahan. `(?<![\\w$.])` — alias tidak
+  // boleh berawalan titik (`obj.members.create(` bukan alias itu). Nama alias
+  // di-escape: `$members`/`members$` adalah identifier valid, bukan anchor regex.
+  const aliasNames = findModelAliases(source, modelAccessor);
+  const aliasPattern = aliasNames.length
+    ? callPattern(`(?<![\\w$.])(?:${literalAlternation(aliasNames)})`, verbs)
+    : null;
+  const nestedWritePattern = new RegExp(`(?<![\\w$])(?:${relationFields})\\s*:\\s*\\{\\s*(?:${nestedVerbs})\\b`);
   const violations: WriteDoorViolation[] = [];
   const lines = source.split('\n');
   lines.forEach((lineText, idx) => {
-    if (accessorPattern.test(lineText)) {
+    if (accessorPattern.test(lineText) || aliasPattern?.test(lineText)) {
       violations.push({ file: filePath, line: idx + 1, snippet: lineText.trim() });
       return;
     }
     const window = joinWindow(lines, idx, NESTED_WRITE_WINDOW_LINES);
-    if (accessorPattern.test(window) || bracketPattern.test(window) || nestedWritePattern.test(window)) {
+    if (
+      accessorPattern.test(window) ||
+      aliasPattern?.test(window) ||
+      nestedWritePattern.test(window)
+    ) {
       violations.push({ file: filePath, line: idx + 1, snippet: lineText.trim() });
     }
   });
@@ -186,7 +271,9 @@ export function findScopedRelationWriteViolations(
 ): WriteDoorViolation[] {
   const nestedVerbs = NESTED_RELATION_VERBS.join('|');
   const violations: WriteDoorViolation[] = [];
-  for (const { field, parentModelAccessor } of scopedRelations) {
+  for (const { field: rawField, parentModelAccessor: rawParent } of scopedRelations) {
+    const field = escapeRegExp(rawField);
+    const parentModelAccessor = escapeRegExp(rawParent);
     const nested = new RegExp(`(?<![\\w$])${field}\\s*:\\s*\\{\\s*(?:${nestedVerbs})\\b`, 'g');
     const parentWrite = new RegExp(
       `(?<![\\w$])${parentModelAccessor}\\s*\\.\\s*(?:${WRITE_VERBS.join('|')})\\s*\\(` +
@@ -226,8 +313,9 @@ export function findRawSqlWriteViolations(
   tableName: string,
 ): WriteDoorViolation[] {
   const quote = `["'\`]?`;
+  const table = escapeRegExp(tableName);
   const pattern = new RegExp(
-    `\\b(?:INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\s+(?:ONLY\\s+)?(?:${quote}public${quote}\\s*\\.\\s*)?${quote}${tableName}${quote}(?![\\w])`,
+    `\\b(?:INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\s+(?:ONLY\\s+)?(?:${quote}public${quote}\\s*\\.\\s*)?${quote}${table}${quote}(?![\\w])`,
     'gi',
   );
   const violations: WriteDoorViolation[] = [];

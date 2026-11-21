@@ -39,6 +39,41 @@ async function lockActiveTim(tx: Prisma.TransactionClient, timId: string): Promi
 }
 
 /**
+ * Pegawai tidak boleh menerima keanggotaan baru karena sudah tidak AKTIF atau
+ * sudah dihapus pada saat transaksi menguncinya. `pegawaiStatus` memakai nilai
+ * `StatusPegawai`, `DIHAPUS` (soft-delete), atau `TIDAK_DITEMUKAN`.
+ */
+export class PegawaiTidakTersediaError extends ConflictError {
+  constructor(readonly pegawaiStatus: string) {
+    super(`Pegawai berstatus ${pegawaiStatus}; keanggotaan baru tidak dibuat`);
+    this.name = 'PegawaiTidakTersediaError';
+  }
+}
+
+/**
+ * Kunci baris pegawai (`FOR NO KEY UPDATE`) lalu periksa ULANG status dan
+ * `deletedAt` keadaan TERKINI — dipanggil SESUDAH `lockActiveTim` dan SEBELUM
+ * baris keanggotaan ditulis (urutan lock: tim → pegawai → anggota_tim →
+ * kursor, sama dengan impor KIPAPP dan `promoteToKetua`). Mode `NO KEY UPDATE`
+ * bentrok dengan UPDATE status/`deleted_at` (deaktivasi, soft-delete, sync
+ * Menara) tetapi tidak dengan FOR KEY SHARE dari FK INSERT anggota_tim; dan
+ * dipilih ketimbang `FOR SHARE` agar tidak ada kunci-naik (deadlock dua
+ * transaksi yang sama-sama memegang SHARE lalu `promoteToKetua` meng-UPDATE
+ * baris pegawai). Tanpa kunci ini, deaktivasi yang commit di antara
+ * pemeriksaan pemanggil dan INSERT tetap menghasilkan keanggotaan + entri
+ * TAMBAH untuk pegawai tidak aktif.
+ */
+async function lockActivePegawai(tx: Prisma.TransactionClient, pegawaiId: string): Promise<void> {
+  const rows = await tx.$queryRaw<{ status: string; deletedAt: Date | null }[]>`
+    SELECT "status"::text AS "status", "deleted_at" AS "deletedAt" FROM "pegawai" WHERE "id" = ${pegawaiId} FOR NO KEY UPDATE
+  `;
+  const pegawai = rows[0];
+  if (!pegawai) throw new PegawaiTidakTersediaError('TIDAK_DITEMUKAN');
+  if (pegawai.deletedAt) throw new PegawaiTidakTersediaError('DIHAPUS');
+  if (pegawai.status !== 'AKTIF') throw new PegawaiTidakTersediaError(pegawai.status);
+}
+
+/**
  * `timId` sebuah keanggotaan tidak pernah berubah (tidak ada jalur tulis yang
  * memindahkan keanggotaan antar-tim), jadi dibaca SEBELUM kunci tim aman.
  * Mengembalikan baris yang dibaca agar pemanggil tidak membaca ulang di luar
@@ -133,10 +168,17 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
    * (`promoteToKetua`): role pegawai → ATASAN dan ketua lama turun (satu entri
    * UBAH_PERAN per ketua lama), sehingga penolakan karena tim terhapus tidak
    * meninggalkan role ATASAN atau ketua lama yang sudah diturunkan.
+   *
+   * `options.requireActivePegawai` (opt-in; BUKAN bagian kontrak core, dipakai skrip
+   * ops rejoin) mengunci baris pegawai dan memeriksa ulang AKTIF + belum dihapus
+   * DI DALAM transaksi ini, setelah kunci tim (`lockActivePegawai`) — menolak dengan
+   * `PegawaiTidakTersediaError`. Tambah anggota web tidak memakainya sehingga
+   * perilakunya tidak berubah.
    */
-  async create(data: CreateAnggotaTimDTO): Promise<AnggotaTim> {
+  async create(data: CreateAnggotaTimDTO, options: { requireActivePegawai?: boolean } = {}): Promise<AnggotaTim> {
     const result = await this.prisma.$transaction(async (tx) => {
       await lockActiveTim(tx, data.timId);
+      if (options.requireActivePegawai) await lockActivePegawai(tx, data.pegawaiId);
       const diturunkan = data.isKetua ? await promoteToKetua(tx, data.timId, data.pegawaiId) : [];
       const created = await addTeamMembership(tx, data);
       for (const membership of diturunkan) {
