@@ -6,9 +6,14 @@ on:
   pull_request:
     branches: [main, develop]
 
+permissions:
+  contents: read
+
+# Runner organisasi bersama (bps6500): tanpa sudo/instalasi global, tanpa port
+# atau network host statis, dan hanya menyentuh resource milik run ini.
 jobs:
   secrets:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, bps6500]
     timeout-minutes: 10
     permissions:
       contents: read
@@ -19,16 +24,18 @@ jobs:
           persist-credentials: false
 
       # Binary resmi dipin versi dan checksum; gitleaks-action butuh lisensi org.
+      # Dipasang di RUNNER_TEMP (bukan /usr/local/bin) agar runner bersama bersih.
       - name: Install gitleaks
         env:
           GITLEAKS_VERSION: 8.30.1
           GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
         run: |
-          curl -fsSLo gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
-          tar -xzf gitleaks.tar.gz gitleaks
-          sudo mv gitleaks /usr/local/bin/gitleaks
-          rm gitleaks.tar.gz
+          mkdir -p "$RUNNER_TEMP/ci-tools"
+          curl -fsSLo "$RUNNER_TEMP/gitleaks.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  ${RUNNER_TEMP}/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP/ci-tools" gitleaks
+          rm "$RUNNER_TEMP/gitleaks.tar.gz"
+          echo "$RUNNER_TEMP/ci-tools" >> "$GITHUB_PATH"
 
       - name: Gitleaks (PR range)
         if: ${{ github.event_name == 'pull_request' }}
@@ -45,7 +52,8 @@ jobs:
         run: gitleaks git --no-banner --redact --log-opts="HEAD" .
 
   quality:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, bps6500]
+    timeout-minutes: 30
 
     services:
       postgres:
@@ -54,8 +62,11 @@ jobs:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: kinara_test
+        # Port host dinamis hanya di loopback runner (-p 127.0.0.1::5432): superuser
+        # uji tidak boleh terjangkau dari jaringan mesin bersama. Dibaca lewat
+        # job.services (kunci '5432'); langkah "Assert postgres" membuktikan HostIp.
         ports:
-          - 5432:5432
+          - 127.0.0.1::5432/tcp
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
@@ -63,9 +74,6 @@ jobs:
           --health-retries 5
 
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/kinara_test
-      # Server saja; tests/utils/test-db.ts menurunkan kinara_main_test dari templat.
-      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/
       NEXTAUTH_SECRET: ci-test-secret-key-minimum-32-chars
       AUTH_SECRET: ci-test-secret-key-minimum-32-chars
       NEXTAUTH_URL: http://localhost:3000
@@ -73,11 +81,124 @@ jobs:
       NODE_ENV: test
 
     steps:
-      - uses: actions/checkout@v4
+      # Sintaks port yang salah bisa membuat Docker membuka 0.0.0.0; buktikan
+      # sebelum DB dipakai bahwa hanya 127.0.0.1 yang terpetakan.
+      - name: Assert postgres service is loopback-only
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          bindings="$(docker inspect -f '{{range $port, $list := .NetworkSettings.Ports}}{{range $list}}{{$port}} {{.HostIp}}{{"\n"}}{{end}}{{end}}' "$PG_CONTAINER")"
+          printf '%s\n' "$bindings" | grep -qx '5432/tcp 127.0.0.1' || { echo "postgres 5432/tcp tidak terikat ke 127.0.0.1" >&2; exit 1; }
+          unexpected="$(printf '%s\n' "$bindings" | grep -vx '5432/tcp 127.0.0.1' || true)"
+          [ -z "$unexpected" ] || { echo "binding postgres tak terduga: $unexpected" >&2; exit 1; }
+
+      # DATABASE_URL/TEST_DATABASE_URL hanya menunjuk service postgres run ini
+      # (port dinamis), tidak pernah DB host. Nama container/image unik per
+      # run+attempt; bila sudah ada, berhenti dan jangan menyentuh milik orang lain.
+      - name: Configure isolated test resources
+        env:
+          PG_PORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          [ -n "$PG_PORT" ] || { echo "port postgres service tidak terpetakan" >&2; exit 1; }
+          name="kinara-ci-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          image="kinara-ci:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          if docker container inspect "$name" >/dev/null 2>&1 || docker image inspect "$image" >/dev/null 2>&1; then
+            echo "resource CI sudah ada: $name / $image" >&2
+            exit 1
+          fi
+          {
+            echo "DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:${PG_PORT}/kinara_test"
+            # Server saja; tests/utils/test-db.ts menurunkan kinara_main_test dari templat.
+            echo "TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:${PG_PORT}/"
+            echo "CI_CONTAINER=$name"
+            echo "CI_IMAGE=$image"
+            echo "CI_OWNS_RESOURCES=1"
+          } >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Runner bersama tidak menjamin Node; Prisma dan Playwright memakainya.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+
+      # setup-bun mengekstrak zip; tanpa sudo, sediakan shim Python bila unzip tidak ada.
+      - name: Provide unzip using Python when missing
+        run: |
+          if ! command -v unzip >/dev/null; then
+            mkdir -p "$RUNNER_TEMP/ci-tools"
+            cat > "$RUNNER_TEMP/ci-tools/unzip" <<'PY'
+          #!/usr/bin/env python3
+          import os, pathlib, sys, zipfile
+          args = sys.argv[1:]
+          archive = next(arg for arg in args if not arg.startswith('-'))
+          dest = pathlib.Path(args[args.index('-d') + 1] if '-d' in args else '.').resolve()
+          with zipfile.ZipFile(archive) as bundle:
+              for entry in bundle.infolist():
+                  path = (dest / entry.filename).resolve()
+                  if not path.is_relative_to(dest) or (entry.external_attr >> 16) & 0o170000 == 0o120000:
+                      raise ValueError('unsafe ZIP entry')
+              bundle.extractall(dest)
+              for entry in bundle.infolist():
+                  mode = (entry.external_attr >> 16) & 0o777
+                  if mode:
+                      os.chmod(dest / entry.filename, mode)
+          PY
+            chmod +x "$RUNNER_TEMP/ci-tools/unzip"
+            echo "$RUNNER_TEMP/ci-tools" >> "$GITHUB_PATH"
+          fi
+
+      # setup-bun v2.2.0 menaruh bun di join(os.homedir(), '.bun', 'bin') dan tidak
+      # membaca BUN_INSTALL; os.homedir() mengikuti $HOME proses. Maka HOME dibelokkan
+      # HANYA untuk step action ini ke direktori milik job (HOME runner tidak berubah),
+      # supaya ~/.bun/bin/bun akun bersama tidak ditimpa. Direktori dibuat bersih dulu
+      # agar binary sisa run lain tidak dipakai ulang.
+      - name: Prepare job-private Bun home
+        run: |
+          rm -rf "$RUNNER_TEMP/bun-home"
+          mkdir -p "$RUNNER_TEMP/bun-home"
+
+      # bunx menaruh executable sementara di os.tmpdir() (TMPDIR), terpisah dari
+      # BUN_INSTALL; tanpa ini jatuh ke direktori sementara sistem yang dipakai
+      # bersama job lain. Direktori unik per run/attempt/job dibuat eksklusif
+      # (mkdir tanpa -p gagal bila sudah ada, tidak ada penghapusan) dan TMPDIR
+      # diekspor lewat GITHUB_ENV agar berlaku untuk setup-bun dan semua step setelahnya.
+      - name: Prepare job-private Bun temp
+        run: |
+          [ -n "${RUNNER_TEMP:-}" ] || { echo "RUNNER_TEMP kosong" >&2; exit 1; }
+          runner_temp="$(cd "$RUNNER_TEMP" && pwd -P)"
+          dir="$runner_temp/bun-tmp-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_JOB}"
+          mkdir -m 700 "$dir" || { echo "direktori sementara job sudah ada: $dir" >&2; exit 1; }
+          canonical="$(cd "$dir" && pwd -P)"
+          [ "$canonical" = "$dir" ] || { echo "direktori sementara bukan path kanonik: $canonical" >&2; exit 1; }
+          echo "TMPDIR=$canonical" >> "$GITHUB_ENV"
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        env:
+          HOME: ${{ runner.temp }}/bun-home
         with:
           bun-version-file: package.json
+
+      # BUN_INSTALL memindahkan cache install dan direktori global bun ke dalam
+      # direktori job; tanpa ini bun install menulis ke ~/.bun/install/cache bersama.
+      - name: Isolate Bun state and verify toolchain
+        run: |
+          bun_home="$RUNNER_TEMP/bun-home/.bun"
+          echo "BUN_INSTALL=$bun_home" >> "$GITHUB_ENV"
+          export BUN_INSTALL="$bun_home"
+          expected="$(node -p 'require("./package.json").packageManager.split("bun@")[1]')"
+          for tool in bun bunx; do
+            resolved="$(command -v "$tool")"
+            [ "$resolved" = "$bun_home/bin/$tool" ] || { echo "$tool resolve ke $resolved, bukan $bun_home/bin/$tool" >&2; exit 1; }
+          done
+          [ "$(bun --version)" = "$expected" ] || { echo "versi bun $(bun --version) != $expected (package.json)" >&2; exit 1; }
+          [ "$(bun pm cache)" = "$bun_home/install/cache" ] || { echo "cache bun tidak terisolasi: $(bun pm cache)" >&2; exit 1; }
+          # TMPDIR (executable sementara bunx) harus kanonik, di bawah RUNNER_TEMP job ini, dan dipakai bun.
+          [ "$TMPDIR" = "$(cd "$TMPDIR" && pwd -P)" ] || { echo "TMPDIR bukan path kanonik: $TMPDIR" >&2; exit 1; }
+          case "$TMPDIR" in "$(cd "$RUNNER_TEMP" && pwd -P)"/bun-tmp-*) ;; *) echo "TMPDIR di luar RUNNER_TEMP job: $TMPDIR" >&2; exit 1;; esac
+          [ "$(bun -e 'process.stdout.write(require("os").tmpdir())')" = "$TMPDIR" ] || { echo "bun tidak memakai TMPDIR job" >&2; exit 1; }
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -99,33 +220,66 @@ jobs:
         run: bun run test:coverage -- --coverage.reporter=text-summary
 
       - name: Build production image
-        run: docker build -t kinara:ci .
+        run: docker build -t "$CI_IMAGE" .
 
       # Container smoke pada DB kosong: entrypoint harus memigrasi dari nol lalu
       # /api/health menjawab; restart membuktikan run kedua idempoten.
+      # Container bergabung ke network service postgres run ini dan port app
+      # dipetakan dinamis ke loopback (tanpa --network host, tanpa port statis).
       - name: Smoke test image
         env:
-          SMOKE_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/kinara_smoke
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+          TEST_NETWORK: ${{ job.services.postgres.network }}
         run: |
-          psql "$DATABASE_URL" -c 'CREATE DATABASE kinara_smoke'
-          docker run -d --name kinara-smoke --network host \
-            -e PORT=3999 -e DATABASE_URL="$SMOKE_DATABASE_URL" -e AUTH_SECRET -e NEXTAUTH_SECRET -e NEXTAUTH_URL \
-            kinara:ci
+          docker exec "$PG_CONTAINER" psql -U postgres -d kinara_test -v ON_ERROR_STOP=1 -c 'CREATE DATABASE kinara_smoke'
+          docker run -d --name "$CI_CONTAINER" --network "$TEST_NETWORK" -p 127.0.0.1::3000 \
+            -e DATABASE_URL="postgresql://postgres:postgres@postgres:5432/kinara_smoke" -e AUTH_SECRET -e NEXTAUTH_SECRET -e NEXTAUTH_URL \
+            "$CI_IMAGE"
+          # Docker dapat memberi port host baru setelah restart, jadi dibaca ulang tiap percobaan.
           wait_healthy() {
             for i in $(seq 1 30); do
-              if [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3999/api/health)" = 200 ]; then echo "ready after ${i}x2s"; return 0; fi
+              if [ "$(docker inspect -f '{{.State.Running}}' "$CI_CONTAINER")" != true ]; then
+                echo "container berhenti sebelum siap" >&2
+                docker logs "$CI_CONTAINER"
+                return 1
+              fi
+              addr="$(docker port "$CI_CONTAINER" 3000/tcp 2>/dev/null | head -n 1 || true)"
+              if [ -n "$addr" ] && [ "$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' "http://${addr}/api/health")" = 200 ]; then echo "ready after ${i}x2s"; return 0; fi
               sleep 2
             done
-            docker logs kinara-smoke
+            docker logs "$CI_CONTAINER"
             return 1
           }
           wait_healthy
-          docker restart kinara-smoke
+          docker restart "$CI_CONTAINER"
           wait_healthy
-          docker logs kinara-smoke 2>&1 | grep -q 'No pending migrations to apply'
+          docker logs "$CI_CONTAINER" > "$RUNNER_TEMP/smoke.log" 2>&1
+          if ! grep -q 'No pending migrations to apply' "$RUNNER_TEMP/smoke.log"; then
+            echo "run kedua tidak melaporkan 'No pending migrations to apply'" >&2
+            cat "$RUNNER_TEMP/smoke.log"
+            exit 1
+          fi
+
+      # Hanya resource bernama run ini; tanpa prune global.
+      - name: Remove this run's smoke container
+        if: ${{ always() && env.CI_OWNS_RESOURCES == '1' }}
+        timeout-minutes: 1
+        run: |
+          if docker container inspect "$CI_CONTAINER" >/dev/null 2>&1; then
+            docker rm -fv "$CI_CONTAINER"
+          fi
+
+      - name: Untag this run's image
+        if: ${{ always() && env.CI_OWNS_RESOURCES == '1' }}
+        timeout-minutes: 1
+        run: |
+          if docker image inspect "$CI_IMAGE" >/dev/null 2>&1; then
+            docker image rm --no-prune "$CI_IMAGE"
+          fi
 
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, bps6500]
+    timeout-minutes: 40
 
     services:
       postgres:
@@ -133,8 +287,9 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
+        # Loopback dinamis saja; lihat catatan job quality.
         ports:
-          - 5432:5432
+          - 127.0.0.1::5432/tcp
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
@@ -142,16 +297,112 @@ jobs:
           --health-retries 5
 
     env:
-      # Server saja; scripts/e2e-prepare-db.ts menurunkan kinara_main_e2e_test dari templat.
-      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/
       CI: true
 
     steps:
-      - uses: actions/checkout@v4
+      # Sintaks port yang salah bisa membuat Docker membuka 0.0.0.0; buktikan
+      # sebelum DB dipakai bahwa hanya 127.0.0.1 yang terpetakan.
+      - name: Assert postgres service is loopback-only
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          bindings="$(docker inspect -f '{{range $port, $list := .NetworkSettings.Ports}}{{range $list}}{{$port}} {{.HostIp}}{{"\n"}}{{end}}{{end}}' "$PG_CONTAINER")"
+          printf '%s\n' "$bindings" | grep -qx '5432/tcp 127.0.0.1' || { echo "postgres 5432/tcp tidak terikat ke 127.0.0.1" >&2; exit 1; }
+          unexpected="$(printf '%s\n' "$bindings" | grep -vx '5432/tcp 127.0.0.1' || true)"
+          [ -z "$unexpected" ] || { echo "binding postgres tak terduga: $unexpected" >&2; exit 1; }
+
+      - name: Configure isolated PostgreSQL port
+        env:
+          PG_PORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          [ -n "$PG_PORT" ] || { echo "port postgres service tidak terpetakan" >&2; exit 1; }
+          # Server saja; scripts/e2e-prepare-db.ts menurunkan kinara_main_e2e_test dari templat.
+          echo "TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:${PG_PORT}/" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Node dipin sebelum bun install/prisma: runner bersama tidak menjamin Node,
+      # dan Playwright berjalan di Node yang dipin (TESTING.md §2a).
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+
+      - name: Provide unzip using Python when missing
+        run: |
+          if ! command -v unzip >/dev/null; then
+            mkdir -p "$RUNNER_TEMP/ci-tools"
+            cat > "$RUNNER_TEMP/ci-tools/unzip" <<'PY'
+          #!/usr/bin/env python3
+          import os, pathlib, sys, zipfile
+          args = sys.argv[1:]
+          archive = next(arg for arg in args if not arg.startswith('-'))
+          dest = pathlib.Path(args[args.index('-d') + 1] if '-d' in args else '.').resolve()
+          with zipfile.ZipFile(archive) as bundle:
+              for entry in bundle.infolist():
+                  path = (dest / entry.filename).resolve()
+                  if not path.is_relative_to(dest) or (entry.external_attr >> 16) & 0o170000 == 0o120000:
+                      raise ValueError('unsafe ZIP entry')
+              bundle.extractall(dest)
+              for entry in bundle.infolist():
+                  mode = (entry.external_attr >> 16) & 0o777
+                  if mode:
+                      os.chmod(dest / entry.filename, mode)
+          PY
+            chmod +x "$RUNNER_TEMP/ci-tools/unzip"
+            echo "$RUNNER_TEMP/ci-tools" >> "$GITHUB_PATH"
+          fi
+
+      # setup-bun v2.2.0 menaruh bun di join(os.homedir(), '.bun', 'bin') dan tidak
+      # membaca BUN_INSTALL; os.homedir() mengikuti $HOME proses. Maka HOME dibelokkan
+      # HANYA untuk step action ini ke direktori milik job (HOME runner tidak berubah),
+      # supaya ~/.bun/bin/bun akun bersama tidak ditimpa. Direktori dibuat bersih dulu
+      # agar binary sisa run lain tidak dipakai ulang.
+      - name: Prepare job-private Bun home
+        run: |
+          rm -rf "$RUNNER_TEMP/bun-home"
+          mkdir -p "$RUNNER_TEMP/bun-home"
+
+      # bunx menaruh executable sementara di os.tmpdir() (TMPDIR), terpisah dari
+      # BUN_INSTALL; tanpa ini jatuh ke direktori sementara sistem yang dipakai
+      # bersama job lain. Direktori unik per run/attempt/job dibuat eksklusif
+      # (mkdir tanpa -p gagal bila sudah ada, tidak ada penghapusan) dan TMPDIR
+      # diekspor lewat GITHUB_ENV agar berlaku untuk setup-bun dan semua step setelahnya.
+      - name: Prepare job-private Bun temp
+        run: |
+          [ -n "${RUNNER_TEMP:-}" ] || { echo "RUNNER_TEMP kosong" >&2; exit 1; }
+          runner_temp="$(cd "$RUNNER_TEMP" && pwd -P)"
+          dir="$runner_temp/bun-tmp-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_JOB}"
+          mkdir -m 700 "$dir" || { echo "direktori sementara job sudah ada: $dir" >&2; exit 1; }
+          canonical="$(cd "$dir" && pwd -P)"
+          [ "$canonical" = "$dir" ] || { echo "direktori sementara bukan path kanonik: $canonical" >&2; exit 1; }
+          echo "TMPDIR=$canonical" >> "$GITHUB_ENV"
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        env:
+          HOME: ${{ runner.temp }}/bun-home
         with:
           bun-version-file: package.json
+
+      # BUN_INSTALL memindahkan cache install dan direktori global bun ke dalam
+      # direktori job; tanpa ini bun install menulis ke ~/.bun/install/cache bersama.
+      - name: Isolate Bun state and verify toolchain
+        run: |
+          bun_home="$RUNNER_TEMP/bun-home/.bun"
+          echo "BUN_INSTALL=$bun_home" >> "$GITHUB_ENV"
+          export BUN_INSTALL="$bun_home"
+          expected="$(node -p 'require("./package.json").packageManager.split("bun@")[1]')"
+          for tool in bun bunx; do
+            resolved="$(command -v "$tool")"
+            [ "$resolved" = "$bun_home/bin/$tool" ] || { echo "$tool resolve ke $resolved, bukan $bun_home/bin/$tool" >&2; exit 1; }
+          done
+          [ "$(bun --version)" = "$expected" ] || { echo "versi bun $(bun --version) != $expected (package.json)" >&2; exit 1; }
+          [ "$(bun pm cache)" = "$bun_home/install/cache" ] || { echo "cache bun tidak terisolasi: $(bun pm cache)" >&2; exit 1; }
+          # TMPDIR (executable sementara bunx) harus kanonik, di bawah RUNNER_TEMP job ini, dan dipakai bun.
+          [ "$TMPDIR" = "$(cd "$TMPDIR" && pwd -P)" ] || { echo "TMPDIR bukan path kanonik: $TMPDIR" >&2; exit 1; }
+          case "$TMPDIR" in "$(cd "$RUNNER_TEMP" && pwd -P)"/bun-tmp-*) ;; *) echo "TMPDIR di luar RUNNER_TEMP job: $TMPDIR" >&2; exit 1;; esac
+          [ "$(bun -e 'process.stdout.write(require("os").tmpdir())')" = "$TMPDIR" ] || { echo "bun tidak memakai TMPDIR job" >&2; exit 1; }
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -159,20 +410,44 @@ jobs:
       - name: Generate Prisma Client
         run: bunx prisma generate
 
-      # Playwright berjalan di Node yang dipin (TESTING.md §2a).
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-
-      - name: Install Chromium
-        run: bunx playwright install --with-deps chromium
+      # Tanpa `--with-deps` (itu memanggil sudo apt): browser diunduh ke
+      # RUNNER_TEMP, dan library sistem yang hilang disalin dari image
+      # Playwright resmi ke RUNNER_TEMP, hanya bila ldd melaporkan ada yang hilang.
+      - name: Install Chromium and user-level system libraries
+        run: |
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/ms-playwright"
+          bunx playwright install chromium
+          echo "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" >> "$GITHUB_ENV"
+          browser="$(find "$PLAYWRIGHT_BROWSERS_PATH" -type f -name chrome-headless-shell -print -quit)"
+          test -x "$browser"
+          libdir="$RUNNER_TEMP/playwright-libs-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          mkdir -p "$libdir"
+          first_missing() {
+            local out
+            out="$(LD_LIBRARY_PATH="$libdir" ldd "$browser" 2>&1 || true)"
+            awk '/=> not found/ {print $1; exit}' <<<"$out"
+          }
+          if [ -n "$(first_missing)" ]; then
+            version="$(node -p 'JSON.parse(require("fs").readFileSync("node_modules/playwright-core/package.json", "utf8")).version')"
+            source_container="$(docker create "mcr.microsoft.com/playwright:v${version}-noble" /bin/true)"
+            trap 'docker rm "$source_container" >/dev/null 2>&1 || true' EXIT
+            for _ in $(seq 1 40); do
+              missing="$(first_missing)"
+              [ -z "$missing" ] && break
+              case "$missing" in *[!a-zA-Z0-9._+-]*) echo "invalid library name" >&2; exit 1;; esac
+              docker cp -L "$source_container:/usr/lib/x86_64-linux-gnu/$missing" "$libdir/$missing"
+            done
+            echo "LD_LIBRARY_PATH=$libdir" >> "$GITHUB_ENV"
+          fi
+          # Gagal keras bila browser masih tidak bisa memuat library-nya.
+          LD_LIBRARY_PATH="$libdir" "$browser" --version
 
       - name: E2E (Chromium headless)
         run: bun run test:e2e
 
       - name: Upload Playwright trace
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-test-results
           path: test-results/
