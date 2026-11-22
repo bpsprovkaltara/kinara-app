@@ -37,6 +37,12 @@ Dua gate 80% (lines/functions/branches/statements) tetap berlaku:
 - kode server: `src/{core,application,infrastructure,interface-adapters,shared,shared-kernel}/**` dan `src/app/api/**` (terukur 88,96 / 87,14 / 80,31 / 86,66);
 - integrasi Menara (dulu `vitest.menara-coverage.config.ts`): `menara-sync-service.ts`, `menara-client.ts`, `menara-feature.ts`, `menara-sync.validation.ts`. Kini dihitung dari seluruh suite; angkanya sama dengan config lama.
 
+Gate 80% ketiga (issue #58 AC4) khusus berkas "sync tim": `team-membership-writer.ts`
+(pintu tulis tunggal keanggotaan tim) dan seluruh `src/application/services/sync-api/*.ts`
+(feed changes/snapshot, writer, backfill) — agregat sendiri dengan alasan yang sama dengan
+gate Menara: file-file ini kecil dan bisa tersembunyi di balik agregat kode server yang jauh
+lebih besar.
+
 ## Aturan lint test
 
 `eslint.config.mjs` (blok `test/*`) menegakkan `TESTING.md` §5b sebagai error: `@vitest/eslint-plugin` di `tests/` (kecuali `tests/e2e/`), `eslint-plugin-playwright` di `tests/e2e/`, dan `require-description` dari `@eslint-community/eslint-plugin-eslint-comments` di keduanya. Helper `expect*`/`assert*` dihitung sebagai assertion; `expect(nilai, pesan)` diizinkan. Untuk `Result`, pakai `assertOk`/`assertErr` dari `tests/utils/result-assertions.ts`, bukan `if (result.ok) expect(...)`.

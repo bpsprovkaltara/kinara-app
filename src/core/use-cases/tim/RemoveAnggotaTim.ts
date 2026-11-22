@@ -5,7 +5,7 @@
 
 import { IAnggotaTimRepository } from "../../repositories/IAnggotaTimRepository";
 import { err, ok } from '@/shared-kernel/result';
-import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
+import { DomainError, domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface RemoveAnggotaTimRequest {
   id: string;
@@ -44,6 +44,9 @@ export class RemoveAnggotaTimUseCase {
       return ok({});
     } catch (error) {
       console.error("[RemoveAnggotaTimUseCase] Error:", error);
+      // Repository menolak tim terhapus/sedang dihapus dengan NotFoundError (issue #58) —
+      // pertahankan kodenya agar boundary HTTP memetakan 404, bukan 500.
+      if (error instanceof DomainError) return err(error);
       return err(unexpectedDomainError(error, "Failed to remove anggota tim"));
     }
   }

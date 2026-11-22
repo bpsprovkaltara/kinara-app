@@ -66,6 +66,18 @@ export async function listTimMembershipSnapshot(
       deletedAt: null,
       tanggalMulai: { lte: at },
       OR: [{ tanggalSelesai: null }, { tanggalSelesai: { gt: at } }],
+      // Issue #58 AC2/AC41 (review independen): tim yang sudah dihapus (soft
+      // delete) menandai TIM_DIHAPUS untuk tiap keanggotaannya di /changes,
+      // tapi softDelete Tim TIDAK mengakhiri baris AnggotaTim itu sendiri
+      // (lihat PrismaTimRepository.softDelete). Tanpa filter ini, snapshot
+      // baru (dibuat SETELAH tim dihapus) tetap menyertakan keanggotaan itu
+      // seolah timnya aktif — konsumen yang onboarding dari snapshot lalu
+      // lanjut /changes dari cursor baseline-nya tidak akan pernah melihat
+      // TIM_DIHAPUS (sudah terjadi SEBELUM cursor itu), sehingga salinannya
+      // permanen keliru. Snapshot harus konsisten dengan /changes: tim
+      // terhapus berarti keanggotaannya tidak lagi bagian dari keadaan "saat
+      // ini" yang disnapshot.
+      tim: { deletedAt: null },
       ...(input.after ? { id: { gt: input.after } } : {}),
     },
     orderBy: { id: 'asc' },

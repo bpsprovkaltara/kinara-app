@@ -73,6 +73,12 @@ export async function POST(request: NextRequest, { params }: Params) {
         'Forbidden: Hanya PPK atau ADMIN_HR yang dapat menambah anggota tim',
       );
     }
+    // Tim terhapus/tidak ada → 404 (sama dengan GET); penulisan di repository
+    // tetap menolak untuk balapan dengan hapus tim (issue #58).
+    const timAktif = await prisma.tim.findFirst({ where: { id: timId, deletedAt: null }, select: { id: true } });
+    if (!timAktif) {
+      throw new NotFoundError('Tim not found');
+    }
     const body = await request.json();
     const validation = AddAnggotaTimSchema.safeParse(body);
 

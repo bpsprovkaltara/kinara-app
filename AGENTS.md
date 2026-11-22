@@ -161,6 +161,7 @@ Detail di [testing](docs/testing.md).
 
 ### Integrasi
 
+- **Sync tim** — penulisan keanggotaan tim hanya melalui pintu tulis yang terdaftar. Setiap perubahan yang perlu disinkronkan dicatat dalam transaksi yang sama. Jangan mencatat payload sinkronisasi ke log.
 - **Redis** — `cacheAside()` dan versioned invalidation aktif di dashboard
   metrics, search, dan rencana kinerja. Tanpa `REDIS_URL` atau saat Redis gagal,
   request **harus tetap berjalan** dengan status `BYPASS`; cache tidak boleh

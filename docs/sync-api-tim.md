@@ -66,11 +66,57 @@ Query:
   dimulai dari awal riwayat.
 
 Respons: `items[]` (masing-masing `cursor`, `changeType`
-`TAMBAH`/`KELUAR`/`UBAH_PERAN`/`UBAH_STATUS`, `occurredAt`, dan `membership`
+`TAMBAH`/`KELUAR`/`UBAH_PERAN`/`UBAH_STATUS`/`TIM_DIUBAH`/`TIM_DIHAPUS`, `occurredAt`, dan `membership`
 berisi keadaan AnggotaTim lengkap saat itu — id, timId, pegawaiId, isKetua,
 tanggalMulai, tanggalSelesai, sumber, status, catatan, deletedAt, semua
 sebagai string ISO bila berupa tanggal), `nextCursor` (simpan untuk
 pemanggilan berikutnya), `hasMore`.
+
+### Perubahan level tim (issue #58)
+
+Mengubah nama, unit kerja, atau periode tim menghasilkan satu entri
+`TIM_DIUBAH` untuk **setiap keanggotaan** tim itu; menghapus tim menghasilkan
+satu entri `TIM_DIHAPUS` untuk setiap keanggotaannya. "Setiap keanggotaan"
+mencakup keanggotaan **aktif maupun yang sudah berakhir** (riwayat): keadaan
+`membership` ditulis apa adanya, jadi baris yang sudah berakhir tetap membawa
+`tanggalSelesai` dan `deletedAt` miliknya sendiri (bukan `deletedAt` tim), dan
+`membership.tim.deletedAt` menandai tim terhapus. Konsumen **tidak boleh**
+menganggap `TIM_DIUBAH`/`TIM_DIHAPUS` sebagai tanda keanggotaan itu aktif —
+baca `membership.deletedAt`/`tanggalSelesai`. Dalam satu impor KIPAPP yang
+mengganti nama tim dan mengakhiri seorang anggota, urutan kursor anggota itu
+`KELUAR` → `TIM_DIUBAH`. Perubahan field lain (deskripsi, `isActive`, level
+KIPAPP) tidak menghasilkan entri, dan penghapusan tim yang sudah terhapus tidak
+menggandakan `TIM_DIHAPUS`. Entri ini memakai bentuk `membership` yang sama
+dengan entri lain ditambah field opsional `membership.tim` (`id`, `name`,
+`unitKerja`, `periode`, `deletedAt`) — hanya ada pada dua tipe ini.
+
+Setelah tim dihapus, ubah peran, ubah status, tambah, dan keluarkan anggota pada
+tim itu ditolak (404) dan tidak menulis entri — tidak ada entri keanggotaan yang
+jatuh sesudah `TIM_DIHAPUS`.
+
+**Kompatibilitas konsumen:** kesiapan konsumen eksternal (mis. Menara)
+menerima nilai baru ini **belum diverifikasi** dari repo ini. Nilai `changeType`
+baru ini ditambahkan ke enum. Konsumen yang memvalidasi `changeType` secara ketat harus menerima
+dua nilai baru sebelum fitur ini dideploy; bila aplikasi di-rollback ke
+versi sebelumnya, nilai enum database tidak ikut hilang dan baris
+`TIM_DIUBAH`/`TIM_DIHAPUS` yang sudah tercatat dapat membuat pembacaan feed di versi lama gagal (nilai enum tidak dikenal klien Prisma lama).
+
+**Prasyarat deploy (keputusan pengguna, belum dilakukan):** sebelum migration
+`20261118100000_sync_tim_team_changes` dan kode ini dideploy, koordinasikan
+dengan pemilik konsumen eksternal (Menara) bahwa `TIM_DIUBAH`/`TIM_DIHAPUS`
+akan muncul — termasuk untuk keanggotaan yang sudah berakhir — dan sepakati
+rencana rollback (nilai enum tidak bisa dihapus dari database; rollback
+aplikasi tidak menghapus baris entri baru). Perubahan payload setelah konsumen
+memakainya harus aditif.
+
+Snapshot tidak lagi menyertakan keanggotaan pada tim yang sudah dihapus
+(konsisten dengan `TIM_DIHAPUS`). Perintah `bun run sync:backfill-tim-changes`
+juga mengisi `TIM_DIHAPUS` bagi setiap keanggotaan (aktif maupun berakhir)
+pada tim yang dihapus tanpa penanda itu, sesudah `TAMBAH`/`KELUAR`-nya sehingga
+kursornya lebih besar (hasilnya melaporkan `timDihapus`). Idempoten per
+keanggotaan: penanda yang sudah ada tidak digandakan. Riwayat `TIM_DIUBAH` dari
+rename yang terjadi sebelum fan-out mencakup keanggotaan berakhir tidak dapat
+direkonstruksi.
 
 ### Jaminan urutan dan integritas
 
@@ -80,6 +126,16 @@ pemanggilan berikutnya), `hasMore`.
   sebelumnya commit atau rollback. Pembaca boleh memakai
   `cursor > checkpoint` tanpa risiko kehilangan perubahan dari mutasi yang
   masih berjalan.
+- **Urutan lock global: baris `tim` → baris `anggota_tim` → kursor.** Semua
+  pintu tulis yang menyentuh tim (ubah/hapus tim, impor KIPAPP, tambah anggota
+  manual, backfill) mengunci baris `tim` lebih dulu (`tim-row-lock.ts`),
+  sebelum membaca keadaan tim atau menulis keanggotaan. Penulis keanggotaan
+  tunggal (tambah, ubah peran, ubah status, keluarkan) memakai kunci tim mode
+  `share`; ubah/hapus tim dan impor memakai mode `write`. Akibatnya rename
+  konkuren tidak kehilangan entri, hapus tim ganda berhenti tanpa menulis
+  (idempoten), penulis keanggotaan yang bertemu hapus tim menunggu lalu ditolak
+  (404) atau — bila lebih dulu — membuat `TIM_DIHAPUS` membawa keadaan hasil
+  mutasinya, dan backfill tidak deadlock dengan hapus tim.
 - **Entri ikut rollback.** Bila mutasi (tambah/keluar/ubah peran/ubah
   status) gagal dalam transaksinya, entri changes untuk mutasi itu tidak
   pernah ada — ditulis di transaksi database yang sama dengan mutasinya.

@@ -7,7 +7,7 @@ import { AnggotaTim } from '../../entities/AnggotaTim';
 import { IAnggotaTimRepository } from '../../repositories/IAnggotaTimRepository';
 import { IPegawaiRepository } from '../../repositories/IPegawaiRepository';
 import { err, ok } from '@/shared-kernel/result';
-import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
+import { DomainError, domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface AddAnggotaTimRequest {
   timId: string;
@@ -31,21 +31,15 @@ export class AddAnggotaTimUseCase {
         return err(domainErrorFromMessage('Pegawai is already a member of this tim'));
       }
 
-      // If adding as ketua, demote existing ketua first (only one ketua allowed)
-      if (request.isKetua) {
-        const allMembers = await this.anggotaTimRepository.findAll({ timId: request.timId });
-        for (const member of allMembers) {
-          if (member.isKetua) {
-            await this.anggotaTimRepository.update(member.id, { isKetua: false });
-          }
-        }
-
-        await this.pegawaiRepository.update(request.pegawaiId, { role: 'ATASAN' });
-      }
-
+      // `isKetua: true` (turunkan ketua lama + role ATASAN, hanya satu ketua) dijalankan
+      // repository DI TRANSAKSI YANG SAMA dengan penulisan keanggotaan (issue #58): bila tim
+      // terhapus atau penulisan ditolak, tidak ada role/ketua lama yang sudah terlanjur berubah.
       const anggotaTim = await this.anggotaTimRepository.create(request);
       return ok({ anggotaTim });
     } catch (error) {
+      // Repository menolak tim terhapus/tidak ada dengan NotFoundError (balapan dengan
+      // hapus tim, issue #58) — pertahankan kodenya agar boundary HTTP memetakan 404, bukan 500.
+      if (error instanceof DomainError) return err(error);
       return err(unexpectedDomainError(error, 'Failed to add anggota tim'));
     }
   }

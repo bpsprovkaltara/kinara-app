@@ -14,6 +14,7 @@ import { deleteAllTestData } from '../../utils/delete-all-test-data';
 import { createSyncApiClient } from '@/application/services/sync-api/create-sync-api-client';
 import { SYNC_API_SCOPE_TIM_READ } from '@/infrastructure/auth/sync-api-key';
 import { PrismaAnggotaTimRepository } from '@/infrastructure/database/repositories/PrismaAnggotaTimRepository';
+import { PrismaTimRepository } from '@/infrastructure/database/repositories/PrismaTimRepository';
 import { addTeamMembership } from '@/application/services/team-membership-writer';
 import { encodeChangeCursor } from '@/application/services/sync-api/tim-membership-changes';
 
@@ -221,5 +222,39 @@ describe('GET /api/v1/sync/tim/keanggotaan/changes', () => {
       await prismaA.$disconnect();
       await prismaB.$disconnect();
     }
+  });
+
+  it('issue #58: ubah nama tim dan hapus tim muncul sebagai TIM_DIUBAH/TIM_DIHAPUS untuk setiap keanggotaan, lolos skema route', async () => {
+    const unit = await createTestUnitKerja(prisma, { name: 'Unit Team Changes HTTP' });
+    const tim = await createTestTim(prisma, { name: 'Tim Awal HTTP', unitKerjaId: unit.id });
+    const pegawai1 = await createTestPegawai(prisma, undefined, { unitKerjaId: unit.id, nip: nip() });
+    const pegawai2 = await createTestPegawai(prisma, undefined, { unitKerjaId: unit.id, nip: nip() });
+    const m1 = await addTeamMembership(prisma, { timId: tim.id, pegawaiId: pegawai1.id });
+    const m2 = await addTeamMembership(prisma, { timId: tim.id, pegawaiId: pegawai2.id });
+    const timRepo = new PrismaTimRepository(prisma);
+    const key = await makeClientKey();
+
+    await timRepo.update(tim.id, { name: 'Tim Baru HTTP' });
+    await timRepo.softDelete(tim.id);
+
+    const res = await invoke(GET, {
+      path: '/api/v1/sync/tim/keanggotaan/changes?limit=200',
+      headers: authHeader(key),
+    });
+    expect(res.status).toBe(200);
+    type ChangeItem = {
+      changeType: string;
+      membership: { id: string; tim?: { name: string; deletedAt: string | null } };
+    };
+    const items = (res.json.data as { items: ChangeItem[] }).items.filter(
+      (i) => i.membership.id === m1.id || i.membership.id === m2.id,
+    );
+    const forM1 = items.filter((i) => i.membership.id === m1.id);
+    expect(forM1.map((i) => i.changeType)).toEqual(['TIM_DIUBAH', 'TIM_DIHAPUS']);
+    expect(forM1[0]!.membership.tim?.name).toBe('Tim Baru HTTP');
+    expect(forM1[1]!.membership.tim?.deletedAt).not.toBeNull();
+
+    const forM2 = items.filter((i) => i.membership.id === m2.id);
+    expect(forM2.map((i) => i.changeType)).toEqual(['TIM_DIUBAH', 'TIM_DIHAPUS']);
   });
 });

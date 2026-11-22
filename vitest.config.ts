@@ -59,6 +59,12 @@ export default defineConfig({
         // supaya file Menara yang turun tidak tertutup agregat kode server yang besar.
         '{src/application/services/menara-sync-service.ts,src/infrastructure/menara/menara-client.ts,src/shared/config/menara-feature.ts,src/shared/validations/menara-sync.validation.ts}':
           GATE_80,
+        // Gate "sync tim" 80% (issue #58 AC4): berkas inti feed changes/snapshot
+        // Sync API tim beserta pintu tulis keanggotaan bersama — agregat sendiri
+        // dengan alasan yang sama dengan gate Menara di atas (file kecil ini
+        // tidak boleh tersembunyi di balik agregat SERVER_CODE yang jauh lebih besar).
+        '{src/application/services/team-membership-writer.ts,src/application/services/sync-api/*.ts}':
+          GATE_80,
       },
     },
   },

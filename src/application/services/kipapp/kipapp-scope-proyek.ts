@@ -14,8 +14,10 @@ import {
   upsertProyek,
   upsertProyekPic,
   upsertTim,
+  type PendingTeamChangeEvent,
 } from '@/application/services/kipapp/kipapp-resolvers';
 import { isFlagOn } from '@/application/services/kipapp/kipapp-scope-tim-matriks';
+import { recordTimTeamChange } from '@/application/services/sync-api/tim-membership-change-writer';
 
 export const proyekHandler: KipappScopeHandler<ProyekEntry, ProyekEntry> = {
   schema: proyekEntrySchema,
@@ -30,6 +32,18 @@ export const proyekHandler: KipappScopeHandler<ProyekEntry, ProyekEntry> = {
     }
     const periode = await resolvePeriode(tx, entry, c);
     const { unitKerja } = await resolveOrganisasi(tx, entry, c);
+    // Event TIM_DIUBAH DIBUFFER (bukan dicatat segera) seperti
+    // `kipapp-scope-tim-matriks.ts` — dibuffer, dialirkan lagi di BAWAH,
+    // SETELAH ensureRkKetuaChain/upsertProyek/upsertProyekPic (lihat alasan
+    // flush-paling-terakhir di komentar modul `tim-membership-change-writer.ts`:
+    // sejak P1 issue #58, `recordTimTeamChange` mengunci kursor singleton
+    // SEBELUM membaca keanggotaan — mengunci lebih awal daripada baris model
+    // lain yang masih akan ditulis transaksi ini (RKKetua/Proyek/ProyekPIC)
+    // adalah inversi urutan lock yang sama persis dengan pola berbahaya yang
+    // sudah dihindari untuk AnggotaTim; flush di urutan TERAKHIR membuat
+    // kursor hanya tersentuh setelah SEMUA baris lain di transaksi ini
+    // berhasil dikunci/ditulis, scope apa pun yang ditulis entri itu).
+    const pendingTeamChanges: PendingTeamChangeEvent[] = [];
     const tim = await upsertTim(
       tx,
       {
@@ -40,6 +54,7 @@ export const proyekHandler: KipappScopeHandler<ProyekEntry, ProyekEntry> = {
         periodeId: periode.id,
       },
       c,
+      pendingTeamChanges,
     );
     const rkKetua = await ensureRkKetuaChain(
       tx,
@@ -58,6 +73,12 @@ export const proyekHandler: KipappScopeHandler<ProyekEntry, ProyekEntry> = {
     for (const anggota of entry.anggota) {
       const pegawai = await resolvePegawai(tx, { kipappPegawaiId: anggota.pegawaiid, nip: anggota.nipbaru || '' }, c);
       await upsertProyekPic(tx, proyek.id, pegawai.id, isFlagOn(anggota.isadmin), c);
+    }
+
+    // Kursor disentuh DI SINI — setelah SEMUA mutasi domain entri ini selesai
+    // (RKKetua, Proyek, ProyekPIC), konsisten dengan `kipapp-scope-tim-matriks.ts`.
+    for (const event of pendingTeamChanges) {
+      await recordTimTeamChange(tx, event);
     }
   },
 };

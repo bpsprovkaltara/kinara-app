@@ -1137,12 +1137,17 @@ model SyncApiClient {
 /// KIPAPP tim_matriks sejak issue #57: buka (TAMBAH), akhiri (KELUAR), dan
 /// ubah sumber dan/atau peran (UBAH_PERAN — tidak ada nilai terpisah untuk
 /// "sumber diadopsi dari manual" supaya tidak perlu migration skema; lihat
-/// komentar `upsertAnggotaTim` di kipapp-resolvers.ts).
+/// komentar `upsertAnggotaTim` di kipapp-resolvers.ts). TIM_DIUBAH/TIM_DIHAPUS
+/// (issue #58) adalah perubahan level TIM (nama/unit kerja/periode/hapus),
+/// bukan keanggotaan — dicatat satu entri per keanggotaan tim itu (aktif maupun berakhir) agar
+/// salinan konsumen tidak diam-diam menyimpang (lihat tim-membership-change-writer.ts).
 enum SyncTimMembershipChangeType {
   TAMBAH
   KELUAR
   UBAH_PERAN
   UBAH_STATUS
+  TIM_DIUBAH
+  TIM_DIHAPUS
 }
 
 /// Counter singleton untuk kursor global feed changes (issue #56). Nilai
