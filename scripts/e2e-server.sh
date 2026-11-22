@@ -8,4 +8,6 @@ set -euo pipefail
 DATABASE_URL="$(bun scripts/e2e-prepare-db.ts)"
 export DATABASE_URL
 bun run db:seed
-exec bun --bun next dev --port "$PORT"
+# Loopback saja: default next dev (0.0.0.0) terbuka ke jaringan runner bersama.
+# Origin tetap localhost (diizinkan next dev); Chromium dan Playwright menemukannya.
+exec bun --bun next dev --port "$PORT" --hostname 127.0.0.1
