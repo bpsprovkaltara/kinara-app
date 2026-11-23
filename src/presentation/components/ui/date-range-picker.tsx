@@ -36,7 +36,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/presentation/components/ui/popover";
+} from "@/presentation/components/registry-ui/popover";
 
 export interface DateRangeValue {
   from?: Date;

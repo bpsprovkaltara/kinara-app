@@ -36,7 +36,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/presentation/components/ui/select";
+} from "@/presentation/components/registry-ui/select";
 import {
   Table,
   TableBody,
@@ -52,13 +52,13 @@ import {
   DialogTitle,
   DialogFooter,
   DialogDescription,
-} from "@/presentation/components/ui/dialog";
+} from "@/presentation/components/registry-ui/dialog";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@/presentation/components/ui/tabs";
+} from "@/presentation/components/registry-ui/tabs";
 import { KegiatanBahanPanel } from "@/presentation/components/kegiatan/kegiatan-bahan-panel";
 import {
   useKegiatanList,

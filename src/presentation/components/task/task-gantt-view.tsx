@@ -29,7 +29,7 @@ import {
   Popover,
   PopoverAnchor,
   PopoverContent,
-} from "@/presentation/components/ui/popover";
+} from "@/presentation/components/registry-ui/popover";
 import { GanttCreateForm } from "@/presentation/components/task/gantt-create-form";
 import type { InlineCreatePayload } from "@/presentation/components/task/inline-create-row";
 

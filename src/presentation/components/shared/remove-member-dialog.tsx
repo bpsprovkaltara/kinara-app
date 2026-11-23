@@ -14,7 +14,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/presentation/components/ui/dialog";
+} from "@/presentation/components/registry-ui/dialog";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Badge } from "@/presentation/components/registry-ui/badge";
 import { AvatarInitials } from "./avatar-initials";

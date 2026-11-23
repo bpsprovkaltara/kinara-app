@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-} from "@/presentation/components/ui/dialog";
+} from "@/presentation/components/registry-ui/dialog";
 import type { AnggotaTim } from "@/presentation/hooks/use-tim";
 
 const MemberManagementPanel = dynamic(() =>

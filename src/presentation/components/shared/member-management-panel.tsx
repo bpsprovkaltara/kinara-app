@@ -16,7 +16,7 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
-} from "@/presentation/components/ui/tabs";
+} from "@/presentation/components/registry-ui/tabs";
 import {
   Table,
   TableBody,
@@ -31,14 +31,14 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/presentation/components/ui/dropdown-menu";
+} from "@/presentation/components/registry-ui/dropdown-menu";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/presentation/components/ui/select";
+} from "@/presentation/components/registry-ui/select";
 import { AvatarInitials } from "./avatar-initials";
 import { EmptyState } from "./empty-state";
 import {

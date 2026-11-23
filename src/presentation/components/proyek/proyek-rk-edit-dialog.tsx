@@ -14,7 +14,7 @@ import {
   DialogTitle,
   DialogFooter,
   DialogDescription,
-} from "@/presentation/components/ui/dialog";
+} from "@/presentation/components/registry-ui/dialog";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
@@ -24,7 +24,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/presentation/components/ui/select";
+} from "@/presentation/components/registry-ui/select";
 import type { RKFormState } from "./proyek-rk-create-dialog";
 
 interface ProyekRkEditDialogProps {

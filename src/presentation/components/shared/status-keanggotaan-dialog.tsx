@@ -18,7 +18,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/presentation/components/ui/dialog";
+} from "@/presentation/components/registry-ui/dialog";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Label } from "@/presentation/components/registry-ui/label";
 import { Textarea } from "@/presentation/components/registry-ui/textarea";
@@ -28,7 +28,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/presentation/components/ui/select";
+} from "@/presentation/components/registry-ui/select";
 import { AvatarInitials } from "./avatar-initials";
 import { Loader2, AlertCircle, CheckCircle2, CircleOff } from "lucide-react";
 import {

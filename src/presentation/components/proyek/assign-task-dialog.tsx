@@ -14,14 +14,14 @@ import {
   DialogTitle,
   DialogFooter,
   DialogDescription,
-} from "@/presentation/components/ui/dialog";
+} from "@/presentation/components/registry-ui/dialog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/presentation/components/ui/select";
+} from "@/presentation/components/registry-ui/select";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Label } from "@/presentation/components/registry-ui/label";
 import { Badge } from "@/presentation/components/registry-ui/badge";

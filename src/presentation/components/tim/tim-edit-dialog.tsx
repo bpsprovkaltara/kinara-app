@@ -23,7 +23,7 @@ import {
   DialogTitle,
   DialogFooter,
   DialogDescription,
-} from "@/presentation/components/ui/dialog";
+} from "@/presentation/components/registry-ui/dialog";
 import type { UpdateTimInput } from "@/shared/validations/tim.validation";
 
 interface IKUItem {

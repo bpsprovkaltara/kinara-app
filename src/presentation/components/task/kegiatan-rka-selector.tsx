@@ -17,7 +17,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/presentation/components/ui/select";
+} from "@/presentation/components/registry-ui/select";
 import { FormError } from "@/presentation/components/ui/form-error";
 import {
   useKegiatanRKAnggotaList,

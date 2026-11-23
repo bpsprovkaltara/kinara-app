@@ -34,7 +34,7 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/presentation/components/ui/tooltip";
+} from "@/presentation/components/registry-ui/tooltip";
 import type { Tim } from "@/presentation/hooks/use-tim";
 
 interface TimListCardProps {

@@ -15,7 +15,7 @@ import {
   DialogTitle,
   DialogFooter,
   DialogDescription,
-} from "@/presentation/components/ui/dialog";
+} from "@/presentation/components/registry-ui/dialog";
 import { useTogglePegawaiActive, PegawaiData } from "@/presentation/hooks/use-pegawai";
 
 interface ToggleActiveModalProps {

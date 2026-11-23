@@ -10,7 +10,7 @@ import { GeistSans } from "geist/font/sans";
 import { Fraunces } from "next/font/google";
 import { QueryProvider } from "@/presentation/providers/query-provider";
 import { SessionProvider } from "@/presentation/providers/session-provider";
-import { TooltipProvider } from "@/presentation/components/ui/tooltip";
+import { TooltipProvider } from "@/presentation/components/registry-ui/tooltip";
 import { getSafeSession } from "@/infrastructure/auth/safe-session";
 import { Toaster } from "sonner";
 import "./globals.css";

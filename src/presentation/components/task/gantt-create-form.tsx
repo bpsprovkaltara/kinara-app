@@ -18,7 +18,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/presentation/components/ui/select";
+} from "@/presentation/components/registry-ui/select";
 import { useKegiatanRKAnggotaList } from "@/presentation/hooks/use-kegiatan";
 import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
 import type { InlineCreatePayload } from "@/presentation/components/task/inline-create-row";
