@@ -21,7 +21,7 @@ import { id } from "date-fns/locale";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
-import { DatePicker } from "@/presentation/components/ui/date-picker";
+import { DatePicker } from "@/presentation/components/registry-ui/date-picker";
 import {
   Dialog,
   DialogContent,
@@ -364,7 +364,7 @@ export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps)
                   render={({ field }) => (
                     <DatePicker
                       date={field.value ? new Date(field.value) : undefined}
-                      onSelect={(date) =>
+                      onChange={(date) =>
                         field.onChange(date ? format(date, "yyyy-MM-dd") : "")
                       }
                       className={cn(errors.tanggalMasuk && "border-red-400")}

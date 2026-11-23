@@ -28,7 +28,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@/presentation/components/ui/breadcrumb";
+} from "@/presentation/components/registry-ui/breadcrumb";
 import {
   Loader2,
   AlertTriangle,

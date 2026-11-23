@@ -26,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/presentation/components/registry-ui/select";
-import { DatePicker } from "@/presentation/components/ui/date-picker";
+import { DatePicker } from "@/presentation/components/registry-ui/date-picker";
 import type { UseFormRegister, UseFormWatch, UseFormSetValue, FieldErrors } from "react-hook-form";
 
 /** Tipe nilai form edit proyek */
@@ -162,7 +162,7 @@ export function ProyekDetailEditDialog({
                     ? new Date(watch("startDate")!)
                     : undefined
                 }
-                onSelect={(date) =>
+                onChange={(date) =>
                   setValue(
                     "startDate",
                     date ? format(date, "yyyy-MM-dd") : "",
@@ -181,7 +181,7 @@ export function ProyekDetailEditDialog({
                     ? new Date(watch("endDate")!)
                     : undefined
                 }
-                onSelect={(date) =>
+                onChange={(date) =>
                   setValue(
                     "endDate",
                     date ? format(date, "yyyy-MM-dd") : "",

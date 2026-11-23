@@ -18,7 +18,7 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { FormError } from "@/presentation/components/ui/form-error";
 import { Button } from "@/presentation/components/registry-ui/button";
-import { DatePicker } from "@/presentation/components/ui/date-picker";
+import { DatePicker } from "@/presentation/components/registry-ui/date-picker";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
 import {
@@ -172,7 +172,7 @@ export function ProyekEditDialog({
                 render={({ field }) => (
                   <DatePicker
                     date={field.value ? new Date(field.value as any) : undefined}
-                    onSelect={(date) =>
+                    onChange={(date) =>
                       field.onChange(date ? format(date, "yyyy-MM-dd") : "")
                     }
                     className={cn("rounded-xl border-warm-200", errors.startDate && "border-red-400")}
@@ -191,7 +191,7 @@ export function ProyekEditDialog({
                 render={({ field }) => (
                   <DatePicker
                     date={field.value ? new Date(field.value as any) : undefined}
-                    onSelect={(date) =>
+                    onChange={(date) =>
                       field.onChange(date ? format(date, "yyyy-MM-dd") : "")
                     }
                     className={cn("rounded-xl border-warm-200", errors.endDate && "border-red-400")}

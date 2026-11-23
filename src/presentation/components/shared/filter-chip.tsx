@@ -21,7 +21,7 @@ import {
   CommandEmpty,
   CommandGroup,
   CommandItem,
-} from "@/presentation/components/ui/command";
+} from "@/presentation/components/registry-ui/command";
 
 /** Opsi tunggal untuk FilterChip. */
 export interface FilterChipOption {

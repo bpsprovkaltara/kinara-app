@@ -12,7 +12,7 @@ import { Loader2, Plus } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Button } from "@/presentation/components/registry-ui/button";
-import { DateRangePicker } from "@/presentation/components/ui/date-range-picker";
+import { DateRangePicker } from "@/presentation/components/registry-ui/date-range-picker";
 import {
   Select,
   SelectContent,
@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/presentation/components/registry-ui/select";
-import { TableCell, TableRow } from "@/presentation/components/ui/table";
+import { TableCell, TableRow } from "@/presentation/components/registry-ui/table";
 import { useKegiatanRKAnggotaList } from "@/presentation/hooks/use-kegiatan";
 import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
 import { JENIS_TASK_OPTIONS } from "@/shared/constants/task.constants";
@@ -204,10 +204,10 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
       </TableCell>
       <TableCell className="px-6 py-2.5 align-top">
         <DateRangePicker
-          value={{ from: startDate, to: dueDate }}
-          onSelect={(range) => {
-            setStartDate(range.from);
-            setDueDate(range.to);
+          range={{ from: startDate, to: dueDate }}
+          onChange={(range) => {
+            setStartDate(range?.from);
+            setDueDate(range?.to);
           }}
           placeholder="Rentang tanggal"
           className={cn(

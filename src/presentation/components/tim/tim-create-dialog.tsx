@@ -17,7 +17,7 @@ import { Button } from "@/presentation/components/registry-ui/button";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
 import { Checkbox } from "@/presentation/components/registry-ui/checkbox";
-import { Combobox } from "@/presentation/components/ui/combobox";
+import { Combobox } from "@/presentation/components/registry-ui/combobox";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import {
   Dialog,
@@ -173,7 +173,7 @@ export function TimCreateDialog({
                         description: p.jabatan,
                       }))}
                       value={field.value}
-                      onValueChange={field.onChange}
+                      onChange={field.onChange}
                       placeholder="Pilih ketua tim"
                       searchPlaceholder="Cari nama/jabatan..."
                       className={cn(

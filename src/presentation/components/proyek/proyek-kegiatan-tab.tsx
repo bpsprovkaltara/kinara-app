@@ -18,7 +18,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/presentation/components/ui/table";
+} from "@/presentation/components/registry-ui/table";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { KegiatanExpandedRow } from "@/presentation/components/proyek/kegiatan-expanded-row";
 

@@ -41,8 +41,8 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/presentation/components/ui/collapsible";
-import { Combobox, type ComboboxOption } from "@/presentation/components/ui/combobox";
-import { DatePicker } from "@/presentation/components/ui/date-picker";
+import { Combobox, type ComboboxOption } from "@/presentation/components/registry-ui/combobox";
+import { DatePicker } from "@/presentation/components/registry-ui/date-picker";
 import { MultiSelectCombobox } from "@/presentation/components/shared/multi-select-combobox";
 import { useBulkCreateAktivitas } from "@/presentation/hooks/use-aktivitas";
 import { useRKKetuaList } from "@/presentation/hooks/use-rk-ketua";
@@ -153,9 +153,8 @@ function TugasRowItem({
           <Label className="text-xs text-navy-500">Tenggat</Label>
           <DatePicker
             date={row.dueDate}
-            onSelect={(d) => onUpdate({ dueDate: d })}
+            onChange={(d) => onUpdate({ dueDate: d })}
             placeholder="Pilih tanggal"
-            formatStr="dd MMM yyyy"
           />
         </div>
         <div className="space-y-1">
@@ -712,7 +711,7 @@ export function BulkDelegasiKegiatanSheet({
               <Combobox
                 options={kegiatanOptions}
                 value={kegiatanId}
-                onValueChange={handleKegiatanChange}
+                onChange={handleKegiatanChange}
                 placeholder="Pilih Kegiatan..."
                 searchPlaceholder="Cari kegiatan..."
                 emptyText="Belum ada kegiatan pada proyek tim ini."

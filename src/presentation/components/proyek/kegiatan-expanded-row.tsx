@@ -19,7 +19,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/presentation/components/ui/table";
+} from "@/presentation/components/registry-ui/table";
 import {
   Dialog,
   DialogContent,
