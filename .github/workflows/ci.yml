@@ -212,6 +212,20 @@ jobs:
       - name: Lint
         run: bun run lint
 
+      # Registry bisa maju sendiri; hanya PR yang menyentuh registry-ui yang
+      # wajib identik dengan registry saat ini.
+      - name: Registry copies are unedited
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          if git diff --quiet FETCH_HEAD HEAD -- src/presentation/components/registry-ui; then
+            echo "registry-ui tidak berubah; lewati."
+          else
+            bun run registry:check
+          fi
+
       - name: Run migrations
         run: bunx prisma migrate deploy
 
