@@ -251,6 +251,7 @@ Detail di [testing](docs/testing.md).
   Jangan mengomentari kode yang sudah jelas dari nama simbol. Panduan lengkap di
   `docs/CODE_DOCUMENTATION.md`.
 - Bahasa UI dan istilah domain Indonesia; identifier teknis Inggris.
+- Menambah/memperbarui primitif UI (`registry-ui/`): ikuti [registry-ui](docs/registry-ui.md); salinan tidak disunting di sini.
 - Jangan menambah dependency baru untuk hal yang bisa diselesaikan dependency
   terpasang. Jangan membuat file dokumentasi top-level baru tanpa scope.
 
