@@ -485,6 +485,7 @@ export function DelegasiAktivitasSheet({
               RK Anggota <span className="text-red-500">*</span>
             </Label>
             <Combobox
+                allowDeselect={false}
               options={rkOptions}
               value={rkAnggotaId}
               onChange={(v) => {
@@ -518,6 +519,7 @@ export function DelegasiAktivitasSheet({
               )}
             </Label>
             <Combobox
+                allowDeselect={false}
               options={kegiatanOptions}
               value={kegiatanId}
               onChange={setKegiatanId}
@@ -566,7 +568,8 @@ export function DelegasiAktivitasSheet({
                 <div className="space-y-1">
                   <Label className="text-xs text-navy-500">Tenggat</Label>
                   <DatePicker
-                    date={row.dueDate}
+                    date={row.dueDate ?? null}
+                formatStr="dd MMM yyyy"
                     onChange={(d) => updateRow(idx, { dueDate: d })}
                     placeholder="Pilih tanggal"
                   />

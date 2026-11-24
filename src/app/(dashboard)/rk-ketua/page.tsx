@@ -174,6 +174,7 @@ function CreateRKKetuaDialog({
               control={form.control}
               render={({ field }) => (
                 <Combobox
+                allowDeselect={false}
                   options={ikuOptions}
                   value={field.value}
                   onChange={field.onChange}
@@ -192,6 +193,7 @@ function CreateRKKetuaDialog({
               control={form.control}
               render={({ field }) => (
                 <Combobox
+                allowDeselect={false}
                   options={filteredTimOptions}
                   value={field.value}
                   onChange={field.onChange}

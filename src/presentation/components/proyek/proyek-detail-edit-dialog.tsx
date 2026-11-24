@@ -160,7 +160,7 @@ export function ProyekDetailEditDialog({
                 date={
                   watch("startDate")
                     ? new Date(watch("startDate")!)
-                    : undefined
+                    : null
                 }
                 onChange={(date) =>
                   setValue(
@@ -179,7 +179,7 @@ export function ProyekDetailEditDialog({
                 date={
                   watch("endDate")
                     ? new Date(watch("endDate")!)
-                    : undefined
+                    : null
                 }
                 onChange={(date) =>
                   setValue(

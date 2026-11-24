@@ -236,7 +236,7 @@ export function ProyekCreateDialog({
                 control={control}
                 render={({ field }) => (
                   <DatePicker
-                    date={field.value ? new Date(field.value as any) : undefined}
+                    date={field.value ? new Date(field.value as any) : null}
                     onChange={(date) =>
                       field.onChange(date ? format(date, "yyyy-MM-dd") : "")
                     }
@@ -255,7 +255,7 @@ export function ProyekCreateDialog({
                 control={control}
                 render={({ field }) => (
                   <DatePicker
-                    date={field.value ? new Date(field.value as any) : undefined}
+                    date={field.value ? new Date(field.value as any) : null}
                     onChange={(date) =>
                       field.onChange(date ? format(date, "yyyy-MM-dd") : "")
                     }

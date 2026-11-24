@@ -167,6 +167,7 @@ export function TimCreateDialog({
                   control={control}
                   render={({ field }) => (
                     <Combobox
+                allowDeselect={false}
                       options={allPegawaiOptions.map((p) => ({
                         value: p.id,
                         label: p.namaLengkap,

@@ -152,7 +152,8 @@ function TugasRowItem({
         <div className="space-y-1">
           <Label className="text-xs text-navy-500">Tenggat</Label>
           <DatePicker
-            date={row.dueDate}
+            date={row.dueDate ?? null}
+                formatStr="dd MMM yyyy"
             onChange={(d) => onUpdate({ dueDate: d })}
             placeholder="Pilih tanggal"
           />
@@ -709,6 +710,7 @@ export function BulkDelegasiKegiatanSheet({
               </div>
             ) : (
               <Combobox
+                allowDeselect={false}
                 options={kegiatanOptions}
                 value={kegiatanId}
                 onChange={handleKegiatanChange}

@@ -331,7 +331,7 @@ export function EditPegawaiModal({ isOpen, onClose, pegawai }: EditPegawaiModalP
                 control={control}
                 render={({ field }) => (
                   <DatePicker
-                    date={field.value ? new Date(field.value) : undefined}
+                    date={field.value ? new Date(field.value) : null}
                     onChange={(date) =>
                       field.onChange(date ? format(date, "yyyy-MM-dd") : "")
                     }
