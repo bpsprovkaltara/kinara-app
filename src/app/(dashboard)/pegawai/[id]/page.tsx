@@ -22,7 +22,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@/presentation/components/ui/breadcrumb";
+} from "@/presentation/components/registry-ui/breadcrumb";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Loader2, AlertTriangle, ArrowLeft } from "lucide-react";
 import {

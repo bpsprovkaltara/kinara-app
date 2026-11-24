@@ -16,7 +16,7 @@ import {
   CommandEmpty,
   CommandGroup,
   CommandItem,
-} from "@/presentation/components/ui/command";
+} from "@/presentation/components/registry-ui/command";
 import { apiGet } from "@/shared/lib/api-client";
 
 /** Komponen: GlobalSearchDialog. */
@@ -82,7 +82,7 @@ export function GlobalSearchDialog() {
   };
 
   return (
-    <CommandDialog open={open} onOpenChange={setOpen} shouldFilter={false}>
+    <CommandDialog open={open} onOpenChange={setOpen} commandProps={{ shouldFilter: false }}>
       <CommandInput
         placeholder="Cari proyek, pegawai, rencana kinerja, atau aktivitas..."
         value={query}

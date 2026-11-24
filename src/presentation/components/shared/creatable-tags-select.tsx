@@ -21,7 +21,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from "@/presentation/components/ui/command";
+} from "@/presentation/components/registry-ui/command";
 import {
   Popover,
   PopoverContent,

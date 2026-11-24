@@ -59,7 +59,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/presentation/components/ui/table";
+} from "@/presentation/components/registry-ui/table";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CreateRKKetuaSchema, UpdateRKKetuaSchema, type CreateRKKetuaInput, type UpdateRKKetuaInput } from "@/shared/validations/rk-ketua.validation";
@@ -71,7 +71,7 @@ import {
   useDeleteRKKetua,
   type RKKetua,
 } from "@/presentation/hooks/use-rk-ketua";
-import { Combobox } from "@/presentation/components/ui/combobox";
+import { Combobox } from "@/presentation/components/registry-ui/combobox";
 import { useIKUList } from "@/presentation/hooks/use-iku";
 import { useTimList } from "@/presentation/hooks/use-tim";
 
@@ -174,9 +174,10 @@ function CreateRKKetuaDialog({
               control={form.control}
               render={({ field }) => (
                 <Combobox
+                allowDeselect={false}
                   options={ikuOptions}
                   value={field.value}
-                  onValueChange={field.onChange}
+                  onChange={field.onChange}
                   placeholder="Pilih IKU..."
                   searchPlaceholder="Cari kode/nama IKU..."
                   className={cn("rounded-xl border-warm-200", form.formState.errors.ikuId && "border-red-400")}
@@ -192,9 +193,10 @@ function CreateRKKetuaDialog({
               control={form.control}
               render={({ field }) => (
                 <Combobox
+                allowDeselect={false}
                   options={filteredTimOptions}
                   value={field.value}
-                  onValueChange={field.onChange}
+                  onChange={field.onChange}
                   placeholder="Pilih tim..."
                   searchPlaceholder="Cari nama tim..."
                   className={cn("rounded-xl border-warm-200", form.formState.errors.timId && "border-red-400")}

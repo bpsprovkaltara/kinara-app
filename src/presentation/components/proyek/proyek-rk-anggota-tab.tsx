@@ -17,7 +17,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/presentation/components/ui/table";
+} from "@/presentation/components/registry-ui/table";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { EmptyState } from "@/presentation/components/shared/empty-state";

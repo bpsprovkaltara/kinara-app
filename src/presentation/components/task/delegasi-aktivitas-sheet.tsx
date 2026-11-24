@@ -33,8 +33,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/presentation/components/registry-ui/select";
-import { Combobox, type ComboboxOption } from "@/presentation/components/ui/combobox";
-import { DatePicker } from "@/presentation/components/ui/date-picker";
+import { Combobox, type ComboboxOption } from "@/presentation/components/registry-ui/combobox";
+import { DatePicker } from "@/presentation/components/registry-ui/date-picker";
 import { useBulkCreateAktivitas } from "@/presentation/hooks/use-aktivitas";
 import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
 import { useKegiatanList } from "@/presentation/hooks/use-kegiatan";
@@ -485,9 +485,10 @@ export function DelegasiAktivitasSheet({
               RK Anggota <span className="text-red-500">*</span>
             </Label>
             <Combobox
+                allowDeselect={false}
               options={rkOptions}
               value={rkAnggotaId}
-              onValueChange={(v) => {
+              onChange={(v) => {
                 setRkAnggotaId(v);
                 setKegiatanId("");
               }}
@@ -518,9 +519,10 @@ export function DelegasiAktivitasSheet({
               )}
             </Label>
             <Combobox
+                allowDeselect={false}
               options={kegiatanOptions}
               value={kegiatanId}
-              onValueChange={setKegiatanId}
+              onChange={setKegiatanId}
               placeholder="Pilih kegiatan..."
               searchPlaceholder="Cari kegiatan..."
               emptyText={
@@ -566,10 +568,10 @@ export function DelegasiAktivitasSheet({
                 <div className="space-y-1">
                   <Label className="text-xs text-navy-500">Tenggat</Label>
                   <DatePicker
-                    date={row.dueDate}
-                    onSelect={(d) => updateRow(idx, { dueDate: d })}
+                    date={row.dueDate ?? null}
+                formatStr="dd MMM yyyy"
+                    onChange={(d) => updateRow(idx, { dueDate: d })}
                     placeholder="Pilih tanggal"
-                    formatStr="dd MMM yyyy"
                   />
                 </div>
                 <div className="space-y-1">
