@@ -27,14 +27,14 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/presentation/components/ui/select";
+} from "@/presentation/components/registry-ui/select";
 import {
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/presentation/components/ui/dialog";
+} from "@/presentation/components/registry-ui/dialog";
 import { useTimList } from "@/presentation/hooks/use-tim";
 import { useActivePeriode } from "@/presentation/hooks/use-periode";
 import {

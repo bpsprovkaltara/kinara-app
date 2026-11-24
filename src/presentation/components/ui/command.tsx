@@ -12,7 +12,7 @@ import { Command as CommandPrimitive } from "cmdk";
 import { Search } from "lucide-react";
 
 import { cn } from "@/shared/utils/cn";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/presentation/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/presentation/components/registry-ui/dialog";
 
 const Command = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive>,

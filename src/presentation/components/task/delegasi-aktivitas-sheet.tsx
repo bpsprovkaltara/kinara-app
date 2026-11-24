@@ -32,7 +32,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/presentation/components/ui/select";
+} from "@/presentation/components/registry-ui/select";
 import { Combobox, type ComboboxOption } from "@/presentation/components/ui/combobox";
 import { DatePicker } from "@/presentation/components/ui/date-picker";
 import { useBulkCreateAktivitas } from "@/presentation/hooks/use-aktivitas";

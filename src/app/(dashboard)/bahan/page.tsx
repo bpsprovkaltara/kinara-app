@@ -30,7 +30,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/presentation/components/ui/dialog";
+} from "@/presentation/components/registry-ui/dialog";
 import {
   Table,
   TableBody,

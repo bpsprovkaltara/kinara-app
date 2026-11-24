@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { cn } from "@/shared/utils/cn";
-import { ScrollArea } from "@/presentation/components/ui/scroll-area";
+import { ScrollArea } from "@/presentation/components/registry-ui/scroll-area";
 import { useMemo, useState, useEffect } from "react";
 import { useIsKetuaTim } from "@/presentation/hooks/use-anggota-tim";
 import {
@@ -38,7 +38,7 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/presentation/components/ui/tooltip";
+} from "@/presentation/components/registry-ui/tooltip";
 import { Skeleton } from "@/presentation/components/registry-ui/skeleton";
 
 // Helper function to build navigation based on roles

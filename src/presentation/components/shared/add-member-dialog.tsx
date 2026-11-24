@@ -14,13 +14,13 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/presentation/components/ui/dialog";
+} from "@/presentation/components/registry-ui/dialog";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
 import { Badge } from "@/presentation/components/registry-ui/badge";
 import { Checkbox } from "@/presentation/components/registry-ui/checkbox";
-import { ScrollArea } from "@/presentation/components/ui/scroll-area";
+import { ScrollArea } from "@/presentation/components/registry-ui/scroll-area";
 import { AvatarInitials } from "./avatar-initials";
 import {
   Search,

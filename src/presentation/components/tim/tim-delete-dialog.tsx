@@ -15,7 +15,7 @@ import {
   DialogTitle,
   DialogFooter,
   DialogDescription,
-} from "@/presentation/components/ui/dialog";
+} from "@/presentation/components/registry-ui/dialog";
 
 interface TimDeleteDialogProps {
   /** Apakah dialog terbuka. */

@@ -32,13 +32,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/presentation/components/ui/select";
+} from "@/presentation/components/registry-ui/select";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/presentation/components/ui/tooltip";
+} from "@/presentation/components/registry-ui/tooltip";
 import { cn } from "@/shared/utils/cn";
 import { usePeriodeList } from "@/presentation/hooks/use-periode";
 import {

@@ -20,7 +20,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@/presentation/components/ui/tabs";
+} from "@/presentation/components/registry-ui/tabs";
 import {
   Breadcrumb,
   BreadcrumbItem,

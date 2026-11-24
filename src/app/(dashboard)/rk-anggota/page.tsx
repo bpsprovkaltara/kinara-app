@@ -41,20 +41,20 @@ import {
   DialogTitle,
   DialogFooter,
   DialogDescription,
-} from "@/presentation/components/ui/dialog";
+} from "@/presentation/components/registry-ui/dialog";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/presentation/components/ui/tooltip";
+} from "@/presentation/components/registry-ui/tooltip";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/presentation/components/ui/select";
+} from "@/presentation/components/registry-ui/select";
 import {
   Table,
   TableBody,

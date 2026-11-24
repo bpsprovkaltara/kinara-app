@@ -11,7 +11,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-} from "@/presentation/components/ui/sheet";
+} from "@/presentation/components/registry-ui/sheet";
 import { cn } from "@/shared/utils/cn";
 
 interface FormSheetProps {

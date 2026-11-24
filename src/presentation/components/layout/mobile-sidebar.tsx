@@ -32,8 +32,8 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-} from "@/presentation/components/ui/sheet";
-import { ScrollArea } from "@/presentation/components/ui/scroll-area";
+} from "@/presentation/components/registry-ui/sheet";
+import { ScrollArea } from "@/presentation/components/registry-ui/scroll-area";
 import { useMemo } from "react";
 import { useIsKetuaTim } from "@/presentation/hooks/use-anggota-tim";
 import { Skeleton } from "@/presentation/components/registry-ui/skeleton";

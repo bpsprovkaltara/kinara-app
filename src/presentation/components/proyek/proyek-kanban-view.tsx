@@ -39,7 +39,7 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/presentation/components/ui/tooltip";
+} from "@/presentation/components/registry-ui/tooltip";
 
 type StatusProyek = "DRAFT" | "BERJALAN" | "SELESAI" | "DIBATALKAN";
 

@@ -18,7 +18,7 @@ import {
     Popover,
     PopoverContent,
     PopoverTrigger,
-} from "@/presentation/components/ui/popover";
+} from "@/presentation/components/registry-ui/popover";
 
 interface DatePickerProps {
     date?: Date;

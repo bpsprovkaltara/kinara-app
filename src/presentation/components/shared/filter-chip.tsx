@@ -13,7 +13,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/presentation/components/ui/popover";
+} from "@/presentation/components/registry-ui/popover";
 import {
   Command,
   CommandInput,

@@ -7,7 +7,7 @@ import { Loader2 } from "lucide-react";
 import { FormSheet } from "@/presentation/components/shared/form-sheet";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Label } from "@/presentation/components/registry-ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/presentation/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/presentation/components/registry-ui/select";
 import { FormError } from "@/presentation/components/ui/form-error";
 import { ROLE_OPTIONS } from "./pegawai-detail.helpers";
 import type { MenaraReadOnlyUpdatePegawaiInput } from "@/shared/validations/pegawai.validation";

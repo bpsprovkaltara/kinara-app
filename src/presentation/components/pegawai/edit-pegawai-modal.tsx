@@ -28,14 +28,14 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-} from "@/presentation/components/ui/dialog";
+} from "@/presentation/components/registry-ui/dialog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/presentation/components/ui/select";
+} from "@/presentation/components/registry-ui/select";
 import { useUpdatePegawai, PegawaiData } from "@/presentation/hooks/use-pegawai";
 import { useUnitKerjaList, UnitKerjaData } from "@/presentation/hooks/use-unit-kerja";
 import {

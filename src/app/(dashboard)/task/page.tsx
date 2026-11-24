@@ -36,7 +36,7 @@ import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import type { AktivitasPelaksanaanRow } from "@/presentation/components/task/aktivitas-pelaksanaan-sheet";
 import { TaskStatsCards } from "@/presentation/components/task/task-stats-cards";
-import { Tabs, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/presentation/components/registry-ui/tabs";
 import { TaskToolbar } from "@/presentation/components/task/task-toolbar";
 import { TaskCreateSheet } from "@/presentation/components/task/task-create-sheet";
 import { TaskEditSheet } from "@/presentation/components/task/task-edit-sheet";
