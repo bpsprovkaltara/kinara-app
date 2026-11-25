@@ -118,6 +118,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2 # pada PR, HEAD^1 = ujung base (langkah registry-ui)
 
       # Runner bersama tidak menjamin Node; Prisma dan Playwright memakainya.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -216,11 +217,8 @@ jobs:
       # wajib identik dengan registry saat ini.
       - name: Registry copies are unedited
         if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
         run: |
-          git fetch --no-tags --depth=1 origin "$BASE_REF"
-          if git diff --quiet FETCH_HEAD HEAD -- src/presentation/components/registry-ui; then
+          if git diff --quiet HEAD^1 HEAD -- src/presentation/components/registry-ui; then
             echo "registry-ui tidak berubah; lewati."
           else
             bun run registry:check
