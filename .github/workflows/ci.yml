@@ -202,7 +202,14 @@ jobs:
           [ "$(bun -e 'process.stdout.write(require("os").tmpdir())')" = "$TMPDIR" ] || { echo "bun tidak memakai TMPDIR job" >&2; exit 1; }
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        # Runner bersama kadang gagal mengekstrak tarball; cache job kosong tiap run, jadi ulangi.
+        run: |
+          for attempt in 1 2 3; do
+            bun install --frozen-lockfile && exit 0
+            echo "bun install gagal (percobaan $attempt dari 3)" >&2
+            sleep 5
+          done
+          exit 1
 
       - name: Generate Prisma Client
         run: bunx prisma generate
@@ -249,7 +256,7 @@ jobs:
             "$CI_IMAGE"
           # Docker dapat memberi port host baru setelah restart, jadi dibaca ulang tiap percobaan.
           wait_healthy() {
-            for i in $(seq 1 30); do
+            for i in $(seq 1 60); do
               if [ "$(docker inspect -f '{{.State.Running}}' "$CI_CONTAINER")" != true ]; then
                 echo "container berhenti sebelum siap" >&2
                 docker logs "$CI_CONTAINER"
@@ -417,7 +424,14 @@ jobs:
           [ "$(bun -e 'process.stdout.write(require("os").tmpdir())')" = "$TMPDIR" ] || { echo "bun tidak memakai TMPDIR job" >&2; exit 1; }
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        # Runner bersama kadang gagal mengekstrak tarball; cache job kosong tiap run, jadi ulangi.
+        run: |
+          for attempt in 1 2 3; do
+            bun install --frozen-lockfile && exit 0
+            echo "bun install gagal (percobaan $attempt dari 3)" >&2
+            sleep 5
+          done
+          exit 1
 
       - name: Generate Prisma Client
         run: bunx prisma generate
