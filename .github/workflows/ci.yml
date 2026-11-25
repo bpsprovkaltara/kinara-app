@@ -216,7 +216,7 @@ jobs:
       # Registry bisa maju sendiri; hanya PR yang menyentuh registry-ui yang
       # wajib identik dengan registry saat ini.
       - name: Registry copies are unedited
-        if: github.event_name == 'pull_request'
+        if: ${{ github.event_name == 'pull_request' }}
         run: |
           if git diff --quiet HEAD^1 HEAD -- src/presentation/components/registry-ui; then
             echo "registry-ui tidak berubah; lewati."

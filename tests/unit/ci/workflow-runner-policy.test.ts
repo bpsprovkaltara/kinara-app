@@ -137,6 +137,7 @@ describe('ci.yml pada runner bersama bps6500', () => {
     const kondisi = [...workflow.matchAll(/^ {8}if: (.*)$/gm)].map((m) => m[1]);
     expect([...kondisi].sort()).toEqual(
       [
+        "${{ github.event_name == 'pull_request' }}", // langkah registry:check
         "${{ github.event_name == 'pull_request' }}",
         "${{ github.event_name == 'push' }}",
         "${{ always() && env.CI_OWNS_RESOURCES == '1' }}",
