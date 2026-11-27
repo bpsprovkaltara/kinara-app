@@ -6,7 +6,7 @@
  * 2. Aktor harus ketua targetTim (AUTHORIZATION_ERROR bila tidak)
  * 3. Entity status harus DITUGASKAN atau DITOLAK untuk terima() —
  *    jika bukan (mis. USULAN_REVISI/DITERIMA/DISETUJUI), entity melempar Error
- *    yang ditangkap use case sebagai APPLICATION_ERROR
+ *    yang dipetakan use case sebagai CONFLICT (409)
  * 4. Happy path dari DITUGASKAN → DITERIMA
  * 5. Happy path dari DITOLAK → DITERIMA (ulang terima setelah penolakan revisi)
  */
@@ -127,7 +127,7 @@ describe('TerimaPenugasanTargetUseCase', () => {
     expect(repo.update).not.toHaveBeenCalled();
   });
 
-  it('guard entity: status USULAN_REVISI tidak dapat diterima langsung → APPLICATION_ERROR', async () => {
+  it('guard entity: status USULAN_REVISI tidak dapat diterima langsung → CONFLICT', async () => {
     // Dari USULAN_REVISI tidak boleh langsung DITERIMA — harus di-approve atau ditolak dulu
     const pt = makePT('USULAN_REVISI');
     const repo = makeRepo(pt);
@@ -137,11 +137,11 @@ describe('TerimaPenugasanTargetUseCase', () => {
 
     expect(result.ok).toBe(false);
     assertErr(result);
-    expect(result.error.code).toBe('APPLICATION_ERROR');
+    expect(result.error.code).toBe('CONFLICT');
     expect(repo.update).not.toHaveBeenCalled();
   });
 
-  it('guard entity: status DISETUJUI tidak dapat diterima → APPLICATION_ERROR', async () => {
+  it('guard entity: status DISETUJUI tidak dapat diterima → CONFLICT', async () => {
     const pt = makePT('DISETUJUI');
     const repo = makeRepo(pt);
     const prisma = makePrisma(true);
@@ -150,10 +150,10 @@ describe('TerimaPenugasanTargetUseCase', () => {
 
     expect(result.ok).toBe(false);
     assertErr(result);
-    expect(result.error.code).toBe('APPLICATION_ERROR');
+    expect(result.error.code).toBe('CONFLICT');
   });
 
-  it('guard entity: status DITERIMA tidak dapat diterima ulang → APPLICATION_ERROR', async () => {
+  it('guard entity: status DITERIMA tidak dapat diterima ulang → CONFLICT', async () => {
     const pt = makePT('DITERIMA');
     const repo = makeRepo(pt);
     const prisma = makePrisma(true);
@@ -162,6 +162,6 @@ describe('TerimaPenugasanTargetUseCase', () => {
 
     expect(result.ok).toBe(false);
     assertErr(result);
-    expect(result.error.code).toBe('APPLICATION_ERROR');
+    expect(result.error.code).toBe('CONFLICT');
   });
 });

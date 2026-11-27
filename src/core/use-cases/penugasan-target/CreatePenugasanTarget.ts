@@ -59,6 +59,8 @@ export class CreatePenugasanTargetUseCase {
 
       return ok({ penugasanTarget });
     } catch (error) {
+      // Error domain (mis. ConflictError dari guard entity) dipertahankan agar tidak jadi 500
+      if (error instanceof AppError) return err(error);
       const message = error instanceof Error ? error.message : 'Gagal membuat penugasan target';
       return err(new AppError('APPLICATION_ERROR', message));
     }
