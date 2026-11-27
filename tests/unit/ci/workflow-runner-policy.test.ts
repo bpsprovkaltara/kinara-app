@@ -49,6 +49,7 @@ function nonLoopbackPorts(text: string): string[] {
 }
 
 const jobs = jobBlocks(workflow);
+const security = stepBlocks(jobs.security);
 const quality = stepBlocks(jobs.quality);
 const e2e = stepBlocks(jobs.e2e);
 const indexOfStep = (steps: string[], needle: string | RegExp) =>
@@ -228,6 +229,7 @@ describe('isolasi instalasi Bun per job pada runner bersama', () => {
   };
 
   it.each([
+    ['security', security],
     ['quality', quality],
     ['e2e', e2e],
   ])('job %s: HOME dibelokkan hanya pada step setup-bun, bukan HOME runner', (_job, steps) => {
@@ -247,6 +249,7 @@ describe('isolasi instalasi Bun per job pada runner bersama', () => {
   });
 
   it.each([
+    ['security', security],
     ['quality', quality],
     ['e2e', e2e],
   ])('job %s: direktori bun dibuat bersih sebelum setup-bun', (_job, steps) => {
@@ -259,12 +262,13 @@ describe('isolasi instalasi Bun per job pada runner bersama', () => {
   });
 
   it.each([
+    ['security', security],
     ['quality', quality],
     ['e2e', e2e],
-  ])('job %s: BUN_INSTALL diarahkan ke direktori job dan toolchain diverifikasi sebelum install', (_job, steps) => {
+  ])('job %s: BUN_INSTALL diarahkan ke direktori job dan toolchain diverifikasi sebelum pemakaian bun', (_job, steps) => {
     const verify = indexOfStep(steps, 'Isolate Bun state and verify toolchain');
     expect(verify).toBeGreaterThan(indexOfStep(steps, 'oven-sh/setup-bun@'));
-    expect(verify).toBeLessThan(indexOfStep(steps, 'bun install'));
+    expect(verify).toBeLessThan(indexOfStep(steps, /\bbun (?:install|audit)\b/));
     const step = steps[verify];
     expect(step).toContain('bun_home="$RUNNER_TEMP/bun-home/.bun"');
     expect(step).toContain('echo "BUN_INSTALL=$bun_home" >> "$GITHUB_ENV"');
@@ -309,6 +313,7 @@ describe('isolasi TMPDIR (executable sementara bunx) per job pada runner bersama
       .join('\n');
 
   it.each([
+    ['security', security],
     ['quality', quality],
     ['e2e', e2e],
   ])('job %s: TMPDIR milik job disiapkan sebelum setup-bun dan perintah bun/bunx apa pun', (_job, steps) => {
@@ -321,6 +326,7 @@ describe('isolasi TMPDIR (executable sementara bunx) per job pada runner bersama
   });
 
   it.each([
+    ['security', security],
     ['quality', quality],
     ['e2e', e2e],
   ])('job %s: direktori unik per run/attempt/job, dibuat eksklusif tanpa penghapusan', (_job, steps) => {
@@ -341,6 +347,7 @@ describe('isolasi TMPDIR (executable sementara bunx) per job pada runner bersama
   });
 
   it.each([
+    ['security', security],
     ['quality', quality],
     ['e2e', e2e],
   ])('job %s: toolchain memverifikasi TMPDIR kanonik di bawah RUNNER_TEMP dan dipakai bun', (_job, steps) => {

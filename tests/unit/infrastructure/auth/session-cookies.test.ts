@@ -84,6 +84,14 @@ describe('isSecureAuthCookie (#44)', () => {
     expect(isSecureAuthCookie(headers)).toBe(false);
   });
 
+  it('AUTH_URL kosong jatuh balik ke NEXTAUTH_URL HTTPS', () => {
+    (process.env as Record<string, string | undefined>).NODE_ENV = 'production';
+    process.env.AUTH_URL = '';
+    process.env.NEXTAUTH_URL = 'https://kinara.bps.go.id';
+
+    expect(isSecureAuthCookie()).toBe(true);
+  });
+
   it('produksi tanpa AUTH_URL mengikuti protokol HTTPS pada nextUrl bila tanpa x-forwarded-proto', () => {
     (process.env as Record<string, string | undefined>).NODE_ENV = 'production';
     const headers = new Headers();

@@ -29,7 +29,6 @@ export function isAuthSessionCookieName(name: string): boolean {
 }
 
 type RequestProtocolSource =
-  | Pick<NextRequest, "nextUrl" | "headers">
   | Headers
   | { nextUrl?: Pick<URL, "protocol">; headers?: Pick<Headers, "get"> };
 
@@ -42,9 +41,11 @@ type RequestProtocolSource =
  *   cookie `__Secure-` saat Auth.js menulis `authjs.session-token`.
  * - Jika keduanya kosong, ikuti `x-forwarded-proto` lalu `nextUrl.protocol`
  *   dari request agar reverse proxy HTTPS tetap aman.
+ *
+ * @param source Request Next.js atau `Headers` untuk fallback protokol saat `AUTH_URL`/`NEXTAUTH_URL` kosong.
  */
 export function isSecureAuthCookie(source?: RequestProtocolSource): boolean {
-  const authUrl = process.env.AUTH_URL ?? process.env.NEXTAUTH_URL;
+  const authUrl = process.env.AUTH_URL?.trim() || process.env.NEXTAUTH_URL?.trim();
   if (authUrl) {
     return authUrl.startsWith("https://");
   }
