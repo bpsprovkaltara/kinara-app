@@ -289,6 +289,14 @@ describe('Kaskade IKU via HTTP', () => {
     expect(revisiUlang.status).toBe(409);
     expect(revisiUlang.json.code).toBe('CONFLICT');
 
+    // Menyetujui/menolak revisi yang tidak sedang diajukan (status DISETUJUI).
+    as(ppkProv);
+    for (const route of [routes.approve, routes.reject]) {
+      const res = await post(route, anakId);
+      expect(res.status).toBe(409);
+      expect(res.json.code).toBe('CONFLICT');
+    }
+
     // Status tidak berubah oleh percobaan yang ditolak.
     const saved = await prisma.iKU.findUniqueOrThrow({ where: { id: anakId } });
     expect(saved.statusPenurunan).toBe('DISETUJUI');
