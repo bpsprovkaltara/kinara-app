@@ -149,6 +149,24 @@ Kategori TESTING.md §7 yang dipakai kinara:
 7. job latar (cron penugasan, notifikasi deadline);
 10. isolasi data antar-unit (`pegawai2` di Unit Uji B).
 
+## CI
+
+`.github/workflows/ci.yml` berjalan di runner bersama `[self-hosted, bps6500]` dan ditegakkan oleh `tests/unit/ci/workflow-runner-policy.test.ts`. Tiga job:
+
+- `security`: `bun audit --audit-level=critical`, Gitleaks (rentang PR atau riwayat `HEAD` saat push), dan zizmor pada `.github/workflows`. Audit berjalan lebih dulu; Gitleaks dan zizmor memakai `!cancelled()` sehingga tetap berjalan walau audit gagal.
+- `quality`: install `--frozen-lockfile`, typecheck, lint, migrasi, `test:coverage` terhadap service Postgres, build image produksi, lalu smoke `/api/health` (start dan restart idempoten).
+- `e2e`: Playwright terhadap `next dev` dari source (`scripts/e2e-server.sh`).
+
+Higiene: `permissions: contents: read` di level workflow, `concurrency` per workflow+ref (run PR lama dibatalkan, push tidak), `timeout-minutes` per job, setiap `uses:` dipin ke SHA penuh dengan komentar versi, dan `persist-credentials: false` di setiap checkout. zizmor memakai severity default; suppression hanya inline dengan alasan. Cache install Bun sengaja tidak dipakai: setiap job mengisolasi `BUN_INSTALL` ke direktori job di runner bersama.
+
+### Ambang `bun audit`
+
+Diukur 2026-11-27 terhadap `bun.lock` (next 16.3.8): `--audit-level=critical` melaporkan 2 temuan critical di `next >=16.0.0 <=16.4.0` (GHSA-2464-fhr4-w9xw, GHSA-673q-mjm6-r5xr); level `low`, `moderate`, dan `high` menunjukkan temuan yang sama. Ambang dipasang di `critical`, jadi job `security` merah sampai Next dinaikkan ke versi yang diperbaiki. Menaikkan dependency di luar scope tiket CI.
+
+### Belum ada: E2E terhadap image produksi
+
+E2E masih memakai `next dev`, bukan image. Image produksi lewat HTTP belum bisa login karena nama cookie sesi tidak cocok (#44, butuh keputusan kontrak auth); E2E terhadap image menunggu perbaikan itu.
+
 ## Redis
 
 Test tidak memakai Redis. Tanpa `REDIS_URL`, `cacheAside()` berjalan `BYPASS`, dan test dashboard/search memastikan API tetap melayani.
