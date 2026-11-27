@@ -141,8 +141,11 @@ describe('ci.yml pada runner bersama bps6500', () => {
         "${{ !cancelled() && github.event_name == 'pull_request' }}", // gitleaks tetap jalan walau audit gagal
         "${{ !cancelled() && github.event_name == 'push' }}",
         '${{ !cancelled() }}', // zizmor
-        "${{ always() && env.CI_OWNS_RESOURCES == '1' }}",
-        "${{ always() && env.CI_OWNS_RESOURCES == '1' }}",
+        "${{ always() && env.CI_OWNS_RESOURCES == '1' }}", // cleanup smoke container
+        "${{ always() && env.CI_OWNS_RESOURCES == '1' }}", // cleanup smoke image
+        "${{ failure() && env.CI_OWNS_RESOURCES == '1' }}", // dump docker logs E2E saat gagal
+        "${{ always() && env.CI_OWNS_RESOURCES == '1' }}", // cleanup E2E container
+        "${{ always() && env.CI_OWNS_RESOURCES == '1' }}", // cleanup E2E image
         'failure()',
       ].sort(),
     );
@@ -151,22 +154,35 @@ describe('ci.yml pada runner bersama bps6500', () => {
   it('memberi nama container dan image unik per run+attempt', () => {
     expect(workflow).toContain('name="kinara-ci-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"');
     expect(workflow).toContain('image="kinara-ci:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"');
+    expect(workflow).toContain('name="kinara-ci-e2e-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"');
+    expect(workflow).toContain('image="kinara-ci-e2e:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"');
     expect(workflow).not.toMatch(/kinara:ci\b|--name kinara-smoke\b/);
   });
 
   it('membersihkan hanya resource milik run ini, juga saat gagal', () => {
     const cleanup = workflow.match(/if: \$\{\{ always\(\) && env\.CI_OWNS_RESOURCES == '1' \}\}/g);
-    expect(cleanup).toHaveLength(2);
-    expect(workflow).toContain('docker rm -fv "$CI_CONTAINER"');
-    expect(workflow).toContain('docker image rm --no-prune "$CI_IMAGE"');
+    expect(cleanup).toHaveLength(4);
+    expect(workflow.match(/docker rm -fv "\$CI_CONTAINER"/g)).toHaveLength(2);
+    expect(workflow.match(/docker image rm --no-prune "\$CI_IMAGE"/g)).toHaveLength(2);
   });
 
-  it('memetakan port container smoke dinamis ke loopback saja', () => {
+  it('memetakan port container smoke dan E2E dinamis ke loopback saja', () => {
     expect(workflow).toContain('-p 127.0.0.1::3000');
     // Hanya perintah `docker run` (lanjutan baris `\`) yang relevan; `mkdir -p`/`node -p` bukan publish port.
     const runs = [...workflow.matchAll(/docker run\b[^\n]*(?:\\\n[^\n]*)*/g)].map((m) => m[0]);
-    expect(runs).toHaveLength(1);
-    expect(runs[0]).not.toMatch(/\s-p\s+(?!127\.0\.0\.1::\d+\s)\S+|--publish|\s-P\b/);
+    expect(runs).toHaveLength(2);
+    for (const runCmd of runs) {
+      expect(runCmd).not.toMatch(/\s-p\s+(?!127\.0\.0\.1::\d+\s)\S+|--publish|\s-P\b/);
+    }
+  });
+
+  it('job e2e menguji image produksi lewat E2E_BASE_URL tanpa NODE_ENV=production di level job', () => {
+    const e2eHeader = jobs.e2e.split(/^ {4}steps:\n/m)[0];
+    expect(e2eHeader).not.toMatch(/NODE_ENV:\s*production/);
+    expect(jobs.e2e).toContain('-e NODE_ENV=production');
+    expect(jobs.e2e).toContain('E2E_BASE_URL=http://${addr}');
+    expect(jobs.e2e).toContain('/login');
+    expect(jobs.e2e).toContain('playwright-report/');
   });
 
   it('memin setiap action ke SHA commit dan tidak menyimpan kredensial checkout', () => {

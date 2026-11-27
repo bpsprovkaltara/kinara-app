@@ -155,17 +155,13 @@ Kategori TESTING.md §7 yang dipakai kinara:
 
 - `security`: `bun audit --audit-level=critical`, Gitleaks (rentang PR atau riwayat `HEAD` saat push), dan zizmor pada `.github/workflows`. Audit berjalan lebih dulu; Gitleaks dan zizmor memakai `!cancelled()` sehingga tetap berjalan walau audit gagal.
 - `quality`: install `--frozen-lockfile`, typecheck, lint, migrasi, `test:coverage` terhadap service Postgres, build image produksi, lalu smoke `/api/health` (start dan restart idempoten).
-- `e2e`: Playwright terhadap `next dev` dari source (`scripts/e2e-server.sh`).
+- `e2e`: membangun image produksi (`Dockerfile`), menjalankan container dengan `NODE_ENV=production` pada network service Postgres dan port loopback dinamis (`127.0.0.1::3000`), menunggu kesiapan `/api/health` dan `/login`, men-seed DB `kinara_e2e_test` dari host (env non-produksi), lalu menjalankan Playwright dengan `E2E_BASE_URL` menunjuk container. Saat gagal, log container dicetak dan `test-results/` + `playwright-report/` diunggah sebagai artefak. Lokal (`bun run test:e2e` tanpa `E2E_BASE_URL`) tetap berjalan lewat `webServer` (`scripts/e2e-server.sh`).
 
 Higiene: `permissions: contents: read` di level workflow, `concurrency` per workflow+ref (run PR lama dibatalkan, push tidak), `timeout-minutes` per job, setiap `uses:` dipin ke SHA penuh dengan komentar versi, dan `persist-credentials: false` di setiap checkout. zizmor memakai severity default; suppression hanya inline dengan alasan. Cache install Bun sengaja tidak dipakai: setiap job mengisolasi `BUN_INSTALL` ke direktori job di runner bersama.
 
 ### Ambang `bun audit`
 
 Diukur 2026-11-27 terhadap `bun.lock` (`next` 16.4.6): `--audit-level=critical` melaporkan 0 temuan (exit 0), sedangkan `--audit-level=high` melaporkan 11 temuan `high` (`zod`, `js-yaml`, `deepmerge-ts`, `vite`, `@fastify/busboy`, `@grpc/grpc-js`, `effect`, `browserslist`). Ambang dipasang di `critical` agar job `security` hijau sambil memblokir celah kritis; penaikan ambang ke `high` membutuhkan issue lanjutan untuk pembaruan dependency tersebut.
-
-### Belum ada: E2E terhadap image produksi
-
-E2E masih memakai `next dev`, bukan image. Image produksi lewat HTTP belum bisa login karena nama cookie sesi tidak cocok (#44, butuh keputusan kontrak auth); E2E terhadap image menunggu perbaikan itu.
 
 ## Redis
 
