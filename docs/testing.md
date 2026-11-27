@@ -161,7 +161,7 @@ Higiene: `permissions: contents: read` di level workflow, `concurrency` per work
 
 ### Ambang `bun audit`
 
-Diukur 2026-11-27 terhadap `bun.lock` (next 16.3.8): `--audit-level=critical` melaporkan 2 temuan critical di `next >=16.0.0 <=16.4.0` (GHSA-2464-fhr4-w9xw, GHSA-673q-mjm6-r5xr); level `low`, `moderate`, dan `high` menunjukkan temuan yang sama. Ambang dipasang di `critical`, jadi job `security` merah sampai Next dinaikkan ke versi yang diperbaiki. Menaikkan dependency di luar scope tiket CI.
+Diukur 2026-11-27 terhadap `bun.lock` (`next` 16.4.6): `--audit-level=critical` melaporkan 0 temuan (exit 0), sedangkan `--audit-level=high` melaporkan 11 temuan `high` (`zod`, `js-yaml`, `deepmerge-ts`, `vite`, `@fastify/busboy`, `@grpc/grpc-js`, `effect`, `browserslist`). Ambang dipasang di `critical` agar job `security` hijau sambil memblokir celah kritis; penaikan ambang ke `high` membutuhkan issue lanjutan untuk pembaruan dependency tersebut.
 
 ### Belum ada: E2E terhadap image produksi
 
