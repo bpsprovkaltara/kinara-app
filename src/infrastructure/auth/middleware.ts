@@ -43,7 +43,7 @@ async function resolveMiddlewareSession(request: NextRequest) {
   const token = await getToken({
     req: request,
     secret,
-    secureCookie: isSecureAuthCookie(),
+    secureCookie: isSecureAuthCookie(request),
   });
 
   if (!token) {

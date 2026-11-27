@@ -28,10 +28,40 @@ export function isAuthSessionCookieName(name: string): boolean {
   );
 }
 
-/** Prefix `__Secure-` dipakai di production / HTTPS (selaras Auth.js defaultCookies). */
-export function isSecureAuthCookie(): boolean {
+type RequestProtocolSource =
+  | Pick<NextRequest, "nextUrl" | "headers">
+  | Headers
+  | { nextUrl?: Pick<URL, "protocol">; headers?: Pick<Headers, "get"> };
+
+/**
+ * Tentukan apakah cookie session memakai prefix `__Secure-` dan flag `Secure`.
+ *
+ * Selaras dengan Auth.js v5 (`defaultCookies(url.protocol === "https:")`, #44):
+ * - Jika `AUTH_URL` atau `NEXTAUTH_URL` terisi, ikuti protokolnya (`https://`)
+ *   agar build produksi lewat HTTP (mis. E2E container di CI) tidak mencari
+ *   cookie `__Secure-` saat Auth.js menulis `authjs.session-token`.
+ * - Jika keduanya kosong, ikuti `x-forwarded-proto` lalu `nextUrl.protocol`
+ *   dari request agar reverse proxy HTTPS tetap aman.
+ */
+export function isSecureAuthCookie(source?: RequestProtocolSource): boolean {
   const authUrl = process.env.AUTH_URL ?? process.env.NEXTAUTH_URL;
-  return process.env.NODE_ENV === "production" || authUrl?.startsWith("https://") === true;
+  if (authUrl) {
+    return authUrl.startsWith("https://");
+  }
+  if (!source) {
+    return false;
+  }
+  const reqHeaders = source instanceof Headers ? source : source.headers;
+  const forwardedProto = reqHeaders
+    ?.get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim()
+    .toLowerCase();
+  if (forwardedProto) {
+    return forwardedProto === "https";
+  }
+  const protocol = "nextUrl" in source ? source.nextUrl?.protocol : undefined;
+  return protocol === "https:";
 }
 
 type CookieLike = { name: string };
