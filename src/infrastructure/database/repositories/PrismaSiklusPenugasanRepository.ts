@@ -37,7 +37,7 @@ export class PrismaSiklusPenugasanRepository implements ISiklusPenugasanReposito
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       deletedAt: row.deletedAt,
-      tim: row.tim ? { id: row.tim.id, name: row.tim.name } : undefined,
+      tim: row.tim ? { id: row.tim.id, name: row.tim.name, isActive: row.tim.isActive } : undefined,
       aktivitasCount: row._count?.aktivitas,
     });
   }
@@ -165,7 +165,7 @@ export class PrismaSiklusPenugasanRepository implements ISiklusPenugasanReposito
         endDate: { lt: today },
         deletedAt: null,
       },
-      include: { tim: { select: { id: true, name: true } } },
+      include: { tim: { select: { id: true, name: true, isActive: true } } },
       orderBy: { endDate: 'asc' },
     });
     return rows.map((r) => this.toDomain(r));

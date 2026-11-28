@@ -20,7 +20,7 @@ export interface SiklusPenugasanProps {
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date | null;
-  tim?: { id: string; name: string };
+  tim?: { id: string; name: string; isActive?: boolean };
   aktivitasCount?: number;
 }
 
@@ -37,6 +37,8 @@ export class SiklusPenugasan {
 
   get id() { return this.props.id; }
   get timId() { return this.props.timId; }
+  /** false bila tim dimuat dan lampunya mati. undefined bila tim tidak dimuat. */
+  get timIsActive() { return this.props.tim?.isActive; }
   get jenis() { return this.props.jenis; }
   get status() { return this.props.status; }
   get startDate() { return this.props.startDate; }

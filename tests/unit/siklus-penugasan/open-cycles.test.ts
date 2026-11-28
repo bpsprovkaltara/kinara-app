@@ -39,6 +39,11 @@ describe('OpenCyclesForActiveTimsUseCase', () => {
     expect(notifications.notifyTimKetua).toHaveBeenCalledWith('t2', expect.objectContaining({ message: expect.stringContaining('bulanan') }));
   });
 
+  it('hanya membuka siklus untuk tim aktif', async () => {
+    await useCase().execute();
+    expect(timRepo.findAll).toHaveBeenCalledWith({ isActive: true, limit: 10_000 });
+  });
+
   it('kegagalan create tidak dihitung terbuka dan tidak memberi notifikasi', async () => {
     siklusRepo.create.mockRejectedValue(new Error('db'));
     const result = await useCase().execute('MINGGUAN');
