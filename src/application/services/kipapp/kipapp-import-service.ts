@@ -25,6 +25,7 @@ import {
   type RawLease,
 } from '@/application/services/kipapp/kipapp-raw-lease';
 import { runScope } from '@/application/services/kipapp/kipapp-scopes';
+import { NotFoundError } from '@/application/errors/NotFoundError';
 
 export type { ImportCounters } from '@/application/services/kipapp/kipapp-entry';
 
@@ -117,19 +118,8 @@ export function createKipappImportService(deps: KipappImportDeps) {
 
     async reprocess(rawPayloadId: string): Promise<ImportResult> {
       const lease = await acquireForReprocess(deps.prisma, rawPayloadId, ttlMs);
-      if (!lease) {
-        // Kontrak lama dipertahankan: raw tidak ada → hasil ERROR (route membalas 400).
-        return {
-          batchId: '',
-          rawPayloadId,
-          status: 'ERROR',
-          counters: { inserted: 0, updated: 0, skipped: 0, failed: 1 },
-          errorMessage: 'Raw payload not found',
-          errorDetails: [],
-          reused: false,
-          warnings: [],
-        };
-      }
+      // Raw yang tidak ada bukan kegagalan pipa. Route memetakan NotFoundError ke 404.
+      if (!lease) throw new NotFoundError('Raw payload not found');
       return processLease(lease);
     },
   };

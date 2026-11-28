@@ -1,7 +1,8 @@
 /**
  * Modul: API: /api/v1/integrations/kipapp/raw-payloads/[id]/reprocess
  * Tanggung jawab: Route handler REST; auth + reprocess raw payload KIPAPP.
- * Raw yang sedang diproses menghasilkan 409 (ConflictError dari service).
+ * Raw yang tidak ada menghasilkan 404 (NotFoundError). Raw yang sedang
+ * diproses menghasilkan 409. Hasil pipa ERROR pada raw yang ada tetap 400.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
