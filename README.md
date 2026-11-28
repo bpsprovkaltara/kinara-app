@@ -40,8 +40,8 @@ pendukung, dan notifikasi.
 | Grafik / DnD | Recharts 3, dnd-kit |
 | Form | React Hook Form v7 + Zod 3 |
 | Uji | Vitest 3 + coverage v8, Playwright 1.61 (E2E) |
-| Paket | pnpm 10.30 (lokal), npm (CI) |
-| Runtime | Node.js 22 LTS |
+| Paket | bun 1.3.14 (lokal dan CI) |
+| Runtime | Node.js 24 (`.node-version`) |
 
 ### Arsitektur
 
@@ -64,7 +64,7 @@ bukan di-throw.
 
 ## Prasyarat
 
-- Node.js 22 LTS dan pnpm 10.30.
+- Node.js 24 (`.node-version`) dan bun 1.3.14.
 - PostgreSQL 16 terpasang di host (pengembangan **dan** pengujian).
 - Redis 7 (opsional saat dev — tanpa `REDIS_URL` aplikasi tetap jalan lewat
   jalur `BYPASS`).
@@ -76,7 +76,7 @@ bukan di-throw.
 
 ```bash
 # 1. Pasang dependency
-pnpm install
+bun install
 
 # 2. Salin environment dan isi nilainya
 cp .env.example .env
@@ -86,12 +86,12 @@ pg_isready -h localhost -p 5432
 createdb kinara
 
 # 4. Siapkan skema dan data contoh
-pnpm db:generate
-pnpm db:migrate
-pnpm db:seed
+bun run db:generate
+bun run db:migrate
+bun run db:seed
 
 # 5. Jalankan dev server
-pnpm dev
+bun run dev
 ```
 
 Buka [http://localhost:3000](http://localhost:3000).
@@ -138,26 +138,26 @@ Secret backend (`MENARA_API_KEY`, `FIREBASE_SERVICE_ACCOUNT`, `CRON_SECRET`)
 
 | Perintah | Kegunaan |
 |---|---|
-| `pnpm dev` | Dev server pada port 3000 |
-| `pnpm build` / `pnpm start` | Build dan jalankan versi produksi |
-| `pnpm lint` | ESLint pada `src` |
-| `pnpm type-check` | `tsc --noEmit` |
-| `pnpm test` | Vitest — unit + integrasi (butuh PostgreSQL) |
-| `pnpm test:unit` | Vitest tanpa database |
-| `pnpm test:watch` / `pnpm test:ui` | Mode watch dan UI |
-| `pnpm test:coverage` | Coverage v8, threshold global 80% |
-| `pnpm test:setup` | Siapkan `.env.test`, dependency, dan Prisma client |
+| `bun run dev` | Dev server pada port 3000 |
+| `bun run build` / `bun run start` | Build dan jalankan versi produksi |
+| `bun run lint` | ESLint pada `src` |
+| `bun run typecheck` | `tsc --noEmit` |
+| `bun run test` | Vitest — unit + integrasi (butuh PostgreSQL) |
+| `bun run test:unit` | Vitest tanpa database |
+| `bun run test:watch` / `bun run test:ui` | Mode watch dan UI |
+| `bun run test:coverage` | Coverage v8, threshold global 80% |
+| `bun run test:setup` | Siapkan `.env.test`, dependency, dan Prisma client |
 | `bun run test:e2e` | Playwright headless: login, matriks role, alur Menara ([testing](docs/testing.md#e2e)) |
 | `bun run test:e2e:menara` | Playwright, alur pegawai Menara saja |
-| `pnpm db:generate` | Regenerasi Prisma client — **wajib setelah tiap ubah skema** |
-| `pnpm db:migrate` | `prisma migrate dev` |
-| `pnpm db:migrate:deploy` | `prisma migrate deploy` (CI/produksi) |
-| `pnpm db:push` | Push skema tanpa berkas migrasi (dev saja) |
-| `pnpm db:seed` | Isi data contoh |
-| `pnpm db:studio` | Prisma Studio pada port 5555 |
-| `pnpm db:reset` | **DESTRUKTIF** — reset seluruh database |
-| `pnpm push:test` | Kirim push uji (butuh `PUSH_TEST_ENABLED=true`) |
-| `pnpm docs:annotate` | Anotasi dokumentasi kode |
+| `bun run db:generate` | Regenerasi Prisma client — **wajib setelah tiap ubah skema** |
+| `bun run db:migrate` | `prisma migrate dev` |
+| `bun run db:migrate:deploy` | `prisma migrate deploy` (CI/produksi) |
+| `bun run db:push` | Push skema tanpa berkas migrasi (dev saja) |
+| `bun run db:seed` | Isi data contoh |
+| `bun run db:studio` | Prisma Studio pada port 5555 |
+| `bun run db:reset` | **DESTRUKTIF** — reset seluruh database |
+| `bun run push:test` | Kirim push uji (butuh `PUSH_TEST_ENABLED=true`) |
+| `bun run docs:annotate` | Anotasi dokumentasi kode |
 
 ## Struktur repository
 
@@ -220,10 +220,10 @@ Daftar endpoint lengkap ada di [docs/api.md](./docs/api.md).
 ## Pengujian
 
 ```bash
-pnpm test:setup          # sekali: .env.test, dependency, Prisma client
-pnpm test:unit           # cepat, tanpa DB
-pnpm test                # unit + integrasi
-pnpm test:coverage       # threshold global 80%
+bun run test:setup          # sekali: .env.test, dependency, Prisma client
+bun run test:unit           # cepat, tanpa DB
+bun run test                # unit + integrasi
+bun run test:coverage       # threshold global 80%
 ```
 
 Uji integrasi **wajib** memakai DB uji per worktree `kinara_<slug>_test` yang
@@ -232,20 +232,20 @@ dibuat otomatis dari `TEST_DATABASE_URL` — lihat [docs/testing.md](docs/testin
 | Perubahan | Verifikasi minimum |
 |---|---|
 | Dokumentasi saja | `git diff --check` + cek path/perintah |
-| Core / use case / policy | `pnpm test:unit -- tests/unit/<area>/<test>.test.ts` |
+| Core / use case / policy | `bun run test:unit -- tests/unit/<area>/<test>.test.ts` |
 | Route / auth / cron | Unit boundary terkait + uji API relevan |
-| Repository / skema / integrasi | `pnpm test:setup`, lalu uji integrasi terarah |
+| Repository / skema / integrasi | `bun run test:setup`, lalu uji integrasi terarah |
 | Menara | Unit service/repository/contract; `bun run test:e2e:menara` bila alur UI berubah |
 | Upload / mobile / notifikasi | Unit security/service + integrasi; tanpa mengirim push nyata |
-| Perubahan luas | `pnpm type-check`, `pnpm lint`, `pnpm test`, `pnpm test:coverage` |
+| Perubahan luas | `bun run typecheck`, `bun run lint`, `bun run test`, `bun run test:coverage` |
 
 Mulai dari uji tersempit lalu perluas sesuai risiko. Perilaku baru butuh jalur
 positif **dan** negatif.
 
-CI (`.github/workflows/ci.yml`, Node 22): Gitleaks → `npm ci` →
-`prisma generate` → type-check → lint → `prisma migrate deploy` ke `kinara_test`
-→ test → coverage. Kedua lockfile (`pnpm-lock.yaml` dan `package-lock.json`)
-di-commit dan harus tetap konsisten.
+CI (`.github/workflows/ci.yml`, Node 24 dari `.node-version`, bun 1.3.14): job
+`security` (`bun audit`, Gitleaks, zizmor), `quality` (`bun install --frozen-lockfile`
+→ typecheck → lint → `prisma migrate deploy` → coverage → build dan smoke image) dan
+`e2e` (Playwright). Satu lockfile, `bun.lock`. Detail di [testing](docs/testing.md#ci).
 
 ## Keamanan
 
@@ -297,7 +297,7 @@ Baca [CONTRIBUTING.md](./CONTRIBUTING.md) lebih dulu. Ringkasnya:
 - Perbaikan bug dimulai dari uji gagal yang reproducible di `tests/`.
 - Ubah hanya berkas dan baris yang dibutuhkan; refactor tak berkaitan dilaporkan
   terpisah.
-- Perubahan skema wajib punya migrasi yang direview dan `pnpm db:generate`.
+- Perubahan skema wajib punya migrasi yang direview dan `bun run db:generate`.
 - Komentar dan JSDoc berbahasa Indonesia, identifier teknis berbahasa Inggris.
 - Perbarui `GUIDE.md` bila perintah atau setup berubah, dan
   `docs/ARCHITECTURE.md` bila pola lintas layer berubah.

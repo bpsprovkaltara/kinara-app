@@ -49,6 +49,7 @@ function nonLoopbackPorts(text: string): string[] {
 }
 
 const jobs = jobBlocks(workflow);
+const security = stepBlocks(jobs.security);
 const quality = stepBlocks(jobs.quality);
 const e2e = stepBlocks(jobs.e2e);
 const indexOfStep = (steps: string[], needle: string | RegExp) =>
@@ -56,7 +57,7 @@ const indexOfStep = (steps: string[], needle: string | RegExp) =>
 
 describe('parser workflow untuk kontrak ini', () => {
   it('membaca tiga job dengan step masing-masing', () => {
-    expect(Object.keys(jobs)).toEqual(['secrets', 'quality', 'e2e']);
+    expect(Object.keys(jobs)).toEqual(['security', 'quality', 'e2e']);
     expect(quality.length).toBeGreaterThan(5);
     expect(e2e.length).toBeGreaterThan(5);
   });
@@ -73,7 +74,7 @@ describe('parser workflow untuk kontrak ini', () => {
 describe('ci.yml pada runner bersama bps6500', () => {
   it('menjalankan setiap job di [self-hosted, bps6500], bukan runner hosted', () => {
     const labels = workflow.match(/^ {4}runs-on:.*$/gm) ?? [];
-    expect(labels).toHaveLength(3); // secrets, quality, e2e
+    expect(labels).toHaveLength(3); // security, quality, e2e
     for (const label of labels) expect(label).toBe('    runs-on: [self-hosted, bps6500]');
     expect(workflow).not.toMatch(/ubuntu-latest/);
   });
@@ -138,10 +139,14 @@ describe('ci.yml pada runner bersama bps6500', () => {
     expect([...kondisi].sort()).toEqual(
       [
         "${{ github.event_name == 'pull_request' }}", // langkah registry:check
-        "${{ github.event_name == 'pull_request' }}",
-        "${{ github.event_name == 'push' }}",
-        "${{ always() && env.CI_OWNS_RESOURCES == '1' }}",
-        "${{ always() && env.CI_OWNS_RESOURCES == '1' }}",
+        "${{ !cancelled() && github.event_name == 'pull_request' }}", // gitleaks tetap jalan walau audit gagal
+        "${{ !cancelled() && github.event_name == 'push' }}",
+        '${{ !cancelled() }}', // zizmor
+        "${{ always() && env.CI_OWNS_RESOURCES == '1' }}", // cleanup smoke container
+        "${{ always() && env.CI_OWNS_RESOURCES == '1' }}", // cleanup smoke image
+        "${{ failure() && env.CI_OWNS_RESOURCES == '1' }}", // dump docker logs E2E saat gagal
+        "${{ always() && env.CI_OWNS_RESOURCES == '1' }}", // cleanup E2E container
+        "${{ always() && env.CI_OWNS_RESOURCES == '1' }}", // cleanup E2E image
         'failure()',
       ].sort(),
     );
@@ -150,22 +155,35 @@ describe('ci.yml pada runner bersama bps6500', () => {
   it('memberi nama container dan image unik per run+attempt', () => {
     expect(workflow).toContain('name="kinara-ci-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"');
     expect(workflow).toContain('image="kinara-ci:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"');
+    expect(workflow).toContain('name="kinara-ci-e2e-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"');
+    expect(workflow).toContain('image="kinara-ci-e2e:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"');
     expect(workflow).not.toMatch(/kinara:ci\b|--name kinara-smoke\b/);
   });
 
   it('membersihkan hanya resource milik run ini, juga saat gagal', () => {
     const cleanup = workflow.match(/if: \$\{\{ always\(\) && env\.CI_OWNS_RESOURCES == '1' \}\}/g);
-    expect(cleanup).toHaveLength(2);
-    expect(workflow).toContain('docker rm -fv "$CI_CONTAINER"');
-    expect(workflow).toContain('docker image rm --no-prune "$CI_IMAGE"');
+    expect(cleanup).toHaveLength(4);
+    expect(workflow.match(/docker rm -fv "\$CI_CONTAINER"/g)).toHaveLength(2);
+    expect(workflow.match(/docker image rm --no-prune "\$CI_IMAGE"/g)).toHaveLength(2);
   });
 
-  it('memetakan port container smoke dinamis ke loopback saja', () => {
+  it('memetakan port container smoke dan E2E dinamis ke loopback saja', () => {
     expect(workflow).toContain('-p 127.0.0.1::3000');
     // Hanya perintah `docker run` (lanjutan baris `\`) yang relevan; `mkdir -p`/`node -p` bukan publish port.
     const runs = [...workflow.matchAll(/docker run\b[^\n]*(?:\\\n[^\n]*)*/g)].map((m) => m[0]);
-    expect(runs).toHaveLength(1);
-    expect(runs[0]).not.toMatch(/\s-p\s+(?!127\.0\.0\.1::\d+\s)\S+|--publish|\s-P\b/);
+    expect(runs).toHaveLength(2);
+    for (const runCmd of runs) {
+      expect(runCmd).not.toMatch(/\s-p\s+(?!127\.0\.0\.1::\d+\s)\S+|--publish|\s-P\b/);
+    }
+  });
+
+  it('job e2e menguji image produksi lewat E2E_BASE_URL tanpa NODE_ENV=production di level job', () => {
+    const e2eHeader = jobs.e2e.split(/^ {4}steps:\n/m)[0];
+    expect(e2eHeader).not.toMatch(/NODE_ENV:\s*production/);
+    expect(jobs.e2e).toContain('-e NODE_ENV=production');
+    expect(jobs.e2e).toContain('E2E_BASE_URL=http://${addr}');
+    expect(jobs.e2e).toContain('/login');
+    expect(jobs.e2e).toContain('playwright-report/');
   });
 
   it('memin setiap action ke SHA commit dan tidak menyimpan kredensial checkout', () => {
@@ -190,10 +208,12 @@ describe('ci.yml pada runner bersama bps6500', () => {
       "grep -q 'No pending migrations to apply'",
       'docker restart "$CI_CONTAINER"',
       'bun run test:e2e',
+      'bun audit --audit-level=critical',
+      'zizmor --no-progress .github/workflows',
     ]) {
       expect(workflow).toContain(perintah);
     }
-    expect(workflow.match(/^ {2}(secrets|quality|e2e):$/gm)).toHaveLength(3);
+    expect(workflow.match(/^ {2}(security|quality|e2e):$/gm)).toHaveLength(3);
   });
 });
 
@@ -209,6 +229,7 @@ describe('isolasi instalasi Bun per job pada runner bersama', () => {
   };
 
   it.each([
+    ['security', security],
     ['quality', quality],
     ['e2e', e2e],
   ])('job %s: HOME dibelokkan hanya pada step setup-bun, bukan HOME runner', (_job, steps) => {
@@ -221,13 +242,14 @@ describe('isolasi instalasi Bun per job pada runner bersama', () => {
   });
 
   it('tidak mengubah HOME runner lewat env job/workflow atau GITHUB_ENV', () => {
-    expect(workflow.match(/^\s*HOME:/gm)).toHaveLength(2); // satu per job, hanya di step setup-bun
+    expect(workflow.match(/^\s*HOME:/gm)).toHaveLength(3); // satu per job, hanya di step setup-bun
     expect(workflow).not.toMatch(/(?:^|[\s"'])HOME=[^\n]*GITHUB_ENV|echo\s+"?HOME=/m);
     // Env level workflow/job (indent 0/4) tidak boleh memuat HOME atau BUN_INSTALL.
     expect(workflow).not.toMatch(/^ {0,6}(?:HOME|BUN_INSTALL):/m);
   });
 
   it.each([
+    ['security', security],
     ['quality', quality],
     ['e2e', e2e],
   ])('job %s: direktori bun dibuat bersih sebelum setup-bun', (_job, steps) => {
@@ -240,12 +262,13 @@ describe('isolasi instalasi Bun per job pada runner bersama', () => {
   });
 
   it.each([
+    ['security', security],
     ['quality', quality],
     ['e2e', e2e],
-  ])('job %s: BUN_INSTALL diarahkan ke direktori job dan toolchain diverifikasi sebelum install', (_job, steps) => {
+  ])('job %s: BUN_INSTALL diarahkan ke direktori job dan toolchain diverifikasi sebelum pemakaian bun', (_job, steps) => {
     const verify = indexOfStep(steps, 'Isolate Bun state and verify toolchain');
     expect(verify).toBeGreaterThan(indexOfStep(steps, 'oven-sh/setup-bun@'));
-    expect(verify).toBeLessThan(indexOfStep(steps, 'bun install'));
+    expect(verify).toBeLessThan(indexOfStep(steps, /\bbun (?:install|audit)\b/));
     const step = steps[verify];
     expect(step).toContain('bun_home="$RUNNER_TEMP/bun-home/.bun"');
     expect(step).toContain('echo "BUN_INSTALL=$bun_home" >> "$GITHUB_ENV"');
@@ -269,8 +292,8 @@ describe('isolasi instalasi Bun per job pada runner bersama', () => {
   it('tidak memasang bun lewat jalur lain (installer curl|sh, ~/.bun) dan setup-bun selalu dipin SHA', () => {
     expect(workflow).not.toMatch(/bun\.sh\/install|npm\s+(?:i|install)\s+-g|\$HOME\/\.bun|~\/\.bun/);
     expect(workflow).not.toMatch(/curl[^\n]*\|\s*(?:ba)?sh\b/);
-    expect(workflow.match(/oven-sh\/setup-bun@[0-9a-f]{40}\b/g)).toHaveLength(2);
-    expect(workflow.match(/oven-sh\/setup-bun@/g)).toHaveLength(2);
+    expect(workflow.match(/oven-sh\/setup-bun@[0-9a-f]{40}\b/g)).toHaveLength(3);
+    expect(workflow.match(/oven-sh\/setup-bun@/g)).toHaveLength(3);
   });
 });
 
@@ -290,6 +313,7 @@ describe('isolasi TMPDIR (executable sementara bunx) per job pada runner bersama
       .join('\n');
 
   it.each([
+    ['security', security],
     ['quality', quality],
     ['e2e', e2e],
   ])('job %s: TMPDIR milik job disiapkan sebelum setup-bun dan perintah bun/bunx apa pun', (_job, steps) => {
@@ -302,6 +326,7 @@ describe('isolasi TMPDIR (executable sementara bunx) per job pada runner bersama
   });
 
   it.each([
+    ['security', security],
     ['quality', quality],
     ['e2e', e2e],
   ])('job %s: direktori unik per run/attempt/job, dibuat eksklusif tanpa penghapusan', (_job, steps) => {
@@ -317,11 +342,12 @@ describe('isolasi TMPDIR (executable sementara bunx) per job pada runner bersama
 
   it('TMPDIR tidak diatur di level workflow/job/step dan /tmp tidak muncul di workflow', () => {
     expect(workflow).not.toMatch(/^ {0,10}TMPDIR:/m);
-    expect(workflow.match(/TMPDIR=/g)).toHaveLength(2); // satu per job, lewat GITHUB_ENV
+    expect(workflow.match(/TMPDIR=/g)).toHaveLength(3); // satu per job, lewat GITHUB_ENV
     expect(workflow).not.toMatch(/\/tmp\b/);
   });
 
   it.each([
+    ['security', security],
     ['quality', quality],
     ['e2e', e2e],
   ])('job %s: toolchain memverifikasi TMPDIR kanonik di bawah RUNNER_TEMP dan dipakai bun', (_job, steps) => {

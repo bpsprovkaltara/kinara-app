@@ -67,7 +67,7 @@ cp .env.test.example .env.test   # isi user dan sandi server lokal
 bun run test
 ```
 
-Helper hanya membaca variabel `TEST_*` dari `.env.test`. Worktree tanpa `.env.test` memakai milik checkout utama. CI memakai `postgres:16-alpine` dan `TEST_DATABASE_URL` tanpa nama DB, sehingga run CI memakai `kinara_main_test`. Semua job CI berjalan di runner organisasi bersama `[self-hosted, bps6500]`: service postgres dipetakan ke port host dinamis khusus loopback (`127.0.0.1::5432/tcp`, dibaca dari `job.services.postgres.ports['5432']`, bukan `5432` host; langkah awal tiap job memeriksa `HostIp` via `docker inspect`), server E2E `next dev` hanya mendengarkan `127.0.0.1`, container/image smoke bernama `kinara-ci-…-<run_id>-<attempt>` dan hanya resource itu yang dibersihkan, alat tambahan dipasang ke `RUNNER_TEMP` tanpa sudo, Bun (`setup-bun` memakai `os.homedir()`, bukan `BUN_INSTALL`) dipasang ke `$RUNNER_TEMP/bun-home` dengan `HOME` hanya pada step itu plus `BUN_INSTALL` ke direktori yang sama sehingga `~/.bun` akun bersama tidak disentuh, `TMPDIR` (tempat `bunx` menaruh executable sementara, terpisah dari `BUN_INSTALL`) diarahkan ke `$RUNNER_TEMP/bun-tmp-<run_id>-<attempt>-<job>` yang dibuat eksklusif (0700, gagal bila sudah ada, tanpa penghapusan) sebelum `setup-bun`, dan `ci.yml` ditegakkan oleh `tests/unit/ci/workflow-runner-policy.test.ts`.
+Helper hanya membaca variabel `TEST_*` dari `.env.test`. Worktree tanpa `.env.test` memakai milik checkout utama. CI memakai `postgres:16-alpine` dan `TEST_DATABASE_URL` tanpa nama DB, sehingga run CI memakai `kinara_main_test`. Semua job CI berjalan di runner organisasi bersama `[self-hosted, bps6500]`: service postgres dipetakan ke port host dinamis khusus loopback (`127.0.0.1::5432/tcp`, dibaca dari `job.services.postgres.ports['5432']`, bukan `5432` host; langkah awal tiap job memeriksa `HostIp` via `docker inspect`), container smoke dan E2E hanya dipetakan ke `127.0.0.1::3000` (dan `scripts/e2e-server.sh` lokal hanya mendengarkan `127.0.0.1`), container/image CI bernama `kinara-ci-…-<run_id>-<attempt>` dan hanya resource itu yang dibersihkan, alat tambahan dipasang ke `RUNNER_TEMP` tanpa sudo, Bun (`setup-bun` memakai `os.homedir()`, bukan `BUN_INSTALL`) dipasang ke `$RUNNER_TEMP/bun-home` dengan `HOME` hanya pada step itu plus `BUN_INSTALL` ke direktori yang sama sehingga `~/.bun` akun bersama tidak disentuh, `TMPDIR` (tempat `bunx` menaruh executable sementara, terpisah dari `BUN_INSTALL`) diarahkan ke `$RUNNER_TEMP/bun-tmp-<run_id>-<attempt>-<job>` yang dibuat eksklusif (0700, gagal bila sudah ada, tanpa penghapusan) sebelum `setup-bun`, dan `ci.yml` ditegakkan oleh `tests/unit/ci/workflow-runner-policy.test.ts`.
 
 Jalankan Vitest lewat script di atas atau `bun --bun vitest`: adapter `BunPasswordHasher` memakai `Bun.password`, yang tidak ada bila Vitest jalan di Node. `Bun.*` hanya dipakai di adapter itu (`src/infrastructure/auth/`), di belakang port `PasswordHasher` (`src/core/ports/`); test core memakai port, adapter diuji terhadap `Bun.password` asli termasuk fixture hash bcryptjs lama (`tests/unit/infrastructure/bun-password-hasher.test.ts`).
 
@@ -101,12 +101,12 @@ Seed menolak berjalan bila `NODE_ENV=production` atau nama DB bukan `kinara`, `*
 - `tests/e2e/role-matrix.spec.ts`: tiap role membuka dashboard-nya, melihat menu miliknya, lolos scan axe, dan mendapat 403 untuk satu halaman/API role lain (matriks di `tests/e2e/roles.ts`). PPK tidak punya kasus ditolak karena role tertinggi.
 - Axe (`tests/e2e/accessibility.ts`): tag WCAG 2.0/2.1/2.2 A dan AA; pelanggaran serious/critical menggagalkan test. Aturan yang dikenal gagal hanya dimatikan per aturan di `DISABLED_RULES`, dengan tautan issue: `color-contrast`, `button-name`, dan `scrollable-region-focusable` dimatikan sementara karena pelanggaran di dashboard (#45); hapus saat issue-nya selesai.
 - Di CI (`CI` terisi) `forbidOnly` dan `failOnFlakyTests` aktif dengan retry 1 hanya untuk trace: test yang lulus setelah retry tetap gagal. Lokal retry 0.
-- Spec tidak berbagi state (mock route, GET, dan POST/PUT yang ditolak 403 sebelum menulis), jadi `fullyParallel` aktif. Worker tetap 1 di lokal dan CI: `next dev` mengompilasi on-demand, dan run 5 worker lokal menaikkan load mesin sampai login timeout. Paralel layak setelah E2E memakai build produksi (butuh perbaikan cookie di bawah).
-- E2E lokal memakai `next dev`, bukan build produksi: login di `next start` lewat HTTP gagal karena nama cookie sesi (#44).
+- Spec tidak berbagi state (mock route, GET, dan POST/PUT yang ditolak 403 sebelum menulis), jadi `fullyParallel` aktif. Worker tetap 1 di lokal dan CI: di lokal `next dev` mengompilasi on-demand dan run 5 worker menaikkan load mesin sampai login timeout.
+- E2E lokal tanpa `E2E_BASE_URL` memakai `next dev` lewat `webServer` (`scripts/e2e-server.sh`); di CI, job `e2e` menguji image produksi lewat `E2E_BASE_URL` (#44 selesai: cookie session mengikuti protokol URL).
 - Pasang browser sekali: `bunx playwright install chromium`.
 - `test:e2e` berjalan lewat `scripts/browser-slot.sh`, yang mengambil satu browser slot mesin (`TESTING.md` §5e) dan langsung menjalankan perintah bila `CI` terpasang. Bila slot dipakai, perintah menunggu lalu keluar dengan kode 75 tanpa menyalakan browser. Di lokal, `with-browser-slot` harus ada di `PATH` (`python3 ../../setup/machine-sync.py apply --only local-bin-links`). Sub-agent tidak menjalankan lane ini; lane ini dijalankan sekali di gate.
 - Batas worker lokal adalah nilai terkecil antara `PW_WORKERS` (anggaran mesin, default 2) dan batas repo ini, yaitu 1. Run dibatasi `globalTimeout` 30 menit.
-- Trace, screenshot, dan video hanya disimpan saat gagal, di `test-results/` (di-gitignore). CI menjalankan job `e2e` di setiap PR dan mengunggah `test-results/` bila gagal.
+- Trace, screenshot, dan video hanya disimpan saat gagal, di `test-results/` (di-gitignore). CI menjalankan job `e2e` di setiap PR, mencetak log container, dan mengunggah `test-results/` serta `playwright-report/` bila gagal.
 
 Kinara menegakkan akses di API, bukan di routing halaman: halaman role lain tetap terbuka, tetapi menunya disembunyikan dan API-nya menjawab 403.
 
@@ -148,6 +148,20 @@ Kategori TESTING.md §7 yang dipakai kinara:
 6. kontrak integrasi (KIPAPP, Menara);
 7. job latar (cron penugasan, notifikasi deadline);
 10. isolasi data antar-unit (`pegawai2` di Unit Uji B).
+
+## CI
+
+`.github/workflows/ci.yml` berjalan di runner bersama `[self-hosted, bps6500]` dan ditegakkan oleh `tests/unit/ci/workflow-runner-policy.test.ts`. Tiga job:
+
+- `security`: `bun audit --audit-level=critical`, Gitleaks (rentang PR atau riwayat `HEAD` saat push), dan zizmor pada `.github/workflows`. Audit berjalan lebih dulu; Gitleaks dan zizmor memakai `!cancelled()` sehingga tetap berjalan walau audit gagal.
+- `quality`: install `--frozen-lockfile`, typecheck, lint, migrasi, `test:coverage` terhadap service Postgres, build image produksi, lalu smoke `/api/health` (start dan restart idempoten).
+- `e2e`: membangun image produksi (`Dockerfile`), menjalankan container dengan `NODE_ENV=production` pada network service Postgres dan port loopback dinamis (`127.0.0.1::3000`), menunggu kesiapan `/api/health` dan `/login`, men-seed DB `kinara_e2e_test` dari host (env non-produksi), lalu menjalankan Playwright dengan `E2E_BASE_URL` menunjuk container. Saat gagal, log container dicetak dan `test-results/` + `playwright-report/` diunggah sebagai artefak. Lokal (`bun run test:e2e` tanpa `E2E_BASE_URL`) tetap berjalan lewat `webServer` (`scripts/e2e-server.sh`).
+
+Higiene: `permissions: contents: read` di level workflow, `concurrency` per workflow+ref (run PR lama dibatalkan, push tidak), `timeout-minutes` per job, setiap `uses:` dipin ke SHA penuh dengan komentar versi, dan `persist-credentials: false` di setiap checkout. zizmor memakai severity default; suppression hanya inline dengan alasan. Cache install Bun sengaja tidak dipakai: setiap job mengisolasi `BUN_INSTALL` ke direktori job di runner bersama.
+
+### Ambang `bun audit`
+
+Diukur 2026-11-27 terhadap `bun.lock` (`next` 16.4.6): `--audit-level=critical` melaporkan 0 temuan (exit 0), sedangkan `--audit-level=high` melaporkan 11 temuan `high` (`zod`, `js-yaml`, `deepmerge-ts`, `vite`, `@fastify/busboy`, `@grpc/grpc-js`, `effect`, `browserslist`). Ambang dipasang di `critical` agar job `security` hijau sambil memblokir celah kritis; penaikan ambang ke `high` membutuhkan issue lanjutan untuk pembaruan dependency tersebut.
 
 ## Redis
 

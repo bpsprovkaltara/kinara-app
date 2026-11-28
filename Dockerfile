@@ -35,6 +35,9 @@ RUN adduser --system --uid 1001 nextjs
 RUN mkdir -p /app/data/uploads && chown -R nextjs:nodejs /app/data
 
 COPY --from=builder /app/package.json ./package.json
+# next start membaca next.config.ts saat runtime; tanpa ini cacheComponents
+# jatuh ke false sehingga halaman Partial Prerender mengembalikan HTTP 500.
+COPY --from=builder /app/next.config.ts ./next.config.ts
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public

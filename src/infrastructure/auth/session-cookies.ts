@@ -28,10 +28,19 @@ export function isAuthSessionCookieName(name: string): boolean {
   );
 }
 
-/** Prefix `__Secure-` dipakai di production / HTTPS (selaras Auth.js defaultCookies). */
+/**
+ * Prefix `__Secure-` hanya bila URL aplikasi HTTPS, selaras Auth.js
+ * (`useSecureCookies ?? url.protocol === "https:"`).
+ *
+ * Sumbernya hanya `AUTH_URL`/`NEXTAUTH_URL`. `NODE_ENV` tidak dipakai: build
+ * produksi yang dibuka lewat http menulis `authjs.session-token`.
+ * `x-forwarded-proto` juga tidak dipakai. Di belakang Cloudflare Tunnel
+ * request ke container adalah HTTP; bila URL aplikasi kosong, header https
+ * membuat pembaca mencari `__Secure-` sementara Auth.js menulis tanpa prefix.
+ */
 export function isSecureAuthCookie(): boolean {
-  const authUrl = process.env.AUTH_URL ?? process.env.NEXTAUTH_URL;
-  return process.env.NODE_ENV === "production" || authUrl?.startsWith("https://") === true;
+  const authUrl = process.env.AUTH_URL || process.env.NEXTAUTH_URL;
+  return authUrl?.startsWith("https://") === true;
 }
 
 type CookieLike = { name: string };

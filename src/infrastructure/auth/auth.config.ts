@@ -8,6 +8,7 @@ import type { NextAuthConfig } from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import { authenticateCredentials } from '@/core/use-cases/auth/AuthenticateCredentials';
 import { BunPasswordHasher } from '@/infrastructure/auth/BunPasswordHasher';
+import { isSecureAuthCookie } from '@/infrastructure/auth/session-cookies';
 
 const passwordHasher = new BunPasswordHasher();
 
@@ -46,5 +47,7 @@ export const authConfig: NextAuthConfig = {
     strategy: 'jwt',
     maxAge: 30 * 24 * 60 * 60, // 30 days
   },
+  // Sama dengan secureCookie yang dipakai getToken di proxy dan safe-session.
+  useSecureCookies: isSecureAuthCookie(),
   secret: process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET,
 };
