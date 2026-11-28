@@ -122,4 +122,50 @@ describe('Perubahan tim lewat impor KIPAPP di feed changes Sync API (issue #58)'
     expect(refreshed.kipappLevel).toBe(2);
     expect(await changesFor(tim.id, 'TIM_DIUBAH')).toHaveLength(0);
   });
+
+  it('daftar tim resmi menimpa nama, termasuk hasil edit manual, dan nama kosong tidak menghapus', async () => {
+    const kipappTimId = `kipapp-tim-${randomUUID()}`;
+    const unit = await createTestUnitKerja(prisma, { name: `Unit Nama Resmi ${Date.now()}` });
+    const periode = await createTestPeriode(prisma);
+    const tim = await prisma.tim.create({
+      data: { name: 'Nama Manual', kipappTimId, unitKerjaId: unit.id, periodeId: periode.id, isActive: true },
+    });
+    const base = { kipappTimId, fallbackName: 'Cadangan', unitKerjaId: unit.id, periodeId: periode.id, overwriteName: true };
+
+    const renamed = await upsertTimAndFlush({ ...base, name: 'Nama Daftar Resmi' });
+    expect(renamed.name).toBe('Nama Daftar Resmi');
+
+    const kept = await upsertTimAndFlush({ ...base, name: '   ' });
+    expect(kept.name).toBe('Nama Daftar Resmi');
+  });
+
+  it('scope proyek tidak menimpa nama yang sudah ada, dan mengisi nama saat tim baru', async () => {
+    const kipappTimId = `kipapp-tim-${randomUUID()}`;
+    const unit = await createTestUnitKerja(prisma, { name: `Unit Nama Proyek ${Date.now()}` });
+    const periode = await createTestPeriode(prisma);
+    const existing = await prisma.tim.create({
+      data: { name: 'Nama Roster', kipappTimId, unitKerjaId: unit.id, periodeId: periode.id, isActive: false },
+    });
+
+    const untouched = await upsertTimAndFlush({
+      kipappTimId,
+      name: 'Nama dari Proyek',
+      fallbackName: `Tim ${kipappTimId}`,
+      unitKerjaId: unit.id,
+      periodeId: periode.id,
+      overwriteName: false,
+    });
+    expect(untouched.id).toBe(existing.id);
+    expect(untouched.name).toBe('Nama Roster');
+
+    const created = await upsertTimAndFlush({
+      kipappTimId: `kipapp-tim-${randomUUID()}`,
+      name: 'Tim Baru dari Proyek',
+      fallbackName: 'Tim Cadangan',
+      unitKerjaId: unit.id,
+      periodeId: periode.id,
+      overwriteName: false,
+    });
+    expect(created.name).toBe('Tim Baru dari Proyek');
+  });
 });

@@ -50,6 +50,8 @@ export const proyekHandler: KipappScopeHandler<ProyekEntry, ProyekEntry> = {
         kipappTimId: entry.timkerjaid,
         name: entry.namatim,
         fallbackName: `Tim ${entry.timkerjaid}`,
+        // Nama tim dimiliki daftar resmi. Proyek hanya mengisi nama tim yang baru.
+        overwriteName: false,
         unitKerjaId: unitKerja.id,
         periodeId: periode.id,
       },

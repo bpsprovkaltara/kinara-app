@@ -53,7 +53,8 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
       {
         kipappTimId: entry.timkerjaid,
         name: entry.namatim,
-        fallbackName: entry.namatim,
+        fallbackName: entry.namatim.trim() || `Tim ${entry.timkerjaid}`,
+        overwriteName: true,
         level: parseLevel(entry.leveltim),
         unitKerjaId: unitKerja.id,
         periodeId: periode.id,
