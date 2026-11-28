@@ -40,11 +40,10 @@ export async function getSafeSession(): Promise<Session | null> {
     return null;
   }
 
-  const reqHeaders = await headers();
   const token = await getToken({
-    req: { headers: reqHeaders },
+    req: { headers: await headers() },
     secret,
-    secureCookie: isSecureAuthCookie(reqHeaders),
+    secureCookie: isSecureAuthCookie(),
   });
 
   if (!token) {

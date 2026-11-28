@@ -28,41 +28,19 @@ export function isAuthSessionCookieName(name: string): boolean {
   );
 }
 
-type RequestProtocolSource =
-  | Headers
-  | { nextUrl?: Pick<URL, "protocol">; headers?: Pick<Headers, "get"> };
-
 /**
- * Tentukan apakah cookie session memakai prefix `__Secure-` dan flag `Secure`.
+ * Prefix `__Secure-` hanya bila URL aplikasi HTTPS, selaras Auth.js
+ * (`useSecureCookies ?? url.protocol === "https:"`).
  *
- * Selaras dengan Auth.js v5 (`defaultCookies(url.protocol === "https:")`, #44):
- * - Jika `AUTH_URL` atau `NEXTAUTH_URL` terisi, ikuti protokolnya (`https://`)
- *   agar build produksi lewat HTTP (mis. E2E container di CI) tidak mencari
- *   cookie `__Secure-` saat Auth.js menulis `authjs.session-token`.
- * - Jika keduanya kosong, ikuti `x-forwarded-proto` lalu `nextUrl.protocol`
- *   dari request agar reverse proxy HTTPS tetap aman.
- *
- * @param source Request Next.js atau `Headers` untuk fallback protokol saat `AUTH_URL`/`NEXTAUTH_URL` kosong.
+ * Sumbernya hanya `AUTH_URL`/`NEXTAUTH_URL`. `NODE_ENV` tidak dipakai: build
+ * produksi yang dibuka lewat http menulis `authjs.session-token`.
+ * `x-forwarded-proto` juga tidak dipakai. Di belakang Cloudflare Tunnel
+ * request ke container adalah HTTP; bila URL aplikasi kosong, header https
+ * membuat pembaca mencari `__Secure-` sementara Auth.js menulis tanpa prefix.
  */
-export function isSecureAuthCookie(source?: RequestProtocolSource): boolean {
-  const authUrl = process.env.AUTH_URL?.trim() || process.env.NEXTAUTH_URL?.trim();
-  if (authUrl) {
-    return authUrl.startsWith("https://");
-  }
-  if (!source) {
-    return false;
-  }
-  const reqHeaders = source instanceof Headers ? source : source.headers;
-  const forwardedProto = reqHeaders
-    ?.get("x-forwarded-proto")
-    ?.split(",")[0]
-    ?.trim()
-    .toLowerCase();
-  if (forwardedProto) {
-    return forwardedProto === "https";
-  }
-  const protocol = "nextUrl" in source ? source.nextUrl?.protocol : undefined;
-  return protocol === "https:";
+export function isSecureAuthCookie(): boolean {
+  const authUrl = process.env.AUTH_URL || process.env.NEXTAUTH_URL;
+  return authUrl?.startsWith("https://") === true;
 }
 
 type CookieLike = { name: string };
