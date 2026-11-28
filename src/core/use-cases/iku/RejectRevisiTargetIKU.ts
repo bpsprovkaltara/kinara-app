@@ -10,7 +10,7 @@ import { IKU } from '../../entities/IKU';
 import { IIKURepository } from '../../repositories/IIKURepository';
 import { IUnitKerjaRepository } from '../../repositories/IUnitKerjaRepository';
 import { Result, err, ok } from '@/shared-kernel/result';
-import { AppError, AuthorizationError, NotFoundError } from '@/core/errors/domain-error';
+import { AppError, AuthorizationError, ConflictError, NotFoundError } from '@/core/errors/domain-error';
 
 export interface RejectRevisiTargetIKURequest {
   ikuId: string;
@@ -38,9 +38,9 @@ export class RejectRevisiTargetIKUUseCase {
         return err(new AuthorizationError('IKU induk tidak memiliki revisi target'));
       }
 
-      // Validasi: status harus USULAN_REVISI
+      // Validasi: status harus USULAN_REVISI — status yang tidak cocok adalah konflik state (409), bukan masalah izin
       if (iku.statusPenurunan !== 'USULAN_REVISI') {
-        return err(new AuthorizationError(`Status saat ini ${iku.statusPenurunan}, bukan USULAN_REVISI`));
+        return err(new ConflictError(`Status saat ini ${iku.statusPenurunan}, bukan USULAN_REVISI`));
       }
 
       // Validasi: aktor harus dari unit induk (Prov)
