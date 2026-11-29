@@ -182,7 +182,7 @@ describe("evaluateAktivitasAccessPolicy — aktivitas belum tertaut", () => {
     expect(decision.allowed).toBe(true);
   });
 
-  it("RK diarsipkan: anggota dan ketua RK lama tetap diizinkan", async () => {
+  it("RK diarsipkan (perlu tautan ulang): anggota RK lama tetap diizinkan", async () => {
     const archivedRow = {
       rkAnggotaId: "rk-1",
       pegawaiId: null,
@@ -193,7 +193,33 @@ describe("evaluateAktivitasAccessPolicy — aktivitas belum tertaut", () => {
       },
     };
     expect((await evaluateAktivitasAccessPolicy(prismaFor(archivedRow), "anggota-lama", "akt-1")).allowed).toBe(true);
-    expect((await evaluateAktivitasAccessPolicy(prismaFor(archivedRow), "ketua-lama", "akt-1")).allowed).toBe(true);
+  });
+
+  it("RK diarsipkan (perlu tautan ulang): ketua tim lama pada graf RK tidak otomatis diizinkan", async () => {
+    const archivedRow = {
+      rkAnggotaId: "rk-1",
+      pegawaiId: null,
+      rkAnggota: {
+        deletedAt: new Date(),
+        anggota: [{ pegawaiId: "anggota-lama" }],
+        proyek: { rkKetua: { tim: { anggota: [{ pegawaiId: "ketua-lama", isKetua: true }] } } },
+      },
+    };
+    expect((await evaluateAktivitasAccessPolicy(prismaFor(archivedRow), "ketua-lama", "akt-1")).allowed).toBe(false);
+  });
+
+  it("RK diarsipkan (perlu tautan ulang): ketua tim aktif pemilik diizinkan", async () => {
+    const archivedRow = {
+      rkAnggotaId: "rk-1",
+      pegawaiId: "owner-1",
+      rkAnggota: {
+        deletedAt: new Date(),
+        anggota: [{ pegawaiId: "anggota-lama" }],
+        proyek: { rkKetua: { tim: { anggota: [{ pegawaiId: "ketua-lama", isKetua: true }] } } },
+      },
+    };
+    const prisma = prismaFor(archivedRow, { id: "membership-1" });
+    expect((await evaluateAktivitasAccessPolicy(prisma, "ketua-aktif", "akt-1")).allowed).toBe(true);
   });
 
   it("aktivitas tertaut tidak memakai pegawaiId untuk otorisasi", async () => {
