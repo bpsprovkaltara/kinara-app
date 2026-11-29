@@ -18,6 +18,7 @@ ke masing-masing file. Dokumen baru wajib terdaftar di halaman ini.
 
 ## Konvensi
 
+- [GLOSSARY.md](../GLOSSARY.md) — istilah domain yang sudah dikunci. Bukan spec.
 - [CODE_DOCUMENTATION.md](CODE_DOCUMENTATION.md) — standar dokumentasi kode.
 - [design/DESIGN.md](design/DESIGN.md) — design system.
 
