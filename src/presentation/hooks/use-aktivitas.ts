@@ -161,6 +161,21 @@ export function useProposeAktivitas() {
   });
 }
 
+/** Hook React Query: pemilik menempelkan catatan belum tertaut ke RK-nya. */
+export function useTautkanAktivitas() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, rkAnggotaId }: { id: string; rkAnggotaId: string }) =>
+      apiPost<Aktivitas>(`/aktivitas/${id}/tautkan`, { rkAnggotaId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.lists() });
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : 'Gagal menempelkan catatan');
+    },
+  });
+}
+
 /** Hook React Query: useSubmitAktivitasReview. */
 export function useSubmitAktivitasReview() {
   const queryClient = useQueryClient();

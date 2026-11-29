@@ -15,6 +15,8 @@ import { BulkCreateAktivitasUseCase } from "@/core/use-cases/aktivitas/BulkCreat
 import { PrismaBulkDelegasiAktivitasExecutor } from "@/infrastructure/database/services/bulk-delegasi-aktivitas";
 import { UpdateAktivitasQuickStatusUseCase } from '@/core/use-cases/aktivitas/UpdateAktivitasQuickStatus';
 import { PrismaAktivitasQuickStatusPort } from '@/infrastructure/database/services/aktivitas-quick-status';
+import { LinkAktivitasToRkAnggotaUseCase } from '@/core/use-cases/aktivitas/LinkAktivitasToRkAnggota';
+import { PrismaRKAnggotaRepository } from '@/infrastructure/database/repositories/PrismaRKAnggotaRepository';
 
 function buildRepository() {
   return new PrismaAktivitasRepository(prisma);
@@ -56,4 +58,12 @@ export function resolveBulkCreateAktivitasUseCase() {
 
 export function resolveUpdateAktivitasQuickStatusUseCase() {
   return new UpdateAktivitasQuickStatusUseCase(new PrismaAktivitasQuickStatusPort());
+}
+
+/** Tempelan pertama catatan belum tertaut. Relink bukan tanggung jawab resolver ini. */
+export function resolveLinkAktivitasToRkAnggotaUseCase() {
+  return new LinkAktivitasToRkAnggotaUseCase(
+    buildRepository(),
+    new PrismaRKAnggotaRepository(prisma),
+  );
 }

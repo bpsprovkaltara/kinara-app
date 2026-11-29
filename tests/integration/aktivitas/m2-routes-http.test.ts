@@ -21,6 +21,7 @@ let detailPATCH: Handler;
 let detailDELETE: Handler;
 let submitReviewPOST: Handler;
 let statusPATCH: Handler;
+let tautkanPOST: Handler;
 
 let owner: M2Pegawai;
 let ketua: M2Pegawai;
@@ -30,6 +31,9 @@ let admin: M2Pegawai;
 let rkAnggotaId: string;
 let kegiatanId: string;
 let archivedId: string;
+let timId: string;
+let periodeId: string;
+let proyekId: string;
 
 async function call(handler: Handler, method: string, path: string, actor: M2Pegawai | null, body?: unknown, id?: string) {
   auth.mockResolvedValue(actor ? sessionFor(actor) : null);
@@ -58,6 +62,8 @@ beforeAll(async () => {
   detailDELETE = detailMod.DELETE as unknown as Handler;
   submitReviewPOST = submitMod.POST as unknown as Handler;
   statusPATCH = statusMod.PATCH as unknown as Handler;
+  const tautkanMod = await import('@/app/api/v1/aktivitas/[id]/tautkan/route');
+  tautkanPOST = tautkanMod.POST as unknown as Handler;
 
   await cleanupTestData(prisma);
   const { unitKerja, periode } = await createM2Base(prisma);
@@ -66,10 +72,13 @@ beforeAll(async () => {
   );
   admin = await createM2Pegawai(prisma, unitKerja, 'PPK');
   const tim = await createM2Tim(prisma, unitKerja.id, periode.id, [{ pegawaiId: owner.id }, { pegawaiId: ketua.id, isKetua: true }]);
+  timId = tim.id;
+  periodeId = periode.id;
   await createM2Tim(prisma, unitKerja.id, periode.id, [{ pegawaiId: ketuaLain.id, isKetua: true }]);
   const graph = await createM2RkGraph(prisma, { timId: tim.id, unitKerjaId: unitKerja.id, periodeId: periode.id, anggotaPegawaiId: owner.id });
   rkAnggotaId = graph.rkAnggotaId;
   kegiatanId = graph.kegiatanId;
+  proyekId = graph.proyekId;
 
   const archivedRk = await prisma.rKAnggota.create({
     data: { proyekId: graph.proyekId, code: 'RKA-TEST-M2-HTTP-ARSIP', name: 'RK Test M2 http arsip', status: 'DRAFT', anggota: { create: { pegawaiId: owner.id } } },
@@ -238,5 +247,175 @@ describe('Detail, PATCH, DELETE, workflow (M2)', () => {
     expect(status).toBe(200);
     const row = await prisma.aktivitas.findUniqueOrThrow({ where: { id: catatanId } });
     expect(row.deletedAt).not.toBeNull();
+  });
+});
+
+describe('POST /api/v1/aktivitas/[id]/tautkan', () => {
+  async function catat(name: string) {
+    const { status, json } = await call(listPOST, 'POST', '/api/v1/aktivitas', owner, { name });
+    expect(status).toBe(201);
+    return json.data as { id: string; code: string };
+  }
+
+  it('pemilik menempel ke RK draf, menyetujui usulan, dan lampiran tetap melekat', async () => {
+    const note = await catat('Catatan Test M2 tautkan draf');
+    await prisma.aktivitasLampiran.create({
+      data: { aktivitasId: note.id, jenis: 'LINK', judul: 'Bukti Test M2', url: 'https://example.com/bukti' },
+    });
+    const { status, json } = await call(
+      tautkanPOST, 'POST', `/api/v1/aktivitas/${note.id}/tautkan`, owner,
+      { rkAnggotaId }, note.id,
+    );
+    expect(status).toBe(200);
+    expect(json.data).toMatchObject({
+      rkAnggotaId,
+      pegawaiId: owner.id,
+      origin: 'BOTTOM_UP',
+      approvalStatus: 'DISETUJUI',
+      approvedById: owner.id,
+      kegiatanId: null,
+      siklusId: null,
+    });
+    const row = await prisma.aktivitas.findUniqueOrThrow({
+      where: { id: note.id },
+      include: { lampiran: true },
+    });
+    expect(row.lampiran).toHaveLength(1);
+    expect(row.kegiatanId).toBeNull();
+    expect(row.siklusId).toBeNull();
+    const again = await call(
+      tautkanPOST, 'POST', `/api/v1/aktivitas/${note.id}/tautkan`, owner, { rkAnggotaId }, note.id,
+    );
+    expect(again.status).toBe(409);
+    expect(again.json.error).toBe('Catatan ini tidak dalam keadaan belum tertaut');
+  });
+
+  it('status FINAL pada RK tidak menghalangi', async () => {
+    const graph = await createM2RkGraph(prisma, {
+      timId,
+      unitKerjaId: owner.unitKerja.id,
+      periodeId,
+      anggotaPegawaiId: owner.id,
+    });
+    await prisma.rKAnggota.update({ where: { id: graph.rkAnggotaId }, data: { status: 'FINAL' } });
+    const note = await catat('Catatan Test M2 tautkan final');
+    const { status, json } = await call(
+      tautkanPOST, 'POST', `/api/v1/aktivitas/${note.id}/tautkan`, owner,
+      { rkAnggotaId: graph.rkAnggotaId }, note.id,
+    );
+    expect(status).toBe(200);
+    expect(json.data.rkAnggotaId).toBe(graph.rkAnggotaId);
+  });
+
+  it('usulan yang sudah disetujui tidak ditimpa', async () => {
+    const approvedAt = new Date('2026-05-01T00:00:00.000Z');
+    const row = await prisma.aktivitas.create({
+      data: {
+        pegawaiId: owner.id,
+        code: `CTT-KEEP-${Date.now()}`,
+        name: 'Catatan Test M2 sudah disetujui',
+        origin: 'BOTTOM_UP',
+        approvalStatus: 'DISETUJUI',
+        approvedById: ketua.id,
+        approvedAt,
+        status: 'IN_PROGRESS',
+      },
+    });
+    const { status } = await call(
+      tautkanPOST, 'POST', `/api/v1/aktivitas/${row.id}/tautkan`, owner, { rkAnggotaId }, row.id,
+    );
+    expect(status).toBe(200);
+    const after = await prisma.aktivitas.findUniqueOrThrow({ where: { id: row.id } });
+    expect(after.approvedById).toBe(ketua.id);
+    expect(after.approvedAt?.toISOString()).toBe(approvedAt.toISOString());
+    expect(after.rkAnggotaId).toBe(rkAnggotaId);
+  });
+
+  it('ketua dan admin ditolak tanpa mengubah catatan', async () => {
+    const note = await catat('Catatan Test M2 tautkan ketua');
+    expect((await call(tautkanPOST, 'POST', `/api/v1/aktivitas/${note.id}/tautkan`, ketua, { rkAnggotaId }, note.id)).status).toBe(403);
+    expect((await call(tautkanPOST, 'POST', `/api/v1/aktivitas/${note.id}/tautkan`, admin, { rkAnggotaId }, note.id)).status).toBe(403);
+    const row = await prisma.aktivitas.findUniqueOrThrow({ where: { id: note.id } });
+    expect(row.rkAnggotaId).toBeNull();
+    expect(row.approvalStatus).toBeNull();
+  });
+
+  it('RK diarsipkan, RK orang lain, kode bentrok, dan catatan yang sudah tertaut ditolak', async () => {
+    const note = await catat('Catatan Test M2 tautkan tolak');
+    const archivedRk = await prisma.rKAnggota.create({
+      data: {
+        proyekId,
+        code: `RKA-TEST-M2-ARSIP-${Date.now()}`,
+        name: 'RK Test M2 arsip tautkan',
+        status: 'DRAFT',
+        deletedAt: new Date(),
+        anggota: { create: { pegawaiId: owner.id } },
+      },
+    });
+    const archived = await call(tautkanPOST, 'POST', `/api/v1/aktivitas/${note.id}/tautkan`, owner, { rkAnggotaId: archivedRk.id }, note.id);
+    expect(archived.status).toBe(409);
+    expect(archived.json.error).toBe('RK Anggota sudah diarsipkan');
+
+    const otherGraph = await createM2RkGraph(prisma, {
+      timId,
+      unitKerjaId: owner.unitKerja.id,
+      periodeId,
+      anggotaPegawaiId: pegawaiLain.id,
+    });
+    const other = await call(
+      tautkanPOST, 'POST', `/api/v1/aktivitas/${note.id}/tautkan`, owner,
+      { rkAnggotaId: otherGraph.rkAnggotaId }, note.id,
+    );
+    expect(other.status).toBe(409);
+
+    await prisma.aktivitas.create({
+      data: { rkAnggotaId, code: note.code, name: 'Aktivitas Test M2 bentrok kode', status: 'TODO' },
+    });
+    const clash = await call(tautkanPOST, 'POST', `/api/v1/aktivitas/${note.id}/tautkan`, owner, { rkAnggotaId }, note.id);
+    expect(clash.status).toBe(409);
+    expect(clash.json.error).toBe('Kode aktivitas sudah dipakai');
+
+    const perlu = await prisma.aktivitas.create({
+      data: {
+        rkAnggotaId: archivedRk.id,
+        pegawaiId: owner.id,
+        code: `AKT-PERLU-${Date.now()}`,
+        name: 'Aktivitas Test M2 perlu tautan',
+        status: 'IN_PROGRESS',
+        origin: 'BOTTOM_UP',
+      },
+    });
+    const moved = await call(tautkanPOST, 'POST', `/api/v1/aktivitas/${perlu.id}/tautkan`, owner, { rkAnggotaId }, perlu.id);
+    expect(moved.status).toBe(409);
+    expect(moved.json.error).toBe('Catatan ini tidak dalam keadaan belum tertaut');
+    const perluRow = await prisma.aktivitas.findUniqueOrThrow({ where: { id: perlu.id } });
+    expect(perluRow.rkAnggotaId).toBe(archivedRk.id);
+
+    const row = await prisma.aktivitas.findUniqueOrThrow({ where: { id: note.id } });
+    expect(row.rkAnggotaId).toBeNull();
+  });
+
+  it('RK yang tidak ada membalas 404 dan body kosong 400', async () => {
+    const note = await catat('Catatan Test M2 tautkan hilang');
+    const missing = await call(
+      tautkanPOST, 'POST', `/api/v1/aktivitas/${note.id}/tautkan`, owner,
+      { rkAnggotaId: '00000000-0000-4000-8000-000000000000' }, note.id,
+    );
+    expect(missing.status).toBe(404);
+    const invalid = await call(tautkanPOST, 'POST', `/api/v1/aktivitas/${note.id}/tautkan`, owner, {}, note.id);
+    expect(invalid.status).toBe(400);
+  });
+
+  it('setelah tertaut, submit review tidak lagi menolak karena belum tertaut', async () => {
+    const note = await catat('Catatan Test M2 tautkan review');
+    await prisma.aktivitas.update({ where: { id: note.id }, data: { status: 'IN_PROGRESS' } });
+    await prisma.aktivitasLampiran.create({
+      data: { aktivitasId: note.id, jenis: 'LINK', judul: 'Bukti Test M2 review', url: 'https://example.com/review' },
+    });
+    const linked = await call(tautkanPOST, 'POST', `/api/v1/aktivitas/${note.id}/tautkan`, owner, { rkAnggotaId }, note.id);
+    expect(linked.status).toBe(200);
+    const review = await call(submitReviewPOST, 'POST', `/api/v1/aktivitas/${note.id}/submit-review`, owner, {}, note.id);
+    expect(review.status).toBe(200);
+    expect(review.json.data.status).toBe('REVIEW');
   });
 });

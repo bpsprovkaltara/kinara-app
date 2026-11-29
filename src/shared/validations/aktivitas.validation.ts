@@ -169,6 +169,11 @@ export const AktivitasIdSchema = z.object({
   id: z.string().uuid('Invalid aktivitas ID'),
 });
 
+/** Body tempelan pertama: hanya RK tujuan. Kegiatan dan siklus diisi lewat alur yang sudah ada. */
+export const tautkanAktivitasSchema = z.object({
+  rkAnggotaId: z.string().uuid('Invalid RK Anggota ID'),
+});
+
 export const AktivitasListQuerySchema = z.object({
   rkAnggotaId: z.string().uuid('Invalid RK Anggota ID').optional(),
   kegiatanId: z.string().uuid('Invalid Kegiatan ID').optional(),

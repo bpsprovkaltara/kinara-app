@@ -63,6 +63,12 @@ export interface IRKAnggotaRepository {
   findById(id: string): Promise<RKAnggota | null>;
 
   /**
+   * Sama seperti findById, tetapi tetap mengembalikan RK yang sudah diarsipkan.
+   * Tempelan catatan perlu membedakan kartu hilang dan kartu diarsipkan.
+   */
+  findByIdIncludingArchived(id: string): Promise<RKAnggota | null>;
+
+  /**
    * Find all RK Anggotas with optional filters
    */
   findAll(filters?: RKAnggotaFilters): Promise<RKAnggota[]>;
