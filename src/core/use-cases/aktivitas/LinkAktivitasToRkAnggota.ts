@@ -1,12 +1,13 @@
 /**
  * Modul: Use case: LinkAktivitasToRkAnggota
- * Tanggung jawab: Tempelan pertama catatan belum tertaut ke satu RK Anggota
- *   yang masih hidup dan mencantumkan pemiliknya.
+ * Tanggung jawab: Menempel catatan belum tertaut, atau menautkan ulang catatan
+ *   yang kartunya sudah diarsipkan, ke satu RK Anggota yang masih hidup.
  *
  * Pemilik, atau ketua tim yang masih mencakup pemilik, boleh menempel ke RK
- * pada tim yang ia ketuai. Tautan ulang setelah kartu diarsipkan ada di tiket
- * terpisah. Status alur RK (DRAFT–FINAL) tidak ikut diperiksa. Kegiatan dan
- * siklus tidak diisi di sini.
+ * pada tim yang ia ketuai. RK baru boleh berada di proyek lain. Status alur
+ * RK (DRAFT–FINAL) tidak ikut diperiksa. Tempelan pertama tidak mengisi
+ * kegiatan atau siklus. Tautan ulang mengosongkan keduanya. Catatan yang
+ * sudah tertaut ke kartu hidup tidak dipindah.
  *
  * Usulan yang belum DISETUJUI dicatat disetujui pada saat tempelan. Tanpa itu
  * `isActiveTask()` bottom-up tetap false dan submit review tidak pernah lolos
@@ -38,7 +39,7 @@ export class LinkAktivitasToRkAnggotaUseCase {
     private authority: IAktivitasLinkAuthority,
   ) {}
 
-  /** Menempelkan catatan belum tertaut ke RK yang diminta. */
+  /** Menempelkan catatan belum tertaut, atau menautkan ulang catatan yang kartunya diarsipkan. */
   async execute(req: LinkAktivitasToRkRequest) {
     try {
       const aktivitas = await this.aktivitasRepo.findById(req.aktivitasId);
@@ -48,8 +49,9 @@ export class LinkAktivitasToRkAnggotaUseCase {
       if (!aktivitas.pegawaiId) {
         return err(new AuthorizationError('Hanya pemilik atau ketua tim yang dapat menempelkan catatan'));
       }
-      if (aktivitas.statusTautan !== 'BELUM_TERTAUT') {
-        return err(new ConflictError('Catatan ini tidak dalam keadaan belum tertaut'));
+      const relink = aktivitas.statusTautan === 'PERLU_TAUTAN_ULANG';
+      if (aktivitas.statusTautan !== 'BELUM_TERTAUT' && !relink) {
+        return err(new ConflictError('Catatan ini sudah tertaut'));
       }
 
       const rk = await this.rkRepo.findByIdIncludingArchived(req.rkAnggotaId);
@@ -73,6 +75,10 @@ export class LinkAktivitasToRkAnggotaUseCase {
       if (taken) return err(new ConflictError('Kode aktivitas sudah dipakai'));
 
       const data: UpdateAktivitasDTO = { rkAnggotaId: req.rkAnggotaId };
+      if (relink) {
+        data.kegiatanId = null;
+        data.siklusId = null;
+      }
       if (aktivitas.approvalStatus !== 'DISETUJUI') {
         data.approvalStatus = 'DISETUJUI';
         data.approvedById = req.actorPegawaiId;

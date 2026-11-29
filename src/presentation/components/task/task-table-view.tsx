@@ -283,7 +283,7 @@ function renderTaskRow(
       </TableCell>
       <TableCell className="px-6 py-3.5 text-navy-500">
         {onLinkRk &&
-        task.statusTautan === "BELUM_TERTAUT" &&
+        (task.statusTautan === "BELUM_TERTAUT" || task.statusTautan === "PERLU_TAUTAN_ULANG") &&
         task.pegawaiId &&
         (task.pegawaiId === currentPegawaiId || allowMemberLink) ? (
           <TautkanRkControl

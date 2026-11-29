@@ -1,10 +1,12 @@
 /**
  * Modul: API: /api/v1/aktivitas/[id]/tautkan
- * Tanggung jawab: Tempelan pertama catatan belum tertaut ke RK Anggota.
+ * Tanggung jawab: Tempelan pertama catatan belum tertaut, dan tautan ulang
+ *   catatan yang kartunya sudah diarsipkan.
  *
- * Policy umum mengizinkan ketua melihat catatan anggota yang masih ada di
- * timnya. Use case mengizinkan ketua itu menempel ke RK pada tim yang sama.
- * Ketua tim lain dan tautan ulang tetap ditolak.
+ * Policy mengizinkan pemilik dan ketua yang masih se-tim dengan pemilik.
+ * Use case hanya menerima RK hidup pada tim yang ketua itu pimpin dan yang
+ * masih mencantumkan pemilik. Catatan yang sudah tertaut ke kartu hidup
+ * tidak dipindah.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -21,7 +23,7 @@ import { ValidationError } from '@/application/errors/ValidationError';
 import { ok } from '@/interface-adapters/http/api-response';
 import { tautkanAktivitasSchema } from '@/shared/validations/aktivitas.validation';
 
-/** POST — Pemilik menempelkan catatan belum tertaut ke satu RK Anggota. */
+/** POST — Pemilik atau ketua yang berwenang menempelkan catatan ke satu RK Anggota. */
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
