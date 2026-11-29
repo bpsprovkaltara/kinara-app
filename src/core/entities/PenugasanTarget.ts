@@ -7,6 +7,7 @@
  * Pola: immutable, state transition dengan guard, sama seperti IKU.
  */
 
+import { ConflictError, ValidationError } from '../errors/domain-error';
 import type { StatusPenurunan } from './IKU';
 
 export type { StatusPenurunan };
@@ -42,13 +43,13 @@ export class PenugasanTarget {
 
   private validate(): void {
     if (!this.props.judul || this.props.judul.trim().length === 0) {
-      throw new Error('PenugasanTarget judul is required');
+      throw new ValidationError('PenugasanTarget judul is required');
     }
     if (!this.props.sumberTimId) {
-      throw new Error('sumberTimId is required');
+      throw new ValidationError('sumberTimId is required');
     }
     if (!this.props.targetTimId) {
-      throw new Error('targetTimId is required');
+      throw new ValidationError('targetTimId is required');
     }
   }
 
@@ -82,7 +83,7 @@ export class PenugasanTarget {
   terima(): PenugasanTarget {
     const boleh: StatusPenurunan[] = ['DITUGASKAN', 'DITOLAK'];
     if (!boleh.includes(this.props.status)) {
-      throw new Error(`Tidak dapat terima dari status ${this.props.status}`);
+      throw new ConflictError(`Tidak dapat terima dari status ${this.props.status}`);
     }
     return new PenugasanTarget({
       ...this.props,
@@ -98,7 +99,7 @@ export class PenugasanTarget {
   ajukanRevisi(targetUsulan: number): PenugasanTarget {
     const boleh: StatusPenurunan[] = ['DITUGASKAN', 'DITERIMA', 'DITOLAK'];
     if (!boleh.includes(this.props.status)) {
-      throw new Error(`Tidak dapat ajukan revisi dari status ${this.props.status}`);
+      throw new ConflictError(`Tidak dapat ajukan revisi dari status ${this.props.status}`);
     }
     return new PenugasanTarget({
       ...this.props,
@@ -115,10 +116,10 @@ export class PenugasanTarget {
    */
   setujuiRevisi(approverId: string): PenugasanTarget {
     if (this.props.status !== 'USULAN_REVISI') {
-      throw new Error('Hanya usulan revisi yang dapat disetujui');
+      throw new ConflictError('Hanya usulan revisi yang dapat disetujui');
     }
     if (this.props.targetUsulan === undefined) {
-      throw new Error('targetUsulan tidak ada');
+      throw new ConflictError('targetUsulan tidak ada');
     }
     return new PenugasanTarget({
       ...this.props,
@@ -138,7 +139,7 @@ export class PenugasanTarget {
    */
   tolakRevisi(): PenugasanTarget {
     if (this.props.status !== 'USULAN_REVISI') {
-      throw new Error('Hanya usulan revisi yang dapat ditolak');
+      throw new ConflictError('Hanya usulan revisi yang dapat ditolak');
     }
     return new PenugasanTarget({
       ...this.props,

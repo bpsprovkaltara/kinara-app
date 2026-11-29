@@ -24,6 +24,8 @@ export class ListPenugasanTargetUseCase {
       const total = await this.repository.count(request.filters);
       return ok({ data, total });
     } catch (error) {
+      // Error domain (mis. ConflictError dari guard entity) dipertahankan agar tidak jadi 500
+      if (error instanceof AppError) return err(error);
       const message = error instanceof Error ? error.message : 'Gagal mengambil daftar penugasan target';
       return err(new AppError('APPLICATION_ERROR', message));
     }

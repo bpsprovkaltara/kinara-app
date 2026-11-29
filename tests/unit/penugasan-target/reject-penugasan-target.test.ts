@@ -5,7 +5,7 @@
  * 1. Penugasan target harus ada (NOT_FOUND bila tidak)
  * 2. Aktor harus ketua sumberTim (AUTHORIZATION_ERROR bila tidak)
  * 3. Entity status harus USULAN_REVISI untuk tolakRevisi() — jika bukan, entity melempar Error
- *    yang ditangkap use case sebagai APPLICATION_ERROR
+ *    yang dipetakan use case sebagai CONFLICT (409)
  * 4. Happy path: status USULAN_REVISI + ketua sumber → DITOLAK,
  *    targetUsulan dibersihkan (null), repository.update dipanggil dengan argumen benar
  */
@@ -111,7 +111,7 @@ describe('RejectPenugasanTargetUseCase', () => {
     expect(repo.update).not.toHaveBeenCalled();
   });
 
-  it('guard entity: status bukan USULAN_REVISI → entity.tolakRevisi melempar Error → APPLICATION_ERROR', async () => {
+  it('guard entity: status bukan USULAN_REVISI → entity.tolakRevisi melempar Error → CONFLICT', async () => {
     // Status DITERIMA tidak dapat ditolak
     const pt = makePT('DITERIMA');
     const repo = makeRepo(pt);
@@ -121,11 +121,11 @@ describe('RejectPenugasanTargetUseCase', () => {
 
     expect(result.ok).toBe(false);
     assertErr(result);
-    expect(result.error.code).toBe('APPLICATION_ERROR');
+    expect(result.error.code).toBe('CONFLICT');
     expect(repo.update).not.toHaveBeenCalled();
   });
 
-  it('guard entity: status DITUGASKAN tidak dapat ditolak → APPLICATION_ERROR', async () => {
+  it('guard entity: status DITUGASKAN tidak dapat ditolak → CONFLICT', async () => {
     const pt = makePT('DITUGASKAN');
     const repo = makeRepo(pt);
     const prisma = makePrisma(true);
@@ -134,6 +134,6 @@ describe('RejectPenugasanTargetUseCase', () => {
 
     expect(result.ok).toBe(false);
     assertErr(result);
-    expect(result.error.code).toBe('APPLICATION_ERROR');
+    expect(result.error.code).toBe('CONFLICT');
   });
 });

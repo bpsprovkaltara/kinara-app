@@ -54,6 +54,8 @@ export class TerimaPenugasanTargetUseCase {
 
       return ok({ penugasanTarget: saved });
     } catch (error) {
+      // Error domain (mis. ConflictError dari guard entity) dipertahankan agar tidak jadi 500
+      if (error instanceof AppError) return err(error);
       const message = error instanceof Error ? error.message : 'Gagal menerima penugasan target';
       return err(new AppError('APPLICATION_ERROR', message));
     }

@@ -5,7 +5,7 @@
  * 1. Penugasan target harus ada (NOT_FOUND bila tidak)
  * 2. Aktor harus ketua sumberTim (AUTHORIZATION_ERROR bila tidak)
  * 3. Entity status harus USULAN_REVISI untuk setujuiRevisi() — jika bukan, entity melempar Error
- *    yang ditangkap use case sebagai APPLICATION_ERROR
+ *    yang dipetakan use case sebagai CONFLICT (409)
  * 4. Happy path: status USULAN_REVISI + aktor ketua + targetUsulan ada → DISETUJUI,
  *    targetNilai diperbarui, repository.update dipanggil dengan argumen benar
  */
@@ -116,7 +116,7 @@ describe('ApprovePenugasanTargetUseCase', () => {
     expect(repo.update).not.toHaveBeenCalled();
   });
 
-  it('guard entity: status bukan USULAN_REVISI → entity.setujuiRevisi melempar Error → APPLICATION_ERROR', async () => {
+  it('guard entity: status bukan USULAN_REVISI → entity.setujuiRevisi melempar Error → CONFLICT', async () => {
     // Entity dengan status DITUGASKAN tidak bisa di-setujui
     const pt = makePT('DITUGASKAN', undefined);
     const repo = makeRepo(pt);
@@ -126,11 +126,11 @@ describe('ApprovePenugasanTargetUseCase', () => {
 
     expect(result.ok).toBe(false);
     assertErr(result);
-    expect(result.error.code).toBe('APPLICATION_ERROR');
+    expect(result.error.code).toBe('CONFLICT');
     expect(repo.update).not.toHaveBeenCalled();
   });
 
-  it('guard entity: targetUsulan undefined → entity.setujuiRevisi melempar Error → APPLICATION_ERROR', async () => {
+  it('guard entity: targetUsulan undefined → entity.setujuiRevisi melempar Error → CONFLICT', async () => {
     // Status USULAN_REVISI tapi targetUsulan undefined (edge case data tidak konsisten)
     const pt = makePT('USULAN_REVISI', undefined);
     const repo = makeRepo(pt);
@@ -140,6 +140,6 @@ describe('ApprovePenugasanTargetUseCase', () => {
 
     expect(result.ok).toBe(false);
     assertErr(result);
-    expect(result.error.code).toBe('APPLICATION_ERROR');
+    expect(result.error.code).toBe('CONFLICT');
   });
 });
