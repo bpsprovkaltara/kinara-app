@@ -127,6 +127,44 @@ describe('CloseDueCyclesForActiveTims', () => {
     expect(result.value.totalAutoAssessed).toBeGreaterThanOrEqual(1);
   });
 
+  it('tim nonaktif: siklus yang sudah terbuka ditutup dan tidak ada siklus baru', async () => {
+    const source = await prisma.tim.findUniqueOrThrow({ where: { id: timId } });
+    const inactive = await prisma.tim.create({
+      data: {
+        name: 'Tim Lampu Mati',
+        isActive: false,
+        unitKerjaId: source.unitKerjaId,
+        periodeId: source.periodeId,
+      },
+    });
+    const siklusRepo = new PrismaSiklusPenugasanRepository(prisma);
+    const createSiklus = new CreateSiklusPenugasanUseCase(siklusRepo);
+    const releaseSiklus = new ReleaseSiklusPenugasanUseCase(siklusRepo);
+    const created = await createSiklus.execute({
+      timId: inactive.id,
+      periodeKinerjaId: periodeId,
+      jenis: 'MINGGUAN',
+      startDate: new Date('2026-06-07'),
+      endDate: new Date('2026-06-13'),
+    });
+    expect(created.ok).toBe(true);
+    const siklusId = created.value.siklus!.id;
+    await releaseSiklus.execute(siklusId, ketuaPegawaiId);
+
+    const result = await buildCloseDueUseCase().execute(new Date('2026-06-14'), 'MINGGUAN');
+    expect(result.ok).toBe(true);
+
+    const closed = await prisma.siklusPenugasan.findUniqueOrThrow({ where: { id: siklusId } });
+    expect(closed.status).toBe('DITUTUP');
+    const openedAfter = await prisma.siklusPenugasan.count({
+      where: { timId: inactive.id, id: { not: siklusId }, deletedAt: null },
+    });
+    expect(openedAfter).toBe(0);
+    const stillThere = await prisma.tim.findUniqueOrThrow({ where: { id: inactive.id } });
+    expect(stillThere.deletedAt).toBeNull();
+    expect(stillThere.isActive).toBe(false);
+  });
+
   it('batas bulan: tidak carry-over dan tidak buat siklus baru jika sudah lintas bulan', async () => {
     const siklusRepo = new PrismaSiklusPenugasanRepository(prisma);
     const aktivitasRepo = new PrismaAktivitasRepository(prisma);

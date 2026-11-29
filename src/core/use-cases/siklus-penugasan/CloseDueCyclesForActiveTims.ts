@@ -44,7 +44,8 @@ export class CloseDueCyclesForActiveTimsUseCase {
     let totalAutoAssessed = 0;
 
     for (const siklus of endedCycles) {
-      if (siklus.jenis === 'MINGGUAN') {
+      // Siklus yang sudah terbuka tetap ditutup. Tim nonaktif tidak mendapat siklus baru.
+      if (siklus.jenis === 'MINGGUAN' && siklus.timIsActive !== false) {
         const nextSunday = addDays(siklus.endDate, 1);
         const nextWeekEnd = addDays(nextSunday, 6);
 
