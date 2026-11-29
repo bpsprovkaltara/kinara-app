@@ -7,7 +7,7 @@ import { PrismaClient } from '@/infrastructure/database/prisma/generated-client'
 import { PESAN_BELUM_TERTAUT, PESAN_PERLU_TAUTAN_ULANG } from '@/core/services/aktivitas-status-tautan';
 import { addTeamMembership, removeTeamMembership } from '@/application/services/team-membership-writer';
 import { cleanupTestData } from '../../utils/test-helpers';
-import { createM2Base, createM2Pegawai, createM2RkGraph, createM2Tim, sessionFor, type M2Pegawai } from './m2-fixture';
+import { createM2Base, createM2Pegawai, createM2RkGraph, createM2Siklus, createM2Tim, sessionFor, type M2Pegawai } from './m2-fixture';
 
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: vi.fn() }));
 
@@ -288,7 +288,7 @@ describe('POST /api/v1/aktivitas/[id]/tautkan', () => {
       tautkanPOST, 'POST', `/api/v1/aktivitas/${note.id}/tautkan`, owner, { rkAnggotaId }, note.id,
     );
     expect(again.status).toBe(409);
-    expect(again.json.error).toBe('Catatan ini tidak dalam keadaan belum tertaut');
+    expect(again.json.error).toBe('Catatan ini sudah tertaut');
   });
 
   it('status FINAL pada RK tidak menghalangi', async () => {
@@ -375,24 +375,133 @@ describe('POST /api/v1/aktivitas/[id]/tautkan', () => {
     expect(clash.status).toBe(409);
     expect(clash.json.error).toBe('Kode aktivitas sudah dipakai');
 
+    const row = await prisma.aktivitas.findUniqueOrThrow({ where: { id: note.id } });
+    expect(row.rkAnggotaId).toBeNull();
+  });
+
+  it('pemilik menautkan ulang ke RK proyek lain tanpa menimpa persetujuan', async () => {
+    const approvedAt = new Date('2026-04-02T00:00:00.000Z');
+    const siklus = await createM2Siklus(prisma, timId, periodeId);
+    const archivedRk = await prisma.rKAnggota.create({
+      data: {
+        proyekId,
+        code: `RKA-TEST-M2-ULANG-${Date.now()}`,
+        name: 'RK Test M2 ulang arsip',
+        status: 'DRAFT',
+        deletedAt: new Date(),
+        anggota: { create: { pegawaiId: owner.id } },
+      },
+    });
+    const other = await createM2RkGraph(prisma, {
+      timId,
+      unitKerjaId: owner.unitKerja.id,
+      periodeId,
+      anggotaPegawaiId: owner.id,
+    });
     const perlu = await prisma.aktivitas.create({
       data: {
         rkAnggotaId: archivedRk.id,
         pegawaiId: owner.id,
-        code: `AKT-PERLU-${Date.now()}`,
-        name: 'Aktivitas Test M2 perlu tautan',
+        kegiatanId,
+        siklusId: siklus.id,
+        code: `AKT-ULANG-${Date.now()}`,
+        name: 'Aktivitas Test M2 tautan ulang',
         status: 'IN_PROGRESS',
         origin: 'BOTTOM_UP',
+        approvalStatus: 'DISETUJUI',
+        approvedById: ketua.id,
+        approvedAt,
       },
     });
-    const moved = await call(tautkanPOST, 'POST', `/api/v1/aktivitas/${perlu.id}/tautkan`, owner, { rkAnggotaId }, perlu.id);
-    expect(moved.status).toBe(409);
-    expect(moved.json.error).toBe('Catatan ini tidak dalam keadaan belum tertaut');
-    const perluRow = await prisma.aktivitas.findUniqueOrThrow({ where: { id: perlu.id } });
-    expect(perluRow.rkAnggotaId).toBe(archivedRk.id);
+    const mainList = await call(listGET, 'GET', '/api/v1/aktivitas?limit=100', owner);
+    expect(mainList.json.data.some((item: { id: string }) => item.id === perlu.id)).toBe(true);
+    const belumList = await call(listGET, 'GET', '/api/v1/aktivitas?statusTautan=BELUM_TERTAUT&limit=100', owner);
+    expect(belumList.json.data.some((item: { id: string }) => item.id === perlu.id)).toBe(false);
 
-    const row = await prisma.aktivitas.findUniqueOrThrow({ where: { id: note.id } });
-    expect(row.rkAnggotaId).toBeNull();
+    const moved = await call(
+      tautkanPOST, 'POST', `/api/v1/aktivitas/${perlu.id}/tautkan`, owner, { rkAnggotaId: other.rkAnggotaId }, perlu.id,
+    );
+    expect(moved.status).toBe(200);
+    const row = await prisma.aktivitas.findUniqueOrThrow({ where: { id: perlu.id } });
+    expect(row.rkAnggotaId).toBe(other.rkAnggotaId);
+    expect(row.kegiatanId).toBeNull();
+    expect(row.siklusId).toBeNull();
+    expect(row.approvalStatus).toBe('DISETUJUI');
+    expect(row.approvedById).toBe(ketua.id);
+    expect(row.approvedAt?.toISOString()).toBe(approvedAt.toISOString());
+    expect(row.origin).toBe('BOTTOM_UP');
+
+    const filled = await call(
+      detailPATCH, 'PATCH', `/api/v1/aktivitas/${perlu.id}`, owner, { kegiatanId: other.kegiatanId }, perlu.id,
+    );
+    expect(filled.status).toBe(200);
+    expect((await prisma.aktivitas.findUniqueOrThrow({ where: { id: perlu.id } })).kegiatanId).toBe(other.kegiatanId);
+  });
+
+  it('ketua tim menautkan ulang catatan anggota tanpa menimpa persetujuan', async () => {
+    const approvedAt = new Date('2026-04-03T00:00:00.000Z');
+    const archivedRk = await prisma.rKAnggota.create({
+      data: {
+        proyekId,
+        code: `RKA-TEST-M2-ULANG-KETUA-${Date.now()}`,
+        name: 'RK Test M2 ulang ketua',
+        status: 'DRAFT',
+        deletedAt: new Date(),
+        anggota: { create: { pegawaiId: owner.id } },
+      },
+    });
+    const perlu = await prisma.aktivitas.create({
+      data: {
+        rkAnggotaId: archivedRk.id,
+        pegawaiId: owner.id,
+        code: `AKT-ULANG-KETUA-${Date.now()}`,
+        name: 'Aktivitas Test M2 tautan ulang ketua',
+        status: 'IN_PROGRESS',
+        origin: 'BOTTOM_UP',
+        approvalStatus: 'DISETUJUI',
+        approvedById: owner.id,
+        approvedAt,
+      },
+    });
+    const moved = await call(
+      tautkanPOST, 'POST', `/api/v1/aktivitas/${perlu.id}/tautkan`, ketua, { rkAnggotaId }, perlu.id,
+    );
+    expect(moved.status).toBe(200);
+    const row = await prisma.aktivitas.findUniqueOrThrow({ where: { id: perlu.id } });
+    expect(row.rkAnggotaId).toBe(rkAnggotaId);
+    expect(row.approvedById).toBe(owner.id);
+    expect(row.approvedAt?.toISOString()).toBe(approvedAt.toISOString());
+  });
+
+  it('ketua tim lain tidak dapat menautkan ulang catatan', async () => {
+    const archivedRk = await prisma.rKAnggota.create({
+      data: {
+        proyekId,
+        code: `RKA-TEST-M2-ULANG-LAIN-${Date.now()}`,
+        name: 'RK Test M2 ulang ketua lain',
+        status: 'DRAFT',
+        deletedAt: new Date(),
+        anggota: { create: { pegawaiId: owner.id } },
+      },
+    });
+    const perlu = await prisma.aktivitas.create({
+      data: {
+        rkAnggotaId: archivedRk.id,
+        pegawaiId: owner.id,
+        code: `AKT-ULANG-LAIN-${Date.now()}`,
+        name: 'Aktivitas Test M2 tautan ulang ketua lain',
+        status: 'IN_PROGRESS',
+        origin: 'BOTTOM_UP',
+        approvalStatus: 'DISETUJUI',
+        approvedById: owner.id,
+        approvedAt: new Date(),
+      },
+    });
+    const moved = await call(
+      tautkanPOST, 'POST', `/api/v1/aktivitas/${perlu.id}/tautkan`, ketuaLain, { rkAnggotaId }, perlu.id,
+    );
+    expect(moved.status).toBe(403);
+    expect((await prisma.aktivitas.findUniqueOrThrow({ where: { id: perlu.id } })).rkAnggotaId).toBe(archivedRk.id);
   });
 
   it('RK yang tidak ada membalas 404 dan body kosong 400', async () => {

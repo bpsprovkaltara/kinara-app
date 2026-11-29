@@ -108,12 +108,18 @@ export async function evaluateAktivitasAccessPolicy(
     isKetua =
       aktivitas.pegawaiId !== null &&
       (await isKetuaOfPegawai(prisma, pegawaiId, aktivitas.pegawaiId));
+  } else if (statusTautan === "PERLU_TAUTAN_ULANG") {
+    const rk = evaluateRkAnggotaAccess(aktivitas.rkAnggota, pegawaiId);
+    // Kartu lama sudah dibuang. Pemilik tetap pegawaiId. Ketua yang masih
+    // se-tim dengan pemilik boleh masuk; use case yang menolak ketua tim lain.
+    isOwner = rk.isOwner || aktivitas.pegawaiId === pegawaiId;
+    isKetua =
+      aktivitas.pegawaiId !== null &&
+      (await isKetuaOfPegawai(prisma, pegawaiId, aktivitas.pegawaiId));
   } else {
     const rk = evaluateRkAnggotaAccess(aktivitas.rkAnggota, pegawaiId);
-    // RK diarsipkan: pegawaiId (bila terisi) ikut diakui pemilik agar jejak lama tetap terbuka.
     // Aktivitas TERTAUT tidak memakai pegawaiId untuk otorisasi.
-    isOwner =
-      rk.isOwner || (statusTautan === "PERLU_TAUTAN_ULANG" && aktivitas.pegawaiId === pegawaiId);
+    isOwner = rk.isOwner;
     isKetua = rk.isKetua;
   }
 

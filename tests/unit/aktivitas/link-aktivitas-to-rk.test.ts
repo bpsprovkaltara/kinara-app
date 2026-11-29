@@ -151,20 +151,28 @@ describe('LinkAktivitasToRkAnggota — pemilik menempel catatan sendiri', () => 
     const settled = await result;
     assertErr(settled);
     expect(settled.error.code).toBe('CONFLICT');
-    expect(settled.error.message).toBe('Catatan ini tidak dalam keadaan belum tertaut');
+    expect(settled.error.message).toBe('Catatan ini sudah tertaut');
     expect(aktivitasRepo.update).not.toHaveBeenCalled();
   });
 
-  it('menolak catatan yang perlu tautan ulang', async () => {
+  it('tautan ulang mengganti RK, mengosongkan kegiatan dan siklus, dan tidak menimpa persetujuan', async () => {
+    const approvedAt = new Date('2026-05-01T00:00:00.000Z');
     const ulang = catatan({
       rkAnggotaId: 'rk-arsip',
+      kegiatanId: 'keg-lama',
+      siklusId: 'siklus-lama',
+      approvalStatus: 'DISETUJUI',
+      approvedById: 'ketua-lama',
+      approvedAt,
       rkAnggota: { id: 'rk-arsip', code: 'RKA-A', name: 'Arsip', deletedAt: now, anggota: [] },
     });
-    const { aktivitasRepo, result } = execute(ulang, rk());
-    const settled = await result;
-    assertErr(settled);
-    expect(settled.error.code).toBe('CONFLICT');
-    expect(aktivitasRepo.update).not.toHaveBeenCalled();
+    const { aktivitasRepo, result } = execute(ulang, rk({ proyekId: 'proyek-baru' }));
+    assertOk(await result);
+    expect(vi.mocked(aktivitasRepo.update).mock.calls[0][1]).toEqual({
+      rkAnggotaId: 'rk-1',
+      kegiatanId: null,
+      siklusId: null,
+    });
   });
 
   it('menolak RK yang diarsipkan', async () => {
