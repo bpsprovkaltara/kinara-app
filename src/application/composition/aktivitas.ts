@@ -17,6 +17,7 @@ import { UpdateAktivitasQuickStatusUseCase } from '@/core/use-cases/aktivitas/Up
 import { PrismaAktivitasQuickStatusPort } from '@/infrastructure/database/services/aktivitas-quick-status';
 import { LinkAktivitasToRkAnggotaUseCase } from '@/core/use-cases/aktivitas/LinkAktivitasToRkAnggota';
 import { PrismaRKAnggotaRepository } from '@/infrastructure/database/repositories/PrismaRKAnggotaRepository';
+import { PrismaAktivitasLinkAuthority } from '@/infrastructure/database/services/aktivitas-link-authority';
 
 function buildRepository() {
   return new PrismaAktivitasRepository(prisma);
@@ -65,5 +66,6 @@ export function resolveLinkAktivitasToRkAnggotaUseCase() {
   return new LinkAktivitasToRkAnggotaUseCase(
     buildRepository(),
     new PrismaRKAnggotaRepository(prisma),
+    new PrismaAktivitasLinkAuthority(prisma),
   );
 }

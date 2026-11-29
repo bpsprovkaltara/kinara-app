@@ -3,6 +3,7 @@ import { Aktivitas } from '@/core/entities/Aktivitas';
 import { RKAnggota } from '@/core/entities/RKAnggota';
 import type { IAktivitasRepository } from '@/core/repositories/IAktivitasRepository';
 import type { IRKAnggotaRepository } from '@/core/repositories/IRKAnggotaRepository';
+import type { IAktivitasLinkAuthority } from '@/core/ports/AktivitasLinkAuthority';
 import { LinkAktivitasToRkAnggotaUseCase } from '@/core/use-cases/aktivitas/LinkAktivitasToRkAnggota';
 import { SubmitAktivitasForReviewUseCase } from '@/core/use-cases/aktivitas/SubmitAktivitasForReview';
 import { assertErr, assertOk } from '../../utils/result-assertions';
@@ -55,7 +56,10 @@ function repos(aktivitas: Aktivitas | null, target: RKAnggota | null, codeTaken 
   const rkRepo = {
     findByIdIncludingArchived: vi.fn(async () => target),
   } as unknown as IRKAnggotaRepository;
-  return { aktivitasRepo, rkRepo };
+  const authority = {
+    ketuaMayLink: vi.fn(async () => false),
+  } as unknown as IAktivitasLinkAuthority;
+  return { aktivitasRepo, rkRepo, authority };
 }
 
 function execute(
@@ -63,21 +67,23 @@ function execute(
   target: RKAnggota | null,
   actorPegawaiId = 'peg-1',
   codeTaken = false,
+  ketuaAllowed = false,
 ) {
-  const { aktivitasRepo, rkRepo } = repos(aktivitas, target, codeTaken);
-  const useCase = new LinkAktivitasToRkAnggotaUseCase(aktivitasRepo, rkRepo);
+  const built = repos(aktivitas, target, codeTaken);
+  built.authority.ketuaMayLink = vi.fn(async () => ketuaAllowed);
+  const useCase = new LinkAktivitasToRkAnggotaUseCase(built.aktivitasRepo, built.rkRepo, built.authority);
   return {
-    aktivitasRepo,
-    rkRepo,
+    ...built,
     result: useCase.execute({ aktivitasId: 'akt-1', rkAnggotaId: 'rk-1', actorPegawaiId }),
   };
 }
 
 describe('LinkAktivitasToRkAnggota — pemilik menempel catatan sendiri', () => {
   it('menempel catatan belum tertaut ke RK draf milik pemilik dan menyetujui usulan', async () => {
-    const { aktivitasRepo, result } = execute(catatan(), rk({ status: 'DRAFT' }));
+    const { aktivitasRepo, authority, result } = execute(catatan(), rk({ status: 'DRAFT' }));
     const settled = await result;
     assertOk(settled);
+    expect(authority.ketuaMayLink).not.toHaveBeenCalled();
     expect(settled.value.aktivitas).toBeDefined();
     expect(aktivitasRepo.codeExists).toHaveBeenCalledWith('rk-1', null, 'CTT-0001', 'akt-1');
     const payload = vi.mocked(aktivitasRepo.update).mock.calls[0][1];
@@ -117,7 +123,18 @@ describe('LinkAktivitasToRkAnggota — pemilik menempel catatan sendiri', () => 
     expect(aktivitasRepo.update).not.toHaveBeenCalled();
   });
 
-  it('menolak ketua dan pegawai lain', async () => {
+  it('ketua tim yang mencakup pemilik menempel ke RK tim itu dan mencatat dirinya', async () => {
+    const { aktivitasRepo, authority, result } = execute(catatan(), rk(), 'ketua-1', false, true);
+    assertOk(await result);
+    expect(authority.ketuaMayLink).toHaveBeenCalledWith('ketua-1', 'peg-1', 'rk-1');
+    expect(vi.mocked(aktivitasRepo.update).mock.calls[0][1]).toMatchObject({
+      rkAnggotaId: 'rk-1',
+      approvalStatus: 'DISETUJUI',
+      approvedById: 'ketua-1',
+    });
+  });
+
+  it('menolak ketua tim lain dan pegawai lain', async () => {
     const { aktivitasRepo, result } = execute(catatan(), rk(), 'ketua-1');
     const settled = await result;
     assertErr(settled);

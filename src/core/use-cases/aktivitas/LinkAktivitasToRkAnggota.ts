@@ -3,9 +3,10 @@
  * Tanggung jawab: Tempelan pertama catatan belum tertaut ke satu RK Anggota
  *   yang masih hidup dan mencantumkan pemiliknya.
  *
- * Hanya pemilik. Ketua merapikan catatan anggota dan tautan ulang setelah
- * kartu diarsipkan ada di tiket terpisah. Status alur RK (DRAFT–FINAL) tidak
- * ikut diperiksa. Kegiatan dan siklus tidak diisi di sini.
+ * Pemilik, atau ketua tim yang masih mencakup pemilik, boleh menempel ke RK
+ * pada tim yang ia ketuai. Tautan ulang setelah kartu diarsipkan ada di tiket
+ * terpisah. Status alur RK (DRAFT–FINAL) tidak ikut diperiksa. Kegiatan dan
+ * siklus tidak diisi di sini.
  *
  * Usulan yang belum DISETUJUI dicatat disetujui pada saat tempelan. Tanpa itu
  * `isActiveTask()` bottom-up tetap false dan submit review tidak pernah lolos
@@ -14,6 +15,7 @@
 
 import type { IAktivitasRepository, UpdateAktivitasDTO } from '@/core/repositories/IAktivitasRepository';
 import type { IRKAnggotaRepository } from '@/core/repositories/IRKAnggotaRepository';
+import type { IAktivitasLinkAuthority } from '@/core/ports/AktivitasLinkAuthority';
 import {
   AuthorizationError,
   ConflictError,
@@ -33,17 +35,18 @@ export class LinkAktivitasToRkAnggotaUseCase {
   constructor(
     private aktivitasRepo: IAktivitasRepository,
     private rkRepo: IRKAnggotaRepository,
+    private authority: IAktivitasLinkAuthority,
   ) {}
 
-  /** Menempelkan catatan belum tertaut milik aktor ke RK yang diminta. */
+  /** Menempelkan catatan belum tertaut ke RK yang diminta. */
   async execute(req: LinkAktivitasToRkRequest) {
     try {
       const aktivitas = await this.aktivitasRepo.findById(req.aktivitasId);
       if (!aktivitas || aktivitas.isDeleted) {
         return err(new NotFoundError('Aktivitas tidak ditemukan'));
       }
-      if (!aktivitas.pegawaiId || aktivitas.pegawaiId !== req.actorPegawaiId) {
-        return err(new AuthorizationError('Hanya pemilik yang dapat menempelkan catatan'));
+      if (!aktivitas.pegawaiId) {
+        return err(new AuthorizationError('Hanya pemilik atau ketua tim yang dapat menempelkan catatan'));
       }
       if (aktivitas.statusTautan !== 'BELUM_TERTAUT') {
         return err(new ConflictError('Catatan ini tidak dalam keadaan belum tertaut'));
@@ -54,6 +57,17 @@ export class LinkAktivitasToRkAnggotaUseCase {
       if (rk.isDeleted) return err(new ConflictError('RK Anggota sudah diarsipkan'));
       const listed = rk.anggota.some((anggota) => anggota.pegawaiId === aktivitas.pegawaiId);
       if (!listed) return err(new ConflictError('RK Anggota tidak mencantumkan pemilik catatan'));
+
+      if (aktivitas.pegawaiId !== req.actorPegawaiId) {
+        const allowed = await this.authority.ketuaMayLink(
+          req.actorPegawaiId,
+          aktivitas.pegawaiId,
+          req.rkAnggotaId,
+        );
+        if (!allowed) {
+          return err(new AuthorizationError('Hanya pemilik atau ketua tim yang dapat menempelkan catatan'));
+        }
+      }
 
       const taken = await this.aktivitasRepo.codeExists(req.rkAnggotaId, null, aktivitas.code, aktivitas.id);
       if (taken) return err(new ConflictError('Kode aktivitas sudah dipakai'));

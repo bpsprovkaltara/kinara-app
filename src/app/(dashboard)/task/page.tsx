@@ -207,7 +207,7 @@ export default function TaskPage() {
   const deleteMutation = useDeleteAktivitas();
   const tautkanMutation = useTautkanAktivitas();
   const { data: rkMilikRes } = useRKAnggotaList(
-    { pegawaiId, limit: "100" },
+    isKetuaTim ? { limit: "100" } : { pegawaiId, limit: "100" },
     { enabled: isBelumTertautView && !!pegawaiId },
   );
   const linkRkOptions = useMemo(
@@ -215,6 +215,7 @@ export default function TaskPage() {
       (rkMilikRes?.data ?? []).map((rk) => ({
         id: rk.id,
         label: `${rk.code} — ${rk.name}`,
+        pegawaiIds: (rk.anggota ?? []).map((anggota) => anggota.pegawaiId),
       })),
     [rkMilikRes?.data],
   );
@@ -540,6 +541,7 @@ export default function TaskPage() {
             linkRkOptions={isBelumTertautView ? linkRkOptions : undefined}
             onLinkRk={isBelumTertautView ? handleLinkRk : undefined}
             linkingTaskId={tautkanMutation.isPending ? tautkanMutation.variables?.id : null}
+            allowMemberLink={isBelumTertautView && isKetuaTim}
           />
         )}
         {activeView === "kanban" && (

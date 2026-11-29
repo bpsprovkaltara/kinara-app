@@ -96,10 +96,12 @@ export interface TaskTableViewProps {
   currentPegawaiId?: string | null;
   /** Tampilkan badge "Saya" hanya pada konteks ketua tim */
   showMineBadge?: boolean;
-  /** RK hidup yang mencantumkan pegawai login. Hanya dipakai di tab belum tertaut. */
-  linkRkOptions?: { id: string; label: string }[];
+  /** RK yang boleh dipilih. Disaring per baris menurut pemilik catatan. */
+  linkRkOptions?: { id: string; label: string; pegawaiIds: string[] }[];
   onLinkRk?: (taskId: string, rkAnggotaId: string) => Promise<void>;
   linkingTaskId?: string | null;
+  /** Ketua boleh menempel catatan anggota, bukan hanya catatannya sendiri. */
+  allowMemberLink?: boolean;
 }
 
 function TautkanRkControl({
@@ -205,9 +207,10 @@ function renderTaskRow(
   onStatusChange: (taskId: string, newStatus: string) => void,
   currentPegawaiId?: string | null,
   showMineBadge = false,
-  linkRkOptions?: { id: string; label: string }[],
+  linkRkOptions?: { id: string; label: string; pegawaiIds: string[] }[],
   onLinkRk?: (taskId: string, rkAnggotaId: string) => Promise<void>,
   linkingTaskId?: string | null,
+  allowMemberLink = false,
 ) {
   const pelaksana = getPelaksana(task);
   const kegiatan = kegiatanList.find((k: any) => k.id === task.kegiatanId);
@@ -279,9 +282,12 @@ function renderTaskRow(
         </button>
       </TableCell>
       <TableCell className="px-6 py-3.5 text-navy-500">
-        {onLinkRk && task.statusTautan === "BELUM_TERTAUT" && task.pegawaiId === currentPegawaiId ? (
+        {onLinkRk &&
+        task.statusTautan === "BELUM_TERTAUT" &&
+        task.pegawaiId &&
+        (task.pegawaiId === currentPegawaiId || allowMemberLink) ? (
           <TautkanRkControl
-            options={linkRkOptions ?? []}
+            options={(linkRkOptions ?? []).filter((option) => option.pegawaiIds.includes(task.pegawaiId))}
             pending={linkingTaskId === task.id}
             onLink={(rkAnggotaId) => void onLinkRk(task.id, rkAnggotaId)}
           />
@@ -414,6 +420,7 @@ export function TaskTableView({
   linkRkOptions,
   onLinkRk,
   linkingTaskId,
+  allowMemberLink = false,
 }: TaskTableViewProps) {
   const inlineMode = !!onInlineCreate;
 
@@ -546,6 +553,7 @@ export function TaskTableView({
                           linkRkOptions,
                           onLinkRk,
                           linkingTaskId,
+                          allowMemberLink,
                         ),
                       )}
                     </TimGroupHeader>
@@ -565,6 +573,7 @@ export function TaskTableView({
                     linkRkOptions,
                     onLinkRk,
                     linkingTaskId,
+                    allowMemberLink,
                   ),
                 )}
           </TableBody>
