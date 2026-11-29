@@ -231,9 +231,27 @@ export async function resolvePegawai(tx: Tx, ref: PegawaiRef, c: EntityCounters)
   return linked;
 }
 
+/** Nama non-kosong dari payload. String kosong tidak menimpa dan tidak dipakai saat buat. */
+function providedTimName(name?: string): string | undefined {
+  if (!name || name.trim() === '') return undefined;
+  return name;
+}
+
 export async function upsertTim(
   tx: Tx,
-  input: { kipappTimId: string; name?: string; fallbackName: string; level?: number; unitKerjaId: string; periodeId: string },
+  input: {
+    kipappTimId: string;
+    name?: string;
+    fallbackName: string;
+    level?: number;
+    unitKerjaId: string;
+    periodeId: string;
+    /**
+     * true (bawaan, daftar tim resmi): nama payload mengganti nama yang ada.
+     * false (scope proyek): nama hanya diisi saat tim baru dibuat.
+     */
+    overwriteName?: boolean;
+  },
   c: EntityCounters,
   pendingTeamChanges: PendingTeamChangeEvent[],
 ) {
@@ -249,7 +267,7 @@ export async function upsertTim(
   if (!existing) {
     const tim = await tx.tim.create({
       data: {
-        name: input.name ?? input.fallbackName,
+        name: providedTimName(input.name) ?? input.fallbackName,
         kipappTimId: input.kipappTimId,
         kipappLevel: input.level,
         unitKerjaId: input.unitKerjaId,
@@ -268,7 +286,8 @@ export async function upsertTim(
     throw hierarchyConflict(`Tim KIPAPP ${input.kipappTimId} sudah tertaut ke unit kerja/periode lain`);
   }
   const data: Prisma.TimUncheckedUpdateInput = {};
-  if (input.name && input.name !== existing.name) data.name = input.name;
+  const nextName = providedTimName(input.name);
+  if ((input.overwriteName ?? true) && nextName && nextName !== existing.name) data.name = nextName;
   if (input.level !== undefined && input.level !== existing.kipappLevel) data.kipappLevel = input.level;
   if (!existing.unitKerjaId) data.unitKerjaId = input.unitKerjaId;
   if (!existing.periodeId) data.periodeId = input.periodeId;

@@ -112,14 +112,15 @@ describe('TIM_DIUBAH lewat handler proyek', () => {
   const graph = buildM1Graph();
   beforeAll(async () => { await seedM1Graph(prisma, graph); });
 
-  it('ubah nama tim lewat entri proyek: satu TIM_DIUBAH per keanggotaan aktif', async () => {
+  it('entri proyek tidak menimpa nama tim yang sudah ada dan tidak menulis TIM_DIUBAH', async () => {
     const tim = await prisma.tim.findUniqueOrThrow({ where: { kipappTimId: graph.ids.tim1 } });
+    const changesBefore = await timChanges(tim.id, 'TIM_DIUBAH');
 
     const run = await runEntries(prisma, proyekHandler, [{ ...graph.proyek[0], namatim: 'Tim Dari Proyek' }], noFence);
     expect(run.status).toBe('OK');
 
-    expect(await prisma.tim.findUniqueOrThrow({ where: { id: tim.id } })).toMatchObject({ name: 'Tim Dari Proyek' });
-    expect(await timChanges(tim.id, 'TIM_DIUBAH')).toHaveLength(3);
+    expect((await prisma.tim.findUniqueOrThrow({ where: { id: tim.id } })).name).toBe(tim.name);
+    expect(await timChanges(tim.id, 'TIM_DIUBAH')).toHaveLength(changesBefore.length);
   });
 
   it('rollback: langkah sesudah upsertTim gagal (PIC tak terselesaikan) → nama tim dan entri changes tidak berubah', async () => {
