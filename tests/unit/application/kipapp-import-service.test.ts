@@ -1,12 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { KipappLeaseLostError, type EntryRunResult } from '@/application/services/kipapp/kipapp-entry';
+import { NotFoundError } from '@/application/errors/NotFoundError';
 
-const mocks = vi.hoisted(() => ({ runScope: vi.fn(), finalizeRun: vi.fn(), acquireForImport: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  runScope: vi.fn(),
+  finalizeRun: vi.fn(),
+  acquireForImport: vi.fn(),
+  acquireForReprocess: vi.fn(),
+}));
 vi.mock('@/application/services/kipapp/kipapp-scopes', () => ({ runScope: mocks.runScope }));
 vi.mock('@/application/services/kipapp/kipapp-raw-lease', () => ({
   KIPAPP_LEASE_TTL_MS: 1000,
   acquireForImport: mocks.acquireForImport,
-  acquireForReprocess: vi.fn(),
+  acquireForReprocess: mocks.acquireForReprocess,
   fenceFor: () => async () => undefined,
   finalizeRun: mocks.finalizeRun,
 }));
@@ -67,6 +73,12 @@ describe('service impor KIPAPP — jalur gagal finalisasi', () => {
     expect(mocks.finalizeRun).toHaveBeenCalledTimes(1);
     expect(mocks.finalizeRun.mock.calls[0][2]).toMatchObject({ status: 'ERROR' });
     expect(invalidateCaches).not.toHaveBeenCalled();
+  });
+
+  it('reprocess raw yang tidak ada melempar NotFoundError', async () => {
+    mocks.acquireForReprocess.mockResolvedValueOnce(null);
+    const service = createKipappImportService({ prisma: {} as never, invalidateCaches: async () => undefined });
+    await expect(service.reprocess('hilang')).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it('finalisasi dan finalisasi ERROR sama-sama gagal: tetap mengembalikan ERROR dan menginvalidasi cache', async () => {

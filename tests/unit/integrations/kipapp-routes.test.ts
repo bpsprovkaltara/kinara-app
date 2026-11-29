@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { ConflictError } from '@/application/errors/ConflictError';
+import { NotFoundError } from '@/application/errors/NotFoundError';
 
 const mocks = vi.hoisted(() => ({ auth: vi.fn(), importPayload: vi.fn(), reprocess: vi.fn() }));
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: mocks.auth }));
@@ -64,6 +65,8 @@ describe('route reprocess KIPAPP', () => {
     expect((await route.POST(post(''), params)).status).toBe(400);
     mocks.reprocess.mockRejectedValueOnce(new ConflictError('sedang diproses'));
     expect((await route.POST(post(''), params)).status).toBe(409);
+    mocks.reprocess.mockRejectedValueOnce(new NotFoundError('Raw payload not found'));
+    expect((await route.POST(post(''), params)).status).toBe(404);
     mocks.auth.mockResolvedValueOnce({ user: { pegawai: { role: 'PEGAWAI' } } });
     expect((await route.POST(post(''), params)).status).toBe(403);
   });
