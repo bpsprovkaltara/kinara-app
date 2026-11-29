@@ -82,8 +82,12 @@ describe('service impor KIPAPP (M1)', () => {
     expect(await prisma.kipappRawPayload.findUniqueOrThrow({ where: { id: raw.id } })).toMatchObject({ leaseToken: null, processStatus: 'ERROR' });
   });
 
-  it('reprocess raw tidak ada → ERROR "Raw payload not found"', async () => {
-    expect(await service.reprocess('00000000-0000-0000-0000-000000000000')).toMatchObject({ status: 'ERROR', errorMessage: 'Raw payload not found' });
+  it('reprocess raw tidak ada → NotFoundError, bukan hasil pipa ERROR', async () => {
+    await expect(service.reprocess('00000000-0000-0000-0000-000000000000')).rejects.toMatchObject({
+      name: 'NotFoundError',
+      code: 'NOT_FOUND',
+      message: 'Raw payload not found',
+    });
   });
 
   it('invalidasi cache hanya bila ada write yang commit', async () => {
