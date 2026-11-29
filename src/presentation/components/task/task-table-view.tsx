@@ -96,6 +96,52 @@ export interface TaskTableViewProps {
   currentPegawaiId?: string | null;
   /** Tampilkan badge "Saya" hanya pada konteks ketua tim */
   showMineBadge?: boolean;
+  /** RK hidup yang mencantumkan pegawai login. Hanya dipakai di tab belum tertaut. */
+  linkRkOptions?: { id: string; label: string }[];
+  onLinkRk?: (taskId: string, rkAnggotaId: string) => Promise<void>;
+  linkingTaskId?: string | null;
+}
+
+function TautkanRkControl({
+  options,
+  pending,
+  onLink,
+}: {
+  options: { id: string; label: string }[];
+  pending: boolean;
+  onLink: (rkAnggotaId: string) => void;
+}) {
+  const [rkId, setRkId] = useState(options[0]?.id ?? "");
+  const selected = options.some((option) => option.id === rkId) ? rkId : (options[0]?.id ?? "");
+  if (options.length === 0) {
+    return <p className="text-xs text-navy-400">Belum ada RK yang mencantumkan Anda</p>;
+  }
+  return (
+    <div className="flex items-center gap-2">
+      <select
+        aria-label="RK tujuan"
+        className="h-8 max-w-[220px] rounded-md border border-warm-200 bg-white px-2 text-xs text-navy-700"
+        value={selected}
+        onChange={(event) => setRkId(event.target.value)}
+      >
+        {options.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="h-8"
+        disabled={!selected || pending}
+        onClick={() => onLink(selected)}
+      >
+        {pending ? "Menempel..." : "Tempel"}
+      </Button>
+    </div>
+  );
 }
 
 function StatusCell({
@@ -159,6 +205,9 @@ function renderTaskRow(
   onStatusChange: (taskId: string, newStatus: string) => void,
   currentPegawaiId?: string | null,
   showMineBadge = false,
+  linkRkOptions?: { id: string; label: string }[],
+  onLinkRk?: (taskId: string, rkAnggotaId: string) => Promise<void>,
+  linkingTaskId?: string | null,
 ) {
   const pelaksana = getPelaksana(task);
   const kegiatan = kegiatanList.find((k: any) => k.id === task.kegiatanId);
@@ -230,14 +279,22 @@ function renderTaskRow(
         </button>
       </TableCell>
       <TableCell className="px-6 py-3.5 text-navy-500">
-        <div>
-          <p className="text-sm text-navy-700">{kegiatan?.name ?? "-"}</p>
-          {rk && (
-            <p className="text-xs text-navy-400 mt-0.5">
-              {rk.code} — {rk.name}
-            </p>
-          )}
-        </div>
+        {onLinkRk && task.statusTautan === "BELUM_TERTAUT" && task.pegawaiId === currentPegawaiId ? (
+          <TautkanRkControl
+            options={linkRkOptions ?? []}
+            pending={linkingTaskId === task.id}
+            onLink={(rkAnggotaId) => void onLinkRk(task.id, rkAnggotaId)}
+          />
+        ) : (
+          <div>
+            <p className="text-sm text-navy-700">{kegiatan?.name ?? "-"}</p>
+            {rk && (
+              <p className="text-xs text-navy-400 mt-0.5">
+                {rk.code} — {rk.name}
+              </p>
+            )}
+          </div>
+        )}
       </TableCell>
       {!inlineMode && (
         <TableCell className="px-6 py-3.5">
@@ -354,6 +411,9 @@ export function TaskTableView({
   groupByTim = false,
   currentPegawaiId,
   showMineBadge = false,
+  linkRkOptions,
+  onLinkRk,
+  linkingTaskId,
 }: TaskTableViewProps) {
   const inlineMode = !!onInlineCreate;
 
@@ -483,6 +543,9 @@ export function TaskTableView({
                           onStatusChange,
                           currentPegawaiId,
                           showMineBadge,
+                          linkRkOptions,
+                          onLinkRk,
+                          linkingTaskId,
                         ),
                       )}
                     </TimGroupHeader>
@@ -499,6 +562,9 @@ export function TaskTableView({
                     onStatusChange,
                     currentPegawaiId,
                     showMineBadge,
+                    linkRkOptions,
+                    onLinkRk,
+                    linkingTaskId,
                   ),
                 )}
           </TableBody>

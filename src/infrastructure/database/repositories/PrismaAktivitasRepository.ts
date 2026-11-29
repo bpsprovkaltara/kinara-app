@@ -368,6 +368,7 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     if (data.autoAssessedAt !== undefined) updateData.autoAssessedAt = data.autoAssessedAt;
     if (data.sortOrder !== undefined) updateData.sortOrder = data.sortOrder;
     if (data.kegiatanId !== undefined) updateData.kegiatanId = data.kegiatanId;
+    if (data.rkAnggotaId !== undefined) updateData.rkAnggotaId = data.rkAnggotaId;
     if (data.siklusId !== undefined) updateData.siklusId = data.siklusId;
     if (data.kategoriPekerjaanId !== undefined) updateData.kategoriPekerjaanId = data.kategoriPekerjaanId;
     if (data.approvalStatus !== undefined) updateData.approvalStatus = data.approvalStatus as ApprovalStatus | null;

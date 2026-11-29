@@ -94,6 +94,15 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
     return result ? this.toDomain(result) : null;
   }
 
+  /** Anggota yang sudah dikeluarkan tetap tersembunyi; baris RK arsip ikut kembali. */
+  async findByIdIncludingArchived(id: string): Promise<RKAnggota | null> {
+    const result = await this.prisma.rKAnggota.findFirst({
+      where: { id },
+      include: includeShape,
+    });
+    return result ? this.toDomain(result) : null;
+  }
+
   async findByIdInScope(
     id: string,
     scope: RKAnggotaListScope,

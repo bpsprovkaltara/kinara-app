@@ -61,6 +61,8 @@ export interface UpdateAktivitasDTO {
   autoAssessedAt?: Date | null;
   sortOrder?: number;
   kegiatanId?: string | null;
+  /** Tempelan pertama: mengisi RK tanpa melepas tautan yang sudah ada. */
+  rkAnggotaId?: string;
 }
 
 /**

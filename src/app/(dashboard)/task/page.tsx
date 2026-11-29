@@ -25,6 +25,7 @@ import {
   useCreateAktivitas,
   useUpdateAktivitas,
   useDeleteAktivitas,
+  useTautkanAktivitas,
 } from "@/presentation/hooks/use-aktivitas";
 import {
   useKegiatanList,
@@ -204,6 +205,19 @@ export default function TaskPage() {
   const createMutation = useCreateAktivitas();
   const updateMutation = useUpdateAktivitas();
   const deleteMutation = useDeleteAktivitas();
+  const tautkanMutation = useTautkanAktivitas();
+  const { data: rkMilikRes } = useRKAnggotaList(
+    { pegawaiId, limit: "100" },
+    { enabled: isBelumTertautView && !!pegawaiId },
+  );
+  const linkRkOptions = useMemo(
+    () =>
+      (rkMilikRes?.data ?? []).map((rk) => ({
+        id: rk.id,
+        label: `${rk.code} — ${rk.name}`,
+      })),
+    [rkMilikRes?.data],
+  );
 
   const aktivitasList = useMemo(() => aktivitasRes?.data ?? [], [aktivitasRes?.data]);
   const totalAktivitas =
@@ -350,6 +364,14 @@ export default function TaskPage() {
   function handlePelaksanaan(task: Record<string, unknown>) {
     setPelaksanaanAktivitas(toPelaksanaanRow(task));
     setPelaksanaanOpen(true);
+  }
+
+  async function handleLinkRk(id: string, rkAnggotaId: string) {
+    try {
+      await tautkanMutation.mutateAsync({ id, rkAnggotaId });
+    } catch {
+      // Pesan gagal ditampilkan hook lewat toast.
+    }
   }
 
   async function handleStatusChange(id: string, status: string) {
@@ -515,6 +537,9 @@ export default function TaskPage() {
             groupByTim={groupByTim}
             currentPegawaiId={pegawaiId}
             showMineBadge={isKetuaTim}
+            linkRkOptions={isBelumTertautView ? linkRkOptions : undefined}
+            onLinkRk={isBelumTertautView ? handleLinkRk : undefined}
+            linkingTaskId={tautkanMutation.isPending ? tautkanMutation.variables?.id : null}
           />
         )}
         {activeView === "kanban" && (
