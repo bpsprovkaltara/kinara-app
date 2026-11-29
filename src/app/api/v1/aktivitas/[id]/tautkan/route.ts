@@ -2,9 +2,9 @@
  * Modul: API: /api/v1/aktivitas/[id]/tautkan
  * Tanggung jawab: Tempelan pertama catatan belum tertaut ke RK Anggota.
  *
- * Policy umum mengizinkan ketua melihat catatan anggota. Tempelan di route
- * ini hanya untuk pemilik; use case menolak ketua. Tautan ulang dan tempelan
- * oleh ketua bukan tanggung jawab endpoint ini.
+ * Policy umum mengizinkan ketua melihat catatan anggota yang masih ada di
+ * timnya. Use case mengizinkan ketua itu menempel ke RK pada tim yang sama.
+ * Ketua tim lain dan tautan ulang tetap ditolak.
  */
 
 import { NextRequest, NextResponse } from 'next/server';

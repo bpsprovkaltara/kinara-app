@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { PESAN_BELUM_TERTAUT, PESAN_PERLU_TAUTAN_ULANG } from '@/core/services/aktivitas-status-tautan';
+import { addTeamMembership, removeTeamMembership } from '@/application/services/team-membership-writer';
 import { cleanupTestData } from '../../utils/test-helpers';
 import { createM2Base, createM2Pegawai, createM2RkGraph, createM2Tim, sessionFor, type M2Pegawai } from './m2-fixture';
 
@@ -331,9 +332,8 @@ describe('POST /api/v1/aktivitas/[id]/tautkan', () => {
     expect(after.rkAnggotaId).toBe(rkAnggotaId);
   });
 
-  it('ketua dan admin ditolak tanpa mengubah catatan', async () => {
-    const note = await catat('Catatan Test M2 tautkan ketua');
-    expect((await call(tautkanPOST, 'POST', `/api/v1/aktivitas/${note.id}/tautkan`, ketua, { rkAnggotaId }, note.id)).status).toBe(403);
+  it('admin ditolak tanpa mengubah catatan', async () => {
+    const note = await catat('Catatan Test M2 tautkan admin');
     expect((await call(tautkanPOST, 'POST', `/api/v1/aktivitas/${note.id}/tautkan`, admin, { rkAnggotaId }, note.id)).status).toBe(403);
     const row = await prisma.aktivitas.findUniqueOrThrow({ where: { id: note.id } });
     expect(row.rkAnggotaId).toBeNull();
@@ -417,5 +417,55 @@ describe('POST /api/v1/aktivitas/[id]/tautkan', () => {
     const review = await call(submitReviewPOST, 'POST', `/api/v1/aktivitas/${note.id}/submit-review`, owner, {}, note.id);
     expect(review.status).toBe(200);
     expect(review.json.data.status).toBe('REVIEW');
+  });
+
+  it('ketua menempel catatan anggota yang masih ada di timnya', async () => {
+    const note = await catat('Catatan Test M2 tautkan oleh ketua');
+    // Penghitung CTT hanya melihat catatan yang belum tertaut, jadi kode bisa
+    // bentrok dengan catatan yang baru saja ditempel di tes sebelumnya.
+    const code = `CTT-${Date.now()}`;
+    await prisma.aktivitas.update({ where: { id: note.id }, data: { code } });
+    const { status, json } = await call(
+      tautkanPOST, 'POST', `/api/v1/aktivitas/${note.id}/tautkan`, ketua, { rkAnggotaId }, note.id,
+    );
+    expect(status).toBe(200);
+    expect(json.data).toMatchObject({
+      rkAnggotaId,
+      pegawaiId: owner.id,
+      origin: 'BOTTOM_UP',
+      approvalStatus: 'DISETUJUI',
+      approvedById: ketua.id,
+      kegiatanId: null,
+      siklusId: null,
+    });
+  });
+
+  it('ketua tim lain ditolak tanpa mengubah catatan', async () => {
+    const note = await catat('Catatan Test M2 tautkan ketua lain');
+    const { status } = await call(
+      tautkanPOST, 'POST', `/api/v1/aktivitas/${note.id}/tautkan`, ketuaLain, { rkAnggotaId }, note.id,
+    );
+    expect(status).toBe(403);
+    expect((await prisma.aktivitas.findUniqueOrThrow({ where: { id: note.id } })).rkAnggotaId).toBeNull();
+  });
+
+  it('catatan mantan anggota tidak muncul bagi ketua dan tidak bisa ditempel', async () => {
+    const leaver = await createM2Pegawai(prisma, owner.unitKerja);
+    const membership = await addTeamMembership(prisma, { timId, pegawaiId: leaver.id });
+    const created = await call(listPOST, 'POST', '/api/v1/aktivitas', leaver, { name: 'Catatan Test M2 mantan anggota' });
+    expect(created.status).toBe(201);
+    await removeTeamMembership(prisma, membership.id);
+
+    const ketuaList = await call(listGET, 'GET', '/api/v1/aktivitas?statusTautan=BELUM_TERTAUT&limit=100', ketua);
+    expect(ketuaList.json.data.some((item: { id: string }) => item.id === created.json.data.id)).toBe(false);
+    const ownList = await call(listGET, 'GET', '/api/v1/aktivitas?statusTautan=BELUM_TERTAUT&limit=100', leaver);
+    expect(ownList.json.data.some((item: { id: string }) => item.id === created.json.data.id)).toBe(true);
+
+    const link = await call(
+      tautkanPOST, 'POST', `/api/v1/aktivitas/${created.json.data.id}/tautkan`, ketua,
+      { rkAnggotaId }, created.json.data.id,
+    );
+    expect(link.status).toBe(403);
+    expect((await prisma.aktivitas.findUniqueOrThrow({ where: { id: created.json.data.id } })).rkAnggotaId).toBeNull();
   });
 });
