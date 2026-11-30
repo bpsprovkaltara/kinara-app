@@ -179,6 +179,29 @@ describe('GET /api/v1/aktivitas (M2)', () => {
     for (const item of json.data) expect(item).toMatchObject({ rkAnggota: null, statusTautan: 'BELUM_TERTAUT' });
   });
 
+  it('filter pegawaiId menyembunyikan catatan anggota dari ketua (tab belum tertaut tanpa filter)', async () => {
+    const scoped = await call(
+      listGET,
+      'GET',
+      `/api/v1/aktivitas?statusTautan=BELUM_TERTAUT&pegawaiId=${ketua.id}&limit=100`,
+      ketua,
+    );
+    const unscoped = await call(
+      listGET,
+      'GET',
+      '/api/v1/aktivitas?statusTautan=BELUM_TERTAUT&limit=100',
+      ketua,
+    );
+    expect(scoped.status).toBe(200);
+    expect(unscoped.status).toBe(200);
+    expect(
+      unscoped.json.data.some((i: { pegawaiId: string | null }) => i.pegawaiId === owner.id),
+    ).toBe(true);
+    expect(
+      scoped.json.data.some((i: { pegawaiId: string | null }) => i.pegawaiId === owner.id),
+    ).toBe(false);
+  });
+
   it('statusTautan tidak dikenal → 400', async () => {
     const { status } = await call(listGET, 'GET', '/api/v1/aktivitas?statusTautan=SEMUA', owner);
     expect(status).toBe(400);
