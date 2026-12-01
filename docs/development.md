@@ -1,6 +1,6 @@
 # Development guide
 
-Extended local setup and debugging reference. For quick-start see [README.md](../README.md). For commands cheat sheet see [GUIDE.md](../GUIDE.md).
+Extended local setup and debugging reference. For quick start, environment variables, commands, and testing overview see [README.md](../README.md). This file adds prerequisites detail, scripts, workflows, and troubleshooting.
 
 ---
 
@@ -8,24 +8,24 @@ Extended local setup and debugging reference. For quick-start see [README.md](..
 
 | Tool | Version | Notes |
 |---|---|---|
-| Node.js | 22 LTS | Use nvm or fnm to manage versions |
-| pnpm | 10.30 | `corepack enable` or `npm i -g pnpm` |
-| PostgreSQL | 16 | Wajib terpasang dan berjalan pada host lokal |
+| Node.js | 24 | See `.node-version`; required by Playwright |
+| Bun | 1.3.14 | Use the version in `package.json` |
+| PostgreSQL | 16 | Must be installed and running on the local host |
 
 ```bash
-node --version    # v22.x.x
-pnpm --version    # 10.30.x
+node --version    # v24.x.x
+bun --version     # 1.3.14
 psql --version    # psql (PostgreSQL) 16.x
 ```
 
 ---
 
-## Setup lokal
+## Local setup
 
 ```bash
 git clone <repo-url> kinara && cd kinara
 
-pnpm install
+bun install
 
 cp .env.example .env
 # Edit: DATABASE_URL, NEXTAUTH_SECRET, NEXTAUTH_URL
@@ -33,11 +33,11 @@ cp .env.example .env
 pg_isready -h localhost -p 5432
 createdb kinara
 
-pnpm run db:generate
-pnpm run db:migrate
-pnpm run db:seed
+bun run db:generate
+bun run db:migrate
+bun run db:seed
 
-pnpm dev                      # http://localhost:3000
+bun run dev                      # http://localhost:3000
 ```
 
 ---
@@ -64,7 +64,7 @@ Install PostgreSQL 16 from postgresql.org. Create database `kinara` via pgAdmin 
 
 ---
 
-## .env file
+## Environment
 
 ```env
 DATABASE_URL="postgresql://postgres:postgres@localhost:5432/kinara"
@@ -78,24 +78,24 @@ Generate a real secret: `openssl rand -base64 32`
 
 ---
 
-## All npm scripts
+## Scripts
 
 | Script | Description |
 |---|---|
-| `pnpm dev` | Dev server with HMR, port 3000 |
-| `pnpm build` | Production build |
-| `pnpm start` | Start production server |
-| `pnpm lint` | ESLint |
+| `bun run dev` | Dev server with HMR, port 3000 |
+| `bun run build` | Production build |
+| `bun run start` | Start production server |
+| `bun run lint` | ESLint |
 | `bun run typecheck` | `tsc --noEmit` |
-| `pnpm test` | Vitest (watch mode) |
-| `pnpm run test:ui` | Vitest browser UI |
-| `pnpm run db:generate` | Regenerate Prisma client — **required after every schema change** |
-| `pnpm run db:migrate` | Create + apply migration (interactive) |
-| `pnpm run db:push` | Push schema without migration file (local prototype only) |
-| `pnpm run db:seed` | Seed sample data |
-| `pnpm run db:studio` | Prisma Studio at port 5555 |
-| `pnpm run test:setup` | Create test database |
-| `bun run db:fix-deleted-anggota -- [list \| rejoin <id> [--confirm]]` | Daftar riwayat keanggotaan; `rejoin` membuat keanggotaan baru (preflight tanpa `--confirm`). Tanpa restore/hapus permanen |
+| `bun run test` | Vitest unit and integration projects (single run) |
+| `bun run test:ui` | Vitest browser UI |
+| `bun run db:generate` | Regenerate Prisma client — **required after every schema change** |
+| `bun run db:migrate` | Create + apply migration (interactive) |
+| `bun run db:push` | Push schema without migration file (local prototype only) |
+| `bun run db:seed` | Seed sample data |
+| `bun run db:studio` | Prisma Studio at port 5555 |
+| `bun run test:setup` | Create test database |
+| `bun run db:fix-deleted-anggota` | One-off maintenance script |
 
 ---
 
@@ -118,12 +118,11 @@ Defined in `tsconfig.json` and mirrored in `vitest.config.ts`:
 ### Run
 
 ```bash
-pnpm test                              # Watch mode
-pnpm test -- --run                     # Single run (CI)
-pnpm test -- src/core                  # Filter by directory
-pnpm test -- tests/api/tim.test.ts     # Single file
-pnpm test -- --coverage                # V8 coverage report
-pnpm run test:ui                       # Browser UI at localhost:51204
+bun run test                              # Unit and integration projects
+bun run test -- src/core                  # Filter by directory
+bun run test -- tests/api/tim.test.ts     # Single file
+bun run test:coverage                # Istanbul coverage report
+bun run test:ui                       # Browser UI at localhost:51204
 ```
 
 ### Test database
@@ -131,7 +130,7 @@ pnpm run test:ui                       # Browser UI at localhost:51204
 Tests run against a dedicated `kinara_test` database, not your dev database.
 
 ```bash
-pnpm run test:setup     # Creates kinara_test and runs seed
+bun run test:setup     # Prepares the isolated test setup; see testing.md
 ```
 
 `.env.test`:
@@ -161,29 +160,29 @@ Every schema change requires two commands:
 
 ```bash
 # 1. Create a tracked migration (preferred)
-pnpm run db:migrate
+bun run db:migrate
 # Enter name when prompted, e.g. "add_bukti_url_to_task_items"
 
 # 2. Regenerate the client
-pnpm run db:generate
+bun run db:generate
 ```
 
 Quick prototype (no migration file — dev only):
 
 ```bash
-pnpm run db:push
-pnpm run db:generate
+bun run db:push
+bun run db:generate
 ```
 
 Visual data browser:
 
 ```bash
-pnpm run db:studio    # http://localhost:5555
+bun run db:studio    # http://localhost:5555
 ```
 
 ---
 
-## Adding a new domain
+## Adding a feature
 
 Follow this order — each step depends on the previous:
 
@@ -216,15 +215,12 @@ Remove before committing.
 
 In a server component or API route:
 
-```typescript
-const session = await auth();
-console.log(JSON.stringify(session?.user, null, 2));
-```
+Inspect authentication behavior in tests using synthetic accounts. Do not log session contents, credentials, or personal data.
 
 ### Prisma Studio
 
 ```bash
-pnpm run db:studio    # Browse and edit records at localhost:5555
+bun run db:studio    # Browse and edit records at localhost:5555
 ```
 
 ---
@@ -237,7 +233,7 @@ pnpm run db:studio    # Browse and edit records at localhost:5555
 
 ### `Cannot find module '@prisma/client'` or stale types
 
-Run `pnpm run db:generate`. Happens after pulling a branch with schema changes.
+Run `bun run db:generate`. Happens after pulling a branch with schema changes.
 
 ### `Unique constraint failed on fields: (...)`
 
@@ -245,9 +241,7 @@ A non-deleted record with the same natural key already exists. Either soft-delet
 
 ### Port 3000 already in use
 
-```bash
-lsof -ti:3000 | xargs kill -9
-```
+Identify the process holding the port with `lsof -i :3000`, then stop it only if it belongs to your development session.
 
 ### `next build` fails with type errors
 
@@ -255,13 +249,7 @@ Run `bun run typecheck` to see the full error list before building. Most common 
 
 ### Migration drift (`P3005: The database schema is not empty`)
 
-For local dev only:
-
-```bash
-pnpm run db:push --force-reset    # Destroys all local data — dev only
-```
-
-For production: investigate, restore backup if needed.
+Investigate the migration history and target database. Resetting or pushing a database requires explicit operator authorization; for production, investigate and restore a backup if needed.
 
 ### Module not found with `@/...` alias
 
@@ -275,6 +263,6 @@ All must pass before pushing:
 
 ```bash
 bun run typecheck    # Zero TypeScript errors
-pnpm lint              # Zero ESLint errors
-pnpm test -- --run     # All tests pass
+bun run lint              # Zero ESLint errors
+bun run test     # All tests pass
 ```

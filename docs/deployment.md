@@ -21,9 +21,9 @@ Set all variables in the target environment before deploying. Never commit `.env
 | `DATABASE_URL` | Yes | PostgreSQL 16 connection string, e.g. `postgresql://app:secret@db:5432/kinara` |
 | `NEXTAUTH_SECRET` | Yes | Random 32-byte string — `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | Yes | Canonical app URL, e.g. `https://kinara.example.gov.id` |
-| `REDIS_URL` | No | Redis connection string (reserved, unused in app code) |
+| `REDIS_URL` | No | Redis connection string; without it cache operations bypass Redis |
 | `NEXT_PUBLIC_APP_URL` | No | Public-facing URL for client-side use |
-| `NODE_ENV` | Auto | Set to `production` by `npm start` |
+| `NODE_ENV` | Auto | Set to `production` in the runtime image |
 
 ---
 
@@ -35,13 +35,13 @@ Set all variables in the target environment before deploying. Never commit `.env
 docker build -t kinara:$(git rev-parse --short HEAD) .
 ```
 
-Three-stage build in `Dockerfile`:
+Build stages in `Dockerfile`:
 
 | Stage | Base | Purpose |
 |---|---|---|
-| `deps` | `node:22-alpine` | `npm ci` — install all deps |
-| `builder` | `node:22-alpine` | `npm run build`, then `npm prune --omit=dev` |
-| `runner` | `node:22-alpine` | Minimal image. Runs as non-root `nextjs` (uid 1001) |
+| `deps` | `oven/bun:1.3.14-alpine` | `bun install --frozen-lockfile` |
+| `builder` | `oven/bun:1.3.14-alpine` | Generate Prisma client, build, then install production dependencies |
+| `runner` | `oven/bun:1.3.14-alpine` | Runs as non-root `nextjs`; healthcheck requests `/api/health` |
 
 ### Infrastructure production/staging
 
@@ -49,7 +49,6 @@ Three-stage build in `Dockerfile`:
 POSTGRES_USER=kinara POSTGRES_PASSWORD='<secret>' POSTGRES_DB=kinara \
   docker compose --profile production up -d
 docker compose --profile production down       # data persists in volumes
-docker compose --profile production down -v    # destructive: removes volumes
 ```
 
 Compose tidak digunakan untuk development/test. Kedua environment tersebut memakai PostgreSQL host-local dengan database terpisah.
@@ -76,8 +75,7 @@ docker run -d \
 #    later starts report "No pending migrations to apply".
 docker run -d --name kinara ... kinara:<tag>
 
-# 2. (Staging only) Seed sample data
-docker run --rm --env-file .env kinara:<tag> npx tsx prisma/seed.ts
+
 ```
 
 **Never run `prisma db push` or `prisma migrate dev` against production** — these bypass migration history.
@@ -187,4 +185,4 @@ curl -f http://localhost:3000/login
 
 ## Node.js version
 
-Requires **Node.js 22 LTS**. The `Dockerfile` pins `node:22-alpine`. Confirm with `node --version` for non-Docker deployments.
+The `Dockerfile` uses `oven/bun:1.3.14-alpine` for its build and runtime stages. For host tooling, `.node-version` pins Node.js 24.

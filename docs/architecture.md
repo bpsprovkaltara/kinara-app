@@ -1,6 +1,6 @@
-# ARCHITECTURE.md — Kinara: Sistem Manajemen Kinerja ASN
+# architecture.md — Kinara: Sistem Manajemen Kinerja ASN
 
-> Dokumen ini adalah **single source of truth** untuk arsitektur teknis Kinara. Untuk panduan setup harian dan perintah, lihat [GUIDE.md](../GUIDE.md). Untuk ADR (Architectural Decision Records), lihat folder [docs/decisions/](./decisions/).
+> Dokumen ini adalah **single source of truth** untuk arsitektur teknis Kinara. Untuk panduan setup harian dan perintah, lihat [README.md](../README.md) serta [docs/development.md](./development.md). Untuk ADR (Architectural Decision Records), lihat folder [docs/decisions/](./decisions/).
 
 ---
 
@@ -28,13 +28,13 @@ C4Context
     System(kinara, "Kinara", "Next.js 16 web application. Performance planning and tracking for ASN.")
 
     SystemDb(postgres, "PostgreSQL 16", "Primary relational store.")
-    SystemDb(redis, "Redis 7", "Cache layer. Provisioned, not yet active in application code.")
+    SystemDb(redis, "Redis 7", "Optional cache with bypass when Redis is unavailable.")
 
     Rel(pegawai, kinara, "HTTPS")
     Rel(ketua, kinara, "HTTPS")
     Rel(ppk, kinara, "HTTPS")
     Rel(kinara, postgres, "Prisma ORM / TCP 5432")
-    Rel(kinara, redis, "Reserved / TCP 6379")
+    Rel(kinara, redis, "Cache / TCP 6379")
 ```
 
 ### Container Diagram
@@ -139,10 +139,10 @@ graph TD
 
 | Teknologi | Versi | Fungsi |
 |-----------|-------|--------|
-| **Next.js** | 15.x | Full-stack framework, App Router |
+| **Next.js** | 16.3.8 | Full-stack framework, App Router |
 | **React** | 19.x | UI library |
 | **TypeScript** | 5.x | Type safety |
-| **Node.js** | 22.x LTS | Runtime |
+| **Node.js** | 24 (Playwright/tooling) | Runtime |
 
 ### Database & ORM
 
@@ -189,7 +189,7 @@ graph TD
 ### Package Manager
 
 ```
-pnpm@10.30.0  (wajib — lihat packageManager di package.json)
+bun@1.3.14  (lihat packageManager di package.json)
 ```
 
 ---
@@ -347,7 +347,7 @@ kinara-app/
 │       └── core/use-cases/
 │
 ├── docs/
-│   └── ARCHITECTURE.md        # Detail arsitektur teknis mendalam (V2 rollout)
+│   └── architecture.md        # Detail arsitektur teknis mendalam (V2 rollout)
 │
 ├── docker-compose.yml         # Infrastruktur production/staging saja
 ├── Dockerfile                 # Production container image
@@ -355,7 +355,7 @@ kinara-app/
 ├── next.config.ts
 ├── prisma/
 ├── package.json
-└── GUIDE.md                   # Cheat sheet: setup, perintah, testing
+└── README.md                  # Quick start, commands, env, testing overview
 ```
 
 ---
@@ -849,9 +849,9 @@ tests/
 **Strategi**: kombinasi unit test murni (use-case + policy dengan repo/prisma di-mock via `vi.fn()`, kembalikan `Result`) dan integration test ke database test (`kinara_test`) menggunakan Prisma nyata.
 
 ```bash
-pnpm test                           # semua test
-pnpm test tests/api/iku.test.ts     # satu domain
-pnpm test -- --coverage             # dengan coverage report
+bun run test                        # semua test
+bun run test -- tests/api/iku.test.ts # satu domain
+bun run test:coverage               # dengan coverage report
 ```
 
 ---
