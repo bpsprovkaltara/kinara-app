@@ -42,9 +42,9 @@ bun run dev                      # http://localhost:3000
 
 ---
 
-Development dan test tidak memakai Docker Compose. File Compose repository dikhususkan untuk production/staging agar state dan credential lokal tidak tercampur dengan deployment.
+Development and tests do not use Docker Compose. The repository Compose file is for production/staging only so local state and credentials are not mixed with deployment.
 
-## Instalasi PostgreSQL host-local
+## Host-local PostgreSQL installation
 
 ### macOS
 
