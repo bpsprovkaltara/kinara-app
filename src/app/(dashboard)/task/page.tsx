@@ -180,7 +180,9 @@ export default function TaskPage() {
 
   // Fetch aktivitas dengan filter server-side tim dan siklus
   const { data: aktivitasRes, isLoading } = useAktivitasList({
-    pegawaiId,
+    // Tab belum tertaut: jangan filter pegawaiId sesi — scope server sudah membatasi;
+    // dengan filter ini ketua hanya melihat catatan sendiri (melanggar M3 tab anggota).
+    pegawaiId: isBelumTertautView ? undefined : pegawaiId,
     // Tab "Belum tertaut": filter Tim/Siklus/Kegiatan tidak berlaku untuk catatan tanpa RK.
     statusTautan: isBelumTertautView ? "BELUM_TERTAUT" : undefined,
     timId: !isBelumTertautView && timFilter !== "all" ? timFilter : undefined,
@@ -246,9 +248,11 @@ export default function TaskPage() {
     // Filter per pelaksana — hanya berlaku ketika pengguna adalah ketua tim
     if (isKetuaTim && assigneeScope !== "all" && pegawaiId) {
       result = result.filter((a: any) => {
-        const isMine = a.rkAnggota?.rkAnggota?.anggota?.some(
-          (anggota: any) => anggota.pegawai.id === pegawaiId,
-        );
+        const isMine = a.statusTautan === "BELUM_TERTAUT"
+          ? a.pegawaiId === pegawaiId
+          : a.rkAnggota?.rkAnggota?.anggota?.some(
+              (anggota: any) => anggota.pegawai.id === pegawaiId,
+            );
         return assigneeScope === "mine" ? isMine : !isMine;
       });
     }
@@ -538,8 +542,8 @@ export default function TaskPage() {
             groupByTim={groupByTim}
             currentPegawaiId={pegawaiId}
             showMineBadge={isKetuaTim}
-            linkRkOptions={isBelumTertautView ? linkRkOptions : undefined}
-            onLinkRk={isBelumTertautView ? handleLinkRk : undefined}
+            linkRkOptions={linkRkOptions}
+            onLinkRk={handleLinkRk}
             linkingTaskId={tautkanMutation.isPending ? tautkanMutation.variables?.id : null}
             allowMemberLink={isKetuaTim}
           />
