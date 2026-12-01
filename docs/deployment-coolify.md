@@ -1,25 +1,18 @@
-# Deployment Kinara ke Coolify
+# Deploy Kinara to Coolify
 
-Dokumen ini adalah checklist operator. Tidak ada langkah di bawah yang dijalankan
-otomatis dari laptop atau CI.
+This is an operator checklist. None of these steps runs automatically from a laptop or CI.
 
-## Resource aplikasi
+## Application resource
 
-- Pilih **Dockerfile** sebagai build pack dan deploy hanya commit yang seluruh
-  quality gate-nya hijau.
-- Port aplikasi: `3000`; readiness path: `GET /api/health`.
-- Mount persistent storage ke `/app/data/uploads`. Pastikan user container UID
-  `1001` dapat menulis sebelum smoke test upload.
-- Migration berjalan otomatis saat container start lewat
-  `scripts/docker-entrypoint.sh` (`prisma migrate deploy` dengan retry), termasuk
-  deploy pertama ke database kosong. Tidak ada langkah manual.
-- Aplikasi production tetap dibangun dari `Dockerfile`. PostgreSQL dapat berupa
-  resource Docker terkelola Coolify atau service Compose profile `production`;
-  jangan mengekspos port database ke host publik.
+- Select **Dockerfile** as the build pack; deploy only commits that pass all quality gates.
+- Application port: `3000`; readiness path: `GET /api/health`.
+- Mount persistent storage at `/app/data/uploads`. Confirm container UID `1001` can write before upload smoke tests.
+- `scripts/docker-entrypoint.sh` applies migrations on container start using `prisma migrate deploy` with retries, including first deployment to an empty database.
+- Build production from `Dockerfile`. PostgreSQL can be a Coolify-managed resource or Compose `production` profile service; do not expose its port publicly.
 
-## Environment wajib
+## Required environment
 
-Gunakan secret store Coolify, bukan repository. Nilai URL produksi wajib HTTPS.
+Use Coolify secret storage, not the repository. Production URLs must use HTTPS.
 
 ```dotenv
 DATABASE_URL=postgresql://<user>:<password>@<host>:5432/<database>
@@ -35,13 +28,11 @@ UPLOAD_DIR=/app/data/uploads
 UPLOAD_QUOTA_BYTES=104857600
 ```
 
-## Scheduled task
+## Scheduled tasks
 
-Aktifkan scheduler hanya sesudah migration, readiness, login, FCM, dan volume
-upload lulus. Jangan tulis secret langsung ke command yang tersimpan bila Coolify
-dapat melakukan ekspansi environment variable.
+Enable the scheduler only after migration, readiness, login, FCM and upload-volume checks pass. Do not embed secrets in stored commands when Coolify can expand environment variables.
 
-Deadline, setiap 15 menit (`*/15 * * * *`):
+Deadline, every 15 minutes (`*/15 * * * *`):
 
 ```sh
 curl --fail --silent --show-error --request POST \
@@ -49,7 +40,7 @@ curl --fail --silent --show-error --request POST \
   "https://<domain>/api/v1/cron/notifikasi/deadline"
 ```
 
-Cleanup staged upload yatim, setiap jam (`17 * * * *`):
+Orphaned staged-upload cleanup, hourly (`17 * * * *`):
 
 ```sh
 curl --fail --silent --show-error --request POST \
@@ -57,21 +48,14 @@ curl --fail --silent --show-error --request POST \
   "https://<domain>/api/v1/cron/uploads/cleanup"
 ```
 
-Cleanup menghapus staged upload yang belum diklaim setelah 24 jam. Jadwalkan
-terpisah dari deadline agar kegagalan storage tidak menahan notifikasi.
+Cleanup removes unclaimed staged uploads after 24 hours. Schedule it separately from deadlines so storage failures do not block notifications.
 
-Cron penugasan existing dikonfigurasi sebagai task terpisah dengan header yang
-sama. Endpoint-nya adalah `open-cycles`, `release-scheduled`, `close-cycles`, dan
-`auto-assess` di bawah `/api/v1/cron/penugasan/`. Pilih jadwal bisnisnya secara
-manual; jangan gabungkan dengan deadline karena failure dan retry harus terpisah.
+Configure existing assignment cron endpoints as separate tasks with the same header: `open-cycles`, `release-scheduled`, `close-cycles`, and `auto-assess` under `/api/v1/cron/penugasan/`. Choose business schedules manually and keep failure and retry separate from deadline tasks.
 
-## Backup, smoke test, dan rollback
+## Backup, smoke test, and rollback
 
-1. Aktifkan backup PostgreSQL terjadwal dan enkripsi retention di storage berbeda.
-2. Uji restore ke database sementara, lalu cocokkan migration dan row count penting.
-3. Smoke test: `/api/health`, login web/mobile, `/auth/me`, baca aktivitas/tim/RK,
-   upload foto dan PDF, download sebagai user berwenang, FCM, serta cron manual.
-4. Catat immutable image/tag dan migration pada setiap release.
-5. Jika aplikasi gagal tetapi schema masih kompatibel, rollback ke image sebelumnya.
-   Jika migration tidak backward-compatible, hentikan trafik dan ikuti restore/runbook
-   migration yang sudah diuji; jangan menjalankan `migrate reset` di production.
+1. Schedule encrypted PostgreSQL backups on separate storage.
+2. Test restoration to a temporary database and check migrations and important row counts.
+3. Smoke-test `/api/health`, web/mobile login, `/auth/me`, activity/team/RK reads, photo and PDF upload, authorized download, FCM and manual cron.
+4. Record the immutable image tag and migrations for every release.
+5. If the schema remains compatible, roll back to the previous image. Otherwise stop traffic and follow the tested restore/migration runbook; never run `migrate reset` in production.
