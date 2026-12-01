@@ -32,6 +32,12 @@ Keanggotaan yang dikembalikan adalah yang aktif pada waktu `snapshotCursor`
 Tanpa kunci, kunci salah, dicabut, atau kedaluwarsa → 401.
 Kunci tanpa cakupan `tim:read` → 403.
 
+Setiap item membawa `updatedAt` dan `statusUpdatedAt` (kapan status lapangan terakhir diubah, `null`
+bila belum pernah), `pegawai` (`nip`, `menaraPegawaiId`), dan ringkasan `tim` (issue #96):
+`id`, `name`, `kipappTimId` (ID tim di KIPAPP), `unitKerja` (`id`, `name`, `code`, `menaraUnitKerjaId`),
+`periode` (`id`, `name`, `year`, `startDate`, `endDate` sebagai `YYYY-MM-DD`), dan `deletedAt`.
+`unitKerja.id` adalah UUID Kinara, **bukan** ID Menara — cocokkan ke Menara lewat `menaraUnitKerjaId`.
+
 ## Changes (issue #56, #57)
 
 `GET /api/v1/sync/tim/keanggotaan/changes`
@@ -68,8 +74,9 @@ Query:
 Respons: `items[]` (masing-masing `cursor`, `changeType`
 `TAMBAH`/`KELUAR`/`UBAH_PERAN`/`UBAH_STATUS`/`TIM_DIUBAH`/`TIM_DIHAPUS`, `occurredAt`, dan `membership`
 berisi keadaan AnggotaTim lengkap saat itu — id, timId, pegawaiId, isKetua,
-tanggalMulai, tanggalSelesai, sumber, status, catatan, deletedAt, semua
-sebagai string ISO bila berupa tanggal), `nextCursor` (simpan untuk
+tanggalMulai, tanggalSelesai, sumber, status, catatan, deletedAt, statusUpdatedAt, updatedAt, semua
+sebagai string ISO bila berupa tanggal, ditambah `pegawai` dan `tim` dengan bentuk yang sama seperti
+snapshot), `nextCursor` (simpan untuk
 pemanggilan berikutnya), `hasMore`.
 
 ### Perubahan level tim (issue #58)
@@ -86,9 +93,11 @@ baca `membership.deletedAt`/`tanggalSelesai`. Dalam satu impor KIPAPP yang
 mengganti nama tim dan mengakhiri seorang anggota, urutan kursor anggota itu
 `KELUAR` → `TIM_DIUBAH`. Perubahan field lain (deskripsi, `isActive`, level
 KIPAPP) tidak menghasilkan entri, dan penghapusan tim yang sudah terhapus tidak
-menggandakan `TIM_DIHAPUS`. Entri ini memakai bentuk `membership` yang sama
-dengan entri lain ditambah field opsional `membership.tim` (`id`, `name`,
-`unitKerja`, `periode`, `deletedAt`) — hanya ada pada dua tipe ini.
+menggandakan `TIM_DIHAPUS`. Semua entri membawa `membership.tim` dan `membership.pegawai`.
+Pada `TIM_DIUBAH`/`TIM_DIHAPUS`, `tim` adalah keadaan tim saat perubahan; pada tipe lain
+`tim` dan `pegawai` adalah keadaan terkini saat feed dibaca (bukan saat entri ditulis).
+Mengubah nama unit kerja Menara atau tanggal periode tidak menghasilkan `TIM_DIUBAH`; konsumen
+memperolehnya dari snapshot berikutnya.
 
 Setelah tim dihapus, ubah peran, ubah status, tambah, dan keluarkan anggota pada
 tim itu ditolak (404) dan tidak menulis entri — tidak ada entri keanggotaan yang

@@ -114,6 +114,52 @@ describe('GET /api/v1/sync/tim/keanggotaan/changes', () => {
     expect(items[3].membership.deletedAt).not.toBeNull();
   });
 
+  it('setiap entri membawa NIP/ID Menara pegawai dan ringkasan tim yang sama dengan snapshot (issue #96)', async () => {
+    const unit = await createTestUnitKerja(prisma, { name: 'Unit Kontrak Menara' });
+    await prisma.unitKerja.update({ where: { id: unit.id }, data: { menaraUnitKerjaId: `mu-${randomUUID()}` } });
+    const periode = await prisma.periodeKinerja.create({
+      data: { name: 'Periode Kontrak', year: 2026, startDate: new Date('2026-01-01'), endDate: new Date('2026-12-31') },
+    });
+    const tim = await createTestTim(prisma, { name: 'Tim Kontrak Menara', unitKerjaId: unit.id, periodeId: periode.id });
+    await prisma.tim.update({ where: { id: tim.id }, data: { kipappTimId: `kt-${randomUUID()}` } });
+    const pegawai = await createTestPegawai(prisma, undefined, {
+      namaLengkap: 'Pegawai Kontrak',
+      unitKerjaId: unit.id,
+      nip: `19${randomUUID().replace(/-/g, '')}`.slice(0, 18),
+      menaraPegawaiId: `mp-${randomUUID()}`,
+    });
+    const timDb = await prisma.tim.findUniqueOrThrow({ where: { id: tim.id } });
+    const unitDb = await prisma.unitKerja.findUniqueOrThrow({ where: { id: unit.id } });
+    const expectedTim = {
+      id: tim.id,
+      name: 'Tim Kontrak Menara',
+      kipappTimId: timDb.kipappTimId,
+      unitKerja: { id: unit.id, name: unit.name, code: unit.code, menaraUnitKerjaId: unitDb.menaraUnitKerjaId },
+      periode: { id: periode.id, name: 'Periode Kontrak', year: 2026, startDate: '2026-01-01', endDate: '2026-12-31' },
+      deletedAt: null,
+    };
+    const repo = new PrismaAnggotaTimRepository(prisma);
+    const key = await makeClientKey();
+    const created = await repo.create({ timId: tim.id, pegawaiId: pegawai.id });
+    await repo.update(created.id, { isKetua: true });
+    const res = await invoke(GET, {
+      path: '/api/v1/sync/tim/keanggotaan/changes?limit=200',
+      headers: authHeader(key),
+    });
+    expect(res.status).toBe(200);
+    type Item = { changeType: string; membership: Record<string, unknown> & { id: string } };
+    const items = (res.json.data as { items: Item[] }).items.filter((i) => i.membership.id === created.id);
+    expect(items.map((i) => i.changeType)).toEqual(['TAMBAH', 'UBAH_PERAN']);
+    for (const item of items) {
+      expect(item.membership).toMatchObject({
+        tim: expectedTim,
+        pegawai: { nip: pegawai.nip, menaraPegawaiId: pegawai.menaraPegawaiId },
+        statusUpdatedAt: null,
+      });
+      expect(typeof item.membership.updatedAt).toBe('string');
+    }
+  });
+
   it('mutasi yang gagal (anggota tidak ada) tidak menambah entri di changes', async () => {
     const key = await makeClientKey();
     const { readCurrentChangeCursor } = await import(

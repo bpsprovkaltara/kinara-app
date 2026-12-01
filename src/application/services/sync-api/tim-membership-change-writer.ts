@@ -32,6 +32,7 @@
  * dan tetap berfungsi, dengan nilai awal otomatis 1.
  */
 import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
+import { serializeTimSummary, TIM_SUMMARY_INCLUDE } from '@/application/services/sync-api/tim-summary';
 import type { TeamMembershipWriterClient, TeamMembershipRecord } from '@/application/services/team-membership-writer';
 
 export type TimMembershipChangeType = 'TAMBAH' | 'KELUAR' | 'UBAH_PERAN' | 'UBAH_STATUS';
@@ -48,6 +49,8 @@ export interface TimMembershipChangeState {
   status: 'SESUAI' | 'TIDAK_AKTIF';
   catatan: string | null;
   deletedAt: string | null;
+  statusUpdatedAt: string | null;
+  updatedAt: string;
 }
 
 function iso(value: Date | null | undefined): string | null {
@@ -95,6 +98,8 @@ function serializeMembership(membership: TeamMembershipRecord): TimMembershipCha
     status: membership.status,
     catatan: membership.catatan,
     deletedAt: iso(membership.deletedAt),
+    statusUpdatedAt: iso(membership.statusDiubahPada),
+    updatedAt: iso(membership.updatedAt)!,
   };
 }
 
@@ -131,14 +136,6 @@ export async function recordTimMembershipChange(
 /** Tipe perubahan level TIM (bukan keanggotaan) di feed changes Sync API (issue #58). */
 export type TimTeamChangeType = 'TIM_DIUBAH' | 'TIM_DIHAPUS';
 
-/** Snapshot tim yang disertakan dalam entri TIM_DIUBAH/TIM_DIHAPUS. */
-export interface TimTeamChangeSnapshot {
-  id: string;
-  name: string;
-  unitKerja: { id: string; name: string; code: string } | null;
-  periode: { id: string; name: string; year: number } | null;
-  deletedAt: string | null;
-}
 
 export interface RecordTimTeamChangeInput {
   changeType: TimTeamChangeType;
@@ -152,21 +149,6 @@ export interface RecordTimTeamChangeInput {
   anggotaTimIds?: string[];
 }
 
-function serializeTimSnapshot(tim: {
-  id: string;
-  name: string;
-  deletedAt: Date | null;
-  unitKerja: { id: string; name: string; code: string } | null;
-  periode: { id: string; name: string; year: number } | null;
-}): TimTeamChangeSnapshot {
-  return {
-    id: tim.id,
-    name: tim.name,
-    unitKerja: tim.unitKerja ? { id: tim.unitKerja.id, name: tim.unitKerja.name, code: tim.unitKerja.code } : null,
-    periode: tim.periode ? { id: tim.periode.id, name: tim.periode.name, year: tim.periode.year } : null,
-    deletedAt: iso(tim.deletedAt),
-  };
-}
 
 /**
  * Catat satu entri perubahan UNTUK SETIAP keanggotaan tim ini — AKTIF maupun
@@ -238,9 +220,9 @@ export async function recordTimTeamChange(
 
   const tim = await client.tim.findUniqueOrThrow({
     where: { id: input.timId },
-    include: { unitKerja: true, periode: true },
+    include: TIM_SUMMARY_INCLUDE,
   });
-  const timSnapshot = serializeTimSnapshot(tim);
+  const timSnapshot = serializeTimSummary(tim);
 
   const memberships = await client.anggotaTim.findMany({
     where: {

@@ -9,6 +9,7 @@
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { readCurrentChangeCursor } from '@/application/services/sync-api/tim-membership-change-writer';
+import { serializeTimSummary, TIM_SUMMARY_INCLUDE } from '@/application/services/sync-api/tim-summary';
 import { decodeSnapshotCursor } from '@/application/services/sync-api/tim-membership-snapshot';
 import {
   SyncTimMembershipChangeItemSchema,
@@ -68,14 +69,36 @@ export async function listTimMembershipChanges(
   const hasMore = rows.length > input.limit;
   const page = hasMore ? rows.slice(0, input.limit) : rows;
 
-  const items = page.map((row) =>
-    SyncTimMembershipChangeItemSchema.parse({
+  // Entri tidak menyimpan identitas pegawai maupun ringkasan tim (kecuali TIM_DIUBAH/
+  // TIM_DIHAPUS, yang membawa keadaan tim saat perubahan): lengkapi dengan keadaan terkini
+  // supaya konsumen tidak perlu meminjam dari baris lain (issue #96).
+  const states = page.map((row) => row.state as Record<string, unknown> & { tim?: unknown });
+  const pegawaiIds = [...new Set(page.map((row) => row.pegawaiId))];
+  const timIds = [...new Set(page.filter((_, i) => !states[i]!.tim).map((row) => row.timId))];
+  const [pegawaiRows, timRows] = await Promise.all([
+    prisma.pegawai.findMany({
+      where: { id: { in: pegawaiIds } },
+      select: { id: true, nip: true, menaraPegawaiId: true },
+    }),
+    // Tanpa filter deletedAt: tim yang sudah dihapus tetap harus bisa diringkas.
+    prisma.tim.findMany({ where: { id: { in: timIds } }, include: TIM_SUMMARY_INCLUDE }),
+  ]);
+  const pegawaiById = new Map(pegawaiRows.map((p) => [p.id, p]));
+  const timById = new Map(timRows.map((t) => [t.id, serializeTimSummary(t)]));
+
+  const items = page.map((row, i) => {
+    const pegawai = pegawaiById.get(row.pegawaiId);
+    return SyncTimMembershipChangeItemSchema.parse({
       cursor: encodeChangeCursor(row.cursor),
       changeType: row.changeType,
       occurredAt: row.occurredAt.toISOString(),
-      membership: row.state,
-    }),
-  );
+      membership: {
+        ...states[i],
+        tim: states[i]!.tim ?? timById.get(row.timId),
+        pegawai: { nip: pegawai?.nip, menaraPegawaiId: pegawai?.menaraPegawaiId ?? null },
+      },
+    });
+  });
 
   const lastCursor = page.length > 0 ? page[page.length - 1]!.cursor : afterCursor;
   return {

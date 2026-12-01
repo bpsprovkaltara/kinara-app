@@ -3,6 +3,28 @@
  */
 import { z } from 'zod';
 
+/** Ringkasan tim yang sama pada snapshot dan changes (issue #96). */
+export const SyncTimSummarySchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  kipappTimId: z.string().nullable(),
+  unitKerja: z
+    .object({ id: z.string().uuid(), name: z.string(), code: z.string(), menaraUnitKerjaId: z.string().nullable() })
+    .nullable(),
+  periode: z
+    .object({
+      id: z.string().uuid(),
+      name: z.string(),
+      year: z.number().int(),
+      startDate: z.string(),
+      endDate: z.string(),
+    })
+    .nullable(),
+  deletedAt: z.string().nullable(),
+});
+
+const SyncTimPegawaiSchema = z.object({ nip: z.string(), menaraPegawaiId: z.string().nullable() });
+
 export const SyncTimMembershipItemSchema = z.object({
   id: z.string().uuid(),
   timId: z.string().uuid(),
@@ -14,16 +36,10 @@ export const SyncTimMembershipItemSchema = z.object({
   status: z.string(),
   catatan: z.string().nullable(),
   deletedAt: z.string().nullable(),
-  tim: z.object({
-    id: z.string().uuid(),
-    name: z.string(),
-    unitKerja: z.object({ id: z.string().uuid(), name: z.string(), code: z.string() }).nullable(),
-    periode: z.object({ id: z.string().uuid(), name: z.string(), year: z.number().int() }).nullable(),
-  }),
-  pegawai: z.object({
-    nip: z.string(),
-    menaraPegawaiId: z.string().nullable(),
-  }),
+  statusUpdatedAt: z.string().nullable(),
+  updatedAt: z.string(),
+  tim: SyncTimSummarySchema,
+  pegawai: SyncTimPegawaiSchema,
 });
 
 export const SyncTimMembershipSnapshotSchema = z.object({
@@ -39,14 +55,6 @@ export const SyncTimSnapshotQuerySchema = z.object({
   snapshotCursor: z.string().min(1).optional(),
 });
 
-/** Snapshot tim pada entri perubahan level tim TIM_DIUBAH/TIM_DIHAPUS (issue #58). */
-export const SyncTimTeamChangeSnapshotSchema = z.object({
-  id: z.string().uuid(),
-  name: z.string(),
-  unitKerja: z.object({ id: z.string().uuid(), name: z.string(), code: z.string() }).nullable(),
-  periode: z.object({ id: z.string().uuid(), name: z.string(), year: z.number().int() }).nullable(),
-  deletedAt: z.string().nullable(),
-});
 
 /** Keadaan lengkap AnggotaTim pada saat satu perubahan (issue #56). */
 export const SyncTimMembershipChangeStateSchema = z.object({
@@ -60,10 +68,12 @@ export const SyncTimMembershipChangeStateSchema = z.object({
   status: z.string(),
   catatan: z.string().nullable(),
   deletedAt: z.string().nullable(),
-  // Hanya hadir pada entri TIM_DIUBAH/TIM_DIHAPUS (issue #58) — snapshot tim
-  // yang berubah, supaya konsumen tidak perlu query balik untuk tahu nama/
-  // unit kerja/periode/status hapus terbaru.
-  tim: SyncTimTeamChangeSnapshotSchema.optional(),
+  statusUpdatedAt: z.string().nullable(),
+  updatedAt: z.string(),
+  // Ringkasan tim sama dengan snapshot. TIM_DIUBAH/TIM_DIHAPUS membawa keadaan tim
+  // saat perubahan (issue #58); entri lain memakai keadaan terkini saat dibaca.
+  tim: SyncTimSummarySchema,
+  pegawai: SyncTimPegawaiSchema,
 });
 
 export const SyncTimMembershipChangeTypeSchema = z.enum([

@@ -303,7 +303,7 @@ export async function upsertTim(
   // satunya jalan unitKerjaId/periodeId "berubah" lewat impor ini, lihat
   // guard konflik kepemilikan di atas), catat satu entri TIM_DIUBAH per
   // keanggotaan tim ini (aktif maupun berakhir). kipappLevel sengaja TIDAK diikutkan — bukan
-  // field yang dilihat konsumen Sync API (tidak ada di TimTeamChangeSnapshot).
+  // field yang dilihat konsumen Sync API (tidak ada di ringkasan tim Sync API).
   //
   // Event DIBUFFER (`pendingTeamChanges.push`), BUKAN dicatat segera lewat
   // `recordTimTeamChange` di sini — review independen, issue #58: mencatat
