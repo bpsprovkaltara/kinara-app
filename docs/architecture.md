@@ -139,7 +139,7 @@ graph TD
 
 | Teknologi | Versi | Fungsi |
 |-----------|-------|--------|
-| **Next.js** | 16.3.8 | Full-stack framework, App Router |
+| **Next.js** | 16.5.0 | Full-stack framework, App Router |
 | **React** | 19.x | UI library |
 | **TypeScript** | 5.x | Type safety |
 | **Node.js** | 24 (Playwright/tooling) | Runtime |
@@ -189,7 +189,7 @@ graph TD
 ### Package Manager
 
 ```
-bun@1.3.14  (lihat packageManager di package.json)
+bun@1.4.5  (lihat packageManager di package.json)
 ```
 
 ---
