@@ -189,6 +189,32 @@ describe('GET /api/v1/sync/tim/keanggotaan/snapshot', () => {
     expect(ids).not.toContain(endedRow.id);
   });
 
+  it('membandingkan tanggalMulai dengan tanggal WITA pada waktu snapshot, bukan instan UTC', async () => {
+    // 2026-03-09T18:00Z = 10 Maret 02:00 WITA: keanggotaan yang mulai 10 Maret
+    // sudah aktif. Membandingkan kolom DATE (00:00Z) dengan instan `at`
+    // membuangnya setiap hari pukul 00:00–08:00 WITA.
+    const at = new Date('2026-03-09T18:00:00Z');
+    const tanggalWita = new Date('2026-03-10T00:00:00Z');
+    const unit = await createTestUnitKerja(prisma, { name: 'Unit Snapshot WITA' });
+    const tim = await createTestTim(prisma, { name: 'Tim Snapshot WITA', unitKerjaId: unit.id });
+    const nip = () => `19${randomUUID().replace(/-/g, '')}`.slice(0, 18);
+    const mulai = await createTestPegawai(prisma, undefined, { namaLengkap: 'Mulai WITA', unitKerjaId: unit.id, nip: nip() });
+    const mulaiRow = await addTeamMembership(prisma, { timId: tim.id, pegawaiId: mulai.id, sumber: 'MANUAL' });
+    await prisma.anggotaTim.update({
+      where: { id: mulaiRow.id },
+      data: { createdAt: new Date(at.getTime() - 86_400_000), tanggalMulai: tanggalWita },
+    });
+    const { encodeSnapshotCursor } = await import('@/application/services/sync-api/tim-membership-snapshot');
+    const client = await createSyncApiClient(prisma, { name: `wita-${Date.now()}`, scopes: [SYNC_API_SCOPE_TIM_READ] });
+    const res = await invoke(GET, {
+      path: `/api/v1/sync/tim/keanggotaan/snapshot?limit=200&snapshotCursor=${encodeURIComponent(encodeSnapshotCursor(at))}`,
+      headers: { authorization: 'Bearer ' + client.plaintextKey },
+    });
+    expect(res.status).toBe(200);
+    const ids = ((res.json.data as { items: Array<{ id: string }> }).items).map((item) => item.id);
+    expect(ids).toContain(mulaiRow.id);
+  });
+
   it('tim tanpa unit kerja/periode tertaut: snapshot mengembalikan unitKerja/periode null (bukan error)', async () => {
     const tim = await createTestTim(prisma, { name: 'Tim Snapshot Tanpa Unit Periode' });
     const pegawai = await createTestPegawai(prisma, undefined, { namaLengkap: 'Pegawai Tanpa Unit Periode' });
