@@ -42,6 +42,8 @@ import { TaskToolbar } from "@/presentation/components/task/task-toolbar";
 import { TaskCreateSheet } from "@/presentation/components/task/task-create-sheet";
 import { TaskEditSheet } from "@/presentation/components/task/task-edit-sheet";
 import { TaskDeleteDialog } from "@/presentation/components/task/task-delete-dialog";
+import { Card } from "@/presentation/components/registry-ui/card";
+import { EmptyState } from "@/presentation/components/patterns/empty-state";
 
 type ViewMode = "table" | "kanban" | "calendar";
 /** Skop pelaksana: semua / tugas saya / tugas anggota */
@@ -179,7 +181,7 @@ export default function TaskPage() {
   const [catatSaja, setCatatSaja] = useState(false);
 
   // Fetch aktivitas dengan filter server-side tim dan siklus
-  const { data: aktivitasRes, isLoading } = useAktivitasList({
+  const { data: aktivitasRes, isLoading, isError, refetch } = useAktivitasList({
     // Tab belum tertaut: jangan filter pegawaiId sesi — scope server sudah membatasi;
     // dengan filter ini ketua hanya melihat catatan sendiri (melanggar M3 tab anggota).
     pegawaiId: isBelumTertautView ? undefined : pegawaiId,
@@ -527,8 +529,18 @@ export default function TaskPage() {
           siklusOptions={siklusOptions}
         />
 
-        {/* Views */}
-        {activeView === "table" && (
+        {/* Views — galat muat ditampilkan terpisah agar tidak terbaca sebagai daftar kosong */}
+        {isError && (
+          <Card>
+            <EmptyState
+              illustration="error"
+              title="Gagal memuat aktivitas"
+              description="Periksa koneksi Anda, lalu coba lagi."
+              action={{ label: "Coba Lagi", onClick: () => void refetch(), variant: "outline" }}
+            />
+          </Card>
+        )}
+        {!isError && activeView === "table" && (
           <TaskTableView
             tasks={filteredList}
             isLoading={isLoading}
@@ -548,7 +560,7 @@ export default function TaskPage() {
             allowMemberLink={isKetuaTim}
           />
         )}
-        {activeView === "kanban" && (
+        {!isError && activeView === "kanban" && (
           <TaskKanbanView
             tasks={filteredList}
             rkAnggotaList={rkAnggotaList}
@@ -563,7 +575,7 @@ export default function TaskPage() {
             showMineBadge={isKetuaTim}
           />
         )}
-        {activeView === "calendar" && (
+        {!isError && activeView === "calendar" && (
           <TaskCalendarView
             tasks={filteredList}
             rkAnggotaList={rkAnggotaList}

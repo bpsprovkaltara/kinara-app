@@ -129,7 +129,7 @@ export function TaskCreateSheet({
         onSubmit={onSubmit}
         className="space-y-4"
       >
-        <div className="flex items-start gap-2 rounded-lg border border-warm-200 p-3">
+        <div className="flex items-start gap-2 rounded-lg border border-border p-3">
           <Checkbox
             id="catat-saja"
             checked={catatSaja}
@@ -137,7 +137,7 @@ export function TaskCreateSheet({
           />
           <div className="space-y-0.5">
             <Label htmlFor="catat-saja">Belum ditautkan — catat saja</Label>
-            <p className="text-xs text-navy-400">
+            <p className="text-xs text-muted-foreground">
               Aktivitas disimpan sebagai catatan dan dapat ditautkan ke RK nanti.
             </p>
           </div>
@@ -145,7 +145,7 @@ export function TaskCreateSheet({
 
         <div className="space-y-2">
           <Label>
-            Kegiatan {!catatSaja && <span className="text-red-500">*</span>}
+            Kegiatan {!catatSaja && <span className="text-destructive">*</span>}
           </Label>
           <Select
             value={selectedKegiatanId}
@@ -168,7 +168,7 @@ export function TaskCreateSheet({
         {!catatSaja && selectedKegiatanId && (
           <div className="space-y-2">
             <Label>
-              RK Anggota <span className="text-red-500">*</span>
+              RK Anggota <span className="text-destructive">*</span>
             </Label>
             <Controller
               name="rkAnggotaId"
@@ -189,13 +189,13 @@ export function TaskCreateSheet({
 
         <div className="space-y-2">
           <Label>
-            Nama Aktivitas <span className="text-red-500">*</span>
+            Nama Aktivitas <span className="text-destructive">*</span>
           </Label>
           <Input
             {...createForm.register("name")}
             placeholder="Nama aktivitas"
             className={cn(
-              createForm.formState.errors.name && "border-red-400",
+              createForm.formState.errors.name && "border-destructive",
             )}
           />
           <FormError message={createForm.formState.errors.name?.message} />
@@ -278,7 +278,7 @@ export function TaskCreateSheet({
         </div>
 
         {isError && (
-          <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+          <p className="text-sm text-destructive bg-destructive/10 p-3 rounded-lg">
             {catatSaja ? "Gagal mencatat aktivitas." : "Gagal membuat aktivitas. Pastikan RK Anggota sudah dipilih."}
           </p>
         )}

@@ -34,12 +34,12 @@ import { GanttCreateForm } from "@/presentation/components/task/gantt-create-for
 import type { InlineCreatePayload } from "@/presentation/components/task/inline-create-row";
 
 const STATUS_COLORS: Record<string, string> = {
-  TODO: "bg-slate-400",
-  IN_PROGRESS: "bg-blue-500",
-  REVIEW: "bg-violet-400",
-  REVISI: "bg-orange-400",
-  DONE: "bg-emerald-500",
-  BLOCKED: "bg-red-400",
+  TODO: "bg-muted-foreground",
+  IN_PROGRESS: "bg-info",
+  REVIEW: "bg-primary",
+  REVISI: "bg-warning",
+  DONE: "bg-success",
+  BLOCKED: "bg-destructive",
 };
 
 interface TaskGanttViewProps {
@@ -340,10 +340,10 @@ export function TaskGanttView({
 
   if (isLoading) {
     return (
-      <Card className="border-warm-200 p-12">
+      <Card className="border-border p-12">
         <div className="flex flex-col items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-navy-400 mb-3" />
-          <p className="text-sm text-navy-500">Memuat timeline aktivitas...</p>
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground mb-3" />
+          <p className="text-sm text-muted-foreground">Memuat timeline aktivitas...</p>
         </div>
       </Card>
     );
@@ -351,10 +351,10 @@ export function TaskGanttView({
 
   if (tasks.length === 0 && !onInlineCreate) {
     return (
-      <Card className="border-warm-200 p-12">
+      <Card className="border-border p-12">
         <div className="flex flex-col items-center justify-center text-center">
-          <Activity className="h-12 w-12 text-navy-300 mb-3" />
-          <p className="text-sm text-navy-500">Tidak ada aktivitas</p>
+          <Activity className="h-12 w-12 text-muted-foreground mb-3" />
+          <p className="text-sm text-muted-foreground">Tidak ada aktivitas</p>
         </div>
       </Card>
     );
@@ -364,11 +364,11 @@ export function TaskGanttView({
   const todayIdx = days.findIndex((d) => isToday(d));
 
   return (
-    <div className="bg-white rounded-xl border border-warm-200 overflow-hidden">
+    <div className="bg-card rounded-xl border border-border overflow-hidden">
       <div className="flex">
-        <div className="w-[240px] shrink-0 border-r border-warm-200 bg-warm-50/50">
-          <div className="h-[52px] flex items-center px-4 border-b border-warm-100">
-            <span className="text-xs font-medium text-navy-500 uppercase tracking-wider">
+        <div className="w-[240px] shrink-0 border-r border-border bg-muted/20">
+          <div className="h-[52px] flex items-center px-4 border-b border-border">
+            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
               Aktivitas
             </span>
           </div>
@@ -381,18 +381,18 @@ export function TaskGanttView({
             return (
               <div
                 key={task.id}
-                className="h-[44px] flex items-center gap-2 px-4 border-b border-warm-100 hover:bg-warm-50"
+                className="h-[44px] flex items-center gap-2 px-4 border-b border-border hover:bg-muted/40"
               >
                 <button
                   type="button"
                   className="min-w-0 flex-1 text-left group"
                   onClick={() => onEdit(task)}
                 >
-                  <p className="text-sm text-navy-900 font-medium truncate group-hover:text-navy-700">
+                  <p className="text-sm text-foreground font-medium truncate group-hover:text-content-secondary">
                     {task.name}
                   </p>
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="text-xs text-navy-400 truncate">
+                    <span className="text-xs text-muted-foreground truncate">
                       {task.code}
                       {rka && <> &middot; {rka.code}</>}
                     </span>
@@ -412,18 +412,18 @@ export function TaskGanttView({
           {tasksWithoutDates.map(({ task }) => (
             <div
               key={task.id}
-              className="h-[44px] flex items-center gap-2 px-4 border-b border-warm-100 hover:bg-warm-50"
+              className="h-[44px] flex items-center gap-2 px-4 border-b border-border hover:bg-muted/40"
             >
               <button
                 type="button"
                 className="min-w-0 flex-1 text-left group"
                 onClick={() => onEdit(task)}
               >
-                <p className="text-sm text-navy-900 font-medium truncate group-hover:text-navy-700">
+                <p className="text-sm text-foreground font-medium truncate group-hover:text-content-secondary">
                   {task.name}
                 </p>
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="text-xs text-navy-400 truncate">
+                  <span className="text-xs text-muted-foreground truncate">
                     {task.code}
                   </span>
                   <StatusBadge status={task.status} />
@@ -432,8 +432,8 @@ export function TaskGanttView({
             </div>
           ))}
           {onInlineCreate && (
-            <div className="h-[44px] flex items-center px-4 border-b border-warm-100 bg-warm-50/30">
-              <span className="text-xs text-navy-400 italic">
+            <div className="h-[44px] flex items-center px-4 border-b border-border bg-muted/10">
+              <span className="text-xs text-muted-foreground italic">
                 Aktivitas baru
               </span>
             </div>
@@ -442,7 +442,7 @@ export function TaskGanttView({
 
         <div className="flex-1 overflow-x-auto" ref={scrollRef}>
           <div style={{ width: totalWidth, minWidth: "100%" }}>
-            <div className="h-[52px] flex border-b border-warm-100 relative">
+            <div className="h-[52px] flex border-b border-border relative">
               {days.map((day, idx) => {
                 const isWeekendDay = isWeekend(day);
                 const isTodayDay = isToday(day);
@@ -452,14 +452,14 @@ export function TaskGanttView({
                   <div
                     key={idx}
                     className={cn(
-                      "flex-shrink-0 flex flex-col items-center justify-center border-r border-warm-100/50",
-                      isWeekendDay && "bg-warm-50/80",
-                      isTodayDay && "bg-amber-50",
+                      "flex-shrink-0 flex flex-col items-center justify-center border-r border-border/50",
+                      isWeekendDay && "bg-muted/30",
+                      isTodayDay && "bg-warning-bg",
                     )}
                     style={{ width: dayWidth }}
                   >
                     {isFirstOfMonth && (
-                      <span className="text-[9px] font-semibold text-navy-600 uppercase">
+                      <span className="text-[9px] font-semibold text-content-secondary uppercase">
                         {format(day, "MMM", { locale: localeId })}
                       </span>
                     )}
@@ -467,10 +467,10 @@ export function TaskGanttView({
                       className={cn(
                         "text-[10px]",
                         isTodayDay
-                          ? "bg-navy-800 text-white w-5 h-5 rounded-full flex items-center justify-center font-bold"
+                          ? "bg-primary text-primary-foreground w-5 h-5 rounded-full flex items-center justify-center font-bold"
                           : isWeekendDay
-                            ? "text-navy-300"
-                            : "text-navy-500",
+                            ? "text-muted-foreground"
+                            : "text-muted-foreground",
                       )}
                     >
                       {format(day, "d")}
@@ -500,16 +500,16 @@ export function TaskGanttView({
               return (
                 <div
                   key={task.id}
-                  className="h-[44px] flex items-center border-b border-warm-100 relative"
+                  className="h-[44px] flex items-center border-b border-border relative"
                   style={{ width: totalWidth }}
                 >
                   {days.map((day, idx) => (
                     <div
                       key={idx}
                       className={cn(
-                        "absolute top-0 bottom-0 border-r border-warm-100/50",
-                        isWeekend(day) && "bg-warm-50/40",
-                        isToday(day) && "bg-amber-50/50",
+                        "absolute top-0 bottom-0 border-r border-border/50",
+                        isWeekend(day) && "bg-muted/15",
+                        isToday(day) && "bg-warning-bg/50",
                       )}
                       style={{ left: idx * dayWidth, width: dayWidth }}
                     />
@@ -517,7 +517,7 @@ export function TaskGanttView({
 
                   {todayIdx >= 0 && (
                     <div
-                      className="absolute top-0 bottom-0 w-0.5 bg-amber-500 z-10 pointer-events-none"
+                      className="absolute top-0 bottom-0 w-0.5 bg-warning z-10 pointer-events-none"
                       style={{ left: todayIdx * dayWidth + dayWidth / 2 }}
                     />
                   )}
@@ -525,8 +525,8 @@ export function TaskGanttView({
                   <div
                     className={cn(
                       "absolute top-[10px] h-[24px] rounded-md select-none flex items-center cursor-grab active:cursor-grabbing",
-                      STATUS_COLORS[task.status] || "bg-slate-400",
-                      override && "ring-2 ring-white shadow-lg opacity-90",
+                      STATUS_COLORS[task.status] || "bg-muted-foreground",
+                      override && "ring-2 ring-card shadow-lg opacity-90",
                     )}
                     style={{
                       left: Math.max(0, barLeft),
@@ -539,8 +539,8 @@ export function TaskGanttView({
                       if (!wasDraggedRef.current) onEdit(task);
                     }}
                   >
-                    <GripHorizontal className="w-3 h-3 text-white/80 ml-1 shrink-0" />
-                    <span className="text-[10px] font-medium text-white truncate px-2 flex-1">
+                    <GripHorizontal className="w-3 h-3 text-primary-foreground/80 ml-1 shrink-0" />
+                    <span className="text-[10px] font-medium text-primary-foreground truncate px-2 flex-1">
                       {task.code}
                     </span>
                     <div
@@ -562,22 +562,22 @@ export function TaskGanttView({
             {tasksWithoutDates.map(({ task }) => (
               <div
                 key={task.id}
-                className="h-[44px] flex items-center border-b border-warm-100 relative"
+                className="h-[44px] flex items-center border-b border-border relative"
                 style={{ width: totalWidth }}
               >
                 {days.map((day, idx) => (
                   <div
                     key={idx}
                     className={cn(
-                      "absolute top-0 bottom-0 border-r border-warm-100/50",
-                      isWeekend(day) && "bg-warm-50/40",
-                      isToday(day) && "bg-amber-50/50",
+                      "absolute top-0 bottom-0 border-r border-border/50",
+                      isWeekend(day) && "bg-muted/15",
+                      isToday(day) && "bg-warning-bg/50",
                     )}
                     style={{ left: idx * dayWidth, width: dayWidth }}
                   />
                 ))}
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="text-xs text-navy-400 italic">
+                  <span className="text-xs text-muted-foreground italic">
                     Tanggal belum diatur
                   </span>
                 </div>
@@ -587,7 +587,7 @@ export function TaskGanttView({
             {onInlineCreate && (
               <div
                 ref={laneRef}
-                className="h-[44px] relative cursor-crosshair select-none bg-warm-50/20"
+                className="h-[44px] relative cursor-crosshair select-none bg-muted/10"
                 style={{ width: totalWidth }}
                 onMouseDown={onLaneMouseDown}
                 onDoubleClick={onLaneDoubleClick}
@@ -596,9 +596,9 @@ export function TaskGanttView({
                   <div
                     key={idx}
                     className={cn(
-                      "absolute top-0 bottom-0 border-r border-warm-100/50",
-                      isWeekend(day) && "bg-warm-50/40",
-                      isToday(day) && "bg-amber-50/50",
+                      "absolute top-0 bottom-0 border-r border-border/50",
+                      isWeekend(day) && "bg-muted/15",
+                      isToday(day) && "bg-warning-bg/50",
                     )}
                     style={{ left: idx * dayWidth, width: dayWidth }}
                   />
@@ -606,7 +606,7 @@ export function TaskGanttView({
 
                 {!draft && !selection && (
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <span className="text-xs text-navy-300 italic">
+                    <span className="text-xs text-muted-foreground italic">
                       Klik atau tarik di sini untuk menambah aktivitas
                     </span>
                   </div>
@@ -614,7 +614,7 @@ export function TaskGanttView({
 
                 {selection && (
                   <div
-                    className="absolute top-[10px] h-[24px] rounded-md bg-navy-300/60 ring-1 ring-navy-400 pointer-events-none"
+                    className="absolute top-[10px] h-[24px] rounded-md bg-border-strong/60 ring-1 ring-ring pointer-events-none"
                     style={{
                       left: Math.min(selection.a, selection.b) * dayWidth,
                       width: (Math.abs(selection.b - selection.a) + 1) * dayWidth,
@@ -632,7 +632,7 @@ export function TaskGanttView({
                   >
                     <PopoverAnchor asChild>
                       <div
-                        className="absolute top-[10px] h-[24px] rounded-md bg-navy-600 shadow-lg ring-2 ring-white"
+                        className="absolute top-[10px] h-[24px] rounded-md bg-primary/80 shadow-lg ring-2 ring-card"
                         style={{
                           left: draft.startIdx * dayWidth,
                           width: (draft.endIdx - draft.startIdx + 1) * dayWidth,

@@ -190,9 +190,9 @@ export function TaskPenugasanPanel({
 
   return (
     <>
-      <Card className="border-warm-200 p-4 space-y-4">
+      <Card className="border-border p-4 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center gap-2 text-navy-800 font-medium">
+          <div className="flex items-center gap-2 text-foreground font-medium">
             <CalendarRange className="h-4 w-4" />
             Penugasan periodik
           </div>
@@ -213,16 +213,16 @@ export function TaskPenugasanPanel({
         </div>
 
         {siklusLoading ? (
-          <div className="flex items-center gap-2 text-sm text-navy-500">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Memuat siklus...
           </div>
         ) : activeSiklus ? (
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-navy-600">
+            <span className="text-content-secondary">
               Siklus {activeSiklus.startDate.slice(0, 10)} —{" "}
               {activeSiklus.endDate.slice(0, 10)}
             </span>
-            <span className="px-2 py-0.5 rounded-full bg-warm-100 text-navy-700 text-xs font-medium">
+            <span className="px-2 py-0.5 rounded-full bg-muted text-content-secondary text-xs font-medium">
               {SIKLUS_STATUS_LABEL[activeSiklus.status] ?? activeSiklus.status}
             </span>
             {isKetua && activeSiklus.status === "DRAFT" && (
@@ -249,7 +249,7 @@ export function TaskPenugasanPanel({
               )}
           </div>
         ) : (
-          <p className="text-sm text-navy-500">
+          <p className="text-sm text-muted-foreground">
             Belum ada siklus mingguan aktif untuk tim ini.
           </p>
         )}
@@ -279,14 +279,14 @@ export function TaskPenugasanPanel({
         </div>
 
         {isKetua && pendingUsulan.length > 0 && (
-          <div className="border-t border-warm-200 pt-3 space-y-2">
-            <p className="text-xs font-medium text-navy-600 uppercase tracking-wide">
+          <div className="border-t border-border pt-3 space-y-2">
+            <p className="text-xs font-medium text-content-secondary uppercase tracking-wide">
               Usulan menunggu ({pendingUsulan.length})
             </p>
             {pendingUsulan.map((u) => (
               <div
                 key={u.id}
-                className="flex items-center justify-between gap-2 text-sm bg-warm-50 rounded-lg px-3 py-2"
+                className="flex items-center justify-between gap-2 text-sm bg-muted/40 rounded-lg px-3 py-2"
               >
                 <span className="truncate">{u.name}</span>
                 <div className="flex gap-1 shrink-0">
@@ -302,7 +302,7 @@ export function TaskPenugasanPanel({
                       })
                     }
                   >
-                    <Check className="h-4 w-4 text-emerald-600" />
+                    <Check className="h-4 w-4 text-success" />
                   </Button>
                   <Button
                     size="sm"
@@ -316,7 +316,7 @@ export function TaskPenugasanPanel({
                       })
                     }
                   >
-                    <X className="h-4 w-4 text-red-500" />
+                    <X className="h-4 w-4 text-destructive" />
                   </Button>
                 </div>
               </div>
@@ -325,15 +325,15 @@ export function TaskPenugasanPanel({
         )}
 
         {reviewQueue.length > 0 && (
-          <div className="border-t border-warm-200 pt-3 space-y-2">
-            <p className="text-xs font-medium text-navy-600 uppercase tracking-wide">
+          <div className="border-t border-border pt-3 space-y-2">
+            <p className="text-xs font-medium text-content-secondary uppercase tracking-wide">
               Menunggu verifikasi ({reviewQueue.length})
             </p>
             {reviewQueue.map((a) => (
               <button
                 key={a.id}
                 type="button"
-                className="w-full text-left text-sm bg-amber-50 rounded-lg px-3 py-2 hover:bg-amber-100"
+                className="w-full text-left text-sm bg-warning-bg rounded-lg px-3 py-2 hover:bg-warning/15"
                 onClick={() => {
                   const row = aktivitasList.find((x) => x.id === a.id);
                   setPelaksanaanAktivitas({

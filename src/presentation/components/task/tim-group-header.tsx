@@ -61,26 +61,26 @@ export function TimGroupHeader({
           }
         }}
         className={cn(
-          "cursor-pointer select-none border-b border-warm-100",
-          "hover:bg-warm-50/80 transition-colors focus-visible:outline-none focus-visible:bg-warm-50",
+          "cursor-pointer select-none border-b border-border",
+          "hover:bg-muted/30 transition-colors focus-visible:outline-none focus-visible:bg-muted/40",
         )}
       >
         <td colSpan={colSpan} className="px-6 py-2">
           <div className="flex items-center gap-2">
             {/* Indikator buka/tutup */}
             {open ? (
-              <ChevronDown className="h-3.5 w-3.5 text-navy-400 shrink-0" />
+              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
             ) : (
-              <ChevronRight className="h-3.5 w-3.5 text-navy-400 shrink-0" />
+              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
             )}
             {/* Dot warna tim */}
             <span className={cn("h-2.5 w-2.5 rounded-full shrink-0", color.dot)} />
             {/* Nama tim */}
-            <span className="text-xs font-semibold text-navy-700 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-content-secondary uppercase tracking-wider">
               {timName}
             </span>
             {/* Jumlah aktivitas */}
-            <span className="text-xs text-navy-400">({count})</span>
+            <span className="text-xs text-muted-foreground">({count})</span>
           </div>
         </td>
       </tr>

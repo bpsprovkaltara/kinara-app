@@ -66,9 +66,9 @@ const LAMPIRAN_STATUS_LABEL: Record<LampiranStatus, string> = {
 };
 
 const LAMPIRAN_STATUS_CLASS: Record<LampiranStatus, string> = {
-  PENDING: "bg-amber-50 text-amber-800 border-amber-200",
-  APPROVED: "bg-emerald-50 text-emerald-800 border-emerald-200",
-  REJECTED: "bg-red-50 text-red-800 border-red-200",
+  PENDING: "bg-warning-bg text-content-accent border-warning/30",
+  APPROVED: "bg-success-bg text-success border-success/30",
+  REJECTED: "bg-destructive/10 text-destructive border-destructive/30",
 };
 
 function isActiveTask(aktivitas: AktivitasPelaksanaanRow): boolean {
@@ -263,7 +263,7 @@ export function AktivitasPelaksanaanSheet({
       footer={
         <div className="flex flex-col gap-2 w-full">
           {formError && (
-            <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{formError}</p>
+            <p className="text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">{formError}</p>
           )}
           <div className="flex flex-wrap gap-2 justify-end">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
@@ -309,21 +309,21 @@ export function AktivitasPelaksanaanSheet({
       }
     >
       <div className="space-y-6">
-        <div className="rounded-xl border border-warm-200 bg-warm-50/80 p-4 space-y-2">
-          <p className="font-medium text-navy-900">{aktivitas.name}</p>
+        <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-2">
+          <p className="font-medium text-foreground">{aktivitas.name}</p>
           {aktivitas.code && (
-            <p className="text-xs text-navy-500 font-mono">{aktivitas.code}</p>
+            <p className="text-xs text-muted-foreground font-mono">{aktivitas.code}</p>
           )}
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={aktivitas.status as "TODO"} />
             {aktivitas.dueDate && (
-              <span className="text-xs text-navy-500">
+              <span className="text-xs text-muted-foreground">
                 Tenggat: {aktivitas.dueDate.slice(0, 10)}
               </span>
             )}
           </div>
           {aktivitas.description && (
-            <p className="text-sm text-navy-600">{aktivitas.description}</p>
+            <p className="text-sm text-content-secondary">{aktivitas.description}</p>
           )}
           {nilaiRange && (
             <Badge
@@ -339,17 +339,17 @@ export function AktivitasPelaksanaanSheet({
         <AktivitasBahanContext kegiatanId={aktivitas.kegiatanId} />
 
         <div className="space-y-3">
-          <h3 className="text-sm font-medium text-navy-800 flex items-center gap-2">
+          <h3 className="text-sm font-medium text-foreground flex items-center gap-2">
             <Paperclip className="h-4 w-4" />
             Bukti dukung ({lampiran.length})
           </h3>
 
           {isLoading ? (
             <div className="flex justify-center py-6">
-              <Loader2 className="h-5 w-5 animate-spin text-navy-400" />
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
             </div>
           ) : lampiran.length === 0 ? (
-            <p className="text-sm text-navy-500 rounded-lg border border-dashed border-warm-200 px-3 py-4 text-center">
+            <p className="text-sm text-muted-foreground rounded-lg border border-dashed border-border px-3 py-4 text-center">
               Belum ada bukti dilampirkan.
             </p>
           ) : (
@@ -358,14 +358,14 @@ export function AktivitasPelaksanaanSheet({
                 return (
                   <li
                     key={l.id}
-                    className="rounded-lg border border-warm-200 bg-white px-3 py-2.5 space-y-2"
+                    className="rounded-lg border border-border bg-card px-3 py-2.5 space-y-2"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-navy-800 truncate">{l.judul}</p>
-                        <p className="text-xs text-navy-400">{l.jenis}</p>
+                        <p className="text-sm font-medium text-foreground truncate">{l.judul}</p>
+                        <p className="text-xs text-muted-foreground">{l.jenis}</p>
                         {l.status === "REJECTED" && l.catatanRevisi && (
-                          <p className="text-xs text-red-600 mt-1">{l.catatanRevisi}</p>
+                          <p className="text-xs text-destructive mt-1">{l.catatanRevisi}</p>
                         )}
                       </div>
                       <Badge
@@ -385,7 +385,7 @@ export function AktivitasPelaksanaanSheet({
                           disabled={approveLampiran.isPending}
                           onClick={() => approveLampiran.mutateAsync(l.id)}
                         >
-                          <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" />
+                          <Check className="h-3.5 w-3.5 mr-1 text-success" />
                           Setujui
                         </Button>
                         <Button
@@ -397,13 +397,13 @@ export function AktivitasPelaksanaanSheet({
                             setCatatanRevisi("");
                           }}
                         >
-                          <X className="h-3.5 w-3.5 mr-1 text-red-500" />
+                          <X className="h-3.5 w-3.5 mr-1 text-destructive" />
                           Tolak
                         </Button>
                       </div>
                     )}
                     {rejectingId === l.id && (
-                      <div className="space-y-2 pt-1 border-t border-warm-100">
+                      <div className="space-y-2 pt-1 border-t border-border">
                         <Label className="text-xs">Catatan revisi</Label>
                         <Textarea
                           value={catatanRevisi}
@@ -438,8 +438,8 @@ export function AktivitasPelaksanaanSheet({
         </div>
 
         {canAddBukti && (
-          <div className="space-y-3 border-t border-warm-200 pt-4">
-            <h3 className="text-sm font-medium text-navy-800">Tambah bukti</h3>
+          <div className="space-y-3 border-t border-border pt-4">
+            <h3 className="text-sm font-medium text-foreground">Tambah bukti</h3>
             <div className="space-y-2">
               <Label>Judul bukti</Label>
               <Input
@@ -459,10 +459,10 @@ export function AktivitasPelaksanaanSheet({
             </div>
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-warm-200" />
+                <span className="w-full border-t border-border" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-white px-2 text-navy-400">atau</span>
+                <span className="bg-card px-2 text-muted-foreground">atau</span>
               </div>
             </div>
             <div className="space-y-2">
@@ -495,10 +495,10 @@ export function AktivitasPelaksanaanSheet({
         )}
 
         {canVerify && (
-          <div className="space-y-3 border-t border-warm-200 pt-4">
+          <div className="space-y-3 border-t border-border pt-4">
             <div>
-              <h3 className="text-sm font-medium text-navy-800">Penilaian ketua tim</h3>
-              <p className="text-xs text-navy-500 mt-1">
+              <h3 className="text-sm font-medium text-foreground">Penilaian ketua tim</h3>
+              <p className="text-xs text-muted-foreground mt-1">
                 Pilih rentang nilai final setelah seluruh bukti dukung disetujui.
               </p>
             </div>
@@ -524,17 +524,17 @@ export function AktivitasPelaksanaanSheet({
               })}
             </div>
             {pendingLampiran > 0 && (
-              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              <p className="text-xs text-content-accent bg-warning-bg border border-warning/30 rounded-lg px-3 py-2">
                 Selesaikan verifikasi semua bukti sebelum memberi nilai akhir.
               </p>
             )}
             {hasRejectedLampiran && (
-              <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+              <p className="text-xs text-destructive bg-destructive/10 border border-destructive/30 rounded-lg px-3 py-2">
                 Ada bukti ditolak. Aktivitas akan dikembalikan ke Revisi tanpa nilai final.
               </p>
             )}
             {needsNilai && !selectedRentangNilai && (
-              <p className="text-xs text-navy-600 bg-navy-50 border border-navy-100 rounded-lg px-3 py-2">
+              <p className="text-xs text-content-secondary bg-primary/5 border border-border rounded-lg px-3 py-2">
                 Pilih salah satu badge rentang nilai untuk menyelesaikan aktivitas.
               </p>
             )}
@@ -542,13 +542,13 @@ export function AktivitasPelaksanaanSheet({
         )}
 
         {hint && !isKetua && (
-          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          <p className="text-xs text-content-accent bg-warning-bg border border-warning/30 rounded-lg px-3 py-2">
             {hint}
           </p>
         )}
 
         {isKetua && aktivitas.status === "REVIEW" && (
-          <p className="text-xs text-navy-600 bg-navy-50 border border-navy-100 rounded-lg px-3 py-2">
+          <p className="text-xs text-content-secondary bg-primary/5 border border-border rounded-lg px-3 py-2">
             Setujui atau tolak setiap bukti, lalu klik Verifikasi selesai. Aktivitas menjadi
             Selesai jika semua bukti disetujui, atau Revisi jika ada bukti ditolak.
           </p>

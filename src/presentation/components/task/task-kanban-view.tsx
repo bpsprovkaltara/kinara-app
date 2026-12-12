@@ -57,44 +57,44 @@ const COLUMNS: {
   {
     id: "TODO",
     label: "To Do",
-    color: "border-slate-300",
-    bg: "bg-slate-50",
-    dot: "bg-slate-400",
+    color: "border-border-strong",
+    bg: "bg-muted/50",
+    dot: "bg-muted-foreground",
   },
   {
     id: "IN_PROGRESS",
     label: "In Progress",
-    color: "border-blue-300",
-    bg: "bg-blue-50",
-    dot: "bg-blue-500",
+    color: "border-info/40",
+    bg: "bg-info-bg",
+    dot: "bg-info",
   },
   {
     id: "REVIEW",
     label: "Review",
-    color: "border-violet-300",
-    bg: "bg-violet-50",
-    dot: "bg-violet-400",
+    color: "border-primary/40",
+    bg: "bg-primary/5",
+    dot: "bg-primary",
   },
   {
     id: "REVISI",
     label: "Revisi",
-    color: "border-orange-300",
-    bg: "bg-orange-50",
-    dot: "bg-orange-400",
+    color: "border-warning/40",
+    bg: "bg-warning-bg",
+    dot: "bg-warning",
   },
   {
     id: "DONE",
     label: "Selesai",
-    color: "border-emerald-300",
-    bg: "bg-emerald-50",
-    dot: "bg-emerald-500",
+    color: "border-success/40",
+    bg: "bg-success-bg",
+    dot: "bg-success",
   },
   {
     id: "BLOCKED",
     label: "Blocked",
-    color: "border-red-300",
-    bg: "bg-red-50",
-    dot: "bg-red-400",
+    color: "border-destructive/40",
+    bg: "bg-destructive/10",
+    dot: "bg-destructive",
   },
 ];
 
@@ -198,7 +198,7 @@ function AktivitasKanbanCard({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "group select-none rounded-xl border-l-[3px] bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing",
+        "group select-none rounded-xl border-l-[3px] bg-card p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing",
         spineClass,
         (isComplete || isBlocked) && "opacity-75",
         isDragging && "opacity-40 shadow-lg",
@@ -206,15 +206,15 @@ function AktivitasKanbanCard({
     >
       <div {...attributes} {...listeners} className="cursor-grab">
         <div className="flex items-start gap-2">
-          <GripVertical className="mt-0.5 h-4 w-4 shrink-0 text-slate-300" />
+          <GripVertical className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex items-start gap-1.5 flex-wrap">
               <p
                 className={cn(
                   "cursor-pointer text-sm font-medium hover:underline",
                   isComplete
-                    ? "text-slate-500 line-through"
-                    : "text-slate-900",
+                    ? "text-muted-foreground line-through"
+                    : "text-foreground",
                 )}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -226,24 +226,24 @@ function AktivitasKanbanCard({
               </p>
               {/* Badge "Saya" hanya muncul saat ketua melihat campuran tugas. */}
               {shouldRenderMineBadge && (
-                <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-navy-100 text-navy-700 border border-navy-200 shrink-0">
+                <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-primary/10 text-content-secondary border border-border shrink-0">
                   Saya
                 </span>
               )}
             </div>
             <div className="mb-2 flex items-center gap-1.5 flex-wrap">
-              <p className="text-[11px] text-slate-500">{task.code}</p>
+              <p className="text-[11px] text-muted-foreground">{task.code}</p>
               {/* Chip tim pada kartu */}
               {tim && (
                 <TimTag name={tim.name} colorKey={tim.id} size="sm" />
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
               <div className="flex items-center gap-1.5">
                 <AvatarInitials name={pelaksanaName} size="sm" className={avatarRingClass} />
                 <span className="truncate">{pelaksanaName}</span>
               </div>
-              <span className="text-slate-300">•</span>
+              <span className="text-muted-foreground">•</span>
               <span className="truncate">{rkLabel}</span>
             </div>
             {task.output && (
@@ -266,7 +266,7 @@ function AktivitasKanbanCard({
               </div>
             )}
             <div className="mt-2 flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1 text-[11px] text-slate-500">
+              <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                 <Calendar className="h-3 w-3 shrink-0" />
                 {dateRange}
               </span>
@@ -275,7 +275,7 @@ function AktivitasKanbanCard({
         </div>
       </div>
 
-      <div className="mt-2 flex items-center gap-1 border-t border-slate-100 pt-2 opacity-0 transition-opacity group-hover:opacity-100">
+      <div className="mt-2 flex items-center gap-1 border-t border-border pt-2 opacity-0 transition-opacity group-hover:opacity-100">
         {onPelaksanaan && (
           <Button
             variant="ghost"
@@ -288,7 +288,7 @@ function AktivitasKanbanCard({
               onPelaksanaan(task);
             }}
           >
-            <Paperclip className="h-3.5 w-3.5 text-navy-600" />
+            <Paperclip className="h-3.5 w-3.5 text-content-secondary" />
           </Button>
         )}
         <Button
@@ -301,7 +301,7 @@ function AktivitasKanbanCard({
             onEdit(task);
           }}
         >
-          <Pencil className="h-3.5 w-3.5 text-slate-500" />
+          <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
         </Button>
         <Button
           variant="ghost"
@@ -313,7 +313,7 @@ function AktivitasKanbanCard({
             onDelete(task);
           }}
         >
-          <Trash2 className="h-3.5 w-3.5 text-red-500" />
+          <Trash2 className="h-3.5 w-3.5 text-destructive" />
         </Button>
       </div>
     </div>
@@ -345,7 +345,7 @@ function AktivitasKanbanColumn({
     <div className="min-w-[300px] max-w-[340px] flex-1">
       <div className="mb-3 flex items-center gap-2">
         <div className={cn("h-2.5 w-2.5 rounded-full", col.dot)} />
-        <h3 className="text-sm font-semibold text-slate-700">{col.label}</h3>
+        <h3 className="text-sm font-semibold text-foreground">{col.label}</h3>
         <Badge variant="secondary" className="text-xs">
           {columnTasks.length}
         </Badge>
@@ -356,7 +356,7 @@ function AktivitasKanbanColumn({
         className={cn(
           "-m-1 min-h-[80px] space-y-3 rounded-xl p-1 transition-colors",
           col.bg,
-          isOver && "ring-2 ring-inset ring-slate-300",
+          isOver && "ring-2 ring-inset ring-border-strong",
         )}
       >
         {columnTasks.map((task) => (
@@ -374,8 +374,8 @@ function AktivitasKanbanColumn({
         ))}
         {columnTasks.length === 0 && (
           <div className="flex flex-col items-center justify-center py-12 text-center">
-            <Activity className="mb-2 h-10 w-10 text-slate-300" />
-            <p className="text-sm text-slate-400">Tidak ada aktivitas</p>
+            <Activity className="mb-2 h-10 w-10 text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">Tidak ada aktivitas</p>
           </div>
         )}
       </div>
@@ -389,14 +389,14 @@ function GhostCard({ task }: { task: any }) {
   const dateRange = formatDateRange(task.startDate, task.dueDate);
 
   return (
-    <Card className="w-[300px] rotate-2 cursor-grabbing border-slate-300 bg-white p-4 shadow-xl opacity-95">
-      <p className="text-sm font-medium text-slate-900">{task.name}</p>
-      <p className="mb-2 text-[11px] text-slate-500">{task.code}</p>
+    <Card className="w-[300px] rotate-2 cursor-grabbing border-border-strong bg-card p-4 shadow-xl opacity-95">
+      <p className="text-sm font-medium text-foreground">{task.name}</p>
+      <p className="mb-2 text-[11px] text-muted-foreground">{task.code}</p>
       <div className="flex items-center gap-2">
         <AvatarInitials name={pelaksanaName} size="sm" />
-        <span className="text-[11px] text-slate-500">{pelaksanaName}</span>
+        <span className="text-[11px] text-muted-foreground">{pelaksanaName}</span>
       </div>
-      <div className="mt-2 text-[11px] text-slate-500">{dateRange}</div>
+      <div className="mt-2 text-[11px] text-muted-foreground">{dateRange}</div>
     </Card>
   );
 }
@@ -476,8 +476,8 @@ export function TaskKanbanView({
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-24">
-        <Loader2 className="mb-4 h-10 w-10 animate-spin text-slate-400" />
-        <p className="text-sm text-slate-500">Memuat aktivitas...</p>
+        <Loader2 className="mb-4 h-10 w-10 animate-spin text-muted-foreground" />
+        <p className="text-sm text-muted-foreground">Memuat aktivitas...</p>
       </div>
     );
   }

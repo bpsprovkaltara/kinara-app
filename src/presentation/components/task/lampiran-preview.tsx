@@ -41,14 +41,14 @@ export function LampiranPreview({ lampiran }: LampiranPreviewProps) {
 
   return (
     <>
-      <div className="mt-2 rounded-lg overflow-hidden border border-warm-200 bg-warm-50/50">
+      <div className="mt-2 rounded-lg overflow-hidden border border-border bg-muted/20">
         {type === "image" && !imgError && (
           <div className="relative group">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={href}
               alt={label}
-              className="w-full max-h-56 object-contain bg-warm-100"
+              className="w-full max-h-56 object-contain bg-muted"
               onError={() => setImgError(true)}
             />
             <div className="absolute top-1.5 right-1.5 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -122,14 +122,14 @@ export function LampiranPreview({ lampiran }: LampiranPreviewProps) {
         )}
 
         {(type === "other" || (type === "image" && imgError)) && (
-          <div className="flex items-center gap-2 px-3 py-2.5 text-sm text-navy-600">
-            <FileText className="h-4 w-4 shrink-0 text-navy-400" />
+          <div className="flex items-center gap-2 px-3 py-2.5 text-sm text-content-secondary">
+            <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
             <span className="flex-1 truncate text-xs">{label}</span>
             <a
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-navy-600 hover:text-navy-900 underline shrink-0"
+              className="inline-flex items-center gap-1 text-xs text-content-secondary hover:text-foreground underline shrink-0"
             >
               <ExternalLink className="h-3 w-3" />
               Buka
@@ -143,20 +143,20 @@ export function LampiranPreview({ lampiran }: LampiranPreviewProps) {
         <DialogContent className="max-w-4xl w-full p-0 overflow-hidden">
           <DialogTitle className="sr-only">{label}</DialogTitle>
           <div className="flex flex-col h-[90vh]">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-warm-200 bg-white">
-              <span className="text-sm font-medium text-navy-800 truncate pr-4">{label}</span>
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-card">
+              <span className="text-sm font-medium text-foreground truncate pr-4">{label}</span>
               <a
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-navy-500 hover:text-navy-800 shrink-0"
+                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground shrink-0"
               >
                 <ExternalLink className="h-3 w-3" />
                 Buka di tab baru
               </a>
             </div>
 
-            <div className="flex-1 overflow-hidden bg-warm-100">
+            <div className="flex-1 overflow-hidden bg-muted">
               {type === "image" && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img

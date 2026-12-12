@@ -65,10 +65,10 @@ type AktivitasStatus =
 
 const MUTABLE_STATUS_OPTIONS: { value: AktivitasStatus; label: string; dot: string }[] =
   [
-    { value: "TODO", label: "To Do", dot: "bg-slate-400" },
-    { value: "IN_PROGRESS", label: "In Progress", dot: "bg-blue-500" },
-    { value: "REVISI", label: "Revisi", dot: "bg-orange-400" },
-    { value: "BLOCKED", label: "Blocked", dot: "bg-red-400" },
+    { value: "TODO", label: "To Do", dot: "bg-muted-foreground" },
+    { value: "IN_PROGRESS", label: "In Progress", dot: "bg-info" },
+    { value: "REVISI", label: "Revisi", dot: "bg-warning" },
+    { value: "BLOCKED", label: "Blocked", dot: "bg-destructive" },
   ];
 
 function formatDate(dateStr?: string | null): string {
@@ -116,13 +116,13 @@ function TautkanRkControl({
   const [rkId, setRkId] = useState(options[0]?.id ?? "");
   const selected = options.some((option) => option.id === rkId) ? rkId : (options[0]?.id ?? "");
   if (options.length === 0) {
-    return <p className="text-xs text-navy-400">Belum ada RK yang mencantumkan Anda</p>;
+    return <p className="text-xs text-muted-foreground">Belum ada RK yang mencantumkan Anda</p>;
   }
   return (
     <div className="flex items-center gap-2">
       <select
         aria-label="RK tujuan"
-        className="h-8 max-w-[220px] rounded-md border border-warm-200 bg-white px-2 text-xs text-navy-700"
+        className="h-8 max-w-[220px] rounded-md border border-border bg-card px-2 text-xs text-content-secondary"
         value={selected}
         onChange={(event) => setRkId(event.target.value)}
       >
@@ -159,11 +159,11 @@ function StatusCell({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          className="group flex items-center gap-1 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-400 focus-visible:ring-offset-1"
+          className="group flex items-center gap-1 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
           title="Ubah status"
         >
           <StatusBadge status={current} />
-          <ChevronDown className="h-3 w-3 text-navy-300 opacity-0 group-hover:opacity-100 transition-opacity -ml-0.5" />
+          <ChevronDown className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity -ml-0.5" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-40">
@@ -180,7 +180,7 @@ function StatusCell({
             />
             <span className="text-sm">{opt.label}</span>
             {opt.value === current && (
-              <Check className="h-3.5 w-3.5 ml-auto text-navy-500" />
+              <Check className="h-3.5 w-3.5 ml-auto text-muted-foreground" />
             )}
           </DropdownMenuItem>
         ))}
@@ -233,7 +233,7 @@ function renderTaskRow(
   // Warna spine kiri — netral bila tidak ada tim
   const spineClass = tim
     ? getTeamColor(tim.id).spine
-    : "border-warm-200";
+    : "border-border";
 
   // Warna ring avatar untuk tugas sendiri
   const avatarRingClass =
@@ -242,7 +242,7 @@ function renderTaskRow(
   return (
     <TableRow
       key={task.id}
-      className={cn("hover:bg-warm-50/50 group border-l-4", spineClass)}
+      className={cn("hover:bg-muted/20 group border-l-4", spineClass)}
     >
       <TableCell className="px-6 py-3.5">
         <button
@@ -251,12 +251,12 @@ function renderTaskRow(
           onClick={() => onEdit(task)}
         >
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="font-medium text-navy-900 group-hover/link:text-navy-700 transition-colors">
+            <p className="font-medium text-foreground group-hover/link:text-content-secondary transition-colors">
               {task.name}
             </p>
             {/* Badge "Saya" hanya muncul saat ketua melihat campuran tugas. */}
             {shouldRenderMineBadge && (
-              <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-navy-100 text-navy-700 border border-navy-200">
+              <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-primary/10 text-content-secondary border border-border">
                 Saya
               </span>
             )}
@@ -273,7 +273,7 @@ function renderTaskRow(
             )}
           </div>
           <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-            <p className="text-xs text-navy-400">{task.code}</p>
+            <p className="text-xs text-muted-foreground">{task.code}</p>
             {/* Chip tim — ditampilkan di bawah nama bila tim ada */}
             {tim && (
               <TimTag name={tim.name} colorKey={tim.id} size="sm" />
@@ -281,7 +281,7 @@ function renderTaskRow(
           </div>
         </button>
       </TableCell>
-      <TableCell className="px-6 py-3.5 text-navy-500">
+      <TableCell className="px-6 py-3.5 text-muted-foreground">
         {onLinkRk &&
         (task.statusTautan === "BELUM_TERTAUT" || task.statusTautan === "PERLU_TAUTAN_ULANG") &&
         task.pegawaiId &&
@@ -293,9 +293,9 @@ function renderTaskRow(
           />
         ) : (
           <div>
-            <p className="text-sm text-navy-700">{kegiatan?.name ?? "-"}</p>
+            <p className="text-sm text-content-secondary">{kegiatan?.name ?? "-"}</p>
             {rk && (
-              <p className="text-xs text-navy-400 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {rk.code} — {rk.name}
               </p>
             )}
@@ -311,10 +311,10 @@ function renderTaskRow(
                 size="sm"
                 className={avatarRingClass}
               />
-              <span className="text-navy-700">{pelaksana.namaLengkap}</span>
+              <span className="text-content-secondary">{pelaksana.namaLengkap}</span>
             </div>
           ) : (
-            <span className="text-navy-400">-</span>
+            <span className="text-muted-foreground">-</span>
           )}
         </TableCell>
       )}
@@ -322,34 +322,34 @@ function renderTaskRow(
         <StatusCell task={task} onStatusChange={onStatusChange} />
       </TableCell>
       <TableCell className="px-6 py-3.5">
-        <div className="text-sm text-navy-600">{formatDate(task.startDate)}</div>
+        <div className="text-sm text-content-secondary">{formatDate(task.startDate)}</div>
         {task.dueDate && (
-          <div className="text-xs text-navy-400">s.d. {formatDate(task.dueDate)}</div>
+          <div className="text-xs text-muted-foreground">s.d. {formatDate(task.dueDate)}</div>
         )}
       </TableCell>
       <TableCell className="px-6 py-3.5 text-center">
         {task.output ? (
           <Badge
             variant="outline"
-            className="bg-warm-50 text-navy-600 border-warm-200 rounded-full text-[11px]"
+            className="bg-muted/40 text-content-secondary border-border rounded-full text-[11px]"
           >
             {JENIS_TASK_LABELS[task.output] ?? task.output.replace(/_/g, " ")}
           </Badge>
         ) : (
-          <span className="text-navy-400">-</span>
+          <span className="text-muted-foreground">-</span>
         )}
       </TableCell>
       <TableCell className="px-6 py-3.5 text-center">
         {task.jumlahTarget ? (
           <Badge
             variant="outline"
-            className="bg-navy-50 text-navy-600 border-navy-200 rounded-full text-[11px] inline-flex items-center gap-1"
+            className="bg-primary/5 text-content-secondary border-border rounded-full text-[11px] inline-flex items-center gap-1"
           >
             <Target className="h-2.5 w-2.5" />
             {Number(task.jumlahTarget)} {task.satuanTarget ?? ""}
           </Badge>
         ) : (
-          <span className="text-navy-400">-</span>
+          <span className="text-muted-foreground">-</span>
         )}
       </TableCell>
       <TableCell className="px-6 py-3.5">
@@ -361,10 +361,10 @@ function renderTaskRow(
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
+                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-primary/5"
                     onClick={() => onPelaksanaan(task)}
                   >
-                    <Paperclip className="h-3.5 w-3.5 text-navy-500" />
+                    <Paperclip className="h-3.5 w-3.5 text-muted-foreground" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>Pelaksanaan / bukti dukung</TooltipContent>
@@ -375,10 +375,10 @@ function renderTaskRow(
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
+                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-primary/5"
                   onClick={() => onEdit(task)}
                 >
-                  <Pencil className="h-3.5 w-3.5 text-navy-400" />
+                  <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Edit</TooltipContent>
@@ -388,10 +388,10 @@ function renderTaskRow(
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-red-50"
+                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-destructive/10"
                   onClick={() => onDelete(task)}
                 >
-                  <Trash2 className="h-3.5 w-3.5 text-red-400" />
+                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Hapus</TooltipContent>
@@ -452,10 +452,10 @@ export function TaskTableView({
 
   if (isLoading) {
     return (
-      <Card className="border-warm-200 p-12">
+      <Card className="border-border p-12">
         <div className="flex flex-col items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-navy-400 mb-3" />
-          <p className="text-sm text-navy-500">Memuat data aktivitas...</p>
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground mb-3" />
+          <p className="text-sm text-muted-foreground">Memuat data aktivitas...</p>
         </div>
       </Card>
     );
@@ -463,7 +463,7 @@ export function TaskTableView({
 
   if (tasks.length === 0 && !onInlineCreate) {
     return (
-      <Card className="border-warm-200">
+      <Card className="border-border">
         <EmptyState
           icon={Activity}
           title="Tidak ada aktivitas ditemukan"
@@ -474,32 +474,32 @@ export function TaskTableView({
   }
 
   return (
-    <Card className="border-warm-200 overflow-hidden">
+    <Card className="border-border overflow-hidden">
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow className="bg-warm-50 hover:bg-warm-50">
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+            <TableRow className="bg-muted/40 hover:bg-muted/40">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
                 Aktivitas
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
                 Kegiatan / RK
               </TableHead>
               {!inlineMode && (
-                <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
                   Pelaksana
                 </TableHead>
               )}
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
                 Status
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
                 Tanggal
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 text-center">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6 text-center">
                 Output
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 text-center">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6 text-center">
                 Target
               </TableHead>
               <TableHead className="px-6 w-12" />
@@ -516,7 +516,7 @@ export function TaskTableView({
               <TableRow className="hover:bg-transparent">
                 <TableCell
                   colSpan={7}
-                  className="px-6 py-8 text-center text-sm text-navy-400"
+                  className="px-6 py-8 text-center text-sm text-muted-foreground"
                 >
                   Belum ada aktivitas. Mulai ketik di baris atas untuk menambah.
                 </TableCell>
@@ -580,8 +580,8 @@ export function TaskTableView({
         </Table>
       </div>
 
-      <div className="flex items-center justify-between px-6 py-3 border-t border-warm-100">
-        <p className="text-xs text-navy-400">
+      <div className="flex items-center justify-between px-6 py-3 border-t border-border">
+        <p className="text-xs text-muted-foreground">
           Menampilkan {tasks.length}
           {total != null ? ` dari ${total}` : ""} aktivitas
         </p>
