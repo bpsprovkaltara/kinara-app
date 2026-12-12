@@ -350,13 +350,13 @@ jobs:
       - name: Lint
         run: bun run lint
 
-      # Registry bisa maju sendiri; hanya PR yang menyentuh registry-ui yang
-      # wajib identik dengan registry saat ini.
+      # Registry bisa maju sendiri; hanya PR yang menyentuh registry-ui atau
+      # patterns yang wajib identik dengan registry saat ini.
       - name: Registry copies are unedited
         if: ${{ github.event_name == 'pull_request' }}
         run: |
-          if git diff --quiet HEAD^1 HEAD -- src/presentation/components/registry-ui; then
-            echo "registry-ui tidak berubah; lewati."
+          if git diff --quiet HEAD^1 HEAD -- src/presentation/components/registry-ui src/presentation/components/patterns; then
+            echo "registry-ui/patterns tidak berubah; lewati."
           else
             bun run registry:check
           fi

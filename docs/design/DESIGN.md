@@ -447,7 +447,13 @@ src/
       avatar-initials.tsx
       avatar-group.tsx
       list-pagination.tsx
-      data-table.tsx
+    patterns/          # salinan pola registry @bps, lihat docs/registry-ui.md
+      section-card.tsx
+      data-table-card.tsx
+      filter-chips.tsx
+      section-tabs.tsx
+      empty-state.tsx
+      page-skeleton.tsx
   lib/
     cn.ts
 ```
