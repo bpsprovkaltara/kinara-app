@@ -28,6 +28,7 @@ import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { Badge } from "@/presentation/components/registry-ui/badge";
 import { Button } from "@/presentation/components/registry-ui/button";
+import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
 import { Card } from "@/presentation/components/registry-ui/card";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
@@ -76,11 +77,11 @@ import { useIKUList } from "@/presentation/hooks/use-iku";
 import { useTimList } from "@/presentation/hooks/use-tim";
 
 const statusOptions = [
-  { value: "DRAFT", label: "Draft", color: "bg-slate-400" },
-  { value: "DIAJUKAN", label: "Diajukan", color: "bg-purple-500" },
-  { value: "DISETUJUI", label: "Disetujui", color: "bg-emerald-500" },
-  { value: "REVISI", label: "Revisi", color: "bg-orange-500" },
-  { value: "FINAL", label: "Final", color: "bg-blue-500" },
+  { value: "DRAFT", label: "Draft", color: "bg-border-strong" },
+  { value: "DIAJUKAN", label: "Diajukan", color: "bg-primary" },
+  { value: "DISETUJUI", label: "Disetujui", color: "bg-feedback-success" },
+  { value: "REVISI", label: "Revisi", color: "bg-feedback-warning" },
+  { value: "FINAL", label: "Final", color: "bg-feedback-info" },
 ];
 
 // --- Create Dialog ---
@@ -168,7 +169,7 @@ function CreateRKKetuaDialog({
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4 py-2">
           <div>
-            <Label className="text-navy-700 mb-1.5">IKU <span className="text-red-500">*</span></Label>
+            <Label className="text-content-primary mb-1.5">IKU <span className="text-feedback-danger">*</span></Label>
             <Controller
               name="ikuId"
               control={form.control}
@@ -180,14 +181,14 @@ function CreateRKKetuaDialog({
                   onChange={field.onChange}
                   placeholder="Pilih IKU..."
                   searchPlaceholder="Cari kode/nama IKU..."
-                  className={cn("rounded-xl border-warm-200", form.formState.errors.ikuId && "border-red-400")}
+                  className={cn("rounded-xl border-border-subtle", form.formState.errors.ikuId && "border-feedback-danger")}
                 />
               )}
             />
             <FormError message={form.formState.errors.ikuId?.message} />
           </div>
           <div>
-            <Label className="text-navy-700 mb-1.5">Tim <span className="text-red-500">*</span></Label>
+            <Label className="text-content-primary mb-1.5">Tim <span className="text-feedback-danger">*</span></Label>
             <Controller
               name="timId"
               control={form.control}
@@ -199,43 +200,43 @@ function CreateRKKetuaDialog({
                   onChange={field.onChange}
                   placeholder="Pilih tim..."
                   searchPlaceholder="Cari nama tim..."
-                  className={cn("rounded-xl border-warm-200", form.formState.errors.timId && "border-red-400")}
+                  className={cn("rounded-xl border-border-subtle", form.formState.errors.timId && "border-feedback-danger")}
                 />
               )}
             />
             <FormError message={form.formState.errors.timId?.message} />
           </div>
           <div>
-            <Label className="text-navy-700 mb-1.5">Kode <span className="text-navy-400">(opsional)</span></Label>
+            <Label className="text-content-primary mb-1.5">Kode <span className="text-content-secondary">(opsional)</span></Label>
             <Input
               placeholder="Contoh: RKK-01"
               {...form.register("code")}
-              className={cn("rounded-xl border-warm-200", form.formState.errors.code && "border-red-400")}
+              className={cn("rounded-xl border-border-subtle", form.formState.errors.code && "border-feedback-danger")}
             />
             <FormError message={form.formState.errors.code?.message} />
           </div>
           <div>
-            <Label className="text-navy-700 mb-1.5">Nama <span className="text-red-500">*</span></Label>
+            <Label className="text-content-primary mb-1.5">Nama <span className="text-feedback-danger">*</span></Label>
             <Input
               placeholder="Nama rencana kinerja ketua"
               {...form.register("name")}
-              className={cn("rounded-xl border-warm-200", form.formState.errors.name && "border-red-400")}
+              className={cn("rounded-xl border-border-subtle", form.formState.errors.name && "border-feedback-danger")}
             />
             <FormError message={form.formState.errors.name?.message} />
           </div>
           <div>
-            <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
+            <Label className="text-content-primary mb-1.5">Deskripsi</Label>
             <textarea
               rows={3}
               placeholder="Deskripsi singkat (opsional)"
               {...form.register("description")}
-              className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
+              className="w-full px-4 py-2.5 rounded-xl border border-border-subtle text-sm text-content-primary placeholder:text-content-tertiary hover:border-border-default focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
             />
             <FormError message={form.formState.errors.description?.message} />
           </div>
 
           {createMutation.isError && (
-            <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+            <p className="text-sm text-feedback-danger bg-feedback-danger-bg p-3 rounded-lg">
               Gagal membuat RK Ketua. Silakan coba lagi.
             </p>
           )}
@@ -326,7 +327,7 @@ function EditRKKetuaDialog({
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4 py-2">
           {item && (
-            <div className="rounded-lg bg-warm-50 px-4 py-3 text-sm text-navy-600 space-y-1">
+            <div className="rounded-lg bg-surface-canvas px-4 py-3 text-sm text-content-secondary space-y-1">
               <p>
                 <span className="font-medium">Kode:</span> {item.code}
               </p>
@@ -339,32 +340,32 @@ function EditRKKetuaDialog({
             </div>
           )}
           <div>
-            <Label className="text-navy-700 mb-1.5">Nama <span className="text-red-500">*</span></Label>
+            <Label className="text-content-primary mb-1.5">Nama <span className="text-feedback-danger">*</span></Label>
             <Input
               placeholder="Nama rencana kinerja ketua"
               {...form.register("name")}
-              className={cn("rounded-xl border-warm-200", form.formState.errors.name && "border-red-400")}
+              className={cn("rounded-xl border-border-subtle", form.formState.errors.name && "border-feedback-danger")}
             />
             <FormError message={form.formState.errors.name?.message} />
           </div>
           <div>
-            <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
+            <Label className="text-content-primary mb-1.5">Deskripsi</Label>
             <textarea
               rows={3}
               placeholder="Deskripsi singkat (opsional)"
               {...form.register("description")}
-              className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
+              className="w-full px-4 py-2.5 rounded-xl border border-border-subtle text-sm text-content-primary placeholder:text-content-tertiary hover:border-border-default focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
             />
             <FormError message={form.formState.errors.description?.message} />
           </div>
           <div>
-            <Label className="text-navy-700 mb-1.5">Status</Label>
+            <Label className="text-content-primary mb-1.5">Status</Label>
             <Controller
               name="status"
               control={form.control}
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger className="rounded-xl border-warm-200">
+                  <SelectTrigger aria-label="Status" className="rounded-xl border-border-subtle">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -384,7 +385,7 @@ function EditRKKetuaDialog({
           </div>
 
           {updateMutation.isError && (
-            <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+            <p className="text-sm text-feedback-danger bg-feedback-danger-bg p-3 rounded-lg">
               Gagal mengubah RK Ketua. Silakan coba lagi.
             </p>
           )}
@@ -419,45 +420,44 @@ function DeleteRKKetuaDialog({
 }) {
   const deleteMutation = useDeleteRKKetua();
 
-  const handleDelete = () => {
-    if (!item) return;
-    deleteMutation.mutate(item.id, {
-      onSuccess: () => {
-        onOpenChange(false);
-      },
-    });
+  // false menahan ConfirmDialog tetap terbuka saat hapus gagal.
+  const handleDelete = async () => {
+    if (!item) return false;
+    try {
+      await deleteMutation.mutateAsync(item.id);
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md rounded-2xl">
-        <DialogHeader>
-          <DialogTitle>Hapus RK Ketua</DialogTitle>
-          <DialogDescription>
-            Apakah Anda yakin ingin menghapus rencana kinerja ketua ini? Tindakan ini dapat dibatalkan.
-          </DialogDescription>
-        </DialogHeader>
-        {item && (
-          <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 space-y-1">
-            <p className="font-medium">{item.code} - {item.name}</p>
-            {item.tim?.name && <p className="text-red-600">Tim: {item.tim.name}</p>}
-          </div>
-        )}
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Batal
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={handleDelete}
-            disabled={deleteMutation.isPending}
-          >
-            {deleteMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Hapus
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={(next) => {
+        onOpenChange(next);
+        if (!next) deleteMutation.reset();
+      }}
+      title="Hapus RK Ketua"
+      description={
+        <>
+          <p>Apakah Anda yakin ingin menghapus rencana kinerja ketua ini? Tindakan ini dapat dibatalkan.</p>
+          {item && (
+            <div className="mt-3 rounded-lg bg-feedback-danger-bg px-4 py-3 text-sm text-crimson-700 space-y-1">
+              <p className="font-medium">{item.code} - {item.name}</p>
+              {item.tim?.name && <p>Tim: {item.tim.name}</p>}
+            </div>
+          )}
+        </>
+      }
+      confirmLabel="Hapus"
+      busyLabel="Menghapus…"
+      variant="destructive"
+      showReason={false}
+      busy={deleteMutation.isPending}
+      error={deleteMutation.error?.message}
+      onConfirm={handleDelete}
+    />
   );
 }
 
@@ -521,32 +521,32 @@ export default function RKKetuaPage() {
             title="Total RK Ketua"
             value={stats.total}
             icon={FileText}
-            iconBgColor="bg-navy-50"
-            iconColor="text-navy-700"
+            iconBgColor="bg-surface-sunken"
+            iconColor="text-content-primary"
             subtitle="Periode aktif"
           />
           <StatCard
             title="Draft"
             value={stats.draft}
             icon={Clock}
-            iconBgColor="bg-warm-100"
-            iconColor="text-navy-500"
+            iconBgColor="bg-surface-sunken"
+            iconColor="text-content-secondary"
             subtitle="Belum diajukan"
           />
           <StatCard
             title="Diajukan"
             value={stats.diajukan}
             icon={Send}
-            iconBgColor="bg-purple-50"
-            iconColor="text-purple-600"
+            iconBgColor="bg-surface-sunken"
+            iconColor="text-content-primary"
             subtitle="Menunggu persetujuan"
           />
           <StatCard
             title="Disetujui / Final"
             value={stats.disetujui}
             icon={CheckCircle2}
-            iconBgColor="bg-emerald-50"
-            iconColor="text-emerald-600"
+            iconBgColor="bg-feedback-success-bg"
+            iconColor="text-feedback-success"
             subtitle="Sudah berjalan"
           />
         </div>
@@ -555,18 +555,18 @@ export default function RKKetuaPage() {
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-content-secondary" />
               <Input
                 placeholder="Cari RK Ketua..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 w-full sm:w-64 border-warm-200 rounded-lg"
+                className="pl-9 w-full sm:w-64 border-border-subtle rounded-lg"
               />
             </div>
             <Select value={filterIkuId} onValueChange={setFilterIkuId}>
-              <SelectTrigger className={cn(
-                "w-full sm:w-[200px] border-warm-200 rounded-lg transition-colors",
-                filterIkuId !== "all" && "border-navy-400 bg-navy-50"
+              <SelectTrigger aria-label="Filter IKU" className={cn(
+                "w-full sm:w-[200px] border-border-subtle rounded-lg transition-colors",
+                filterIkuId !== "all" && "border-primary bg-surface-sunken"
               )}>
                 <SelectValue placeholder="Semua IKU" />
               </SelectTrigger>
@@ -580,9 +580,9 @@ export default function RKKetuaPage() {
               </SelectContent>
             </Select>
             <Select value={filterTimId} onValueChange={setFilterTimId}>
-              <SelectTrigger className={cn(
-                "w-full sm:w-[180px] border-warm-200 rounded-lg transition-colors",
-                filterTimId !== "all" && "border-navy-400 bg-navy-50"
+              <SelectTrigger aria-label="Filter tim" className={cn(
+                "w-full sm:w-[180px] border-border-subtle rounded-lg transition-colors",
+                filterTimId !== "all" && "border-primary bg-surface-sunken"
               )}>
                 <SelectValue placeholder="Semua Tim" />
               </SelectTrigger>
@@ -603,11 +603,11 @@ export default function RKKetuaPage() {
         </div>
 
         {/* Table */}
-        <Card className="border-warm-200 overflow-hidden">
+        <Card variant="surface" className="overflow-hidden">
           {isLoading ? (
             <div className="flex items-center justify-center py-16">
-              <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
-              <span className="ml-2 text-sm text-navy-500">Memuat data...</span>
+              <Loader2 className="h-6 w-6 animate-spin text-content-secondary" />
+              <span className="ml-2 text-sm text-content-secondary">Memuat data...</span>
             </div>
           ) : filteredData.length === 0 ? (
             <EmptyState
@@ -631,23 +631,23 @@ export default function RKKetuaPage() {
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-warm-50 hover:bg-warm-50">
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-20">
+                  <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-20">
                       Kode
                     </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                       Nama RK Ketua
                     </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                       IKU
                     </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                       Tim
                     </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-28">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-28">
                       Status
                     </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-24 text-center">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-24 text-center">
                       Proyek
                     </TableHead>
                     <TableHead className="px-6 w-12" />
@@ -655,17 +655,17 @@ export default function RKKetuaPage() {
                 </TableHeader>
                 <TableBody>
                   {filteredData.map((rk) => (
-                    <TableRow key={rk.id} className="hover:bg-warm-50/50">
+                    <TableRow key={rk.id} className="hover:bg-surface-canvas/50">
                       <TableCell className="px-6 py-4">
-                        <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-navy-800 text-white text-xs font-bold whitespace-nowrap">
+                        <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-primary text-primary-foreground text-xs font-bold whitespace-nowrap">
                           {rk.code}
                         </span>
                       </TableCell>
                       <TableCell className="px-6 py-4">
                         <div>
-                          <p className="font-medium text-navy-900">{rk.name}</p>
+                          <p className="font-medium text-content-primary">{rk.name}</p>
                           {rk.description && (
-                            <p className="text-xs text-navy-400 mt-0.5 line-clamp-1">
+                            <p className="text-xs text-content-secondary mt-0.5 line-clamp-1">
                               {rk.description}
                             </p>
                           )}
@@ -673,16 +673,16 @@ export default function RKKetuaPage() {
                       </TableCell>
                       <TableCell className="px-6 py-4">
                         <div className="max-w-[200px]">
-                          <p className="text-sm text-navy-700 truncate">
+                          <p className="text-sm text-content-primary truncate">
                             {rk.iku?.name ?? "-"}
                           </p>
                           {rk.iku?.code && (
-                            <p className="text-xs text-navy-400">{rk.iku.code}</p>
+                            <p className="text-xs text-content-secondary">{rk.iku.code}</p>
                           )}
                         </div>
                       </TableCell>
                       <TableCell className="px-6 py-4">
-                        <p className="text-sm text-navy-700">
+                        <p className="text-sm text-content-primary">
                           {rk.tim?.name ?? "-"}
                         </p>
                       </TableCell>
@@ -692,7 +692,7 @@ export default function RKKetuaPage() {
                       <TableCell className="px-6 py-4 text-center">
                         <Badge
                           variant="outline"
-                          className="bg-navy-50 text-navy-600 border-navy-200 rounded-full text-[11px]"
+                          className="bg-surface-sunken text-content-secondary border-border-default rounded-full text-[11px]"
                         >
                           {rk._count?.proyek ?? 0}
                         </Badge>
@@ -703,10 +703,10 @@ export default function RKKetuaPage() {
                             {(rk.status === "DRAFT" || rk.status === "REVISI") && (
                               <Tooltip>
                                 <TooltipTrigger asChild>
-                                  <Button 
+                                  <Button aria-label="Ajukan RK"
                                     variant="ghost" 
                                     size="icon" 
-                                    className="h-8 w-8 text-purple-600 hover:text-purple-700 hover:bg-purple-50"
+                                    className="h-8 w-8 text-primary"
                                     onClick={() => {
                                       if (confirm(`Ajukan RK "${rk.name}"?`)) {
                                         updateMutation.mutate({ id: rk.id, status: "DIAJUKAN" as any });
@@ -721,16 +721,16 @@ export default function RKKetuaPage() {
                             )}
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 opacity-85 hover:opacity-100 hover:bg-navy-50" onClick={() => setEditItem(rk)}>
-                                  <Pencil className="h-3.5 w-3.5 text-navy-400" />
+                                <Button aria-label="Edit RK Ketua" variant="ghost" size="icon" className="h-8 w-8 opacity-85 hover:opacity-100 hover:bg-surface-sunken" onClick={() => setEditItem(rk)}>
+                                  <Pencil className="h-3.5 w-3.5 text-content-secondary" />
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent>Edit</TooltipContent>
                             </Tooltip>
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 opacity-85 hover:opacity-100 hover:bg-red-50" onClick={() => setDeleteItem(rk)}>
-                                  <Trash2 className="h-3.5 w-3.5 text-red-400" />
+                                <Button aria-label="Hapus RK Ketua" variant="ghost" size="icon" className="h-8 w-8 opacity-85 hover:opacity-100 hover:bg-feedback-danger-bg" onClick={() => setDeleteItem(rk)}>
+                                  <Trash2 className="h-3.5 w-3.5 text-feedback-danger" />
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent>Hapus</TooltipContent>
@@ -747,8 +747,8 @@ export default function RKKetuaPage() {
 
           {/* Footer */}
           {filteredData.length > 0 && (
-            <div className="flex items-center justify-between px-6 py-3 border-t border-warm-100">
-              <p className="text-xs text-navy-400">
+            <div className="flex items-center justify-between px-6 py-3 border-t border-border-subtle">
+              <p className="text-xs text-content-secondary">
                 Menampilkan {filteredData.length} dari {total} RK Ketua
               </p>
             </div>

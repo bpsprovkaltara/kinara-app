@@ -20,6 +20,7 @@ import { normalizeTags } from "@/presentation/components/shared/tags-input";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 import { Button } from "@/presentation/components/registry-ui/button";
+import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
 import { Badge } from "@/presentation/components/registry-ui/badge";
 import { Card } from "@/presentation/components/registry-ui/card";
 import { Input } from "@/presentation/components/registry-ui/input";
@@ -212,11 +213,17 @@ export default function BahanPage() {
     resetForm();
   }
 
+  // false menahan ConfirmDialog tetap terbuka saat hapus gagal.
   async function handleDelete() {
-    if (!selected) return;
-    await deleteMutation.mutateAsync(selected.id);
+    if (!selected) return false;
+    try {
+      await deleteMutation.mutateAsync(selected.id);
+    } catch {
+      return false;
+    }
     setDeleteOpen(false);
     setSelected(null);
+    return true;
   }
 
   return (
@@ -229,7 +236,7 @@ export default function BahanPage() {
       <div className="flex flex-col sm:flex-row gap-3 justify-between">
         <div className="flex flex-1 flex-col sm:flex-row gap-2 flex-wrap">
           <Input
-            className="max-w-sm rounded-xl border-warm-200"
+            className="max-w-sm rounded-xl border-border-subtle"
             placeholder="Cari judul, deskripsi, atau tag..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -244,8 +251,8 @@ export default function BahanPage() {
                 className={cn(
                   "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
                   activeScope === s
-                    ? "border-navy-600 bg-navy-50 text-navy-700"
-                    : "border-warm-200 text-navy-400 hover:border-navy-300",
+                    ? "border-primary bg-surface-sunken text-content-primary"
+                    : "border-border-subtle text-content-secondary hover:border-border-strong",
                 )}
               >
                 {s === undefined ? "Semua" : s === "UNIT" ? "Unit Kerja" : "Pribadi"}
@@ -255,7 +262,7 @@ export default function BahanPage() {
           {activeTag && (
             <Badge
               variant="secondary"
-              className="h-9 gap-1 self-start rounded-xl px-3 text-sm bg-navy-100 text-navy-700"
+              className="h-9 gap-1 self-start rounded-xl px-3 text-sm bg-muted text-content-primary"
             >
               tag: {activeTag}
               <button
@@ -276,7 +283,7 @@ export default function BahanPage() {
 
       {popularTags.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-navy-500">Tag:</span>
+          <span className="text-xs font-medium text-content-secondary">Tag:</span>
           {popularTags.map((tag) => (
             <button
               key={tag}
@@ -285,15 +292,15 @@ export default function BahanPage() {
                 setActiveTag(activeTag === tag ? undefined : tag);
                 setSearch("");
               }}
-              className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-400"
+              className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Badge
                 variant="secondary"
                 className={cn(
                   "cursor-pointer rounded-md",
                   activeTag === tag
-                    ? "bg-navy-800 text-white hover:bg-navy-700"
-                    : "bg-warm-100 text-navy-600 hover:bg-warm-200",
+                    ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                    : "bg-surface-sunken text-content-secondary hover:bg-border-subtle",
                 )}
               >
                 {tag}
@@ -305,10 +312,10 @@ export default function BahanPage() {
 
       {isLoading ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="h-8 w-8 animate-spin text-navy-400" />
+          <Loader2 className="h-8 w-8 animate-spin text-content-secondary" />
         </div>
       ) : items.length === 0 ? (
-        <Card className="border-warm-200">
+        <Card variant="surface">
           <EmptyState
             icon={Paperclip}
             title={emptyState.title}
@@ -322,10 +329,10 @@ export default function BahanPage() {
           />
         </Card>
       ) : (
-        <Card className="border-warm-200 overflow-hidden">
+        <Card variant="surface" className="overflow-hidden">
           <Table>
             <TableHeader>
-              <TableRow className="bg-warm-50">
+              <TableRow className="bg-surface-canvas">
                 <TableHead className="px-6">Judul</TableHead>
                 <TableHead className="px-6">Tags</TableHead>
                 <TableHead className="px-6">Sumber</TableHead>
@@ -347,7 +354,7 @@ export default function BahanPage() {
                           onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                         />
                       )}
-                      <p className="truncate font-medium text-navy-900" title={b.judul}>
+                      <p className="truncate font-medium text-content-primary" title={b.judul}>
                         {b.judul}
                       </p>
                     </div>
@@ -363,11 +370,11 @@ export default function BahanPage() {
                               setActiveTag(tag);
                               setSearch("");
                             }}
-                            className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-400"
+                            className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             <Badge
                               variant="secondary"
-                              className="rounded-md bg-warm-100 text-navy-600 hover:bg-warm-200 cursor-pointer"
+                              className="rounded-md bg-surface-sunken text-content-secondary hover:bg-border-subtle cursor-pointer"
                             >
                               {tag}
                             </Badge>
@@ -375,7 +382,7 @@ export default function BahanPage() {
                         ))}
                       </div>
                     ) : (
-                      <span className="text-xs text-navy-400">—</span>
+                      <span className="text-xs text-content-secondary">—</span>
                     )}
                   </TableCell>
                   <TableCell className="px-6">
@@ -384,7 +391,7 @@ export default function BahanPage() {
                         href={b.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-sm text-amber-700 hover:underline"
+                        className="inline-flex items-center gap-1 text-sm text-content-accent hover:underline"
                       >
                         <Link2 className="h-3.5 w-3.5" />
                         Tautan
@@ -395,13 +402,13 @@ export default function BahanPage() {
                         target="_blank"
                         rel="noreferrer"
                         download
-                        className="inline-flex items-center gap-1 text-sm text-amber-700 hover:underline"
+                        className="inline-flex items-center gap-1 text-sm text-content-accent hover:underline"
                       >
                         <FileText className="h-3.5 w-3.5" />
                         Unduh
                       </a>
                     ) : (
-                      <span className="text-xs text-navy-400">—</span>
+                      <span className="text-xs text-content-secondary">—</span>
                     )}
                   </TableCell>
                   <TableCell className="px-6 text-right">
@@ -418,7 +425,7 @@ export default function BahanPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                        className="h-8 w-8 text-feedback-danger hover:text-feedback-danger hover:bg-feedback-danger-bg"
                         onClick={() => openDelete(b)}
                         aria-label="Hapus bahan"
                       >
@@ -519,31 +526,22 @@ export default function BahanPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <DialogContent className="sm:max-w-sm rounded-2xl">
-          <DialogHeader>
-            <DialogTitle>Hapus Bahan</DialogTitle>
-            <DialogDescription>
-              Hapus &ldquo;{selected?.judul}&rdquo;? Lampiran di proyek/kegiatan juga akan terlepas.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setDeleteOpen(false)}>
-              Batal
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={deleteMutation.isPending}
-            >
-              {deleteMutation.isPending && (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              )}
-              Hapus
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={(open) => {
+          setDeleteOpen(open);
+          if (!open) deleteMutation.reset();
+        }}
+        title="Hapus Bahan"
+        description={`Hapus “${selected?.judul}”? Lampiran di proyek/kegiatan juga akan terlepas.`}
+        confirmLabel="Hapus"
+        busyLabel="Menghapus…"
+        variant="destructive"
+        showReason={false}
+        busy={deleteMutation.isPending}
+        error={deleteMutation.error?.message}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

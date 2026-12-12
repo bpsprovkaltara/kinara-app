@@ -87,7 +87,7 @@ export function BahanFormFields({
     <div className="space-y-4 py-2">
       {/* Toggle scope: PERSONAL atau UNIT */}
       <div>
-        <Label className="text-navy-700 mb-1.5">Visibilitas</Label>
+        <Label className="text-content-primary mb-1.5">Visibilitas</Label>
         <div className="flex gap-2 mt-1">
           <button
             type="button"
@@ -95,8 +95,8 @@ export function BahanFormFields({
             className={cn(
               "flex-1 rounded-xl border px-3 py-2 text-sm font-medium transition-colors",
               form.scope === 'UNIT'
-                ? "border-navy-600 bg-navy-50 text-navy-700"
-                : "border-warm-200 text-navy-400 hover:border-navy-300",
+                ? "border-primary bg-surface-sunken text-content-primary"
+                : "border-border-subtle text-content-secondary hover:border-border-strong",
             )}
           >
             Unit Kerja
@@ -107,14 +107,14 @@ export function BahanFormFields({
             className={cn(
               "flex-1 rounded-xl border px-3 py-2 text-sm font-medium transition-colors",
               form.scope === 'PERSONAL'
-                ? "border-navy-600 bg-navy-50 text-navy-700"
-                : "border-warm-200 text-navy-400 hover:border-navy-300",
+                ? "border-primary bg-surface-sunken text-content-primary"
+                : "border-border-subtle text-content-secondary hover:border-border-strong",
             )}
           >
             Pribadi
           </button>
         </div>
-        <p className="mt-1 text-xs text-navy-400">
+        <p className="mt-1 text-xs text-content-secondary">
           {form.scope === 'UNIT'
             ? "Terlihat oleh semua anggota unit kerja."
             : "Hanya terlihat oleh Anda sendiri."}
@@ -122,15 +122,15 @@ export function BahanFormFields({
       </div>
 
       <div>
-        <Label className="text-navy-700 mb-1.5">Judul *</Label>
+        <Label className="text-content-primary mb-1.5">Judul *</Label>
         <Input
-          className="rounded-xl border-warm-200"
+          className="rounded-xl border-border-subtle"
           value={form.judul}
           onChange={(e) => onFormChange((f) => ({ ...f, judul: e.target.value }))}
         />
       </div>
       <div>
-        <Label className="text-navy-700 mb-1.5">Tags</Label>
+        <Label className="text-content-primary mb-1.5">Tags</Label>
         <CreatableTagsSelect
           unitKerjaId={unitKerjaId}
           value={form.tags}
@@ -139,7 +139,7 @@ export function BahanFormFields({
         />
       </div>
       <div>
-        <Label className="text-navy-700 mb-1.5">File</Label>
+        <Label className="text-content-primary mb-1.5">File</Label>
         <FileDropzone
           value={uploadedFile}
           onUpload={onFileUpload}
@@ -150,14 +150,14 @@ export function BahanFormFields({
       </div>
       <div>
         <div className="flex items-center justify-between mb-1.5">
-          <Label className="text-navy-700">URL (opsional)</Label>
+          <Label className="text-content-primary">URL (opsional)</Label>
           {/* Tombol fallback "Ambil info" */}
           {form.url.trim() && (
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              className="h-6 px-2 text-xs text-navy-500"
+              className="h-6 px-2 text-xs text-content-secondary"
               onClick={() => {
                 // Reset lastFetchedUrl agar fetch ulang dipaksakan
                 lastFetchedUrl.current = '';
@@ -175,7 +175,7 @@ export function BahanFormFields({
           )}
         </div>
         <Input
-          className="rounded-xl border-warm-200"
+          className="rounded-xl border-border-subtle"
           value={form.url}
           onChange={(e) => onFormChange((f) => ({ ...f, url: e.target.value }))}
           onBlur={(e) => triggerMetadataFetch(e.target.value)}
@@ -191,15 +191,15 @@ export function BahanFormFields({
               className="h-4 w-4 rounded-sm object-contain"
               onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
             />
-            <span className="text-xs text-navy-400 truncate max-w-[200px]">{form.faviconUrl}</span>
+            <span className="text-xs text-content-secondary truncate max-w-[200px]">{form.faviconUrl}</span>
           </div>
         )}
       </div>
       <div>
-        <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
+        <Label className="text-content-primary mb-1.5">Deskripsi</Label>
         <textarea
           rows={2}
-          className="w-full resize-none rounded-xl border border-warm-200 px-3 py-2 text-sm text-navy-900 outline-none transition-colors placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring"
+          className="w-full resize-none rounded-xl border border-border-subtle px-3 py-2 text-sm text-content-primary outline-none transition-colors placeholder:text-content-tertiary hover:border-border-default focus:border-ring focus:ring-1 focus:ring-ring"
           value={form.deskripsi}
           onChange={(e) => onFormChange((f) => ({ ...f, deskripsi: e.target.value }))}
         />

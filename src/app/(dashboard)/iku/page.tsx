@@ -25,6 +25,7 @@ import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import { Badge } from "@/presentation/components/registry-ui/badge";
 import { Button } from "@/presentation/components/registry-ui/button";
+import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
 import { Card } from "@/presentation/components/registry-ui/card";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
@@ -158,7 +159,7 @@ function CreateIKUDialog({
           </DialogDescription>
         </DialogHeader>
         {errorMessage && (
-          <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+          <div className="rounded-lg bg-feedback-danger-bg border border-feedback-danger/30 px-4 py-3 text-sm text-feedback-danger">
             <p className="font-medium">Error:</p>
             <p>{errorMessage}</p>
           </div>
@@ -166,21 +167,21 @@ function CreateIKUDialog({
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 py-2">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <Label className="text-navy-700 mb-1.5">
-                Kode <span className="text-navy-400">(opsional)</span>
+              <Label className="text-content-primary mb-1.5">
+                Kode <span className="text-content-secondary">(opsional)</span>
               </Label>
               <Input
                 placeholder="Auto-generated (misal: IKU-01)"
                 {...register("code")}
-                className={cn("rounded-xl border-warm-200", errors.code && "border-red-400")}
+                className={cn("rounded-xl border-border-subtle", errors.code && "border-feedback-danger")}
               />
               <FormError message={errors.code?.message} />
-              <p className="text-xs text-navy-400 mt-1">
+              <p className="text-xs text-content-secondary mt-1">
                 Kosongkan untuk generate otomatis.
               </p>
             </div>
             <div>
-              <Label className="text-navy-700 mb-1.5">Target (%)</Label>
+              <Label className="text-content-primary mb-1.5">Target (%)</Label>
               <Input
                 type="number"
                 min="0"
@@ -188,10 +189,10 @@ function CreateIKUDialog({
                 step="0.01"
                 placeholder="0-100"
                 {...register("target", { valueAsNumber: true })}
-                className={cn("rounded-xl border-warm-200", errors.target && "border-red-400")}
+                className={cn("rounded-xl border-border-subtle", errors.target && "border-feedback-danger")}
               />
               <FormError message={errors.target?.message} />
-              <p className="text-xs text-navy-400 mt-1">
+              <p className="text-xs text-content-secondary mt-1">
                 Target pencapaian 0-100%
               </p>
             </div>
@@ -199,15 +200,15 @@ function CreateIKUDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <Label className="text-navy-700 mb-1.5">
-                Tahun / Periode <span className="text-red-500">*</span>
+              <Label className="text-content-primary mb-1.5">
+                Tahun / Periode <span className="text-feedback-danger">*</span>
               </Label>
               <Controller
                 name="periodeId"
                 control={control}
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className={cn("rounded-xl border-warm-200", errors.periodeId && "border-red-400")}>
+                    <SelectTrigger aria-label="Periode" className={cn("rounded-xl border-border-subtle", errors.periodeId && "border-feedback-danger")}>
                       <SelectValue placeholder="Pilih periode..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -223,13 +224,13 @@ function CreateIKUDialog({
               <FormError message={errors.periodeId?.message} />
             </div>
             <div>
-              <Label className="text-navy-700 mb-1.5">Tim (Opsional)</Label>
+              <Label className="text-content-primary mb-1.5">Tim (Opsional)</Label>
               <Controller
                 name="timId"
                 control={control}
                 render={({ field }) => (
                   <Select value={field.value || "none"} onValueChange={field.onChange}>
-                    <SelectTrigger className="rounded-xl border-warm-200">
+                    <SelectTrigger aria-label="Tim (opsional)" className="rounded-xl border-border-subtle">
                       <SelectValue placeholder="Pilih tim (opsional)..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -248,22 +249,22 @@ function CreateIKUDialog({
           </div>
 
           <div>
-            <Label className="text-navy-700 mb-1.5">Nama</Label>
+            <Label className="text-content-primary mb-1.5">Nama</Label>
             <Input
               placeholder="Nama indikator kinerja utama"
               {...register("name")}
-              className={cn("rounded-xl border-warm-200", errors.name && "border-red-400")}
+              className={cn("rounded-xl border-border-subtle", errors.name && "border-feedback-danger")}
             />
             <FormError message={errors.name?.message} />
           </div>
 
           <div>
-            <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
+            <Label className="text-content-primary mb-1.5">Deskripsi</Label>
             <textarea
               rows={3}
               placeholder="Deskripsi singkat (opsional)"
               {...register("description")}
-              className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
+              className="w-full px-4 py-2.5 rounded-xl border border-border-subtle text-sm text-content-primary placeholder:text-content-tertiary hover:border-border-default focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
             />
             <FormError message={errors.description?.message} />
           </div>
@@ -353,7 +354,7 @@ function EditIKUDialog({
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 py-2">
           {item && (
-            <div className="rounded-lg bg-warm-50 px-4 py-3 text-sm text-navy-600 space-y-1">
+            <div className="rounded-lg bg-surface-canvas px-4 py-3 text-sm text-content-secondary space-y-1">
               <p>
                 <span className="font-medium">Kode:</span> {item.code}
               </p>
@@ -362,7 +363,7 @@ function EditIKUDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <Label className="text-navy-700 mb-1.5">Target (%)</Label>
+              <Label className="text-content-primary mb-1.5">Target (%)</Label>
               <Input
                 type="number"
                 min="0"
@@ -370,21 +371,21 @@ function EditIKUDialog({
                 step="0.01"
                 placeholder="0-100"
                 {...register("target", { valueAsNumber: true })}
-                className={cn("rounded-xl border-warm-200", errors.target && "border-red-400")}
+                className={cn("rounded-xl border-border-subtle", errors.target && "border-feedback-danger")}
               />
               <FormError message={errors.target?.message} />
-              <p className="text-xs text-navy-400 mt-1">
+              <p className="text-xs text-content-secondary mt-1">
                 Target pencapaian 0-100%
               </p>
             </div>
             <div>
-              <Label className="text-navy-700 mb-1.5">Tim (Opsional)</Label>
+              <Label className="text-content-primary mb-1.5">Tim (Opsional)</Label>
               <Controller
                 name="timId"
                 control={control}
                 render={({ field }) => (
                   <Select value={field.value || "none"} onValueChange={field.onChange}>
-                    <SelectTrigger className="rounded-xl border-warm-200">
+                    <SelectTrigger aria-label="Tim (opsional)" className="rounded-xl border-border-subtle">
                       <SelectValue placeholder="Pilih tim (opsional)..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -403,22 +404,22 @@ function EditIKUDialog({
           </div>
 
           <div>
-            <Label className="text-navy-700 mb-1.5">Nama</Label>
+            <Label className="text-content-primary mb-1.5">Nama</Label>
             <Input
               placeholder="Nama indikator kinerja utama"
               {...register("name")}
-              className={cn("rounded-xl border-warm-200", errors.name && "border-red-400")}
+              className={cn("rounded-xl border-border-subtle", errors.name && "border-feedback-danger")}
             />
             <FormError message={errors.name?.message} />
           </div>
 
           <div>
-            <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
+            <Label className="text-content-primary mb-1.5">Deskripsi</Label>
             <textarea
               rows={3}
               placeholder="Deskripsi singkat (opsional)"
               {...register("description")}
-              className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
+              className="w-full px-4 py-2.5 rounded-xl border border-border-subtle text-sm text-content-primary placeholder:text-content-tertiary hover:border-border-default focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
             />
             <FormError message={errors.description?.message} />
           </div>
@@ -454,53 +455,50 @@ function DeleteIKUDialog({
 }) {
   const deleteMutation = useDeleteIKU();
 
-  const handleDelete = () => {
-    if (!item) return;
-    deleteMutation.mutate(item.id, {
-      onSuccess: () => {
-        onOpenChange(false);
-      },
-    });
+  // false menahan ConfirmDialog tetap terbuka saat hapus gagal.
+  const handleDelete = async () => {
+    if (!item) return false;
+    try {
+      await deleteMutation.mutateAsync(item.id);
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md rounded-2xl">
-        <DialogHeader>
-          <DialogTitle>Hapus IKU</DialogTitle>
-          <DialogDescription>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={(next) => {
+        onOpenChange(next);
+        if (!next) deleteMutation.reset();
+      }}
+      title="Hapus IKU"
+      description={
+        <>
+          <p>
             Apakah Anda yakin ingin menghapus indikator kinerja utama ini?
             Tindakan ini dapat dibatalkan.
-          </DialogDescription>
-        </DialogHeader>
-        {item && (
-          <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 space-y-1">
-            <p className="font-medium">
-              {item.code} - {item.name}
-            </p>
-            {item.tim?.name && (
-              <p className="text-red-600">Tim: {item.tim.name}</p>
-            )}
-            <p className="text-red-600">Target: {item.target}%</p>
-          </div>
-        )}
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Batal
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={handleDelete}
-            disabled={deleteMutation.isPending}
-          >
-            {deleteMutation.isPending && (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            )}
-            Hapus
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </p>
+          {item && (
+            <div className="mt-3 rounded-lg bg-feedback-danger-bg px-4 py-3 text-sm text-crimson-700 space-y-1">
+              <p className="font-medium">
+                {item.code} - {item.name}
+              </p>
+              {item.tim?.name && <p>Tim: {item.tim.name}</p>}
+              <p>Target: {item.target}%</p>
+            </div>
+          )}
+        </>
+      }
+      confirmLabel="Hapus"
+      busyLabel="Menghapus…"
+      variant="destructive"
+      showReason={false}
+      busy={deleteMutation.isPending}
+      error={deleteMutation.error?.message}
+      onConfirm={handleDelete}
+    />
   );
 }
 
@@ -577,32 +575,32 @@ export default function IKUPage() {
             title="Total IKU"
             value={stats.total}
             icon={FileText}
-            iconBgColor="bg-navy-50"
-            iconColor="text-navy-700"
+            iconBgColor="bg-surface-sunken"
+            iconColor="text-content-primary"
             subtitle="Periode aktif"
           />
           <StatCard
             title="Rata-rata Target"
             value={`${stats.avgTarget}%`}
             icon={Target}
-            iconBgColor="bg-blue-50"
-            iconColor="text-blue-600"
+            iconBgColor="bg-feedback-info-bg"
+            iconColor="text-feedback-info"
             subtitle="Target pencapaian"
           />
           <StatCard
             title="Dengan Tim"
             value={stats.withTim}
             icon={TrendingUp}
-            iconBgColor="bg-emerald-50"
-            iconColor="text-emerald-600"
+            iconBgColor="bg-feedback-success-bg"
+            iconColor="text-feedback-success"
             subtitle="Assigned ke tim"
           />
           <StatCard
             title="Tanpa Tim"
             value={stats.noTim}
             icon={FileText}
-            iconBgColor="bg-warm-100"
-            iconColor="text-navy-500"
+            iconBgColor="bg-surface-sunken"
+            iconColor="text-content-secondary"
             subtitle="Belum assigned"
           />
         </div>
@@ -611,18 +609,18 @@ export default function IKUPage() {
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-content-secondary" />
               <Input
                 placeholder="Cari IKU..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 w-full sm:w-64 border-warm-200 rounded-lg"
+                className="pl-9 w-full sm:w-64 border-border-subtle rounded-lg"
               />
             </div>
             <Select value={filterPeriodeId} onValueChange={setFilterPeriodeId}>
-              <SelectTrigger className={cn(
-                "w-full sm:w-[180px] border-warm-200 rounded-lg transition-colors",
-                filterPeriodeId !== "all" && "border-navy-400 bg-navy-50"
+              <SelectTrigger aria-label="Filter tahun" className={cn(
+                "w-full sm:w-[180px] border-border-subtle rounded-lg transition-colors",
+                filterPeriodeId !== "all" && "border-primary bg-surface-sunken"
               )}>
                 <SelectValue placeholder="Semua Tahun" />
               </SelectTrigger>
@@ -637,9 +635,9 @@ export default function IKUPage() {
             </Select>
 
             <Select value={filterTimId} onValueChange={setFilterTimId}>
-              <SelectTrigger className={cn(
-                "w-full sm:w-[180px] border-warm-200 rounded-lg transition-colors",
-                filterTimId !== "all" && "border-navy-400 bg-navy-50"
+              <SelectTrigger aria-label="Filter tim" className={cn(
+                "w-full sm:w-[180px] border-border-subtle rounded-lg transition-colors",
+                filterTimId !== "all" && "border-primary bg-surface-sunken"
               )}>
                 <SelectValue placeholder="Semua Tim" />
               </SelectTrigger>
@@ -660,11 +658,11 @@ export default function IKUPage() {
         </div>
 
         {/* Table */}
-        <Card className="border-warm-200 overflow-hidden">
+        <Card variant="surface" className="overflow-hidden">
           {isLoading ? (
             <div className="flex items-center justify-center py-16">
-              <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
-              <span className="ml-2 text-sm text-navy-500">Memuat data...</span>
+              <Loader2 className="h-6 w-6 animate-spin text-content-secondary" />
+              <span className="ml-2 text-sm text-content-secondary">Memuat data...</span>
             </div>
           ) : ikuList.length === 0 ? (
             <EmptyState
@@ -688,20 +686,20 @@ export default function IKUPage() {
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-warm-50 hover:bg-warm-50">
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-20">
+                  <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-20">
                       Kode
                     </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                       Nama IKU
                     </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                       Tim
                     </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-28 text-center">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-28 text-center">
                       Target
                     </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-24 text-center">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-24 text-center">
                       RK Ketua
                     </TableHead>
                     <TableHead className="px-6 w-12" />
@@ -709,19 +707,19 @@ export default function IKUPage() {
                 </TableHeader>
                 <TableBody>
                   {ikuList.map((iku) => (
-                    <TableRow key={iku.id} className="hover:bg-warm-50/50">
+                    <TableRow key={iku.id} className="hover:bg-surface-canvas/50">
                       <TableCell className="px-6 py-4">
-                        <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-navy-800 text-white text-xs font-bold whitespace-nowrap">
+                        <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-primary text-primary-foreground text-xs font-bold whitespace-nowrap">
                           {iku.code}
                         </span>
                       </TableCell>
                       <TableCell className="px-6 py-4">
                         <div>
-                          <p className="font-medium text-navy-900">
+                          <p className="font-medium text-content-primary">
                             {iku.name}
                           </p>
                           {iku.description && (
-                            <p className="text-xs text-navy-400 mt-0.5 line-clamp-1">
+                            <p className="text-xs text-content-secondary mt-0.5 line-clamp-1">
                               {iku.description}
                             </p>
                           )}
@@ -729,11 +727,11 @@ export default function IKUPage() {
                       </TableCell>
                       <TableCell className="px-6 py-4">
                         {iku.tim?.name ? (
-                          <p className="text-sm text-navy-700">
+                          <p className="text-sm text-content-primary">
                             {iku.tim.name}
                           </p>
                         ) : (
-                          <span className="text-xs text-navy-400">
+                          <span className="text-xs text-content-secondary">
                             Tidak ada tim
                           </span>
                         )}
@@ -741,7 +739,7 @@ export default function IKUPage() {
                       <TableCell className="px-6 py-4 text-center">
                         <Badge
                           variant="outline"
-                          className="bg-blue-50 text-blue-700 border-blue-200 rounded-full text-xs font-semibold"
+                          className="bg-feedback-info-bg text-feedback-info border-feedback-info/30 rounded-full text-xs font-semibold"
                         >
                           {iku.target}%
                         </Badge>
@@ -749,7 +747,7 @@ export default function IKUPage() {
                       <TableCell className="px-6 py-4 text-center">
                         <Badge
                           variant="outline"
-                          className="bg-navy-50 text-navy-600 border-navy-200 rounded-full text-[11px]"
+                          className="bg-surface-sunken text-content-secondary border-border-default rounded-full text-[11px]"
                         >
                           {iku._count?.rkKetua ?? 0}
                         </Badge>
@@ -759,26 +757,26 @@ export default function IKUPage() {
                           <div className="flex items-center gap-1">
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Button
+                                <Button aria-label="Edit IKU"
                                   variant="ghost"
                                   size="icon"
-                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
+                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-surface-sunken"
                                   onClick={() => setEditItem(iku)}
                                 >
-                                  <Pencil className="h-3.5 w-3.5 text-navy-400" />
+                                  <Pencil className="h-3.5 w-3.5 text-content-secondary" />
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent>Edit</TooltipContent>
                             </Tooltip>
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Button
+                                <Button aria-label="Hapus IKU"
                                   variant="ghost"
                                   size="icon"
-                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-red-50"
+                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-feedback-danger-bg"
                                   onClick={() => setDeleteItem(iku)}
                                 >
-                                  <Trash2 className="h-3.5 w-3.5 text-red-400" />
+                                  <Trash2 className="h-3.5 w-3.5 text-feedback-danger" />
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent>Hapus</TooltipContent>

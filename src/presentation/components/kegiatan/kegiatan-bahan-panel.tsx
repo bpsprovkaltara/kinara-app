@@ -64,7 +64,7 @@ export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
 
   if (!unitKerjaId) {
     return (
-      <Card className="border-warm-200 p-6 text-sm text-navy-500">
+      <Card variant="surface" className="p-6 text-sm text-content-secondary">
         Unit kerja tidak tersedia di sesi.
       </Card>
     );
@@ -74,9 +74,9 @@ export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-end gap-3">
         <div className="flex-1">
-          <Label className="text-navy-700">Lampirkan dari library</Label>
+          <Label className="text-content-primary">Lampirkan dari library</Label>
           <Select value={selectedBahanId} onValueChange={setSelectedBahanId}>
-            <SelectTrigger className="rounded-xl border-warm-200 mt-1">
+            <SelectTrigger aria-label="Lampirkan dari library" className="rounded-xl border-border-subtle mt-1">
               <SelectValue placeholder="Pilih bahan unit kerja" />
             </SelectTrigger>
             <SelectContent>
@@ -113,10 +113,10 @@ export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
 
       {isLoading ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
+          <Loader2 className="h-6 w-6 animate-spin text-content-secondary" />
         </div>
       ) : links.length === 0 ? (
-        <Card className="border-warm-200">
+        <Card variant="surface">
           <EmptyState
             icon={Paperclip}
             title="Belum ada bahan terlampir"
@@ -124,10 +124,10 @@ export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
           />
         </Card>
       ) : (
-        <Card className="border-warm-200 overflow-hidden">
+        <Card variant="surface" className="overflow-hidden">
           <Table>
             <TableHeader>
-              <TableRow className="bg-warm-50">
+              <TableRow className="bg-surface-canvas">
                 <TableHead className="px-6">Judul</TableHead>
                 <TableHead className="px-6">Tags</TableHead>
                 <TableHead className="px-6">Akses</TableHead>
@@ -137,7 +137,7 @@ export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
             <TableBody>
               {links.map((link) => (
                 <TableRow key={link.id}>
-                  <TableCell className="px-6 font-medium text-navy-900">
+                  <TableCell className="px-6 font-medium text-content-primary">
                     {link.bahan.judul}
                   </TableCell>
                   <TableCell className="px-6">
@@ -147,14 +147,14 @@ export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
                           <Badge
                             key={tag}
                             variant="secondary"
-                            className="rounded-md bg-warm-100 text-navy-600"
+                            className="rounded-md bg-surface-sunken text-content-secondary"
                           >
                             {tag}
                           </Badge>
                         ))}
                       </div>
                     ) : (
-                      <span className="text-xs text-navy-400">—</span>
+                      <span className="text-xs text-content-secondary">—</span>
                     )}
                   </TableCell>
                   <TableCell className="px-6">
@@ -163,20 +163,20 @@ export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
                         href={link.bahan.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-sm text-amber-700 hover:underline"
+                        className="inline-flex items-center gap-1 text-sm text-content-accent hover:underline"
                       >
                         <Link2 className="h-3.5 w-3.5" />
                         Buka
                       </a>
                     ) : (
-                      <span className="text-xs text-navy-400">—</span>
+                      <span className="text-xs text-content-secondary">—</span>
                     )}
                   </TableCell>
                   <TableCell className="px-6 text-right">
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-red-600"
+                      className="text-feedback-danger"
                       onClick={() => detachMutation.mutate(link.bahanId)}
                       disabled={detachMutation.isPending}
                     >
