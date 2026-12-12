@@ -37,7 +37,7 @@ import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import type { AktivitasPelaksanaanRow } from "@/presentation/components/task/aktivitas-pelaksanaan-sheet";
 import { TaskStatsCards } from "@/presentation/components/task/task-stats-cards";
-import { Tabs, TabsList, TabsTrigger } from "@/presentation/components/registry-ui/tabs";
+import { Button } from "@/presentation/components/registry-ui/button";
 import { TaskToolbar } from "@/presentation/components/task/task-toolbar";
 import { TaskCreateSheet } from "@/presentation/components/task/task-create-sheet";
 import { TaskEditSheet } from "@/presentation/components/task/task-edit-sheet";
@@ -49,6 +49,10 @@ type ViewMode = "table" | "kanban" | "calendar";
 /** Skop pelaksana: semua / tugas saya / tugas anggota */
 type AssigneeScope = "all" | "mine" | "members";
 type TautanView = "tertaut" | "belum";
+const TAUTAN_OPTIONS: { value: TautanView; label: string }[] = [
+  { value: "tertaut", label: "Tertaut RK" },
+  { value: "belum", label: "Belum tertaut" },
+];
 const PAGE_LIMIT = 20;
 
 const TaskTableView = dynamic(
@@ -481,12 +485,21 @@ export default function TaskPage() {
         {/* Stats */}
         <TaskStatsCards stats={stats} />
 
-        <Tabs value={tautanView} onValueChange={(v) => setTautanView(v as TautanView)}>
-          <TabsList>
-            <TabsTrigger value="tertaut">Tertaut RK</TabsTrigger>
-            <TabsTrigger value="belum">Belum tertaut</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        {/* Grup toggle, bukan tablist: pilihan ini memfilter daftar yang sama, tanpa panel terpisah. */}
+        <div role="group" aria-label="Keadaan tautan aktivitas" className="flex flex-wrap gap-2">
+          {TAUTAN_OPTIONS.map((opt) => (
+            <Button
+              key={opt.value}
+              type="button"
+              size="sm"
+              variant={tautanView === opt.value ? "default" : "outline"}
+              aria-pressed={tautanView === opt.value}
+              onClick={() => setTautanView(opt.value)}
+            >
+              {opt.label}
+            </Button>
+          ))}
+        </div>
 
         {/* Toolbar */}
         <TaskToolbar

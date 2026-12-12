@@ -175,9 +175,11 @@ export default function DelegasiTugasPage() {
                 size="sm"
                 variant="outline"
                 onClick={() => handleOpenBulk(tim.id)}
+                // Di bawah sm hanya ikon agar nama tim tidak terpotong; nama aksesibel tetap.
+                aria-label="Delegasi Massal"
               >
-                <Layers className="h-3.5 w-3.5 mr-1.5" />
-                Delegasi Massal
+                <Layers className="h-3.5 w-3.5 sm:mr-1.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Delegasi Massal</span>
               </Button>
             }
             contentClassName="space-y-4"

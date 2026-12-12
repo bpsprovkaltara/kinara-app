@@ -179,6 +179,8 @@ export function TaskToolbar({
                 <TooltipTrigger asChild>
                   <button
                     role="tab"
+                    // Label teks disembunyikan di bawah sm; nama aksesibel tetap ada.
+                    aria-label={mode.label}
                     aria-selected={isActive}
                     tabIndex={isActive ? 0 : -1}
                     onClick={() => onViewChange(mode.value)}
@@ -187,7 +189,7 @@ export function TaskToolbar({
                       : "text-muted-foreground hover:text-content-secondary"
                       }`}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-4 w-4" aria-hidden="true" />
                     <span className="hidden sm:inline">{mode.label}</span>
                     {isActive && (
                       <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-primary rounded-full" />
@@ -207,7 +209,7 @@ export function TaskToolbar({
 
       <div className="px-5 py-3 space-y-3">
         {/* Baris atas: pencarian (kiri) + counter hasil + tombol tambah (kanan) */}
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full sm:w-[220px] shrink-0">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
