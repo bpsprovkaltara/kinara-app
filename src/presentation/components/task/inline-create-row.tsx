@@ -33,7 +33,7 @@ const STATUS_OPTIONS = [
 ];
 
 const INLINE_FIELD_CLASS =
-  "h-8 border-0 bg-transparent rounded-md shadow-none px-2 text-xs text-content-secondary focus:ring-1 focus:ring-inset focus:ring-ring focus:bg-card data-[placeholder]:text-muted-foreground";
+  "h-8 border-0 bg-transparent rounded-md shadow-none px-2 text-xs text-content-secondary focus:ring-1 focus:ring-inset focus:ring-ring focus:bg-card data-[placeholder]:text-content-secondary";
 
 const INLINE_INPUT_CLASS =
   "h-8 border-0 bg-transparent rounded-md shadow-none px-2 placeholder:text-muted-foreground text-content-secondary focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring focus-visible:bg-card";

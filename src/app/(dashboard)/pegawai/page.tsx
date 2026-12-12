@@ -211,7 +211,7 @@ export default function PegawaiPage() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="w-36" aria-label="Filter status">
+              <SelectTrigger className="w-36 data-[placeholder]:text-content-secondary" aria-label="Filter status">
                 <SlidersHorizontal className="h-4 w-4 mr-1 text-content-tertiary" aria-hidden="true" />
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
@@ -231,7 +231,7 @@ export default function PegawaiPage() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="w-44" aria-label="Filter jenis jabatan">
+              <SelectTrigger className="w-44 data-[placeholder]:text-content-secondary" aria-label="Filter jenis jabatan">
                 <SelectValue placeholder="Jenis Jabatan" />
               </SelectTrigger>
               <SelectContent>

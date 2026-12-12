@@ -69,14 +69,14 @@ export function TagsInput({
             <Badge
               key={tag}
               variant="secondary"
-              className="gap-1 rounded-lg bg-warm-100 text-navy-700 hover:bg-warm-200"
+              className="gap-1 rounded-lg bg-muted text-content-primary hover:bg-muted/70"
             >
               {tag}
               {!disabled && (
                 <button
                   type="button"
                   onClick={() => removeTag(tag)}
-                  className="rounded-sm hover:text-navy-900"
+                  className="rounded-sm hover:text-content-primary"
                   aria-label={`Hapus tag ${tag}`}
                 >
                   <X className="h-3 w-3" />
@@ -87,7 +87,7 @@ export function TagsInput({
         </div>
       )}
       <Input
-        className="rounded-xl border-warm-200"
+        className="rounded-xl border-border"
         value={input}
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={onKeyDown}
@@ -97,7 +97,7 @@ export function TagsInput({
         placeholder={placeholder}
         disabled={disabled}
       />
-      <p className="text-xs text-navy-400">Pisahkan dengan Enter atau koma. Tag disimpan lowercase.</p>
+      <p className="text-xs text-content-secondary">Pisahkan dengan Enter atau koma. Tag disimpan lowercase.</p>
     </div>
   );
 }

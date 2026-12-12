@@ -42,15 +42,15 @@ export function FormSheet({
           className,
         )}
       >
-        <SheetHeader className="shrink-0 space-y-1 border-b border-warm-200 px-6 py-5 text-left">
-          <SheetTitle className="text-navy-900">{title}</SheetTitle>
+        <SheetHeader className="shrink-0 space-y-1 border-b border-border px-6 py-5 text-left">
+          <SheetTitle className="text-content-primary">{title}</SheetTitle>
           {description ? (
-            <SheetDescription className="text-navy-500">{description}</SheetDescription>
+            <SheetDescription className="text-content-secondary">{description}</SheetDescription>
           ) : null}
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">{children}</div>
         {footer ? (
-          <SheetFooter className="shrink-0 border-t border-warm-200 px-6 py-4 sm:justify-end">
+          <SheetFooter className="shrink-0 border-t border-border px-6 py-4 sm:justify-end">
             {footer}
           </SheetFooter>
         ) : null}

@@ -104,20 +104,20 @@ export function FileDropzone({
     return (
       <div
         className={cn(
-          "flex w-full min-w-0 max-w-full items-center gap-3 overflow-hidden rounded-xl border border-warm-200 bg-warm-50 px-4 py-3",
+          "flex w-full min-w-0 max-w-full items-center gap-3 overflow-hidden rounded-xl border border-border bg-muted px-4 py-3",
           className,
         )}
       >
-        <FileUp className="h-5 w-5 shrink-0 text-navy-500" />
+        <FileUp className="h-5 w-5 shrink-0 text-content-secondary" />
         <div className="min-w-0 flex-1 overflow-hidden">
           <p
-            className="truncate text-sm font-medium text-navy-800"
+            className="truncate text-sm font-medium text-content-primary"
             title={value.fileName}
           >
             {value.fileName}
           </p>
           {value.sizeBytes != null && (
-            <p className="text-xs text-navy-400">{formatBytes(value.sizeBytes)}</p>
+            <p className="text-xs text-content-secondary">{formatBytes(value.sizeBytes)}</p>
           )}
         </div>
         {onClear && (
@@ -155,21 +155,21 @@ export function FileDropzone({
         className={cn(
           "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors",
           isDragging
-            ? "border-navy-400 bg-navy-50"
-            : "border-warm-200 bg-warm-50/50 hover:border-warm-300 hover:bg-warm-50",
+            ? "border-primary bg-primary/10"
+            : "border-border bg-muted/50 hover:border-border-strong hover:bg-muted",
           (disabled || uploading) && "cursor-not-allowed opacity-60",
         )}
       >
         {uploading ? (
-          <Loader2 className="h-8 w-8 animate-spin text-navy-400" />
+          <Loader2 className="h-8 w-8 animate-spin text-content-secondary" />
         ) : (
-          <Upload className="h-8 w-8 text-navy-400" />
+          <Upload className="h-8 w-8 text-content-secondary" />
         )}
         <div>
-          <p className="text-sm font-medium text-navy-700">
+          <p className="text-sm font-medium text-content-primary">
             {uploading ? "Mengunggah..." : "Seret file ke sini atau klik untuk pilih"}
           </p>
-          <p className="mt-1 text-xs text-navy-400">{hint}</p>
+          <p className="mt-1 text-xs text-content-secondary">{hint}</p>
         </div>
         <input
           ref={inputRef}
@@ -180,7 +180,7 @@ export function FileDropzone({
           onChange={onInputChange}
         />
       </div>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-feedback-danger">{error}</p>}
     </div>
   );
 }

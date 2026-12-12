@@ -3,7 +3,7 @@
 /**
  * Komponen filter chip bergaya Linear — pill tunggal yang membuka popover
  * pilihan. Ketika kosong tampil dengan border putus-putus; ketika aktif
- * tampil dengan background navy-50 dan tombol hapus inline.
+ * tampil dengan background primary/10 dan tombol hapus inline.
  */
 
 import { useState } from "react";
@@ -55,7 +55,7 @@ interface FilterChipProps {
  * FilterChip — pill filter single-select bergaya Linear.
  *
  * Saat kosong: border putus-putus dengan ikon Plus.
- * Saat aktif: background navy-50 dengan label pilihan dan tombol hapus.
+ * Saat aktif: background primary/10 dengan label pilihan dan tombol hapus.
  * Popover berisi Command palette; bisa dilengkapi input pencarian.
  */
 export function FilterChip({
@@ -101,11 +101,11 @@ export function FilterChip({
             disabled={isDisabled}
             className={cn(
               "rounded-full h-8 pl-3 pr-1 text-sm inline-flex items-center gap-1.5",
-              "border border-navy-300 bg-navy-50 text-navy-800 transition-colors",
+              "border border-primary/30 bg-primary/10 text-content-primary transition-colors",
               isDisabled && "opacity-50 cursor-not-allowed",
             )}
           >
-            <span className="text-navy-500">{label}:</span>
+            <span className="text-content-secondary">{label}:</span>
             <span className="font-semibold max-w-[160px] truncate">
               {selectedLabel}
             </span>
@@ -114,7 +114,7 @@ export function FilterChip({
               role="button"
               tabIndex={0}
               aria-label={`Hapus filter ${label}`}
-              className="ml-0.5 p-0.5 rounded-full hover:bg-navy-100"
+              className="ml-0.5 p-0.5 rounded-full hover:bg-primary/15"
               onClick={handleClear}
               onKeyDown={handleKeyDownClear}
             >
@@ -128,8 +128,8 @@ export function FilterChip({
             disabled={isDisabled}
             className={cn(
               "rounded-full h-8 px-3 text-sm inline-flex items-center gap-1",
-              "border border-dashed border-warm-300 text-navy-500 bg-white transition-colors",
-              "hover:border-navy-400 hover:text-navy-700",
+              "border border-dashed border-border-strong text-content-secondary bg-card transition-colors",
+              "hover:border-primary/50 hover:text-content-primary",
               isDisabled && "opacity-50 cursor-not-allowed",
             )}
           >

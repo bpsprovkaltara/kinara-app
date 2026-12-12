@@ -64,7 +64,7 @@ function renderNavLink(item: AppSidebarNavItem, children: React.ReactNode) {
 function KinaraLogo({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <div className="w-9 h-9 shrink-0 rounded-lg bg-amber-600 flex items-center justify-center">
+      <div className="w-9 h-9 shrink-0 rounded-lg bg-warning flex items-center justify-center">
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <path d="M3 4h14M3 8h10M3 12h14M3 16h8" stroke="white" strokeWidth="2" strokeLinecap="round" />
         </svg>
@@ -172,7 +172,7 @@ export function AppShell({ children }: AppShellProps) {
           <div className="min-w-0">
             <h1 className="truncate text-xl font-semibold text-foreground">{title}</h1>
             {description && (
-              <p className="hidden truncate text-sm text-muted-foreground sm:block">{description}</p>
+              <p className="hidden truncate text-sm text-content-secondary sm:block">{description}</p>
             )}
           </div>
         }

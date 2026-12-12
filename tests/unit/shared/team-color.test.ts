@@ -10,7 +10,7 @@ describe('getTeamColor', () => {
     for (const key of ['', 'a', 'Tim Neraca', '🙂', 'x'.repeat(500)]) {
       const color = getTeamColor(key);
       expect(Object.keys(color).sort()).toEqual(['chipBg', 'chipBorder', 'chipText', 'dot', 'ring', 'spine']);
-      expect(color.dot).toMatch(/^bg-[a-z]+-500$/);
+      expect(color.dot).toMatch(/^bg-chart-\d+$/);
     }
   });
 

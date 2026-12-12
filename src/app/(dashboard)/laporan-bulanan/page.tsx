@@ -194,7 +194,7 @@ export default function LaporanBulananPage() {
                   <h3 className="font-medium text-content-primary truncate">{laporan.judul}</h3>
                   <div className="flex items-center gap-4 mt-2 text-sm text-content-secondary">
                     <span>
-                      <span className="font-medium text-emerald-700">{laporan.aktivitasSelesai}</span>
+                      <span className="font-medium text-content-primary">{laporan.aktivitasSelesai}</span>
                       /{laporan.totalAktivitas} aktivitas selesai
                     </span>
                     <span className="font-medium">{laporan.persenPenyelesaian.toFixed(0)}%</span>

@@ -76,11 +76,11 @@ export function TopbarActions() {
       <button
         type="button"
         onClick={handleSearchClick}
-        className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-lg bg-muted hover:bg-accent text-muted-foreground text-sm transition-colors"
+        className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-lg bg-muted hover:bg-accent text-content-secondary text-sm transition-colors"
       >
         <Search className="h-4 w-4" />
         <span>Cari...</span>
-        <kbd className="text-[11px] bg-background px-1.5 py-0.5 rounded border border-border text-muted-foreground font-sans">
+        <kbd className="text-[11px] bg-background px-1.5 py-0.5 rounded border border-border text-content-secondary font-sans">
           /
         </kbd>
       </button>
@@ -97,7 +97,7 @@ export function TopbarActions() {
             {unreadCount > 0 && (
               <span
                 aria-hidden
-                className="absolute top-1 right-1 min-w-[16px] h-4 flex items-center justify-center px-1 rounded-full bg-amber-500 text-white text-[9px] font-bold border border-background"
+                className="absolute top-1 right-1 min-w-[16px] h-4 flex items-center justify-center px-1 rounded-full bg-brand-accent text-brand-accent-fg text-[9px] font-bold border border-background"
               >
                 {unreadCount}
               </span>
@@ -111,7 +111,7 @@ export function TopbarActions() {
               <button
                 type="button"
                 onClick={() => markAllRead.mutate()}
-                className="text-xs text-muted-foreground hover:text-foreground font-medium hover:underline transition-colors"
+                className="text-xs text-content-secondary hover:text-foreground font-medium hover:underline transition-colors"
               >
                 Tandai semua dibaca
               </button>
@@ -119,12 +119,12 @@ export function TopbarActions() {
           </div>
           <div className="max-h-80 overflow-y-auto divide-y divide-border">
             {isLoading ? (
-              <div className="flex items-center justify-center py-8 text-muted-foreground text-sm gap-2">
+              <div className="flex items-center justify-center py-8 text-content-secondary text-sm gap-2">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 <span>Memuat...</span>
               </div>
             ) : notifications.length === 0 ? (
-              <div className="py-8 text-center text-muted-foreground text-sm">
+              <div className="py-8 text-center text-content-secondary text-sm">
                 Tidak ada notifikasi.
               </div>
             ) : (
@@ -135,7 +135,7 @@ export function TopbarActions() {
                   onClick={() => handleNotificationClick(notif)}
                   className={cn(
                     "w-full text-left p-4 hover:bg-muted focus-visible:bg-muted transition-colors flex gap-2.5 items-start",
-                    !notif.isRead && "bg-amber-50/30"
+                    !notif.isRead && "bg-warning-bg/50"
                   )}
                 >
                   <span className="block flex-1 min-w-0">
@@ -143,16 +143,16 @@ export function TopbarActions() {
                       <span className={cn("block text-xs font-semibold text-foreground", !notif.isRead && "font-bold")}>
                         {notif.title}
                       </span>
-                      <span className="text-[9px] text-muted-foreground shrink-0 mt-0.5">
+                      <span className="text-[9px] text-content-secondary shrink-0 mt-0.5">
                         {formatTime(notif.createdAt)}
                       </span>
                     </span>
-                    <span className="block text-xs text-muted-foreground mt-1 line-clamp-2">
+                    <span className="block text-xs text-content-secondary mt-1 line-clamp-2">
                       {notif.message}
                     </span>
                   </span>
                   {!notif.isRead && (
-                    <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0 mt-1.5" />
+                    <span className="w-2 h-2 rounded-full bg-brand-accent shrink-0 mt-1.5" />
                   )}
                 </button>
               ))

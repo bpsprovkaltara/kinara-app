@@ -76,7 +76,7 @@ function HierarchySummary({ data }: { data: RKIKUNode[] }) {
     { label: "IKU", count: stats.totalIKU, icon: Target, color: "text-content-primary bg-surface-sunken" },
     { label: "RK Ketua", count: stats.totalRKKetua, icon: FileText, color: "text-feedback-info bg-feedback-info-bg" },
     { label: "Proyek", count: stats.totalProyek, icon: FolderKanban, color: "text-content-accent bg-feedback-warning-bg" },
-    { label: "RK Anggota", count: stats.totalRKAnggota, icon: ClipboardList, color: "text-emerald-700 bg-feedback-success-bg" },
+    { label: "RK Anggota", count: stats.totalRKAnggota, icon: ClipboardList, color: "text-feedback-success bg-feedback-success-bg" },
   ];
 
   return (
@@ -437,7 +437,7 @@ export default function RencanaKinerjaPage() {
                   <SelectItem key={p.id} value={p.id}>
                     {p.name}
                     {p.isActive && (
-                      <Badge variant="outline" className="ml-2 text-[10px] border-feedback-success/30 text-emerald-700 bg-feedback-success-bg">
+                      <Badge variant="outline" className="ml-2 text-[10px] border-feedback-success/30 text-content-primary bg-feedback-success-bg">
                         Aktif
                       </Badge>
                     )}

@@ -90,14 +90,14 @@ export function GlobalSearchDialog() {
       />
       <CommandList className="pb-2">
         {loading && (
-          <div className="flex items-center justify-center py-6 text-slate-500 text-sm gap-2">
-            <Loader2 className="h-4 w-4 animate-spin text-navy-600" />
+          <div className="flex items-center justify-center py-6 text-content-secondary text-sm gap-2">
+            <Loader2 className="h-4 w-4 animate-spin text-content-secondary" />
             <span>Sedang mencari...</span>
           </div>
         )}
 
         {!loading && query.trim().length >= 2 && !results && (
-          <CommandEmpty className="py-6 text-slate-500 text-sm">Tidak ada hasil ditemukan.</CommandEmpty>
+          <CommandEmpty className="py-6 text-content-secondary text-sm">Tidak ada hasil ditemukan.</CommandEmpty>
         )}
 
         {results && (
@@ -111,9 +111,9 @@ export function GlobalSearchDialog() {
                     onSelect={() => handleSelect("/proyek")}
                     className="flex items-center gap-2"
                   >
-                    <Folder className="h-4 w-4 text-navy-500" />
-                    <span className="font-semibold text-xs text-navy-800 bg-navy-50 px-1.5 py-0.5 rounded border border-navy-100">{p.code}</span>
-                    <span className="text-navy-900">{p.name}</span>
+                    <Folder className="h-4 w-4 text-content-secondary" />
+                    <span className="font-semibold text-xs text-content-primary bg-muted px-1.5 py-0.5 rounded border border-border">{p.code}</span>
+                    <span className="text-foreground">{p.name}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -128,9 +128,9 @@ export function GlobalSearchDialog() {
                     onSelect={() => handleSelect("/rk-anggota")}
                     className="flex items-center gap-2"
                   >
-                    <FileText className="h-4 w-4 text-amber-500" />
-                    <span className="font-semibold text-xs text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-100">{rk.code}</span>
-                    <span className="text-slate-900">{rk.name}</span>
+                    <FileText className="h-4 w-4 text-warning" />
+                    <span className="font-semibold text-xs text-content-primary bg-warning-bg px-1.5 py-0.5 rounded border border-warning/30">{rk.code}</span>
+                    <span className="text-foreground">{rk.name}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -145,9 +145,9 @@ export function GlobalSearchDialog() {
                     onSelect={() => handleSelect("/rk-ketua")}
                     className="flex items-center gap-2"
                   >
-                    <FileText className="h-4 w-4 text-emerald-500" />
-                    <span className="font-semibold text-xs text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100">{rk.code}</span>
-                    <span className="text-slate-900">{rk.name}</span>
+                    <FileText className="h-4 w-4 text-success" />
+                    <span className="font-semibold text-xs text-content-primary bg-success-bg px-1.5 py-0.5 rounded border border-success/30">{rk.code}</span>
+                    <span className="text-foreground">{rk.name}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -162,8 +162,8 @@ export function GlobalSearchDialog() {
                     onSelect={() => handleSelect("/tim")}
                     className="flex items-center gap-2"
                   >
-                    <Users className="h-4 w-4 text-purple-500" />
-                    <span className="text-slate-900">{t.name}</span>
+                    <Users className="h-4 w-4 text-info" />
+                    <span className="text-foreground">{t.name}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -178,10 +178,10 @@ export function GlobalSearchDialog() {
                     onSelect={() => handleSelect("/pegawai")}
                     className="flex items-center gap-2"
                   >
-                    <User className="h-4 w-4 text-sky-500" />
+                    <User className="h-4 w-4 text-info" />
                     <div className="flex flex-col">
-                      <span className="text-slate-900 font-medium">{peg.namaLengkap}</span>
-                      <span className="text-[10px] text-slate-500">{peg.nip} - {peg.jabatan}</span>
+                      <span className="text-foreground font-medium">{peg.namaLengkap}</span>
+                      <span className="text-[10px] text-content-secondary">{peg.nip} - {peg.jabatan}</span>
                     </div>
                   </CommandItem>
                 ))}
@@ -197,10 +197,10 @@ export function GlobalSearchDialog() {
                     onSelect={() => handleSelect("/task")}
                     className="flex items-center gap-2"
                   >
-                    <ClipboardList className="h-4 w-4 text-rose-500" />
-                    <span className="font-semibold text-xs text-rose-800 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-100">{a.code}</span>
-                    <span className="text-slate-900">{a.name}</span>
-                    <span className="text-[10px] bg-slate-100 text-slate-600 px-1 rounded ml-auto">{a.status}</span>
+                    <ClipboardList className="h-4 w-4 text-feedback-danger" />
+                    <span className="font-semibold text-xs text-content-primary bg-feedback-danger-bg px-1.5 py-0.5 rounded border border-destructive/30">{a.code}</span>
+                    <span className="text-foreground">{a.name}</span>
+                    <span className="text-[10px] bg-muted text-content-secondary px-1 rounded ml-auto">{a.status}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>

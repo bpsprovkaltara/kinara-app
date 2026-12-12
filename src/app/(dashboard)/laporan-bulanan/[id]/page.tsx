@@ -33,7 +33,7 @@ const BULAN_NAMES = [
 
 function StatusBadge({ status }: { status: string }) {
   const colors: Record<string, string> = {
-    DONE: "bg-feedback-success-bg text-emerald-700",
+    DONE: "bg-feedback-success-bg text-content-primary",
     IN_PROGRESS: "bg-feedback-info-bg text-feedback-info",
     TODO: "bg-muted text-content-secondary",
     BLOCKED: "bg-feedback-danger-bg text-feedback-danger",
@@ -146,7 +146,7 @@ export default function LaporanBulananDetailPage({
             {
               label: "Selesai",
               value: laporan.aktivitasSelesai,
-              icon: <CheckCircle2 className="h-4 w-4 text-emerald-700" />,
+              icon: <CheckCircle2 className="h-4 w-4 text-feedback-success" />,
             },
             {
               label: "% Penyelesaian",

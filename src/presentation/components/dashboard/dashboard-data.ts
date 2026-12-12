@@ -15,7 +15,7 @@ export const taskStatusStyles: Record<string, { border: string; label: string; d
 
 /** Tingkat heatmap, dari tertinggi. Teks tiap tingkat lolos kontras 4.5:1. */
 export const heatTiers = [
-  { min: 80, label: "≥80%", className: "bg-feedback-success-bg text-emerald-700" },
+  { min: 80, label: "≥80%", className: "bg-feedback-success-bg text-content-primary" },
   { min: 60, label: "60-79%", className: "bg-feedback-warning-bg text-content-accent" },
   { min: 40, label: "40-59%", className: "bg-feedback-warning text-content-primary" },
   { min: -Infinity, label: "<40%", className: "bg-feedback-danger text-content-inverse" },

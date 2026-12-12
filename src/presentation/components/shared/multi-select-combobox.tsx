@@ -72,13 +72,13 @@ export function MultiSelectCombobox({
           aria-expanded={open}
           disabled={disabled}
           className={cn(
-            "flex h-auto min-h-[2.25rem] w-full items-center justify-between rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 text-slate-950 font-normal hover:bg-white hover:border-slate-400 transition-colors",
+            "flex h-auto min-h-[2.25rem] w-full items-center justify-between rounded-md border border-input bg-card px-3 py-1.5 text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 text-foreground font-normal hover:bg-white hover:border-border-strong transition-colors",
             className
           )}
         >
           <div className="flex flex-wrap items-center gap-1">
             {selectedOptions.length === 0 && (
-              <span className="text-slate-500">{placeholder}</span>
+              <span className="text-content-secondary">{placeholder}</span>
             )}
             {selectedOptions.map((option) => (
               <Badge
@@ -109,7 +109,7 @@ export function MultiSelectCombobox({
                     handleUnselect(option.value);
                   }}
                 >
-                  <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+                  <X className="h-3 w-3 text-content-secondary hover:text-foreground" />
                 </div>
               </Badge>
             ))}
@@ -153,7 +153,7 @@ export function MultiSelectCombobox({
                       <span className="font-medium">{option.label}</span>
                     </div>
                     {option.description && (
-                      <span className="ml-6 text-xs text-slate-500 mt-0.5">
+                      <span className="ml-6 text-xs text-content-secondary mt-0.5">
                         {option.description}
                       </span>
                     )}

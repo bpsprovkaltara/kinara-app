@@ -38,7 +38,7 @@ export function ListPagination({
 
   return (
     <div className="flex flex-col gap-3 px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-xs text-navy-400">
+      <p className="text-xs text-content-secondary">
         Menampilkan {currentCount} dari {total} {itemLabel}
       </p>
       {safeTotalPages > 1 && (

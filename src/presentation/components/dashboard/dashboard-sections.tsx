@@ -186,7 +186,7 @@ export function IkiJptProgressSection() {
               <span
                 className={`shrink-0 text-sm font-semibold ml-4 ${
                   iku.progress >= 80
-                    ? "text-emerald-700"
+                    ? "text-content-primary"
                     : iku.progress >= 50
                     ? "text-content-accent"
                     : "text-feedback-danger"
@@ -372,7 +372,7 @@ export function CapaianIkiBarSection() {
                   className={cn(
                     "text-xs font-semibold",
                     iku.percentage >= 80
-                      ? "text-emerald-700"
+                      ? "text-content-primary"
                       : iku.percentage >= 50
                       ? "text-content-accent"
                       : "text-feedback-danger"

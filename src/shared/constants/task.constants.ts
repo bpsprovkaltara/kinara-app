@@ -4,10 +4,10 @@
  */
 
 export const TASK_STATUS_OPTIONS = [
-  { value: "TODO", label: "Todo", dot: "bg-navy-300", color: "text-navy-500" },
-  { value: "IN_PROGRESS", label: "In Progress", dot: "bg-amber-400", color: "text-amber-600" },
-  { value: "BLOCKED", label: "Blocked", dot: "bg-red-400", color: "text-red-500" },
-  { value: "DONE", label: "Done", dot: "bg-emerald-500", color: "text-emerald-600" },
+  { value: "TODO", label: "Todo", dot: "bg-muted-foreground", color: "text-content-secondary" },
+  { value: "IN_PROGRESS", label: "In Progress", dot: "bg-info", color: "text-info" },
+  { value: "BLOCKED", label: "Blocked", dot: "bg-destructive", color: "text-destructive" },
+  { value: "DONE", label: "Done", dot: "bg-success", color: "text-success" },
 ];
 
 export const JENIS_TASK_OPTIONS = [
@@ -47,8 +47,8 @@ export const AKTIVITAS_NILAI_RANGES = [
     min: 95,
     max: 100,
     label: "Di Atas Ekspektasi",
-    badgeClass: "border-emerald-300 bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-800",
-    activeClass: "ring-2 ring-emerald-500 border-emerald-500 bg-gradient-to-r from-emerald-100 to-teal-100",
+    badgeClass: "border-success/40 bg-success/10 text-content-primary",
+    activeClass: "ring-2 ring-success border-success bg-success/20",
   },
   {
     value: "NILAI_90_95",
@@ -56,8 +56,8 @@ export const AKTIVITAS_NILAI_RANGES = [
     min: 90,
     max: 95,
     label: "Sangat Baik",
-    badgeClass: "border-sky-300 bg-gradient-to-r from-sky-50 to-cyan-50 text-sky-800",
-    activeClass: "ring-2 ring-sky-500 border-sky-500 bg-gradient-to-r from-sky-100 to-cyan-100",
+    badgeClass: "border-info/40 bg-info/10 text-content-primary",
+    activeClass: "ring-2 ring-info border-info bg-info/20",
   },
   {
     value: "NILAI_85_90",
@@ -65,8 +65,8 @@ export const AKTIVITAS_NILAI_RANGES = [
     min: 85,
     max: 90,
     label: "Baik",
-    badgeClass: "border-blue-300 bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-800",
-    activeClass: "ring-2 ring-blue-500 border-blue-500 bg-gradient-to-r from-blue-100 to-indigo-100",
+    badgeClass: "border-primary/40 bg-primary/10 text-content-primary",
+    activeClass: "ring-2 ring-primary border-primary bg-primary/20",
   },
   {
     value: "NILAI_80_85",
@@ -74,8 +74,8 @@ export const AKTIVITAS_NILAI_RANGES = [
     min: 80,
     max: 85,
     label: "Cukup Baik",
-    badgeClass: "border-amber-300 bg-gradient-to-r from-amber-50 to-yellow-50 text-amber-800",
-    activeClass: "ring-2 ring-amber-500 border-amber-500 bg-gradient-to-r from-amber-100 to-yellow-100",
+    badgeClass: "border-warning/40 bg-warning/10 text-content-primary",
+    activeClass: "ring-2 ring-warning border-warning bg-warning/20",
   },
   {
     value: "NILAI_75_80",
@@ -83,8 +83,8 @@ export const AKTIVITAS_NILAI_RANGES = [
     min: 75,
     max: 80,
     label: "Memadai",
-    badgeClass: "border-orange-300 bg-gradient-to-r from-orange-50 to-amber-50 text-orange-800",
-    activeClass: "ring-2 ring-orange-500 border-orange-500 bg-gradient-to-r from-orange-100 to-amber-100",
+    badgeClass: "border-brand-accent/40 bg-brand-accent/10 text-content-primary",
+    activeClass: "ring-2 ring-brand-accent border-brand-accent bg-brand-accent/20",
   },
   {
     value: "NILAI_70_75",
@@ -92,8 +92,8 @@ export const AKTIVITAS_NILAI_RANGES = [
     min: 70,
     max: 75,
     label: "Perlu Perbaikan",
-    badgeClass: "border-rose-300 bg-gradient-to-r from-rose-50 to-red-50 text-rose-800",
-    activeClass: "ring-2 ring-rose-500 border-rose-500 bg-gradient-to-r from-rose-100 to-red-100",
+    badgeClass: "border-destructive/40 bg-destructive/10 text-content-primary",
+    activeClass: "ring-2 ring-destructive border-destructive bg-destructive/20",
   },
 ] as const;
 

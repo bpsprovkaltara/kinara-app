@@ -85,9 +85,9 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-warm-50">
-      {/* Panel kiri — branding Kinara dengan latar navy-950 */}
-      <div className="hidden lg:flex lg:w-[55%] xl:w-[50%] bg-navy-950 relative overflow-hidden flex-col justify-between p-12 xl:p-16">
+    <div className="flex min-h-screen bg-background">
+      {/* Panel kiri — branding Kinara dengan latar sidebar-bg */}
+      <div className="hidden lg:flex lg:w-[55%] xl:w-[50%] bg-sidebar-bg relative overflow-hidden flex-col justify-between p-12 xl:p-16">
         {/* Aurora blobs: gradien radial berlapis untuk efek ambient yang halus */}
         {/* Blob 1: amber di kanan atas */}
         <div
@@ -100,7 +100,7 @@ export default function LoginPage() {
           }}
           aria-hidden="true"
         />
-        {/* Blob 2: navy-600 di kiri bawah */}
+        {/* Blob 2: biru navy di kiri bawah di kiri bawah */}
         <div
           className="absolute -bottom-48 -left-24 w-[380px] h-[380px] rounded-full pointer-events-none animate-aurora"
           style={{
@@ -156,7 +156,7 @@ export default function LoginPage() {
         >
           <div className="flex items-center gap-3 mb-2">
             {/* Kotak logo amber dengan cincin halus untuk kedalaman */}
-            <div className="w-10 h-10 rounded-lg bg-amber-600 flex items-center justify-center ring-1 ring-amber-400/20 shadow-lg shadow-amber-600/20">
+            <div className="w-10 h-10 rounded-lg bg-warning flex items-center justify-center ring-1 ring-brand-accent/20 shadow-lg shadow-warning/20">
               <svg
                 width="22"
                 height="22"
@@ -177,7 +177,7 @@ export default function LoginPage() {
               Kinara
             </span>
           </div>
-          <p className="text-navy-400 text-base mt-1">
+          <p className="text-sidebar-muted text-base mt-1">
             Kinerja Terencana Kaltara
           </p>
         </div>
@@ -192,7 +192,7 @@ export default function LoginPage() {
             Kelola kinerja
             <br />
             {/* Aksen amber via gradient teks untuk kesan premium */}
-            <span className="bg-gradient-to-r from-amber-300 to-amber-500 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-brand-accent to-warning bg-clip-text text-transparent">
               lebih terukur
             </span>{" "}
             dan
@@ -200,7 +200,7 @@ export default function LoginPage() {
             transparan.
           </h1>
           <p
-            className="text-navy-300 text-lg leading-relaxed mb-10 animate-fade-up"
+            className="text-sidebar-foreground/80 text-lg leading-relaxed mb-10 animate-fade-up"
             style={{ animationDelay: "160ms" }}
           >
             Pantau capaian IKI JPT, kelola proyek tim, dan lacak progress
@@ -212,7 +212,7 @@ export default function LoginPage() {
 
         {/* Bawah: Copyright */}
         <div className="relative z-10">
-          <p className="text-navy-600 text-xs">
+          <p className="text-sidebar-muted text-xs">
             &copy; 2026 Badan Pusat Statistik. Sistem Manajemen Kinerja
             Internal.
           </p>
@@ -222,11 +222,11 @@ export default function LoginPage() {
       {/* Panel kanan — form login */}
       <div className="flex-1 flex items-center justify-center px-6 py-12 lg:px-12">
         {/* Glass card: latar putih semi-transparan dengan blur dan border tipis */}
-        <div className="w-full max-w-[400px] bg-white/70 backdrop-blur-sm border border-warm-200/70 shadow-xl rounded-2xl p-8">
+        <div className="w-full max-w-[400px] bg-card/70 backdrop-blur-sm border border-border/70 shadow-xl rounded-2xl p-8">
           {/* Logo mobile (hanya tampil di layar kecil) */}
           <div className="lg:hidden mb-10">
             <div className="flex items-center gap-3 mb-1">
-              <div className="w-9 h-9 rounded-lg bg-amber-600 flex items-center justify-center ring-1 ring-amber-400/20">
+              <div className="w-9 h-9 rounded-lg bg-warning flex items-center justify-center ring-1 ring-brand-accent/20">
                 <svg
                   width="20"
                   height="20"
@@ -242,11 +242,11 @@ export default function LoginPage() {
                   />
                 </svg>
               </div>
-              <span className="text-navy-900 font-bold text-lg tracking-wide font-serif">
+              <span className="text-content-primary font-bold text-lg tracking-wide font-serif">
                 Kinara
               </span>
             </div>
-            <p className="text-navy-500 text-sm">Kinerja Terencana Kaltara</p>
+            <p className="text-content-secondary text-sm">Kinerja Terencana Kaltara</p>
           </div>
 
           {/* Heading sambutan: serif, ukuran lebih besar */}
@@ -254,7 +254,7 @@ export default function LoginPage() {
             className="mb-8 animate-fade-up"
             style={{ animationDelay: "0ms" }}
           >
-            <h2 className="text-3xl font-semibold text-navy-900 tracking-tight font-serif">
+            <h2 className="text-3xl font-semibold text-content-primary tracking-tight font-serif">
               Selamat datang
             </h2>
           </div>
@@ -268,12 +268,12 @@ export default function LoginPage() {
           >
             {/* Email */}
             <div>
-              <Label htmlFor="email" className="text-navy-700 mb-1.5">
+              <Label htmlFor="email" className="text-content-primary mb-1.5">
                 Email
               </Label>
               {/* Wrapper fokus: ring amber halus saat input aktif */}
-              <div className="relative focus-within:ring-2 focus-within:ring-amber-400/30 rounded-xl transition-all duration-200">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-navy-400 pointer-events-none" />
+              <div className="relative focus-within:ring-2 focus-within:ring-ring/30 rounded-xl transition-all duration-200">
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-content-secondary pointer-events-none" />
                 <Input
                   id="email"
                   type="email"
@@ -281,8 +281,8 @@ export default function LoginPage() {
                   placeholder="nama@bps.go.id"
                   autoComplete="email"
                   className={cn(
-                    "pl-11 py-3 h-auto rounded-xl border-warm-200 bg-white hover:border-navy-200 transition-colors",
-                    errors.email && "border-red-400 focus-visible:ring-red-400",
+                    "pl-11 py-3 h-auto rounded-xl border-input bg-card hover:border-border-strong transition-colors",
+                    errors.email && "border-destructive focus-visible:ring-destructive",
                   )}
                 />
               </div>
@@ -292,19 +292,19 @@ export default function LoginPage() {
             {/* Password */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <Label htmlFor="password" className="text-navy-700">
+                <Label htmlFor="password" className="text-content-primary">
                   Password
                 </Label>
                 <a
                   href="#"
-                  className="text-xs text-amber-700 hover:text-amber-800 font-medium transition-colors"
+                  className="text-xs text-content-accent hover:underline font-medium transition-colors"
                 >
                   Lupa password?
                 </a>
               </div>
               {/* Wrapper fokus: ring amber halus saat input aktif */}
-              <div className="relative focus-within:ring-2 focus-within:ring-amber-400/30 rounded-xl transition-all duration-200">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-navy-400 pointer-events-none" />
+              <div className="relative focus-within:ring-2 focus-within:ring-ring/30 rounded-xl transition-all duration-200">
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-content-secondary pointer-events-none" />
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
@@ -312,15 +312,15 @@ export default function LoginPage() {
                   placeholder="Masukkan password"
                   autoComplete="current-password"
                   className={cn(
-                    "pl-11 pr-11 py-3 h-auto rounded-xl border-warm-200 bg-white hover:border-navy-200 transition-colors",
+                    "pl-11 pr-11 py-3 h-auto rounded-xl border-input bg-card hover:border-border-strong transition-colors",
                     errors.password &&
-                      "border-red-400 focus-visible:ring-red-400",
+                      "border-destructive focus-visible:ring-destructive",
                   )}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-navy-400 hover:text-navy-600 p-1"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-content-secondary hover:text-content-primary p-1"
                   aria-label={
                     showPassword ? "Sembunyikan password" : "Tampilkan password"
                   }
@@ -340,7 +340,7 @@ export default function LoginPage() {
               <Checkbox id="remember" />
               <Label
                 htmlFor="remember"
-                className="text-sm text-navy-600 font-normal cursor-pointer"
+                className="text-sm text-content-secondary font-normal cursor-pointer"
               >
                 Ingat saya di perangkat ini
               </Label>
@@ -349,12 +349,12 @@ export default function LoginPage() {
             {/* Pesan error autentikasi */}
             {error && (
               <div
-                className="px-4 py-3 rounded-xl bg-red-50 border border-red-100"
+                className="px-4 py-3 rounded-xl bg-feedback-danger-bg border border-destructive/20"
                 role="alert"
               >
                 <div className="flex items-start gap-2.5">
-                  <AlertCircle className="h-[18px] w-[18px] text-red-500 shrink-0 mt-0.5" />
-                  <p className="text-sm text-red-700">{error}</p>
+                  <AlertCircle className="h-[18px] w-[18px] text-feedback-danger shrink-0 mt-0.5" />
+                  <p className="text-sm text-content-primary">{error}</p>
                 </div>
               </div>
             )}
@@ -363,7 +363,7 @@ export default function LoginPage() {
             <Button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3 h-auto rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-sm font-semibold transition-all hover:-translate-y-0.5 hover:shadow-lg"
+              className="w-full py-3 h-auto rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-semibold transition-all hover:-translate-y-0.5 hover:shadow-lg"
             >
               {isLoading ? (
                 <>
@@ -377,18 +377,18 @@ export default function LoginPage() {
           </form>
 
           {/* Footer ketentuan */}
-          <p className="text-center text-xs text-navy-400 mt-8">
+          <p className="text-center text-xs text-content-secondary mt-8">
             Dengan masuk, Anda menyetujui{" "}
             <a
               href="#"
-              className="text-navy-600 hover:text-navy-800 underline underline-offset-2"
+              className="text-content-secondary hover:text-content-primary underline underline-offset-2"
             >
               Ketentuan Penggunaan
             </a>{" "}
             dan{" "}
             <a
               href="#"
-              className="text-navy-600 hover:text-navy-800 underline underline-offset-2"
+              className="text-content-secondary hover:text-content-primary underline underline-offset-2"
             >
               Kebijakan Privasi
             </a>
@@ -396,7 +396,7 @@ export default function LoginPage() {
           </p>
 
           {/* Footer mobile */}
-          <p className="lg:hidden text-center text-xs text-navy-400 mt-6">
+          <p className="lg:hidden text-center text-xs text-content-secondary mt-6">
             &copy; 2026 Badan Pusat Statistik
           </p>
         </div>
