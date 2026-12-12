@@ -420,6 +420,8 @@ export default function ProyekDetailPage() {
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
+          {/* Wadah gulir agar daftar tab tidak melebarkan halaman di layar sempit (390px). */}
+          <div className="max-w-full overflow-x-auto">
           <TabsList>
             <TabsTrigger value="anggota">Anggota Proyek</TabsTrigger>
             <TabsTrigger value="rk-anggota">RK Anggota</TabsTrigger>
@@ -432,6 +434,7 @@ export default function ProyekDetailPage() {
               Bahan
             </TabsTrigger>
           </TabsList>
+          </div>
 
           {/* Anggota Proyek Tab */}
           <TabsContent value="anggota" className="space-y-4">
