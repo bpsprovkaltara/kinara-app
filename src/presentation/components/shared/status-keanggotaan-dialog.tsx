@@ -101,11 +101,11 @@ export function StatusKeanggotaanDialog({
       <DialogContent className="sm:max-w-md rounded-2xl">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <div className="h-10 w-10 rounded-full bg-navy-100 flex items-center justify-center">
+            <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
               {watchedStatus === "TIDAK_AKTIF" ? (
-                <CircleOff className="h-5 w-5 text-navy-600" />
+                <CircleOff className="h-5 w-5 text-content-secondary" />
               ) : (
-                <CheckCircle2 className="h-5 w-5 text-navy-600" />
+                <CheckCircle2 className="h-5 w-5 text-content-secondary" />
               )}
             </div>
             <div className="flex-1">
@@ -118,15 +118,15 @@ export function StatusKeanggotaanDialog({
         </DialogHeader>
 
         <form onSubmit={onSubmit} className="space-y-4 py-2">
-          <div className="bg-warm-50 border border-warm-200 rounded-lg p-4">
+          <div className="bg-muted border border-border rounded-lg p-4">
             <div className="flex items-start gap-3">
               <AvatarInitials name={member.pegawai.namaLengkap} size="lg" />
               <div className="flex-1 min-w-0">
-                <p className="text-base font-semibold text-navy-900">
+                <p className="text-base font-semibold text-foreground">
                   {member.pegawai.namaLengkap}
                 </p>
-                <p className="text-xs text-navy-500 font-mono">NIP: {member.pegawai.nip}</p>
-                <p className="text-xs text-navy-600">{member.pegawai.jabatan}</p>
+                <p className="text-xs text-muted-foreground font-mono">NIP: {member.pegawai.nip}</p>
+                <p className="text-xs text-content-secondary">{member.pegawai.jabatan}</p>
               </div>
             </div>
           </div>
@@ -137,7 +137,7 @@ export function StatusKeanggotaanDialog({
               value={form.watch("status")}
               onValueChange={(value) => form.setValue("status", value as "SESUAI" | "TIDAK_AKTIF")}
             >
-              <SelectTrigger id="status-lapangan" className="rounded-lg border-warm-200">
+              <SelectTrigger id="status-lapangan" className="rounded-lg border-border">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -152,18 +152,18 @@ export function StatusKeanggotaanDialog({
             <Textarea
               id="catatan-status"
               placeholder="Contoh: sedang tugas belajar, cuti besar, dsb."
-              className="rounded-lg border-warm-200"
+              className="rounded-lg border-border"
               {...form.register("catatan")}
             />
             {form.formState.errors.catatan && (
-              <p className="text-xs text-red-600">{form.formState.errors.catatan.message}</p>
+              <p className="text-xs text-destructive">{form.formState.errors.catatan.message}</p>
             )}
           </div>
 
           {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-start gap-2">
-              <AlertCircle className="h-4 w-4 text-red-600 flex-shrink-0 mt-0.5" />
-              <p className="text-sm text-red-600">{error}</p>
+            <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-3 flex items-start gap-2">
+              <AlertCircle className="h-4 w-4 text-destructive flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-destructive">{error}</p>
             </div>
           )}
 

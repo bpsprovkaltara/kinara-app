@@ -187,16 +187,16 @@ export function AddMemberDialog({
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-3xl rounded-2xl max-h-[90vh] p-0">
-        <DialogHeader className="px-6 pt-6 pb-4 border-b border-warm-100">
+        <DialogHeader className="px-6 pt-6 pb-4 border-b border-border-subtle">
           <DialogTitle className="flex items-center gap-2">
-            <UserPlus className="h-5 w-5 text-navy-600" />
+            <UserPlus className="h-5 w-5 text-content-secondary" />
             {title || "Tambah Anggota"}
           </DialogTitle>
           <DialogDescription>
             {description || (
               <>
                 Pilih pegawai yang akan ditambahkan ke{" "}
-                <span className="font-semibold text-navy-900">{entityName}</span>
+                <span className="font-semibold text-foreground">{entityName}</span>
               </>
             )}
           </DialogDescription>
@@ -205,13 +205,13 @@ export function AddMemberDialog({
         <div className="px-6 space-y-4">
           {/* Current Members */}
           {currentMembers.length > 0 && (
-            <div className="bg-navy-50 rounded-lg p-3">
+            <div className="bg-muted rounded-lg p-3">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-xs text-navy-600 font-medium">
+                <p className="text-xs text-content-secondary font-medium">
                   Anggota Saat Ini ({currentMembers.length})
                 </p>
                 {showRoleFeatures && onToggleRole && (
-                  <p className="text-[10px] text-navy-400">
+                  <p className="text-[10px] text-muted-foreground">
                     Klik nama untuk ubah role
                   </p>
                 )}
@@ -241,7 +241,7 @@ export function AddMemberDialog({
                           ) : (
                             <Crown className={cn(
                               "h-3 w-3",
-                              a.isKetua ? "text-amber-400" : "text-navy-300"
+                              a.isKetua ? "text-warning" : "text-muted-foreground"
                             )} />
                           )}
                           {a.pegawai.namaLengkap}
@@ -276,7 +276,7 @@ export function AddMemberDialog({
 
           {/* Error Message */}
           {errorHeader && (
-            <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-xl text-sm flex items-start gap-2">
+            <div className="bg-destructive/10 border border-destructive/30 text-destructive px-4 py-3 rounded-xl text-sm flex items-start gap-2">
               <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
               <p>{errorHeader}</p>
             </div>
@@ -284,17 +284,17 @@ export function AddMemberDialog({
 
           {/* Search Input */}
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Cari berdasarkan nama, NIP, atau jabatan..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 rounded-xl border-warm-200"
+              className="pl-10 rounded-xl border-border"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-navy-400 hover:text-navy-600"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-content-secondary"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -305,31 +305,31 @@ export function AddMemberDialog({
         {/* Pegawai List */}
         <div className="px-6 pb-6">
           {availablePegawai.length === 0 ? (
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-6 text-center">
-              <Users2 className="h-12 w-12 text-amber-600 mx-auto mb-3" />
-              <p className="text-sm text-amber-800 font-medium mb-1">
+            <div className="bg-warning-bg border border-warning/30 rounded-lg p-6 text-center">
+              <Users2 className="h-12 w-12 text-content-accent mx-auto mb-3" />
+              <p className="text-sm text-content-accent font-medium mb-1">
                 Tidak Ada Pegawai Tersedia
               </p>
-              <p className="text-xs text-amber-700">
+              <p className="text-xs text-content-accent">
                 {emptyMessage || "Semua pegawai sudah menjadi anggota, atau belum ada data pegawai di sistem."}
               </p>
             </div>
           ) : filteredPegawai.length === 0 ? (
-            <div className="bg-navy-50 rounded-lg p-6 text-center">
-              <Search className="h-12 w-12 text-navy-400 mx-auto mb-3" />
-              <p className="text-sm text-navy-600 font-medium mb-1">
+            <div className="bg-muted rounded-lg p-6 text-center">
+              <Search className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+              <p className="text-sm text-content-secondary font-medium mb-1">
                 Tidak Ditemukan
               </p>
-              <p className="text-xs text-navy-500">
+              <p className="text-xs text-muted-foreground">
                 Tidak ada pegawai yang cocok dengan pencarian &quot;{searchQuery}&quot;
               </p>
             </div>
           ) : (
             <>
-              <Label className="text-xs text-navy-500 mb-2 block">
+              <Label className="text-xs text-muted-foreground mb-2 block">
                 Pilih Pegawai ({filteredPegawai.length})
               </Label>
-              <ScrollArea className="h-[300px] rounded-lg border border-warm-200">
+              <ScrollArea className="h-[300px] rounded-lg border border-border">
                 <div className="p-2 space-y-1">
                   {filteredPegawai.map((pegawai) => {
                     const selected = isSelected(pegawai.id);
@@ -344,22 +344,22 @@ export function AddMemberDialog({
                         className={cn(
                           "w-full flex items-center gap-3 p-3 rounded-lg transition-all text-left",
                           selected
-                            ? "bg-emerald-50 border-2 border-emerald-300"
-                            : "bg-white hover:bg-warm-50 border-2 border-transparent",
-                          alreadyJoined && "opacity-60 cursor-not-allowed bg-slate-50 border-slate-100"
+                            ? "bg-success-bg border-2 border-success/30"
+                            : "bg-card hover:bg-muted border-2 border-transparent",
+                          alreadyJoined && "opacity-60 cursor-not-allowed bg-muted border-border-subtle"
                         )}
                       >
                         <div
                           className={cn(
                             "flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors",
                             selected
-                              ? "bg-emerald-500 border-emerald-500"
-                              : "border-warm-300",
-                            alreadyJoined && "bg-slate-200 border-slate-300"
+                              ? "bg-success border-success"
+                              : "border-border-strong",
+                            alreadyJoined && "bg-muted border-border-strong"
                           )}
                         >
                           {selected && (
-                            <CheckCircle2 className="h-4 w-4 text-white" />
+                            <CheckCircle2 className="h-4 w-4 text-success-foreground" />
                           )}
                         </div>
                         <AvatarInitials
@@ -368,21 +368,21 @@ export function AddMemberDialog({
                         />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <p className="text-sm font-medium text-navy-900 truncate">
+                            <p className="text-sm font-medium text-foreground truncate">
                               {pegawai.namaLengkap}
                             </p>
                             {alreadyJoined && (
-                              <Badge variant="outline" className="text-[10px] py-0 h-4 bg-slate-100 text-slate-600 border-slate-200">
+                              <Badge variant="outline" className="text-[10px] py-0 h-4 bg-muted text-content-secondary border-border">
                                 Sudah Bergabung
                               </Badge>
                             )}
                           </div>
                           <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-xs text-navy-500 font-mono">
+                            <span className="text-xs text-muted-foreground font-mono">
                               {pegawai.nip}
                             </span>
-                            <span className="text-xs text-navy-400">•</span>
-                            <span className="text-xs text-navy-500 truncate">
+                            <span className="text-xs text-muted-foreground">•</span>
+                            <span className="text-xs text-muted-foreground truncate">
                               {pegawai.jabatan}
                             </span>
                           </div>
@@ -396,9 +396,9 @@ export function AddMemberDialog({
           )}
         </div>
 
-        <DialogFooter className="px-6 pb-6 pt-2 border-t border-warm-100">
+        <DialogFooter className="px-6 pb-6 pt-2 border-t border-border-subtle">
           {showSuccess && (
-            <div className="flex items-center gap-1.5 text-emerald-600 mr-auto">
+            <div className="flex items-center gap-1.5 text-success mr-auto">
               <CheckCircle2 className="h-4 w-4" />
               <span className="text-sm font-medium">Berhasil ditambahkan!</span>
             </div>

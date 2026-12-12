@@ -15,6 +15,7 @@ import { FormError } from "@/presentation/components/ui/form-error";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
+import { Textarea } from "@/presentation/components/registry-ui/textarea";
 import { Checkbox } from "@/presentation/components/registry-ui/checkbox";
 import {
   Dialog,
@@ -77,30 +78,30 @@ export function TimEditDialog({
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4 py-2">
           <div>
-            <Label className="text-navy-700 mb-1.5">Nama Tim</Label>
+            <Label className="text-foreground mb-1.5">Nama Tim</Label>
             <Input
               placeholder="Nama tim"
               {...register("name")}
               className={cn(
-                "rounded-xl border-warm-200",
-                errors.name && "border-red-400",
+                "rounded-xl border-border",
+                errors.name && "border-destructive",
               )}
             />
             <FormError message={errors.name?.message} />
           </div>
           <div>
-            <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
-            <textarea
+            <Label className="text-foreground mb-1.5">Deskripsi</Label>
+            <Textarea
               rows={3}
               placeholder="Deskripsi singkat tim"
               {...register("description")}
-              className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
+              className="rounded-lg resize-none"
             />
             <FormError message={errors.description?.message} />
           </div>
           <div>
-            <Label className="text-navy-700 mb-1.5">
-              Pilih IKU <span className="text-red-500">*</span>
+            <Label className="text-foreground mb-1.5">
+              Pilih IKU <span className="text-destructive">*</span>
             </Label>
             <Controller
               name="ikuIds"
@@ -108,12 +109,12 @@ export function TimEditDialog({
               render={({ field }) => (
                 <div
                   className={cn(
-                    "max-h-48 overflow-y-auto border border-warm-200 rounded-xl p-3 space-y-2",
-                    errors.ikuIds && "border-red-400",
+                    "max-h-48 overflow-y-auto border border-border rounded-xl p-3 space-y-2",
+                    errors.ikuIds && "border-destructive",
                   )}
                 >
                   {ikuList.length === 0 ? (
-                    <p className="text-sm text-navy-400 text-center py-4">
+                    <p className="text-sm text-muted-foreground text-center py-4">
                       Belum ada IKU. Silakan buat IKU terlebih dahulu.
                     </p>
                   ) : (
@@ -135,7 +136,7 @@ export function TimEditDialog({
                         />
                         <Label
                           htmlFor={`edit-iku-${iku.id}`}
-                          className="text-sm text-navy-700 font-normal cursor-pointer flex-1"
+                          className="text-sm text-foreground font-normal cursor-pointer flex-1"
                         >
                           <span className="font-medium">{iku.code}</span> -{" "}
                           {iku.name}
@@ -163,7 +164,7 @@ export function TimEditDialog({
               />
               <Label
                 htmlFor="edit-isActive"
-                className="text-sm text-navy-700 font-normal cursor-pointer"
+                className="text-sm text-foreground font-normal cursor-pointer"
               >
                 Tim aktif
               </Label>
@@ -172,7 +173,7 @@ export function TimEditDialog({
           </div>
 
           {isError && (
-            <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+            <p className="text-sm text-destructive bg-destructive/10 p-3 rounded-lg">
               Gagal mengubah tim. Silakan coba lagi.
             </p>
           )}

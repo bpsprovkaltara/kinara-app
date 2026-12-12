@@ -16,6 +16,7 @@ import { FormError } from "@/presentation/components/ui/form-error";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
+import { Textarea } from "@/presentation/components/registry-ui/textarea";
 import { Checkbox } from "@/presentation/components/registry-ui/checkbox";
 import { Combobox } from "@/presentation/components/registry-ui/combobox";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
@@ -137,30 +138,30 @@ export function TimCreateDialog({
             </DialogHeader>
             <form onSubmit={onStep1Submit} className="space-y-4 py-2">
               <div>
-                <Label className="text-navy-700 mb-1.5">Nama Tim</Label>
+                <Label className="text-foreground mb-1.5">Nama Tim</Label>
                 <Input
                   placeholder="Contoh: Tim Survei Ekonomi"
                   {...register("name")}
                   className={cn(
-                    "rounded-xl border-warm-200",
-                    errors.name && "border-red-400",
+                    "rounded-xl border-border",
+                    errors.name && "border-destructive",
                   )}
                 />
                 <FormError message={errors.name?.message} />
               </div>
               <div>
-                <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
-                <textarea
+                <Label className="text-foreground mb-1.5">Deskripsi</Label>
+                <Textarea
                   rows={3}
                   placeholder="Deskripsi singkat tim"
                   {...register("description")}
-                  className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
+                  className="rounded-lg resize-none"
                 />
                 <FormError message={errors.description?.message} />
               </div>
               <div>
-                <Label className="text-navy-700 mb-1.5">
-                  Ketua Tim <span className="text-red-500">*</span>
+                <Label className="text-foreground mb-1.5">
+                  Ketua Tim <span className="text-destructive">*</span>
                 </Label>
                 <Controller
                   name="ketuaPegawaiId"
@@ -178,7 +179,7 @@ export function TimCreateDialog({
                       placeholder="Pilih ketua tim"
                       searchPlaceholder="Cari nama/jabatan..."
                       className={cn(
-                        errors.ketuaPegawaiId && "border-red-400",
+                        errors.ketuaPegawaiId && "border-destructive",
                       )}
                     />
                   )}
@@ -186,8 +187,8 @@ export function TimCreateDialog({
                 <FormError message={errors.ketuaPegawaiId?.message} />
               </div>
               <div>
-                <Label className="text-navy-700 mb-1.5">
-                  Pilih IKU <span className="text-red-500">*</span>
+                <Label className="text-foreground mb-1.5">
+                  Pilih IKU <span className="text-destructive">*</span>
                 </Label>
                 <Controller
                   name="ikuIds"
@@ -195,12 +196,12 @@ export function TimCreateDialog({
                   render={({ field }) => (
                     <div
                       className={cn(
-                        "max-h-48 overflow-y-auto border border-warm-200 rounded-xl p-3 space-y-2",
-                        errors.ikuIds && "border-red-400",
+                        "max-h-48 overflow-y-auto border border-border rounded-xl p-3 space-y-2",
+                        errors.ikuIds && "border-destructive",
                       )}
                     >
                       {ikuList.length === 0 ? (
-                        <p className="text-sm text-navy-400 text-center py-4">
+                        <p className="text-sm text-muted-foreground text-center py-4">
                           Belum ada IKU. Silakan buat IKU terlebih dahulu.
                         </p>
                       ) : (
@@ -222,7 +223,7 @@ export function TimCreateDialog({
                             />
                             <Label
                               htmlFor={`iku-${iku.id}`}
-                              className="text-sm text-navy-700 font-normal cursor-pointer flex-1"
+                              className="text-sm text-foreground font-normal cursor-pointer flex-1"
                             >
                               <span className="font-medium">{iku.code}</span> -{" "}
                               {iku.name}
@@ -250,7 +251,7 @@ export function TimCreateDialog({
                   />
                   <Label
                     htmlFor="create-isActive"
-                    className="text-sm text-navy-700 font-normal cursor-pointer"
+                    className="text-sm text-foreground font-normal cursor-pointer"
                   >
                     Tim aktif
                   </Label>
@@ -259,7 +260,7 @@ export function TimCreateDialog({
               </div>
 
               {isCreateError && (
-                <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+                <p className="text-sm text-destructive bg-destructive/10 p-3 rounded-lg">
                   Gagal membuat tim. Silakan coba lagi.
                 </p>
               )}
@@ -278,9 +279,9 @@ export function TimCreateDialog({
           </>
         ) : (
           <>
-            <DialogHeader className="px-6 pt-6 pb-4 border-b border-warm-100">
+            <DialogHeader className="px-6 pt-6 pb-4 border-b border-border-subtle">
               <DialogTitle className="flex items-center gap-2">
-                <UserPlus className="h-5 w-5 text-navy-600" />
+                <UserPlus className="h-5 w-5 text-content-secondary" />
                 Pilih Anggota Tim Baru
               </DialogTitle>
               <DialogDescription>
@@ -290,17 +291,17 @@ export function TimCreateDialog({
 
             <div className="px-6 space-y-4 pt-4">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Cari berdasarkan nama, NIP, atau jabatan..."
                   value={memberSearchQuery}
                   onChange={(e) => onMemberSearchChange(e.target.value)}
-                  className="pl-10 rounded-xl border-warm-200"
+                  className="pl-10 rounded-xl border-border"
                 />
                 {memberSearchQuery && (
                   <button
                     onClick={() => onMemberSearchChange("")}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-navy-400 hover:text-navy-600"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-content-secondary"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -310,32 +311,32 @@ export function TimCreateDialog({
 
             <div className="px-6 pb-6 pt-2">
               {availablePegawaiCount === 0 ? (
-                <div className="bg-amber-50 border border-amber-200 rounded-lg p-6 text-center">
-                  <Users2 className="h-12 w-12 text-amber-600 mx-auto mb-3" />
-                  <p className="text-sm text-amber-800 font-medium mb-1">
+                <div className="bg-warning-bg border border-warning/30 rounded-lg p-6 text-center">
+                  <Users2 className="h-12 w-12 text-content-accent mx-auto mb-3" />
+                  <p className="text-sm text-content-accent font-medium mb-1">
                     Tidak Ada Pegawai Tersedia
                   </p>
-                  <p className="text-xs text-amber-700">
+                  <p className="text-xs text-content-accent">
                     Belum ada data pegawai di sistem.
                   </p>
                 </div>
               ) : pegawaiOptions.length === 0 ? (
-                <div className="bg-navy-50 rounded-lg p-6 text-center">
-                  <Search className="h-12 w-12 text-navy-400 mx-auto mb-3" />
-                  <p className="text-sm text-navy-600 font-medium mb-1">
+                <div className="bg-muted rounded-lg p-6 text-center">
+                  <Search className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+                  <p className="text-sm text-content-secondary font-medium mb-1">
                     Tidak Ditemukan
                   </p>
-                  <p className="text-xs text-navy-500">
+                  <p className="text-xs text-muted-foreground">
                     Tidak ada pegawai yang cocok dengan pencarian &quot;
                     {memberSearchQuery}&quot;
                   </p>
                 </div>
               ) : (
                 <>
-                  <Label className="text-xs text-navy-500 mb-2 block">
+                  <Label className="text-xs text-muted-foreground mb-2 block">
                     Pilih Pegawai ({pegawaiOptions.length})
                   </Label>
-                  <div className="h-[300px] overflow-y-auto rounded-lg border border-warm-200">
+                  <div className="h-[300px] overflow-y-auto rounded-lg border border-border">
                     <div className="p-2 space-y-1">
                       {pegawaiOptions.map((pegawai: any) => {
                         const selected = selectedNewMembers.some(
@@ -349,33 +350,33 @@ export function TimCreateDialog({
                             className={cn(
                               "w-full flex items-center gap-3 p-3 rounded-lg transition-all text-left",
                               selected
-                                ? "bg-emerald-50 border-2 border-emerald-300"
-                                : "bg-white hover:bg-warm-50 border-2 border-transparent",
+                                ? "bg-success-bg border-2 border-success/30"
+                                : "bg-card hover:bg-muted border-2 border-transparent",
                             )}
                           >
                             <div
                               className={cn(
                                 "flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors",
                                 selected
-                                  ? "bg-emerald-500 border-emerald-500"
-                                  : "border-warm-300",
+                                  ? "bg-success border-success"
+                                  : "border-border-strong",
                               )}
                             >
                               {selected && (
-                                <CheckCircle2 className="h-4 w-4 text-white" />
+                                <CheckCircle2 className="h-4 w-4 text-success-foreground" />
                               )}
                             </div>
                             <AvatarInitials name={pegawai.namaLengkap} size="md" />
                             <div className="flex-1 min-w-0">
-                              <p className="text-sm font-medium text-navy-900 truncate">
+                              <p className="text-sm font-medium text-foreground truncate">
                                 {pegawai.namaLengkap}
                               </p>
                               <div className="flex items-center gap-2 mt-0.5">
-                                <span className="text-xs text-navy-500 font-mono">
+                                <span className="text-xs text-muted-foreground font-mono">
                                   {pegawai.nip}
                                 </span>
-                                <span className="text-xs text-navy-400">•</span>
-                                <span className="text-xs text-navy-500 truncate">
+                                <span className="text-xs text-muted-foreground">•</span>
+                                <span className="text-xs text-muted-foreground truncate">
                                   {pegawai.jabatan}
                                 </span>
                               </div>
@@ -389,7 +390,7 @@ export function TimCreateDialog({
               )}
             </div>
 
-            <DialogFooter className="px-6 pb-6 pt-2 border-t border-warm-100 flex items-center justify-between">
+            <DialogFooter className="px-6 pb-6 pt-2 border-t border-border-subtle flex items-center justify-between">
               <Button
                 variant="ghost"
                 onClick={onBackToStep1}

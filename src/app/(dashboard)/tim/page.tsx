@@ -400,7 +400,10 @@ export default function TimManagementPage() {
       status,
       catatan,
     });
-    await anggotaRes.refetch();
+    // Tanpa refetch manual: onSuccess mutasi sudah meng-invalidate timKeys.anggota
+    // (query aktif ikut di-refetch). Menunggu refetch kedua di sini menahan dialog
+    // tetap terbuka (dan membatalkan refetch invalidasi yang sedang berjalan);
+    // saat jaringan/DB lambat dialog tak tertutup padahal status sudah tersimpan.
   };
 
   return (
@@ -417,18 +420,18 @@ export default function TimManagementPage() {
       <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Cari tim..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 w-full sm:w-64 border-warm-200 rounded-lg"
+              className="pl-9 w-full sm:w-64 border-border rounded-lg"
             />
           </div>
           <Select value={filterStatus} onValueChange={setFilterStatus}>
-            <SelectTrigger className={cn(
-              "w-full sm:w-[180px] border-warm-200 rounded-lg transition-colors",
-              filterStatus !== "all" && "border-navy-400 bg-navy-50"
+            <SelectTrigger aria-label="Filter status tim" className={cn(
+              "w-full sm:w-[180px] border-border rounded-lg transition-colors",
+              filterStatus !== "all" && "border-border-strong bg-muted"
             )}>
               <SelectValue placeholder="Semua Status" />
             </SelectTrigger>
@@ -444,7 +447,7 @@ export default function TimManagementPage() {
                 setFilterStatus("all");
                 setSearch("");
               }}
-              className="inline-flex items-center gap-1 text-xs text-navy-400 hover:text-red-500 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors whitespace-nowrap"
             >
               <X className="h-3 w-3" />
               Reset filter
@@ -614,12 +617,12 @@ export default function TimManagementPage() {
       {/* Success Toast Notification */}
       {successToast.visible && (
         <div className="fixed top-4 right-4 z-[100] animate-in fade-in slide-in-from-top-4 duration-300">
-          <div className="bg-emerald-500 text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-3">
+          <div className="bg-success text-success-foreground px-4 py-3 rounded-lg shadow-lg flex items-center gap-3">
             <CheckCircle2 className="w-5 h-5" />
             <p className="text-sm font-medium">{successToast.message}</p>
             <button
               onClick={() => setSuccessToast(prev => ({ ...prev, visible: false }))}
-              className="ml-2 text-white/80 hover:text-white transition-colors"
+              className="ml-2 text-success-foreground/80 hover:text-success-foreground transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
