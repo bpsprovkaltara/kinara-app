@@ -294,6 +294,25 @@ export default function PegawaiPage() {
             </>
           }
         >
+          {/* Kosong/galat di luar tabel agar tidak ikut tergulir horizontal di layar sempit. */}
+          {!isLoading && isError ? (
+            <EmptyState
+              icon={AlertTriangle}
+              title="Gagal memuat data pegawai"
+              description="Periksa koneksi lalu coba lagi."
+              action={
+                <Button variant="outline" size="sm" onClick={() => void refetch()}>
+                  Coba lagi
+                </Button>
+              }
+            />
+          ) : !isLoading && pegawaiList.length === 0 ? (
+            <EmptyState
+              icon={Users2}
+              title="Belum ada data pegawai"
+              description={searchQuery || filterStatus || filterJenisJabatan ? "Tidak ada pegawai yang cocok dengan filter." : undefined}
+            />
+          ) : (
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/50 hover:bg-muted/50">
@@ -313,31 +332,6 @@ export default function PegawaiPage() {
                   <TableCell colSpan={6} className="text-center py-12" aria-busy="true">
                     <Loader2 className="h-6 w-6 animate-spin mx-auto text-content-tertiary" aria-hidden="true" />
                     <p className="text-sm text-content-secondary mt-2">Memuat data...</p>
-                  </TableCell>
-                </TableRow>
-              ) : isError ? (
-                <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={6} className="p-0">
-                    <EmptyState
-                      icon={AlertTriangle}
-                      title="Gagal memuat data pegawai"
-                      description="Periksa koneksi lalu coba lagi."
-                      action={
-                        <Button variant="outline" size="sm" onClick={() => void refetch()}>
-                          Coba lagi
-                        </Button>
-                      }
-                    />
-                  </TableCell>
-                </TableRow>
-              ) : pegawaiList.length === 0 ? (
-                <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={6} className="p-0">
-                    <EmptyState
-                      icon={Users2}
-                      title="Belum ada data pegawai"
-                      description={searchQuery || filterStatus || filterJenisJabatan ? "Tidak ada pegawai yang cocok dengan filter." : undefined}
-                    />
                   </TableCell>
                 </TableRow>
               ) : (
@@ -444,6 +438,7 @@ export default function PegawaiPage() {
               )}
             </TableBody>
           </Table>
+          )}
         </DataTableCard>
       </div>
 
