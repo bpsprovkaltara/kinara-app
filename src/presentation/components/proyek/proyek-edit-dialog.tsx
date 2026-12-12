@@ -91,29 +91,29 @@ export function ProyekEditDialog({
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4 py-2">
           <div>
-            <Label className="text-navy-700 mb-1.5">Nama Proyek</Label>
+            <Label className="text-foreground mb-1.5">Nama Proyek</Label>
             <Input
               placeholder="Nama proyek"
               {...register("name")}
-              className={cn("rounded-xl border-warm-200", errors.name && "border-red-400")}
+              className={cn("rounded-xl border-border", errors.name && "border-destructive")}
             />
             <FormError message={errors.name?.message} />
           </div>
 
           <div>
-            <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
+            <Label className="text-foreground mb-1.5">Deskripsi</Label>
             <textarea
               rows={3}
               placeholder="Deskripsi singkat proyek"
               {...register("description")}
-              className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
+              className="w-full px-4 py-2.5 rounded-xl border border-border text-sm text-foreground placeholder:text-content-tertiary hover:border-border-strong focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
             />
             <FormError message={errors.description?.message} />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label className="text-navy-700 mb-1.5">Status</Label>
+              <Label className="text-foreground mb-1.5">Status</Label>
               <Controller
                 name="status"
                 control={control}
@@ -122,7 +122,7 @@ export function ProyekEditDialog({
                     value={field.value || ""}
                     onValueChange={field.onChange}
                   >
-                    <SelectTrigger className="rounded-xl border-warm-200">
+                    <SelectTrigger className="rounded-xl border-border">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -137,7 +137,7 @@ export function ProyekEditDialog({
               <FormError message={errors.status?.message} />
             </div>
             <div>
-              <Label className="text-navy-700 mb-1.5">PIC</Label>
+              <Label className="text-foreground mb-1.5">PIC</Label>
               <Controller
                 name="picId"
                 control={control}
@@ -146,7 +146,7 @@ export function ProyekEditDialog({
                     value={field.value || ""}
                     onValueChange={field.onChange}
                   >
-                    <SelectTrigger className="rounded-xl border-warm-200">
+                    <SelectTrigger className="rounded-xl border-border">
                       <SelectValue placeholder="Pilih Pegawai" />
                     </SelectTrigger>
                     <SelectContent>
@@ -165,7 +165,7 @@ export function ProyekEditDialog({
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label className="text-navy-700 mb-1.5">Tanggal Mulai</Label>
+              <Label className="text-foreground mb-1.5">Tanggal Mulai</Label>
               <Controller
                 name="startDate"
                 control={control}
@@ -175,14 +175,14 @@ export function ProyekEditDialog({
                     onChange={(date) =>
                       field.onChange(date ? format(date, "yyyy-MM-dd") : "")
                     }
-                    className={cn("rounded-xl border-warm-200", errors.startDate && "border-red-400")}
+                    className={cn("rounded-xl border-border", errors.startDate && "border-destructive")}
                   />
                 )}
               />
               <FormError message={errors.startDate?.message} />
             </div>
             <div>
-              <Label className="text-navy-700 mb-1.5">
+              <Label className="text-foreground mb-1.5">
                 Tanggal Selesai
               </Label>
               <Controller
@@ -194,7 +194,7 @@ export function ProyekEditDialog({
                     onChange={(date) =>
                       field.onChange(date ? format(date, "yyyy-MM-dd") : "")
                     }
-                    className={cn("rounded-xl border-warm-200", errors.endDate && "border-red-400")}
+                    className={cn("rounded-xl border-border", errors.endDate && "border-destructive")}
                   />
                 )}
               />
@@ -203,7 +203,7 @@ export function ProyekEditDialog({
           </div>
 
           {isError && (
-            <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+            <p className="text-sm text-destructive bg-error-bg p-3 rounded-lg">
               Gagal mengubah proyek. Silakan coba lagi.
             </p>
           )}

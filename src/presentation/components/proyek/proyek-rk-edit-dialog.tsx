@@ -67,10 +67,10 @@ export function ProyekRkEditDialog({
         </DialogHeader>
         <div className="space-y-4 py-2">
           <div>
-            <Label className="text-navy-700 mb-1.5">Kode</Label>
+            <Label className="text-foreground mb-1.5">Kode</Label>
             <Input
               placeholder="RKA-001"
-              className="rounded-xl border-warm-200"
+              className="rounded-xl border-border"
               value={rkForm.code}
               onChange={(e) =>
                 setRKForm({ ...rkForm, code: e.target.value })
@@ -78,10 +78,10 @@ export function ProyekRkEditDialog({
             />
           </div>
           <div>
-            <Label className="text-navy-700 mb-1.5">Nama</Label>
+            <Label className="text-foreground mb-1.5">Nama</Label>
             <Input
               placeholder="Nama RK Anggota"
-              className="rounded-xl border-warm-200"
+              className="rounded-xl border-border"
               value={rkForm.name}
               onChange={(e) =>
                 setRKForm({ ...rkForm, name: e.target.value })
@@ -89,11 +89,11 @@ export function ProyekRkEditDialog({
             />
           </div>
           <div>
-            <Label className="text-navy-700 mb-1.5">Deskripsi</Label>
+            <Label className="text-foreground mb-1.5">Deskripsi</Label>
             <textarea
               rows={3}
               placeholder="Deskripsi (opsional)"
-              className="w-full px-4 py-2.5 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 hover:border-navy-200 focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
+              className="w-full px-4 py-2.5 rounded-xl border border-border text-sm text-foreground placeholder:text-content-tertiary hover:border-border-strong focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
               value={rkForm.description}
               onChange={(e) =>
                 setRKForm({ ...rkForm, description: e.target.value })
@@ -101,14 +101,14 @@ export function ProyekRkEditDialog({
             />
           </div>
           <div>
-            <Label className="text-navy-700 mb-1.5">Status</Label>
+            <Label className="text-foreground mb-1.5">Status</Label>
             <Select
               value={rkForm.status}
               onValueChange={(v: any) =>
                 setRKForm({ ...rkForm, status: v })
               }
             >
-              <SelectTrigger className="rounded-xl border-warm-200">
+              <SelectTrigger className="rounded-xl border-border">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -14,6 +14,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 
 import { AddMemberDialog } from "@/presentation/components/shared/add-member-dialog";
+import { EmptyState } from "@/presentation/components/shared/empty-state";
+import { PageSkeleton } from "@/presentation/components/patterns/page-skeleton";
 import { Button } from "@/presentation/components/registry-ui/button";
 import {
   Tabs,
@@ -30,7 +32,6 @@ import {
   BreadcrumbSeparator,
 } from "@/presentation/components/registry-ui/breadcrumb";
 import {
-  Loader2,
   AlertTriangle,
   ArrowLeft,
   ClipboardList,
@@ -333,31 +334,26 @@ export default function ProyekDetailPage() {
 
   // --- Loading ---
   if (isLoading) {
-    return (
-      <>
-        <div className="flex flex-col items-center justify-center py-24">
-          <Loader2 className="h-8 w-8 animate-spin text-navy-400 mb-3" />
-          <p className="text-sm text-navy-500">Memuat data proyek...</p>
-        </div>
-      </>
-    );
+    return <PageSkeleton variant="detail" />;
   }
 
   // --- Error ---
   if (isError || !proyek) {
     return (
-      <>
-        <div className="flex flex-col items-center justify-center py-24">
-          <AlertTriangle className="h-8 w-8 text-red-400 mb-3" />
-          <p className="text-sm text-red-600 mb-4">Proyek tidak ditemukan</p>
+      <EmptyState
+        icon={AlertTriangle}
+        title="Proyek tidak ditemukan"
+        description="Proyek mungkin sudah dihapus atau Anda tidak memiliki akses."
+        className="py-12"
+        action={
           <Button variant="outline" asChild>
             <Link href="/proyek">
               <ArrowLeft className="h-4 w-4" />
               Kembali ke Daftar
             </Link>
           </Button>
-        </div>
-      </>
+        }
+      />
     );
   }
 

@@ -7,7 +7,7 @@
  */
 
 import { UserPlus, Users2, Trash2 } from "lucide-react";
-import { Card } from "@/presentation/components/registry-ui/card";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Badge } from "@/presentation/components/registry-ui/badge";
 import {
@@ -42,7 +42,7 @@ export function ProyekAnggotaTab({
   return (
     <>
       <div className="flex items-center justify-between">
-        <p className="text-sm text-navy-500">
+        <p className="text-sm text-muted-foreground">
           {anggotaProyekList.length} anggota proyek
         </p>
         <Button onClick={onAddMember} size="sm">
@@ -52,7 +52,7 @@ export function ProyekAnggotaTab({
       </div>
 
       {anggotaProyekList.length === 0 ? (
-        <Card className="border-warm-200">
+        <SectionCard noPadding>
           <EmptyState
             icon={Users2}
             title="Belum ada anggota proyek"
@@ -67,29 +67,29 @@ export function ProyekAnggotaTab({
               </Button>
             }
           />
-        </Card>
+        </SectionCard>
       ) : (
-        <Card className="border-warm-200 overflow-hidden">
+        <SectionCard noPadding>
           <Table>
             <TableHeader>
-              <TableRow className="bg-warm-50 hover:bg-warm-50">
-                <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+              <TableRow className="bg-muted/50 hover:bg-muted/50">
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
                   Pegawai
                 </TableHead>
-                <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
                   Jabatan
                 </TableHead>
-                <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
                   Role
                 </TableHead>
-                <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 text-right">
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6 text-right">
                   Aksi
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {anggotaProyekList.map((anggota: any) => (
-                <TableRow key={anggota.id} className="hover:bg-warm-50/50">
+                <TableRow key={anggota.id} className="hover:bg-muted/30">
                   <TableCell className="px-6 py-3.5">
                     <div className="flex items-center gap-3">
                       <AvatarInitials
@@ -97,16 +97,16 @@ export function ProyekAnggotaTab({
                         size="sm"
                       />
                       <div>
-                        <p className="font-medium text-navy-900">
+                        <p className="font-medium text-foreground">
                           {anggota.pegawai?.namaLengkap}
                         </p>
-                        <p className="text-xs text-navy-400">
+                        <p className="text-xs text-muted-foreground">
                           {anggota.pegawai?.nip}
                         </p>
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className="px-6 py-3.5 text-sm text-navy-600">
+                  <TableCell className="px-6 py-3.5 text-sm text-muted-foreground">
                     {anggota.pegawai?.jabatan || "-"}
                   </TableCell>
                   <TableCell className="px-6 py-3.5">
@@ -114,8 +114,8 @@ export function ProyekAnggotaTab({
                       variant="outline"
                       className={
                         anggota.role === "PIC"
-                          ? "bg-amber-50 text-amber-700 border-amber-200"
-                          : "bg-navy-50 text-navy-600 border-navy-200"
+                          ? "bg-warning-bg text-content-accent border-warning/40"
+                          : "bg-muted text-muted-foreground border-border-strong"
                       }
                     >
                       {anggota.role}
@@ -125,7 +125,7 @@ export function ProyekAnggotaTab({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      className="text-destructive hover:text-destructive hover:bg-error-bg"
                       onClick={() => onRemoveMember(anggota.id)}
                       disabled={removeMemberIsPending}
                     >
@@ -136,7 +136,7 @@ export function ProyekAnggotaTab({
               ))}
             </TableBody>
           </Table>
-        </Card>
+        </SectionCard>
       )}
     </>
   );

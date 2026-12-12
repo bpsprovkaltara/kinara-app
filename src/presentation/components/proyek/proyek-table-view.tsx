@@ -12,7 +12,6 @@ import {
   ChevronDown,
   Eye,
   FolderKanban,
-  Loader2,
   Pencil,
   Trash2,
 } from "lucide-react";
@@ -21,7 +20,8 @@ import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import { Badge } from "@/presentation/components/registry-ui/badge";
 import { Button } from "@/presentation/components/registry-ui/button";
-import { Card } from "@/presentation/components/registry-ui/card";
+import { Skeleton } from "@/presentation/components/registry-ui/skeleton";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import {
@@ -48,10 +48,10 @@ import {
 type ProyekStatus = "DRAFT" | "BERJALAN" | "SELESAI" | "DIBATALKAN";
 
 const STATUS_OPTIONS: { value: ProyekStatus; label: string; dot: string }[] = [
-  { value: "DRAFT", label: "Draft", dot: "bg-slate-400" },
-  { value: "BERJALAN", label: "Berjalan", dot: "bg-blue-500" },
-  { value: "SELESAI", label: "Selesai", dot: "bg-emerald-500" },
-  { value: "DIBATALKAN", label: "Dibatalkan", dot: "bg-red-400" },
+  { value: "DRAFT", label: "Draft", dot: "bg-content-tertiary" },
+  { value: "BERJALAN", label: "Berjalan", dot: "bg-info" },
+  { value: "SELESAI", label: "Selesai", dot: "bg-success" },
+  { value: "DIBATALKAN", label: "Dibatalkan", dot: "bg-destructive" },
 ];
 
 function formatDate(dateStr?: string | null): string {
@@ -88,11 +88,12 @@ function StatusCell({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          className="group flex items-center gap-1 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-400 focus-visible:ring-offset-1"
+          className="group flex items-center gap-1 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
           title="Ubah status"
+          aria-label={`Ubah status proyek ${proyek.name}`}
         >
           <StatusBadge status={current} />
-          <ChevronDown className="h-3 w-3 text-navy-300 opacity-0 group-hover:opacity-100 transition-opacity -ml-0.5" />
+          <ChevronDown className="h-3 w-3 text-content-tertiary opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity -ml-0.5" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-40">
@@ -109,7 +110,7 @@ function StatusCell({
             />
             <span className="text-sm">{opt.label}</span>
             {opt.value === current && (
-              <Check className="h-3.5 w-3.5 ml-auto text-navy-500" />
+              <Check className="h-3.5 w-3.5 ml-auto text-muted-foreground" />
             )}
           </DropdownMenuItem>
         ))}
@@ -132,49 +133,50 @@ export function ProyekTableView({
 }: ProyekTableViewProps) {
   if (isLoading) {
     return (
-      <Card className="border-warm-200 p-12">
-        <div className="flex flex-col items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-navy-400 mb-3" />
-          <p className="text-sm text-navy-500">Memuat data proyek...</p>
+      <SectionCard>
+        <div className="space-y-3" aria-busy="true" aria-label="Memuat data proyek...">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-12 w-full" />
+          ))}
         </div>
-      </Card>
+      </SectionCard>
     );
   }
 
   if (proyekList.length === 0) {
     return (
-      <Card className="border-warm-200">
+      <SectionCard noPadding>
         <EmptyState
           icon={FolderKanban}
           title="Tidak ada proyek ditemukan"
           description="Coba ubah filter atau buat proyek baru"
         />
-      </Card>
+      </SectionCard>
     );
   }
 
   return (
-    <Card className="border-warm-200 overflow-hidden">
+    <SectionCard noPadding>
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow className="bg-warm-50 hover:bg-warm-50">
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+            <TableRow className="bg-muted/50 hover:bg-muted/50">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
                 Proyek
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
                 Tim
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
                 PIC
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
                 Status
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
                 Tanggal
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 text-center">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6 text-center">
                 RK Anggota
               </TableHead>
               <TableHead className="px-6 w-12" />
@@ -182,22 +184,22 @@ export function ProyekTableView({
           </TableHeader>
           <TableBody>
             {proyekList.map((proyek: any) => (
-              <TableRow key={proyek.id} className="hover:bg-warm-50/50 group">
+              <TableRow key={proyek.id} className="hover:bg-muted/30 group">
                 <TableCell className="px-6 py-3.5">
                   <Link
                     href={`/proyek/${proyek.id}`}
                     className="block group/link"
                   >
-                    <p className="font-medium text-navy-900 group-hover/link:text-navy-700 transition-colors">
+                    <p className="font-medium text-foreground group-hover/link:text-primary transition-colors">
                       {proyek.name}
                     </p>
-                    <p className="text-xs text-navy-400 mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       {proyek.code}
                       {proyek.rkKetua && <> &middot; {proyek.rkKetua.code}</>}
                     </p>
                   </Link>
                 </TableCell>
-                <TableCell className="px-6 py-3.5 text-navy-500">
+                <TableCell className="px-6 py-3.5 text-muted-foreground">
                   {proyek.rkKetua?.tim?.name ?? "-"}
                 </TableCell>
                 <TableCell className="px-6 py-3.5">
@@ -207,23 +209,23 @@ export function ProyekTableView({
                         name={proyek.pic.namaLengkap}
                         size="sm"
                       />
-                      <span className="text-navy-700">
+                      <span className="text-foreground">
                         {proyek.pic.namaLengkap}
                       </span>
                     </div>
                   ) : (
-                    <span className="text-navy-400">-</span>
+                    <span className="text-muted-foreground">-</span>
                   )}
                 </TableCell>
                 <TableCell className="px-6 py-3.5">
                   <StatusCell proyek={proyek} onStatusChange={onStatusChange} />
                 </TableCell>
                 <TableCell className="px-6 py-3.5">
-                  <div className="text-sm text-navy-600">
+                  <div className="text-sm text-muted-foreground">
                     {formatDate(proyek.startDate)}
                   </div>
                   {proyek.endDate && (
-                    <div className="text-xs text-navy-400">
+                    <div className="text-xs text-muted-foreground">
                       s.d. {formatDate(proyek.endDate)}
                     </div>
                   )}
@@ -231,7 +233,7 @@ export function ProyekTableView({
                 <TableCell className="px-6 py-3.5 text-center">
                   <Badge
                     variant="outline"
-                    className="bg-navy-50 text-navy-600 border-navy-200 rounded-full text-[11px]"
+                    className="bg-muted text-muted-foreground border-border-strong rounded-full text-[11px]"
                   >
                     {proyek._count?.rkAnggota ?? 0}
                   </Badge>
@@ -244,11 +246,11 @@ export function ProyekTableView({
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
+                            className="h-8 w-8 opacity-50 hover:opacity-100 focus-visible:opacity-100 hover:bg-muted"
                             asChild
                           >
-                            <Link href={`/proyek/${proyek.id}`}>
-                              <Eye className="h-3.5 w-3.5 text-navy-400" />
+                            <Link href={`/proyek/${proyek.id}`} aria-label={`Lihat detail ${proyek.name}`}>
+                              <Eye className="h-3.5 w-3.5 text-muted-foreground" />
                             </Link>
                           </Button>
                         </TooltipTrigger>
@@ -259,10 +261,11 @@ export function ProyekTableView({
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
+                            className="h-8 w-8 opacity-50 hover:opacity-100 focus-visible:opacity-100 hover:bg-muted"
                             onClick={() => onEdit(proyek)}
+                            aria-label={`Edit ${proyek.name}`}
                           >
-                            <Pencil className="h-3.5 w-3.5 text-navy-400" />
+                            <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>Edit</TooltipContent>
@@ -272,10 +275,11 @@ export function ProyekTableView({
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-red-50"
+                            className="h-8 w-8 opacity-50 hover:opacity-100 focus-visible:opacity-100 hover:bg-error-bg"
                             onClick={() => onDelete(proyek)}
+                            aria-label={`Hapus ${proyek.name}`}
                           >
-                            <Trash2 className="h-3.5 w-3.5 text-red-400" />
+                            <Trash2 className="h-3.5 w-3.5 text-destructive" />
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>Hapus</TooltipContent>
@@ -289,7 +293,7 @@ export function ProyekTableView({
         </Table>
       </div>
 
-      <div className="border-t border-warm-100">
+      <div className="border-t border-border-subtle">
         <ListPagination
           currentCount={proyekList.length}
           itemLabel="proyek"
@@ -299,6 +303,6 @@ export function ProyekTableView({
           onPageChange={onPageChange ?? (() => undefined)}
         />
       </div>
-    </Card>
+    </SectionCard>
   );
 }

@@ -6,16 +6,7 @@
  * Handler dan state tetap di page; komponen ini hanya presentasi.
  */
 
-import { Loader2 } from "lucide-react";
-import { Button } from "@/presentation/components/registry-ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/presentation/components/registry-ui/dialog";
+import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
 
 interface ProyekDeleteDialogProps {
   /** Apakah dialog terbuka. */
@@ -23,7 +14,7 @@ interface ProyekDeleteDialogProps {
   /** Callback buka/tutup dialog. */
   onOpenChange: (open: boolean) => void;
   /** Callback saat tombol hapus dikonfirmasi. */
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
   /** True saat mutasi delete sedang berjalan. */
   isPending: boolean;
   /** True jika mutasi delete gagal (tampil pesan error). */
@@ -42,41 +33,22 @@ export function ProyekDeleteDialog({
   namaProyek,
 }: ProyekDeleteDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md rounded-2xl">
-        <DialogHeader>
-          <DialogTitle className="text-red-600">Hapus Proyek</DialogTitle>
-          <DialogDescription>
-            Apakah Anda yakin ingin menghapus proyek{" "}
-            <strong>{namaProyek}</strong>? Tindakan ini tidak
-            dapat dibatalkan.
-          </DialogDescription>
-        </DialogHeader>
-        {isError && (
-          <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
-            Gagal menghapus proyek. Silakan coba lagi.
-          </p>
-        )}
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Batal
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={onConfirm}
-            disabled={isPending}
-          >
-            {isPending ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Menghapus...
-              </>
-            ) : (
-              "Hapus Proyek"
-            )}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Hapus Proyek"
+      description={`Apakah Anda yakin ingin menghapus proyek "${namaProyek ?? ""}"? Tindakan ini tidak dapat dibatalkan.`}
+      confirmLabel="Hapus Proyek"
+      busyLabel="Menghapus..."
+      variant="destructive"
+      showReason={false}
+      busy={isPending}
+      error={isError ? "Gagal menghapus proyek. Silakan coba lagi." : undefined}
+      onConfirm={async () => {
+        await onConfirm();
+        // Page menutup dialog sendiri saat sukses; saat gagal dialog tetap terbuka.
+        return false;
+      }}
+    />
   );
 }

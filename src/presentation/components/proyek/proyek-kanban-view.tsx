@@ -53,30 +53,30 @@ const COLUMNS: {
   {
     id: "DRAFT",
     label: "Draft",
-    color: "border-slate-300",
-    bg: "bg-slate-50",
-    dot: "bg-slate-400",
+    color: "border-border-strong",
+    bg: "bg-muted",
+    dot: "bg-content-tertiary",
   },
   {
     id: "BERJALAN",
     label: "Berjalan",
-    color: "border-blue-300",
-    bg: "bg-blue-50",
-    dot: "bg-blue-500",
+    color: "border-info",
+    bg: "bg-info-bg",
+    dot: "bg-info",
   },
   {
     id: "SELESAI",
     label: "Selesai",
-    color: "border-emerald-300",
-    bg: "bg-emerald-50",
-    dot: "bg-emerald-500",
+    color: "border-success",
+    bg: "bg-success-bg",
+    dot: "bg-success",
   },
   {
     id: "DIBATALKAN",
     label: "Dibatalkan",
-    color: "border-red-300",
-    bg: "bg-red-50",
-    dot: "bg-red-400",
+    color: "border-destructive/60",
+    bg: "bg-error-bg",
+    dot: "bg-destructive",
   },
 ];
 
@@ -134,7 +134,7 @@ function ProyekKanbanCard({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "group select-none rounded-xl border-l-[3px] bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing",
+        "group select-none rounded-xl border-l-[3px] bg-card p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing",
         col.color,
         (isComplete || isCancelled) && "opacity-75",
         isDragging && "opacity-40 shadow-lg",
@@ -142,14 +142,14 @@ function ProyekKanbanCard({
     >
       <div {...attributes} {...listeners} className="cursor-grab">
         <div className="flex items-start gap-2">
-          <GripVertical className="mt-0.5 h-4 w-4 shrink-0 text-slate-300" />
+          <GripVertical className="mt-0.5 h-4 w-4 shrink-0 text-content-tertiary" />
           <div className="min-w-0 flex-1">
             <p
               className={cn(
                 "mb-1 cursor-pointer text-sm font-medium hover:underline",
                 (isComplete || isCancelled)
-                  ? "text-slate-500 line-through"
-                  : "text-slate-900",
+                  ? "text-muted-foreground line-through"
+                  : "text-foreground",
               )}
               onClick={(e) => {
                 e.stopPropagation();
@@ -159,17 +159,17 @@ function ProyekKanbanCard({
             >
               {proyek.name}
             </p>
-            <p className="mb-2 text-[11px] text-slate-500">{proyek.code}</p>
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+            <p className="mb-2 text-[11px] text-muted-foreground">{proyek.code}</p>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
               <div className="flex items-center gap-1.5">
                 <AvatarInitials name={picName} size="sm" />
                 <span className="truncate">{picName}</span>
               </div>
-              <span className="text-slate-300">•</span>
+              <span className="text-content-tertiary">•</span>
               <span className="truncate">{timName}</span>
             </div>
             <div className="mt-2 flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1 text-[11px] text-slate-500">
+              <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                 <Calendar className="h-3 w-3 shrink-0" />
                 {dateRange}
               </span>
@@ -187,7 +187,7 @@ function ProyekKanbanCard({
       </div>
 
       {/* Hover actions */}
-      <div className="mt-2 flex items-center gap-1 border-t border-slate-100 pt-2 opacity-0 transition-opacity group-hover:opacity-100">
+      <div className="mt-2 flex items-center gap-1 border-t border-border-subtle pt-2 opacity-0 transition-opacity group-hover:opacity-100">
         <TooltipProvider delayDuration={300}>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -199,7 +199,7 @@ function ProyekKanbanCard({
                 onPointerDown={(e) => e.stopPropagation()}
               >
                 <Link href={`/proyek/${proyek.id}?tab=anggota`}>
-                  <UserPlus className="h-3.5 w-3.5 text-slate-500" />
+                  <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
                 </Link>
               </Button>
             </TooltipTrigger>
@@ -217,7 +217,7 @@ function ProyekKanbanCard({
                   onEdit(proyek);
                 }}
               >
-                <Pencil className="h-3.5 w-3.5 text-slate-500" />
+                <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
               </Button>
             </TooltipTrigger>
             <TooltipContent>Edit</TooltipContent>
@@ -234,7 +234,7 @@ function ProyekKanbanCard({
                   onDelete(proyek);
                 }}
               >
-                <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                <Trash2 className="h-3.5 w-3.5 text-destructive" />
               </Button>
             </TooltipTrigger>
             <TooltipContent>Hapus</TooltipContent>
@@ -264,7 +264,7 @@ function ProyekKanbanColumn({
       {/* Column header */}
       <div className="mb-3 flex items-center gap-2">
         <div className={cn("h-2.5 w-2.5 rounded-full", col.dot)} />
-        <h3 className="text-sm font-semibold text-slate-700">{col.label}</h3>
+        <h3 className="text-sm font-semibold text-foreground">{col.label}</h3>
         <Badge variant="secondary" className="text-xs">
           {columnProyek.length}
         </Badge>
@@ -276,7 +276,7 @@ function ProyekKanbanColumn({
         className={cn(
           "-m-1 min-h-[80px] space-y-3 rounded-xl p-1 transition-colors",
           col.bg,
-          isOver && "ring-2 ring-inset ring-slate-300",
+          isOver && "ring-2 ring-inset ring-border-strong",
         )}
       >
         {columnProyek.map((proyek) => (
@@ -290,8 +290,8 @@ function ProyekKanbanColumn({
         ))}
         {columnProyek.length === 0 && (
           <div className="flex flex-col items-center justify-center py-12 text-center">
-            <FolderKanban className="mb-2 h-10 w-10 text-slate-300" />
-            <p className="text-sm text-slate-400">Tidak ada proyek</p>
+            <FolderKanban className="mb-2 h-10 w-10 text-content-tertiary" />
+            <p className="text-sm text-content-tertiary">Tidak ada proyek</p>
           </div>
         )}
       </div>
@@ -306,14 +306,14 @@ function GhostCard({ proyek }: { proyek: any }) {
   const rkCount = proyek._count?.rkAnggota ?? 0;
 
   return (
-    <Card className="w-[300px] rotate-2 cursor-grabbing border-slate-300 bg-white p-4 shadow-xl opacity-95">
-      <p className="text-sm font-medium text-slate-900">{proyek.name}</p>
-      <p className="mb-2 text-[11px] text-slate-500">{proyek.code}</p>
+    <Card className="w-[300px] rotate-2 cursor-grabbing border-border-strong bg-card p-4 shadow-xl opacity-95">
+      <p className="text-sm font-medium text-foreground">{proyek.name}</p>
+      <p className="mb-2 text-[11px] text-muted-foreground">{proyek.code}</p>
       <div className="flex items-center gap-2">
         <AvatarInitials name={picName} size="sm" />
-        <span className="text-[11px] text-slate-500">{picName}</span>
+        <span className="text-[11px] text-muted-foreground">{picName}</span>
       </div>
-      <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
+      <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
         <span>{dateRange}</span>
         {rkCount > 0 && (
           <Badge variant="secondary" className="text-[10px]">
@@ -383,8 +383,8 @@ export function ProyekKanbanView({
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-24">
-        <Loader2 className="mb-4 h-10 w-10 animate-spin text-slate-400" />
-        <p className="text-sm text-slate-500">Memuat proyek...</p>
+        <Loader2 className="mb-4 h-10 w-10 animate-spin text-content-tertiary" />
+        <p className="text-sm text-muted-foreground">Memuat proyek...</p>
       </div>
     );
   }

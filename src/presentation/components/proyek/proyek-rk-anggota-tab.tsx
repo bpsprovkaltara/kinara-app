@@ -8,7 +8,7 @@
  */
 
 import { FileText, ListTodo, Pencil, Trash2 } from "lucide-react";
-import { Card } from "@/presentation/components/registry-ui/card";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { Button } from "@/presentation/components/registry-ui/button";
 import {
   Table,
@@ -52,7 +52,7 @@ export function ProyekRkAnggotaTab({
             onClick={onAssignTaskBulk}
             size="sm"
             variant="outline"
-            className="border-navy-200 text-navy-700 hover:bg-navy-50"
+            className="border-border-strong text-foreground hover:bg-muted"
           >
             <ListTodo className="h-4 w-4 mr-2" />
             Assign Task
@@ -64,41 +64,41 @@ export function ProyekRkAnggotaTab({
         </Button>
       </div>
       {rkAnggotaList.length === 0 ? (
-        <Card className="border-warm-200">
+        <SectionCard noPadding>
           <EmptyState
             icon={FileText}
             title="Belum ada RK Anggota"
             description="Rencana Kinerja Anggota untuk proyek ini belum dibuat."
           />
-        </Card>
+        </SectionCard>
       ) : (
-        <Card className="border-warm-200 overflow-hidden">
+        <SectionCard noPadding>
           <Table>
             <TableHeader>
-              <TableRow className="bg-warm-50 hover:bg-warm-50">
+              <TableRow className="bg-muted/50 hover:bg-muted/50">
 
-                <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
                   Nama
                 </TableHead>
-                <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
                   Pegawai
                 </TableHead>
-                <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
                   Status
                 </TableHead>
-                <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 text-right">
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6 text-right">
                   Actions
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rkAnggotaList.map((rk: any) => (
-                <TableRow key={rk.id} className="hover:bg-warm-50/50">
+                <TableRow key={rk.id} className="hover:bg-muted/30">
                   <TableCell className="px-6 py-3.5">
-                    <p className="font-medium text-navy-900">{rk.name}</p>
-                    <p className="font-mono text-xs text-navy-500 mt-0.5">{rk.code}</p>
+                    <p className="font-medium text-foreground">{rk.name}</p>
+                    <p className="font-mono text-xs text-muted-foreground mt-0.5">{rk.code}</p>
                     {rk.description && (
-                      <p className="text-xs text-navy-400 mt-0.5">
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         {rk.description}
                       </p>
                     )}
@@ -110,12 +110,12 @@ export function ProyekRkAnggotaTab({
                           name={rk.pegawai.namaLengkap}
                           size="sm"
                         />
-                        <span className="text-sm text-navy-700">
+                        <span className="text-sm text-foreground">
                           {rk.pegawai.namaLengkap}
                         </span>
                       </div>
                     ) : (
-                      <span className="text-sm text-navy-400">-</span>
+                      <span className="text-sm text-muted-foreground">-</span>
                     )}
                   </TableCell>
                   <TableCell className="px-6 py-3.5">
@@ -126,7 +126,7 @@ export function ProyekRkAnggotaTab({
                       variant="ghost"
                       size="sm"
                       onClick={() => onAssignTaskIndividual(rk.id)}
-                      className="mr-1 text-navy-600 hover:text-navy-800 hover:bg-navy-50"
+                      className="mr-1 text-muted-foreground hover:text-foreground hover:bg-muted"
                       title="Tambah Task"
                     >
                       <ListTodo className="h-3.5 w-3.5" />
@@ -142,7 +142,7 @@ export function ProyekRkAnggotaTab({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      className="text-destructive hover:text-destructive hover:bg-error-bg"
                       onClick={() => onDeleteRK(rk)}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -152,7 +152,7 @@ export function ProyekRkAnggotaTab({
               ))}
             </TableBody>
           </Table>
-        </Card>
+        </SectionCard>
       )}
     </>
   );

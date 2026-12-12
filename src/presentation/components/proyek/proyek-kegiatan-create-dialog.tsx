@@ -67,40 +67,40 @@ export function ProyekKegiatanCreateDialog({
         </DialogHeader>
         <div className="space-y-3 py-2">
           <div>
-            <Label>Nama Kegiatan <span className="text-red-500">*</span></Label>
-            <Input className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.name} onChange={(e) => setKegiatanForm((f) => ({ ...f, name: e.target.value }))} placeholder="Nama kegiatan" />
+            <Label>Nama Kegiatan <span className="text-destructive">*</span></Label>
+            <Input className="rounded-xl border-border mt-1" value={kegiatanForm.name} onChange={(e) => setKegiatanForm((f) => ({ ...f, name: e.target.value }))} placeholder="Nama kegiatan" />
           </div>
           <div>
             <Label>Deskripsi</Label>
-            <textarea rows={2} className="w-full px-4 py-2.5 mt-1 rounded-xl border border-warm-200 text-sm text-navy-900 placeholder:text-navy-300 outline-none resize-none focus:border-ring focus:ring-1 focus:ring-ring transition-all" value={kegiatanForm.description} onChange={(e) => setKegiatanForm((f) => ({ ...f, description: e.target.value }))} placeholder="Deskripsi singkat" />
+            <textarea rows={2} className="w-full px-4 py-2.5 mt-1 rounded-xl border border-border text-sm text-foreground placeholder:text-content-tertiary outline-none resize-none focus:border-ring focus:ring-1 focus:ring-ring transition-all" value={kegiatanForm.description} onChange={(e) => setKegiatanForm((f) => ({ ...f, description: e.target.value }))} placeholder="Deskripsi singkat" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label>Lokasi</Label>
-              <Input className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.lokasi} onChange={(e) => setKegiatanForm((f) => ({ ...f, lokasi: e.target.value }))} />
+              <Input className="rounded-xl border-border mt-1" value={kegiatanForm.lokasi} onChange={(e) => setKegiatanForm((f) => ({ ...f, lokasi: e.target.value }))} />
             </div>
             <div>
               <Label>Output</Label>
-              <Input className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.output} onChange={(e) => setKegiatanForm((f) => ({ ...f, output: e.target.value }))} />
+              <Input className="rounded-xl border-border mt-1" value={kegiatanForm.output} onChange={(e) => setKegiatanForm((f) => ({ ...f, output: e.target.value }))} />
             </div>
           </div>
           <div>
             <Label>Metode</Label>
-            <Input className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.metode} onChange={(e) => setKegiatanForm((f) => ({ ...f, metode: e.target.value }))} />
+            <Input className="rounded-xl border-border mt-1" value={kegiatanForm.metode} onChange={(e) => setKegiatanForm((f) => ({ ...f, metode: e.target.value }))} />
           </div>
           <div>
             <Label>Catatan</Label>
-            <textarea rows={2} className="w-full px-4 py-2.5 mt-1 rounded-xl border border-warm-200 text-sm outline-none resize-none" value={kegiatanForm.catatan} onChange={(e) => setKegiatanForm((f) => ({ ...f, catatan: e.target.value }))} />
+            <textarea rows={2} className="w-full px-4 py-2.5 mt-1 rounded-xl border border-border text-sm outline-none resize-none" value={kegiatanForm.catatan} onChange={(e) => setKegiatanForm((f) => ({ ...f, catatan: e.target.value }))} />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label>Mulai</Label>
-              <Input type="date" className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.startDate} onChange={(e) => setKegiatanForm((f) => ({ ...f, startDate: e.target.value }))} />
+              <Input type="date" className="rounded-xl border-border mt-1" value={kegiatanForm.startDate} onChange={(e) => setKegiatanForm((f) => ({ ...f, startDate: e.target.value }))} />
             </div>
             <div>
               <Label>Selesai</Label>
-              <Input type="date" className="rounded-xl border-warm-200 mt-1" value={kegiatanForm.endDate} onChange={(e) => setKegiatanForm((f) => ({ ...f, endDate: e.target.value }))} />
+              <Input type="date" className="rounded-xl border-border mt-1" value={kegiatanForm.endDate} onChange={(e) => setKegiatanForm((f) => ({ ...f, endDate: e.target.value }))} />
             </div>
           </div>
         </div>

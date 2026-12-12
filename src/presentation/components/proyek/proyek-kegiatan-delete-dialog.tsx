@@ -5,16 +5,7 @@
  * Hanya bertanggung jawab atas presentasi — semua state & logika dikelola page.
  */
 
-import { Loader2 } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/presentation/components/registry-ui/dialog";
-import { Button } from "@/presentation/components/registry-ui/button";
+import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
 
 interface ProyekKegiatanDeleteDialogProps {
   /** Status buka/tutup dialog */
@@ -23,7 +14,7 @@ interface ProyekKegiatanDeleteDialogProps {
   /** Nama kegiatan yang ditampilkan dalam konfirmasi */
   namaKegiatan?: string;
   /** Handler konfirmasi hapus dari page */
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
   /** Status loading dari mutation delete */
   isPending: boolean;
 }
@@ -40,22 +31,21 @@ export function ProyekKegiatanDeleteDialog({
   isPending,
 }: ProyekKegiatanDeleteDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm rounded-2xl">
-        <DialogHeader>
-          <DialogTitle>Hapus Kegiatan</DialogTitle>
-          <DialogDescription>
-            Hapus &ldquo;{namaKegiatan}&rdquo;? Semua aktivitas di dalam kegiatan ini akan ikut dihapus.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
-          <Button variant="destructive" onClick={onConfirm} disabled={isPending}>
-            {isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            Hapus
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Hapus Kegiatan"
+      description={`Hapus "${namaKegiatan ?? ""}"? Semua aktivitas di dalam kegiatan ini akan ikut dihapus.`}
+      confirmLabel="Hapus"
+      busyLabel="Menghapus..."
+      variant="destructive"
+      showReason={false}
+      busy={isPending}
+      onConfirm={async () => {
+        await onConfirm();
+        // Page menutup dialog sendiri saat sukses; saat gagal dialog tetap terbuka.
+        return false;
+      }}
+    />
   );
 }

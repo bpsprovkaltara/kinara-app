@@ -5,16 +5,7 @@
  * Hanya bertanggung jawab atas presentasi — semua state & logika dikelola page.
  */
 
-import { Loader2 } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/presentation/components/registry-ui/dialog";
-import { Button } from "@/presentation/components/registry-ui/button";
+import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
 
 interface ProyekRkDeleteDialogProps {
   /** Status buka/tutup dialog */
@@ -23,7 +14,7 @@ interface ProyekRkDeleteDialogProps {
   /** Nama RK Anggota yang ditampilkan dalam konfirmasi */
   namaRK?: string;
   /** Handler konfirmasi hapus dari page */
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
   /** Status loading dari mutation delete */
   isPending: boolean;
 }
@@ -40,38 +31,21 @@ export function ProyekRkDeleteDialog({
   isPending,
 }: ProyekRkDeleteDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md rounded-2xl">
-        <DialogHeader>
-          <DialogTitle className="text-red-600">
-            Hapus RK Anggota
-          </DialogTitle>
-          <DialogDescription>
-            Apakah Anda yakin ingin menghapus RK Anggota{" "}
-            <strong>{namaRK}</strong>? Semua IKI Anggota dan Task
-            Item terkait juga akan terhapus.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Batal
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={onConfirm}
-            disabled={isPending}
-          >
-            {isPending ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Menghapus...
-              </>
-            ) : (
-              "Hapus"
-            )}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Hapus RK Anggota"
+      description={`Apakah Anda yakin ingin menghapus RK Anggota "${namaRK ?? ""}"? Semua IKI Anggota dan Task Item terkait juga akan terhapus.`}
+      confirmLabel="Hapus"
+      busyLabel="Menghapus..."
+      variant="destructive"
+      showReason={false}
+      busy={isPending}
+      onConfirm={async () => {
+        await onConfirm();
+        // Page menutup dialog sendiri saat sukses; saat gagal dialog tetap terbuka.
+        return false;
+      }}
+    />
   );
 }

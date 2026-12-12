@@ -99,9 +99,9 @@ export function AssignTaskDialog({
 
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label>Pilih Kegiatan <span className="text-red-500">*</span></Label>
+            <Label>Pilih Kegiatan <span className="text-destructive">*</span></Label>
             <Select value={selectedKegiatanId} onValueChange={setSelectedKegiatanId}>
-              <SelectTrigger className="rounded-xl border-warm-200">
+              <SelectTrigger className="rounded-xl border-border">
                 <SelectValue placeholder={isLoadingKegiatan ? "Memuat kegiatan..." : "Pilih Kegiatan"} />
               </SelectTrigger>
               <SelectContent>
@@ -116,11 +116,11 @@ export function AssignTaskDialog({
 
           <div className="space-y-2">
             <Label>
-              {mode === "bulk" ? "Pilih RK Anggota" : "RK Anggota Terpilih"} <span className="text-red-500">*</span>
+              {mode === "bulk" ? "Pilih RK Anggota" : "RK Anggota Terpilih"} <span className="text-destructive">*</span>
             </Label>
-            <div className="border border-warm-200 rounded-xl p-2 max-h-48 overflow-y-auto space-y-1">
+            <div className="border border-border rounded-xl p-2 max-h-48 overflow-y-auto space-y-1">
               {rkAnggotaList.length === 0 ? (
-                <p className="text-xs text-navy-400 text-center py-4">Belum ada RK Anggota di proyek ini.</p>
+                <p className="text-xs text-muted-foreground text-center py-4">Belum ada RK Anggota di proyek ini.</p>
               ) : (
                 rkAnggotaList.map((rka) => {
                   const isSelected = selectedRKAIds.includes(rka.id);
@@ -134,15 +134,15 @@ export function AssignTaskDialog({
                       onClick={() => !isDisabled && handleToggleRKA(rka.id)}
                       className={`
                         flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer transition-colors
-                        ${isSelected ? "bg-navy-50 text-navy-900" : "hover:bg-warm-50 text-navy-700"}
+                        ${isSelected ? "bg-muted text-foreground" : "hover:bg-muted/50 text-foreground"}
                         ${isDisabled ? "opacity-50 cursor-not-allowed" : ""}
                       `}
                     >
                       <div className="flex flex-col">
                         <span className="text-sm font-medium">{rka.name}</span>
-                        <span className="text-[10px] text-navy-400">{rka.code}</span>
+                        <span className="text-[10px] text-muted-foreground">{rka.code}</span>
                       </div>
-                      {isSelected && <Check className="h-4 w-4 text-navy-600" />}
+                      {isSelected && <Check className="h-4 w-4 text-muted-foreground" />}
                     </div>
                   );
                 })
