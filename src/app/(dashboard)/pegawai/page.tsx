@@ -23,12 +23,12 @@ import {
   ToggleRight,
   RefreshCw,
   Trash2,
+  AlertTriangle,
 } from "lucide-react";
 
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { Badge } from "@/presentation/components/registry-ui/badge";
 import { Button } from "@/presentation/components/registry-ui/button";
-import { Card } from "@/presentation/components/registry-ui/card";
 import { Input } from "@/presentation/components/registry-ui/input";
 import {
   Tooltip,
@@ -61,6 +61,11 @@ import {
   STATUS_PEGAWAI_OPTIONS,
 } from "@/shared/constants/pegawai.constants";
 
+import { STATUS_BADGE_STYLES } from "@/presentation/components/pegawai/pegawai-detail.helpers";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
+import { DataTableCard } from "@/presentation/components/patterns/data-table-card";
+import { EmptyState } from "@/presentation/components/shared/empty-state";
+
 import dynamic from "next/dynamic";
 
 const CreatePegawaiModal = dynamic(() => import("@/presentation/components/pegawai/create-pegawai-modal").then((mod) => mod.CreatePegawaiModal), { ssr: false });
@@ -69,18 +74,10 @@ const ToggleActiveModal = dynamic(() => import("@/presentation/components/pegawa
 const ResetPasswordModal = dynamic(() => import("@/presentation/components/pegawai/reset-password-modal").then(mod => mod.ResetPasswordModal), { ssr: false });
 
 function StatusBadge({ status }: { status: string }) {
-  const styles: Record<string, string> = {
-    AKTIF: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    CUTI: "bg-amber-50 text-amber-700 border-amber-200",
-    PENSIUN: "bg-navy-50 text-navy-600 border-navy-200",
-    PINDAH: "bg-blue-50 text-blue-700 border-blue-200",
-    NON_AKTIF: "bg-red-50 text-red-600 border-red-200",
-  };
-
   return (
     <Badge
       variant="outline"
-      className={`${styles[status] || "bg-warm-100 text-navy-500 border-warm-200"} rounded-full text-[11px]`}
+      className={STATUS_BADGE_STYLES[status] || "bg-muted text-content-secondary border-border-default"}
     >
       {STATUS_PEGAWAI_OPTIONS.find((s) => s.value === status)?.label || status}
     </Badge>
@@ -110,7 +107,7 @@ export default function PegawaiPage() {
   filters.page = String(page);
   filters.limit = "20";
 
-  const { data: listData, isLoading } = usePegawaiList(filters);
+  const { data: listData, isLoading, isError, refetch } = usePegawaiList(filters);
   const { data: syncResponse } = useMenaraSyncStatus(canSyncMenara);
   const syncMutation = useRunMenaraIncremental();
   const syncStatus = syncResponse?.data;
@@ -144,65 +141,67 @@ export default function PegawaiPage() {
             title="Total Pegawai"
             value={totalPegawai}
             icon={UserCog}
-            iconBgColor="bg-navy-50"
-            iconColor="text-navy-700"
+            iconBgColor="bg-brand-primary/10"
+            iconColor="text-brand-primary"
             subtitle="Terdaftar"
           />
           <StatCard
             title="Pegawai Aktif"
             value={totalAktif}
             icon={Users2}
-            iconBgColor="bg-emerald-50"
-            iconColor="text-emerald-600"
+            iconBgColor="bg-feedback-success-bg"
+            iconColor="text-feedback-success"
             subtitle="Status aktif"
           />
           <StatCard
             title="Unit Kerja"
             value={uniqueUnitKerja}
             icon={Building2}
-            iconBgColor="bg-amber-50"
-            iconColor="text-amber-600"
+            iconBgColor="bg-feedback-warning-bg"
+            iconColor="text-feedback-warning"
             subtitle="Terisi pegawai"
           />
         </div>
 
         {/* Toolbar */}
         {canSyncMenara && (
-          <Card className="border-warm-200 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-medium text-navy-900">Sinkronisasi Menara</p>
-                <p className="text-xs text-navy-500">
-                  {syncStatus?.lastSuccessAt ? `Terakhir berhasil ${new Date(syncStatus.lastSuccessAt).toLocaleString("id-ID")}` : "Belum pernah berhasil"}
-                  {syncStatus?.isStale && <span className="ml-2 text-amber-600">Data lebih dari 30 menit</span>}
-                </p>
-                {syncMutation.isSuccess && (
-                  <p className="mt-1 text-xs text-emerald-600">
-                    Sinkronisasi selesai: {String(syncMutation.data.data?.created ?? 0)} baru, {String(syncMutation.data.data?.updated ?? 0)} diperbarui, {String(syncMutation.data.data?.deactivated ?? 0)} dinonaktifkan.
-                  </p>
-                )}
-                {syncMutation.isError && <p className="mt-1 text-xs text-red-600">Sinkronisasi gagal. Periksa status integrasi.</p>}
-              </div>
+          <SectionCard
+            title="Sinkronisasi Menara"
+            icon={<RefreshCw />}
+            action={
               <Button onClick={() => syncMutation.mutate()} disabled={syncMutation.isPending}>
                 <RefreshCw className={`h-4 w-4 ${syncMutation.isPending ? "animate-spin" : ""}`} />
-                Sync dari Menara
+                {/* Di layar sempit hanya ikon, agar judul kartu tidak terpotong. */}
+                <span className="sr-only sm:not-sr-only">Sync dari Menara</span>
               </Button>
-            </div>
-          </Card>
+            }
+          >
+            <p className="text-xs text-content-secondary">
+              {syncStatus?.lastSuccessAt ? `Terakhir berhasil ${new Date(syncStatus.lastSuccessAt).toLocaleString("id-ID")}` : "Belum pernah berhasil"}
+              {syncStatus?.isStale && <span className="ml-2 text-feedback-warning">Data lebih dari 30 menit</span>}
+            </p>
+            {syncMutation.isSuccess && (
+              <p className="mt-1 text-xs text-feedback-success" role="status">
+                Sinkronisasi selesai: {String(syncMutation.data.data?.created ?? 0)} baru, {String(syncMutation.data.data?.updated ?? 0)} diperbarui, {String(syncMutation.data.data?.deactivated ?? 0)} dinonaktifkan.
+              </p>
+            )}
+            {syncMutation.isError && <p className="mt-1 text-xs text-feedback-danger" role="alert">Sinkronisasi gagal. Periksa status integrasi.</p>}
+          </SectionCard>
         )}
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
+            <div className="relative w-full sm:w-64">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-content-tertiary" aria-hidden="true" />
               <Input
                 placeholder="Cari nama/NIP..."
+                aria-label="Cari nama/NIP"
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
                   setPage(1);
                 }}
-                className="pl-9 w-64 border-warm-200 rounded-lg"
+                className="pl-9"
               />
             </div>
             <Select
@@ -212,8 +211,8 @@ export default function PegawaiPage() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="w-36 border-warm-200 rounded-lg">
-                <SlidersHorizontal className="h-4 w-4 mr-1 text-navy-400" />
+              <SelectTrigger className="w-36" aria-label="Filter status">
+                <SlidersHorizontal className="h-4 w-4 mr-1 text-content-tertiary" aria-hidden="true" />
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
@@ -232,7 +231,7 @@ export default function PegawaiPage() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="w-44 border-warm-200 rounded-lg">
+              <SelectTrigger className="w-44" aria-label="Filter jenis jabatan">
                 <SelectValue placeholder="Jenis Jabatan" />
               </SelectTrigger>
               <SelectContent>
@@ -251,191 +250,201 @@ export default function PegawaiPage() {
         </div>
 
         {/* Table */}
-        <Card className="border-warm-200 overflow-hidden">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-warm-50 hover:bg-warm-50">
-                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-32">
-                    NIP
-                  </TableHead>
-                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
-                    Nama
-                  </TableHead>
-                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
-                    Jabatan
-                  </TableHead>
-                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
-                    Unit Kerja
-                  </TableHead>
-                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-24">
-                    Status
-                  </TableHead>
-                  <TableHead className="px-6 w-12" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={8} className="text-center py-12">
-                      <Loader2 className="h-6 w-6 animate-spin mx-auto text-navy-400" />
-                      <p className="text-sm text-navy-400 mt-2">
-                        Memuat data...
-                      </p>
-                    </TableCell>
-                  </TableRow>
-                ) : pegawaiList.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={8} className="text-center py-12">
-                      <p className="text-sm text-navy-400">
-                        Belum ada data pegawai
-                      </p>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  pegawaiList.map((pegawai: PegawaiData) => (
-                    <TableRow key={pegawai.id} className="hover:bg-warm-50/50">
-                      <TableCell className="px-6 py-4">
-                        <p className="text-sm font-mono text-navy-700">
-                          {pegawai.nip}
-                        </p>
-                        <p className="text-xs font-mono text-navy-400 mt-1">
-                          {pegawai.nipBps ? `BPS: ${pegawai.nipBps}` : "-"}
-                        </p>
-                      </TableCell>
-                      <TableCell className="px-6 py-4">
-                        <div>
-                          <p className="font-medium text-navy-900">
-                            {pegawai.namaLengkap}
-                          </p>
-                          {pegawai.menaraPegawaiId && (
-                            <Badge variant="outline" className="mt-1 text-[10px]">
-                              Sumber: Menara
-                            </Badge>
-                          )}
-                          <p className="text-xs text-navy-400 mt-0.5">
-                            {pegawai.email}
-                          </p>
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-6 py-4 text-sm text-navy-700">
-                        {pegawai.jabatan}
-                      </TableCell>
-                      <TableCell className="px-6 py-4 text-sm text-navy-700">
-                        {pegawai.unitKerja?.name || "-"}
-                      </TableCell>
-                      <TableCell className="px-6 py-4">
-                        <StatusBadge status={pegawai.status} />
-                      </TableCell>
-                      <TableCell className="px-6 py-4">
-                        <TooltipProvider delayDuration={300}>
-                          <div className="flex items-center gap-1">
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
-                                  onClick={() => router.push(`/pegawai/${pegawai.id}`)}
-                                >
-                                  <Eye className="h-3.5 w-3.5 text-navy-400" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Lihat Detail</TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
-                                  onClick={() => openToggleActive(pegawai)}
-                                >
-                                  {pegawai.user?.isActive !== false ? (
-                                    <ToggleRight className="h-3.5 w-3.5 text-emerald-500" />
-                                  ) : (
-                                    <ToggleLeft className="h-3.5 w-3.5 text-navy-400" />
-                                  )}
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                {pegawai.user?.isActive !== false ? "Nonaktifkan" : "Aktifkan"}
-                              </TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
-                                  onClick={() => openResetPassword(pegawai)}
-                                >
-                                  <KeyRound className="h-3.5 w-3.5 text-amber-500" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Reset Password</TooltipContent>
-                            </Tooltip>
-                            {syncStatus?.readOnly === false && (
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button variant="ghost" size="icon" onClick={() => { setSelectedPegawai(pegawai); setDeleteOpen(true); }}>
-                                    <Trash2 className="h-3.5 w-3.5 text-red-400" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>Hapus</TooltipContent>
-                              </Tooltip>
-                            )}
-                          </div>
-                        </TooltipProvider>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
-
-          {/* Pagination */}
-          <div className="flex items-center justify-between px-6 py-3 border-t border-warm-100">
-            <p className="text-xs text-navy-400">
-              Menampilkan {pegawaiList.length} dari {totalPegawai} pegawai
-            </p>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="text-xs"
-              >
-                Sebelumnya
-              </Button>
-              {Array.from(
-                { length: Math.min(totalPages, 5) },
-                (_, i) => i + 1,
-              ).map((p) => (
+        <DataTableCard
+          footer={
+            <>
+              <p className="text-xs text-content-secondary">
+                Menampilkan {pegawaiList.length} dari {totalPegawai} pegawai
+              </p>
+              <nav aria-label="Paginasi pegawai" className="flex items-center gap-1">
                 <Button
-                  key={p}
-                  variant={p === page ? "default" : "ghost"}
+                  variant="ghost"
                   size="sm"
-                  className="text-xs h-8 w-8 p-0"
-                  onClick={() => setPage(p)}
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="text-xs"
                 >
-                  {p}
+                  Sebelumnya
                 </Button>
-              ))}
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="text-xs"
-              >
-                Selanjutnya
-              </Button>
-            </div>
-          </div>
-        </Card>
+                {Array.from(
+                  { length: Math.min(totalPages, 5) },
+                  (_, i) => i + 1,
+                ).map((p) => (
+                  <Button
+                    key={p}
+                    variant={p === page ? "default" : "ghost"}
+                    size="sm"
+                    className="text-xs h-8 w-8 p-0"
+                    aria-current={p === page ? "page" : undefined}
+                    onClick={() => setPage(p)}
+                  >
+                    {p}
+                  </Button>
+                ))}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="text-xs"
+                >
+                  Selanjutnya
+                </Button>
+              </nav>
+            </>
+          }
+        >
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/50 hover:bg-muted/50">
+                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-32">NIP</TableHead>
+                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">Nama</TableHead>
+                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">Jabatan</TableHead>
+                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">Unit Kerja</TableHead>
+                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-24">Status</TableHead>
+                <TableHead className="px-6 w-12">
+                  <span className="sr-only">Aksi</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-12" aria-busy="true">
+                    <Loader2 className="h-6 w-6 animate-spin mx-auto text-content-tertiary" aria-hidden="true" />
+                    <p className="text-sm text-content-secondary mt-2">Memuat data...</p>
+                  </TableCell>
+                </TableRow>
+              ) : isError ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={6} className="p-0">
+                    <EmptyState
+                      icon={AlertTriangle}
+                      title="Gagal memuat data pegawai"
+                      description="Periksa koneksi lalu coba lagi."
+                      action={
+                        <Button variant="outline" size="sm" onClick={() => void refetch()}>
+                          Coba lagi
+                        </Button>
+                      }
+                    />
+                  </TableCell>
+                </TableRow>
+              ) : pegawaiList.length === 0 ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={6} className="p-0">
+                    <EmptyState
+                      icon={Users2}
+                      title="Belum ada data pegawai"
+                      description={searchQuery || filterStatus || filterJenisJabatan ? "Tidak ada pegawai yang cocok dengan filter." : undefined}
+                    />
+                  </TableCell>
+                </TableRow>
+              ) : (
+                pegawaiList.map((pegawai: PegawaiData) => (
+                  <TableRow key={pegawai.id} className="hover:bg-muted/50">
+                    <TableCell className="px-6 py-4">
+                      <p className="text-sm font-mono text-content-primary">
+                        {pegawai.nip}
+                      </p>
+                      <p className="text-xs font-mono text-content-secondary mt-1">
+                        {pegawai.nipBps ? `BPS: ${pegawai.nipBps}` : "-"}
+                      </p>
+                    </TableCell>
+                    <TableCell className="px-6 py-4">
+                      <div>
+                        <p className="font-medium text-content-primary">
+                          {pegawai.namaLengkap}
+                        </p>
+                        {pegawai.menaraPegawaiId && (
+                          <Badge variant="outline" className="mt-1 text-[10px]">
+                            Sumber: Menara
+                          </Badge>
+                        )}
+                        <p className="text-xs text-content-secondary mt-0.5">
+                          {pegawai.email}
+                        </p>
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-6 py-4 text-sm text-content-primary">
+                      {pegawai.jabatan}
+                    </TableCell>
+                    <TableCell className="px-6 py-4 text-sm text-content-primary">
+                      {pegawai.unitKerja?.name || "-"}
+                    </TableCell>
+                    <TableCell className="px-6 py-4">
+                      <StatusBadge status={pegawai.status} />
+                    </TableCell>
+                    <TableCell className="px-6 py-4">
+                      <TooltipProvider delayDuration={300}>
+                        <div className="flex items-center gap-1">
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 opacity-50 hover:opacity-100 focus-visible:opacity-100"
+                                aria-label="Lihat Detail"
+                                onClick={() => router.push(`/pegawai/${pegawai.id}`)}
+                              >
+                                <Eye className="h-3.5 w-3.5 text-content-secondary" aria-hidden="true" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Lihat Detail</TooltipContent>
+                          </Tooltip>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 opacity-50 hover:opacity-100 focus-visible:opacity-100"
+                                aria-label={pegawai.user?.isActive !== false ? "Nonaktifkan" : "Aktifkan"}
+                                onClick={() => openToggleActive(pegawai)}
+                              >
+                                {pegawai.user?.isActive !== false ? (
+                                  <ToggleRight className="h-3.5 w-3.5 text-feedback-success" aria-hidden="true" />
+                                ) : (
+                                  <ToggleLeft className="h-3.5 w-3.5 text-content-secondary" aria-hidden="true" />
+                                )}
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              {pegawai.user?.isActive !== false ? "Nonaktifkan" : "Aktifkan"}
+                            </TooltipContent>
+                          </Tooltip>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 opacity-50 hover:opacity-100 focus-visible:opacity-100"
+                                aria-label="Reset Password"
+                                onClick={() => openResetPassword(pegawai)}
+                              >
+                                <KeyRound className="h-3.5 w-3.5 text-feedback-warning" aria-hidden="true" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Reset Password</TooltipContent>
+                          </Tooltip>
+                          {syncStatus?.readOnly === false && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Hapus" onClick={() => { setSelectedPegawai(pegawai); setDeleteOpen(true); }}>
+                                  <Trash2 className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>Hapus</TooltipContent>
+                            </Tooltip>
+                          )}
+                        </div>
+                      </TooltipProvider>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </DataTableCard>
       </div>
 
       <CreatePegawaiModal isOpen={createOpen} onClose={() => setCreateOpen(false)} />

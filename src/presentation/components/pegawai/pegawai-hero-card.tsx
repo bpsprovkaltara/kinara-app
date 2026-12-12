@@ -24,7 +24,7 @@ interface PegawaiHeroCardProps {
  */
 export function PegawaiHeroCard({ pegawai, onEdit }: PegawaiHeroCardProps) {
   return (
-    <Card className="border-warm-200">
+    <Card variant="surface">
       <CardContent className="p-6">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
           <div className="flex-1">
@@ -32,40 +32,40 @@ export function PegawaiHeroCard({ pegawai, onEdit }: PegawaiHeroCardProps) {
               <AvatarInitials name={pegawai.namaLengkap} size="lg" />
               <div className="flex-1">
                 <div className="flex items-center gap-3 mb-2">
-                  <h2 className="text-xl font-bold text-navy-900">
+                  <h2 className="text-xl font-bold text-content-primary">
                     {pegawai.namaLengkap}
                   </h2>
                   <StatusBadge status={pegawai.status} />
                 </div>
-                <p className="text-sm text-navy-500 mb-1">
+                <p className="text-sm text-content-secondary mb-1">
                   {pegawai.jabatan}
                 </p>
-                <p className="text-xs text-navy-400 font-mono">
+                <p className="text-xs text-content-secondary font-mono">
                   NIP: {pegawai.nip}
                 </p>
                 {pegawai.menaraPegawaiId && (
-                  <p className="mt-1 text-xs text-navy-500">Sumber: Menara</p>
+                  <p className="mt-1 text-xs text-content-secondary">Sumber: Menara</p>
                 )}
               </div>
             </div>
             <div className="flex flex-wrap gap-6 text-sm">
               <div>
-                <p className="text-xs text-navy-400">Email</p>
-                <p className="font-medium text-navy-800">
+                <p className="text-xs text-content-secondary">Email</p>
+                <p className="font-medium text-content-primary">
                   {pegawai.email || "-"}
                 </p>
               </div>
               {pegawai.nomorHp && (
                 <div>
-                  <p className="text-xs text-navy-400">Nomor HP</p>
-                  <p className="font-medium text-navy-800">
+                  <p className="text-xs text-content-secondary">Nomor HP</p>
+                  <p className="font-medium text-content-primary">
                     {pegawai.nomorHp}
                   </p>
                 </div>
               )}
               <div>
-                <p className="text-xs text-navy-400">Unit Kerja</p>
-                <p className="font-medium text-navy-800">
+                <p className="text-xs text-content-secondary">Unit Kerja</p>
+                <p className="font-medium text-content-primary">
                   {pegawai.unitKerja?.name || "-"}
                 </p>
               </div>

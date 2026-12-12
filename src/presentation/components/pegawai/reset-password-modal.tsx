@@ -86,7 +86,7 @@ export function ResetPasswordModal({ isOpen, onClose, pegawai }: ResetPasswordMo
         
         <div className="space-y-4 py-4">
           {formError && (
-            <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">
+            <p className="text-sm text-feedback-danger bg-feedback-danger-bg px-3 py-2 rounded-lg">
               {formError}
             </p>
           )}
@@ -97,7 +97,7 @@ export function ResetPasswordModal({ isOpen, onClose, pegawai }: ResetPasswordMo
               <Input
                 value={newPassword}
                 readOnly
-                className="font-mono bg-warm-50 border-warm-200 rounded-xl"
+                className="font-mono bg-muted"
               />
               <Button
                 variant="outline"
@@ -105,10 +105,10 @@ export function ResetPasswordModal({ isOpen, onClose, pegawai }: ResetPasswordMo
                 onClick={copyToClipboard}
                 className="shrink-0 rounded-xl"
               >
-                {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
+                {copied ? <Check className="h-4 w-4 text-feedback-success" /> : <Copy className="h-4 w-4" />}
               </Button>
             </div>
-            <p className="text-[10px] text-navy-400">
+            <p className="text-[10px] text-content-secondary">
               Salin password ini dan berikan kepada pegawai yang bersangkutan.
             </p>
           </div>
