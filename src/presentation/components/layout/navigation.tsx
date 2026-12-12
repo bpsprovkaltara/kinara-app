@@ -1,0 +1,86 @@
+/**
+ * Modul: Navigasi kerangka aplikasi.
+ * Tanggung jawab: satu sumber entri sidebar per peran, dipakai rail desktop
+ * dan sheet mobile AppShell sekaligus.
+ */
+
+import {
+  BarChart3,
+  CheckCircle2,
+  ClipboardList,
+  FileEdit,
+  FileText,
+  FolderKanban,
+  LayoutDashboard,
+  ListTodo,
+  Paperclip,
+  Target,
+  TrendingUp,
+  UserCog,
+  UserPlus,
+  Users2,
+} from "lucide-react";
+import type { AppSidebarNavGroup } from "@/presentation/components/registry-ui/app-sidebar";
+
+type Entry = { href: string; label: string; icon: typeof LayoutDashboard };
+
+const toGroup = (title: string, entries: Entry[]): AppSidebarNavGroup => ({
+  title,
+  items: entries.map(({ href, label, icon: Icon }) => ({ id: href, href, label, icon: <Icon /> })),
+});
+
+/** Grup navigasi menurut `Pegawai.role` dan status ketua tim. */
+export function buildNavGroups(role: string | undefined, isKetuaTim: boolean): AppSidebarNavGroup[] {
+  const isPPK = role === "PPK";
+  const isAtasan = role === "ATASAN";
+  const isAdminHR = role === "ADMIN_HR";
+  const groups = [toGroup("Overview", [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }])];
+
+  if (isPPK || isAtasan || isAdminHR || isKetuaTim) {
+    groups.push(
+      toGroup("Perencanaan", [
+        // Ketua tim perlu melihat IKU yang menjadi konteks RK Ketua dan proyeknya.
+        ...(isPPK || isKetuaTim ? [{ href: "/iku", label: "IKU", icon: Target }] : []),
+        { href: "/tim", label: "Tim", icon: Users2 },
+        { href: "/rk-ketua", label: "RK Ketua", icon: FileText },
+        { href: "/proyek", label: "Proyek", icon: FolderKanban },
+        { href: "/rencana-kinerja", label: "Rencana Kinerja", icon: CheckCircle2 },
+      ]),
+    );
+  }
+
+  groups.push(
+    toGroup("Pelaksanaan", [
+      { href: "/rk-anggota", label: "RK Anggota", icon: FileEdit },
+      { href: "/kegiatan", label: "Kegiatan", icon: ClipboardList },
+      { href: "/bahan", label: "Bahan", icon: Paperclip },
+    ]),
+    toGroup("Aktivitas Saya", [
+      ...(isKetuaTim ? [{ href: "/delegasi-tugas", label: "Delegasi Tugas", icon: UserPlus }] : []),
+      { href: "/task", label: "Aktivitas Saya", icon: ListTodo },
+    ]),
+  );
+
+  if (isPPK || isAtasan || isAdminHR || isKetuaTim) {
+    groups.push(
+      toGroup("Monitoring", [
+        ...(isPPK || isAtasan || isAdminHR ? [{ href: "/capaian", label: "Capaian", icon: TrendingUp }] : []),
+        { href: "/laporan-bulanan", label: "Laporan Bulanan", icon: BarChart3 },
+      ]),
+    );
+  }
+
+  if (isPPK || isAdminHR) {
+    groups.push(toGroup("Admin", [{ href: "/pegawai", label: "Pegawai", icon: UserCog }]));
+  }
+
+  return groups;
+}
+
+/** Entri aktif: href yang sama, atau awalan terpanjang; `/dashboard` hanya cocok persis. */
+export function findActiveNavId(pathname: string, groups: AppSidebarNavGroup[]): string | undefined {
+  const hrefs = groups.flatMap((group) => group.items.map((item) => item.id));
+  return hrefs
+    .filter((href) => pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`)))
+    .sort((a, b) => b.length - a.length)[0];
+}

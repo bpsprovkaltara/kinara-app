@@ -1,213 +1,186 @@
 "use client";
 
-
 /**
- * Modul: Komponen: app-shell.tsx
- * Tanggung jawab: Komponen UI reusable presentasi.
+ * Modul: Kerangka aplikasi Kinara.
+ * Tanggung jawab: merangkai AppShell registry BPS dengan navigasi per peran,
+ * akun pengguna, judul halaman, dan aksi topbar.
  */
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSession } from "next-auth/react";
-import { Sidebar } from "./sidebar";
-import { Header } from "./header";
-import { MobileSidebar } from "./mobile-sidebar";
+import { signOut, useSession } from "next-auth/react";
+import { Building2, LogOut } from "lucide-react";
+import { AppShell as RegistryAppShell } from "@/presentation/components/registry-ui/app-shell";
+import type { AppSidebarNavItem } from "@/presentation/components/registry-ui/app-sidebar";
+import { SidebarAccount } from "@/presentation/components/registry-ui/sidebar-account";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { useIsKetuaTim } from "@/presentation/hooks/use-anggota-tim";
+import { buildNavGroups, findActiveNavId } from "./navigation";
+import { TopbarActions } from "./topbar-actions";
 import { GlobalSearchDialog } from "./global-search-dialog";
-import { Skeleton } from "@/presentation/components/registry-ui/skeleton";
+
+// Kunci lama dipertahankan agar pilihan lebar sidebar pengguna tidak hilang.
+const SIDEBAR_STORAGE_KEY = "sidebarExpanded";
+
+const PAGE_TITLES: Array<{ prefix: string; title: string; description: string; detail?: [string, string] }> = [
+  { prefix: "/dashboard", title: "Dashboard", description: "Ringkasan kinerja dan aktivitas Anda" },
+  { prefix: "/kegiatan", title: "Kegiatan", description: "Daftar kegiatan proyek" },
+  { prefix: "/iku", title: "IKU", description: "Indikator Kinerja Utama" },
+  {
+    prefix: "/proyek",
+    title: "Proyek",
+    description: "Daftar proyek kinerja aktif",
+    detail: ["Detail Proyek", "Informasi detail, anggota, dan aktivitas proyek"],
+  },
+  { prefix: "/rencana-kinerja", title: "Rencana Kinerja", description: "Kelola target sasaran dan rencana kerja tahunan" },
+  { prefix: "/rk-anggota", title: "RK Anggota", description: "Kelola Rencana Kinerja Anggota" },
+  { prefix: "/rk-ketua", title: "RK Ketua", description: "Rencana Kinerja Ketua Tim" },
+  { prefix: "/task", title: "Aktivitas", description: "Kelola aktivitas kerja Anda" },
+  { prefix: "/tim", title: "Manajemen Tim", description: "Kelola tim kerja dan anggota tim" },
+  {
+    prefix: "/pegawai",
+    title: "Pegawai",
+    description: "Database pegawai organisasi",
+    detail: ["Detail Pegawai", "Informasi detail profil dan kinerja pegawai"],
+  },
+  { prefix: "/bahan", title: "Bahan", description: "Materi referensi unit kerja" },
+  { prefix: "/capaian", title: "Capaian Kinerja", description: "Pantau dan evaluasi capaian kinerja organisasi dan pegawai" },
+];
+
+function pageTitle(pathname: string): { title: string; description: string } {
+  const entry = PAGE_TITLES.find(({ prefix }) => pathname.startsWith(prefix));
+  if (!entry) return { title: "Kinara", description: "" };
+  if (entry.detail && pathname !== entry.prefix) {
+    return { title: entry.detail[0], description: entry.detail[1] };
+  }
+  return { title: entry.title, description: entry.description };
+}
+
+function renderNavLink(item: AppSidebarNavItem, children: React.ReactNode) {
+  return <Link href={item.href ?? "#"}>{children}</Link>;
+}
+
+function KinaraLogo({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="w-9 h-9 shrink-0 rounded-lg bg-amber-600 flex items-center justify-center">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M3 4h14M3 8h10M3 12h14M3 16h8" stroke="white" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      </div>
+      {compact ? (
+        <span className="sr-only">Kinara</span>
+      ) : (
+        <div className="overflow-hidden whitespace-nowrap">
+          <span className="text-sidebar-foreground font-bold text-lg tracking-tight">Kinara</span>
+          <p className="text-sidebar-muted text-[11px] leading-tight">Capaian Kinerja Pegawai</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function initialsOf(name: string | null | undefined) {
+  if (!name) return "??";
+  return name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .substring(0, 2)
+    .toUpperCase();
+}
+
+function AccountFooter({ collapsed }: { collapsed: boolean }) {
+  const { data: session } = useSession();
+  const unitKerja = session?.user?.pegawai?.unitKerja?.name || "Unit Kerja";
+  const logout = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      onClick={() => signOut({ callbackUrl: "/login" })}
+      aria-label="Keluar"
+      className="size-8 text-sidebar-muted hover:bg-white/10 hover:text-sidebar-foreground"
+    >
+      <LogOut className="h-4 w-4" />
+    </Button>
+  );
+
+  return (
+    <SidebarAccount
+      name={session?.user?.name || "Memuat..."}
+      initials={initialsOf(session?.user?.name)}
+      roleLabel={session?.user?.pegawai?.jabatan || undefined}
+      collapsed={collapsed}
+      leading={
+        collapsed ? null : (
+          <p className="flex items-center gap-2 px-2 text-xs text-sidebar-muted">
+            <Building2 className="h-4 w-4 shrink-0" aria-hidden />
+            <span className="truncate">{unitKerja}</span>
+          </p>
+        )
+      }
+      actions={logout}
+      collapsedActions={logout}
+    />
+  );
+}
 
 interface AppShellProps {
   children: React.ReactNode;
 }
 
-function AppShellSkeleton() {
-  return (
-    <div className="flex h-screen overflow-hidden bg-warm-50">
-      <aside className="hidden lg:flex w-[260px] shrink-0 flex-col bg-navy-950 h-full overflow-hidden">
-        <div className="p-6 pb-4 flex items-center gap-3">
-          <Skeleton className="h-9 w-9 rounded-lg bg-white/10" />
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-24 bg-white/10" />
-            <Skeleton className="h-3 w-32 bg-white/10" />
-          </div>
-        </div>
-
-        <div className="px-4 mb-4">
-          <Skeleton className="h-10 w-full rounded-lg bg-white/10" />
-        </div>
-
-        <div className="flex-1 px-3 space-y-6 overflow-hidden">
-          {Array.from({ length: 5 }).map((_, groupIndex) => (
-            <div key={groupIndex} className="space-y-2">
-              <Skeleton className="h-3 w-20 ml-3 bg-white/10" />
-              {Array.from({ length: groupIndex === 1 ? 5 : 3 }).map((_, itemIndex) => (
-                <div key={itemIndex} className="flex items-center gap-3 px-4 py-2.5 rounded-lg">
-                  <Skeleton className="h-[18px] w-[18px] rounded bg-white/10" />
-                  <Skeleton className="h-4 w-28 bg-white/10" />
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-
-        <div className="p-4 border-t border-navy-900">
-          <div className="flex items-center gap-3 px-2 py-2">
-            <Skeleton className="h-8 w-8 rounded-full bg-white/10" />
-            <div className="space-y-2 flex-1">
-              <Skeleton className="h-4 w-28 bg-white/10" />
-              <Skeleton className="h-3 w-20 bg-white/10" />
-            </div>
-          </div>
-        </div>
-      </aside>
-
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="sticky top-0 z-20 bg-warm-50/80 backdrop-blur-md border-b border-warm-200">
-          <div className="flex items-center justify-between px-6 lg:px-8 h-16">
-            <div className="flex items-center gap-4">
-              <Skeleton className="h-9 w-9 rounded-lg lg:hidden" />
-              <div className="space-y-2">
-                <Skeleton className="h-5 w-36" />
-                <Skeleton className="h-3 w-56 hidden sm:block" />
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <Skeleton className="hidden sm:block h-9 w-44 rounded-lg" />
-              <Skeleton className="h-9 w-9 rounded-lg" />
-            </div>
-          </div>
-        </header>
-
-        <main className="flex-1 overflow-y-auto px-6 lg:px-8 py-6 lg:py-8 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="rounded-xl border border-warm-200 bg-white p-5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <Skeleton className="h-4 w-24" />
-                  <Skeleton className="h-10 w-10 rounded-lg" />
-                </div>
-                <Skeleton className="h-8 w-20" />
-                <Skeleton className="h-3 w-32" />
-              </div>
-            ))}
-          </div>
-
-          <div className="rounded-xl border border-warm-200 bg-white p-4">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-              <Skeleton className="h-10 w-full sm:w-72 rounded-lg" />
-              <Skeleton className="h-10 w-36 rounded-lg" />
-              <Skeleton className="h-10 w-32 rounded-lg sm:ml-auto" />
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-warm-200 bg-white overflow-hidden">
-            <div className="px-6 py-4 border-b border-warm-100 bg-warm-50">
-              <div className="flex gap-6">
-                {Array.from({ length: 5 }).map((_, index) => (
-                  <Skeleton key={index} className="h-4 w-20" />
-                ))}
-              </div>
-            </div>
-            <div className="divide-y divide-warm-100">
-              {Array.from({ length: 7 }).map((_, index) => (
-                <div key={index} className="flex items-center gap-4 px-6 py-4">
-                  <Skeleton className="h-8 w-16 rounded-md" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-3 w-1/2" />
-                  </div>
-                  <Skeleton className="hidden md:block h-6 w-24 rounded-full" />
-                  <Skeleton className="h-8 w-16 rounded-lg" />
-                </div>
-              ))}
-            </div>
-          </div>
-        </main>
-      </div>
-    </div>
-  );
-}
-
 /** Komponen: AppShell. */
 export function AppShell({ children }: AppShellProps) {
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const pathname = usePathname() || "";
-  const { status } = useSession();
+  const { data: session } = useSession();
+  const { isKetuaTim, isKetuaTimPending } = useIsKetuaTim();
+  const role = session?.user?.pegawai?.role;
 
-  if (status === "loading") {
-    return <AppShellSkeleton />;
-  }
+  // Grup baru dirender setelah status ketua tim diketahui, supaya menu tidak berkedip.
+  const groups = useMemo(
+    () => (session && !isKetuaTimPending ? buildNavGroups(role, isKetuaTim) : []),
+    [session, isKetuaTimPending, role, isKetuaTim],
+  );
 
-  let title = "Kinara";
-  let description = "";
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    setCollapsed(localStorage.getItem(SIDEBAR_STORAGE_KEY) === "false");
+  }, []);
+  const handleCollapsedChange = (next: boolean) => {
+    setCollapsed(next);
+    localStorage.setItem(SIDEBAR_STORAGE_KEY, String(!next));
+  };
 
-  if (pathname.startsWith('/dashboard')) {
-    title = "Dashboard";
-    description = "Ringkasan kinerja dan aktivitas Anda";
-  } else if (pathname.startsWith('/kegiatan')) {
-    title = "Kegiatan";
-    description = "Daftar kegiatan proyek";
-  } else if (pathname.startsWith('/iku')) {
-    title = "IKU";
-    description = "Indikator Kinerja Utama";
-  } else if (pathname.startsWith('/proyek')) {
-    if (pathname === '/proyek') {
-      title = "Proyek";
-      description = "Daftar proyek kinerja aktif";
-    } else {
-      title = "Detail Proyek";
-      description = "Informasi detail, anggota, dan aktivitas proyek";
-    }
-  } else if (pathname.startsWith('/rencana-kinerja')) {
-    title = "Rencana Kinerja";
-    description = "Kelola target sasaran dan rencana kerja tahunan";
-  } else if (pathname.startsWith('/rk-anggota')) {
-    title = "RK Anggota";
-    description = "Kelola Rencana Kinerja Anggota";
-  } else if (pathname.startsWith('/rk-ketua')) {
-    title = "RK Ketua";
-    description = "Rencana Kinerja Ketua Tim";
-  } else if (pathname.startsWith('/task')) {
-    title = "Aktivitas";
-    description = "Kelola aktivitas kerja Anda";
-  } else if (pathname.startsWith('/tim')) {
-    title = "Manajemen Tim";
-    description = "Kelola tim kerja dan anggota tim";
-  } else if (pathname.startsWith('/pegawai')) {
-    if (pathname === '/pegawai') {
-      title = "Pegawai";
-      description = "Database pegawai organisasi";
-    } else {
-      title = "Detail Pegawai";
-      description = "Informasi detail profil dan kinerja pegawai";
-    }
-  } else if (pathname.startsWith('/bahan')) {
-    title = "Bahan";
-    description = "Materi referensi unit kerja";
-  } else if (pathname.startsWith('/capaian')) {
-    title = "Capaian Kinerja";
-    description = "Pantau dan evaluasi capaian kinerja organisasi dan pegawai";
-  }
+  const { title, description } = pageTitle(pathname);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-warm-50">
-      <Sidebar />
-      <MobileSidebar
-        open={mobileSidebarOpen}
-        onOpenChange={setMobileSidebarOpen}
-      />
+    <>
       <GlobalSearchDialog />
-
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <Header
-          title={title}
-          description={description}
-          onMenuClick={() => setMobileSidebarOpen(true)}
-        />
-
-        <main className="flex-1 overflow-y-auto px-6 lg:px-8 py-6 lg:py-8">
-          {children}
-        </main>
-      </div>
-    </div>
+      <RegistryAppShell
+        groups={groups}
+        activeId={findActiveNavId(pathname, groups)}
+        collapsed={collapsed}
+        onCollapsedChange={handleCollapsedChange}
+        renderLink={renderNavLink}
+        logo={<KinaraLogo />}
+        collapsedLogo={<KinaraLogo compact />}
+        sidebarFooter={<AccountFooter collapsed={collapsed} />}
+        mobileSidebarFooter={<AccountFooter collapsed={false} />}
+        topbarStart={
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-semibold text-foreground">{title}</h1>
+            {description && (
+              <p className="hidden truncate text-sm text-muted-foreground sm:block">{description}</p>
+            )}
+          </div>
+        }
+        topbarEnd={<TopbarActions />}
+        mainClassName="px-6 lg:px-8 py-6 lg:py-8"
+      >
+        {children}
+      </RegistryAppShell>
+    </>
   );
 }
