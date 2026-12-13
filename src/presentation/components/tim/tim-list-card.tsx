@@ -123,19 +123,19 @@ export function TimListCard({
         <Table>
           <TableHeader>
             <TableRow className="bg-muted hover:bg-muted">
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                 Nama Tim
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6 w-28 text-center">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-28 text-center">
                 Status
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                 Ketua
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                 Anggota
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6 w-28 text-center">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-28 text-center">
                 RK Ketua
               </TableHead>
               <TableHead className="px-6 w-12" />

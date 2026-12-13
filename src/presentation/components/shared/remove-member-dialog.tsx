@@ -116,7 +116,7 @@ export function RemoveMemberDialog({
                     </Badge>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground font-mono mb-1">
+                <p className="text-xs text-content-secondary font-mono mb-1">
                   NIP: {member.pegawai.nip}
                 </p>
                 <p className="text-xs text-content-secondary">{member.pegawai.jabatan}</p>

@@ -152,13 +152,13 @@ function StatusLapanganBadge({ status }: { status?: StatusKeanggotaan }) {
         "rounded-full text-[11px] font-medium gap-1",
         isTidakAktif
           ? "bg-warning-bg text-content-accent border-warning/30"
-          : "bg-success-bg text-success border-success/30"
+          : "bg-success-bg text-content-primary border-success/30"
       )}
     >
       {isTidakAktif ? (
         <CircleOff className="h-3 w-3" />
       ) : (
-        <CheckCircle2 className="h-3 w-3" />
+        <CheckCircle2 className="h-3 w-3 text-success" />
       )}
       {isTidakAktif ? "Tidak Aktif" : "Sesuai"}
     </Badge>
@@ -339,7 +339,8 @@ export function MemberManagementPanel({
 
   return (
     <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "aktif" | "riwayat")}>
-      <TabsList className="mb-4">
+      {/* Tab nonaktif registry (muted-foreground di atas bg-muted) gagal kontras 4.5:1. */}
+      <TabsList className="mb-4 text-content-secondary">
         <TabsTrigger value="aktif" className="gap-1.5">
           <Users2 className="h-3.5 w-3.5" />
           Anggota Aktif
@@ -360,7 +361,7 @@ export function MemberManagementPanel({
               <Users2 className="h-5 w-5 text-content-secondary" />
               Anggota Tim
             </h3>
-            <p className="text-sm text-muted-foreground mt-0.5">
+            <p className="text-sm text-content-secondary mt-0.5">
               Kelola anggota dan role untuk tim {timName}
             </p>
           </div>
@@ -529,7 +530,7 @@ export function MemberManagementPanel({
                   onCheckedChange={toggleSelectAll}
                 />
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 <button
                   onClick={() => handleSort("name")}
                   className="flex items-center gap-2 hover:text-foreground"
@@ -538,7 +539,7 @@ export function MemberManagementPanel({
                   {getSortIcon("name")}
                 </button>
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 <button
                   onClick={() => handleSort("nip")}
                   className="flex items-center gap-2 hover:text-foreground"
@@ -547,16 +548,16 @@ export function MemberManagementPanel({
                   {getSortIcon("nip")}
                 </button>
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 Jabatan
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 Sumber
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 Status Lapangan
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 <button
                   onClick={() => handleSort("role")}
                   className="flex items-center gap-2 hover:text-foreground"
@@ -565,7 +566,7 @@ export function MemberManagementPanel({
                   {getSortIcon("role")}
                 </button>
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 <button
                   onClick={() => handleSort("date")}
                   className="flex items-center gap-2 hover:text-foreground"
@@ -604,7 +605,7 @@ export function MemberManagementPanel({
                     </span>
                   </div>
                 </TableCell>
-                <TableCell className="py-3 text-muted-foreground font-mono text-xs">
+                <TableCell className="py-3 text-content-secondary font-mono text-xs">
                   {member.pegawai.nip}
                 </TableCell>
                 <TableCell className="py-3 text-content-secondary">
@@ -694,7 +695,7 @@ export function MemberManagementPanel({
                       )}
                       <DropdownMenuItem
                         onClick={() => onRemoveMember(member.id)}
-                        className="text-destructive focus:text-destructive focus:bg-destructive/10"
+                        className="text-feedback-danger focus:text-feedback-danger focus:bg-feedback-danger-bg"
                       >
                         <Trash2 className="h-4 w-4 mr-2" />
                         Keluarkan dari Tim
@@ -727,7 +728,7 @@ export function MemberManagementPanel({
               <History className="h-5 w-5 text-content-secondary" />
               Riwayat Anggota
             </h3>
-            <p className="text-sm text-muted-foreground mt-0.5">
+            <p className="text-sm text-content-secondary mt-0.5">
               Anggota yang sudah keluar dari tim {timName}, beserta tanggal mulai dan selesai.
             </p>
           </div>
@@ -753,25 +754,25 @@ export function MemberManagementPanel({
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted hover:bg-muted">
-                  <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium">
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                     Anggota
                   </TableHead>
-                  <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium">
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                     NIP
                   </TableHead>
-                  <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium">
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                     Jabatan
                   </TableHead>
-                  <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium">
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                     Sumber
                   </TableHead>
-                  <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium">
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                     Status Lapangan
                   </TableHead>
-                  <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium">
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                     Mulai
                   </TableHead>
-                  <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium">
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                     Selesai
                   </TableHead>
                 </TableRow>
@@ -790,7 +791,7 @@ export function MemberManagementPanel({
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="py-3 text-muted-foreground font-mono text-xs">
+                    <TableCell className="py-3 text-content-secondary font-mono text-xs">
                       {member.pegawai?.nip ?? "—"}
                     </TableCell>
                     <TableCell className="py-3 text-content-secondary">

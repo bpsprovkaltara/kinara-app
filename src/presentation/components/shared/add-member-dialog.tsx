@@ -378,7 +378,7 @@ export function AddMemberDialog({
                             )}
                           </div>
                           <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-xs text-muted-foreground font-mono">
+                            <span className="text-xs text-content-secondary font-mono">
                               {pegawai.nip}
                             </span>
                             <span className="text-xs text-muted-foreground">•</span>

@@ -125,7 +125,7 @@ export function StatusKeanggotaanDialog({
                 <p className="text-base font-semibold text-foreground">
                   {member.pegawai.namaLengkap}
                 </p>
-                <p className="text-xs text-muted-foreground font-mono">NIP: {member.pegawai.nip}</p>
+                <p className="text-xs text-content-secondary font-mono">NIP: {member.pegawai.nip}</p>
                 <p className="text-xs text-content-secondary">{member.pegawai.jabatan}</p>
               </div>
             </div>
