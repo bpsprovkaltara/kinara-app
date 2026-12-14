@@ -189,7 +189,8 @@ export function IkiJptProgressSection() {
                     ? "text-content-primary"
                     : iku.progress >= 50
                     ? "text-content-accent"
-                    : "text-feedback-danger"
+                    : // feedback-danger (crimson-600) hanya 4.24:1 di atas bg-card warm-100.
+                      "text-crimson-700"
                 }`}
               >
                 {iku.progress}%

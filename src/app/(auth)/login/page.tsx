@@ -86,8 +86,8 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen bg-background">
-      {/* Panel kiri — branding Kinara dengan latar sidebar-bg */}
-      <div className="hidden lg:flex lg:w-[55%] xl:w-[50%] bg-sidebar-bg relative overflow-hidden flex-col justify-between p-12 xl:p-16">
+      {/* Panel kiri — branding Kinara dengan latar bg-sidebar */}
+      <div className="hidden lg:flex lg:w-[55%] xl:w-[50%] bg-sidebar relative overflow-hidden flex-col justify-between p-12 xl:p-16">
         {/* Aurora blobs: gradien radial berlapis untuk efek ambient yang halus */}
         {/* Blob 1: amber di kanan atas */}
         <div

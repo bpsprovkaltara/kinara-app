@@ -64,7 +64,7 @@ graph TD
     end
 
     subgraph PRES["Presentation — src/presentation/"]
-        Components["components/ — shadcn/ui, layout, task views"]
+        Components["components/ — registry @bps, layout, task views"]
         Hooks["hooks/use-*.ts — TanStack Query"]
     end
 
@@ -164,8 +164,8 @@ graph TD
 
 | Teknologi | Fungsi |
 |-----------|--------|
-| **Tailwind CSS 3** | Utility-first CSS |
-| **shadcn/ui** | Component library (Radix UI + CVA) |
+| **Tailwind CSS 4** | Utility-first CSS; tema dari `@theme` di `src/styles/bps-tokens.css` dan `src/app/globals.css` |
+| **Registry shadcn `@bps`** | Primitif dan pola UI (Radix UI + CVA), salinan tanpa suntingan lokal; lihat [registry-ui](registry-ui.md) |
 | **Lucide React** | Icon library |
 | **Geist** | Font (variable font) |
 | **Recharts** | Chart & data visualization |
@@ -307,9 +307,11 @@ kinara-app/
 │   │
 │   ├── presentation/          # [PRESENTATION LAYER] React UI
 │   │   ├── components/
-│   │   │   ├── ui/            # shadcn/ui primitives (Button, Card, Dialog, dst.)
-│   │   │   ├── layout/        # AppShell, Sidebar, Header, MobileSidebar
-│   │   │   ├── shared/        # DataTable, StatCard, StatusBadge, PageHeader
+│   │   │   ├── registry-ui/   # Salinan primitif registry @bps (jangan disunting)
+│   │   │   ├── patterns/      # Salinan pola registry @bps (jangan disunting)
+│   │   │   ├── ui/            # Primitif khusus Kinara (Collapsible, FormError)
+│   │   │   ├── layout/        # Komposisi AppShell registry, navigasi, pencarian global
+│   │   │   ├── shared/        # StatCard, StatusBadge, PageHeader, dialog keanggotaan
 │   │   │   ├── task/          # TaskTableView, TaskKanbanView, TaskGanttView
 │   │   │   ├── pegawai/       # PegawaiForm, PegawaiDetail components
 │   │   │   └── proyek/        # ProyekForm, ProyekDetail components
