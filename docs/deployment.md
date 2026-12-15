@@ -39,9 +39,9 @@ Build stages in `Dockerfile`:
 
 | Stage | Base | Purpose |
 |---|---|---|
-| `deps` | `oven/bun:1.3.14-alpine` | `bun install --frozen-lockfile` |
-| `builder` | `oven/bun:1.3.14-alpine` | Generate Prisma client, build, then install production dependencies |
-| `runner` | `oven/bun:1.3.14-alpine` | Runs as non-root `nextjs`; healthcheck requests `/api/health` |
+| `deps` | `oven/bun:1.4.5-alpine` | `bun install --frozen-lockfile` |
+| `builder` | `oven/bun:1.4.5-alpine` | Generate Prisma client, build, then install production dependencies |
+| `runner` | `oven/bun:1.4.5-alpine` | Runs as non-root `nextjs`; healthcheck requests `/api/health` |
 
 ### Infrastructure production/staging
 
@@ -185,4 +185,4 @@ curl -f http://localhost:3000/login
 
 ## Node.js version
 
-The `Dockerfile` uses `oven/bun:1.3.14-alpine` for its build and runtime stages. For host tooling, `.node-version` pins Node.js 24.
+The `Dockerfile` uses `oven/bun:1.4.5-alpine` for its build and runtime stages. For host tooling, `.node-version` pins Node.js 24.

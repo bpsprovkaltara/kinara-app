@@ -9,12 +9,12 @@ Extended local setup and debugging reference. For quick start, environment varia
 | Tool | Version | Notes |
 |---|---|---|
 | Node.js | 24 | See `.node-version`; required by Playwright |
-| Bun | 1.3.14 | Use the version in `package.json` |
+| Bun | 1.4.5 | Use the version in `package.json` |
 | PostgreSQL | 16 | Must be installed and running on the local host |
 
 ```bash
 node --version    # v24.x.x
-bun --version     # 1.3.14
+bun --version     # 1.4.5
 psql --version    # psql (PostgreSQL) 16.x
 ```
 

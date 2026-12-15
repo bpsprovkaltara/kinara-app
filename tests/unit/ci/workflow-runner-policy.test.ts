@@ -56,8 +56,8 @@ const indexOfStep = (steps: string[], needle: string | RegExp) =>
   steps.findIndex((step) => (typeof needle === 'string' ? step.includes(needle) : needle.test(step)));
 
 describe('parser workflow untuk kontrak ini', () => {
-  it('membaca tiga job dengan step masing-masing', () => {
-    expect(Object.keys(jobs)).toEqual(['security', 'quality', 'e2e']);
+  it('membaca empat job dengan step masing-masing', () => {
+    expect(Object.keys(jobs)).toEqual(['docs', 'security', 'quality', 'e2e']);
     expect(quality.length).toBeGreaterThan(5);
     expect(e2e.length).toBeGreaterThan(5);
   });
@@ -74,7 +74,7 @@ describe('parser workflow untuk kontrak ini', () => {
 describe('ci.yml pada runner bersama bps6500', () => {
   it('menjalankan setiap job di [self-hosted, bps6500], bukan runner hosted', () => {
     const labels = workflow.match(/^ {4}runs-on:.*$/gm) ?? [];
-    expect(labels).toHaveLength(3); // security, quality, e2e
+    expect(labels).toHaveLength(4); // docs, security, quality, e2e
     for (const label of labels) expect(label).toBe('    runs-on: [self-hosted, bps6500]');
     expect(workflow).not.toMatch(/ubuntu-latest/);
   });
