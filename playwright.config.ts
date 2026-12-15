@@ -7,6 +7,19 @@ function freePort(): string {
   return execFileSync(process.execPath, ['-e', script], { encoding: 'utf8' }).trim();
 }
 
+/** Validasi PW_WORKERS sebagai integer positif agar nilai tidak valid gagal jelas. */
+function parsePositiveWorkers(raw: string | undefined, fallback: number): number {
+  if (raw === undefined) return fallback;
+  if (!/^[1-9]\d*$/.test(raw)) {
+    throw new Error(`Invalid PW_WORKERS=${JSON.stringify(raw)}: expected a positive integer.`);
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < 1) {
+    throw new Error(`Invalid PW_WORKERS=${JSON.stringify(raw)}: expected a positive integer.`);
+  }
+  return value;
+}
+
 const port = (process.env.E2E_PORT ??= freePort());
 // localhost, bukan 127.0.0.1: next dev memblokir resource dev dari origin 127.0.0.1.
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}`;
@@ -26,7 +39,7 @@ export default defineConfig({
   // Satu worker: `next dev` mengompilasi on-demand dan run paralel membebani mesin
   // sampai login timeout. Spec tidak berbagi state; paralel layak setelah E2E memakai build.
   // PW_WORKERS adalah anggaran mesin (TESTING.md §5e); batas repo ini lebih rendah.
-  workers: process.env.CI ? 1 : Math.min(Number(process.env.PW_WORKERS ?? 2), 1),
+  workers: process.env.CI ? 1 : Math.min(parsePositiveWorkers(process.env.PW_WORKERS, 2), 1),
   timeout: 60_000,
   // Run yang macet harus melepas browser slot.
   globalTimeout: 30 * 60_000,
