@@ -421,6 +421,22 @@ describe('isolasi TMPDIR (executable sementara bunx) per job pada runner bersama
   });
 });
 
+describe('shim node milik job untuk vitest pada runner bersama', () => {
+  const coverage = quality[indexOfStep(quality, 'bun run test:coverage')] ?? '';
+  const e2eTest = e2e[indexOfStep(e2e, 'bun run test:e2e')] ?? '';
+
+  it('step coverage menaruh shim node -> bun job ini di depan PATH', () => {
+    expect(coverage).toContain('shim="$TMPDIR/node-shim"');
+    expect(coverage).toContain('ln -s "$BUN_INSTALL/bin/bun" "$shim/node"');
+    expect(coverage).toMatch(/PATH="\$shim:\$PATH" bun run test:coverage/);
+  });
+
+  it('Playwright di job e2e tetap memakai Node, tanpa shim', () => {
+    expect(e2eTest).not.toBe('');
+    expect(e2eTest).not.toContain('node-shim');
+  });
+});
+
 describe('listener E2E pada runner bersama', () => {
   const script = stripComments(fs.readFileSync(path.join(repoRoot, 'scripts/e2e-server.sh'), 'utf8'));
   const playwrightConfig = fs.readFileSync(path.join(repoRoot, 'playwright.config.ts'), 'utf8');
