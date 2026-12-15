@@ -62,7 +62,7 @@ Never commit secrets, credentials, `.env` or sensitive logs; server secrets must
 
 Read relevant code and tests first; keep changes focused and preserve other work. Reproduce bugs before changing them, use meaningful positive and negative tests, and validate framework behavior against installed versions. Documentation claims must be verified against source. Code comments should explain non-obvious constraints in Indonesian, not repeat identifiers.
 
-If `../../WORKFLOW.md` exists, this repo lives in the owner's workspace: read and follow the relevant workspace rules as an addition. If it does not exist, the instructions in this repo are enough; the absence of workspace docs or tools is not a blocker to developing the project.
+Follow the workspace rules in `../../WORKFLOW.md` when available. For linked worktrees, resolve the workspace from the main checkout using `git rev-parse --path-format=absolute --git-common-dir`. A standalone clone needs only this repository.
 
 ## Verification
 
