@@ -417,7 +417,8 @@ jobs:
       # Hanya resource bernama run ini; tanpa prune global.
       - name: Remove this run's smoke container
         if: ${{ always() && env.CI_OWNS_RESOURCES == '1' }}
-        timeout-minutes: 1
+        # Penghapusan container dapat menunggu daemon Docker di runner bersama.
+        timeout-minutes: 3
         run: |
           if docker container inspect "$CI_CONTAINER" >/dev/null 2>&1; then
             docker rm -fv "$CI_CONTAINER"
@@ -693,7 +694,8 @@ jobs:
       # Hanya resource bernama run ini; tanpa prune global.
       - name: Remove this run's E2E container
         if: ${{ always() && env.CI_OWNS_RESOURCES == '1' }}
-        timeout-minutes: 1
+        # Penghapusan container melampaui batas satu menit pada run 49691915417.
+        timeout-minutes: 3
         run: |
           if docker container inspect "$CI_CONTAINER" >/dev/null 2>&1; then
             docker rm -fv "$CI_CONTAINER"
