@@ -178,7 +178,8 @@ jobs:
 
   quality:
     runs-on: [self-hosted, bps6500]
-    timeout-minutes: 30
+    # Run 49557163689 mencapai 30 menit saat mengekspor image, sebelum smoke test.
+    timeout-minutes: 45
 
     services:
       postgres:
@@ -432,7 +433,8 @@ jobs:
 
   e2e:
     runs-on: [self-hosted, bps6500]
-    timeout-minutes: 40
+    # Run 49557163689 mencapai 40 menit saat Chromium masih menjalankan suite.
+    timeout-minutes: 50
 
     services:
       postgres:

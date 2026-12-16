@@ -121,9 +121,7 @@
     "esbuild": "0.28.1",
     "flatted": "3.4.2",
     "minimatch": "9.0.7",
-    "picomatch": "4.0.4",
-    "cross-spawn": "7.1.0",
-    "websocket-driver": "0.8.0"
+    "picomatch": "4.0.4"
   },
   "trustedDependencies": [
     "@prisma/client",
