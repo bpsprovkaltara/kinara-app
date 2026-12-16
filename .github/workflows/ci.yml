@@ -178,7 +178,8 @@ jobs:
 
   quality:
     runs-on: [self-hosted, bps6500]
-    timeout-minutes: 30
+    # Run 49557163689 mencapai 30 menit saat mengekspor image, sebelum smoke test.
+    timeout-minutes: 45
 
     services:
       postgres:
@@ -360,8 +361,17 @@ jobs:
         run: bunx prisma migrate deploy
 
       # Project unit + integration dengan threshold coverage (vitest.config.ts).
+      # `bun --bun` menaruh shim node di /tmp/bun-node-<uid>-<revisi> (tidak mengikuti
+      # TMPDIR maupun BUN_TMPDIR). Shim itu dipakai bersama runner lain di mesin ini dan
+      # menunjuk ke bun milik job yang membuatnya; begitu job itu menghapus bun-home-nya,
+      # shim menggantung dan vitest jatuh ke Node dari setup-node (`Bun is not defined`).
+      # Shim milik job ini menjadi cadangan di PATH sebelum Node tersebut.
       - name: Tests with coverage gate
-        run: bun run test:coverage -- --coverage.reporter=text-summary
+        run: |
+          shim="$TMPDIR/node-shim"
+          mkdir "$shim"
+          ln -s "$BUN_INSTALL/bin/bun" "$shim/node"
+          PATH="$shim:$PATH" bun run test:coverage -- --coverage.reporter=text-summary
 
       - name: Build production image
         run: docker build -t "$CI_IMAGE" .
@@ -407,7 +417,8 @@ jobs:
       # Hanya resource bernama run ini; tanpa prune global.
       - name: Remove this run's smoke container
         if: ${{ always() && env.CI_OWNS_RESOURCES == '1' }}
-        timeout-minutes: 1
+        # Penghapusan container dapat menunggu daemon Docker di runner bersama.
+        timeout-minutes: 3
         run: |
           if docker container inspect "$CI_CONTAINER" >/dev/null 2>&1; then
             docker rm -fv "$CI_CONTAINER"
@@ -423,7 +434,8 @@ jobs:
 
   e2e:
     runs-on: [self-hosted, bps6500]
-    timeout-minutes: 40
+    # Run 49557163689 mencapai 40 menit saat Chromium masih menjalankan suite.
+    timeout-minutes: 50
 
     services:
       postgres:
@@ -682,7 +694,8 @@ jobs:
       # Hanya resource bernama run ini; tanpa prune global.
       - name: Remove this run's E2E container
         if: ${{ always() && env.CI_OWNS_RESOURCES == '1' }}
-        timeout-minutes: 1
+        # Penghapusan container melampaui batas satu menit pada run 49691915417.
+        timeout-minutes: 3
         run: |
           if docker container inspect "$CI_CONTAINER" >/dev/null 2>&1; then
             docker rm -fv "$CI_CONTAINER"

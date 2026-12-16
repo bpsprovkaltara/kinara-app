@@ -37,6 +37,9 @@ export default defineConfig({
           globalSetup: ['./tests/global-setup.ts'],
           // Semua file berbagi satu DB run; jalankan berurutan seperti singleFork di Vitest 3.
           fileParallelism: false,
+          // Runner CI bersama lambat: uji dan beforeAll (instrumentasi coverage) bisa melewati batas bawaan 5/10 dtk.
+          hookTimeout: 30_000,
+          testTimeout: 30_000,
         },
       },
     ],
