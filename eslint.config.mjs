@@ -27,10 +27,11 @@ export default defineConfig([
   // Test tanpa assertion, test fokus/skip, dan tunggu tetap adalah test palsu;
   // aturan ini error, bukan warning.
   {
-    name: 'test/vitest',
+    name: 'test/bun',
     files: ['tests/**/*.ts'],
     ignores: ['tests/e2e/**'],
     plugins: { vitest },
+    settings: { vitest: { vitestImports: ['bun:test'] } },
     rules: {
       // Helper expect*/assert* (expectCrudCycle, expectErr, assertOk, ...) juga menegaskan hasil.
       'vitest/expect-expect': ['error', { assertFunctionNames: ['expect', 'expect*', 'assert*'] }],

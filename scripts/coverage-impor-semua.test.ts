@@ -4,9 +4,14 @@
  * run ini memuat semua berkas dalam cakupan supaya daftar barisnya tercatat.
  * Hit dari run ini TIDAK dipakai (import saja menjalankan baris top-level).
  */
-import { it } from 'bun:test';
+import { it, mock } from 'bun:test';
 import { Glob } from 'bun';
 import { dalamCakupan } from './coverage-scope';
+
+// Font Next.js biasanya diubah oleh compiler Next.js sebelum layout dimuat.
+const font = () => ({ className: '', variable: '' });
+mock.module('next/font/local', () => ({ default: font }));
+mock.module('next/font/google', () => ({ Fraunces: font }));
 
 const berkas = [...new Glob('src/**/*').scanSync('.'), 'proxy.ts'].filter(dalamCakupan).sort();
 
@@ -19,7 +24,7 @@ it('memuat semua berkas dalam cakupan', async () => {
       gagal.push(`${f} :: ${(e as Error).message.slice(0, 100)}`);
     }
   }
-  // Berkas yang gagal dimuat (mis. next/font di luar Next) tidak terhitung; gate mencetaknya.
-  console.log(`COVERAGE_IMPOR ok=${berkas.length - gagal.length} gagal=${gagal.length}`);
-  for (const g of gagal) console.log(`COVERAGE_IMPOR_GAGAL ${g}`);
+  if (gagal.length) {
+    throw new Error(`Berkas coverage gagal dimuat:\n${gagal.join('\n')}`);
+  }
 }, 300_000);

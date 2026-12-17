@@ -33,7 +33,7 @@ Import test APIs from `bun:test`. Bun 1.4 differs from Vitest in ways the suite 
 
 ## Coverage
 
-`scripts/coverage-gate.ts` runs both lanes with `bun test --coverage` and checks only **lines and functions**: Bun reports no branches and does not enforce statements, so the former Istanbul branch and statement thresholds no longer exist. Coverage includes all `src/` and `proxy.ts`; exclusions are the generated Prisma client and `*.d.ts` files (`scripts/coverage-scope.ts`). `scripts/coverage-impor-semua.test.ts` imports every file in scope, because Bun otherwise leaves never-imported files out of the total. `src/app/layout.tsx` cannot be imported outside Next (`next/font/local`) and is reported as skipped. Thresholds live in `scripts/coverage-thresholds.json`.
+`scripts/coverage-gate.ts` runs both lanes with `bun test --coverage` and checks lines and functions. Coverage includes `src/` and `proxy.ts`, with exclusions in `scripts/coverage-scope.ts` for generated Prisma code and declarations. `scripts/coverage-impor-semua.test.ts` imports source files to include untested code in the denominator. It stubs the font loaders for imports outside Next.js and fails if an in-scope source cannot be imported. Thresholds live in `scripts/coverage-thresholds.json`.
 
 The global threshold is a baseline floor that may only increase toward 80%. The gap includes browser code without a browser lane (`src/presentation/` and app page/layout `.tsx` files).
 
