@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from 'bun:test';
 import { CreateIKUUseCase } from "@/core/use-cases/iku/CreateIKU";
 import { ListIKUUseCase } from "@/core/use-cases/iku/ListIKU";
 

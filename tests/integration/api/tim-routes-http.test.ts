@@ -3,7 +3,8 @@
  * auth di-mock dan PostgreSQL asli.
  */
 import { randomUUID } from 'crypto';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
+import { mocked } from '../../utils/bun-compat';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createActor, createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
@@ -22,7 +23,7 @@ const as = (actor: Actor | null) => auth.mockResolvedValue(actor ? sessionFor(ac
 const ids = (json: { data?: Array<{ id: string }> }) => (json.data ?? []).map((t) => t.id);
 
 beforeAll(async () => {
-  auth = vi.mocked((await import('@/infrastructure/auth/auth')).auth);
+  auth = mocked((await import('@/infrastructure/auth/auth')).auth);
   const list = await import('@/app/api/v1/tim/route');
   const detail = await import('@/app/api/v1/tim/[id]/route');
   const anggota = await import('@/app/api/v1/tim/[id]/anggota/route');

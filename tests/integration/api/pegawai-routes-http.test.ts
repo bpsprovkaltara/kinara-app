@@ -4,7 +4,8 @@
  */
 import { randomUUID } from 'crypto';
 import { BunPasswordHasher } from '@/infrastructure/auth/BunPasswordHasher';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'bun:test';
+import { mocked } from '../../utils/bun-compat';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createActor, createOrgFixture, invoke, sessionFor, uniq, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
@@ -36,7 +37,7 @@ function formPayload(overrides: Record<string, unknown> = {}) {
 }
 
 beforeAll(async () => {
-  auth = vi.mocked((await import('@/infrastructure/auth/auth')).auth);
+  auth = mocked((await import('@/infrastructure/auth/auth')).auth);
   const list = await import('@/app/api/v1/pegawai/route');
   const detail = await import('@/app/api/v1/pegawai/[id]/route');
   Object.assign(r, {

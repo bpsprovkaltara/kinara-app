@@ -1,6 +1,6 @@
 /**
  * Database uji per worktree (TESTING.md workspace §2), tanpa ketergantungan
- * Vitest: dipakai globalSetup Vitest dan, nanti, persiapan E2E.
+ * runner test: dipakai lane integration (tests/global-setup.ts) dan persiapan E2E.
  *
  * Nama diturunkan dari slug worktree: templat `kinara_<slug>_tmpl_test`
  * dimigrasikan ulang hanya bila hash migrasi berubah, lalu DB run

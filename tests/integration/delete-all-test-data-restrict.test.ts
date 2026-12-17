@@ -1,4 +1,4 @@
-import { afterAll, expect, it } from 'vitest';
+import { afterAll, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { deleteAllTestData } from '../utils/delete-all-test-data';
 import { TEST_DB_NAME_PATTERN } from '../utils/test-db';

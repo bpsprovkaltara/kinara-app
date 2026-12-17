@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
+import { mocked } from '../../utils/bun-compat';
 import { Aktivitas } from '@/core/entities/Aktivitas';
 import { RKAnggota } from '@/core/entities/RKAnggota';
 import type { IAktivitasRepository } from '@/core/repositories/IAktivitasRepository';
@@ -86,7 +87,7 @@ describe('LinkAktivitasToRkAnggota — pemilik menempel catatan sendiri', () => 
     expect(authority.ketuaMayLink).not.toHaveBeenCalled();
     expect(settled.value.aktivitas).toBeDefined();
     expect(aktivitasRepo.codeExists).toHaveBeenCalledWith('rk-1', null, 'CTT-0001', 'akt-1');
-    const payload = vi.mocked(aktivitasRepo.update).mock.calls[0][1];
+    const payload = mocked(aktivitasRepo.update).mock.calls[0][1];
     expect(payload).toMatchObject({
       rkAnggotaId: 'rk-1',
       approvalStatus: 'DISETUJUI',
@@ -111,7 +112,7 @@ describe('LinkAktivitasToRkAnggota — pemilik menempel catatan sendiri', () => 
       rk(),
     );
     assertOk(await result);
-    expect(vi.mocked(aktivitasRepo.update).mock.calls[0][1]).toEqual({ rkAnggotaId: 'rk-1' });
+    expect(mocked(aktivitasRepo.update).mock.calls[0][1]).toEqual({ rkAnggotaId: 'rk-1' });
   });
 
   it('kode yang bentrok ditolak tanpa menulis', async () => {
@@ -127,7 +128,7 @@ describe('LinkAktivitasToRkAnggota — pemilik menempel catatan sendiri', () => 
     const { aktivitasRepo, authority, result } = execute(catatan(), rk(), 'ketua-1', false, true);
     assertOk(await result);
     expect(authority.ketuaMayLink).toHaveBeenCalledWith('ketua-1', 'peg-1', 'rk-1');
-    expect(vi.mocked(aktivitasRepo.update).mock.calls[0][1]).toMatchObject({
+    expect(mocked(aktivitasRepo.update).mock.calls[0][1]).toMatchObject({
       rkAnggotaId: 'rk-1',
       approvalStatus: 'DISETUJUI',
       approvedById: 'ketua-1',
@@ -168,7 +169,7 @@ describe('LinkAktivitasToRkAnggota — pemilik menempel catatan sendiri', () => 
     });
     const { aktivitasRepo, result } = execute(ulang, rk({ proyekId: 'proyek-baru' }));
     assertOk(await result);
-    expect(vi.mocked(aktivitasRepo.update).mock.calls[0][1]).toEqual({
+    expect(mocked(aktivitasRepo.update).mock.calls[0][1]).toEqual({
       rkAnggotaId: 'rk-1',
       kegiatanId: null,
       siklusId: null,

@@ -5,7 +5,7 @@
  * `RemoveAnggotaTim`/`UpdateAnggotaTimStatus`) — route ini sendiri hanya
  * bertanggung jawab atas auth, validasi, dan pembacaan feed.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { randomUUID } from 'crypto';
 import { PrismaClient, Prisma } from '@/infrastructure/database/prisma/generated-client';
 import { invoke, type RouteHandler } from '../../utils/route-harness';

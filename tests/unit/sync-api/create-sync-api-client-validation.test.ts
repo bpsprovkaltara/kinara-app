@@ -3,7 +3,7 @@
  * #58 AC4 — gate coverage sync tim): nama kosong dan cakupan kosong harus
  * ditolak sebelum query apa pun, jadi diuji sebagai unit murni tanpa DB.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createSyncApiClient } from '@/application/services/sync-api/create-sync-api-client';
 

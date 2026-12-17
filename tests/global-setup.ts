@@ -1,34 +1,27 @@
 /**
- * Global setup Vitest: menyiapkan DB uji worktree ini (`kinara_<slug>_test`,
- * dibuat dari templat lewat `tests/utils/test-db.ts`), lalu data referensi
- * (lookup) yang dibutuhkan test read-only. Data referensi seperti
- * KategoriPekerjaan TIDAK ikut dibersihkan oleh `cleanupTestData` (yang hanya
- * menghapus baris ber-prefix test). Seed bersifat idempotent.
+ * Persiapan lane integration (`scripts/test.ts`, pengganti globalSetup Vitest):
+ * menyiapkan DB uji worktree ini (`kinara_<slug>_test`, dibuat dari templat
+ * lewat `tests/utils/test-db.ts`), lalu data referensi (lookup) yang
+ * dibutuhkan test read-only. Data referensi seperti KategoriPekerjaan TIDAK
+ * ikut dibersihkan oleh `cleanupTestData` (yang hanya menghapus baris
+ * ber-prefix test). Seed bersifat idempotent.
  *
- * Catatan: globalSetup berjalan di proses utama Vitest, bukan worker. URL DB
- * run dioper ke worker lewat `provide`; `tests/setup.ts` memasangnya sebagai
- * `DATABASE_URL` sebelum singleton Prisma dibuat.
+ * Catatan: berjalan sekali di proses pembungkus, bukan di proses `bun test`.
+ * URL DB run dioper sebagai env `KINARA_TEST_DATABASE_URL`; `tests/setup.ts`
+ * memasangnya sebagai `DATABASE_URL` sebelum singleton Prisma dibuat.
  */
-import type { TestProject } from 'vitest/node';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { seedKategoriPekerjaan } from '../prisma/seeds/kategori-pekerjaan';
 import { seedTestAccounts } from '../prisma/seeds/test-accounts';
 import { prepareLocalTestDatabase } from './utils/test-db';
 
-declare module 'vitest' {
-  export interface ProvidedContext {
-    kinaraTestDatabaseUrl: string;
-  }
-}
-
-export default async function setup(project: TestProject) {
+export async function prepareIntegrationDatabase(): Promise<string> {
   const url = await prepareLocalTestDatabase();
   if (!url) {
     throw new Error(
       'TEST_DATABASE_URL wajib diisi (env atau .env.test, tanpa nama DB) untuk suite integrasi; lihat docs/testing.md',
     );
   }
-  project.provide('kinaraTestDatabaseUrl', url);
 
   const prisma = new PrismaClient({ datasourceUrl: url });
   try {
@@ -53,4 +46,5 @@ export default async function setup(project: TestProject) {
   } finally {
     await prisma.$disconnect();
   }
+  return url;
 }

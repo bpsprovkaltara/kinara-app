@@ -4,7 +4,7 @@
  * jadi regresi ke runner hosted, sudo, port/network host statis, listener
  * non-loopback, atau prune global tertangkap sebelum run pertama di mesin bersama.
  */
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -203,7 +203,7 @@ describe('ci.yml pada runner bersama bps6500', () => {
       'bun run typecheck',
       'bun run lint',
       'bunx prisma migrate deploy',
-      'bun run test:coverage -- --coverage.reporter=text-summary',
+      'bun run test:coverage',
       'docker build -t "$CI_IMAGE" .',
       "grep -q 'No pending migrations to apply'",
       'docker restart "$CI_CONTAINER"',
@@ -421,7 +421,7 @@ describe('isolasi TMPDIR (executable sementara bunx) per job pada runner bersama
   });
 });
 
-describe('shim node milik job untuk vitest pada runner bersama', () => {
+describe('shim node milik job untuk step coverage pada runner bersama', () => {
   const coverage = quality[indexOfStep(quality, 'bun run test:coverage')] ?? '';
   const e2eTest = e2e[indexOfStep(e2e, 'bun run test:e2e')] ?? '';
 

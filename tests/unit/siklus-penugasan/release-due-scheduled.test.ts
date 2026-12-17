@@ -5,7 +5,7 @@
  * Menggunakan mock repository agar tidak memerlukan koneksi DB nyata.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'bun:test';
 import { ReleaseDueScheduledCyclesUseCase } from '@/core/use-cases/siklus-penugasan/ReleaseDueScheduledCycles';
 import { SiklusPenugasan } from '@/core/entities/SiklusPenugasan';
 import type { ISiklusPenugasanRepository } from '@/core/repositories/ISiklusPenugasanRepository';

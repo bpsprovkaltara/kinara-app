@@ -3,7 +3,8 @@
  * Tanpa REDIS_URL cache-aside berjalan BYPASS: API tetap harus melayani
  * langsung dari PostgreSQL.
  */
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
+import { mocked } from '../../utils/bun-compat';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
@@ -19,7 +20,7 @@ let other: OrgFixture;
 const as = (actor: Actor | null) => auth.mockResolvedValue(actor ? sessionFor(actor) : null);
 
 beforeAll(async () => {
-  auth = vi.mocked((await import('@/infrastructure/auth/auth')).auth);
+  auth = mocked((await import('@/infrastructure/auth/auth')).auth);
   r.metrics = (await import('@/app/api/v1/dashboard/metrics/route')).GET;
   r.search = (await import('@/app/api/v1/search/route')).GET;
   r.rencana = (await import('@/app/api/v1/rencana-kinerja/route')).GET;

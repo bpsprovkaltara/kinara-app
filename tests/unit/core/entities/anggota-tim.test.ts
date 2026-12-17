@@ -2,7 +2,7 @@
  * Unit: entity AnggotaTim — invariant riwayat keanggotaan (ADR 0003).
  * Tanpa DB — murni logika domain immutable.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from 'bun:test';
 import { AnggotaTim, AnggotaTimProps } from "@/core/entities/AnggotaTim";
 
 function buildActive(overrides: Partial<AnggotaTimProps> = {}) {

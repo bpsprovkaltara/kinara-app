@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
+import { hoisted } from '../../utils/bun-compat';
 import { NextRequest } from 'next/server';
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   auth: vi.fn(), runIncremental: vi.fn(), runSnapshot: vi.fn(), status: vi.fn(), saveMappings: vi.fn(), cronValid: vi.fn(),
 }));
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: mocks.auth }));

@@ -7,7 +7,7 @@
  * flush `proyek` setelah RKKetua/Proyek/PIC, rollback bila langkah sesudah
  * `upsertTim` gagal, dan interleaving dengan jalur manual.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { noFence, runEntries } from '@/application/services/kipapp/kipapp-entry';
 import { timMatriksHandler } from '@/application/services/kipapp/kipapp-scope-tim-matriks';

@@ -1,6 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
+import * as reactAsli from 'react';
+import { hoisted } from '../../../utils/bun-compat';
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   cacheLife: vi.fn(),
   cacheTag: vi.fn(),
   unstableCache: vi.fn((callback: (...args: unknown[]) => unknown) => callback),
@@ -17,13 +19,12 @@ vi.mock('next/cache', () => ({
   unstable_cache: mocks.unstableCache,
 }));
 
-vi.mock('react', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react')>();
-  return {
-    ...actual,
-    cache: (callback: (...args: unknown[]) => unknown) => callback,
-  };
-});
+// Factory sinkron (factory async bisa membuat bun test menggantung); modul
+// asli diambil dari impor namespace karena bun:test tidak punya importOriginal.
+vi.mock('react', () => ({
+  ...reactAsli,
+  cache: (callback: (...args: unknown[]) => unknown) => callback,
+}));
 
 vi.mock('@/infrastructure/database/prisma/client', () => ({
   prisma: {},
@@ -50,11 +51,13 @@ vi.mock(
   }),
 );
 
-import {
+// Impor dinamis setelah mock: bun:test tidak meng-hoist vi.mock, dan modul ini
+// membuat instance repository saat dimuat.
+const {
   getCachedActivePeriode,
   getCachedPeriodeKinerja,
   getCachedUnitKerja,
-} from '@/application/services/cached-data-service';
+} = await import('@/application/services/cached-data-service');
 
 describe('cached data service', () => {
   beforeEach(() => {

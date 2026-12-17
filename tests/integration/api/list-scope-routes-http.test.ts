@@ -1,7 +1,8 @@
 /**
  * HTTP list scoping — invokes Next.js route handlers with mocked auth + real PostgreSQL.
  */
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
+import { mocked } from '../../utils/bun-compat';
 import { NextRequest } from 'next/server';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import {
@@ -270,7 +271,7 @@ function expectOnlyIds(actual: string[], expected: string[]) {
 describe('Role-based list API scoping (HTTP)', () => {
   beforeAll(async () => {
     const authMod = await import('@/infrastructure/auth/auth');
-    auth = vi.mocked(authMod.auth);
+    auth = mocked(authMod.auth);
     const proyekMod = await import('@/app/api/v1/proyek/route');
     const proyekDetailMod = await import('@/app/api/v1/proyek/[id]/route');
     const rkAnggotaMod = await import('@/app/api/v1/rk-anggota/route');

@@ -1,5 +1,5 @@
 /**
- * Minimal next/server stub for Vitest route-handler tests
+ * Minimal next/server stub for route-handler tests (preloaded by tests/setup.ts)
  */
 export class NextRequest {
   url: string;

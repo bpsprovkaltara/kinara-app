@@ -1,0 +1,5 @@
+[test]
+# `mock.module` bocor antar berkas tanpa isolasi (ADR 0003 project-rules).
+isolate = true
+# Pengganti setupFiles/env/alias `next/server` di vitest.config.ts.
+preload = ["./tests/setup.ts"]

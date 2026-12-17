@@ -37,7 +37,7 @@ export default defineConfig([
       'vitest/no-focused-tests': 'error',
       'vitest/no-disabled-tests': 'error',
       'vitest/no-conditional-expect': 'error',
-      // Vitest menerima pesan kegagalan sebagai argumen kedua expect().
+      // bun:test (seperti Vitest) menerima pesan kegagalan sebagai argumen kedua expect().
       'vitest/valid-expect': ['error', { maxArgs: 2 }],
       'vitest/no-identical-title': 'error',
     },

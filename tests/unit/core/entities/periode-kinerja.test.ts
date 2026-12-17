@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { JenisPeriode, PeriodeKinerja, PeriodeStatus, type PeriodeKinerjaProps } from '@/core/entities/PeriodeKinerja';
 
 const base = (overrides: Partial<PeriodeKinerjaProps> = {}) =>

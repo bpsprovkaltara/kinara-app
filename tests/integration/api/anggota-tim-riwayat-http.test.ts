@@ -6,7 +6,8 @@
  * - Riwayat memakai scope baca yang sama dengan anggota aktif (canReadTim):
  *   di luar scope → 404, bukan 403 (keberadaan tim tidak boleh bocor).
  */
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
+import { mocked } from '../../utils/bun-compat';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
@@ -23,7 +24,7 @@ let other: OrgFixture;
 const as = (actor: Actor | null) => auth.mockResolvedValue(actor ? sessionFor(actor) : null);
 
 beforeAll(async () => {
-  auth = vi.mocked((await import('@/infrastructure/auth/auth')).auth);
+  auth = mocked((await import('@/infrastructure/auth/auth')).auth);
   listAnggota = (await import('@/app/api/v1/tim/[id]/anggota/route')).GET;
   fx = await createOrgFixture(prisma, 'Riwayat A');
   other = await createOrgFixture(prisma, 'Riwayat B');

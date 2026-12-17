@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
+import { hoisted } from '../../utils/bun-compat';
 import { KipappLeaseLostError, type EntryRunResult } from '@/application/services/kipapp/kipapp-entry';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   runScope: vi.fn(),
   finalizeRun: vi.fn(),
   acquireForImport: vi.fn(),

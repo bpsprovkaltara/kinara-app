@@ -3,7 +3,7 @@
  * Memastikan output where-clause identik setelah migrasi ke builder domain-scope.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { buildProyekScopeWhere } from '@/infrastructure/database/repositories/proyek-list-scope';
 import { buildRKAnggotaScopeWhere } from '@/infrastructure/database/repositories/rk-anggota-list-scope';
 import { buildRKKetuaScopeWhere } from '@/infrastructure/database/repositories/rk-ketua-list-scope';

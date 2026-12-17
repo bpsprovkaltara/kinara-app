@@ -7,7 +7,8 @@
  * Di `main`, `NODE_ENV=production` membuat pembaca mencari `__Secure-` sementara
  * `defaultCookies` untuk `http://` menulis `authjs.session-token`.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'bun:test';
+import { stubEnv, unstubAllEnvs } from '../../../utils/bun-compat';
 import { encode, getToken } from 'next-auth/jwt';
 import { defaultCookies } from '../../../../node_modules/@auth/core/lib/utils/cookie.js';
 import { isSecureAuthCookie } from '@/infrastructure/auth/session-cookies';
@@ -48,34 +49,34 @@ async function expectReaderMatchesWriter(userId: string) {
 }
 
 describe('session cookie vs defaultCookies Auth.js (#44)', () => {
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => unstubAllEnvs());
 
   it('produksi dengan AUTH_URL http membaca nama yang sama dengan defaultCookies', async () => {
-    vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('AUTH_URL', 'http://localhost:3000');
-    vi.stubEnv('NEXTAUTH_URL', '');
+    stubEnv('NODE_ENV', 'production');
+    stubEnv('AUTH_URL', 'http://localhost:3000');
+    stubEnv('NEXTAUTH_URL', '');
     await expectReaderMatchesWriter('u-http');
   });
 
   it('AUTH_URL https memakai cookie __Secure- dari defaultCookies', async () => {
-    vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('AUTH_URL', 'https://kinara.example.test');
-    vi.stubEnv('NEXTAUTH_URL', '');
+    stubEnv('NODE_ENV', 'production');
+    stubEnv('AUTH_URL', 'https://kinara.example.test');
+    stubEnv('NEXTAUTH_URL', '');
     await expectReaderMatchesWriter('u-https');
     expect(cookieNameReadByMiddleware()).toBe('__Secure-authjs.session-token');
   });
 
   it('AUTH_URL kosong mengikuti NEXTAUTH_URL https', async () => {
-    vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('AUTH_URL', '');
-    vi.stubEnv('NEXTAUTH_URL', 'https://kinara.example.test');
+    stubEnv('NODE_ENV', 'production');
+    stubEnv('AUTH_URL', '');
+    stubEnv('NEXTAUTH_URL', 'https://kinara.example.test');
     await expectReaderMatchesWriter('u-nextauth');
   });
 
   it('tanpa AUTH_URL tidak memakai __Secure- walau x-forwarded-proto https', () => {
-    vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('AUTH_URL', '');
-    vi.stubEnv('NEXTAUTH_URL', '');
+    stubEnv('NODE_ENV', 'production');
+    stubEnv('AUTH_URL', '');
+    stubEnv('NEXTAUTH_URL', '');
     expect(isSecureAuthCookie()).toBe(false);
     expect(cookieNameReadByMiddleware()).toBe(defaultCookies(false).sessionToken.name);
   });

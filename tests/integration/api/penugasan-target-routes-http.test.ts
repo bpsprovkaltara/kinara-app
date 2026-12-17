@@ -4,7 +4,8 @@
  * sumber menyetujui/menolak revisi.
  */
 import { randomUUID } from 'crypto';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
+import { mocked } from '../../utils/bun-compat';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
@@ -31,7 +32,7 @@ async function assign(judul: string) {
 }
 
 beforeAll(async () => {
-  auth = vi.mocked((await import('@/infrastructure/auth/auth')).auth);
+  auth = mocked((await import('@/infrastructure/auth/auth')).auth);
   const list = await import('@/app/api/v1/penugasan-target/route');
   Object.assign(r, {
     list: list.GET, create: list.POST,

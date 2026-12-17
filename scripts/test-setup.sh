@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Siapkan environment uji: pastikan .env.test ada, pasang dependency, generate Prisma.
-# DB uji kinara_<slug>_test dibuat otomatis oleh global setup Vitest (docs/testing.md).
+# DB uji kinara_<slug>_test dibuat otomatis oleh lane integration scripts/test.ts (docs/testing.md).
 # Usage: bun run test:setup
 #        bash scripts/test-setup.sh
 

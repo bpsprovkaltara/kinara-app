@@ -360,18 +360,20 @@ jobs:
       - name: Run migrations
         run: bunx prisma migrate deploy
 
-      # Project unit + integration dengan threshold coverage (vitest.config.ts).
+      # Lane unit + integration `bun test` dengan gate coverage lines/functions
+      # (scripts/coverage-gate.ts, ambang di scripts/coverage-thresholds.json).
       # `bun --bun` menaruh shim node di /tmp/bun-node-<uid>-<revisi> (tidak mengikuti
       # TMPDIR maupun BUN_TMPDIR). Shim itu dipakai bersama runner lain di mesin ini dan
       # menunjuk ke bun milik job yang membuatnya; begitu job itu menghapus bun-home-nya,
-      # shim menggantung dan vitest jatuh ke Node dari setup-node (`Bun is not defined`).
-      # Shim milik job ini menjadi cadangan di PATH sebelum Node tersebut.
+      # shim menggantung dan `node` jatuh ke Node dari setup-node (di era Vitest:
+      # `Bun is not defined`). Shim milik job ini tetap menjadi cadangan di PATH
+      # sebelum Node tersebut.
       - name: Tests with coverage gate
         run: |
           shim="$TMPDIR/node-shim"
           mkdir "$shim"
           ln -s "$BUN_INSTALL/bin/bun" "$shim/node"
-          PATH="$shim:$PATH" bun run test:coverage -- --coverage.reporter=text-summary
+          PATH="$shim:$PATH" bun run test:coverage
 
       - name: Build production image
         run: docker build -t "$CI_IMAGE" .

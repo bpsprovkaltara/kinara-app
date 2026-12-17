@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
+import { hoisted } from '../../utils/bun-compat';
 import { NextRequest } from 'next/server';
 import { ConflictError } from '@/application/errors/ConflictError';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 
-const mocks = vi.hoisted(() => ({ auth: vi.fn(), importPayload: vi.fn(), reprocess: vi.fn() }));
+const mocks = hoisted(() => ({ auth: vi.fn(), importPayload: vi.fn(), reprocess: vi.fn() }));
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: mocks.auth }));
 vi.mock('@/application/composition/kipapp', () => ({
   resolveKipappImportService: () => ({ importPayload: mocks.importPayload, reprocess: mocks.reprocess }),

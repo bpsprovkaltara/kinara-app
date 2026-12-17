@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
+import { mocked } from '../../utils/bun-compat';
 import type { IDeviceTokenRepository } from '@/core/repositories/IDeviceTokenRepository';
 import { RegisterDeviceTokenUseCase } from '@/core/use-cases/device-token/RegisterDeviceToken';
 import { DeleteDeviceTokenUseCase } from '@/core/use-cases/device-token/DeleteDeviceToken';
@@ -21,7 +22,7 @@ describe('RegisterDeviceTokenUseCase', () => {
   it('memindahkan kepemilikan token lewat upsert dan tidak mengembalikan token', async () => {
     const repository = repositoryMock();
     const updatedAt = new Date('2026-07-19T00:00:00.000Z');
-    vi.mocked(repository.upsertForPegawai).mockResolvedValue({
+    mocked(repository.upsertForPegawai).mockResolvedValue({
       id: 'device-token-id',
       platform: 'ANDROID',
       updatedAt,
@@ -48,7 +49,7 @@ describe('RegisterDeviceTokenUseCase', () => {
 describe('DeleteDeviceTokenUseCase', () => {
   it('menghapus token hanya dalam scope pegawai session', async () => {
     const repository = repositoryMock();
-    vi.mocked(repository.deleteOwnedToken).mockResolvedValue(true);
+    mocked(repository.deleteOwnedToken).mockResolvedValue(true);
 
     const result = await new DeleteDeviceTokenUseCase(repository).execute({
       pegawaiId: 'pegawai-session',
@@ -64,7 +65,7 @@ describe('DeleteDeviceTokenUseCase', () => {
 
   it('mengembalikan deleted false tanpa membocorkan kepemilikan token lain', async () => {
     const repository = repositoryMock();
-    vi.mocked(repository.deleteOwnedToken).mockResolvedValue(false);
+    mocked(repository.deleteOwnedToken).mockResolvedValue(false);
 
     const result = await new DeleteDeviceTokenUseCase(repository).execute({
       pegawaiId: 'pegawai-session',
@@ -76,7 +77,7 @@ describe('DeleteDeviceTokenUseCase', () => {
 
   it('membungkus kegagalan repository sebagai domain error tanpa token', async () => {
     const repository = repositoryMock();
-    vi.mocked(repository.deleteOwnedToken).mockRejectedValue(new Error('database unavailable'));
+    mocked(repository.deleteOwnedToken).mockRejectedValue(new Error('database unavailable'));
 
     const result = await new DeleteDeviceTokenUseCase(repository).execute({
       pegawaiId: 'pegawai-session',

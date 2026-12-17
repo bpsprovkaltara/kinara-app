@@ -5,7 +5,7 @@
  * (`scripts/backfill-tim-membership-changes.ts`):
  * `backfillTimMembershipChanges()`.
  */
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { addTeamMembership, removeTeamMembership } from '@/application/services/team-membership-writer';
 import { recordTimMembershipChange } from '@/application/services/sync-api/tim-membership-change-writer';
@@ -13,6 +13,7 @@ import { PrismaTimRepository } from '@/infrastructure/database/repositories/Pris
 import { backfillTimMembershipChanges } from '@/application/services/sync-api/tim-membership-change-backfill';
 import { createTestPegawai, createTestTim, createTestUnitKerja } from '../../utils/test-helpers';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
+import { spyOnProxy } from '../../utils/bun-compat';
 
 const prisma = new PrismaClient();
 
@@ -90,8 +91,8 @@ describe('backfillTimMembershipChanges (issue #57 AC4)', () => {
     // membaca ULANG keadaan TERKINI di dalam transaksi per-baris (bukan memakai hasil scan yang
     // sudah basi) sehingga entri yang ditulis adalah KELUAR, bukan TAMBAH basi.
     const original = prisma.anggotaTim.findMany.bind(prisma.anggotaTim);
-    const spy = vi
-      .spyOn(prisma.anggotaTim, 'findMany')
+    // spyOnProxy: vi.spyOn Bun 1.4 tidak terpasang pada delegate model Prisma (tests/utils/bun-compat.ts).
+    const spy = spyOnProxy(prisma.anggotaTim, 'findMany')
       .mockImplementationOnce(async (...args: unknown[]) => {
         const rows = await (original as (...a: unknown[]) => Promise<unknown>)(...args);
         await removeTeamMembership(prisma, membership.id);

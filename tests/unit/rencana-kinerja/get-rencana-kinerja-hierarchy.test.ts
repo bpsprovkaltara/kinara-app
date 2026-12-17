@@ -7,7 +7,7 @@
  * 2. Repo throw → APPLICATION_ERROR
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { GetRencanaKinerjaHierarchyUseCase } from '@/core/use-cases/rencana-kinerja/GetRencanaKinerjaHierarchy';
 import type { IIKURepository, RencanaKinerjaIKUView } from '@/core/repositories/IIKURepository';
 import { assertErr, assertOk } from '../../utils/result-assertions';

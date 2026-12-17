@@ -39,7 +39,7 @@ notifications.
 | Data | TanStack React Query v5, TanStack Table v8 |
 | Charts / DnD | Recharts 3, dnd-kit |
 | Forms | React Hook Form v7 + Zod 3 |
-| Testing | Vitest 4 + Istanbul coverage, Playwright 1.61 (E2E) |
+| Testing | `bun test` with line/function coverage gate, Playwright 1.61 (E2E) |
 | Package manager | Bun 1.4.5 |
 | Runtime | Bun 1.4.5; Node.js 24 for tooling |
 
@@ -200,10 +200,10 @@ must **not** use the `NEXT_PUBLIC_` prefix.
 | `bun run build` / `bun run start` | Build dan jalankan versi produksi |
 | `bun run lint` | ESLint pada `src` |
 | `bun run typecheck` | `tsc --noEmit` |
-| `bun run test` | Vitest — unit + integrasi (butuh PostgreSQL) |
-| `bun run test:unit` | Vitest tanpa database |
-| `bun run test:watch` / `bun run test:ui` | Mode watch dan UI |
-| `bun run test:coverage` | Coverage Istanbul; baseline global dan gate server 80% ([testing](docs/testing.md)) |
+| `bun run test` | `bun test` — unit + integrasi (butuh PostgreSQL) |
+| `bun run test:unit` | `bun test` tanpa database |
+| `bun run test:watch` | Mode watch test unit |
+| `bun run test:coverage` | Coverage `bun test` (lines/functions); baseline global dan gate server 80% ([testing](docs/testing.md)) |
 | `bun run test:setup` | Siapkan `.env.test`, dependency, dan Prisma client |
 | `bun run test:e2e` | Playwright headless: login, matriks role, alur Menara ([testing](docs/testing.md#end-to-end-tests)) |
 | `bun run test:e2e:menara` | Playwright, alur pegawai Menara saja |

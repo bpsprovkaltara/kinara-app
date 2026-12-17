@@ -4,7 +4,8 @@
  * dan mutasi referensi memanggil `revalidateTag` (butuh runtime Next).
  */
 import { randomUUID } from 'crypto';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
+import { mocked } from '../../utils/bun-compat';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createActor, invoke, sessionFor, uniq, type Actor, type RouteHandler } from '../../utils/route-harness';
 import { createTestUnitKerja } from '../../utils/test-helpers';
@@ -23,8 +24,8 @@ let pegawai: Actor;
 const as = (actor: Actor | null) => auth.mockResolvedValue(actor ? sessionFor(actor) : null);
 
 beforeAll(async () => {
-  auth = vi.mocked((await import('@/infrastructure/auth/auth')).auth);
-  revalidateTag = vi.mocked((await import('next/cache')).revalidateTag);
+  auth = mocked((await import('@/infrastructure/auth/auth')).auth);
+  revalidateTag = mocked((await import('next/cache')).revalidateTag);
   const jabatan = await import('@/app/api/v1/jabatan/route');
   const jabatanId = await import('@/app/api/v1/jabatan/[id]/route');
   const wilayah = await import('@/app/api/v1/wilayah/route');

@@ -3,7 +3,7 @@
  * magic byte saja tidak cukup, jadi MIME klaim hanya dipakai untuk memilih
  * subtipe dari kontainer yang terverifikasi — tidak pernah sebagai satu-satunya bukti.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { detectUploadType, isUploadOwnedBy, resolveContainedUploadPath } from '@/infrastructure/uploads/upload-security';
 
 const bytes = (...b: number[]) => Buffer.from([...b, ...Array(16).fill(0)]);

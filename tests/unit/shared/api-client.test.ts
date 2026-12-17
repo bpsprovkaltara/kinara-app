@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
+import { stubGlobal, unstubAllGlobals } from '../../utils/bun-compat';
 import { apiDelete, ApiError, apiGet, apiPatch, apiPost } from '@/shared/lib/api-client';
 
 const json = (body: unknown, status = 200) =>
@@ -8,12 +9,12 @@ let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   fetchMock = vi.fn();
-  vi.stubGlobal('fetch', fetchMock);
-  vi.stubGlobal('window', { location: { origin: 'https://kinara.example' } });
+  stubGlobal('fetch', fetchMock);
+  stubGlobal('window', { location: { origin: 'https://kinara.example' } });
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  unstubAllGlobals();
 });
 
 describe('api-client', () => {

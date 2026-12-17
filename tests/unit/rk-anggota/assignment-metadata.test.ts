@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { RKAnggota } from '@/core/entities/RKAnggota';
 import { AnggotaRKAnggota } from '@/core/entities/AnggotaRKAnggota';
 import { CreateRKAnggotaUseCase } from '@/core/use-cases/rk-anggota/CreateRKAnggota';

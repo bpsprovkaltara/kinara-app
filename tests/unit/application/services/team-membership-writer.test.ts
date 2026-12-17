@@ -4,7 +4,7 @@
  * dan perhitungan tanggalMulai/tanggalSelesai dari zona waktu unit kerja
  * tim (ADR 0003).
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, setSystemTime } from 'bun:test';
 import {
   addTeamMembership,
   changeTeamMembershipRole,
@@ -60,7 +60,7 @@ describe('team-membership-writer', () => {
     const client = fakeClient({ timUnitTimezone: 'Asia/Makassar' });
     const now = new Date('2026-03-10T16:30:00.000Z'); // 2026-03-11 WITA
     vi.useFakeTimers();
-    vi.setSystemTime(now);
+    setSystemTime(now);
 
     try {
       const result = await addTeamMembership(client as any, { timId: 'tim-1', pegawaiId: 'peg-1' });

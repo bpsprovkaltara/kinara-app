@@ -4,7 +4,8 @@
  * PostgreSQL asli. Fokus: kontrak boundary (401/403/400/404) dan scoping unit.
  */
 import { randomUUID } from 'crypto';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
+import { mocked } from '../../utils/bun-compat';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createActor, invoke, sessionFor, type Actor, type RouteHandler } from '../../utils/route-harness';
 import { createTestPeriode } from '../../utils/test-helpers';
@@ -35,7 +36,7 @@ async function createProvIku(name = 'IKU HTTP Induk') {
 }
 
 beforeAll(async () => {
-  auth = vi.mocked((await import('@/infrastructure/auth/auth')).auth);
+  auth = mocked((await import('@/infrastructure/auth/auth')).auth);
   const list = await import('@/app/api/v1/iku/route');
   const detail = await import('@/app/api/v1/iku/[id]/route');
   routes.list = list.GET;

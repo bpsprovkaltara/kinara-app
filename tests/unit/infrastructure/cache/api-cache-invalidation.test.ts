@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
+import { hoisted } from '../../../utils/bun-compat';
 
-const mocks = vi.hoisted(() => ({
+const mocks = hoisted(() => ({
   bumpCacheVersions: vi.fn(),
   revalidateTag: vi.fn(),
 }));

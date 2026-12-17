@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, setSystemTime } from 'bun:test';
+import { hoisted } from '../../../utils/bun-compat';
 
-const db = vi.hoisted(() => ({
+const db = hoisted(() => ({
   menaraSyncState: { findUnique: vi.fn() },
   tx: { unitKerja: { findMany: vi.fn(), updateMany: vi.fn(), update: vi.fn() } },
 }));
@@ -13,7 +14,7 @@ import { getMenaraSyncStatus, saveMenaraUnitMappings } from '@/application/compo
 const NOW = new Date('2026-11-02T10:00:00Z');
 
 describe('composition Menara sync', () => {
-  beforeEach(() => { vi.clearAllMocks(); vi.useFakeTimers(); vi.setSystemTime(NOW); });
+  beforeEach(() => { vi.clearAllMocks(); vi.useFakeTimers(); setSystemTime(NOW); });
   afterEach(() => { vi.useRealTimers(); delete process.env.MENARA_READ_ONLY; });
 
   it('tanpa state: IDLE, stale, dan readOnly hanya untuk literal "true"', async () => {

@@ -1,0 +1,36 @@
+{
+  "global": {
+    "lines": 40,
+    "functions": 67
+  },
+  "groups": {
+    "kode server": {
+      "paths": [
+        "src/core/",
+        "src/application/",
+        "src/infrastructure/",
+        "src/interface-adapters/",
+        "src/shared/",
+        "src/shared-kernel/",
+        "src/app/api/"
+      ],
+      "lines": 80,
+      "functions": 80
+    },
+    "menara": {
+      "paths": [
+        "src/application/services/menara-sync-service.ts",
+        "src/infrastructure/menara/menara-client.ts",
+        "src/shared/config/menara-feature.ts",
+        "src/shared/validations/menara-sync.validation.ts"
+      ],
+      "lines": 80,
+      "functions": 80
+    },
+    "sync tim": {
+      "paths": ["src/application/services/team-membership-writer.ts", "src/application/services/sync-api/"],
+      "lines": 80,
+      "functions": 80
+    }
+  }
+}

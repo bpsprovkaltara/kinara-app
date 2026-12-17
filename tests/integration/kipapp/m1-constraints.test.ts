@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { Prisma, PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { seedMenaraEmployees } from './seed-menara-employees';
 
@@ -33,8 +33,9 @@ describe('constraint M1 anggota_rk_anggota', () => {
     await prisma.anggotaRKAnggota.create({ data: { rkAnggotaId: rkB.id, pegawaiId: pegawai.id, kipappAnggotaId: anggotaid, kipappRkId: `${prefix}802` } });
     expect(await prisma.anggotaRKAnggota.count({ where: { kipappAnggotaId: anggotaid } })).toBe(2);
 
+    // PrismaPromise hanya thenable; rejects/resolves bun:test mensyaratkan Promise asli.
     await expect(
-      prisma.anggotaRKAnggota.create({ data: { rkAnggotaId: rkB.id, pegawaiId: pegawai.id, kipappRkId: `${prefix}801` } }),
+      Promise.resolve(prisma.anggotaRKAnggota.create({ data: { rkAnggotaId: rkB.id, pegawaiId: pegawai.id, kipappRkId: `${prefix}801` } })),
     ).rejects.toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
   });
 

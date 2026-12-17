@@ -7,7 +7,8 @@ import { mkdtemp, rm } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { randomUUID } from 'crypto';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
+import { mocked } from '../../utils/bun-compat';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
@@ -39,7 +40,7 @@ async function upload(file: File) {
 beforeAll(async () => {
   uploadDir = await mkdtemp(join(tmpdir(), 'kinara-upload-test-'));
   process.env.UPLOAD_DIR = uploadDir;
-  auth = vi.mocked((await import('@/infrastructure/auth/auth')).auth);
+  auth = mocked((await import('@/infrastructure/auth/auth')).auth);
   const lampiran = await import('@/app/api/v1/aktivitas/[id]/lampiran/route');
   Object.assign(r, {
     status: (await import('@/app/api/v1/aktivitas/[id]/status/route')).PATCH,

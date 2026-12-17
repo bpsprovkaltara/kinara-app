@@ -3,7 +3,7 @@
  * tanpa DB — pembulatan BigInt lewat string JSON, dan galat validasi untuk
  * cursor rusak.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { encodeChangeCursor, decodeChangeCursor } from '@/application/services/sync-api/tim-membership-changes';
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from 'bun:test';
 import { AktivitasListQuerySchema } from "@/shared/validations/aktivitas.validation";
 import { BahanListQuerySchema } from "@/shared/validations/bahan.validation";
 import { KegiatanListQuerySchema } from "@/shared/validations/kegiatan.validation";

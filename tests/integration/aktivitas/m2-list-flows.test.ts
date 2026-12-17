@@ -2,7 +2,7 @@
  * Integration M2: scoping list, filter statusTautan, dan pengecualian aktivitas
  * belum tertaut dari search, dashboard, dan laporan bulanan (kinara_test).
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { PrismaAktivitasRepository } from '@/infrastructure/database/repositories/PrismaAktivitasRepository';
 import { PrismaSearchRepository } from '@/infrastructure/database/repositories/PrismaSearchRepository';

@@ -4,7 +4,8 @@
  * Android.
  */
 import { randomUUID } from 'crypto';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
+import { mocked } from '../../utils/bun-compat';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
@@ -26,7 +27,7 @@ async function aktivitas(data: Record<string, unknown> = {}) {
 }
 
 beforeAll(async () => {
-  auth = vi.mocked((await import('@/infrastructure/auth/auth')).auth);
+  auth = mocked((await import('@/infrastructure/auth/auth')).auth);
   const detail = await import('@/app/api/v1/aktivitas/[id]/route');
   const notif = await import('@/app/api/v1/notifications/route');
   const tokens = await import('@/app/api/v1/device-tokens/route');

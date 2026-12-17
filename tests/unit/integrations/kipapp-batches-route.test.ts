@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
+import { hoisted } from '../../utils/bun-compat';
 import { NextRequest } from 'next/server';
 
-const mocks = vi.hoisted(() => ({ auth: vi.fn(), findMany: vi.fn() }));
+const mocks = hoisted(() => ({ auth: vi.fn(), findMany: vi.fn() }));
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: mocks.auth }));
 vi.mock('@/infrastructure/database/prisma/client', () => ({ prisma: { kipappImportBatch: { findMany: mocks.findMany } } }));
 

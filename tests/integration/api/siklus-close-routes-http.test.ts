@@ -2,7 +2,8 @@
  * HTTP siklus penugasan: jadwal rilis, penutupan (carry-over aktivitas belum
  * selesai + laporan bulanan otomatis), dan cron auto-assess yang fail-closed.
  */
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'bun:test';
+import { mocked } from '../../utils/bun-compat';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
@@ -32,7 +33,7 @@ function siklus(data: { start: string; end: string; status?: string; jenis?: str
 }
 
 beforeAll(async () => {
-  auth = vi.mocked((await import('@/infrastructure/auth/auth')).auth);
+  auth = mocked((await import('@/infrastructure/auth/auth')).auth);
   Object.assign(r, {
     schedule: (await import('@/app/api/v1/siklus-penugasan/[id]/schedule-release/route')).POST,
     close: (await import('@/app/api/v1/siklus-penugasan/[id]/close/route')).POST,

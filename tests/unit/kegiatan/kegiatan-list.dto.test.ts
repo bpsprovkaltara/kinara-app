@@ -3,7 +3,7 @@
  * Memverifikasi bahwa entity Kegiatan mempropagasi rkAnggotaCount
  * (dipetakan dari _count.aktivitas di repository) ke output toJSON().
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from 'bun:test';
 import { Kegiatan } from "@/core/entities/Kegiatan";
 
 describe("Kegiatan.toJSON — propagasi rkAnggotaCount", () => {

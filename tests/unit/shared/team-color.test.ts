@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { getTeamColor } from '@/shared/utils/team-color';
 
 describe('getTeamColor', () => {

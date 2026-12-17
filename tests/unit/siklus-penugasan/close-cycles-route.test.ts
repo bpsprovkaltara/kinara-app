@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
+import { hoisted } from '../../utils/bun-compat';
 import { NextRequest } from 'next/server';
 
-const mocks = vi.hoisted(() => ({ cronValid: vi.fn(), lock: vi.fn(), execute: vi.fn() }));
+const mocks = hoisted(() => ({ cronValid: vi.fn(), lock: vi.fn(), execute: vi.fn() }));
 vi.mock('@/interface-adapters/http/cron-auth', () => ({ isValidCronSecret: mocks.cronValid }));
 vi.mock('@/infrastructure/database/prisma/client', () => ({ prisma: {} }));
 vi.mock('@/shared/utils/cron-advisory-lock', () => ({ withCronAdvisoryLock: mocks.lock }));

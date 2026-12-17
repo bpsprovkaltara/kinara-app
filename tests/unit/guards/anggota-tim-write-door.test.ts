@@ -12,7 +12,7 @@
  * (`anggotaTim: { create: ... } }` pada model lain), bukan hanya accessor
  * titik — lihat `tests/utils/write-door-guard.ts`.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, relative, resolve } from 'path';

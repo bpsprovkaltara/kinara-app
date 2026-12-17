@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
+import { hoisted } from '../../utils/bun-compat';
 import { NextRequest } from 'next/server';
 import { ok } from '@/shared-kernel/result';
 
-const mocks = vi.hoisted(() => ({ auth: vi.fn(), findAll: vi.fn(), count: vi.fn(), create: vi.fn(), isKetua: vi.fn(), invalidate: vi.fn() }));
+const mocks = hoisted(() => ({ auth: vi.fn(), findAll: vi.fn(), count: vi.fn(), create: vi.fn(), isKetua: vi.fn(), invalidate: vi.fn() }));
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: mocks.auth }));
 vi.mock('@/infrastructure/database/prisma/client', () => ({ prisma: {} }));
 vi.mock('@/application/composition/rk-ketua', () => ({

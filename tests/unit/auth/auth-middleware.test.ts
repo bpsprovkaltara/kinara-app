@@ -3,7 +3,7 @@
  * (valid/stale), redirect halaman, dan 401 API. `next/server` di-mock lokal
  * agar keputusan (next/redirect/json) dan penghapusan cookie dapat diamati.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
 
 type Decision = { kind: 'next' | 'redirect' | 'json'; status?: number; location?: string; deleted: string[]; cookies: { delete: (n: string) => void } };
 function decision(kind: Decision['kind'], extra: Partial<Decision> = {}): Decision {

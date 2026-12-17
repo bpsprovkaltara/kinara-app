@@ -7,7 +7,7 @@
  *   3. MarkNotificationReadUseCase   — guard NOT_FOUND → AUTHORIZATION_ERROR → happy path
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { ListNotificationsUseCase } from '@/core/use-cases/notification/ListNotifications';
 import { MarkAllNotificationsReadUseCase } from '@/core/use-cases/notification/MarkAllNotificationsRead';
 import { MarkNotificationReadUseCase } from '@/core/use-cases/notification/MarkNotificationRead';

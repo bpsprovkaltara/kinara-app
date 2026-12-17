@@ -3,7 +3,8 @@
  * pratinjau metadata URL. DNS dan fetch di-mock — tidak ada request jaringan nyata.
  */
 import { randomUUID } from 'crypto';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'bun:test';
+import { mocked, stubGlobal, unstubAllGlobals } from '../../utils/bun-compat';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
@@ -20,7 +21,7 @@ let fx: OrgFixture;
 const as = (actor: Actor | null) => auth.mockResolvedValue(actor ? sessionFor(actor) : null);
 
 beforeAll(async () => {
-  auth = vi.mocked((await import('@/infrastructure/auth/auth')).auth);
+  auth = mocked((await import('@/infrastructure/auth/auth')).auth);
   dns = (await import('dns/promises')).default as never;
   const list = await import('@/app/api/v1/bahan/route');
   const detail = await import('@/app/api/v1/bahan/[id]/route');
@@ -38,7 +39,7 @@ beforeAll(async () => {
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  unstubAllGlobals();
 });
 
 afterAll(async () => {
@@ -145,14 +146,14 @@ describe('POST /api/v1/bahan/fetch-metadata', () => {
     dns.resolve4.mockResolvedValue(['93.184.216.34']);
     dns.resolve6.mockRejectedValue(new Error('ENODATA'));
     const fetchMock = vi.fn().mockResolvedValue(new Response(html, { headers: { 'content-type': 'text/html' } }));
-    vi.stubGlobal('fetch', fetchMock);
+    stubGlobal('fetch', fetchMock);
 
     const res = await invoke(r.metadata, { method: 'POST', body: { url: 'https://example.com/artikel' } });
     expect(res.status).toBe(200);
     expect(res.json.data).toEqual({ judul: 'Judul Halaman', deskripsi: 'Deskripsi OG', faviconUrl: 'https://example.com/favicon.ico' });
     expect(fetchMock).toHaveBeenCalledWith('https://example.com/artikel', expect.objectContaining({ redirect: 'manual' }));
 
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('timeout')));
+    stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('timeout')));
     const failed = await invoke(r.metadata, { method: 'POST', body: { url: 'https://example.com/lambat' } });
     expect(failed.status).toBe(200);
     expect(failed.json.data).toEqual({});
@@ -177,7 +178,7 @@ describe('POST /api/v1/bahan/fetch-metadata', () => {
       as(fx.anggota);
       resolveTo({});
       const fetchMock = vi.fn();
-      vi.stubGlobal('fetch', fetchMock);
+      stubGlobal('fetch', fetchMock);
       for (const url of ['http://[::1]/', 'http://[::ffff:127.0.0.1]/', 'http://[fe80::1]/', 'http://[::]/']) {
         expect((await post(url)).status, url).toBe(403);
       }
@@ -186,7 +187,7 @@ describe('POST /api/v1/bahan/fetch-metadata', () => {
 
     it('memblokir rentang non-publik lain (0/8, CGNAT, benchmark, multicast, IPv4-mapped)', async () => {
       as(fx.anggota);
-      vi.stubGlobal('fetch', vi.fn());
+      stubGlobal('fetch', vi.fn());
       for (const ip of ['0.0.0.0', '100.64.0.1', '198.18.0.1', '224.0.0.1', '255.255.255.255']) {
         resolveTo({ 'host.example': { v4: [ip] } });
         expect((await post('https://host.example')).status, ip).toBe(403);
@@ -201,7 +202,7 @@ describe('POST /api/v1/bahan/fetch-metadata', () => {
       as(fx.anggota);
       resolveTo({});
       const fetchMock = vi.fn();
-      vi.stubGlobal('fetch', fetchMock);
+      stubGlobal('fetch', fetchMock);
       const res = await post('https://hanya-di-etc-hosts.internal/');
       expect(res.status).toBe(200);
       expect(res.json.data).toEqual({});
@@ -212,7 +213,7 @@ describe('POST /api/v1/bahan/fetch-metadata', () => {
       as(fx.anggota);
       resolveTo({ 'publik.example': { v4: ['93.184.216.34'] }, '169.254.169.254': { v4: ['169.254.169.254'] } });
       const fetchMock = vi.fn().mockResolvedValueOnce(redirect('http://169.254.169.254/latest/meta-data/'));
-      vi.stubGlobal('fetch', fetchMock);
+      stubGlobal('fetch', fetchMock);
       expect((await post('https://publik.example/r')).status).toBe(403);
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(fetchMock.mock.calls[0][1]).toMatchObject({ redirect: 'manual' });
@@ -222,12 +223,12 @@ describe('POST /api/v1/bahan/fetch-metadata', () => {
       as(fx.anggota);
       resolveTo({ 'publik.example': { v4: ['93.184.216.34'] } });
       const ftp = vi.fn().mockResolvedValueOnce(redirect('ftp://publik.example/x'));
-      vi.stubGlobal('fetch', ftp);
+      stubGlobal('fetch', ftp);
       expect((await post('https://publik.example/a')).status).toBe(400);
       expect(ftp).toHaveBeenCalledTimes(1);
 
       const loop = vi.fn().mockImplementation(() => Promise.resolve(redirect('/lagi', 301)));
-      vi.stubGlobal('fetch', loop);
+      stubGlobal('fetch', loop);
       const res = await post('https://publik.example/a');
       expect(res.status).toBe(200);
       expect(res.json.data).toEqual({});
@@ -240,7 +241,7 @@ describe('POST /api/v1/bahan/fetch-metadata', () => {
       const fetchMock = vi.fn()
         .mockResolvedValueOnce(redirect('https://www.publik.example/baru', 301))
         .mockResolvedValueOnce(new Response(html, { headers: { 'content-type': 'text/html' } }));
-      vi.stubGlobal('fetch', fetchMock);
+      stubGlobal('fetch', fetchMock);
       const res = await post('https://publik.example/lama');
       expect(res.status).toBe(200);
       expect(res.json.data).toMatchObject({ judul: 'Judul Halaman', faviconUrl: 'https://www.publik.example/favicon.ico' });

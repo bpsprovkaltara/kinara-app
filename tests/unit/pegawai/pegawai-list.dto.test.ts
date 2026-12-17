@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from 'bun:test';
 import { toPegawaiListItemDto } from "@/app/api/v1/pegawai/pegawai-list.dto";
 
 describe("toPegawaiListItemDto", () => {

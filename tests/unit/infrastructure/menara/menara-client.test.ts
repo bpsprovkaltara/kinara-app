@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 
-import { MenaraClient, MenaraClientError } from '@/infrastructure/menara/menara-client';
+import { MenaraClient } from '@/infrastructure/menara/menara-client';
 
 const payload = {
   id: 'menara-1', nip: '199001012020011001', nipBps: null, namaLengkap: 'Ayu',
@@ -34,7 +34,9 @@ describe('MenaraClient', () => {
   it('tidak membocorkan API key saat respons gagal', async () => {
     const fetcher = vi.fn().mockResolvedValue(new Response('top-secret internal failure', { status: 401 }));
     const client = new MenaraClient({ baseUrl: 'https://menara.test', apiKey: 'top-secret', fetcher });
-    await expect(client.getChanges('0')).rejects.toSatisfy((error: MenaraClientError) => !error.message.includes('top-secret'));
+    // Bun 1.4 meneruskan Promise, bukan alasan penolakan, ke rejects.toSatisfy; not.toThrow(teks)
+    // tetap mensyaratkan penolakan dan memeriksa pesannya tidak memuat API key.
+    await expect(client.getChanges('0')).rejects.not.toThrow('top-secret');
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 

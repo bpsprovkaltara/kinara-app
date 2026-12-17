@@ -10,16 +10,20 @@
  * - createdById bahan menyimpan ID Pegawai, bukan ID User.
  */
 import { randomUUID } from 'crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test';
+import { mocked } from '../../utils/bun-compat';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createOrgFixture, invoke, sessionFor, uniq, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
+import * as apiCacheInvalidationAsli from '@/infrastructure/cache/api-cache-invalidation';
 
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: vi.fn() }));
 // revalidateTag butuh konteks request Next; tanpa mock, write yang sukses berakhir 500.
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn(), revalidateTag: vi.fn() }));
-vi.mock('@/infrastructure/cache/api-cache-invalidation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/infrastructure/cache/api-cache-invalidation')>()),
+// bun:test tidak punya importOriginal: modul asli diambil dari impor namespace
+// di atas, dan factory dibuat sinkron (factory async bisa membuat bun test menggantung).
+vi.mock('@/infrastructure/cache/api-cache-invalidation', () => ({
+  ...apiCacheInvalidationAsli,
   invalidatePlanningViews: vi.fn(),
 }));
 
@@ -33,8 +37,8 @@ let other: OrgFixture;
 const as = (actor: Actor | null) => auth.mockResolvedValue(actor ? sessionFor(actor) : null);
 
 beforeAll(async () => {
-  auth = vi.mocked((await import('@/infrastructure/auth/auth')).auth);
-  invalidatePlanningViews = vi.mocked((await import('@/infrastructure/cache/api-cache-invalidation')).invalidatePlanningViews);
+  auth = mocked((await import('@/infrastructure/auth/auth')).auth);
+  invalidatePlanningViews = mocked((await import('@/infrastructure/cache/api-cache-invalidation')).invalidatePlanningViews);
   const bahan = await import('@/app/api/v1/bahan/route');
   const bahanDetail = await import('@/app/api/v1/bahan/[id]/route');
   const anggotaDetail = await import('@/app/api/v1/tim/[id]/anggota/[anggotaId]/route');

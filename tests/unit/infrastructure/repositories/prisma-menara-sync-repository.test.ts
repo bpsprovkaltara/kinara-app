@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { PrismaMenaraSyncRepository } from '@/infrastructure/database/repositories/PrismaMenaraSyncRepository';
 
 const employee = { id: 'm-1', nip: '199001012020011001', nipBps: null, namaLengkap: 'Ayu', email: 'ayu@test.id', unitKerjaId: 'mu-1', unitKerja: { id: 'mu-1', code: 'x', kodeBps: null, name: 'Unit' }, jabatan: 'Statistisi', jenisJabatan: 'FUNGSIONAL' as const, golongan: 'III/a', eselon: null, status: 'AKTIF' as const, tanggalMasuk: '2020-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', deleted: false };

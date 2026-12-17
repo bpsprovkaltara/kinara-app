@@ -9,7 +9,8 @@
  * diturunkan. Auth di-mock, PostgreSQL asli, dua koneksi dengan gerbang
  * eksplisit untuk balapan (tanpa `sleep`, TESTING.md §0.4).
  */
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
+import { mocked } from '../../utils/bun-compat';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { addTeamMembership, removeTeamMembership } from '@/application/services/team-membership-writer';
 import { createActor, createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
@@ -28,7 +29,7 @@ let fx: OrgFixture;
 const as = (actor: Actor | null) => auth.mockResolvedValue(actor ? sessionFor(actor) : null);
 
 beforeAll(async () => {
-  auth = vi.mocked((await import('@/infrastructure/auth/auth')).auth);
+  auth = mocked((await import('@/infrastructure/auth/auth')).auth);
   const detail = await import('@/app/api/v1/tim/[id]/route');
   const anggota = await import('@/app/api/v1/tim/[id]/anggota/route');
   const anggotaDetail = await import('@/app/api/v1/tim/[id]/anggota/[anggotaId]/route');

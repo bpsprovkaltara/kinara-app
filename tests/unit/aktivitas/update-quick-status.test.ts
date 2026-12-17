@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
+import { mocked } from '../../utils/bun-compat';
 import {
   UpdateAktivitasQuickStatusUseCase,
   type IAktivitasQuickStatusPort,
@@ -80,7 +81,7 @@ describe('UpdateAktivitasQuickStatusUseCase', () => {
 
   it('returns not found when the activity does not exist', async () => {
     const port = makePort('TODO');
-    vi.mocked(port.findStatus).mockResolvedValue(null);
+    mocked(port.findStatus).mockResolvedValue(null);
 
     const result = await new UpdateAktivitasQuickStatusUseCase(port).execute({
       id: 'missing',
@@ -94,7 +95,7 @@ describe('UpdateAktivitasQuickStatusUseCase', () => {
 
   it('returns conflict when a concurrent workflow transition wins the race', async () => {
     const port = makePort('IN_PROGRESS');
-    vi.mocked(port.updateStatusIfCurrent).mockResolvedValue(null);
+    mocked(port.updateStatusIfCurrent).mockResolvedValue(null);
 
     const result = await new UpdateAktivitasQuickStatusUseCase(port).execute({
       id: 'aktivitas-1',

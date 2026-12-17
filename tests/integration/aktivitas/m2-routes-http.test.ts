@@ -1,7 +1,8 @@
 /**
  * HTTP M2 — route handler aktivitas dengan auth tiruan + PostgreSQL nyata (kinara_test).
  */
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
+import { mocked } from '../../utils/bun-compat';
 import { NextRequest } from 'next/server';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { PESAN_BELUM_TERTAUT, PESAN_PERLU_TAUTAN_ULANG } from '@/core/services/aktivitas-status-tautan';
@@ -51,7 +52,7 @@ async function call(handler: Handler, method: string, path: string, actor: M2Peg
 
 beforeAll(async () => {
   const authMod = await import('@/infrastructure/auth/auth');
-  auth = vi.mocked(authMod.auth) as unknown as ReturnType<typeof vi.fn>;
+  auth = mocked(authMod.auth) as unknown as ReturnType<typeof vi.fn>;
   const listMod = await import('@/app/api/v1/aktivitas/route');
   const detailMod = await import('@/app/api/v1/aktivitas/[id]/route');
   const submitMod = await import('@/app/api/v1/aktivitas/[id]/submit-review/route');

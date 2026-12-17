@@ -3,7 +3,8 @@
  * setujui/revisi) beserta notifikasi, keanggotaan RK Anggota, dan hapus.
  */
 import { randomUUID } from 'crypto';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
+import { mocked } from '../../utils/bun-compat';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createActor, createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
@@ -20,7 +21,7 @@ const as = (actor: Actor | null) => auth.mockResolvedValue(actor ? sessionFor(ac
 const notifCount = (actor: Actor) => prisma.notification.count({ where: { userId: actor.userId } });
 
 beforeAll(async () => {
-  auth = vi.mocked((await import('@/infrastructure/auth/auth')).auth);
+  auth = mocked((await import('@/infrastructure/auth/auth')).auth);
   const rkk = await import('@/app/api/v1/rk-ketua/[id]/route');
   const rka = await import('@/app/api/v1/rk-anggota/[id]/route');
   const anggota = await import('@/app/api/v1/rk-anggota/[id]/anggota/route');

@@ -4,7 +4,7 @@
  * tim yang terhapus/sedang dihapus dengan `NotFoundError`; use case tidak boleh
  * membungkusnya menjadi APPLICATION_ERROR (HTTP 500).
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { UpdateAnggotaTimUseCase } from '@/core/use-cases/tim/UpdateAnggotaTim';
 import { UpdateAnggotaTimStatusUseCase } from '@/core/use-cases/tim/UpdateAnggotaTimStatus';
 import { RemoveAnggotaTimUseCase } from '@/core/use-cases/tim/RemoveAnggotaTim';

@@ -183,8 +183,7 @@ graph TD
 
 | Teknologi | Fungsi |
 |-----------|--------|
-| **Vitest** | Test framework (Jest-compatible) |
-| **vitest-mock-extended** | Deep mock untuk Prisma |
+| **bun test** | Test runner bawaan Bun (API mirip Jest/Vitest, `bun:test`) |
 
 ### Package Manager
 

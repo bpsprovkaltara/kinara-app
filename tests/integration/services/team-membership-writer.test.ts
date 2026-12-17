@@ -7,7 +7,7 @@
  * "satu dari dua", keunikan keanggotaan aktif, dan keanggotaan baru saat
  * pegawai kembali ke tim yang sama.
  */
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import {
   addTeamMembership,
@@ -153,10 +153,11 @@ describe('team-membership-writer (integrasi)', () => {
 
     await addTeamMembership(prisma, { timId: tim.id, pegawaiId: pegawai.id });
 
+    // PrismaPromise hanya thenable; rejects/resolves bun:test mensyaratkan Promise asli.
     await expect(
-      prisma.anggotaTim.create({
+      Promise.resolve(prisma.anggotaTim.create({
         data: { timId: tim.id, pegawaiId: pegawai.id, isKetua: false, sumber: 'MANUAL', tanggalMulai: new Date() },
-      }),
+      })),
     ).rejects.toThrow();
   });
 
@@ -168,18 +169,18 @@ describe('team-membership-writer (integrasi)', () => {
 
     // Hanya tanggalSelesai terisi, deletedAt tetap null -> rejected.
     await expect(
-      prisma.$executeRawUnsafe(
+      Promise.resolve(prisma.$executeRawUnsafe(
         `UPDATE "anggota_tim" SET "tanggal_selesai" = CURRENT_DATE WHERE "id" = $1`,
         membership.id,
-      ),
+      )),
     ).rejects.toThrow();
 
     // Hanya deletedAt terisi, tanggalSelesai tetap null -> rejected juga.
     await expect(
-      prisma.$executeRawUnsafe(
+      Promise.resolve(prisma.$executeRawUnsafe(
         `UPDATE "anggota_tim" SET "deleted_at" = now() WHERE "id" = $1`,
         membership.id,
-      ),
+      )),
     ).rejects.toThrow();
 
     // Keduanya terisi bersamaan -> diterima.

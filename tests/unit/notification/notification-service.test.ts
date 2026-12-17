@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
+import { hoisted } from '../../utils/bun-compat';
 
-const db = vi.hoisted(() => ({
+const db = hoisted(() => ({
   notification: { create: vi.fn() },
   proyek: { findUnique: vi.fn() },
   anggotaRKAnggota: { findMany: vi.fn() },

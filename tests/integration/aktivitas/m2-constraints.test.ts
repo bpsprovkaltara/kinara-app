@@ -1,7 +1,7 @@
 /**
  * Integration M2: constraint database aktivitas belum tertaut (kinara_test).
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { cleanupTestData } from '../../utils/test-helpers';
 import {
@@ -57,24 +57,25 @@ describe('M2 constraint aktivitas belum tertaut', () => {
   });
 
   it('menolak aktivitas tanpa RK dan tanpa pemilik', async () => {
+    // PrismaPromise hanya thenable; rejects/resolves bun:test mensyaratkan Promise asli.
     await expect(
-      prisma.aktivitas.create({ data: { code: 'CTT-0099', name: 'Catatan Test M2 yatim' } }),
+      Promise.resolve(prisma.aktivitas.create({ data: { code: 'CTT-0099', name: 'Catatan Test M2 yatim' } })),
     ).rejects.toThrow(/aktivitas_owner_required_chk/);
   });
 
   it('menolak aktivitas belum tertaut yang memiliki Kegiatan', async () => {
     await expect(
-      prisma.aktivitas.create({
+      Promise.resolve(prisma.aktivitas.create({
         data: { pegawaiId: ownerId, kegiatanId, code: 'CTT-0098', name: 'Catatan Test M2 kegiatan' },
-      }),
+      })),
     ).rejects.toThrow(/aktivitas_unlinked_no_kegiatan_chk/);
   });
 
   it('menolak aktivitas belum tertaut yang masuk siklus', async () => {
     await expect(
-      prisma.aktivitas.create({
+      Promise.resolve(prisma.aktivitas.create({
         data: { pegawaiId: ownerId, siklusId, code: 'CTT-0097', name: 'Catatan Test M2 siklus' },
-      }),
+      })),
     ).rejects.toThrow(/aktivitas_unlinked_no_siklus_chk/);
   });
 
@@ -83,21 +84,21 @@ describe('M2 constraint aktivitas belum tertaut', () => {
       data: { pegawaiId: ownerId, code: 'CTT-0500', name: 'Catatan Test M2 dup 1' },
     });
     await expect(
-      prisma.aktivitas.create({
+      Promise.resolve(prisma.aktivitas.create({
         data: { pegawaiId: ownerId, code: 'CTT-0500', name: 'Catatan Test M2 dup 2' },
-      }),
+      })),
     ).rejects.toThrow(/Unique constraint/);
     await expect(
-      prisma.aktivitas.create({
+      Promise.resolve(prisma.aktivitas.create({
         data: { pegawaiId: otherId, code: 'CTT-0500', name: 'Catatan Test M2 lain' },
-      }),
+      })),
     ).resolves.toBeTruthy();
 
     await prisma.aktivitas.update({ where: { id: first.id }, data: { deletedAt: new Date() } });
     await expect(
-      prisma.aktivitas.create({
+      Promise.resolve(prisma.aktivitas.create({
         data: { pegawaiId: ownerId, code: 'CTT-0500', name: 'Catatan Test M2 dup 3' },
-      }),
+      })),
     ).resolves.toBeTruthy();
   });
 
@@ -106,9 +107,9 @@ describe('M2 constraint aktivitas belum tertaut', () => {
       data: { pegawaiId: ownerId, code: 'CTT-0600', name: 'Catatan Test M2 tanpa RK' },
     });
     await expect(
-      prisma.aktivitas.create({
+      Promise.resolve(prisma.aktivitas.create({
         data: { rkAnggotaId, pegawaiId: ownerId, code: 'CTT-0600', name: 'Aktivitas Test M2 tertaut' },
-      }),
+      })),
     ).resolves.toBeTruthy();
   });
 
@@ -116,7 +117,7 @@ describe('M2 constraint aktivitas belum tertaut', () => {
     const akt = await prisma.aktivitas.create({
       data: { rkAnggotaId, code: 'AKT-90', name: 'Aktivitas Test M2 restrict' },
     });
-    await expect(prisma.rKAnggota.delete({ where: { id: rkAnggotaId } })).rejects.toThrow();
+    await expect(Promise.resolve(prisma.rKAnggota.delete({ where: { id: rkAnggotaId } }))).rejects.toThrow();
     expect(await prisma.aktivitas.count({ where: { id: akt.id } })).toBe(1);
   });
 
@@ -125,7 +126,7 @@ describe('M2 constraint aktivitas belum tertaut', () => {
     const akt = await prisma.aktivitas.create({
       data: { pegawaiId: owner2.id, code: 'CTT-0001', name: 'Catatan Test M2 restrict pegawai' },
     });
-    await expect(prisma.pegawai.delete({ where: { id: owner2.id } })).rejects.toThrow();
+    await expect(Promise.resolve(prisma.pegawai.delete({ where: { id: owner2.id } }))).rejects.toThrow();
     expect(await prisma.aktivitas.count({ where: { id: akt.id } })).toBe(1);
   });
 });
