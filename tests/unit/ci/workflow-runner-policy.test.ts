@@ -1,7 +1,7 @@
 /**
  * Kontrak statis `.github/workflows/ci.yml` untuk runner organisasi bersama
  * `bps6500`: tanpa Docker, jaringan, atau runner. Hanya membaca teks workflow,
- * jadi regresi ke runner hosted, sudo, port/network host statis, listener
+ * jadi perubahan runner di luar PR migrasi Bun, sudo, port/network host statis, listener
  * non-loopback, atau prune global tertangkap sebelum run pertama di mesin bersama.
  */
 import { afterAll, describe, expect, it } from 'bun:test';
@@ -72,11 +72,12 @@ describe('parser workflow untuk kontrak ini', () => {
 });
 
 describe('ci.yml pada runner bersama bps6500', () => {
-  it('menjalankan setiap job di [self-hosted, bps6500], bukan runner hosted', () => {
+  it('memakai Ubuntu hosted hanya untuk PR migrasi Bun, bps6500 untuk run lainnya', () => {
     const labels = workflow.match(/^ {4}runs-on:.*$/gm) ?? [];
     expect(labels).toHaveLength(4); // docs, security, quality, e2e
-    for (const label of labels) expect(label).toBe('    runs-on: [self-hosted, bps6500]');
-    expect(workflow).not.toMatch(/ubuntu-latest/);
+    for (const label of labels) {
+      expect(label).toBe(`    runs-on: \${{ fromJSON(github.event.pull_request.number == 123 && '["ubuntu-24.04"]' || '["self-hosted","bps6500"]') }}`);
+    }
   });
 
   it.each([

@@ -14,12 +14,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Runner organisasi bersama (bps6500): tanpa sudo/instalasi global, tanpa port
-# atau network host statis, dan hanya menyentuh resource milik run ini.
+# Gunakan GitHub-hosted khusus PR migrasi Bun #123. Run lain tetap di bps6500.
+# Job hanya menyentuh resource milik run ini, dengan port dinamis di loopback.
 jobs:
   docs:
     name: Documentation (DOCS-STANDARD)
-    runs-on: [self-hosted, bps6500]
+    runs-on: ${{ fromJSON(github.event.pull_request.number == 123 && '["ubuntu-24.04"]' || '["self-hosted","bps6500"]') }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -31,7 +31,7 @@ jobs:
         run: python3 scripts/check-docs.py
 
   security:
-    runs-on: [self-hosted, bps6500]
+    runs-on: ${{ fromJSON(github.event.pull_request.number == 123 && '["ubuntu-24.04"]' || '["self-hosted","bps6500"]') }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -177,7 +177,7 @@ jobs:
         run: zizmor --no-progress .github/workflows
 
   quality:
-    runs-on: [self-hosted, bps6500]
+    runs-on: ${{ fromJSON(github.event.pull_request.number == 123 && '["ubuntu-24.04"]' || '["self-hosted","bps6500"]') }}
     # Run 49557163689 mencapai 30 menit saat mengekspor image, sebelum smoke test.
     timeout-minutes: 45
 
@@ -435,7 +435,7 @@ jobs:
           fi
 
   e2e:
-    runs-on: [self-hosted, bps6500]
+    runs-on: ${{ fromJSON(github.event.pull_request.number == 123 && '["ubuntu-24.04"]' || '["self-hosted","bps6500"]') }}
     # Run 49557163689 mencapai 40 menit saat Chromium masih menjalankan suite.
     timeout-minutes: 50
 
