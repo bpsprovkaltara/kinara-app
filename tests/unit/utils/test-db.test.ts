@@ -15,6 +15,7 @@ describe('guard DB uji', () => {
     for (const name of ['kinara', 'kinara_dev', 'kinara_test; DROP', 'Suaraku_test', 'x_test_']) {
       expect(() => assertTestDatabaseName(name)).toThrow(/ditolak/);
     }
+    expect(() => assertTestDatabaseName(`${'x'.repeat(59)}_test`)).toThrow(/63 karakter/);
   });
 
   it('server uji hanya lokal, tanpa override host', () => {

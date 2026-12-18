@@ -22,6 +22,8 @@ One `vitest.config.ts` contains both projects, so coverage is combined. Unit tes
 
 `bun run test:bun:unit` runs the unit lane on `bun test` next to Vitest until Vitest is removed. `bunfig.toml` loads `tests/bun-preload.ts` (test env values, the `next/server` stub, and the missing `vi` helpers: `hoisted`, `mocked`, `setSystemTime`, `stubEnv`, `stubGlobal`). Always pass `--isolate`: without it `mock.module` leaks into later files, and `bunfig.toml` does not read that option. Bun does not hoist `vi.mock`, so import the unit under test with `await import(...)` after the mocks.
 
+`bun run test:bun:integration` runs `tests/{integration,api}/**/*.test.ts` serially with `--isolate`. The wrapper clones and seeds one disposable database before starting Bun, passes its URL as `DATABASE_URL`, and drops it when the process exits. Bun skips automatic `.env` loading for this lane. The test database helper still reads `TEST_*` from `.env.test`. The Vitest integration command remains `bun run test:integration`.
+
 ## Coverage
 
 Istanbul is used because V8 requires `node:inspector`, unavailable in Bun. Coverage includes all `src/` and `proxy.ts`; exclusions are the generated Prisma client and `*.d.ts` files (see per-line reasons in `vitest.config.ts`).
@@ -51,12 +53,13 @@ Integration global setup `tests/global-setup.ts` uses `tests/utils/test-db.ts` o
 | Database | Name |
 |---|---|
 | Template | `kinara_<slug>_tmpl_test` |
-| Run | `kinara_<slug>_test` |
+| Vitest run | `kinara_<slug>_test` |
+| Bun run | `kinara_<slug>_bun_<id>_test` |
 
 - The primary checkout uses slug `main`; worktrees use their snake-cased basename. `TEST_DB_SLUG` overrides it.
-- Names must match `^[a-z0-9_]+_test$` before the first query; `deleteAllTestData` uses the same guard.
+- Names must match `^[a-z0-9_]+_test$` and fit PostgreSQL's 63-character limit before the first query. `deleteAllTestData` checks the `_test` pattern before deleting rows.
 - Rebuild the template with `prisma migrate deploy` only when the `prisma/migrations` hash changes (stored as a database comment). Each run recreates its database with `CREATE DATABASE ... TEMPLATE`.
-- `TEST_DATABASE_URL` must refer to a local server, without a DB name or `?host=`. The application `DATABASE_URL` is never used; `tests/setup.ts` sets it to the run DB supplied by global setup.
+- `TEST_DATABASE_URL` must refer to a local server, without a DB name or `?host=`. Vitest's `tests/setup.ts` reads the run URL from global setup. The Bun wrapper supplies it in the child process environment.
 - Without `TEST_DATABASE_URL`, integration fails clearly; unit tests need no DB.
 
 ```bash

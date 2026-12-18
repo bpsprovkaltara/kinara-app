@@ -18,10 +18,6 @@ import { deleteAllTestData } from '../../utils/delete-all-test-data';
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: vi.fn() }));
 // revalidateTag butuh konteks request Next; tanpa mock, write yang sukses berakhir 500.
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn(), revalidateTag: vi.fn() }));
-vi.mock('@/infrastructure/cache/api-cache-invalidation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/infrastructure/cache/api-cache-invalidation')>()),
-  invalidatePlanningViews: vi.fn(),
-}));
 
 const prisma = new PrismaClient();
 let auth: ReturnType<typeof vi.fn>;
@@ -34,7 +30,8 @@ const as = (actor: Actor | null) => auth.mockResolvedValue(actor ? sessionFor(ac
 
 beforeAll(async () => {
   auth = vi.mocked((await import('@/infrastructure/auth/auth')).auth);
-  invalidatePlanningViews = vi.mocked((await import('@/infrastructure/cache/api-cache-invalidation')).invalidatePlanningViews);
+  const cache = await import('@/infrastructure/cache/api-cache-invalidation');
+  invalidatePlanningViews = vi.spyOn(cache, 'invalidatePlanningViews').mockResolvedValue(undefined);
   const bahan = await import('@/app/api/v1/bahan/route');
   const bahanDetail = await import('@/app/api/v1/bahan/[id]/route');
   const anggotaDetail = await import('@/app/api/v1/tim/[id]/anggota/[anggotaId]/route');
@@ -56,6 +53,7 @@ beforeAll(async () => {
 beforeEach(() => invalidatePlanningViews.mockClear());
 
 afterAll(async () => {
+  invalidatePlanningViews?.mockRestore();
   await deleteAllTestData(prisma);
   await prisma.$disconnect();
 });
