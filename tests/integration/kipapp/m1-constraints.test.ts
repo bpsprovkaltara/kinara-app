@@ -34,7 +34,9 @@ describe('constraint M1 anggota_rk_anggota', () => {
     expect(await prisma.anggotaRKAnggota.count({ where: { kipappAnggotaId: anggotaid } })).toBe(2);
 
     await expect(
-      prisma.anggotaRKAnggota.create({ data: { rkAnggotaId: rkB.id, pegawaiId: pegawai.id, kipappRkId: `${prefix}801` } }),
+      Promise.resolve(
+        prisma.anggotaRKAnggota.create({ data: { rkAnggotaId: rkB.id, pegawaiId: pegawai.id, kipappRkId: `${prefix}801` } })
+      ),
     ).rejects.toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
   });
 

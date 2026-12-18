@@ -57,6 +57,9 @@ export function assertTestDatabaseName(name: string): string {
   if (!TEST_DB_NAME_PATTERN.test(name)) {
     throw new Error(`Nama database uji "${name}" ditolak: wajib cocok ${TEST_DB_NAME_PATTERN}`);
   }
+  if (name.length > 63) {
+    throw new Error('Nama database uji melebihi batas 63 karakter PostgreSQL; pendekkan TEST_DB_SLUG');
+  }
   return name;
 }
 
@@ -182,14 +185,13 @@ export function loadEnvTest(): void {
   }
 }
 
-/** Koneksi admin ke server uji lalu `prepareTestDatabase`; `null` tanpa `TEST_DATABASE_URL`. */
-export async function prepareLocalTestDatabase(suffix = ''): Promise<string | null> {
-  loadEnvTest();
-  const server = testServerUrl();
-  if (!server) return null;
-  // URL server tanpa nama DB: koneksi admin memakai DB pemeliharaan `postgres`.
+async function withTestDatabaseAdmin<T>(
+  server: URL,
+  action: (admin: AdminClient) => Promise<T>,
+): Promise<T> {
+  // Koneksi pemeliharaan menjalankan DDL yang hanya menargetkan nama DB uji tervalidasi.
   const adminUrl = new URL(server);
-  if (adminUrl.pathname === '' || adminUrl.pathname === '/') adminUrl.pathname = '/postgres';
+  adminUrl.pathname = '/postgres';
   const prisma = new PrismaClient({ datasourceUrl: adminUrl.toString() });
   // DDL (CREATE/DROP/COMMENT DATABASE) lewat $executeRawUnsafe, SELECT lewat $queryRawUnsafe;
   // keduanya tanpa transaksi, syarat CREATE DATABASE.
@@ -200,15 +202,38 @@ export async function prepareLocalTestDatabase(suffix = ''): Promise<string | nu
         : (await prisma.$executeRawUnsafe(sql, ...params), { rows: [] }),
   };
   try {
-    return await prepareTestDatabase({
-      server,
-      slug: worktreeSlug(),
-      suffix,
-      admin,
-      hash: migrationsHash(),
-      migrate: prismaMigrate,
-    });
+    return await action(admin);
   } finally {
     await prisma.$disconnect();
   }
+}
+
+/** Koneksi admin ke server uji lalu `prepareTestDatabase`; `null` tanpa `TEST_DATABASE_URL`. */
+export async function prepareLocalTestDatabase(suffix = ''): Promise<string | null> {
+  loadEnvTest();
+  const server = testServerUrl();
+  if (!server) return null;
+  if (server.pathname && server.pathname !== '/') {
+    throw new Error('TEST_DATABASE_URL wajib diisi tanpa nama database');
+  }
+
+  return withTestDatabaseAdmin(server, (admin) => prepareTestDatabase({
+    server,
+    slug: worktreeSlug(),
+    suffix,
+    admin,
+    hash: migrationsHash(),
+    migrate: prismaMigrate,
+  }));
+}
+
+/** Hapus hanya DB run yang disiapkan oleh pembungkus tes. */
+export async function dropLocalTestDatabase(runUrl: string): Promise<void> {
+  const server = testServerUrl({ TEST_DATABASE_URL: runUrl });
+  if (!server) throw new Error('URL database uji wajib diisi untuk teardown');
+  const name = assertTestDatabaseName(server.pathname.slice(1));
+
+  await withTestDatabaseAdmin(server, (admin) =>
+    admin.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`),
+  );
 }

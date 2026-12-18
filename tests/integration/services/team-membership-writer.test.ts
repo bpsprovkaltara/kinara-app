@@ -154,9 +154,11 @@ describe('team-membership-writer (integrasi)', () => {
     await addTeamMembership(prisma, { timId: tim.id, pegawaiId: pegawai.id });
 
     await expect(
-      prisma.anggotaTim.create({
-        data: { timId: tim.id, pegawaiId: pegawai.id, isKetua: false, sumber: 'MANUAL', tanggalMulai: new Date() },
-      }),
+      Promise.resolve(
+        prisma.anggotaTim.create({
+          data: { timId: tim.id, pegawaiId: pegawai.id, isKetua: false, sumber: 'MANUAL', tanggalMulai: new Date() },
+        })
+      ),
     ).rejects.toThrow();
   });
 
@@ -168,17 +170,21 @@ describe('team-membership-writer (integrasi)', () => {
 
     // Hanya tanggalSelesai terisi, deletedAt tetap null -> rejected.
     await expect(
-      prisma.$executeRawUnsafe(
-        `UPDATE "anggota_tim" SET "tanggal_selesai" = CURRENT_DATE WHERE "id" = $1`,
-        membership.id,
+      Promise.resolve(
+        prisma.$executeRawUnsafe(
+          `UPDATE "anggota_tim" SET "tanggal_selesai" = CURRENT_DATE WHERE "id" = $1`,
+          membership.id,
+        )
       ),
     ).rejects.toThrow();
 
     // Hanya deletedAt terisi, tanggalSelesai tetap null -> rejected juga.
     await expect(
-      prisma.$executeRawUnsafe(
-        `UPDATE "anggota_tim" SET "deleted_at" = now() WHERE "id" = $1`,
-        membership.id,
+      Promise.resolve(
+        prisma.$executeRawUnsafe(
+          `UPDATE "anggota_tim" SET "deleted_at" = now() WHERE "id" = $1`,
+          membership.id,
+        )
       ),
     ).rejects.toThrow();
 

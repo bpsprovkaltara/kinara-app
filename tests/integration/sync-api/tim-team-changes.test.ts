@@ -7,7 +7,7 @@
  * bisa mengubah field itu hari ini — lihat komentar `upsertTim` di
  * kipapp-resolvers.ts).
  */
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { PrismaClient, type SyncTimMembershipChangeType } from '@/infrastructure/database/prisma/generated-client';
 import { PrismaTimRepository } from '@/infrastructure/database/repositories/PrismaTimRepository';
 import { addTeamMembership, removeTeamMembership } from '@/application/services/team-membership-writer';
@@ -20,6 +20,7 @@ import {
   createTestUnitKerja,
 } from '../../utils/test-helpers';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
+import { overrideMethod } from '../../utils/override-method';
 
 const prisma = new PrismaClient();
 const repo = new PrismaTimRepository(prisma);
@@ -142,7 +143,7 @@ describe('Perubahan tim di feed changes Sync API (issue #58)', () => {
  */
 function failSecondChangeInsert() {
   const original = prisma.$transaction.bind(prisma) as (fn: (tx: unknown) => Promise<unknown>, opts?: unknown) => Promise<unknown>;
-  return vi.spyOn(prisma, '$transaction').mockImplementation(((fn: (tx: unknown) => Promise<unknown>, opts?: unknown) =>
+  return overrideMethod(prisma, '$transaction', ((fn: (tx: unknown) => Promise<unknown>, opts?: unknown) =>
     original((tx) => {
       let inserts = 0;
       const guarded = new Proxy(tx as object, {
