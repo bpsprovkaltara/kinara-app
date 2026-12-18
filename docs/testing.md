@@ -42,6 +42,14 @@ Two 80% gates apply to lines/functions/branches/statements:
 - Server code: `src/{core,application,infrastructure,interface-adapters,shared,shared-kernel}/**` and `src/app/api/**` (measured 88.96/87.14/80.31/86.66).
 - Menara integration: `menara-sync-service.ts`, `menara-client.ts`, `menara-feature.ts`, `menara-sync.validation.ts`. The full suite now measures this rather than the former `vitest.menara-coverage.config.ts`.
 
+### Coverage gate on `bun test` (issue #126)
+
+`bun run test:bun:coverage` runs the unit and integration lanes with lcov output, then `scripts/coverage-gate.ts` merges both and enforces the same groups as `vitest.config.ts`: a global floor, 80% for server code, the four Menara files and the sync-tim files. A failure names the group below its threshold. Differences from istanbul, measured 2026-12-18:
+
+- Bun's lcov has lines and functions only, so the gate checks those two; branches and statements are not measured.
+- Bun omits files no test loads. The gate counts them as 0% with an estimated size (non-blank, non-comment lines), so untested files still lower the percentage.
+- Global floor re-baselined for Bun: lines 36 (measured 36.32%), functions 41 (41.82%); it may only increase. Server code measures 86.41% lines and 88.06% functions, Menara 97.39/96.30, sync-tim 99.56/100.
+
 ## CI runners
 
 All CI jobs run on GitHub-hosted `ubuntu-latest` while the organisation's free Actions minutes last (private repository, Free plan). When the quota runs out, set the repository variable `CI_RUNNER` to `["self-hosted","bps6500"]` (Settings → Secrets and variables → Actions → Variables) to fall back to the shared runner; delete the variable to return to GitHub. Steps must stay safe on both runners (see `tests/unit/ci/workflow-runner-policy.test.ts`).

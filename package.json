@@ -27,6 +27,7 @@
     "test:ui": "bun --bun vitest --ui",
     "test:coverage": "bun --bun vitest run --coverage",
     "test:bun:unit": "bun test --isolate tests/unit",
+    "test:bun:coverage": "rm -rf coverage-bun && bun test --isolate --coverage --coverage-reporter=lcov --coverage-dir=coverage-bun/unit tests/unit && bun --no-env-file scripts/bun-test-integration.ts --coverage --coverage-reporter=lcov --coverage-dir=coverage-bun/integration && bun scripts/coverage-gate.ts coverage-bun/unit/lcov.info coverage-bun/integration/lcov.info",
     "test:bun:integration": "bun --no-env-file scripts/bun-test-integration.ts",
     "test:e2e": "scripts/browser-slot.sh playwright test --project=setup --project=chromium",
     "test:e2e:menara": "bun run test:e2e tests/e2e/menara-pegawai.spec.ts",
