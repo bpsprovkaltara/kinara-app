@@ -56,8 +56,8 @@ const indexOfStep = (steps: string[], needle: string | RegExp) =>
   steps.findIndex((step) => (typeof needle === 'string' ? step.includes(needle) : needle.test(step)));
 
 describe('parser workflow untuk kontrak ini', () => {
-  it('membaca tiga job dengan step masing-masing', () => {
-    expect(Object.keys(jobs)).toEqual(['security', 'quality', 'e2e']);
+  it('membaca empat job dengan step masing-masing', () => {
+    expect(Object.keys(jobs)).toEqual(['docs', 'security', 'quality', 'e2e']);
     expect(quality.length).toBeGreaterThan(5);
     expect(e2e.length).toBeGreaterThan(5);
   });
@@ -74,7 +74,7 @@ describe('parser workflow untuk kontrak ini', () => {
 describe('ci.yml pada runner bersama bps6500', () => {
   it('menjalankan setiap job di [self-hosted, bps6500], bukan runner hosted', () => {
     const labels = workflow.match(/^ {4}runs-on:.*$/gm) ?? [];
-    expect(labels).toHaveLength(3); // security, quality, e2e
+    expect(labels).toHaveLength(4); // docs, security, quality, e2e
     for (const label of labels) expect(label).toBe('    runs-on: [self-hosted, bps6500]');
     expect(workflow).not.toMatch(/ubuntu-latest/);
   });
@@ -418,6 +418,22 @@ describe('isolasi TMPDIR (executable sementara bunx) per job pada runner bersama
       expect(run(runnerTemp, path.join(sandbox, 'env-b'), { GITHUB_JOB: 'e2e' }).status).toBe(0);
       expect(fs.readdirSync(runnerTemp).sort()).toEqual(['bun-tmp-42-1-e2e', 'bun-tmp-42-1-quality']);
     });
+  });
+});
+
+describe('shim node milik job untuk vitest pada runner bersama', () => {
+  const coverage = quality[indexOfStep(quality, 'bun run test:coverage')] ?? '';
+  const e2eTest = e2e[indexOfStep(e2e, 'bun run test:e2e')] ?? '';
+
+  it('step coverage menaruh shim node -> bun job ini di depan PATH', () => {
+    expect(coverage).toContain('shim="$TMPDIR/node-shim"');
+    expect(coverage).toContain('ln -s "$BUN_INSTALL/bin/bun" "$shim/node"');
+    expect(coverage).toMatch(/PATH="\$shim:\$PATH" bun run test:coverage/);
+  });
+
+  it('Playwright di job e2e tetap memakai Node, tanpa shim', () => {
+    expect(e2eTest).not.toBe('');
+    expect(e2eTest).not.toContain('node-shim');
   });
 });
 

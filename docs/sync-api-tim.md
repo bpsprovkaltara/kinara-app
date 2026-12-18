@@ -27,7 +27,11 @@ Contoh payload: `tests/fixtures/sync/tim-keanggotaan-snapshot.example.json`.
 Skema: `SyncTimMembershipSnapshotSchema`.
 
 Keanggotaan yang dikembalikan adalah yang aktif pada waktu `snapshotCursor`
-(`deletedAt` kosong, `tanggalMulai <= at`, dan `tanggalSelesai` kosong atau setelah `at`).
+(`deletedAt` kosong, `tanggalMulai <= hari`, dan `tanggalSelesai` kosong atau setelah
+`hari`). `hari` adalah tanggal kalender `at` di zona waktu unit kerja tim
+(`UnitKerja.timezone`, bawaan `Asia/Makassar`), sama dengan zona yang dipakai saat
+`tanggalMulai` ditulis (ADR 0003). Satu halaman bisa berisi kurang dari `limit`
+item walau `hasMore` true; lanjutkan selama `hasMore` true.
 
 Tanpa kunci, kunci salah, dicabut, atau kedaluwarsa → 401.
 Kunci tanpa cakupan `tim:read` → 403.

@@ -1,5 +1,5 @@
 # Semua stage memakai Bun; tidak ada Node di image.
-FROM oven/bun:1.3.14-alpine AS base
+FROM oven/bun:1.4.5-alpine AS base
 
 WORKDIR /app
 

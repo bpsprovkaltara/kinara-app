@@ -29,7 +29,7 @@ notifications.
 
 | Layer | Technology |
 |---|---|
-| Framework | Next.js 16.3.8 (App Router, Cache Components) + React 19.2 |
+| Framework | Next.js 16.5.0 (App Router, Cache Components) + React 19.2 |
 | Language | TypeScript 5.7, `strict: true` |
 | Database | PostgreSQL 16 + Prisma 6.19 (UUID PK) |
 | Cache | Redis 7 via `ioredis` — **actively used** through `cacheAside()` |
@@ -40,8 +40,8 @@ notifications.
 | Charts / DnD | Recharts 3, dnd-kit |
 | Forms | React Hook Form v7 + Zod 3 |
 | Testing | Vitest 4 + Istanbul coverage, Playwright 1.61 (E2E) |
-| Package manager | Bun 1.3.14 |
-| Runtime | Bun 1.3.14; Node.js 24 for tooling |
+| Package manager | Bun 1.4.5 |
+| Runtime | Bun 1.4.5; Node.js 24 for tooling |
 
 ### Architecture
 
@@ -90,7 +90,7 @@ kinara/
 ├── docs/                      # Extended docs + decisions/ (ADRs)
 ├── scripts/                   # Utility and maintenance scripts
 ├── docker-compose.yml         # PostgreSQL 16 + Redis 7 — production/staging only
-└── Dockerfile                 # Multi-stage production image (Bun 1.3.14 Alpine)
+└── Dockerfile                 # Multi-stage production image (Bun 1.4.5 Alpine)
 ```
 
 Path aliases: `@/*` → `src/*`, plus `@/core/*`, `@/infrastructure/*`,
@@ -124,7 +124,7 @@ Full endpoint list: [docs/api.md](./docs/api.md).
 
 ### Prerequisites
 
-- Node.js 24 for Playwright tooling and Bun 1.3.14.
+- Node.js 24 for Playwright tooling and Bun 1.4.5.
 - PostgreSQL 16 on the host (development **and** testing).
 - Redis 7 (optional in dev — without `REDIS_URL` the app still runs via a
   `BYPASS` path).

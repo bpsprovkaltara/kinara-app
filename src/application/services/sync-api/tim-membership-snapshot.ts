@@ -12,6 +12,9 @@ import {
   SyncTimMembershipItemSchema,
   type SyncTimMembershipSnapshot,
 } from '@/shared/validations/sync-api.validation';
+import { DEFAULT_UNIT_KERJA_TIMEZONE, todayInTimezone } from '@/shared/utils/timezone';
+
+const SATU_HARI_MS = 86_400_000;
 
 /**
  * `changeCursor` (issue #56): nilai kursor feed changes yang sudah ter-commit
@@ -65,8 +68,11 @@ export async function listTimMembershipSnapshot(
     where: {
       createdAt: { lte: at },
       deletedAt: null,
-      tanggalMulai: { lte: at },
-      OR: [{ tanggalSelesai: null }, { tanggalSelesai: { gt: at } }],
+      // tanggalMulai/tanggalSelesai adalah tanggal kalender di zona waktu unit
+      // kerja tim (ADR 0003), disimpan 00:00Z. Batas DB dilonggarkan satu hari
+      // agar mencakup semua zona; perbandingan tepat per tim ada di bawah.
+      tanggalMulai: { lte: new Date(at.getTime() + SATU_HARI_MS) },
+      OR: [{ tanggalSelesai: null }, { tanggalSelesai: { gt: new Date(at.getTime() - SATU_HARI_MS) } }],
       // Issue #58 AC2/AC41 (review independen): tim yang sudah dihapus (soft
       // delete) menandai TIM_DIHAPUS untuk tiap keanggotaannya di /changes,
       // tapi softDelete Tim TIDAK mengakhiri baris AnggotaTim itu sendiri
@@ -90,7 +96,13 @@ export async function listTimMembershipSnapshot(
   });
   const hasMore = rows.length > input.limit;
   const page = hasMore ? rows.slice(0, input.limit) : rows;
-  const items = page.map((row) =>
+  // Keyset tetap dihitung dari baris DB (nextAfterId), jadi halaman bisa
+  // berisi kurang dari `limit` item saat baris di tepi tanggal tersaring.
+  const aktif = page.filter((row) => {
+    const hariIni = todayInTimezone(row.tim.unitKerja?.timezone ?? DEFAULT_UNIT_KERJA_TIMEZONE, at);
+    return row.tanggalMulai <= hariIni && (row.tanggalSelesai === null || row.tanggalSelesai > hariIni);
+  });
+  const items = aktif.map((row) =>
     SyncTimMembershipItemSchema.parse({
       id: row.id,
       timId: row.timId,
