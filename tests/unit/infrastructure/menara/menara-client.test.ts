@@ -34,7 +34,9 @@ describe('MenaraClient', () => {
   it('tidak membocorkan API key saat respons gagal', async () => {
     const fetcher = vi.fn().mockResolvedValue(new Response('top-secret internal failure', { status: 401 }));
     const client = new MenaraClient({ baseUrl: 'https://menara.test', apiKey: 'top-secret', fetcher });
-    await expect(client.getChanges('0')).rejects.toSatisfy((error: MenaraClientError) => !error.message.includes('top-secret'));
+    const error = (await client.getChanges('0').catch((caught: unknown) => caught)) as MenaraClientError;
+    expect(error).toBeInstanceOf(Error);
+    expect(error.message).not.toContain('top-secret');
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 

@@ -18,6 +18,10 @@ Kinara uses server-bun, e2e and docker lanes (`TESTING.md` §2a). Server code ru
 
 One `vitest.config.ts` contains both projects, so coverage is combined. Unit tests must not use a DB; the unit project has no global setup to populate `DATABASE_URL`.
 
+### Migration to `bun test` (issue #124)
+
+`bun run test:bun:unit` runs the unit lane on `bun test` next to Vitest until Vitest is removed. `bunfig.toml` loads `tests/bun-preload.ts` (test env values, the `next/server` stub, and the missing `vi` helpers: `hoisted`, `mocked`, `setSystemTime`, `stubEnv`, `stubGlobal`). Always pass `--isolate`: without it `mock.module` leaks into later files, and `bunfig.toml` does not read that option. Bun does not hoist `vi.mock`, so import the unit under test with `await import(...)` after the mocks.
+
 ## Coverage
 
 Istanbul is used because V8 requires `node:inspector`, unavailable in Bun. Coverage includes all `src/` and `proxy.ts`; exclusions are the generated Prisma client and `*.d.ts` files (see per-line reasons in `vitest.config.ts`).

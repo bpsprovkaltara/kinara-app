@@ -26,6 +26,7 @@
     "test:watch": "bun --bun vitest",
     "test:ui": "bun --bun vitest --ui",
     "test:coverage": "bun --bun vitest run --coverage",
+    "test:bun:unit": "bun test --isolate tests/unit",
     "test:e2e": "scripts/browser-slot.sh playwright test --project=setup --project=chromium",
     "test:e2e:menara": "bun run test:e2e tests/e2e/menara-pegawai.spec.ts",
     "test:e2e:baseline": "scripts/browser-slot.sh playwright test --project=setup --project=visual-baseline",

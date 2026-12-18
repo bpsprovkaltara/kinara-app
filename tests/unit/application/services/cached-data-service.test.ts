@@ -50,11 +50,10 @@ vi.mock(
   }),
 );
 
-import {
-  getCachedActivePeriode,
-  getCachedPeriodeKinerja,
-  getCachedUnitKerja,
-} from '@/application/services/cached-data-service';
+// Bun tidak meng-hoist vi.mock: modul target diimpor dinamis setelah semua mock terpasang.
+const { getCachedActivePeriode, getCachedPeriodeKinerja, getCachedUnitKerja } = await import(
+  '@/application/services/cached-data-service'
+);
 
 describe('cached data service', () => {
   beforeEach(() => {
