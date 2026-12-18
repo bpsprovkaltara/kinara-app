@@ -20,13 +20,13 @@ Coverage of both lanes is merged by `scripts/coverage-gate.ts`. Unit tests must 
 
 ### Migration to `bun test` (issue #124)
 
-`bun run test:unit` runs the unit lane on `bun test`; Vitest is being removed (issue #124). `bunfig.toml` loads `tests/bun-preload.ts` (test env values, the `next/server` stub, and the missing `vi` helpers: `hoisted`, `mocked`, `setSystemTime`, `stubEnv`, `stubGlobal`). Always pass `--isolate`: without it `mock.module` leaks into later files, and `bunfig.toml` does not read that option. Bun does not hoist `vi.mock`, so import the unit under test with `await import(...)` after the mocks.
+`bun run test:unit` runs the unit lane on `bun test`; Vitest and Vite were removed in issue #124. Test files import from `bun:test`. `bunfig.toml` loads `tests/bun-preload.ts` (test env values, the `next/server` stub, and the missing `vi` helpers: `hoisted`, `mocked`, `setSystemTime`, `stubEnv`, `stubGlobal`). Always pass `--isolate`: without it `mock.module` leaks into later files, and `bunfig.toml` does not read that option. Bun does not hoist `vi.mock`, so import the unit under test with `await import(...)` after the mocks.
 
-`bun run test:integration` runs `tests/{integration,api}/**/*.test.ts` serially with `--isolate`. The wrapper clones and seeds one disposable database before starting Bun, passes its URL as `DATABASE_URL`, and drops it when the process exits. Bun skips automatic `.env` loading for this lane. The test database helper still reads `TEST_*` from `.env.test`. The Vitest integration command remains `bun run test:integration`.
+`bun run test:integration` runs `tests/{integration,api}/**/*.test.ts` serially with `--isolate`. The wrapper clones and seeds one disposable database before starting Bun, passes its URL as `DATABASE_URL`, and drops it when the process exits. Bun skips automatic `.env` loading for this lane. The test database helper still reads `TEST_*` from `.env.test`.
 
 ## Coverage
 
-Istanbul is used because V8 requires `node:inspector`, unavailable in Bun. Coverage includes all `src/` and `proxy.ts`; exclusions are the generated Prisma client and `*.d.ts` files (see per-line reasons in `vitest.config.ts`).
+Coverage comes from `bun test --coverage` (lcov: lines and functions only). It includes all `src/` and `proxy.ts`; exclusions are the generated Prisma client and `*.d.ts` files (`NOT_SOURCE` in `scripts/coverage-gate.ts`).
 
 The global threshold is a baseline floor that may only increase toward 80%. The gap includes browser code without a browser lane: `src/presentation/` (18/3354 lines) and app page/layout `.tsx` files (0/1414 lines). A like-for-like Vitest 4 comparison using old exclusions without `include` measured lines 90.36%, functions 88.46%, branches 81.27% and statements 88.06%, above 80% as in Vitest 3.
 
@@ -40,11 +40,11 @@ The global threshold is a baseline floor that may only increase toward 80%. The 
 Two 80% gates apply to lines/functions/branches/statements:
 
 - Server code: `src/{core,application,infrastructure,interface-adapters,shared,shared-kernel}/**` and `src/app/api/**` (measured 88.96/87.14/80.31/86.66).
-- Menara integration: `menara-sync-service.ts`, `menara-client.ts`, `menara-feature.ts`, `menara-sync.validation.ts`. The full suite now measures this rather than the former `vitest.menara-coverage.config.ts`.
+- Menara integration: `menara-sync-service.ts`, `menara-client.ts`, `menara-feature.ts`, `menara-sync.validation.ts`. The full suite measures this.
 
 ### Coverage gate on `bun test` (issue #126)
 
-`bun run test:coverage` runs the unit and integration lanes with lcov output, then `scripts/coverage-gate.ts` merges both and enforces the same groups as `vitest.config.ts`: a global floor, 80% for server code, the four Menara files and the sync-tim files. A failure names the group below its threshold. Differences from istanbul, measured 2026-12-18:
+`bun run test:coverage` runs the unit and integration lanes with lcov output, then `scripts/coverage-gate.ts` merges both and enforces the groups defined in `GROUPS`: a global floor, 80% for server code, the four Menara files and the sync-tim files. A failure names the group below its threshold. Differences from istanbul, measured 2026-12-18:
 
 - Bun's lcov has lines and functions only, so the gate checks those two; branches and statements are not measured.
 - Bun omits files no test loads. The gate counts them as 0% with an estimated size (non-blank, non-comment lines), so untested files still lower the percentage.
@@ -56,7 +56,7 @@ All CI jobs run on GitHub-hosted `ubuntu-latest` while the organisation's free A
 
 ## Test lint rules
 
-`eslint.config.mjs` enforces workspace `TESTING.md` §5b as errors: `@vitest/eslint-plugin` in `tests/` except E2E, `eslint-plugin-playwright` in E2E, and `@eslint-community/eslint-plugin-eslint-comments` `require-description` in both. `expect*`/`assert*` helpers count as assertions; `expect(value, message)` is allowed. For Result use `assertOk`/`assertErr` from `tests/utils/result-assertions.ts`, not conditional assertions.
+`eslint.config.mjs` enforces workspace `TESTING.md` §5b as errors: `@vitest/eslint-plugin` (rules only; it also matches `bun:test` calls) in `tests/` except E2E, `eslint-plugin-playwright` in E2E, and `@eslint-community/eslint-plugin-eslint-comments` `require-description` in both. `expect*`/`assert*` helpers count as assertions; `expect(value, message)` is allowed. For Result use `assertOk`/`assertErr` from `tests/utils/result-assertions.ts`, not conditional assertions.
 
 ## Test database
 
@@ -65,13 +65,12 @@ Integration global setup `tests/global-setup.ts` uses `tests/utils/test-db.ts` o
 | Database | Name |
 |---|---|
 | Template | `kinara_<slug>_tmpl_test` |
-| Vitest run | `kinara_<slug>_test` |
 | Bun run | `kinara_<slug>_bun_<id>_test` |
 
 - The primary checkout uses slug `main`; worktrees use their snake-cased basename. `TEST_DB_SLUG` overrides it.
 - Names must match `^[a-z0-9_]+_test$` and fit PostgreSQL's 63-character limit before the first query. `deleteAllTestData` checks the `_test` pattern before deleting rows.
 - Rebuild the template with `prisma migrate deploy` only when the `prisma/migrations` hash changes (stored as a database comment). Each run recreates its database with `CREATE DATABASE ... TEMPLATE`.
-- `TEST_DATABASE_URL` must refer to a local server, without a DB name or `?host=`. Vitest's `tests/setup.ts` reads the run URL from global setup. The Bun wrapper supplies it in the child process environment.
+- `TEST_DATABASE_URL` must refer to a local server, without a DB name or `?host=`. The Bun wrapper supplies the run URL in the child process environment.
 - Without `TEST_DATABASE_URL`, integration fails clearly; unit tests need no DB.
 
 ```bash
@@ -81,7 +80,7 @@ bun run test
 
 The helper reads only `TEST_*` from `.env.test`; a worktree without one uses the primary checkout's file. CI uses `postgres:16-alpine` with a server URL and creates `kinara_main_test`.
 
-Run Vitest using these scripts or `bun --bun vitest`: `BunPasswordHasher` calls `Bun.password`, unavailable in Node. Bun-specific code is isolated in `src/infrastructure/auth/` behind `PasswordHasher` in `src/core/ports/`; core tests use the port and `tests/unit/infrastructure/bun-password-hasher.test.ts` tests the real adapter, including a legacy bcryptjs hash.
+Run tests with `bun test` (via these scripts): `BunPasswordHasher` calls `Bun.password`, unavailable in Node. Bun-specific code is isolated in `src/infrastructure/auth/` behind `PasswordHasher` in `src/core/ports/`; core tests use the port and `tests/unit/infrastructure/bun-password-hasher.test.ts` tests the real adapter, including a legacy bcryptjs hash.
 
 ## Test accounts
 
@@ -102,7 +101,7 @@ A team lead is not a role; Kinara records `AnggotaTim.isKetua`. Development seed
 
 ## End-to-end tests
 
-`bun run test:e2e` uses headless Chromium by default and the same `TEST_DATABASE_URL` as Vitest; headed mode requires a user request.
+`bun run test:e2e` uses headless Chromium by default and the same `TEST_DATABASE_URL` as the integration lane; headed mode requires a user request.
 
 - `playwright.config.ts` chooses a free port and starts `scripts/e2e-server.sh` with `reuseExistingServer: false`; `E2E_BASE_URL` bypasses the managed server.
 - The script creates `kinara_<slug>_e2e_test` from the shared test template (`scripts/e2e-prepare-db.ts`), seeds it and starts `next dev`. Redis and Menara are disabled; auth secrets are test-only.

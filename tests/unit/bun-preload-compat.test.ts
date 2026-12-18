@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'bun:test';
 
-// Shim `vi` untuk Bun dipasang tests/bun-preload.ts; di Vitest API aslinya dipakai.
+// Shim `vi` untuk Bun dipasang tests/bun-preload.ts.
 describe('padanan API vi untuk bun test', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -8,7 +8,7 @@ describe('padanan API vi untuk bun test', () => {
   });
 
   it('vi.hoisted mengembalikan hasil fungsi', () => {
-    // Lewat variabel: transformasi Vitest menolak vi.hoisted di dalam it().
+    // Lewat variabel agar tes memakai `vi` global hasil shim.
     const { hoisted } = vi as unknown as { hoisted: <T>(factory: () => T) => T };
     expect(hoisted(() => ({ nilai: 1 }))).toEqual({ nilai: 1 });
   });

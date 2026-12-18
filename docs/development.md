@@ -100,7 +100,7 @@ Generate a real secret: `openssl rand -base64 32`
 
 ## Path aliases
 
-Defined in `tsconfig.json` and mirrored in `vitest.config.ts`:
+Defined in `tsconfig.json` and mirrored by Bun's `tsconfig` support:
 
 ```
 @/*              → src/*
@@ -117,11 +117,10 @@ Defined in `tsconfig.json` and mirrored in `vitest.config.ts`:
 ### Run
 
 ```bash
-bun run test                              # Unit and integration projects
-bun run test -- src/core                  # Filter by directory
-bun run test -- tests/api/tim.test.ts     # Single file
+bun run test                              # Unit then integration lane
+bun test --isolate tests/unit/core        # Filter by directory
+bun test --isolate tests/unit/health/health-route.test.ts  # Single file
 bun run test:coverage                # lcov coverage and per-group gate
-bun run test:ui                       # Browser UI at localhost:51204
 ```
 
 ### Test database
@@ -143,7 +142,7 @@ NEXTAUTH_URL="http://localhost:3000"
 
 ```
 tests/
-├── setup.ts                  # Global Vitest config
+├── bun-preload.ts            # Test env, vi shim, next/server stub
 ├── utils/test-helpers.ts     # Test data factories
 └── api/
     ├── tim.test.ts
@@ -252,7 +251,7 @@ Investigate the migration history and target database. Resetting or pushing a da
 
 ### Module not found with `@/...` alias
 
-Path aliases only work inside Next.js and Vitest. For standalone `tsx` scripts, ensure the script's `tsconfig` includes the alias or use relative imports.
+Path aliases only work inside Next.js and Bun. For standalone `tsx` scripts, ensure the script's `tsconfig` includes the alias or use relative imports.
 
 ---
 
