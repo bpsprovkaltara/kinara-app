@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { StatusAktivitas } from '@/infrastructure/database/prisma/generated-client';
 import { taskStatusStyles } from '@/presentation/components/dashboard/dashboard-data';
 

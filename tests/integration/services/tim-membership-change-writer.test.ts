@@ -4,7 +4,7 @@
  * mutasi, entri berisi keadaan lengkap keanggotaan, dan entri ikut rollback
  * bila mutasi dalam transaksi yang sama gagal.
  */
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { addTeamMembership, changeTeamMembershipRole, removeTeamMembership } from '@/application/services/team-membership-writer';
 import {

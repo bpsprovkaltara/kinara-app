@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { emptyEntityCounters } from '@/application/services/kipapp/kipapp-entry';
 import {

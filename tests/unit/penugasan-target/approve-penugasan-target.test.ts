@@ -10,7 +10,7 @@
  *    targetNilai diperbarui, repository.update dipanggil dengan argumen benar
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { ApprovePenugasanTargetUseCase } from '@/core/use-cases/penugasan-target/ApprovePenugasanTarget';
 import type { IPenugasanTargetRepository } from '@/core/repositories/IPenugasanTargetRepository';
 import { PenugasanTarget } from '@/core/entities/PenugasanTarget';

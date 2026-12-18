@@ -87,8 +87,7 @@ Generate a real secret: `openssl rand -base64 32`
 | `bun run start` | Start production server |
 | `bun run lint` | ESLint |
 | `bun run typecheck` | `tsc --noEmit` |
-| `bun run test` | Vitest unit and integration projects (single run) |
-| `bun run test:ui` | Vitest browser UI |
+| `bun run test` | Unit and integration lanes on `bun test` (single run) |
 | `bun run db:generate` | Regenerate Prisma client — **required after every schema change** |
 | `bun run db:migrate` | Create + apply migration (interactive) |
 | `bun run db:push` | Push schema without migration file (local prototype only) |
@@ -121,7 +120,7 @@ Defined in `tsconfig.json` and mirrored in `vitest.config.ts`:
 bun run test                              # Unit and integration projects
 bun run test -- src/core                  # Filter by directory
 bun run test -- tests/api/tim.test.ts     # Single file
-bun run test:coverage                # Istanbul coverage report
+bun run test:coverage                # lcov coverage and per-group gate
 bun run test:ui                       # Browser UI at localhost:51204
 ```
 

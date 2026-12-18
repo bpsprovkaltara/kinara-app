@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { signMobileToken, verifyMobileToken } from '@/infrastructure/auth/mobile-jwt';
 
 const secret = 'test-secret-with-at-least-thirty-two-bytes';

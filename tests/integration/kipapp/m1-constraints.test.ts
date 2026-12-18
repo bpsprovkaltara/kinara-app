@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { Prisma, PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { seedMenaraEmployees } from './seed-menara-employees';
 

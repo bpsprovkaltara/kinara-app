@@ -2,7 +2,7 @@
  * Dokumentasi perilaku: partial unique index menolak duplikat baris aktif.
  * Tes ini memverifikasi semantik SQL yang diharapkan (bukan menjalankan migrasi).
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import fs from 'fs';
 import path from 'path';
 

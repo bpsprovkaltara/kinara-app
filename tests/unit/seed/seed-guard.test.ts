@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { assertSeedTarget } from '../../../prisma/seeds/seed-guard';
 
 const url = (name: string) => `postgresql://postgres:x@localhost:5432/${name}`;

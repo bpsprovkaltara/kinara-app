@@ -7,7 +7,7 @@
  * bisa mengubah field itu hari ini — lihat komentar `upsertTim` di
  * kipapp-resolvers.ts).
  */
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { PrismaClient, type SyncTimMembershipChangeType } from '@/infrastructure/database/prisma/generated-client';
 import { PrismaTimRepository } from '@/infrastructure/database/repositories/PrismaTimRepository';
 import { addTeamMembership, removeTeamMembership } from '@/application/services/team-membership-writer';

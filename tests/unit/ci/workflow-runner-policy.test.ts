@@ -4,7 +4,7 @@
  * jadi regresi ke runner hosted, sudo, port/network host statis, listener
  * non-loopback, atau prune global tertangkap sebelum run pertama di mesin bersama.
  */
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -203,7 +203,7 @@ describe('ci.yml pada runner bersama bps6500', () => {
       'bun run typecheck',
       'bun run lint',
       'bunx prisma migrate deploy',
-      'bun run test:coverage -- --coverage.reporter=text-summary',
+      'bun run test:coverage',
       'docker build -t "$CI_IMAGE" .',
       "grep -q 'No pending migrations to apply'",
       'docker restart "$CI_CONTAINER"',
@@ -421,14 +421,17 @@ describe('isolasi TMPDIR (executable sementara bunx) per job pada runner bersama
   });
 });
 
-describe('shim node milik job untuk vitest pada runner bersama', () => {
+describe('langkah tes memakai bun test', () => {
   const coverage = quality[indexOfStep(quality, 'bun run test:coverage')] ?? '';
   const e2eTest = e2e[indexOfStep(e2e, 'bun run test:e2e')] ?? '';
 
-  it('step coverage menaruh shim node -> bun job ini di depan PATH', () => {
-    expect(coverage).toContain('shim="$TMPDIR/node-shim"');
-    expect(coverage).toContain('ln -s "$BUN_INSTALL/bin/bun" "$shim/node"');
-    expect(coverage).toMatch(/PATH="\$shim:\$PATH" bun run test:coverage/);
+  it('step coverage menjalankan bun run test:coverage tanpa shim node', () => {
+    expect(coverage).not.toBe('');
+    expect(coverage).not.toContain('node-shim');
+  });
+
+  it('workflow tidak memanggil Vitest', () => {
+    expect(workflow).not.toMatch(/vitest/i);
   });
 
   it('Playwright di job e2e tetap memakai Node, tanpa shim', () => {

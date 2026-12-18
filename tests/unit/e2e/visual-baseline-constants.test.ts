@@ -3,7 +3,7 @@
  * dikonsumsi lintas run Playwright; test ini tidak butuh browser, hanya
  * menjaga nilainya tetap terdokumentasi dan masuk akal (0 < ambang <= 5%).
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { VISUAL_DIFF_MAX_PIXEL_RATIO } from '../../e2e/visual-baseline.constants';
 
 describe('VISUAL_DIFF_MAX_PIXEL_RATIO', () => {

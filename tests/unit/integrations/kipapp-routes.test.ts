@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
 import { NextRequest } from 'next/server';
 import { ConflictError } from '@/application/errors/ConflictError';
 import { NotFoundError } from '@/application/errors/NotFoundError';

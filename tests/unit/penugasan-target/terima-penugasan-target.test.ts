@@ -11,7 +11,7 @@
  * 5. Happy path dari DITOLAK → DITERIMA (ulang terima setelah penolakan revisi)
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { TerimaPenugasanTargetUseCase } from '@/core/use-cases/penugasan-target/TerimaPenugasanTarget';
 import type { IPenugasanTargetRepository } from '@/core/repositories/IPenugasanTargetRepository';
 import { PenugasanTarget } from '@/core/entities/PenugasanTarget';

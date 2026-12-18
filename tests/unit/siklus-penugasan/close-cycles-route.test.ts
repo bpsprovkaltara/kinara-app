@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
 import { NextRequest } from 'next/server';
 
 const mocks = vi.hoisted(() => ({ cronValid: vi.fn(), lock: vi.fn(), execute: vi.fn() }));

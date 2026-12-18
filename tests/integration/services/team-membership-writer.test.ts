@@ -7,7 +7,7 @@
  * "satu dari dua", keunikan keanggotaan aktif, dan keanggotaan baru saat
  * pegawai kembali ke tim yang sama.
  */
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import {
   addTeamMembership,

@@ -9,7 +9,7 @@
  * 4. repository.count melempar error → APPLICATION_ERROR
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { ListPenugasanTargetUseCase } from '@/core/use-cases/penugasan-target/ListPenugasanTarget';
 import type { IPenugasanTargetRepository } from '@/core/repositories/IPenugasanTargetRepository';
 import { PenugasanTarget } from '@/core/entities/PenugasanTarget';

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 
 // Shim `vi` untuk Bun dipasang tests/bun-preload.ts; di Vitest API aslinya dipakai.
 describe('padanan API vi untuk bun test', () => {

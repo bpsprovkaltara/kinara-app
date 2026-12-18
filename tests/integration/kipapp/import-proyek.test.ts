@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'bun:test';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';

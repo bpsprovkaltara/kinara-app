@@ -2,7 +2,7 @@
  * Kontrak soft-delete: findById pada repo inti harus memfilter deletedAt.
  * Inspeksi sumber (tanpa DB) agar regresi cepat terdeteksi.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import fs from 'fs';
 import path from 'path';
 

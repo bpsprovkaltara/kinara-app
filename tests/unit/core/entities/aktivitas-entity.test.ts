@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { Aktivitas, type AktivitasProps } from '@/core/entities/Aktivitas';
 
 const now = new Date('2026-03-01');

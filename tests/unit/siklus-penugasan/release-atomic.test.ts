@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { SiklusPenugasan } from '@/core/entities/SiklusPenugasan';
 import type { ISiklusPenugasanRepository } from '@/core/repositories/ISiklusPenugasanRepository';
 import { ReleaseSiklusPenugasanUseCase } from '@/core/use-cases/siklus-penugasan/ReleaseSiklusPenugasan';

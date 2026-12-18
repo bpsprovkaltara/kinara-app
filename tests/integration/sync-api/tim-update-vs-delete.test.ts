@@ -10,7 +10,7 @@
  * boleh meninggalkan TIM_DIUBAH SESUDAH TIM_DIHAPUS (snapshot menyembunyikan tim
  * terhapus, konsumen yang membangun dari changes akan menyimpang).
  */
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { PrismaAnggotaTimRepository } from '@/infrastructure/database/repositories/PrismaAnggotaTimRepository';
 import { PrismaTimRepository } from '@/infrastructure/database/repositories/PrismaTimRepository';

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import type { PasswordHasher } from '@/core/ports/PasswordHasher';
 import { authenticateCredentials as authenticate } from '@/core/use-cases/auth/AuthenticateCredentials';
 

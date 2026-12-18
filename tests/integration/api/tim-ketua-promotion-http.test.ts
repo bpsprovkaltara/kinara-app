@@ -9,7 +9,7 @@
  * diturunkan. Auth di-mock, PostgreSQL asli, dua koneksi dengan gerbang
  * eksplisit untuk balapan (tanpa `sleep`, TESTING.md §0.4).
  */
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { addTeamMembership, removeTeamMembership } from '@/application/services/team-membership-writer';
 import { createActor, createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';

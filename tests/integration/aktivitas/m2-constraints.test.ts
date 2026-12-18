@@ -1,7 +1,7 @@
 /**
  * Integration M2: constraint database aktivitas belum tertaut (kinara_test).
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { cleanupTestData } from '../../utils/test-helpers';
 import {

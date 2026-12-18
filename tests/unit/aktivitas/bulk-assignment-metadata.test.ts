@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { BulkCreateAktivitasUseCase } from '@/core/use-cases/aktivitas/BulkCreateAktivitas';
 
 describe('BulkCreateAktivitas assignment metadata', () => {

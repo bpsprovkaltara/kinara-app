@@ -5,7 +5,7 @@
  * dan kebenaran agregasi done/total.
  */
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import {
   createTestHierarchy,

@@ -12,7 +12,7 @@
  * 6. Happy path dari DITOLAK → USULAN_REVISI (revisi ulang setelah ditolak)
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { AjukanRevisiPenugasanTargetUseCase } from '@/core/use-cases/penugasan-target/AjukanRevisiPenugasanTarget';
 import type { IPenugasanTargetRepository } from '@/core/repositories/IPenugasanTargetRepository';
 import { PenugasanTarget } from '@/core/entities/PenugasanTarget';

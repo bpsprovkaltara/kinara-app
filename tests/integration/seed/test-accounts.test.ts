@@ -2,7 +2,7 @@
  * Integrasi akun uji seragam: seed idempoten dan login lewat use case
  * credentials yang sama dengan web/mobile.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { authenticateCredentials } from '@/core/use-cases/auth/AuthenticateCredentials';
 import { BunPasswordHasher } from '@/infrastructure/auth/BunPasswordHasher';

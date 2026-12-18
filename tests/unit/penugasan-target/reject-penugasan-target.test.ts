@@ -10,7 +10,7 @@
  *    targetUsulan dibersihkan (null), repository.update dipanggil dengan argumen benar
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { RejectPenugasanTargetUseCase } from '@/core/use-cases/penugasan-target/RejectPenugasanTarget';
 import type { IPenugasanTargetRepository } from '@/core/repositories/IPenugasanTargetRepository';
 import { PenugasanTarget } from '@/core/entities/PenugasanTarget';

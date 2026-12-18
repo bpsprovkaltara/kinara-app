@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import type { IDeviceTokenRepository } from '@/core/repositories/IDeviceTokenRepository';
 import { RegisterDeviceTokenUseCase } from '@/core/use-cases/device-token/RegisterDeviceToken';
 import { DeleteDeviceTokenUseCase } from '@/core/use-cases/device-token/DeleteDeviceToken';

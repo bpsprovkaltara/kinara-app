@@ -1,7 +1,7 @@
 /**
  * HTTP layer — invokes Next.js route handlers with mocked auth + real PostgreSQL
  */
-import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'bun:test';
 import { NextRequest } from 'next/server';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import {

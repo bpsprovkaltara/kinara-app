@@ -4,7 +4,7 @@
  * dan perhitungan tanggalMulai/tanggalSelesai dari zona waktu unit kerja
  * tim (ADR 0003).
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import {
   addTeamMembership,
   changeTeamMembershipRole,

@@ -4,7 +4,7 @@
  * PostgreSQL asli. Fokus: kontrak boundary (401/403/400/404) dan scoping unit.
  */
 import { randomUUID } from 'crypto';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createActor, invoke, sessionFor, type Actor, type RouteHandler } from '../../utils/route-harness';
 import { createTestPeriode } from '../../utils/test-helpers';

@@ -1,7 +1,7 @@
 /**
  * HTTP list scoping — invokes Next.js route handlers with mocked auth + real PostgreSQL.
  */
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
 import { NextRequest } from 'next/server';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import {

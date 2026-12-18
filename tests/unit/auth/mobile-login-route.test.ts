@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 
 const mocks = vi.hoisted(() => ({
   authenticate: vi.fn(), sign: vi.fn(),

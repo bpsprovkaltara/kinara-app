@@ -2,7 +2,7 @@
  * Comprehensive CRUD — use-case layer (PostgreSQL)
  * Single fixture lifecycle; verifies create → list → get → update → delete (+ get fails after delete).
  */
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createTestHierarchy, cleanupTestData } from '../utils/test-helpers';
 import { getWeekBounds } from '@/shared/utils/siklus-dates';

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { menaraReadOnlyUpdatePegawaiSchema } from '@/shared/validations/pegawai.validation';
 import { isMenaraReadOnly } from '@/shared/config/menara-feature';
 

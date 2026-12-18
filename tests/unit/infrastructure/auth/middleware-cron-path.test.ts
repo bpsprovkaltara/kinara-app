@@ -2,7 +2,7 @@
  * Cron path exemption — memastikan /api/v1/cron tidak masuk session gate.
  * Auth cron tetap di handler via x-cron-secret (lihat cron-auth.test.ts).
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import {
   isCronApiPath,
   isPublicMobileLogin,

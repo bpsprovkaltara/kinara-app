@@ -1,7 +1,7 @@
 /**
  * Impor tim_matriks membuka dan mengakhiri keanggotaan (issue #53).
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { noFence, runEntries } from '@/application/services/kipapp/kipapp-entry';
 import { timMatriksHandler } from '@/application/services/kipapp/kipapp-scope-tim-matriks';

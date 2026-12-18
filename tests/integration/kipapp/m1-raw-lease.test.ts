@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { ConflictError } from '@/application/errors/ConflictError';
 import { KipappLeaseLostError, type EntryRunResult } from '@/application/services/kipapp/kipapp-entry';

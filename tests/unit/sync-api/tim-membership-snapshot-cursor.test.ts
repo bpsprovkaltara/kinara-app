@@ -8,7 +8,7 @@
  * `decodeSnapshotCursor` ('snapshotCursor tidak valid') belum diuji di sana
  * sama sekali — fungsi murni ini pas diuji di project `unit`.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import {
   decodeSnapshotCursor,
   encodeSnapshotCursor,
