@@ -14,8 +14,13 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Runner organisasi bersama (bps6500): tanpa sudo/instalasi global, tanpa port
-# atau network host statis, dan hanya menyentuh resource milik run ini.
+# `quality` dan `e2e` memakai runner GitHub (ubuntu-latest) selama kuota gratis
+# tersedia. Saat kuota habis, setel variabel repo CI_RUNNER ke
+# ["self-hosted","bps6500"] (Settings > Variables) untuk memakai runner bersama
+# bps6500, atau hapus variabel itu untuk kembali ke runner GitHub. `docs` dan
+# `security` ringan dan tetap di bps6500. Langkah job harus aman di kedua runner:
+# tanpa sudo/instalasi global, tanpa port atau network host statis, dan hanya
+# menyentuh resource milik run ini.
 jobs:
   docs:
     name: Documentation (DOCS-STANDARD)
@@ -177,7 +182,7 @@ jobs:
         run: zizmor --no-progress .github/workflows
 
   quality:
-    runs-on: [self-hosted, bps6500]
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["ubuntu-latest"]') }}
     # Run 49557163689 mencapai 30 menit saat mengekspor image, sebelum smoke test.
     timeout-minutes: 45
 
@@ -433,7 +438,7 @@ jobs:
           fi
 
   e2e:
-    runs-on: [self-hosted, bps6500]
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["ubuntu-latest"]') }}
     # Run 49557163689 mencapai 40 menit saat Chromium masih menjalankan suite.
     timeout-minutes: 50
 

@@ -1,6 +1,6 @@
 /**
  * Kontrak statis `.github/workflows/ci.yml` untuk runner organisasi bersama
- * `bps6500`: tanpa Docker, jaringan, atau runner. Hanya membaca teks workflow,
+ * `bps6500` dan runner GitHub: tanpa Docker, jaringan, atau runner. Hanya membaca teks workflow,
  * jadi regresi ke runner hosted, sudo, port/network host statis, listener
  * non-loopback, atau prune global tertangkap sebelum run pertama di mesin bersama.
  */
@@ -72,11 +72,16 @@ describe('parser workflow untuk kontrak ini', () => {
 });
 
 describe('ci.yml pada runner bersama bps6500', () => {
-  it('menjalankan setiap job di [self-hosted, bps6500], bukan runner hosted', () => {
+  it('docs dan security di bps6500; quality dan e2e memilih runner lewat vars.CI_RUNNER (bawaan runner GitHub)', () => {
     const labels = workflow.match(/^ {4}runs-on:.*$/gm) ?? [];
     expect(labels).toHaveLength(4); // docs, security, quality, e2e
-    for (const label of labels) expect(label).toBe('    runs-on: [self-hosted, bps6500]');
-    expect(workflow).not.toMatch(/ubuntu-latest/);
+    const switchable = `    runs-on: \${{ fromJSON(vars.CI_RUNNER || '["ubuntu-latest"]') }}`;
+    expect(labels).toEqual([
+      '    runs-on: [self-hosted, bps6500]',
+      '    runs-on: [self-hosted, bps6500]',
+      switchable,
+      switchable,
+    ]);
   });
 
   it.each([

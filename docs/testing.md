@@ -42,6 +42,10 @@ Two 80% gates apply to lines/functions/branches/statements:
 - Server code: `src/{core,application,infrastructure,interface-adapters,shared,shared-kernel}/**` and `src/app/api/**` (measured 88.96/87.14/80.31/86.66).
 - Menara integration: `menara-sync-service.ts`, `menara-client.ts`, `menara-feature.ts`, `menara-sync.validation.ts`. The full suite now measures this rather than the former `vitest.menara-coverage.config.ts`.
 
+## CI runners
+
+CI jobs `quality` and `e2e` run on GitHub-hosted `ubuntu-latest` while the organisation's free Actions minutes last (private repository, Free plan). When the quota runs out, set the repository variable `CI_RUNNER` to `["self-hosted","bps6500"]` (Settings → Secrets and variables → Actions → Variables) to fall back to the shared runner; delete the variable to return to GitHub. `docs` and `security` always run on `bps6500`. Steps must stay safe on both runners (see `tests/unit/ci/workflow-runner-policy.test.ts`).
+
 ## Test lint rules
 
 `eslint.config.mjs` enforces workspace `TESTING.md` §5b as errors: `@vitest/eslint-plugin` in `tests/` except E2E, `eslint-plugin-playwright` in E2E, and `@eslint-community/eslint-plugin-eslint-comments` `require-description` in both. `expect*`/`assert*` helpers count as assertions; `expect(value, message)` is allowed. For Result use `assertOk`/`assertErr` from `tests/utils/result-assertions.ts`, not conditional assertions.
