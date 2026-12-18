@@ -44,7 +44,7 @@ Two 80% gates apply to lines/functions/branches/statements:
 
 ## CI runners
 
-CI jobs `quality` and `e2e` run on GitHub-hosted `ubuntu-latest` while the organisation's free Actions minutes last (private repository, Free plan). When the quota runs out, set the repository variable `CI_RUNNER` to `["self-hosted","bps6500"]` (Settings → Secrets and variables → Actions → Variables) to fall back to the shared runner; delete the variable to return to GitHub. `docs` and `security` always run on `bps6500`. Steps must stay safe on both runners (see `tests/unit/ci/workflow-runner-policy.test.ts`).
+All CI jobs run on GitHub-hosted `ubuntu-latest` while the organisation's free Actions minutes last (private repository, Free plan). When the quota runs out, set the repository variable `CI_RUNNER` to `["self-hosted","bps6500"]` (Settings → Secrets and variables → Actions → Variables) to fall back to the shared runner; delete the variable to return to GitHub. Steps must stay safe on both runners (see `tests/unit/ci/workflow-runner-policy.test.ts`).
 
 ## Test lint rules
 

@@ -72,16 +72,11 @@ describe('parser workflow untuk kontrak ini', () => {
 });
 
 describe('ci.yml pada runner bersama bps6500', () => {
-  it('docs dan security di bps6500; quality dan e2e memilih runner lewat vars.CI_RUNNER (bawaan runner GitHub)', () => {
+  it('setiap job memilih runner lewat vars.CI_RUNNER (bawaan runner GitHub)', () => {
     const labels = workflow.match(/^ {4}runs-on:.*$/gm) ?? [];
     expect(labels).toHaveLength(4); // docs, security, quality, e2e
     const switchable = `    runs-on: \${{ fromJSON(vars.CI_RUNNER || '["ubuntu-latest"]') }}`;
-    expect(labels).toEqual([
-      '    runs-on: [self-hosted, bps6500]',
-      '    runs-on: [self-hosted, bps6500]',
-      switchable,
-      switchable,
-    ]);
+    for (const label of labels) expect(label).toBe(switchable);
   });
 
   it.each([
