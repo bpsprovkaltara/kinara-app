@@ -4,25 +4,25 @@ Workspace rules are in `TESTING.md` (§2–§5b). This document records Kinara-s
 
 ## Test lanes and commands
 
-Kinara uses server-bun, e2e and docker lanes (`TESTING.md` §2a). Server code runs under Bun (`bun --bun vitest`); Playwright uses Node 24 (`.node-version`).
+Kinara uses server-bun, e2e and docker lanes (`TESTING.md` §2a). Server code runs on `bun test`; Playwright uses Node 24 (`.node-version`).
 
 | Tier | Command | Scope |
 |---|---|---|
 | Fast, service-free | `bun run check` | lint, typecheck and `test:unit` |
-| Unit | `bun run test:unit` | Vitest `unit`: `tests/unit/**`; no DB, Redis or network |
+| Unit | `bun run test:unit` | `bun test --isolate`: `tests/unit/**`; no DB, Redis or network |
 | Integration | `bun run test:integration` | `tests/integration/**` and `tests/api/**` against an isolated worktree test DB, sequentially |
 | Both | `bun run test` | Unit and integration |
 | CI gate | `bun run test:coverage` | Unit and integration with coverage thresholds |
 | E2E | `bun run test:e2e` | Playwright login, role matrix, axe and Menara UI |
 | Menara E2E | `bun run test:e2e:menara` | E2E filtered to `tests/e2e/menara-pegawai.spec.ts` |
 
-One `vitest.config.ts` contains both projects, so coverage is combined. Unit tests must not use a DB; the unit project has no global setup to populate `DATABASE_URL`.
+Coverage of both lanes is merged by `scripts/coverage-gate.ts`. Unit tests must not use a DB; the unit lane has no global setup to populate `DATABASE_URL`.
 
 ### Migration to `bun test` (issue #124)
 
-`bun run test:bun:unit` runs the unit lane on `bun test` next to Vitest until Vitest is removed. `bunfig.toml` loads `tests/bun-preload.ts` (test env values, the `next/server` stub, and the missing `vi` helpers: `hoisted`, `mocked`, `setSystemTime`, `stubEnv`, `stubGlobal`). Always pass `--isolate`: without it `mock.module` leaks into later files, and `bunfig.toml` does not read that option. Bun does not hoist `vi.mock`, so import the unit under test with `await import(...)` after the mocks.
+`bun run test:unit` runs the unit lane on `bun test`; Vitest is being removed (issue #124). `bunfig.toml` loads `tests/bun-preload.ts` (test env values, the `next/server` stub, and the missing `vi` helpers: `hoisted`, `mocked`, `setSystemTime`, `stubEnv`, `stubGlobal`). Always pass `--isolate`: without it `mock.module` leaks into later files, and `bunfig.toml` does not read that option. Bun does not hoist `vi.mock`, so import the unit under test with `await import(...)` after the mocks.
 
-`bun run test:bun:integration` runs `tests/{integration,api}/**/*.test.ts` serially with `--isolate`. The wrapper clones and seeds one disposable database before starting Bun, passes its URL as `DATABASE_URL`, and drops it when the process exits. Bun skips automatic `.env` loading for this lane. The test database helper still reads `TEST_*` from `.env.test`. The Vitest integration command remains `bun run test:integration`.
+`bun run test:integration` runs `tests/{integration,api}/**/*.test.ts` serially with `--isolate`. The wrapper clones and seeds one disposable database before starting Bun, passes its URL as `DATABASE_URL`, and drops it when the process exits. Bun skips automatic `.env` loading for this lane. The test database helper still reads `TEST_*` from `.env.test`. The Vitest integration command remains `bun run test:integration`.
 
 ## Coverage
 
@@ -44,7 +44,7 @@ Two 80% gates apply to lines/functions/branches/statements:
 
 ### Coverage gate on `bun test` (issue #126)
 
-`bun run test:bun:coverage` runs the unit and integration lanes with lcov output, then `scripts/coverage-gate.ts` merges both and enforces the same groups as `vitest.config.ts`: a global floor, 80% for server code, the four Menara files and the sync-tim files. A failure names the group below its threshold. Differences from istanbul, measured 2026-12-18:
+`bun run test:coverage` runs the unit and integration lanes with lcov output, then `scripts/coverage-gate.ts` merges both and enforces the same groups as `vitest.config.ts`: a global floor, 80% for server code, the four Menara files and the sync-tim files. A failure names the group below its threshold. Differences from istanbul, measured 2026-12-18:
 
 - Bun's lcov has lines and functions only, so the gate checks those two; branches and statements are not measured.
 - Bun omits files no test loads. The gate counts them as 0% with an estimated size (non-blank, non-comment lines), so untested files still lower the percentage.
