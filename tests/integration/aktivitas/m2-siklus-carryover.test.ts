@@ -2,7 +2,7 @@
  * Integration M2 — carry-over saat siklus ditutup tidak boleh menyentuh aktivitas
  * dengan RK diarsipkan (PERLU_TAUTAN_ULANG). PostgreSQL nyata (kinara_test).
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { PrismaSiklusPenugasanRepository } from '@/infrastructure/database/repositories/PrismaSiklusPenugasanRepository';
 import { PrismaAktivitasRepository } from '@/infrastructure/database/repositories/PrismaAktivitasRepository';

@@ -4,7 +4,7 @@
  * jadi regresi ke runner hosted, sudo, port/network host statis, listener
  * non-loopback, atau prune global tertangkap sebelum run pertama di mesin bersama.
  */
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';

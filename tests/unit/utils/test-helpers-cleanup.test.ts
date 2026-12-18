@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { cleanupTestData } from '../../utils/test-helpers';
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 

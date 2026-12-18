@@ -13,7 +13,7 @@
  * di sini mem-flush buffer itu sendiri lewat `recordTimTeamChange`, meniru
  * urutan produksi `kipapp-scope-tim-matriks.ts`/`kipapp-scope-proyek.ts`.
  */
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { randomUUID } from 'crypto';
 import { PrismaClient, type SyncTimMembershipChangeType } from '@/infrastructure/database/prisma/generated-client';
 import { emptyEntityCounters } from '@/application/services/kipapp/kipapp-entry';

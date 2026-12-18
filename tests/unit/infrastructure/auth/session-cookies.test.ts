@@ -7,7 +7,7 @@
  * Di `main`, `NODE_ENV=production` membuat pembaca mencari `__Secure-` sementara
  * `defaultCookies` untuk `http://` menulis `authjs.session-token`.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { encode, getToken } from 'next-auth/jwt';
 import { defaultCookies } from '../../../../node_modules/@auth/core/lib/utils/cookie.js';
 import { isSecureAuthCookie } from '@/infrastructure/auth/session-cookies';

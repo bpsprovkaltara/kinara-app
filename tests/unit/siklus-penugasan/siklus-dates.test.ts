@@ -2,7 +2,7 @@
  * Unit tests: getWeekBounds — minggu = Minggu–Sabtu (bukan ISO Senin–Minggu).
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import { getWeekBounds, getWeekBoundsForNthWeek } from '@/shared/utils/siklus-dates';
 
 /**

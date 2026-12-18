@@ -10,7 +10,7 @@
  * keanggotaannya akan membuat konsumen yang membangun dari changes menyimpang
  * dari konsumen yang membangun dari snapshot).
  */
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { PrismaAnggotaTimRepository } from '@/infrastructure/database/repositories/PrismaAnggotaTimRepository';
 import { PrismaTimRepository } from '@/infrastructure/database/repositories/PrismaTimRepository';

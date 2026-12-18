@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { ConflictError } from '@/application/errors/ConflictError';
 import { createKipappImportService } from '@/application/services/kipapp/kipapp-import-service';

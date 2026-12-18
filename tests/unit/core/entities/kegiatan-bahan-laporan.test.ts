@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { Kegiatan, type KegiatanProps } from '@/core/entities/Kegiatan';
 import { Bahan, type BahanProps } from '@/core/entities/Bahan';
 import { LaporanBulanan, type LaporanBulananProps } from '@/core/entities/LaporanBulanan';

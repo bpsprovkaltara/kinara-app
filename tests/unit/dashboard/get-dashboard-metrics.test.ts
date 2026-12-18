@@ -15,7 +15,7 @@
  * - Semua method repo di-mock dengan vi.fn() seminimal mungkin.
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { GetDashboardMetricsUseCase } from '@/core/use-cases/dashboard/GetDashboardMetrics';
 import type {
   IDashboardRepository,

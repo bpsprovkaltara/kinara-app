@@ -8,7 +8,7 @@
  * dengan kursor LEBIH BESAR, sehingga konsumen yang menimpa salinannya
  * "mundur". Uji ini memakai dua koneksi nyata dan gerbang eksplisit.
  */
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { PrismaTimRepository } from '@/infrastructure/database/repositories/PrismaTimRepository';
 import { addTeamMembership, changeTeamMembershipRole } from '@/application/services/team-membership-writer';

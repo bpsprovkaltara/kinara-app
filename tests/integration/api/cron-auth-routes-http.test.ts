@@ -3,7 +3,7 @@
  * kosong, atau secret salah → 401, dan handler tidak menjalankan pekerjaannya.
  * Daftar route sengaja eksplisit agar route cron baru ikut ditambahkan di sini.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { invoke, type RouteHandler } from '../../utils/route-harness';
 
 const CRON_SECRET = 'test-cron-secret-0123456789abcdef';

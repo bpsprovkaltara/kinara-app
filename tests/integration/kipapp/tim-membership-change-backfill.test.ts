@@ -5,7 +5,7 @@
  * (`scripts/backfill-tim-membership-changes.ts`):
  * `backfillTimMembershipChanges()`.
  */
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { addTeamMembership, removeTeamMembership } from '@/application/services/team-membership-writer';
 import { recordTimMembershipChange } from '@/application/services/sync-api/tim-membership-change-writer';

@@ -4,7 +4,7 @@
  * terhapus/tidak ada dengan `NotFoundError` (balapan dengan hapus tim); use
  * case tidak boleh membungkusnya menjadi APPLICATION_ERROR (HTTP 500).
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { AddAnggotaTimUseCase } from '@/core/use-cases/tim/AddAnggotaTim';
 import { ConflictError, NotFoundError } from '@/core/errors/domain-error';
 import { assertErr } from '../../../utils/result-assertions';

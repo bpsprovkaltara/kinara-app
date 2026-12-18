@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
 
 const redis = { get: vi.fn(), eval: vi.fn(), del: vi.fn() };
 const getRedisClient = vi.fn();

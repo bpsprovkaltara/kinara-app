@@ -4,7 +4,7 @@
  * dan mutasi referensi memanggil `revalidateTag` (butuh runtime Next).
  */
 import { randomUUID } from 'crypto';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createActor, invoke, sessionFor, uniq, type Actor, type RouteHandler } from '../../utils/route-harness';
 import { createTestUnitKerja } from '../../utils/test-helpers';

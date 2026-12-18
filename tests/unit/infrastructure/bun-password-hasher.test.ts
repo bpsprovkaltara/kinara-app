@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { BunPasswordHasher } from '@/infrastructure/auth/BunPasswordHasher';
 
 // Adapter asli di bawah Bun (project unit, `bun --bun`), bukan mock; cost 4 agar cepat.

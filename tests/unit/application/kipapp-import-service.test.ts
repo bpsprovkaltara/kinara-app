@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
 import { KipappLeaseLostError, type EntryRunResult } from '@/application/services/kipapp/kipapp-entry';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 

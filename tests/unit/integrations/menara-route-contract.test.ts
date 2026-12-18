@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { menaraSyncRequestSchema, menaraUnitMappingsSchema } from '@/shared/validations/menara-sync.validation';
 
 describe('Menara integration HTTP contract', () => {

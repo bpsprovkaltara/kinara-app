@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { Aktivitas } from '@/core/entities/Aktivitas';
 import type { IAktivitasRepository } from '@/core/repositories/IAktivitasRepository';
 import { UpdateAktivitasUseCase } from '@/core/use-cases/aktivitas/UpdateAktivitas';

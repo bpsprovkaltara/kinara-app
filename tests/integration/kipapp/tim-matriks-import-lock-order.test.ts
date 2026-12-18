@@ -32,7 +32,7 @@
  * produksi yang sama dengan gate eksplisit memberi determinisme penuh,
  * sekaligus tetap menguji fungsi nyata yang dipanggil kedua jalur itu.
  */
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createTestPegawai, createTestTim, createTestUnitKerja } from '../../utils/test-helpers';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';

@@ -1,7 +1,7 @@
 /**
  * Integration M2: PrismaAktivitasRepository untuk aktivitas belum tertaut.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { PrismaAktivitasRepository } from '@/infrastructure/database/repositories/PrismaAktivitasRepository';
 import { cleanupTestData } from '../../utils/test-helpers';

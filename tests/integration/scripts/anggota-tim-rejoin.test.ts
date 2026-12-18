@@ -13,7 +13,7 @@
  * `DATABASE_URL` dioper eksplisit dari DB run worktree dan dicek dulu.
  */
 import { spawnSync } from 'node:child_process';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { PrismaAnggotaTimRepository } from '@/infrastructure/database/repositories/PrismaAnggotaTimRepository';
 import { todayInTimezone } from '@/shared/utils/timezone';

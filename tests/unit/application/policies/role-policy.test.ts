@@ -5,7 +5,7 @@
  * Tidak ada database — semua test menggunakan objek session literal sederhana.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import {
   isPPK,
   isAdminOrHR,

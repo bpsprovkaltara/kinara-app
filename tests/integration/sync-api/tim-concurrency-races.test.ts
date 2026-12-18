@@ -9,7 +9,7 @@
  * (`sync_tim_membership_change_cursor`). Pintu tulis yang menyentuh tim
  * mengunci baris `tim` SEBELUM membaca keadaan tim atau menulis keanggotaan.
  */
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { randomUUID } from 'crypto';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { noFence, runEntries } from '@/application/services/kipapp/kipapp-entry';

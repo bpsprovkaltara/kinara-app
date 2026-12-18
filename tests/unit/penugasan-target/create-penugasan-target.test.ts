@@ -8,7 +8,7 @@
  * 4. Happy path: semua guard lolos → repository.create dipanggil, result.ok true
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { CreatePenugasanTargetUseCase } from '@/core/use-cases/penugasan-target/CreatePenugasanTarget';
 import type { IPenugasanTargetRepository } from '@/core/repositories/IPenugasanTargetRepository';
 import { PenugasanTarget } from '@/core/entities/PenugasanTarget';

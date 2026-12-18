@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { apiDelete, ApiError, apiGet, apiPatch, apiPost } from '@/shared/lib/api-client';
 
 const json = (body: unknown, status = 200) =>

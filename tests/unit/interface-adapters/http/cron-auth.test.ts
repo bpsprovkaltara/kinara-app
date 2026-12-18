@@ -1,7 +1,7 @@
 /**
  * Verifikasi fail-closed + timing-safe match untuk header x-cron-secret.
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'bun:test';
 import { isValidCronSecret } from '@/interface-adapters/http/cron-auth';
 
 describe('isValidCronSecret', () => {

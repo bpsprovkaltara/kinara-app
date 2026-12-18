@@ -29,7 +29,7 @@
  * `recordTimMembershipChange`, `recordTimTeamChange`, `changeTeamMembershipRole`)
  * alih-alih lewat `apply()`, supaya titik injeksi gate presisi dan deterministik.
  */
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { randomUUID } from 'crypto';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createTestPegawai, createTestPeriode, createTestTim, createTestUnitKerja } from '../../utils/test-helpers';

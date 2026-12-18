@@ -2,7 +2,7 @@
  * HTTP siklus penugasan: jadwal rilis, penutupan (carry-over aktivitas belum
  * selesai + laporan bulanan otomatis), dan cron auto-assess yang fail-closed.
  */
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';

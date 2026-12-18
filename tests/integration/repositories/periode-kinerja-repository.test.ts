@@ -2,7 +2,7 @@
  * Integrasi PrismaPeriodeKinerjaRepository terhadap kinara_test: soft delete,
  * filter, dan aktivasi eksklusif (hanya satu periode aktif).
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { PrismaPeriodeKinerjaRepository } from '@/infrastructure/database/repositories/PrismaPeriodeKinerjaRepository';
 import { JenisPeriode, PeriodeStatus } from '@/core/entities/PeriodeKinerja';

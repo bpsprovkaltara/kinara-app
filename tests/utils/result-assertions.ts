@@ -2,7 +2,7 @@
  * Assertion Result untuk test: gagal bila cabang salah, lalu mempersempit tipe
  * sehingga `expect` berikutnya tidak perlu dibungkus `if` (vitest/no-conditional-expect).
  */
-import { expect } from 'vitest';
+import { expect } from 'bun:test';
 import type { Err, Ok, Result } from '@/shared-kernel/result';
 
 export function assertOk<T, E>(result: Result<T, E>): asserts result is Ok<T> {
