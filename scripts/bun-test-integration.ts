@@ -2,9 +2,13 @@ import { randomBytes } from 'node:crypto';
 import { seedIntegrationDatabase } from '../tests/utils/seed-integration-database';
 import { dropLocalTestDatabase, prepareLocalTestDatabase } from '../tests/utils/test-db';
 
-// Argumen opsional: hanya jalankan berkas tertentu (mis. `bun run test:bun:integration tests/integration/foo.test.ts`).
-const files = process.argv.length > 2
-  ? process.argv.slice(2)
+// Argumen opsional: `--flag` diteruskan ke `bun test` (mis. `--coverage`); sisanya berkas yang
+// dijalankan (mis. `bun run test:bun:integration tests/integration/foo.test.ts`).
+const args = process.argv.slice(2);
+const flags = args.filter((arg) => arg.startsWith('--'));
+const given = args.filter((arg) => !arg.startsWith('--'));
+const files = given.length > 0
+  ? given
   : Array.from(new Bun.Glob('tests/{integration,api}/**/*.test.ts').scanSync()).sort();
 if (files.length === 0) throw new Error('Tidak ada berkas tes integrasi');
 
@@ -25,7 +29,7 @@ try {
 
   const runner = Bun.spawn([
     process.execPath, '--no-env-file', 'test', '--isolate', '--max-concurrency=1', '--timeout=30000',
-    ...files.map((file) => `./${file}`),
+    ...flags, ...files.map((file) => `./${file}`),
   ], {
     env: { ...process.env, DATABASE_URL: url },
     stdio: ['inherit', 'inherit', 'inherit'],
