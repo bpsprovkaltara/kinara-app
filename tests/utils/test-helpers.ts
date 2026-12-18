@@ -181,15 +181,17 @@ export const createTestPegawai = async (
   }
 
   const { unitKerjaId: _, ...rest } = overrides;
+  // Date.now() saja bentrok bila dua pegawai dibuat paralel dalam milidetik yang sama.
+  const unique = `${Date.now()}${Math.floor(Math.random() * 1_000_000)}`;
 
   return prisma.pegawai.create({
     data: {
       userId: currentUserId,
       unitKerjaId,
       role: "PEGAWAI",
-      nip: `19${Date.now().toString().padStart(16, "0")}`,
+      nip: `19${unique.padStart(16, "0")}`,
       namaLengkap: "Test Pegawai",
-      email: `test-pegawai-${Date.now()}@example.com`,
+      email: `test-pegawai-${unique}@example.com`,
       jabatan: "Kepala",
       jenisJabatan: "JPT",
       golongan: "IV/a",
