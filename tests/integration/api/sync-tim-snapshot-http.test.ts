@@ -136,6 +136,54 @@ describe('GET /api/v1/sync/tim/keanggotaan/snapshot', () => {
     expect((second.json.data as { snapshotCursor: string }).snapshotCursor).toBe(snapshotCursor);
   });
 
+  it('payload membawa ID tim KIPAPP, ID unit kerja Menara, rentang periode, dan waktu pembaruan (issue #96)', async () => {
+    const unit = await createTestUnitKerja(prisma, { name: 'Unit Kontrak Menara' });
+    await prisma.unitKerja.update({ where: { id: unit.id }, data: { menaraUnitKerjaId: `mu-${randomUUID()}` } });
+    const periode = await prisma.periodeKinerja.create({
+      data: { name: 'Periode Kontrak', year: 2026, startDate: new Date('2026-01-01'), endDate: new Date('2026-12-31') },
+    });
+    const tim = await createTestTim(prisma, { name: 'Tim Kontrak Menara', unitKerjaId: unit.id, periodeId: periode.id });
+    await prisma.tim.update({ where: { id: tim.id }, data: { kipappTimId: `kt-${randomUUID()}` } });
+    const pegawai = await createTestPegawai(prisma, undefined, {
+      namaLengkap: 'Pegawai Kontrak',
+      unitKerjaId: unit.id,
+      nip: `19${randomUUID().replace(/-/g, '')}`.slice(0, 18),
+      menaraPegawaiId: `mp-${randomUUID()}`,
+    });
+    const timDb = await prisma.tim.findUniqueOrThrow({ where: { id: tim.id } });
+    const unitDb = await prisma.unitKerja.findUniqueOrThrow({ where: { id: unit.id } });
+    const expectedTim = {
+      id: tim.id,
+      name: 'Tim Kontrak Menara',
+      kipappTimId: timDb.kipappTimId,
+      unitKerja: { id: unit.id, name: unit.name, code: unit.code, menaraUnitKerjaId: unitDb.menaraUnitKerjaId },
+      periode: { id: periode.id, name: 'Periode Kontrak', year: 2026, startDate: '2026-01-01', endDate: '2026-12-31' },
+      deletedAt: null,
+    };
+    const membership = await addTeamMembership(prisma, { timId: tim.id, pegawaiId: pegawai.id, sumber: 'MANUAL' });
+    const client = await createSyncApiClient(prisma, { name: `k96-${Date.now()}`, scopes: [SYNC_API_SCOPE_TIM_READ] });
+    let after: string | undefined;
+    let found: Record<string, unknown> | undefined;
+    for (let page = 0; page < 40 && !found; page += 1) {
+      const params = new URLSearchParams({ limit: '50' });
+      if (after) params.set('after', after);
+      const res = await invoke(GET, {
+        path: `/api/v1/sync/tim/keanggotaan/snapshot?${params.toString()}`,
+        headers: { authorization: `Bearer ${client.plaintextKey}` },
+      });
+      const data = res.json.data as { items: Array<Record<string, unknown>>; hasMore: boolean; nextAfterId: string | null };
+      found = data.items.find((item) => item.id === membership.id);
+      if (!data.hasMore || !data.nextAfterId) break;
+      after = data.nextAfterId;
+    }
+    expect(found).toMatchObject({
+      tim: expectedTim,
+      pegawai: { nip: pegawai.nip, menaraPegawaiId: pegawai.menaraPegawaiId },
+      statusUpdatedAt: null,
+      updatedAt: membership.updatedAt.toISOString(),
+    });
+  });
+
   it('menolak nama klien duplikat', async () => {
     const name = `dup-${Date.now()}`;
     await createSyncApiClient(prisma, { name, scopes: [SYNC_API_SCOPE_TIM_READ] });

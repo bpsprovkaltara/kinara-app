@@ -7,6 +7,7 @@
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { readCurrentChangeCursor } from '@/application/services/sync-api/tim-membership-change-writer';
+import { serializeTimSummary, TIM_SUMMARY_INCLUDE } from '@/application/services/sync-api/tim-summary';
 import {
   SyncTimMembershipItemSchema,
   type SyncTimMembershipSnapshot,
@@ -89,7 +90,7 @@ export async function listTimMembershipSnapshot(
     orderBy: { id: 'asc' },
     take,
     include: {
-      tim: { include: { unitKerja: true, periode: true } },
+      tim: { include: TIM_SUMMARY_INCLUDE },
       pegawai: { select: { nip: true, menaraPegawaiId: true } },
     },
   });
@@ -113,16 +114,9 @@ export async function listTimMembershipSnapshot(
       status: row.status,
       catatan: row.catatan,
       deletedAt: iso(row.deletedAt),
-      tim: {
-        id: row.tim.id,
-        name: row.tim.name,
-        unitKerja: row.tim.unitKerja
-          ? { id: row.tim.unitKerja.id, name: row.tim.unitKerja.name, code: row.tim.unitKerja.code }
-          : null,
-        periode: row.tim.periode
-          ? { id: row.tim.periode.id, name: row.tim.periode.name, year: row.tim.periode.year }
-          : null,
-      },
+      statusUpdatedAt: iso(row.statusDiubahPada),
+      updatedAt: iso(row.updatedAt)!,
+      tim: serializeTimSummary(row.tim),
       pegawai: {
         nip: row.pegawai.nip,
         menaraPegawaiId: row.pegawai.menaraPegawaiId,
