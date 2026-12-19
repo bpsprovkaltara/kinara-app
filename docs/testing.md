@@ -12,7 +12,7 @@ Kinara uses server-bun, e2e and docker lanes (`TESTING.md` §2a). Server code ru
 | Unit | `bun run test:unit` | `bun test --isolate`: `tests/unit/**`; no DB, Redis or network |
 | Component | `bun run test:component` | `bun test --isolate` with happy-dom (`tests/component-preload.ts`): `tests/component/**`, React Testing Library; no DB or network |
 | Integration | `bun run test:integration` | `tests/integration/**` and `tests/api/**` against an isolated worktree test DB, sequentially |
-| Both | `bun run test` | Unit and integration |
+| All Bun test lanes | `bun run test` | Unit, component and integration |
 | CI gate | `bun run test:coverage` | Unit, component and integration with coverage thresholds |
 | E2E | `bun run test:e2e` | Playwright login, role matrix, axe and Menara UI |
 | Menara E2E | `bun run test:e2e:menara` | E2E filtered to `tests/e2e/menara-pegawai.spec.ts` |
@@ -27,29 +27,21 @@ Coverage of the three lanes is merged by `scripts/coverage-gate.ts`. Unit tests 
 
 ## Coverage
 
-Coverage comes from `bun test --coverage` (lcov: lines and functions only). It includes all `src/` and `proxy.ts`; exclusions are the generated Prisma client and `*.d.ts` files (`NOT_SOURCE` in `scripts/coverage-gate.ts`).
+Coverage comes from `bun test --coverage`. Bun reports lines and functions in lcov. The gate includes all `src/` and `proxy.ts` except the generated Prisma client and `*.d.ts` files (`NOT_SOURCE` in [coverage-gate.ts](../scripts/coverage-gate.ts)). Bun omits files that tests never load, so the gate estimates their size and counts them at 0%.
 
-The global threshold is a baseline floor that may only increase toward 80%. The gap includes browser code without a browser lane: `src/presentation/` (18/3354 lines) and app page/layout `.tsx` files (0/1414 lines). A like-for-like Vitest 4 comparison using old exclusions without `include` measured lines 90.36%, functions 88.46%, branches 81.27% and statements 88.06%, above 80% as in Vitest 3.
+The global floor may only increase toward the 80% target in [issue #43](https://github.com/bpsprovkaltara/kinara-app/issues/43). The component lane covers interactive forms, shared controls, dashboard sections and the IKU, Pegawai, Proyek and Tim pages. The presentation gate measures `src/presentation/`. App pages count toward the global gate.
 
-| Metric | Baseline | Threshold | Measured | Follow-up |
-|---|---|---|---|---|
-| lines | 53.45% | 53 | 2026-11-04 | Toward 80% via browser lane, bpsprovkaltara/kinara-app#43 |
-| functions | 42.99% | 42 | 2026-11-04 | #43 |
-| branches | 44.34% | 44 | 2026-11-04 | #43 |
-| statements | 52.39% | 52 | 2026-11-04 | #43 |
+| Group | Lines measured | Lines floor | Functions measured | Functions floor |
+|---|---:|---:|---:|---:|
+| Global | 54.34% | 54.2% | 54.02% | 53.9% |
+| Presentation | 33.26% | 33.1% | 22.13% | 22% |
+| Server | 86.50% | 80% | 88.40% | 80% |
+| Menara | 97.39% | 80% | 96.30% | 80% |
+| Sync-tim | 99.56% | 80% | 100.00% | 80% |
 
-Two 80% gates apply to lines/functions/branches/statements:
+Measurements are from the local full run on 2026-12-19. The global and presentation floors leave a margin for CI variation.
 
-- Server code: `src/{core,application,infrastructure,interface-adapters,shared,shared-kernel}/**` and `src/app/api/**` (measured 88.96/87.14/80.31/86.66).
-- Menara integration: `menara-sync-service.ts`, `menara-client.ts`, `menara-feature.ts`, `menara-sync.validation.ts`. The full suite measures this.
-
-### Coverage gate on `bun test` (issue #126)
-
-`bun run test:coverage` runs the unit and integration lanes with lcov output, then `scripts/coverage-gate.ts` merges both and enforces the groups defined in `GROUPS`: a global floor, 80% for server code, the four Menara files and the sync-tim files. A failure names the group below its threshold. Differences from istanbul, measured 2026-12-18:
-
-- Bun's lcov has lines and functions only, so the gate checks those two; branches and statements are not measured.
-- Bun omits files no test loads. The gate counts them as 0% with an estimated size (non-blank, non-comment lines), so untested files still lower the percentage.
-- Global floor re-baselined for Bun: lines 39 (measured 40.76% locally, including the component lane), functions 43 (44.05%); it may only increase. Server code measures 86.41% lines and 88.06% functions, Menara 97.39/96.30, sync-tim 99.56/100.
+`bun run test:coverage` merges the unit, component and integration lcov reports and names any group below its floor. The server gate covers the layers listed in `SERVER_CODE`. The Menara and sync-tim gates cover the files listed in `GROUPS`.
 
 ## CI runners
 

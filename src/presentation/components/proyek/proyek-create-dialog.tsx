@@ -112,7 +112,7 @@ export function ProyekCreateDialog({
               </Label>
               <Input
                 placeholder="Auto-generated (misal: PRY-01)"
-                {...register("code")}
+                {...register("code", { setValueAs: (value: string) => value || undefined })}
                 onChange={(e) => {
                   const value = e.target.value.toUpperCase();
                   setValue("code", value);

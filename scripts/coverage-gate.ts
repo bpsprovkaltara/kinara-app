@@ -2,9 +2,8 @@
  * Gate coverage per jalur dari lcov `bun test --coverage` (issue #126).
  *
  * Bun hanya menulis baris (`DA`/`LF`/`LH`) dan fungsi (`FNF`/`FNH`) ke lcov: tanpa cabang
- * dan statement, jadi gate ini mengukur lines dan functions saja. Beberapa lcov (unit +
- * integrasi) digabung: baris/fungsi dianggap tercakup bila tercakup di salah satu berkas.
- * Grup dan ambangnya meniru ambang coverage lama (istanbul) yang diukur ulang untuk Bun.
+ * dan statement, jadi gate ini mengukur lines dan functions saja. Lcov unit, komponen,
+ * dan integrasi digabung agar cakupan dari ketiga jalur dihitung bersama.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -49,15 +48,20 @@ const SERVER_CODE = [
 ];
 
 /**
- * Floor global = baseline terukur lcov Bun 2026-12-19 (lines 40,76%, functions 44,05% lokal; margin untuk selisih CI, termasuk lane komponen);
- * hanya boleh naik, target 80 (docs/testing.md). Lebih rendah dari baseline istanbul
- * karena Bun tak melaporkan cabang/statement dan ukuran berkas tak termuat hanya perkiraan.
+ * Batas minimum global menuju target 80%. Lihat docs/testing.md untuk hasil ukur
+ * dan margin terhadap selisih CI.
  */
-export const GLOBAL_FLOOR: Threshold = { lines: 39, functions: 43 };
+export const GLOBAL_FLOOR: Threshold = { lines: 54.2, functions: 53.9 };
 
 export const GROUPS: Group[] = [
   { name: 'global', include: SOURCE, exclude: NOT_SOURCE, threshold: GLOBAL_FLOOR },
   { name: 'server', include: SERVER_CODE, exclude: NOT_SOURCE, threshold: { lines: 80, functions: 80 } },
+  {
+    name: 'presentation',
+    include: ['src/presentation/**/*.{ts,tsx}'],
+    exclude: NOT_SOURCE,
+    threshold: { lines: 33.1, functions: 22 },
+  },
   {
     name: 'menara',
     include: [
