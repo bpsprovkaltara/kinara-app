@@ -2,7 +2,7 @@
  * Matriks peran navigasi AppShell (#66): entri tiap peran sama dengan sidebar
  * sebelum migrasi, dan rail desktop serta sheet mobile memakai sumber yang sama.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { buildNavGroups, findActiveNavId } from '@/presentation/components/layout/navigation';
 
 const labels = (role: string | undefined, isKetuaTim: boolean) =>
