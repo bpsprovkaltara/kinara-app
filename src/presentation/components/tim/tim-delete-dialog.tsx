@@ -45,7 +45,7 @@ export function TimDeleteDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md rounded-2xl">
         <DialogHeader>
-          <DialogTitle className="text-red-600">Hapus Tim</DialogTitle>
+          <DialogTitle className="text-destructive">Hapus Tim</DialogTitle>
           <DialogDescription>
             Apakah Anda yakin ingin menghapus tim{" "}
             <strong>{namaTim}</strong>? Semua anggota akan dikeluarkan dari tim
@@ -53,7 +53,7 @@ export function TimDeleteDialog({
           </DialogDescription>
         </DialogHeader>
         {isError && (
-          <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+          <p className="text-sm text-destructive bg-destructive/10 p-3 rounded-lg">
             Gagal menghapus tim. Silakan coba lagi.
           </p>
         )}

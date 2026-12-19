@@ -36,14 +36,14 @@ export function AktivitasBahanContext({ kegiatanId }: AktivitasBahanContextProps
   if (!isLoading && bahanList.length === 0) return null;
 
   return (
-    <div className="space-y-2 border-t border-warm-200 pt-4">
-      <h3 className="text-sm font-medium text-navy-800 flex items-center gap-2">
-        <BookOpen className="h-4 w-4 text-navy-400" />
+    <div className="space-y-2 border-t border-border pt-4">
+      <h3 className="text-sm font-medium text-foreground flex items-center gap-2">
+        <BookOpen className="h-4 w-4 text-muted-foreground" />
         Bahan kegiatan ({isLoading ? "…" : bahanList.length})
       </h3>
 
       {isLoading ? (
-        <div className="flex items-center gap-2 text-sm text-navy-400 py-2">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           Memuat bahan...
         </div>
@@ -67,9 +67,9 @@ export function AktivitasBahanContext({ kegiatanId }: AktivitasBahanContextProps
               <li key={link.id} className="flex items-start gap-2 text-sm">
                 {/* Ikon kecil sebagai indikator jenis */}
                 {href ? (
-                  <ExternalLink className="h-3.5 w-3.5 mt-0.5 text-navy-400 shrink-0" />
+                  <ExternalLink className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0" />
                 ) : (
-                  <File className="h-3.5 w-3.5 mt-0.5 text-navy-400 shrink-0" />
+                  <File className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0" />
                 )}
                 <div className="min-w-0 flex-1">
                   {href ? (
@@ -77,22 +77,22 @@ export function AktivitasBahanContext({ kegiatanId }: AktivitasBahanContextProps
                       href={href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-navy-700 hover:text-navy-900 hover:underline font-medium truncate block"
+                      className="text-content-secondary hover:text-foreground hover:underline font-medium truncate block"
                     >
                       {bahan.judul}
                     </a>
                   ) : (
-                    <span className="text-navy-700 font-medium truncate block">{bahan.judul}</span>
+                    <span className="text-content-secondary font-medium truncate block">{bahan.judul}</span>
                   )}
                   {link.catatan && (
-                    <p className="text-xs text-navy-500 mt-0.5 line-clamp-2">{link.catatan}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{link.catatan}</p>
                   )}
                   {bahan.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-1">
                       {bahan.tags.slice(0, 4).map((tag) => (
                         <span
                           key={tag}
-                          className="inline-block bg-warm-100 text-navy-600 text-[10px] px-1.5 py-0.5 rounded"
+                          className="inline-block bg-muted text-content-secondary text-[10px] px-1.5 py-0.5 rounded"
                         >
                           {tag}
                         </span>

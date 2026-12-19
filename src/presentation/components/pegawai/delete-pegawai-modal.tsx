@@ -3,19 +3,10 @@
 
 /**
  * Modul: Komponen: delete-pegawai-modal.tsx
- * Tanggung jawab: Komponen UI reusable presentasi.
+ * Tanggung jawab: Konfirmasi hapus pegawai di atas `ConfirmDialog` registry.
  */
 
-import { Loader2, Trash2 } from "lucide-react";
-import { Button } from "@/presentation/components/registry-ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/presentation/components/registry-ui/dialog";
+import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
 import { useDeletePegawai, PegawaiData } from "@/presentation/hooks/use-pegawai";
 
 interface DeletePegawaiModalProps {
@@ -28,48 +19,35 @@ interface DeletePegawaiModalProps {
 export function DeletePegawaiModal({ isOpen, onClose, pegawai }: DeletePegawaiModalProps) {
   const deleteMutation = useDeletePegawai();
 
-  const handleDelete = () => {
-    if (!pegawai) return;
-    deleteMutation.mutate(pegawai.id, {
-      onSuccess: () => {
-        onClose();
-      },
-    });
+  // Galat mutasi ditampilkan di dialog; `false` menahan dialog tetap terbuka.
+  const handleDelete = async () => {
+    if (!pegawai) return false;
+    try {
+      await deleteMutation.mutateAsync(pegawai.id);
+    } catch {
+      return false;
+    }
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="sm:max-w-md rounded-2xl">
-        <DialogHeader>
-          <DialogTitle>Hapus Pegawai</DialogTitle>
-          <DialogDescription>
-            Apakah Anda yakin ingin menghapus data <strong>{pegawai?.namaLengkap}</strong>? 
-            Tindakan ini tidak dapat dibatalkan.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button
-            variant="ghost"
-            onClick={onClose}
-            className="rounded-xl"
-          >
-            Batal
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={handleDelete}
-            disabled={deleteMutation.isPending}
-            className="rounded-xl"
-          >
-            {deleteMutation.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-            ) : (
-              <Trash2 className="h-4 w-4 mr-2" />
-            )}
-            Ya, Hapus
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDialog
+      open={isOpen}
+      onOpenChange={(v) => {
+        if (!v) {
+          deleteMutation.reset();
+          onClose();
+        }
+      }}
+      title="Hapus Pegawai"
+      // String agar dirender sebagai DialogDescription (aria-describedby).
+      description={`Apakah Anda yakin ingin menghapus data ${pegawai?.namaLengkap ?? ""}? Tindakan ini tidak dapat dibatalkan.`}
+      variant="destructive"
+      showReason={false}
+      confirmLabel="Ya, Hapus"
+      busyLabel="Menghapus…"
+      busy={deleteMutation.isPending}
+      error={deleteMutation.isError ? "Gagal menghapus pegawai. Silakan coba lagi." : undefined}
+      onConfirm={handleDelete}
+    />
   );
 }

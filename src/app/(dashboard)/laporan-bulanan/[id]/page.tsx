@@ -33,15 +33,15 @@ const BULAN_NAMES = [
 
 function StatusBadge({ status }: { status: string }) {
   const colors: Record<string, string> = {
-    DONE: "bg-green-100 text-green-700",
-    IN_PROGRESS: "bg-blue-100 text-blue-700",
-    TODO: "bg-gray-100 text-gray-600",
-    BLOCKED: "bg-red-100 text-red-700",
-    REVIEW: "bg-yellow-100 text-yellow-700",
-    REVISI: "bg-orange-100 text-orange-700",
+    DONE: "bg-feedback-success-bg text-content-primary",
+    IN_PROGRESS: "bg-feedback-info-bg text-feedback-info",
+    TODO: "bg-muted text-content-secondary",
+    BLOCKED: "bg-feedback-danger-bg text-feedback-danger",
+    REVIEW: "bg-feedback-warning-bg text-content-accent",
+    REVISI: "bg-feedback-warning/30 text-content-primary",
   };
   return (
-    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${colors[status] ?? "bg-gray-100 text-gray-600"}`}>
+    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${colors[status] ?? "bg-muted text-content-secondary"}`}>
       {status}
     </span>
   );
@@ -60,7 +60,7 @@ export default function LaporanBulananDetailPage({
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-64 p-6">
-        <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+        <Loader2 className="h-6 w-6 animate-spin text-content-secondary" />
       </div>
     );
   }
@@ -68,8 +68,8 @@ export default function LaporanBulananDetailPage({
   if (error || !laporan) {
     return (
       <div className="flex flex-col items-center justify-center min-h-64 p-6 gap-3">
-        <AlertCircle className="h-8 w-8 text-red-400" />
-        <p className="text-gray-600">Laporan tidak ditemukan.</p>
+        <AlertCircle className="h-8 w-8 text-feedback-danger" />
+        <p className="text-content-secondary">Laporan tidak ditemukan.</p>
         <Button variant="outline" onClick={() => router.push("/laporan-bulanan")}>
           Kembali
         </Button>
@@ -121,12 +121,12 @@ export default function LaporanBulananDetailPage({
             <Badge variant={isTimScope ? "default" : "secondary"}>
               {isTimScope ? "Laporan Tim" : "Laporan Pegawai"}
             </Badge>
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-content-secondary">
               {BULAN_NAMES[laporan.bulan]} {laporan.tahun}
             </span>
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">{laporan.judul}</h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <h1 className="text-2xl font-bold text-content-primary">{laporan.judul}</h1>
+          <p className="text-sm text-content-secondary mt-1">
             Di-generate pada:{" "}
             {new Date(laporan.generatedAt).toLocaleString("id-ID", {
               dateStyle: "long",
@@ -141,30 +141,30 @@ export default function LaporanBulananDetailPage({
             {
               label: "Total Aktivitas",
               value: laporan.totalAktivitas,
-              icon: <Target className="h-4 w-4 text-gray-400" />,
+              icon: <Target className="h-4 w-4 text-content-secondary" />,
             },
             {
               label: "Selesai",
               value: laporan.aktivitasSelesai,
-              icon: <CheckCircle2 className="h-4 w-4 text-green-500" />,
+              icon: <CheckCircle2 className="h-4 w-4 text-feedback-success" />,
             },
             {
               label: "% Penyelesaian",
               value: `${laporan.persenPenyelesaian.toFixed(1)}%`,
-              icon: <Clock className="h-4 w-4 text-blue-500" />,
+              icon: <Clock className="h-4 w-4 text-feedback-info" />,
             },
             {
               label: "Total Proyek",
               value: laporan.totalProyek,
-              icon: <Target className="h-4 w-4 text-purple-500" />,
+              icon: <Target className="h-4 w-4 text-brand-primary" />,
             },
           ].map((stat) => (
             <Card key={stat.label} className="p-4 print-card">
               <div className="flex items-center gap-2 mb-1">
                 {stat.icon}
-                <span className="text-xs text-gray-500">{stat.label}</span>
+                <span className="text-xs text-content-secondary">{stat.label}</span>
               </div>
-              <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
+              <p className="text-2xl font-bold text-content-primary">{stat.value}</p>
             </Card>
           ))}
         </div>
@@ -172,14 +172,14 @@ export default function LaporanBulananDetailPage({
         {/* Progress bar global */}
         <Card className="p-4 print-card">
           <div className="flex justify-between items-center mb-2">
-            <span className="text-sm font-medium text-gray-700">Progress Keseluruhan</span>
-            <span className="text-sm font-bold text-gray-900">
+            <span className="text-sm font-medium text-content-primary">Progress Keseluruhan</span>
+            <span className="text-sm font-bold text-content-primary">
               {laporan.persenPenyelesaian.toFixed(1)}%
             </span>
           </div>
-          <div className="h-3 w-full bg-gray-100 rounded-full overflow-hidden">
+          <div className="h-3 w-full bg-muted rounded-full overflow-hidden">
             <div
-              className="h-full bg-green-500 rounded-full transition-all"
+              className="h-full bg-feedback-success rounded-full transition-all"
               style={{ width: `${Math.min(laporan.persenPenyelesaian, 100)}%` }}
             />
           </div>
@@ -188,7 +188,7 @@ export default function LaporanBulananDetailPage({
         {/* Breakdown status aktivitas */}
         {snapshot.ringkasan && (snapshot.ringkasan as any).breakdownStatus && (
           <Card className="p-4 print-card">
-            <h2 className="text-sm font-semibold text-gray-700 mb-3">Breakdown Status</h2>
+            <h2 className="text-sm font-semibold text-content-primary mb-3">Breakdown Status</h2>
             <div className="flex flex-wrap gap-3">
               {Object.entries((snapshot.ringkasan as any).breakdownStatus as Record<string, number>).map(
                 ([status, count]) => (
@@ -205,24 +205,24 @@ export default function LaporanBulananDetailPage({
         {/* Konten scope TIM */}
         {isTimScope && snapshot.ikuBreakdown && (
           <div className="space-y-4">
-            <h2 className="text-lg font-semibold text-gray-800">Breakdown IKU → Proyek</h2>
+            <h2 className="text-lg font-semibold text-content-primary">Breakdown IKU → Proyek</h2>
             {((snapshot as unknown as LaporanTimSnapshot).ikuBreakdown ?? []).map((iku) => (
               <Card key={iku.ikuId} className="p-4 print-card">
-                <h3 className="font-medium text-gray-900 mb-3">
+                <h3 className="font-medium text-content-primary mb-3">
                   [{iku.ikuCode}] {iku.ikuName}
                 </h3>
                 {iku.rkKetuaList.map((rkk) => (
                   <div key={rkk.rkKetuaId} className="ml-4 mb-3">
-                    <p className="text-sm font-medium text-gray-700 mb-2">
+                    <p className="text-sm font-medium text-content-primary mb-2">
                       {rkk.rkKetuaCode} — {rkk.rkKetuaName}
                     </p>
                     <div className="space-y-2 ml-4">
                       {rkk.proyekList.map((p) => (
                         <div key={p.proyekId} className="flex items-center justify-between text-sm">
-                          <span className="text-gray-600">
+                          <span className="text-content-secondary">
                             [{p.proyekCode}] {p.proyekName}
                           </span>
-                          <span className="text-gray-500 shrink-0 ml-4">
+                          <span className="text-content-secondary shrink-0 ml-4">
                             {p.aktivitasSelesai}/{p.totalAktivitas} ({p.persenPenyelesaian.toFixed(0)}%)
                           </span>
                         </div>
@@ -238,19 +238,19 @@ export default function LaporanBulananDetailPage({
         {/* Capaian anggota (scope TIM) */}
         {isTimScope && snapshot.anggotaCapaian && (
           <Card className="p-4 print-card">
-            <h2 className="text-sm font-semibold text-gray-700 mb-3">Capaian Anggota</h2>
+            <h2 className="text-sm font-semibold text-content-primary mb-3">Capaian Anggota</h2>
             <div className="space-y-3">
               {((snapshot as unknown as LaporanTimSnapshot).anggotaCapaian ?? []).map((a) => (
                 <div key={a.pegawaiId} className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-gray-900">{a.namaLengkap}</p>
-                    <p className="text-xs text-gray-500">{a.nip}</p>
+                    <p className="text-sm font-medium text-content-primary">{a.namaLengkap}</p>
+                    <p className="text-xs text-content-secondary">{a.nip}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-medium">
                       {a.aktivitasSelesai}/{a.totalAktivitas}
                     </p>
-                    <p className="text-xs text-gray-500">{a.persenPenyelesaian.toFixed(0)}%</p>
+                    <p className="text-xs text-content-secondary">{a.persenPenyelesaian.toFixed(0)}%</p>
                   </div>
                 </div>
               ))}
@@ -261,20 +261,20 @@ export default function LaporanBulananDetailPage({
         {/* Daftar aktivitas (scope PEGAWAI) */}
         {!isTimScope && snapshot.aktivitasList && (
           <Card className="p-4 print-card">
-            <h2 className="text-sm font-semibold text-gray-700 mb-3">Daftar Aktivitas</h2>
+            <h2 className="text-sm font-semibold text-content-primary mb-3">Daftar Aktivitas</h2>
             <div className="space-y-2">
               {((snapshot as unknown as LaporanPegawaiSnapshot).aktivitasList ?? []).map((a) => (
-                <div key={a.aktivitasId} className="flex items-start justify-between gap-3 py-2 border-b border-gray-50 last:border-0">
+                <div key={a.aktivitasId} className="flex items-start justify-between gap-3 py-2 border-b border-border-subtle last:border-0">
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-900 truncate">
+                    <p className="text-sm font-medium text-content-primary truncate">
                       [{a.code}] {a.name}
                     </p>
-                    <p className="text-xs text-gray-500">{a.proyekName} / {a.rkAnggotaName}</p>
+                    <p className="text-xs text-content-secondary">{a.proyekName} / {a.rkAnggotaName}</p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <StatusBadge status={a.status} />
                     {a.dueDate && (
-                      <span className="text-xs text-gray-400">{a.dueDate}</span>
+                      <span className="text-xs text-content-secondary">{a.dueDate}</span>
                     )}
                     {a.tepakWaktu !== null && (
                       <Badge variant={a.tepakWaktu ? "default" : "destructive"} className="text-xs">
@@ -289,7 +289,7 @@ export default function LaporanBulananDetailPage({
         )}
 
         {/* Footer laporan */}
-        <div className="border-t pt-4 text-xs text-gray-400 text-center">
+        <div className="border-t pt-4 text-xs text-content-secondary text-center">
           Laporan Bulanan Kinara — Dicetak pada{" "}
           {new Date().toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" })}
         </div>

@@ -13,7 +13,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CreateProyekSchema, UpdateProyekSchema, type CreateProyekInput, type UpdateProyekInput } from "@/shared/validations/proyek.validation";
 import { format } from "date-fns";
 
-import { Card } from "@/presentation/components/registry-ui/card";
+import { AlertTriangle } from "lucide-react";
+import { Button } from "@/presentation/components/registry-ui/button";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
+import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 
 import {
@@ -90,7 +93,7 @@ export default function ProyekPage() {
     [debouncedSearchQuery, filterStatus, page],
   );
 
-  const { data: proyekRes, isLoading } = useProyekList(listFilters);
+  const { data: proyekRes, isLoading, isError, refetch } = useProyekList(listFilters);
   const { data: statsProyekRes } = useProyekList({ limit: "100" });
   const { data: rkKetuaRes } = useRKKetuaList();
   const { data: pegawaiRes } = usePegawaiList();
@@ -289,8 +292,24 @@ export default function ProyekPage() {
           }}
         />
 
+        {/* Galat memuat daftar: tampil terpisah agar tidak terbaca sebagai daftar kosong. */}
+        {isError && (
+          <SectionCard noPadding>
+            <EmptyState
+              icon={AlertTriangle}
+              title="Gagal memuat proyek"
+              description="Terjadi kesalahan saat mengambil data. Silakan coba lagi."
+              action={
+                <Button variant="outline" onClick={() => void refetch()}>
+                  Coba Lagi
+                </Button>
+              }
+            />
+          </SectionCard>
+        )}
+
         {/* Views */}
-        {activeView === "table" && (
+        {!isError && activeView === "table" && (
           <ProyekTableView
             proyekList={proyekList}
             isLoading={isLoading}
@@ -304,7 +323,7 @@ export default function ProyekPage() {
           />
         )}
 
-        {activeView === "kanban" && (
+        {!isError && activeView === "kanban" && (
           <ProyekKanbanView
             proyekList={proyekList}
             isLoading={isLoading}
@@ -314,7 +333,7 @@ export default function ProyekPage() {
           />
         )}
 
-        {activeView === "calendar" && (
+        {!isError && activeView === "calendar" && (
           <ProyekCalendarView
             proyekList={proyekList}
             isLoading={isLoading}
@@ -325,7 +344,7 @@ export default function ProyekPage() {
           />
         )}
 
-        {activeView === "gantt" && (
+        {!isError && activeView === "gantt" && (
           <ProyekGanttView
             proyekList={proyekList}
             isLoading={isLoading}
@@ -336,7 +355,7 @@ export default function ProyekPage() {
         )}
 
         {activeView !== "table" && proyekList.length > 0 && (
-          <Card className="border-warm-200">
+          <SectionCard noPadding>
             <ListPagination
               currentCount={proyekList.length}
               itemLabel="proyek"
@@ -345,7 +364,7 @@ export default function ProyekPage() {
               totalPages={totalPages}
               onPageChange={setPage}
             />
-          </Card>
+          </SectionCard>
         )}
 
         {/* Create Dialog */}

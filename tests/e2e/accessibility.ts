@@ -9,11 +9,7 @@ import { expect, type Page } from '@playwright/test';
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
 
 // Hapus entri saat issue-nya selesai.
-const DISABLED_RULES = [
-  'color-contrast', // https://github.com/bpsprovkaltara/kinara-app/issues/45
-  'button-name', // https://github.com/bpsprovkaltara/kinara-app/issues/45
-  'scrollable-region-focusable', // https://github.com/bpsprovkaltara/kinara-app/issues/45
-];
+const DISABLED_RULES: string[] = [];
 
 export async function expectNoSeriousA11yViolations(page: Page): Promise<void> {
   const result = await new AxeBuilder({ page }).withTags(WCAG_TAGS).disableRules(DISABLED_RULES).analyze();

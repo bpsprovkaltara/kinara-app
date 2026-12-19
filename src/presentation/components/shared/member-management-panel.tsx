@@ -116,8 +116,8 @@ function SumberBadge({ sumber }: { sumber?: SumberKeanggotaan }) {
       className={cn(
         "rounded-full text-[11px] font-medium gap-1",
         isKipapp
-          ? "bg-sky-50 text-sky-700 border-sky-200"
-          : "bg-navy-50 text-navy-600 border-navy-200"
+          ? "bg-info-bg text-info border-info/30"
+          : "bg-muted text-content-secondary border-border"
       )}
     >
       {isKipapp ? (
@@ -151,14 +151,14 @@ function StatusLapanganBadge({ status }: { status?: StatusKeanggotaan }) {
       className={cn(
         "rounded-full text-[11px] font-medium gap-1",
         isTidakAktif
-          ? "bg-amber-50 text-amber-700 border-amber-200"
-          : "bg-emerald-50 text-emerald-700 border-emerald-200"
+          ? "bg-warning-bg text-content-accent border-warning/30"
+          : "bg-success-bg text-content-primary border-success/30"
       )}
     >
       {isTidakAktif ? (
         <CircleOff className="h-3 w-3" />
       ) : (
-        <CheckCircle2 className="h-3 w-3" />
+        <CheckCircle2 className="h-3 w-3 text-success" />
       )}
       {isTidakAktif ? "Tidak Aktif" : "Sesuai"}
     </Badge>
@@ -316,10 +316,10 @@ export function MemberManagementPanel({
 
   if (isLoading) {
     return (
-      <div className="border border-warm-200 rounded-xl bg-white">
+      <div className="border border-border rounded-xl bg-card">
         <div className="p-8 flex flex-col items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-navy-400 mb-3" />
-          <p className="text-sm text-navy-500">Memuat anggota tim...</p>
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground mb-3" />
+          <p className="text-sm text-muted-foreground">Memuat anggota tim...</p>
         </div>
       </div>
     );
@@ -327,7 +327,7 @@ export function MemberManagementPanel({
 
   if (isError) {
     return (
-      <div className="border border-warm-200 rounded-xl bg-white">
+      <div className="border border-border rounded-xl bg-card">
         <EmptyState
           icon={AlertCircle}
           title="Gagal memuat anggota tim"
@@ -339,7 +339,8 @@ export function MemberManagementPanel({
 
   return (
     <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "aktif" | "riwayat")}>
-      <TabsList className="mb-4">
+      {/* Tab nonaktif registry (muted-foreground di atas bg-muted) gagal kontras 4.5:1. */}
+      <TabsList className="mb-4 text-content-secondary">
         <TabsTrigger value="aktif" className="gap-1.5">
           <Users2 className="h-3.5 w-3.5" />
           Anggota Aktif
@@ -351,20 +352,20 @@ export function MemberManagementPanel({
       </TabsList>
 
       <TabsContent value="aktif" className="mt-0">
-      <div className="border border-warm-200 rounded-xl bg-white overflow-hidden">
+      <div className="border border-border rounded-xl bg-card overflow-hidden">
       {/* Header Section */}
-      <div className="px-6 py-4 border-b border-warm-100 bg-warm-50/50">
-        <div className="flex items-center justify-between mb-4">
+      <div className="px-6 py-4 border-b border-border-subtle bg-muted/50">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
           <div>
-            <h3 className="text-lg font-semibold text-navy-900 flex items-center gap-2">
-              <Users2 className="h-5 w-5 text-navy-600" />
+            <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+              <Users2 className="h-5 w-5 text-content-secondary" />
               Anggota Tim
             </h3>
-            <p className="text-sm text-navy-500 mt-0.5">
+            <p className="text-sm text-content-secondary mt-0.5">
               Kelola anggota dan role untuk tim {timName}
             </p>
           </div>
-          <Button onClick={onAddMember} className="gap-2">
+          <Button onClick={onAddMember} className="gap-2 w-full sm:w-auto">
             <UserPlus className="h-4 w-4" />
             Tambah Anggota
           </Button>
@@ -372,36 +373,36 @@ export function MemberManagementPanel({
 
         {/* Stats Cards */}
         <div className="grid grid-cols-3 gap-3">
-          <div className="bg-white rounded-lg p-3 border border-warm-200">
+          <div className="bg-card rounded-lg p-3 border border-border">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-navy-500 mb-0.5">Total Anggota</p>
-                <p className="text-2xl font-bold text-navy-900">{stats.total}</p>
+                <p className="text-xs text-muted-foreground mb-0.5">Total Anggota</p>
+                <p className="text-2xl font-bold text-foreground">{stats.total}</p>
               </div>
-              <div className="h-10 w-10 rounded-full bg-navy-100 flex items-center justify-center">
-                <Users2 className="h-5 w-5 text-navy-600" />
+              <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
+                <Users2 className="h-5 w-5 text-content-secondary" />
               </div>
             </div>
           </div>
-          <div className="bg-white rounded-lg p-3 border border-warm-200">
+          <div className="bg-card rounded-lg p-3 border border-border">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-navy-500 mb-0.5">Ketua Tim</p>
-                <p className="text-2xl font-bold text-amber-700">{stats.ketua}</p>
+                <p className="text-xs text-muted-foreground mb-0.5">Ketua Tim</p>
+                <p className="text-2xl font-bold text-content-accent">{stats.ketua}</p>
               </div>
-              <div className="h-10 w-10 rounded-full bg-amber-100 flex items-center justify-center">
-                <Crown className="h-5 w-5 text-amber-600" />
+              <div className="h-10 w-10 rounded-full bg-warning-bg flex items-center justify-center">
+                <Crown className="h-5 w-5 text-content-accent" />
               </div>
             </div>
           </div>
-          <div className="bg-white rounded-lg p-3 border border-warm-200">
+          <div className="bg-card rounded-lg p-3 border border-border">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-navy-500 mb-0.5">Anggota</p>
-                <p className="text-2xl font-bold text-sky-600">{stats.anggota}</p>
+                <p className="text-xs text-muted-foreground mb-0.5">Anggota</p>
+                <p className="text-2xl font-bold text-info">{stats.anggota}</p>
               </div>
-              <div className="h-10 w-10 rounded-full bg-sky-100 flex items-center justify-center">
-                <User className="h-5 w-5 text-sky-600" />
+              <div className="h-10 w-10 rounded-full bg-info-bg flex items-center justify-center">
+                <User className="h-5 w-5 text-info" />
               </div>
             </div>
           </div>
@@ -409,21 +410,21 @@ export function MemberManagementPanel({
       </div>
 
       {/* Filters and Search */}
-      <div className="px-6 py-4 border-b border-warm-100 space-y-3">
+      <div className="px-6 py-4 border-b border-border-subtle space-y-3">
         <div className="flex items-center gap-3">
           {/* Search */}
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Cari nama, NIP, atau jabatan..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 rounded-lg border-warm-200"
+              className="pl-10 rounded-lg border-border"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-navy-400 hover:text-navy-600"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-content-secondary"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -432,7 +433,7 @@ export function MemberManagementPanel({
 
           {/* Role Filter */}
           <Select value={roleFilter} onValueChange={(v) => setRoleFilter(v as RoleFilter)}>
-            <SelectTrigger className="w-[180px] rounded-lg border-warm-200">
+            <SelectTrigger aria-label="Filter role anggota" className="w-[180px] rounded-lg border-border">
               <Filter className="h-4 w-4 mr-2" />
               <SelectValue />
             </SelectTrigger>
@@ -446,14 +447,14 @@ export function MemberManagementPanel({
 
         {/* Selection Actions */}
         {selectedIds.size > 0 && (
-          <div className="bg-sky-50 border border-sky-200 rounded-lg p-3 flex items-center justify-between">
+          <div className="bg-info-bg border border-info/30 rounded-lg p-3 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <Badge variant="secondary" className="bg-sky-100 text-sky-700">
+              <Badge variant="secondary" className="bg-info-bg text-info">
                 {selectedIds.size} dipilih
               </Badge>
               <button
                 onClick={clearSelection}
-                className="text-xs text-sky-700 hover:text-sky-800 font-medium"
+                className="text-xs text-info hover:text-info font-medium"
               >
                 Bersihkan
               </button>
@@ -484,11 +485,11 @@ export function MemberManagementPanel({
         <div className="p-12 text-center">
           {searchQuery || roleFilter !== "all" ? (
             <>
-              <Search className="h-12 w-12 text-navy-300 mx-auto mb-3" />
-              <p className="text-sm font-medium text-navy-600 mb-1">
+              <Search className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+              <p className="text-sm font-medium text-content-secondary mb-1">
                 Tidak Ditemukan
               </p>
-              <p className="text-xs text-navy-500 mb-4">
+              <p className="text-xs text-muted-foreground mb-4">
                 Tidak ada anggota yang cocok dengan filter
               </p>
               <Button
@@ -504,11 +505,11 @@ export function MemberManagementPanel({
             </>
           ) : (
             <>
-              <Users2 className="h-12 w-12 text-navy-300 mx-auto mb-3" />
-              <p className="text-sm font-medium text-navy-600 mb-1">
+              <Users2 className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+              <p className="text-sm font-medium text-content-secondary mb-1">
                 Belum Ada Anggota
               </p>
-              <p className="text-xs text-navy-500 mb-4">
+              <p className="text-xs text-muted-foreground mb-4">
                 Tambahkan anggota pertama untuk memulai
               </p>
               <Button variant="outline" size="sm" onClick={onAddMember}>
@@ -521,53 +522,54 @@ export function MemberManagementPanel({
       ) : (
         <Table>
           <TableHeader>
-            <TableRow className="bg-warm-50 hover:bg-warm-50">
+            <TableRow className="bg-muted hover:bg-muted">
               <TableHead className="w-12">
                 <Checkbox
+                  aria-label="Pilih semua anggota"
                   checked={selectedIds.size === filteredMembers.length}
                   onCheckedChange={toggleSelectAll}
                 />
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 <button
                   onClick={() => handleSort("name")}
-                  className="flex items-center gap-2 hover:text-navy-700"
+                  className="flex items-center gap-2 hover:text-foreground"
                 >
                   Anggota
                   {getSortIcon("name")}
                 </button>
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 <button
                   onClick={() => handleSort("nip")}
-                  className="flex items-center gap-2 hover:text-navy-700"
+                  className="flex items-center gap-2 hover:text-foreground"
                 >
                   NIP
                   {getSortIcon("nip")}
                 </button>
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 Jabatan
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 Sumber
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 Status Lapangan
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 <button
                   onClick={() => handleSort("role")}
-                  className="flex items-center gap-2 hover:text-navy-700"
+                  className="flex items-center gap-2 hover:text-foreground"
                 >
                   Role
                   {getSortIcon("role")}
                 </button>
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 <button
                   onClick={() => handleSort("date")}
-                  className="flex items-center gap-2 hover:text-navy-700"
+                  className="flex items-center gap-2 hover:text-foreground"
                 >
                   Mulai
                   {getSortIcon("date")}
@@ -581,12 +583,13 @@ export function MemberManagementPanel({
               <TableRow
                 key={member.id}
                 className={cn(
-                  "hover:bg-warm-50/50 transition-colors",
-                  selectedIds.has(member.id) && "bg-sky-50/50"
+                  "hover:bg-muted/50 transition-colors",
+                  selectedIds.has(member.id) && "bg-info-bg/50"
                 )}
               >
                 <TableCell>
                   <Checkbox
+                    aria-label={`Pilih ${member.pegawai.namaLengkap}`}
                     checked={selectedIds.has(member.id)}
                     onCheckedChange={() => toggleSelect(member.id)}
                   />
@@ -597,15 +600,15 @@ export function MemberManagementPanel({
                       name={member.pegawai.namaLengkap}
                       size="md"
                     />
-                    <span className="font-medium text-navy-900">
+                    <span className="font-medium text-foreground">
                       {member.pegawai.namaLengkap}
                     </span>
                   </div>
                 </TableCell>
-                <TableCell className="py-3 text-navy-500 font-mono text-xs">
+                <TableCell className="py-3 text-content-secondary font-mono text-xs">
                   {member.pegawai.nip}
                 </TableCell>
-                <TableCell className="py-3 text-navy-600">
+                <TableCell className="py-3 text-content-secondary">
                   {member.pegawai.jabatan}
                 </TableCell>
                 <TableCell className="py-3">
@@ -620,8 +623,8 @@ export function MemberManagementPanel({
                     className={cn(
                       "rounded-full text-[11px] font-medium",
                       member.isKetua
-                        ? "bg-amber-50 text-amber-700 border-amber-200"
-                        : "bg-navy-50 text-navy-600 border-navy-200"
+                        ? "bg-warning-bg text-content-accent border-warning/30"
+                        : "bg-muted text-content-secondary border-border"
                     )}
                   >
                     {member.isKetua ? (
@@ -637,7 +640,7 @@ export function MemberManagementPanel({
                     )}
                   </Badge>
                 </TableCell>
-                <TableCell className="py-3 text-xs text-navy-500">
+                <TableCell className="py-3 text-xs text-muted-foreground">
                   {formatTanggal(member.tanggalMulai ?? member.createdAt)}
                 </TableCell>
                 <TableCell className="py-3">
@@ -646,7 +649,7 @@ export function MemberManagementPanel({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-navy-400 hover:text-navy-600"
+                        className="h-8 w-8 text-muted-foreground hover:text-content-secondary"
                         aria-label="Menu anggota"
                       >
                         <MoreVertical className="h-4 w-4" />
@@ -692,7 +695,7 @@ export function MemberManagementPanel({
                       )}
                       <DropdownMenuItem
                         onClick={() => onRemoveMember(member.id)}
-                        className="text-red-600 focus:text-red-600 focus:bg-red-50"
+                        className="text-feedback-danger focus:text-feedback-danger focus:bg-feedback-danger-bg"
                       >
                         <Trash2 className="h-4 w-4 mr-2" />
                         Keluarkan dari Tim
@@ -708,8 +711,8 @@ export function MemberManagementPanel({
 
       {/* Footer Info */}
       {filteredMembers.length > 0 && (
-        <div className="px-6 py-3 border-t border-warm-100 bg-warm-50/30">
-          <p className="text-xs text-navy-500">
+        <div className="px-6 py-3 border-t border-border-subtle bg-muted/30">
+          <p className="text-xs text-muted-foreground">
             Menampilkan {filteredMembers.length} dari {members.length} anggota
             {(searchQuery || roleFilter !== "all") && " (terfilter)"}
           </p>
@@ -719,21 +722,21 @@ export function MemberManagementPanel({
       </TabsContent>
 
       <TabsContent value="riwayat" className="mt-0">
-        <div className="border border-warm-200 rounded-xl bg-white overflow-hidden">
-          <div className="px-6 py-4 border-b border-warm-100 bg-warm-50/50">
-            <h3 className="text-lg font-semibold text-navy-900 flex items-center gap-2">
-              <History className="h-5 w-5 text-navy-600" />
+        <div className="border border-border rounded-xl bg-card overflow-hidden">
+          <div className="px-6 py-4 border-b border-border-subtle bg-muted/50">
+            <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+              <History className="h-5 w-5 text-content-secondary" />
               Riwayat Anggota
             </h3>
-            <p className="text-sm text-navy-500 mt-0.5">
+            <p className="text-sm text-content-secondary mt-0.5">
               Anggota yang sudah keluar dari tim {timName}, beserta tanggal mulai dan selesai.
             </p>
           </div>
 
           {riwayatRes.isLoading ? (
             <div className="p-8 flex flex-col items-center justify-center">
-              <Loader2 className="h-8 w-8 animate-spin text-navy-400 mb-3" />
-              <p className="text-sm text-navy-500">Memuat riwayat anggota...</p>
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground mb-3" />
+              <p className="text-sm text-muted-foreground">Memuat riwayat anggota...</p>
             </div>
           ) : riwayatRes.isError ? (
             <EmptyState
@@ -750,48 +753,48 @@ export function MemberManagementPanel({
           ) : (
             <Table>
               <TableHeader>
-                <TableRow className="bg-warm-50 hover:bg-warm-50">
-                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                <TableRow className="bg-muted hover:bg-muted">
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                     Anggota
                   </TableHead>
-                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                     NIP
                   </TableHead>
-                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                     Jabatan
                   </TableHead>
-                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                     Sumber
                   </TableHead>
-                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                     Status Lapangan
                   </TableHead>
-                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                     Mulai
                   </TableHead>
-                  <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium">
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                     Selesai
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {riwayatList.map((member) => (
-                  <TableRow key={member.id} className="hover:bg-warm-50/50 transition-colors">
+                  <TableRow key={member.id} className="hover:bg-muted/50 transition-colors">
                     <TableCell className="py-3">
                       <div className="flex items-center gap-3">
                         <AvatarInitials
                           name={member.pegawai?.namaLengkap ?? "—"}
                           size="md"
                         />
-                        <span className="font-medium text-navy-900">
+                        <span className="font-medium text-foreground">
                           {member.pegawai?.namaLengkap ?? "—"}
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="py-3 text-navy-500 font-mono text-xs">
+                    <TableCell className="py-3 text-content-secondary font-mono text-xs">
                       {member.pegawai?.nip ?? "—"}
                     </TableCell>
-                    <TableCell className="py-3 text-navy-600">
+                    <TableCell className="py-3 text-content-secondary">
                       {member.pegawai?.jabatan ?? "—"}
                     </TableCell>
                     <TableCell className="py-3">
@@ -800,10 +803,10 @@ export function MemberManagementPanel({
                     <TableCell className="py-3">
                       <StatusLapanganBadge status={member.status} />
                     </TableCell>
-                    <TableCell className="py-3 text-xs text-navy-500">
+                    <TableCell className="py-3 text-xs text-muted-foreground">
                       {formatTanggal(member.tanggalMulai)}
                     </TableCell>
-                    <TableCell className="py-3 text-xs text-navy-500">
+                    <TableCell className="py-3 text-xs text-muted-foreground">
                       {formatTanggal(member.tanggalSelesai)}
                     </TableCell>
                   </TableRow>

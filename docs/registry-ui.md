@@ -13,6 +13,8 @@ bun run registry:check          # harus lolos sebelum commit
 - Alias `ui` di `components.json` mengarah ke `registry-ui`. Komponen khusus Kinara ditaruh di luar folder itu (mis. `components/ui/`, `components/shared/`).
 - `button-variants.ts` ikut item `button`; nama item = nama berkas.
 - Pemanggil memakai impor `@/presentation/components/registry-ui/<nama>`.
+- Item bertipe pola (`registry:component`: `section-card`, `data-table-card`, `filter-chips`, `section-tabs`, `empty-state`, `page-skeleton`) mendarat di `src/presentation/components/patterns/`. Aturannya sama dengan `registry-ui`: tidak disunting, diperiksa `registry:check`.
+- Pembungkus khas Kinara di `components/shared/` boleh menyusun pola registry, mis. `shared/empty-state.tsx` mempertahankan prop `icon` dan `action` (ReactNode) di atas `patterns/empty-state`.
 
 ## Sebelum memigrasi primitif lokal
 
@@ -24,4 +26,4 @@ Satu item gagal membuat seluruh `add` multi-item gagal (`Unexpected token '<'`: 
 
 ## registry:check
 
-`bun run registry:check` (`scripts/registry-check.sh`) menarik ulang semua primitif di `registry-ui`, membandingkannya dengan git, lalu memulihkan pohon kerja. Keluar 0 bila identik, 1 bila ada selisih, 2 bila `registry-ui`/`package.json`/`bun.lock` punya perubahan yang belum di-commit. CI menjalankannya hanya pada PR yang mengubah `registry-ui`, karena registry bisa maju sendiri; butuh akses jaringan ke design.kaltarastats.id.
+`bun run registry:check` (`scripts/registry-check.sh`) menarik ulang semua item di `registry-ui` dan `patterns`, membandingkannya dengan git, lalu memulihkan pohon kerja. Keluar 0 bila identik, 1 bila ada selisih, 2 bila `registry-ui`/`patterns`/`package.json`/`bun.lock` punya perubahan yang belum di-commit. CI menjalankannya hanya pada PR yang mengubah `registry-ui` atau `patterns`, karena registry bisa maju sendiri; butuh akses jaringan ke design.kaltarastats.id.

@@ -54,14 +54,14 @@ export function KegiatanRKASelector({
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 h-9 px-3 text-sm text-navy-400 border rounded-md">
+      <div className="flex items-center gap-2 h-9 px-3 text-sm text-muted-foreground border rounded-md">
         <Loader2 className="h-3.5 w-3.5 animate-spin" /> Memuat...
       </div>
     );
   }
   if (joinList.length === 0) {
     return (
-      <div className="h-9 px-3 flex items-center text-sm text-navy-400 border rounded-md bg-warm-50">
+      <div className="h-9 px-3 flex items-center text-sm text-muted-foreground border rounded-md bg-muted/40">
         Belum ada RK Anggota pada kegiatan ini
       </div>
     );
@@ -70,7 +70,7 @@ export function KegiatanRKASelector({
   return (
     <>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className={cn(error && "border-red-400")}>
+        <SelectTrigger className={cn(error && "border-destructive")}>
           <SelectValue placeholder="Pilih RK Anggota" />
         </SelectTrigger>
         <SelectContent>

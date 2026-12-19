@@ -26,10 +26,10 @@ export function PageHeader({
       {(title || description) && (
         <div>
           {title && (
-            <h2 className="text-lg font-semibold text-navy-900">{title}</h2>
+            <h2 className="text-lg font-semibold text-content-primary">{title}</h2>
           )}
           {description && (
-            <p className="text-sm text-navy-500 mt-0.5">{description}</p>
+            <p className="text-sm text-content-secondary mt-0.5">{description}</p>
           )}
         </div>
       )}

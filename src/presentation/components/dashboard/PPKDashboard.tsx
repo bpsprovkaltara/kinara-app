@@ -47,31 +47,31 @@ export function PPKDashboard({ session: _ }: Props) {
             title="Indikator Kinerja Individu JPT"
             value={stats?.totalIku ?? 0}
             icon={Target}
-            iconBgColor="bg-navy-50"
-            iconColor="text-navy-700"
+            iconBgColor="bg-surface-sunken"
+            iconColor="text-content-primary"
           />
           <StatCard
             title="Capaian rata-rata IKI JPT"
             value={stats?.avgIkuProgress ?? "0%"}
             icon={TrendingUp}
-            iconBgColor="bg-amber-50"
-            iconColor="text-amber-700"
+            iconBgColor="bg-feedback-warning-bg"
+            iconColor="text-feedback-warning"
             subtitle="On track"
           />
           <StatCard
             title="Total proyek"
             value={stats?.totalProyek ?? 0}
             icon={FolderKanban}
-            iconBgColor="bg-sky-50"
-            iconColor="text-sky-700"
+            iconBgColor="bg-feedback-info-bg"
+            iconColor="text-feedback-info"
             subtitle={stats?.proyekBerjalan ?? "0 berjalan"}
           />
           <StatCard
             title="Task diselesaikan"
             value={stats?.totalTask ?? "0 / 0"}
             icon={CheckCircle2}
-            iconBgColor="bg-emerald-50"
-            iconColor="text-emerald-700"
+            iconBgColor="bg-feedback-success-bg"
+            iconColor="text-feedback-success"
             subtitle={stats?.taskPercentage ?? "0%"}
           />
         </div>
@@ -80,7 +80,7 @@ export function PPKDashboard({ session: _ }: Props) {
       {/* Toolbar: Team filter + Export */}
       <div className="flex items-center justify-between">
         <Select defaultValue="all">
-          <SelectTrigger className="w-[200px] border-warm-200">
+          <SelectTrigger className="w-[200px] border-border-subtle" aria-label="Filter tim">
             <SelectValue placeholder="Pilih Tim..." />
           </SelectTrigger>
           <SelectContent>
@@ -90,7 +90,7 @@ export function PPKDashboard({ session: _ }: Props) {
             <SelectItem value="ti">Tim Infrastruktur TI</SelectItem>
           </SelectContent>
         </Select>
-        <Button variant="outline" className="border-warm-200" onClick={() => window.print()}>
+        <Button variant="outline" className="border-border-subtle" onClick={() => window.print()}>
           <Download className="h-4 w-4" />
           Export
         </Button>

@@ -70,10 +70,10 @@ const SIKLUS_STATUS_LABEL: Record<string, string> = {
 };
 
 const SIKLUS_STATUS_CLASS: Record<string, string> = {
-  DRAFT: "bg-gray-100 text-gray-600",
-  DIRILIS: "bg-purple-100 text-purple-700",
-  BERJALAN: "bg-green-100 text-green-700",
-  DITUTUP: "bg-slate-100 text-slate-600",
+  DRAFT: "bg-muted text-content-secondary",
+  DIRILIS: "bg-info/15 text-info",
+  BERJALAN: "bg-success/15 text-success",
+  DITUTUP: "bg-muted text-content-secondary",
 };
 
 function rowDefault(): TugasRow {
@@ -323,7 +323,7 @@ export function DelegasiAktivitasSheet({
         {/* 0. Toggle mode */}
         <div className="space-y-2">
           <Label>Mode Penugasan</Label>
-          <div className="flex rounded-md overflow-hidden border border-warm-200 w-fit">
+          <div className="flex rounded-md overflow-hidden border border-border w-fit">
             <Button
               type="button"
               size="sm"
@@ -338,7 +338,7 @@ export function DelegasiAktivitasSheet({
               type="button"
               size="sm"
               variant={mode === "langsung" ? "default" : "outline"}
-              className="rounded-none border-0 border-l border-warm-200 gap-1.5"
+              className="rounded-none border-0 border-l border-border gap-1.5"
               onClick={() => setMode("langsung")}
             >
               <Zap className="h-3.5 w-3.5" />
@@ -377,7 +377,7 @@ export function DelegasiAktivitasSheet({
               </Label>
 
               {siklusLoading ? (
-                <div className="flex items-center gap-2 text-sm text-navy-500 h-9 px-3 border rounded-md">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground h-9 px-3 border rounded-md">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" /> Memuat siklus...
                 </div>
               ) : jenisPeriode === "MINGGUAN" ? (
@@ -393,11 +393,11 @@ export function DelegasiAktivitasSheet({
                           onClick={() => setSelectedSiklusId(s.id)}
                           className={`w-full flex items-center justify-between text-sm px-3 py-2 rounded-lg border transition-colors ${
                             isSelected
-                              ? "border-navy-400 bg-navy-50"
-                              : "border-warm-200 bg-white hover:bg-warm-50"
+                              ? "border-border-strong bg-primary/5"
+                              : "border-border bg-card hover:bg-muted/40"
                           }`}
                         >
-                          <span className="text-navy-700 font-medium">{weekLabel(s)}</span>
+                          <span className="text-content-secondary font-medium">{weekLabel(s)}</span>
                           <span
                             className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                               SIKLUS_STATUS_CLASS[s.status] ?? ""
@@ -411,7 +411,7 @@ export function DelegasiAktivitasSheet({
                   </div>
                 ) : (
                   /* Belum ada siklus — arahkan ke halaman utama */
-                  <div className="flex items-start gap-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 px-3 py-2.5 rounded-lg">
+                  <div className="flex items-start gap-2 text-sm text-content-accent bg-warning-bg border border-warning/30 px-3 py-2.5 rounded-lg">
                     <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                     <span>
                       Belum ada siklus minggu ini. Buat siklus terlebih dahulu di halaman{" "}
@@ -422,16 +422,16 @@ export function DelegasiAktivitasSheet({
               ) : (
                 /* BULANAN */
                 activeSiklus ? (
-                  <div className="flex items-center gap-2 text-sm px-3 py-2 border rounded-md bg-warm-50">
-                    <span className="text-navy-700">
+                  <div className="flex items-center gap-2 text-sm px-3 py-2 border rounded-md bg-muted/40">
+                    <span className="text-content-secondary">
                       {activeSiklus.startDate.slice(0, 10)} — {activeSiklus.endDate.slice(0, 10)}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-warm-100 text-navy-600 text-xs font-medium">
+                    <span className="px-2 py-0.5 rounded-full bg-muted text-content-secondary text-xs font-medium">
                       {SIKLUS_STATUS_LABEL[activeSiklus.status] ?? activeSiklus.status}
                     </span>
                   </div>
                 ) : (
-                  <div className="flex items-start gap-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 px-3 py-2.5 rounded-lg">
+                  <div className="flex items-start gap-2 text-sm text-content-accent bg-warning-bg border border-warning/30 px-3 py-2.5 rounded-lg">
                     <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                     <span>
                       Belum ada siklus bulanan aktif. Buat siklus terlebih dahulu di halaman{" "}
@@ -446,7 +446,7 @@ export function DelegasiAktivitasSheet({
 
         {/* Hint mode langsung */}
         {mode === "langsung" && (
-          <p className="text-sm text-navy-500 bg-warm-50 border border-warm-200 px-3 py-2 rounded-md">
+          <p className="text-sm text-muted-foreground bg-muted/40 border border-border px-3 py-2 rounded-md">
             Tugas akan dibuat tanpa siklus dan langsung aktif.
           </p>
         )}
@@ -454,7 +454,7 @@ export function DelegasiAktivitasSheet({
         {/* 3. Pilih cara delegasi */}
         <div className="space-y-2">
           <Label>Delegasi Berdasarkan</Label>
-          <div className="grid grid-cols-2 rounded-md overflow-hidden border border-warm-200">
+          <div className="grid grid-cols-2 rounded-md overflow-hidden border border-border">
             <Button
               type="button"
               size="sm"
@@ -469,7 +469,7 @@ export function DelegasiAktivitasSheet({
               type="button"
               size="sm"
               variant={targetMode === "kegiatan" ? "default" : "outline"}
-              className="rounded-none border-0 border-l border-warm-200 gap-1.5"
+              className="rounded-none border-0 border-l border-border gap-1.5"
               onClick={() => handleTargetModeChange("kegiatan")}
             >
               <ClipboardList className="h-3.5 w-3.5" />
@@ -482,7 +482,7 @@ export function DelegasiAktivitasSheet({
         {targetMode === "rk" && (
           <div className="space-y-2">
             <Label>
-              RK Anggota <span className="text-red-500">*</span>
+              RK Anggota <span className="text-destructive">*</span>
             </Label>
             <Combobox
                 allowDeselect={false}
@@ -505,14 +505,14 @@ export function DelegasiAktivitasSheet({
             <Label className="flex items-center gap-1">
               {targetMode === "kegiatan" ? (
                 <>
-                  Kegiatan <span className="text-red-500">*</span>
+                  Kegiatan <span className="text-destructive">*</span>
                 </>
               ) : (
                 "Kegiatan (opsional)"
               )}
               {/* Hint jumlah bahan konteks kegiatan yang dipilih */}
               {kegiatanId && jumlahBahan > 0 && (
-                <span className="flex items-center gap-0.5 ml-1 text-xs text-navy-500 font-normal">
+                <span className="flex items-center gap-0.5 ml-1 text-xs text-muted-foreground font-normal">
                   <BookOpen className="h-3 w-3" />
                   {jumlahBahan} bahan
                 </span>
@@ -542,7 +542,7 @@ export function DelegasiAktivitasSheet({
           <Label>Daftar Tugas</Label>
 
           {rows.map((row, idx) => (
-            <div key={idx} className="border border-warm-200 rounded-lg p-3 space-y-3 bg-warm-50">
+            <div key={idx} className="border border-border rounded-lg p-3 space-y-3 bg-muted/40">
               <div className="flex items-start gap-2">
                 <Input
                   value={row.name}
@@ -555,7 +555,7 @@ export function DelegasiAktivitasSheet({
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className="shrink-0 text-navy-400 hover:text-red-500"
+                    className="shrink-0 text-muted-foreground hover:text-destructive"
                     onClick={() => removeRow(idx)}
                     title="Hapus baris ini"
                   >
@@ -566,7 +566,7 @@ export function DelegasiAktivitasSheet({
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <Label className="text-xs text-navy-500">Tenggat</Label>
+                  <Label className="text-xs text-muted-foreground">Tenggat</Label>
                   <DatePicker
                     date={row.dueDate ?? null}
                 formatStr="dd MMM yyyy"
@@ -575,7 +575,7 @@ export function DelegasiAktivitasSheet({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs text-navy-500">Output</Label>
+                  <Label className="text-xs text-muted-foreground">Output</Label>
                   <Select
                     value={row.output || "none"}
                     onValueChange={(v) => updateRow(idx, { output: v === "none" ? "" : v })}
@@ -597,7 +597,7 @@ export function DelegasiAktivitasSheet({
 
               {(kategoriList ?? []).length > 0 && (
                 <div className="space-y-1">
-                  <Label className="text-xs text-navy-500">Kategori Pekerjaan</Label>
+                  <Label className="text-xs text-muted-foreground">Kategori Pekerjaan</Label>
                   <Select
                     value={row.kategoriPekerjaanId || "none"}
                     onValueChange={(v) =>
@@ -621,7 +621,7 @@ export function DelegasiAktivitasSheet({
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <Label className="text-xs text-navy-500">Jumlah Target</Label>
+                  <Label className="text-xs text-muted-foreground">Jumlah Target</Label>
                   <Input
                     type="number"
                     min={0}
@@ -632,7 +632,7 @@ export function DelegasiAktivitasSheet({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs text-navy-500">Satuan Target</Label>
+                  <Label className="text-xs text-muted-foreground">Satuan Target</Label>
                   <Select
                     value={row.satuanTarget || "none"}
                     onValueChange={(v) => updateRow(idx, { satuanTarget: v === "none" ? "" : v })}
@@ -668,7 +668,7 @@ export function DelegasiAktivitasSheet({
         {submitError && (
           <p
             ref={errorRef}
-            className="text-sm text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-lg"
+            className="text-sm text-destructive bg-destructive/10 border border-destructive/30 px-3 py-2 rounded-lg"
           >
             {submitError}
           </p>

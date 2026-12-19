@@ -8,8 +8,8 @@
 
 import { Search, Plus, X, List, Columns3, GanttChart, Calendar } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { Button } from "@/presentation/components/registry-ui/button";
-import { Card } from "@/presentation/components/registry-ui/card";
 import { Input } from "@/presentation/components/registry-ui/input";
 import {
   Tooltip,
@@ -65,11 +65,8 @@ export function ProyekToolbar({
   onCreate,
 }: ProyekToolbarProps) {
   return (
-    <Card
-      className="overflow-hidden"
-      role="toolbar"
-      aria-label="Toolbar proyek"
-    >
+    <SectionCard noPadding>
+      <div role="toolbar" aria-label="Toolbar proyek">
       {/* Tab view mode */}
       <div
         className="flex items-center gap-1 px-5 pt-4 pb-0"
@@ -87,17 +84,18 @@ export function ProyekToolbar({
                   <button
                     role="tab"
                     aria-selected={isActive}
+                    aria-label={mode.label}
                     tabIndex={isActive ? 0 : -1}
                     onClick={() => onViewChange(mode.value)}
-                    className={`relative flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500 focus-visible:ring-offset-1 rounded-t-md ${isActive
-                      ? "text-navy-900"
-                      : "text-navy-400 hover:text-navy-600"
+                    className={`relative flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 rounded-t-md ${isActive
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
                       }`}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-4 w-4" aria-hidden="true" />
                     <span className="hidden sm:inline">{mode.label}</span>
                     {isActive && (
-                      <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-navy-800 rounded-full" />
+                      <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-primary rounded-full" />
                     )}
                   </button>
                 </TooltipTrigger>
@@ -111,26 +109,27 @@ export function ProyekToolbar({
       </div>
 
       {/* Separator */}
-      <div className="border-t border-warm-200" />
+      <div className="border-t border-border" />
 
       {/* Search + Filter + Action */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-3">
         <div className="relative w-full sm:w-[220px] shrink-0">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
           <Input
             placeholder="Cari proyek..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="pl-9 h-9 border-warm-200 rounded-lg"
+            className="pl-9 h-9 border-border rounded-lg"
             aria-label="Cari proyek"
           />
         </div>
         <div className="flex flex-wrap items-center gap-2 flex-1">
           <Select value={filterStatus} onValueChange={onFilterChange}>
             <SelectTrigger
+              aria-label="Filter status"
               className={cn(
-                "w-full sm:w-[180px] h-9 border-warm-200 rounded-lg transition-colors",
-                filterStatus !== "all" && "border-navy-400 bg-navy-50",
+                "w-full sm:w-[180px] h-9 border-border rounded-lg transition-colors",
+                filterStatus !== "all" && "border-border-strong bg-muted",
               )}
             >
               <SelectValue placeholder="Semua Status" />
@@ -146,7 +145,7 @@ export function ProyekToolbar({
           {filterStatus !== "all" && (
             <button
               onClick={() => onFilterChange("all")}
-              className="inline-flex items-center gap-1 text-xs text-navy-400 hover:text-red-500 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors whitespace-nowrap rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X className="h-3 w-3" />
               Reset filter
@@ -161,6 +160,7 @@ export function ProyekToolbar({
           Tambah Proyek
         </Button>
       </div>
-    </Card>
+      </div>
+    </SectionCard>
   );
 }

@@ -20,34 +20,34 @@ interface PegawaiStatsCardsProps {
  */
 export function PegawaiStatsCards({ pegawai }: PegawaiStatsCardsProps) {
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <StatCard
         title="Golongan"
         value={pegawai.golongan}
         icon={Award}
-        iconBgColor="bg-navy-50"
-        iconColor="text-navy-700"
+        iconBgColor="bg-brand-primary/10"
+        iconColor="text-brand-primary"
       />
       <StatCard
         title="Jenis Jabatan"
         value={JENIS_JABATAN_LABELS[pegawai.jenisJabatan] || pegawai.jenisJabatan}
         icon={User}
-        iconBgColor="bg-sky-50"
-        iconColor="text-sky-700"
+        iconBgColor="bg-feedback-info-bg"
+        iconColor="text-feedback-info"
       />
       <StatCard
         title="Unit Kerja"
         value={pegawai.unitKerja?.code || "-"}
         icon={Building}
-        iconBgColor="bg-amber-50"
-        iconColor="text-amber-700"
+        iconBgColor="bg-feedback-warning-bg"
+        iconColor="text-feedback-warning"
       />
       <StatCard
         title="Masa Kerja"
         value={calculateMasaKerja(pegawai.tanggalMasuk)}
         icon={Calendar}
-        iconBgColor="bg-emerald-50"
-        iconColor="text-emerald-700"
+        iconBgColor="bg-feedback-success-bg"
+        iconColor="text-feedback-success"
       />
     </div>
   );

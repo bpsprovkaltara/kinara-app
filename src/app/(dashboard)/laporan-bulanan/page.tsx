@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { Button } from "@/presentation/components/registry-ui/button";
+import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
 import { Card } from "@/presentation/components/registry-ui/card";
 import { Badge } from "@/presentation/components/registry-ui/badge";
 import {
@@ -77,7 +78,7 @@ export default function LaporanBulananPage() {
   });
 
   const { mutate: generate, isPending: isGenerating } = useGenerateLaporanBulanan();
-  const { mutate: hapus, isPending: isDeleting } = useDeleteLaporanBulanan();
+  const { mutateAsync: hapus, isPending: isDeleting } = useDeleteLaporanBulanan();
 
   // Form state untuk generate dialog
   const [genScope, setGenScope] = useState<"TIM" | "PEGAWAI">("TIM");
@@ -111,8 +112,8 @@ export default function LaporanBulananPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Laporan Bulanan</h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <h1 className="text-2xl font-bold text-content-primary">Laporan Bulanan</h1>
+          <p className="text-sm text-content-secondary mt-1">
             Snapshot kinerja bulanan per Tim atau Pegawai
           </p>
         </div>
@@ -125,12 +126,12 @@ export default function LaporanBulananPage() {
       {/* Filter */}
       <div className="flex gap-4 flex-wrap">
         <div className="flex flex-col gap-1">
-          <Label className="text-xs text-gray-600">Tahun</Label>
+          <Label className="text-xs text-content-secondary">Tahun</Label>
           <Select
             value={filterTahun === undefined ? "all" : String(filterTahun)}
             onValueChange={(v) => setFilterTahun(v === "all" ? undefined : Number(v))}
           >
-            <SelectTrigger className="w-32">
+            <SelectTrigger aria-label="Filter tahun" className="w-32">
               <SelectValue placeholder="Semua" />
             </SelectTrigger>
             <SelectContent>
@@ -145,12 +146,12 @@ export default function LaporanBulananPage() {
           </Select>
         </div>
         <div className="flex flex-col gap-1">
-          <Label className="text-xs text-gray-600">Bulan</Label>
+          <Label className="text-xs text-content-secondary">Bulan</Label>
           <Select
             value={filterBulan === undefined ? "all" : String(filterBulan)}
             onValueChange={(v) => setFilterBulan(v === "all" ? undefined : Number(v))}
           >
-            <SelectTrigger className="w-40">
+            <SelectTrigger aria-label="Filter bulan" className="w-40">
               <SelectValue placeholder="Semua" />
             </SelectTrigger>
             <SelectContent>
@@ -169,7 +170,7 @@ export default function LaporanBulananPage() {
       {/* Daftar laporan */}
       {isLoading ? (
         <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+          <Loader2 className="h-6 w-6 animate-spin text-content-secondary" />
         </div>
       ) : !data?.data || data.data.length === 0 ? (
         <EmptyState
@@ -185,15 +186,15 @@ export default function LaporanBulananPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     <ScopeLabel scope={laporan.scope} />
-                    <span className="text-xs text-gray-500 flex items-center gap-1">
+                    <span className="text-xs text-content-secondary flex items-center gap-1">
                       <Calendar className="h-3 w-3" />
                       {BULAN_NAMES[laporan.bulan]} {laporan.tahun}
                     </span>
                   </div>
-                  <h3 className="font-medium text-gray-900 truncate">{laporan.judul}</h3>
-                  <div className="flex items-center gap-4 mt-2 text-sm text-gray-600">
+                  <h3 className="font-medium text-content-primary truncate">{laporan.judul}</h3>
+                  <div className="flex items-center gap-4 mt-2 text-sm text-content-secondary">
                     <span>
-                      <span className="font-medium text-green-600">{laporan.aktivitasSelesai}</span>
+                      <span className="font-medium text-content-primary">{laporan.aktivitasSelesai}</span>
                       /{laporan.totalAktivitas} aktivitas selesai
                     </span>
                     <span className="font-medium">{laporan.persenPenyelesaian.toFixed(0)}%</span>
@@ -202,9 +203,9 @@ export default function LaporanBulananPage() {
                     )}
                   </div>
                   {/* Progress bar */}
-                  <div className="mt-2 h-1.5 w-full max-w-xs bg-gray-100 rounded-full overflow-hidden">
+                  <div className="mt-2 h-1.5 w-full max-w-xs bg-muted rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-green-500 rounded-full transition-all"
+                      className="h-full bg-feedback-success rounded-full transition-all"
                       style={{ width: `${Math.min(laporan.persenPenyelesaian, 100)}%` }}
                     />
                   </div>
@@ -219,7 +220,7 @@ export default function LaporanBulananPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-red-500 hover:text-red-600"
+                    className="text-feedback-danger hover:text-feedback-danger"
                     onClick={() => setDeleteTarget(laporan)}
                   >
                     <Trash2 className="h-4 w-4" />
@@ -245,7 +246,7 @@ export default function LaporanBulananPage() {
             <div>
               <Label>Scope</Label>
               <Select value={genScope} onValueChange={(v) => setGenScope(v as "TIM" | "PEGAWAI")}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Scope">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -259,7 +260,7 @@ export default function LaporanBulananPage() {
               <div>
                 <Label>Tim</Label>
                 <Select value={genTimId} onValueChange={setGenTimId}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Tim">
                     <SelectValue placeholder="Pilih tim..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -277,7 +278,7 @@ export default function LaporanBulananPage() {
               <div>
                 <Label>Tahun</Label>
                 <Select value={String(genTahun)} onValueChange={(v) => setGenTahun(Number(v))}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Tahun">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -292,7 +293,7 @@ export default function LaporanBulananPage() {
               <div>
                 <Label>Bulan</Label>
                 <Select value={String(genBulan)} onValueChange={(v) => setGenBulan(Number(v))}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Bulan">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -326,34 +327,35 @@ export default function LaporanBulananPage() {
       </Dialog>
 
       {/* Delete Confirm Dialog */}
-      <Dialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Hapus Laporan</DialogTitle>
-            <DialogDescription>
-              Yakin ingin menghapus laporan <strong>{deleteTarget?.judul}</strong>?
-              Tindakan ini tidak dapat dibatalkan.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteTarget(null)}>
-              Batal
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={isDeleting}
-              onClick={() => {
-                if (deleteTarget) {
-                  hapus(deleteTarget.id, { onSuccess: () => setDeleteTarget(null) });
-                }
-              }}
-            >
-              {isDeleting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-              Hapus
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Hapus Laporan"
+        description={
+          <>
+            Yakin ingin menghapus laporan <strong>{deleteTarget?.judul}</strong>?
+            Tindakan ini tidak dapat dibatalkan.
+          </>
+        }
+        confirmLabel="Hapus"
+        busyLabel="Menghapus…"
+        variant="destructive"
+        showReason={false}
+        busy={isDeleting}
+        onConfirm={async () => {
+          if (!deleteTarget) return false;
+          // Galat ditampilkan lewat toast hook; false menahan dialog tetap terbuka.
+          try {
+            await hapus(deleteTarget.id);
+          } catch {
+            return false;
+          }
+          setDeleteTarget(null);
+          return true;
+        }}
+      />
     </div>
   );
 }

@@ -142,29 +142,29 @@ export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps)
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 py-2">
           {formError && (
-            <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">
+            <p className="text-sm text-feedback-danger bg-feedback-danger-bg px-3 py-2 rounded-lg">
               {formError}
             </p>
           )}
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
-              <Label className="text-navy-700 mb-1.5">Email</Label>
+              <Label className="text-content-primary mb-1.5">Email</Label>
               <Input
                 type="email"
                 {...register("email")}
                 placeholder="email@domain.com"
-                className={cn("rounded-xl border-warm-200", errors.email && "border-red-400")}
+                className={cn(errors.email && "border-destructive")}
               />
               <FormError message={errors.email?.message} />
             </div>
             <div className="col-span-2">
-              <Label className="text-navy-700 mb-1.5">Password</Label>
+              <Label className="text-content-primary mb-1.5">Password</Label>
               <div className="flex gap-2">
                 <Input
                   type="text"
                   {...register("password")}
                   placeholder="Min. 8 karakter, huruf besar, angka, spesial"
-                  className={cn("rounded-xl border-warm-200 flex-1", errors.password && "border-red-400")}
+                  className={cn("flex-1", errors.password && "border-destructive")}
                 />
                 <Button
                   type="button"
@@ -180,40 +180,40 @@ export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps)
             </div>
           </div>
 
-          <div className="border-t border-warm-100 pt-4 space-y-4">
+          <div className="border-t border-border-subtle pt-4 space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label className="text-navy-700 mb-1.5">NIP</Label>
+                <Label className="text-content-primary mb-1.5">NIP</Label>
                 <Input
                   {...register("nip")}
                   placeholder="18 digit NIP"
                   maxLength={18}
-                  className={cn("rounded-xl border-warm-200", errors.nip && "border-red-400")}
+                  className={cn(errors.nip && "border-destructive")}
                 />
                 <FormError message={errors.nip?.message} />
               </div>
               <div>
-                <Label className="text-navy-700 mb-1.5">NIP BPS (Opsional)</Label>
+                <Label className="text-content-primary mb-1.5">NIP BPS (Opsional)</Label>
                 <Input
                   {...register("nipBps")}
                   placeholder="9 digit"
                   maxLength={9}
-                  className={cn("rounded-xl border-warm-200", errors.nipBps && "border-red-400")}
+                  className={cn(errors.nipBps && "border-destructive")}
                 />
                 <FormError message={errors.nipBps?.message} />
               </div>
             </div>
             <div>
-              <Label className="text-navy-700 mb-1.5">Nama Lengkap</Label>
+              <Label className="text-content-primary mb-1.5">Nama Lengkap</Label>
               <Input
                 {...register("namaLengkap")}
                 placeholder="Nama lengkap pegawai"
-                className={cn("rounded-xl border-warm-200", errors.namaLengkap && "border-red-400")}
+                className={cn(errors.namaLengkap && "border-destructive")}
               />
               <FormError message={errors.namaLengkap?.message} />
             </div>
             <div>
-              <Label className="text-navy-700 mb-1.5">Nomor HP</Label>
+              <Label className="text-content-primary mb-1.5">Nomor HP</Label>
               <Controller
                 name="nomorHp"
                 control={control}
@@ -222,20 +222,20 @@ export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps)
                     value={field.value}
                     onChange={(e) => handlePhoneChange(e, field.onChange)}
                     placeholder="+62812..."
-                    className={cn("rounded-xl border-warm-200", errors.nomorHp && "border-red-400")}
+                    className={cn(errors.nomorHp && "border-destructive")}
                   />
                 )}
               />
               <FormError message={errors.nomorHp?.message} />
             </div>
             <div>
-              <Label className="text-navy-700 mb-1.5">Role Sistem</Label>
+              <Label className="text-content-primary mb-1.5">Role Sistem</Label>
               <Controller
                 name="role"
                 control={control}
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className={cn("rounded-xl border-warm-200", errors.role && "border-red-400")}>
+                    <SelectTrigger className={cn(errors.role && "border-destructive")}>
                       <SelectValue placeholder="Pilih role" />
                     </SelectTrigger>
                     <SelectContent>
@@ -251,7 +251,7 @@ export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps)
               <FormError message={errors.role?.message} />
             </div>
             <div>
-              <Label className="text-navy-700 mb-1.5">Jenis Jabatan</Label>
+              <Label className="text-content-primary mb-1.5">Jenis Jabatan</Label>
               <Controller
                 name="jenisJabatan"
                 control={control}
@@ -264,7 +264,7 @@ export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps)
                       setValue("golongan", "");
                     }}
                   >
-                    <SelectTrigger className={cn("rounded-xl border-warm-200", errors.jenisJabatan && "border-red-400")}>
+                    <SelectTrigger className={cn(errors.jenisJabatan && "border-destructive")}>
                       <SelectValue placeholder="Pilih jenis jabatan" />
                     </SelectTrigger>
                     <SelectContent>
@@ -281,7 +281,7 @@ export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps)
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label className="text-navy-700 mb-1.5">Jabatan</Label>
+                <Label className="text-content-primary mb-1.5">Jabatan</Label>
                 <Controller
                   name="jabatan"
                   control={control}
@@ -291,7 +291,7 @@ export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps)
                       onValueChange={field.onChange}
                       disabled={!watchJenisJabatan}
                     >
-                      <SelectTrigger className={cn("rounded-xl border-warm-200", errors.jabatan && "border-red-400")}>
+                      <SelectTrigger className={cn(errors.jabatan && "border-destructive")}>
                         <SelectValue placeholder="Pilih jabatan" />
                       </SelectTrigger>
                       <SelectContent>
@@ -307,7 +307,7 @@ export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps)
                 <FormError message={errors.jabatan?.message} />
               </div>
               <div>
-                <Label className="text-navy-700 mb-1.5">Golongan</Label>
+                <Label className="text-content-primary mb-1.5">Golongan</Label>
                 <Controller
                   name="golongan"
                   control={control}
@@ -317,7 +317,7 @@ export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps)
                       onValueChange={field.onChange}
                       disabled={!watchJenisJabatan}
                     >
-                      <SelectTrigger className={cn("rounded-xl border-warm-200", errors.golongan && "border-red-400")}>
+                      <SelectTrigger className={cn(errors.golongan && "border-destructive")}>
                         <SelectValue placeholder="Pilih golongan" />
                       </SelectTrigger>
                       <SelectContent>
@@ -334,13 +334,13 @@ export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps)
               </div>
             </div>
             <div>
-              <Label className="text-navy-700 mb-1.5">Unit Kerja</Label>
+              <Label className="text-content-primary mb-1.5">Unit Kerja</Label>
               <Controller
                 name="unitKerjaId"
                 control={control}
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className={cn("rounded-xl border-warm-200", errors.unitKerjaId && "border-red-400")}>
+                    <SelectTrigger className={cn(errors.unitKerjaId && "border-destructive")}>
                       <SelectValue placeholder="Pilih unit kerja" />
                     </SelectTrigger>
                     <SelectContent>
@@ -357,7 +357,7 @@ export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps)
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label className="text-navy-700 mb-1.5">Tanggal Masuk</Label>
+                <Label className="text-content-primary mb-1.5">Tanggal Masuk</Label>
                 <Controller
                   name="tanggalMasuk"
                   control={control}
@@ -367,25 +367,25 @@ export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps)
                       onChange={(date) =>
                         field.onChange(date ? format(date, "yyyy-MM-dd") : "")
                       }
-                      className={cn(errors.tanggalMasuk && "border-red-400")}
+                      className={cn(errors.tanggalMasuk && "border-destructive")}
                     />
                   )}
                 />
                 <FormError message={errors.tanggalMasuk?.message} />
               </div>
               <div>
-                <Label className="text-navy-700 mb-1.5">Eselon (Opsional)</Label>
+                <Label className="text-content-primary mb-1.5">Eselon (Opsional)</Label>
                 <Input
                   {...register("eselon")}
                   placeholder="Contoh: II.a"
-                  className={cn("rounded-xl border-warm-200", errors.eselon && "border-red-400")}
+                  className={cn(errors.eselon && "border-destructive")}
                 />
                 <FormError message={errors.eselon?.message} />
               </div>
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-6 border-t border-warm-100">
+          <div className="flex justify-end gap-3 pt-6 border-t border-border-subtle">
             <Button
               type="button"
               variant="ghost"

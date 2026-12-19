@@ -33,29 +33,29 @@ export function ProyekStatsCards({
         title="Total Proyek"
         value={total}
         icon={FolderKanban}
-        iconBgColor="bg-navy-50"
-        iconColor="text-navy-700"
+        iconBgColor="bg-muted"
+        iconColor="text-foreground"
       />
       <StatCard
         title="Berjalan"
         value={berjalan}
         icon={Loader2}
-        iconBgColor="bg-sky-50"
-        iconColor="text-sky-700"
+        iconBgColor="bg-info-bg"
+        iconColor="text-info"
       />
       <StatCard
         title="Draft"
         value={draft}
         icon={Pencil}
-        iconBgColor="bg-amber-50"
-        iconColor="text-amber-700"
+        iconBgColor="bg-warning-bg"
+        iconColor="text-content-accent"
       />
       <StatCard
         title="Selesai"
         value={selesai}
         icon={Calendar}
-        iconBgColor="bg-emerald-50"
-        iconColor="text-emerald-700"
+        iconBgColor="bg-success-bg"
+        iconColor="text-success"
       />
     </div>
   );

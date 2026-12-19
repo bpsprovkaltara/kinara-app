@@ -44,12 +44,12 @@ const INDONESIAN_MONTHS: Record<number, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  TODO: "bg-slate-500",
-  IN_PROGRESS: "bg-blue-500",
-  REVIEW: "bg-violet-500",
-  REVISI: "bg-orange-500",
-  DONE: "bg-emerald-500",
-  BLOCKED: "bg-red-400",
+  TODO: "bg-muted-foreground",
+  IN_PROGRESS: "bg-info",
+  REVIEW: "bg-primary",
+  REVISI: "bg-warning",
+  DONE: "bg-success",
+  BLOCKED: "bg-destructive",
 };
 
 function getDaysInMonth(year: number, month: number): Date[] {
@@ -268,8 +268,8 @@ export function TaskCalendarView({
                       onEdit(task);
                     }}
                     className={cn(
-                      "w-full truncate rounded px-1.5 py-0.5 text-left text-[10px] font-medium text-white transition-opacity hover:opacity-90 cursor-grab active:cursor-grabbing",
-                      STATUS_COLORS[task.status] ?? "bg-slate-400",
+                      "w-full truncate rounded px-1.5 py-0.5 text-left text-[10px] font-medium text-primary-foreground transition-opacity hover:opacity-90 cursor-grab active:cursor-grabbing",
+                      STATUS_COLORS[task.status] ?? "bg-muted-foreground",
                       draggingTaskId === task.id && "opacity-40",
                     )}
                   >

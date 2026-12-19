@@ -30,6 +30,7 @@ import { AvatarInitials } from "@/presentation/components/shared/avatar-initials
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import { Button } from "@/presentation/components/registry-ui/button";
+import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
 import { Card } from "@/presentation/components/registry-ui/card";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
@@ -276,14 +277,16 @@ export default function RKAnggotaPage() {
     }
   });
 
+  // false menahan ConfirmDialog tetap terbuka saat hapus gagal.
   async function submitDelete() {
-    if (!selectedRK) return;
+    if (!selectedRK) return false;
     try {
       await deleteMutation.mutateAsync(selectedRK.id);
       setDeleteOpen(false);
       setSelectedRK(null);
-    } catch (error: any) {
-      // Handled by deleteMutation state
+      return true;
+    } catch {
+      return false;
     }
   }
 
@@ -301,29 +304,29 @@ export default function RKAnggotaPage() {
             title="Total RK"
             value={stats.total}
             icon={FileText}
-            iconColor="text-navy-500"
-            iconBgColor="bg-navy-50"
+            iconColor="text-content-secondary"
+            iconBgColor="bg-surface-sunken"
           />
           <StatCard
             title="Draft"
             value={stats.draft}
             icon={FileEdit}
-            iconColor="text-gray-500"
-            iconBgColor="bg-gray-50"
+            iconColor="text-content-secondary"
+            iconBgColor="bg-surface-sunken"
           />
           <StatCard
             title="Disetujui"
             value={stats.disetujui}
             icon={CheckCircle2}
-            iconColor="text-emerald-500"
-            iconBgColor="bg-emerald-50"
+            iconColor="text-feedback-success"
+            iconBgColor="bg-feedback-success-bg"
           />
           <StatCard
             title="Final"
             value={stats.final}
             icon={CheckCircle2}
-            iconColor="text-blue-500"
-            iconBgColor="bg-blue-50"
+            iconColor="text-feedback-info"
+            iconBgColor="bg-feedback-info-bg"
           />
         </div>
 
@@ -331,18 +334,18 @@ export default function RKAnggotaPage() {
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-content-secondary" />
               <Input
                 placeholder="Cari RK Anggota..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 w-full sm:w-64 border-warm-200 rounded-lg"
+                className="pl-9 w-full sm:w-64 border-border-subtle rounded-lg"
               />
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className={cn(
-                "w-full sm:w-[180px] border-warm-200 rounded-lg transition-colors",
-                statusFilter !== "all" && "border-navy-400 bg-navy-50"
+              <SelectTrigger aria-label="Filter status" className={cn(
+                "w-full sm:w-[180px] border-border-subtle rounded-lg transition-colors",
+                statusFilter !== "all" && "border-primary bg-surface-sunken"
               )}>
                 <SelectValue placeholder="Semua Status" />
               </SelectTrigger>
@@ -356,9 +359,9 @@ export default function RKAnggotaPage() {
               </SelectContent>
             </Select>
             <Select value={proyekFilter} onValueChange={setProyekFilter}>
-              <SelectTrigger className={cn(
-                "w-full sm:w-[200px] border-warm-200 rounded-lg transition-colors",
-                proyekFilter !== "all" && "border-navy-400 bg-navy-50"
+              <SelectTrigger aria-label="Filter proyek" className={cn(
+                "w-full sm:w-[200px] border-border-subtle rounded-lg transition-colors",
+                proyekFilter !== "all" && "border-primary bg-surface-sunken"
               )}>
                 <SelectValue placeholder="Semua Proyek" />
               </SelectTrigger>
@@ -379,11 +382,11 @@ export default function RKAnggotaPage() {
         </div>
 
         {/* Table */}
-        <Card className="border-warm-200 overflow-hidden">
+        <Card variant="surface" className="overflow-hidden">
           {isLoading ? (
             <div className="flex items-center justify-center py-16">
-              <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
-              <span className="ml-2 text-sm text-navy-500">Memuat data...</span>
+              <Loader2 className="h-6 w-6 animate-spin text-content-secondary" />
+              <span className="ml-2 text-sm text-content-secondary">Memuat data...</span>
             </div>
           ) : rkList.length === 0 ? (
             <EmptyState
@@ -407,20 +410,20 @@ export default function RKAnggotaPage() {
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-warm-50 hover:bg-warm-50">
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-20">
+                  <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-20">
                       Kode
                     </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                       Nama RK Anggota
                     </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                       Proyek
                     </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                       Pegawai
                     </TableHead>
-                    <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-28">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-28">
                       Status
                     </TableHead>
                     <TableHead className="px-6 w-12" />
@@ -433,17 +436,17 @@ export default function RKAnggotaPage() {
                     );
                     const pegawai = Array.isArray(rk.anggota) ? rk.anggota[0]?.pegawai : null;
                     return (
-                      <TableRow key={rk.id} className="hover:bg-warm-50/50">
+                      <TableRow key={rk.id} className="hover:bg-surface-canvas/50">
                         <TableCell className="px-6 py-4">
-                          <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-navy-800 text-white text-xs font-bold whitespace-nowrap">
+                          <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-primary text-primary-foreground text-xs font-bold whitespace-nowrap">
                             {rk.code}
                           </span>
                         </TableCell>
                         <TableCell className="px-6 py-4">
                           <div>
-                            <p className="font-medium text-navy-900">{rk.name}</p>
+                            <p className="font-medium text-content-primary">{rk.name}</p>
                             {rk.description && (
-                              <p className="text-xs text-navy-400 mt-0.5 line-clamp-1">
+                              <p className="text-xs text-content-secondary mt-0.5 line-clamp-1">
                                 {rk.description}
                               </p>
                             )}
@@ -452,11 +455,11 @@ export default function RKAnggotaPage() {
                         <TableCell className="px-6 py-4">
                           {proyek ? (
                             <div className="max-w-[200px]">
-                              <p className="text-sm text-navy-700 truncate">{proyek.name}</p>
-                              <p className="text-xs text-navy-400">{proyek.code}</p>
+                              <p className="text-sm text-content-primary truncate">{proyek.name}</p>
+                              <p className="text-xs text-content-secondary">{proyek.code}</p>
                             </div>
                           ) : (
-                            <span className="text-xs text-navy-400">-</span>
+                            <span className="text-xs text-content-secondary">-</span>
                           )}
                         </TableCell>
                         <TableCell className="px-6 py-4">
@@ -464,19 +467,19 @@ export default function RKAnggotaPage() {
                             <div className="flex items-center gap-2">
                               <AvatarInitials name={pegawai.namaLengkap} size="sm" />
                               <div className="text-sm">
-                                <p className="font-medium text-navy-900">
+                                <p className="font-medium text-content-primary">
                                   {pegawai.namaLengkap}
                                   {Array.isArray(rk.anggota) && rk.anggota.length > 1 && (
-                                    <span className="ml-1.5 text-[10px] text-navy-400 font-normal">
+                                    <span className="ml-1.5 text-[10px] text-content-secondary font-normal">
                                       +{rk.anggota.length - 1} lainnya
                                     </span>
                                   )}
                                 </p>
-                                <p className="text-xs text-navy-400">{pegawai.jabatan}</p>
+                                <p className="text-xs text-content-secondary">{pegawai.jabatan}</p>
                               </div>
                             </div>
                           ) : (
-                            <span className="text-xs text-navy-400">-</span>
+                            <span className="text-xs text-content-secondary">-</span>
                           )}
                         </TableCell>
                         <TableCell className="px-6 py-4">
@@ -487,26 +490,26 @@ export default function RKAnggotaPage() {
                             <div className="flex items-center gap-1">
                               <Tooltip>
                                 <TooltipTrigger asChild>
-                                  <Button
+                                  <Button aria-label="Edit RK Anggota"
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
+                                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-surface-sunken"
                                     onClick={() => handleEdit(rk)}
                                   >
-                                    <Pencil className="h-3.5 w-3.5 text-navy-400" />
+                                    <Pencil className="h-3.5 w-3.5 text-content-secondary" />
                                   </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>Edit</TooltipContent>
                               </Tooltip>
                               <Tooltip>
                                 <TooltipTrigger asChild>
-                                  <Button
+                                  <Button aria-label="Hapus RK Anggota"
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-red-50"
+                                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-feedback-danger-bg"
                                     onClick={() => handleDelete(rk)}
                                   >
-                                    <Trash2 className="h-3.5 w-3.5 text-red-400" />
+                                    <Trash2 className="h-3.5 w-3.5 text-feedback-danger" />
                                   </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>Hapus</TooltipContent>
@@ -524,7 +527,7 @@ export default function RKAnggotaPage() {
 
           {/* Footer */}
           {rkList.length > 0 && (
-            <div className="border-t border-warm-100">
+            <div className="border-t border-border-subtle">
               <ListPagination
                 currentCount={rkList.length}
                 itemLabel="RK Anggota"
@@ -550,7 +553,7 @@ export default function RKAnggotaPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>
-                    Proyek <span className="text-red-500">*</span>
+                    Proyek <span className="text-feedback-danger">*</span>
                   </Label>
                   <Controller
                     name="proyekId"
@@ -560,7 +563,7 @@ export default function RKAnggotaPage() {
                         value={field.value}
                         onValueChange={field.onChange}
                       >
-                        <SelectTrigger className={cn(createForm.formState.errors.proyekId && "border-red-400")}>
+                        <SelectTrigger aria-label="Proyek" className={cn(createForm.formState.errors.proyekId && "border-feedback-danger")}>
                           <SelectValue placeholder="Pilih Proyek" />
                         </SelectTrigger>
                         <SelectContent>
@@ -577,7 +580,7 @@ export default function RKAnggotaPage() {
                 </div>
                 <div className="space-y-2">
                   <Label>
-                    Pegawai <span className="text-red-500">*</span>
+                    Pegawai <span className="text-feedback-danger">*</span>
                   </Label>
                   <Controller
                     name="pegawaiIds"
@@ -593,7 +596,7 @@ export default function RKAnggotaPage() {
                         onChange={(val) => field.onChange(val)}
                         placeholder={createProyekId ? "Pilih Pegawai (bisa lebih dari satu)" : "Pilih Proyek terlebih dahulu"}
                         disabled={!createProyekId}
-                        className={cn(createForm.formState.errors.pegawaiIds && "border-red-400")}
+                        className={cn(createForm.formState.errors.pegawaiIds && "border-feedback-danger")}
                       />
                     )}
                   />
@@ -603,12 +606,12 @@ export default function RKAnggotaPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>
-                    Code <span className="text-navy-400">(opsional)</span>
+                    Code <span className="text-content-secondary">(opsional)</span>
                   </Label>
                   <Input
                     {...createForm.register("code")}
                     placeholder="Auto-generated (misal: RKA-01)"
-                    className={cn(createForm.formState.errors.code && "border-red-400")}
+                    className={cn(createForm.formState.errors.code && "border-feedback-danger")}
                   />
                   <FormError message={createForm.formState.errors.code?.message} />
                 </div>
@@ -622,7 +625,7 @@ export default function RKAnggotaPage() {
                         value={field.value}
                         onValueChange={field.onChange}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger aria-label="Status">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -640,12 +643,12 @@ export default function RKAnggotaPage() {
               </div>
               <div className="space-y-2">
                 <Label>
-                  Nama RK <span className="text-red-500">*</span>
+                  Nama RK <span className="text-feedback-danger">*</span>
                 </Label>
                 <Input
                   {...createForm.register("name")}
                   placeholder="Nama Rencana Kinerja"
-                  className={cn(createForm.formState.errors.name && "border-red-400")}
+                  className={cn(createForm.formState.errors.name && "border-feedback-danger")}
                 />
                 <FormError message={createForm.formState.errors.name?.message} />
               </div>
@@ -660,7 +663,7 @@ export default function RKAnggotaPage() {
               </div>
               
               {createMutation.isError && (
-                <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+                <p className="text-sm text-feedback-danger bg-feedback-danger-bg p-3 rounded-lg">
                   Gagal membuat RK Anggota. Silakan coba lagi.
                 </p>
               )}
@@ -697,11 +700,11 @@ export default function RKAnggotaPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>
-                    Code <span className="text-red-500">*</span>
+                    Code <span className="text-feedback-danger">*</span>
                   </Label>
                   <Input
                     {...editForm.register("code")}
-                    className={cn(editForm.formState.errors.code && "border-red-400")}
+                    className={cn(editForm.formState.errors.code && "border-feedback-danger")}
                   />
                   <FormError message={editForm.formState.errors.code?.message} />
                 </div>
@@ -715,7 +718,7 @@ export default function RKAnggotaPage() {
                         value={field.value}
                         onValueChange={field.onChange}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger aria-label="Status">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -733,11 +736,11 @@ export default function RKAnggotaPage() {
               </div>
               <div className="space-y-2">
                 <Label>
-                  Nama RK <span className="text-red-500">*</span>
+                  Nama RK <span className="text-feedback-danger">*</span>
                 </Label>
                 <Input
                   {...editForm.register("name")}
-                  className={cn(editForm.formState.errors.name && "border-red-400")}
+                  className={cn(editForm.formState.errors.name && "border-feedback-danger")}
                 />
                 <FormError message={editForm.formState.errors.name?.message} />
               </div>
@@ -751,7 +754,7 @@ export default function RKAnggotaPage() {
               </div>
 
               {updateMutation.isError && (
-                <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+                <p className="text-sm text-feedback-danger bg-feedback-danger-bg p-3 rounded-lg">
                   Gagal mengubah RK Anggota. Silakan coba lagi.
                 </p>
               )}
@@ -776,37 +779,22 @@ export default function RKAnggotaPage() {
         </Dialog>
 
         {/* Delete Dialog */}
-        <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Hapus RK Anggota</DialogTitle>
-              <DialogDescription>
-                Apakah Anda yakin ingin menghapus RK Anggota &quot;
-                {selectedRK?.name}&quot;? Semua IKI Anggota dan Task Item
-                terkait juga akan terhapus. Tindakan ini tidak dapat dibatalkan.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => setDeleteOpen(false)}
-                disabled={isSubmitting}
-              >
-                Batal
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={submitDelete}
-                disabled={isSubmitting}
-              >
-                {isSubmitting && (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                )}
-                Hapus
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <ConfirmDialog
+          open={deleteOpen}
+          onOpenChange={(open) => {
+            setDeleteOpen(open);
+            if (!open) deleteMutation.reset();
+          }}
+          title="Hapus RK Anggota"
+          description={`Apakah Anda yakin ingin menghapus RK Anggota "${selectedRK?.name}"? Semua IKI Anggota dan Task Item terkait juga akan terhapus. Tindakan ini tidak dapat dibatalkan.`}
+          confirmLabel="Hapus"
+          busyLabel="Menghapus…"
+          variant="destructive"
+          showReason={false}
+          busy={isSubmitting}
+          error={deleteMutation.error?.message}
+          onConfirm={submitDelete}
+        />
       </div>
     </>
   );

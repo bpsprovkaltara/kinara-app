@@ -8,7 +8,7 @@
  */
 
 import { Pencil, Trash2 } from "lucide-react";
-import { Card, CardContent } from "@/presentation/components/registry-ui/card";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
@@ -44,21 +44,20 @@ export function ProyekDetailHeader({
   const tim = rkKetua?.tim;
 
   return (
-    <Card className="border-warm-200">
-      <CardContent className="p-6">
+    <SectionCard contentClassName="p-6">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
           <div className="flex-1">
             <div className="flex items-center gap-3 mb-3">
               <StatusBadge status={proyek.status} />
-              <span className="text-xs text-navy-400 font-mono">
+              <span className="text-xs text-muted-foreground font-mono">
                 {proyek.code}
               </span>
             </div>
-            <h2 className="text-xl font-bold text-navy-900 mb-2">
+            <h2 className="text-xl font-bold text-foreground mb-2">
               {proyek.name}
             </h2>
             {proyek.description && (
-              <p className="text-sm text-navy-500 mb-4">
+              <p className="text-sm text-muted-foreground mb-4">
                 {proyek.description}
               </p>
             )}
@@ -67,8 +66,8 @@ export function ProyekDetailHeader({
                 <div className="flex items-center gap-2">
                   <AvatarInitials name={proyek.pic.namaLengkap} size="sm" />
                   <div>
-                    <p className="text-xs text-navy-400">PIC</p>
-                    <p className="font-medium text-navy-800">
+                    <p className="text-xs text-muted-foreground">PIC</p>
+                    <p className="font-medium text-foreground">
                       {proyek.pic.namaLengkap}
                     </p>
                   </div>
@@ -76,22 +75,22 @@ export function ProyekDetailHeader({
               )}
               {tim && (
                 <div>
-                  <p className="text-xs text-navy-400">Tim</p>
-                  <p className="font-medium text-navy-800">{tim.name}</p>
+                  <p className="text-xs text-muted-foreground">Tim</p>
+                  <p className="font-medium text-foreground">{tim.name}</p>
                 </div>
               )}
               {rkKetua && (
                 <div>
-                  <p className="text-xs text-navy-400">RK Ketua</p>
-                  <p className="font-medium text-navy-800">
+                  <p className="text-xs text-muted-foreground">RK Ketua</p>
+                  <p className="font-medium text-foreground">
                     {rkKetua.code} - {rkKetua.name}
                   </p>
                 </div>
               )}
               {ikiJpt && (
                 <div>
-                  <p className="text-xs text-navy-400">IKI JPT</p>
-                  <p className="font-medium text-navy-800">
+                  <p className="text-xs text-muted-foreground">IKI JPT</p>
+                  <p className="font-medium text-foreground">
                     {ikiJpt.code} - {ikiJpt.name}
                   </p>
                 </div>
@@ -99,14 +98,14 @@ export function ProyekDetailHeader({
             </div>
             <div className="flex flex-wrap gap-6 mt-4 text-sm">
               <div>
-                <p className="text-xs text-navy-400">Tanggal Mulai</p>
-                <p className="font-medium text-navy-800">
+                <p className="text-xs text-muted-foreground">Tanggal Mulai</p>
+                <p className="font-medium text-foreground">
                   {formatDate(proyek.startDate)}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-navy-400">Tanggal Selesai</p>
-                <p className="font-medium text-navy-800">
+                <p className="text-xs text-muted-foreground">Tanggal Selesai</p>
+                <p className="font-medium text-foreground">
                   {formatDate(proyek.endDate)}
                 </p>
               </div>
@@ -120,7 +119,7 @@ export function ProyekDetailHeader({
             <Button
               variant="outline"
               size="sm"
-              className="border-red-200 text-red-600 hover:bg-red-50"
+              className="border-destructive/40 text-destructive hover:bg-error-bg"
               onClick={onDelete}
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -128,7 +127,6 @@ export function ProyekDetailHeader({
             </Button>
           </div>
         </div>
-      </CardContent>
-    </Card>
+    </SectionCard>
   );
 }

@@ -30,32 +30,32 @@ export function AdminHRDashboard({ session: _ }: Props) {
             title="Total Pegawai"
             value={stats?.totalPegawai ?? 0}
             icon={Users}
-            iconBgColor="bg-navy-50"
-            iconColor="text-navy-700"
+            iconBgColor="bg-surface-sunken"
+            iconColor="text-content-primary"
             subtitle="Terdaftar"
           />
           <StatCard
             title="Pegawai Aktif"
             value={stats?.activePegawai ?? 0}
             icon={UserCheck}
-            iconBgColor="bg-emerald-50"
-            iconColor="text-emerald-700"
+            iconBgColor="bg-feedback-success-bg"
+            iconColor="text-feedback-success"
             subtitle={stats?.activePegawaiPercentage ?? "0% aktif"}
           />
           <StatCard
             title="Total Tim"
             value={stats?.totalTim ?? 0}
             icon={Users2}
-            iconBgColor="bg-sky-50"
-            iconColor="text-sky-700"
+            iconBgColor="bg-feedback-info-bg"
+            iconColor="text-feedback-info"
             subtitle="Periode berjalan"
           />
           <StatCard
             title="Anggota Terlibat"
             value={stats?.involvedPegawai ?? 0}
             icon={UserPlus}
-            iconBgColor="bg-amber-50"
-            iconColor="text-amber-700"
+            iconBgColor="bg-feedback-warning-bg"
+            iconColor="text-feedback-warning"
             subtitle="Lintas tim"
           />
         </div>

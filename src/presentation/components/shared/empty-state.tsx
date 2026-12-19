@@ -1,9 +1,10 @@
 /**
  * Modul: Komponen: empty-state.tsx
- * Tanggung jawab: Komponen UI reusable presentasi.
+ * Tanggung jawab: Keadaan kosong/galat Kinara di atas pola registry `empty-state`.
  */
 
 import { type LucideIcon, Inbox } from "lucide-react";
+import { EmptyState as RegistryEmptyState } from "@/presentation/components/patterns/empty-state";
 import { cn } from "@/shared/utils/cn";
 
 interface EmptyStateProps {
@@ -14,7 +15,11 @@ interface EmptyStateProps {
   className?: string;
 }
 
-/** Komponen: EmptyState. */
+/**
+ * Komponen: EmptyState.
+ * `action` tetap ReactNode karena pola registry hanya menerima `{label, onClick}`
+ * tanpa `disabled`, ikon, atau grup tombol yang dipakai pemanggil Kinara.
+ */
 export function EmptyState({
   icon: Icon = Inbox,
   title,
@@ -23,20 +28,19 @@ export function EmptyState({
   className,
 }: EmptyStateProps) {
   return (
-    <div
-      className={cn(
-        "flex flex-col items-center justify-center py-12 text-center",
-        className
-      )}
-    >
-      <div className="w-12 h-12 rounded-full bg-warm-100 flex items-center justify-center mb-4">
-        <Icon className="h-6 w-6 text-navy-400" />
-      </div>
-      <h3 className="text-sm font-semibold text-navy-700 mb-1">{title}</h3>
-      {description && (
-        <p className="text-sm text-navy-400 max-w-sm mb-4">{description}</p>
-      )}
-      {action}
+    <div className={className}>
+      <RegistryEmptyState
+        compact
+        illustration={
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-content-tertiary">
+            <Icon className="h-6 w-6" aria-hidden="true" />
+          </span>
+        }
+        title={title}
+        description={description}
+        className={cn(action && "pb-3")}
+      />
+      {action && <div className="flex justify-center px-4 pb-8">{action}</div>}
     </div>
   );
 }

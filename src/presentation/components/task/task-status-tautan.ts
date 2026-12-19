@@ -7,10 +7,10 @@ export function getStatusTautanBadge(
   statusTautan: unknown,
 ): { label: string; className: string } | null {
   if (statusTautan === 'BELUM_TERTAUT') {
-    return { label: 'Belum tertaut', className: 'bg-warm-100 text-navy-700 border-warm-300' };
+    return { label: 'Belum tertaut', className: 'bg-muted text-content-secondary border-border-strong' };
   }
   if (statusTautan === 'PERLU_TAUTAN_ULANG') {
-    return { label: 'Perlu ditautkan ulang', className: 'bg-amber-50 text-amber-800 border-amber-200' };
+    return { label: 'Perlu ditautkan ulang', className: 'bg-warning-bg text-content-accent border-warning/30' };
   }
   return null;
 }

@@ -26,17 +26,17 @@ import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
 import { JENIS_TASK_OPTIONS } from "@/shared/constants/task.constants";
 
 const STATUS_OPTIONS = [
-  { value: "TODO", label: "To Do", dot: "bg-slate-400" },
-  { value: "IN_PROGRESS", label: "In Progress", dot: "bg-blue-500" },
-  { value: "REVISI", label: "Revisi", dot: "bg-orange-400" },
-  { value: "BLOCKED", label: "Blocked", dot: "bg-red-400" },
+  { value: "TODO", label: "To Do", dot: "bg-muted-foreground" },
+  { value: "IN_PROGRESS", label: "In Progress", dot: "bg-info" },
+  { value: "REVISI", label: "Revisi", dot: "bg-warning" },
+  { value: "BLOCKED", label: "Blocked", dot: "bg-destructive" },
 ];
 
 const INLINE_FIELD_CLASS =
-  "h-8 border-0 bg-transparent rounded-md shadow-none px-2 text-xs text-navy-700 focus:ring-1 focus:ring-inset focus:ring-navy-300 focus:bg-white data-[placeholder]:text-navy-300";
+  "h-8 border-0 bg-transparent rounded-md shadow-none px-2 text-xs text-content-secondary focus:ring-1 focus:ring-inset focus:ring-ring focus:bg-card data-[placeholder]:text-content-secondary";
 
 const INLINE_INPUT_CLASS =
-  "h-8 border-0 bg-transparent rounded-md shadow-none px-2 placeholder:text-navy-300 text-navy-700 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-navy-300 focus-visible:bg-white";
+  "h-8 border-0 bg-transparent rounded-md shadow-none px-2 placeholder:text-muted-foreground text-content-secondary focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring focus-visible:bg-card";
 
 export interface InlineCreatePayload {
   name: string;
@@ -121,7 +121,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
     <TableRow
       ref={rowRef}
       onBlur={handleRowBlur}
-      className="bg-navy-50/40 hover:bg-navy-50/40 border-b-2 border-navy-100"
+      className="bg-primary/5 hover:bg-primary/5 border-b-2 border-border"
     >
       <TableCell className="px-6 py-2.5 align-top">
         <Input
@@ -135,7 +135,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
             }
           }}
           placeholder="Ketik aktivitas baru…"
-          className={cn(INLINE_INPUT_CLASS, "font-medium text-navy-900")}
+          className={cn(INLINE_INPUT_CLASS, "font-medium text-foreground")}
           aria-label="Nama aktivitas baru"
         />
       </TableCell>
@@ -212,7 +212,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
           placeholder="Rentang tanggal"
           className={cn(
             INLINE_FIELD_CLASS,
-            "justify-start hover:bg-white text-left font-normal",
+            "justify-start hover:bg-card text-left font-normal",
           )}
         />
       </TableCell>
@@ -246,15 +246,15 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
           type="button"
           size="icon"
           variant="ghost"
-          className="h-8 w-8 hover:bg-navy-100"
+          className="h-8 w-8 hover:bg-primary/10"
           disabled={saving || !name.trim() || !rkAnggotaId}
           onClick={() => void handleSave()}
           title="Simpan aktivitas"
         >
           {saving ? (
-            <Loader2 className="h-4 w-4 animate-spin text-navy-500" />
+            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
           ) : (
-            <Plus className="h-4 w-4 text-navy-500" />
+            <Plus className="h-4 w-4 text-muted-foreground" />
           )}
         </Button>
       </TableCell>

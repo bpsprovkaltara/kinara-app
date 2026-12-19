@@ -37,32 +37,32 @@ export function AtasanDashboard({ session }: Props) {
             title="Pegawai di Unit"
             value={stats?.unitPegawai ?? 0}
             icon={Users}
-            iconBgColor="bg-navy-50"
-            iconColor="text-navy-700"
+            iconBgColor="bg-surface-sunken"
+            iconColor="text-content-primary"
             subtitle={unitName}
           />
           <StatCard
             title="Proyek Unit"
             value={stats?.unitProyek ?? 0}
             icon={FolderKanban}
-            iconBgColor="bg-sky-50"
-            iconColor="text-sky-700"
+            iconBgColor="bg-feedback-info-bg"
+            iconColor="text-feedback-info"
             subtitle={stats?.unitProyekBerjalan ?? "0 berjalan"}
           />
           <StatCard
             title="Capaian Rata-rata"
             value={stats?.avgIkuProgress ?? "0%"}
             icon={TrendingUp}
-            iconBgColor="bg-amber-50"
-            iconColor="text-amber-700"
+            iconBgColor="bg-feedback-warning-bg"
+            iconColor="text-feedback-warning"
             subtitle="On track"
           />
           <StatCard
             title="Task Selesai Unit"
             value={stats?.unitTask ?? "0 / 0"}
             icon={CheckCircle2}
-            iconBgColor="bg-emerald-50"
-            iconColor="text-emerald-700"
+            iconBgColor="bg-feedback-success-bg"
+            iconColor="text-feedback-success"
             subtitle={stats?.unitTaskPercentage ?? "0%"}
           />
         </div>

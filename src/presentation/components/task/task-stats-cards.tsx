@@ -31,29 +31,29 @@ export function TaskStatsCards({ stats }: TaskStatsCardsProps) {
         title="To Do"
         value={stats.todo}
         icon={Clock}
-        iconColor="text-gray-500"
-        iconBgColor="bg-gray-50"
+        iconColor="text-muted-foreground"
+        iconBgColor="bg-muted/50"
       />
       <StatCard
         title="In Progress"
         value={stats.inProgress}
         icon={Activity}
-        iconColor="text-blue-500"
-        iconBgColor="bg-blue-50"
+        iconColor="text-info"
+        iconBgColor="bg-info-bg"
       />
       <StatCard
         title="Selesai"
         value={stats.done}
         icon={CheckCircle2}
-        iconColor="text-emerald-500"
-        iconBgColor="bg-emerald-50"
+        iconColor="text-success"
+        iconBgColor="bg-success-bg"
       />
       <StatCard
         title="Blocked"
         value={stats.blocked}
         icon={AlertCircle}
-        iconColor="text-red-500"
-        iconBgColor="bg-red-50"
+        iconColor="text-destructive"
+        iconBgColor="bg-destructive/10"
       />
     </div>
   );

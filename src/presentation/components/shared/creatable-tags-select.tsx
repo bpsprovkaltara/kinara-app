@@ -108,19 +108,19 @@ export function CreatableTagsSelect({
           aria-expanded={open}
           disabled={disabled || !unitKerjaId}
           className={cn(
-            "flex h-auto min-h-9 w-full min-w-0 max-w-full items-center justify-between overflow-hidden rounded-xl border border-warm-200 bg-white px-3 py-1.5 text-sm font-normal text-navy-900 shadow-sm hover:border-warm-300 hover:bg-white",
+            "flex h-auto min-h-9 w-full min-w-0 max-w-full items-center justify-between overflow-hidden rounded-xl border border-border bg-card px-3 py-1.5 text-sm font-normal text-content-primary shadow-sm hover:border-border-strong hover:bg-muted",
             className,
           )}
         >
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-hidden">
             {value.length === 0 && (
-              <span className="text-navy-400">{placeholder}</span>
+              <span className="text-content-secondary">{placeholder}</span>
             )}
             {value.map((tag) => (
               <Badge
                 key={tag}
                 variant="secondary"
-                className="max-w-full shrink gap-1 rounded-lg bg-warm-100 text-navy-700 hover:bg-warm-200"
+                className="max-w-full shrink gap-1 rounded-lg bg-muted text-content-primary hover:bg-muted/70"
               >
                 <span className="truncate" title={tag}>
                   {tag}
@@ -129,7 +129,7 @@ export function CreatableTagsSelect({
                   <span
                     role="button"
                     tabIndex={0}
-                    className="rounded-sm hover:text-navy-900 cursor-pointer"
+                    className="rounded-sm hover:text-content-primary cursor-pointer"
                     aria-label={`Hapus tag ${tag}`}
                     onMouseDown={(e) => {
                       e.preventDefault();
@@ -154,11 +154,11 @@ export function CreatableTagsSelect({
               </Badge>
             ))}
           </div>
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 text-navy-400" />
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 text-content-secondary" />
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-[var(--radix-popover-trigger-width)] rounded-xl border-warm-200 p-0"
+        className="w-[var(--radix-popover-trigger-width)] rounded-xl border-border p-0"
         align="center"
       >
         <Command shouldFilter={false}>
@@ -170,16 +170,16 @@ export function CreatableTagsSelect({
           />
           <CommandList>
             {showLoading && (
-              <div className="py-3 text-center text-sm text-navy-400">Memuat tag...</div>
+              <div className="py-3 text-center text-sm text-content-secondary">Memuat tag...</div>
             )}
             {canCreate && (
               <CommandGroup heading="Buat baru">
                 <CommandItem
                   value={`__create__${normalizedQuery}`}
                   onSelect={() => addTag(normalizedQuery)}
-                  className="cursor-pointer gap-2 text-navy-800"
+                  className="cursor-pointer gap-2 text-content-primary"
                 >
-                  <Plus className="h-4 w-4 text-amber-700" />
+                  <Plus className="h-4 w-4 text-content-accent" />
                   Create &ldquo;{normalizedQuery}&rdquo;
                 </CommandItem>
               </CommandGroup>

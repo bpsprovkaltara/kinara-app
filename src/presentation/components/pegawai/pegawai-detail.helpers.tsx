@@ -9,11 +9,11 @@ import { Badge } from "@/presentation/components/registry-ui/badge";
 
 /** Mapping status pegawai ke kelas Tailwind untuk badge. */
 export const STATUS_BADGE_STYLES: Record<string, string> = {
-  AKTIF: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  CUTI: "bg-amber-50 text-amber-700 border-amber-200",
-  PENSIUN: "bg-navy-50 text-navy-600 border-navy-200",
-  PINDAH: "bg-blue-50 text-blue-700 border-blue-200",
-  NON_AKTIF: "bg-red-50 text-red-600 border-red-200",
+  AKTIF: "bg-feedback-success-bg text-feedback-success border-feedback-success/30",
+  CUTI: "bg-feedback-warning-bg text-feedback-warning border-feedback-warning/30",
+  PENSIUN: "bg-muted text-content-secondary border-border-default",
+  PINDAH: "bg-feedback-info-bg text-feedback-info border-feedback-info/30",
+  NON_AKTIF: "bg-feedback-danger-bg text-feedback-danger border-feedback-danger/30",
 };
 
 /** Label tampilan untuk setiap status pegawai. */
@@ -51,7 +51,7 @@ export function StatusBadge({ status }: { status: string }) {
   return (
     <Badge
       variant="outline"
-      className={`${STATUS_BADGE_STYLES[status] || "bg-warm-100 text-navy-500 border-warm-200"} rounded-full text-[11px]`}
+      className={STATUS_BADGE_STYLES[status] || "bg-muted text-content-secondary border-border-default"}
     >
       {STATUS_LABELS[status] || status}
     </Badge>

@@ -83,5 +83,7 @@ export default defineConfig([
     // registry-ui/ karena ui/ Kinara sudah berisi komponen lokal sendiri,
     // bukan salinan registry — lihat komentar pada components.json).
     'src/presentation/components/registry-ui/**',
+    // Pola registry (registry:component) juga salinan yang tidak disunting.
+    'src/presentation/components/patterns/**',
   ]),
 ]);

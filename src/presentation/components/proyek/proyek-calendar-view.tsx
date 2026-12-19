@@ -20,7 +20,7 @@ import {
 } from "date-fns";
 import { ChevronLeft, ChevronRight, Loader2, FolderKanban } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
-import { Card } from "@/presentation/components/registry-ui/card";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { Button } from "@/presentation/components/registry-ui/button";
 
 const INDONESIAN_MONTHS: Record<number, string> = {
@@ -39,10 +39,10 @@ const INDONESIAN_MONTHS: Record<number, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  DRAFT: "bg-slate-500",
-  BERJALAN: "bg-blue-500",
-  SELESAI: "bg-emerald-500",
-  DIBATALKAN: "bg-red-400",
+  DRAFT: "bg-muted-foreground",
+  BERJALAN: "bg-info",
+  SELESAI: "bg-success",
+  DIBATALKAN: "bg-destructive",
 };
 
 // --- Helper functions ---
@@ -129,17 +129,17 @@ export function ProyekCalendarView({
 
   if (isLoading) {
     return (
-      <Card className="flex min-h-[400px] items-center justify-center">
-        <div className="flex flex-col items-center gap-3 text-muted-foreground">
-          <Loader2 className="h-8 w-8 animate-spin" />
+      <SectionCard contentClassName="flex min-h-[400px] items-center justify-center">
+        <div className="flex flex-col items-center gap-3 text-muted-foreground" role="status">
+          <Loader2 className="h-8 w-8 animate-spin" aria-hidden="true" />
           <span className="text-sm">Memuat proyek...</span>
         </div>
-      </Card>
+      </SectionCard>
     );
   }
 
   return (
-    <Card className="overflow-hidden">
+    <SectionCard noPadding>
       {/* Calendar header */}
       <div className="flex items-center justify-between border-b px-6 py-4">
         <div className="flex items-center gap-2">
@@ -265,7 +265,7 @@ export function ProyekCalendarView({
                     }}
                     className={cn(
                       "w-full truncate rounded px-1.5 py-0.5 text-left text-[10px] font-medium text-white transition-opacity hover:opacity-90 cursor-grab active:cursor-grabbing",
-                      STATUS_COLORS[proyek.status] ?? "bg-slate-400",
+                      STATUS_COLORS[proyek.status] ?? "bg-content-tertiary",
                       draggingProyekId === proyek.id && "opacity-40",
                     )}
                   >
@@ -282,6 +282,6 @@ export function ProyekCalendarView({
           );
         })}
       </div>
-    </Card>
+    </SectionCard>
   );
 }

@@ -6,7 +6,7 @@
  * Tanggung jawab: Komponen UI reusable presentasi.
  */
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { Loader2 } from "lucide-react";
@@ -32,9 +32,36 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/registry-ui/table";
-import { getHeatColor, taskStatusStyles } from "./dashboard-data";
+import { getHeatColor, getScoreStroke, getTeamColor, heatTiers, taskStatusStyles } from "./dashboard-data";
 
 const EMPTY_LIST: [] = [];
+
+/**
+ * Wilayah gulir tabel yang bisa dijangkau keyboard (axe scrollable-region-focusable).
+ * Kontainer bawaan Table registry dibuat tidak menggulir agar hanya ada satu wilayah gulir.
+ */
+function TableScrollRegion({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div
+      role="region"
+      aria-label={label}
+      tabIndex={0}
+      className="overflow-x-auto rounded-b-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&>[data-slot=table-container]]:overflow-visible"
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Penanda memuat untuk tiap kartu dasbor. */
+function SectionLoading() {
+  return (
+    <Card variant="surface" className="p-8 flex items-center justify-center" role="status">
+      <Loader2 className="h-6 w-6 animate-spin text-content-secondary" aria-hidden="true" />
+      <span className="sr-only">Memuat data…</span>
+    </Card>
+  );
+}
 
 // ── Circular Progress ──────────────────────────────────────────────────────────
 
@@ -55,7 +82,7 @@ export function CircularProgress({
     <div className="flex flex-col items-center gap-2">
       <div className="relative w-20 h-20">
         <svg className="w-20 h-20 -rotate-90" viewBox="0 0 100 100">
-          <circle cx="50" cy="50" r="38" fill="none" strokeWidth="7" className="stroke-warm-200" />
+          <circle cx="50" cy="50" r="38" fill="none" strokeWidth="7" className="stroke-border-subtle" />
           <circle
             cx="50"
             cy="50"
@@ -68,11 +95,11 @@ export function CircularProgress({
             strokeDashoffset={offset}
           />
         </svg>
-        <span className="absolute inset-0 flex items-center justify-center text-lg font-bold text-navy-900">
+        <span className="absolute inset-0 flex items-center justify-center text-lg font-bold text-content-primary">
           {value}%
         </span>
       </div>
-      <p className="text-xs font-medium text-navy-500 text-center">{label}</p>
+      <p className="text-xs font-medium text-content-secondary text-center">{label}</p>
     </div>
   );
 }
@@ -85,23 +112,21 @@ export function RingkasanCapaianSection() {
 
   if (isLoading) {
     return (
-      <Card className="border-warm-200 p-8 flex items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
-      </Card>
+      <SectionLoading />
     );
   }
 
   const scores = data?.data?.overviewScores || [];
 
   return (
-    <Card className="border-warm-200">
+    <Card variant="surface">
       <CardContent className="p-6">
-        <h3 className="text-base font-semibold text-navy-900 mb-6 text-center">
+        <h3 className="text-base font-semibold text-content-primary mb-6 text-center">
           Ringkasan Capaian
         </h3>
         <div className="flex items-center justify-center gap-8 sm:gap-12 flex-wrap">
           {scores.map((s) => (
-            <CircularProgress key={s.label} value={s.value} label={s.label} color={s.color} />
+            <CircularProgress key={s.label} value={s.value} label={s.label} color={getScoreStroke(s.label)} />
           ))}
         </div>
       </CardContent>
@@ -121,41 +146,39 @@ export function IkiJptProgressSection() {
 
   if (isLoading) {
     return (
-      <Card className="border-warm-200 p-8 flex items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
-      </Card>
+      <SectionLoading />
     );
   }
 
   const ikiProgress = data?.data?.ikiJptProgress || [];
 
   return (
-    <Card className="border-warm-200">
-      <div className="flex items-center justify-between px-6 py-4 border-b border-warm-100">
+    <Card variant="surface">
+      <div className="flex items-center justify-between px-6 py-4 border-b border-border-subtle">
         <div>
-          <h2 className="text-base font-semibold text-navy-900">Capaian IKI JPT</h2>
-          <p className="text-sm text-navy-500 mt-0.5">Progress per indikator kinerja individu JPT</p>
+          <h2 className="text-base font-semibold text-content-primary">Capaian IKI JPT</h2>
+          <p className="text-sm text-content-secondary mt-0.5">Progress per indikator kinerja individu JPT</p>
         </div>
         {canSeeAll && (
           <Link
             href="/iku"
-            className="text-sm text-navy-600 hover:text-navy-800 font-medium transition-colors"
+            className="text-sm text-content-secondary hover:text-content-primary font-medium transition-colors"
           >
             Lihat semua
           </Link>
         )}
       </div>
-      <div className="divide-y divide-warm-100">
+      <div className="divide-y divide-border-subtle">
         {ikiProgress.map((iku) => (
-          <div key={iku.id || iku.code} className="px-6 py-4 hover:bg-warm-50/50 transition-colors">
+          <div key={iku.id || iku.code} className="px-6 py-4 hover:bg-surface-canvas/50 transition-colors">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-3 min-w-0">
-                <span className="shrink-0 h-8 px-3 rounded-lg bg-navy-800 text-white text-xs font-bold flex items-center justify-center whitespace-nowrap">
+                <span className="shrink-0 h-8 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center whitespace-nowrap">
                   {iku.code}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-navy-900 truncate" title={iku.name}>{iku.name}</p>
-                  <p className="text-xs text-navy-400 mt-0.5">
+                  <p className="text-sm font-medium text-content-primary truncate" title={iku.name}>{iku.name}</p>
+                  <p className="text-xs text-content-secondary mt-0.5">
                     {iku.rkKetua} RK Ketua &middot; Target {iku.target}%
                   </p>
                 </div>
@@ -163,10 +186,11 @@ export function IkiJptProgressSection() {
               <span
                 className={`shrink-0 text-sm font-semibold ml-4 ${
                   iku.progress >= 80
-                    ? "text-emerald-600"
+                    ? "text-content-primary"
                     : iku.progress >= 50
-                    ? "text-amber-600"
-                    : "text-red-600"
+                    ? "text-content-accent"
+                    : // feedback-danger (crimson-600) hanya 4.24:1 di atas bg-card warm-100.
+                      "text-crimson-700"
                 }`}
               >
                 {iku.progress}%
@@ -188,9 +212,7 @@ export function TimSayaSection({ count }: { count?: number }) {
 
   if (isLoading) {
     return (
-      <Card className="border-warm-200 p-8 flex items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
-      </Card>
+      <SectionLoading />
     );
   }
 
@@ -198,36 +220,36 @@ export function TimSayaSection({ count }: { count?: number }) {
   const displayCount = count !== undefined ? count : teams.length;
 
   return (
-    <Card className="border-warm-200">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-warm-100">
-        <h2 className="text-base font-semibold text-navy-900">Tim Saya</h2>
-        <span className="text-xs text-navy-400 font-medium">{displayCount} tim</span>
+    <Card variant="surface">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle">
+        <h2 className="text-base font-semibold text-content-primary">Tim Saya</h2>
+        <span className="text-xs text-content-secondary font-medium">{displayCount} tim</span>
       </div>
-      <div className="divide-y divide-warm-100">
+      <div className="divide-y divide-border-subtle">
         {teams.map((team) => (
-          <div key={team.id || team.name} className="px-5 py-3.5 hover:bg-warm-50/50 transition-colors">
+          <div key={team.id || team.name} className="px-5 py-3.5 hover:bg-surface-canvas/50 transition-colors">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div
-                  className={`w-8 h-8 rounded-lg ${team.bgColor} flex items-center justify-center text-xs font-bold text-white`}
+                  className={cn("w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold", getTeamColor(team.bgColor))}
                 >
                   {team.initials}
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-navy-900">{team.name}</p>
-                  <p className="text-xs text-navy-400">
+                  <p className="text-sm font-medium text-content-primary">{team.name}</p>
+                  <p className="text-xs text-content-secondary">
                     {team.members} anggota &middot; {team.role}
                   </p>
                 </div>
               </div>
               <div className="flex -space-x-1.5">
                 {team.avatars.map((name) => (
-                  <div key={`${team.id || team.name}-${name}`} className="ring-2 ring-white rounded-full">
+                  <div key={`${team.id || team.name}-${name}`} className="ring-2 ring-card rounded-full">
                     <AvatarInitials name={name} size="sm" />
                   </div>
                 ))}
                 {team.extra > 0 && (
-                  <div className="w-7 h-7 rounded-full bg-navy-100 ring-2 ring-white text-[10px] font-medium text-navy-600 flex items-center justify-center">
+                  <div className="w-7 h-7 rounded-full bg-muted ring-2 ring-card text-[10px] font-medium text-content-secondary flex items-center justify-center">
                     +{team.extra}
                   </div>
                 )}
@@ -248,34 +270,33 @@ export function TaskTerbaruSection() {
 
   if (isLoading) {
     return (
-      <Card className="border-warm-200 p-8 flex items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
-      </Card>
+      <SectionLoading />
     );
   }
 
   const recentTasks = data?.data?.recentTasks || [];
 
   return (
-    <Card className="border-warm-200">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-warm-100">
-        <h2 className="text-base font-semibold text-navy-900">Task Terbaru</h2>
+    <Card variant="surface">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle">
+        <h2 className="text-base font-semibold text-content-primary">Task Terbaru</h2>
         <Link
           href="/task"
-          className="text-sm text-navy-600 hover:text-navy-800 font-medium transition-colors"
+          className="text-sm text-content-secondary hover:text-content-primary font-medium transition-colors"
         >
           Semua
         </Link>
       </div>
-      <div className="divide-y divide-warm-100">
+      <div className="divide-y divide-border-subtle">
         {recentTasks.map((task) => {
           // Status di luar peta (mis. enum baru) jatuh ke gaya TODO, bukan crash.
           const style = taskStatusStyles[task.status] ?? taskStatusStyles.TODO;
           return (
-            <div key={task.id || task.name} className="px-5 py-3.5 hover:bg-warm-50/50 transition-colors">
+            <div key={task.id || task.name} className="px-5 py-3.5 hover:bg-surface-canvas/50 transition-colors">
               <div className="flex items-start gap-3">
                 <div
                   className={`mt-0.5 w-5 h-5 rounded border-2 ${style.border} flex items-center justify-center shrink-0`}
+                  aria-hidden="true"
                 >
                   {style.done && (
                     <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
@@ -288,27 +309,27 @@ export function TaskTerbaruSection() {
                         />
                     </svg>
                   )}
-                  {style.dot && <div className="w-2 h-2 rounded-full bg-red-500" />}
+                  {style.dot && <div className="w-2 h-2 rounded-full bg-feedback-danger" />}
                 </div>
                 <div className="min-w-0">
                   <p
-                    className={`text-sm text-navy-900 ${
-                      style.done ? "line-through decoration-navy-300" : ""
+                    className={`text-sm text-content-primary ${
+                      style.done ? "line-through decoration-content-tertiary" : ""
                     }`}
                   >
                     {task.name}
                   </p>
-                  <p className="text-xs text-navy-400 mt-0.5">
+                  <p className="text-xs text-content-secondary mt-0.5">
                     {task.info}
-                    {task.status === "IN_PROGRESS" && (
-                      <span className="text-amber-600 font-medium"> &middot; In Progress</span>
-                    )}
-                    {task.status === "TODO" && (
-                      <span className="text-navy-500"> &middot; Todo</span>
-                    )}
-                    {task.status === "BLOCKED" && (
-                      <span className="text-red-500 font-medium"> &middot; Blocked</span>
-                    )}
+                    {/* Label teks untuk semua status: status tidak boleh hanya dibedakan warna kotak. */}
+                    <span
+                      className={cn(
+                        task.status === "IN_PROGRESS" && "text-content-accent font-medium",
+                        task.status === "BLOCKED" && "text-feedback-danger font-medium",
+                      )}
+                    >
+                      {" "}&middot; {style.label}
+                    </span>
                   </p>
                 </div>
               </div>
@@ -328,24 +349,22 @@ export function CapaianIkiBarSection() {
 
   if (isLoading) {
     return (
-      <Card className="border-warm-200 p-8 flex items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
-      </Card>
+      <SectionLoading />
     );
   }
 
   const achievements = data?.data?.ikuAchievements || [];
 
   return (
-    <Card className="border-warm-200">
+    <Card variant="surface">
       <CardContent className="p-6">
-        <h3 className="text-base font-semibold text-navy-900 mb-4">Capaian per IKI JPT</h3>
+        <h3 className="text-base font-semibold text-content-primary mb-4">Capaian per IKI JPT</h3>
         <div className="space-y-3">
           {achievements.map((iku) => (
             <div key={iku.code}>
               <div className="flex items-center justify-between mb-1">
                 <span
-                  className="text-xs font-medium text-navy-700 truncate max-w-[450px]"
+                  className="text-xs font-medium text-content-primary truncate max-w-[450px]"
                   title={iku.code ? `${iku.code} - ${iku.name}` : iku.name}
                 >
                   {iku.code ? `${iku.code} - ` : ""}{iku.name}
@@ -354,24 +373,24 @@ export function CapaianIkiBarSection() {
                   className={cn(
                     "text-xs font-semibold",
                     iku.percentage >= 80
-                      ? "text-emerald-600"
+                      ? "text-content-primary"
                       : iku.percentage >= 50
-                      ? "text-amber-600"
-                      : "text-red-600"
+                      ? "text-content-accent"
+                      : "text-feedback-danger"
                   )}
                 >
                   {iku.percentage}%
                 </span>
               </div>
-              <div className="h-6 rounded-md bg-warm-100 overflow-hidden">
+              <div className="h-6 rounded-md bg-surface-sunken overflow-hidden">
                 <div
                   className={cn(
                     "h-full rounded-md transition-all duration-700",
                     iku.percentage >= 80
-                      ? "bg-emerald-500"
+                      ? "bg-feedback-success"
                       : iku.percentage >= 50
-                      ? "bg-amber-500"
-                      : "bg-red-400"
+                      ? "bg-feedback-warning"
+                      : "bg-feedback-danger"
                   )}
                   style={{ width: `${iku.percentage}%` }}
                 />
@@ -392,33 +411,31 @@ export function TargetAspekHeatmapSection() {
 
   if (isLoading) {
     return (
-      <Card className="border-warm-200 p-8 flex items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
-      </Card>
+      <SectionLoading />
     );
   }
 
   const heatmap = data?.data?.heatmapData || [];
 
   return (
-    <Card className="border-warm-200">
+    <Card variant="surface">
       <CardContent className="p-6">
-        <h3 className="text-base font-semibold text-navy-900 mb-4">Target Aspek per IKI JPT</h3>
-        <div className="overflow-x-auto">
+        <h3 className="text-base font-semibold text-content-primary mb-4">Target Aspek per IKI JPT</h3>
+        <TableScrollRegion label="Heatmap target aspek per IKI JPT">
           <table className="w-full text-sm">
             <thead>
               <tr>
-                <th className="text-left text-xs font-medium text-navy-500 pb-2 pr-3">IKI JPT</th>
-                <th className="text-center text-xs font-medium text-navy-500 pb-2 px-1">Kuantitas</th>
-                <th className="text-center text-xs font-medium text-navy-500 pb-2 px-1">Kualitas</th>
-                <th className="text-center text-xs font-medium text-navy-500 pb-2 px-1">Waktu</th>
-                <th className="text-center text-xs font-medium text-navy-500 pb-2 px-1">Biaya</th>
+                <th className="text-left text-xs font-medium text-content-secondary pb-2 pr-3">IKI JPT</th>
+                <th className="text-center text-xs font-medium text-content-secondary pb-2 px-1">Kuantitas</th>
+                <th className="text-center text-xs font-medium text-content-secondary pb-2 px-1">Kualitas</th>
+                <th className="text-center text-xs font-medium text-content-secondary pb-2 px-1">Waktu</th>
+                <th className="text-center text-xs font-medium text-content-secondary pb-2 px-1">Biaya</th>
               </tr>
             </thead>
             <tbody>
               {heatmap.map((row) => (
                 <tr key={row.iku}>
-                  <td className="text-xs font-medium text-navy-700 py-1 pr-3">{row.iku}</td>
+                  <td className="text-xs font-medium text-content-primary py-1 pr-3">{row.iku}</td>
                   {[row.kuantitas, row.kualitas, row.waktu, row.biaya].map((val, i) => (
                     <td key={i} className="py-1 px-1">
                       <div
@@ -435,24 +452,14 @@ export function TargetAspekHeatmapSection() {
               ))}
             </tbody>
           </table>
-        </div>
-        <div className="flex items-center justify-center gap-4 mt-4">
-          <div className="flex items-center gap-1.5">
-            <div className="w-3 h-3 rounded bg-red-400" />
-            <span className="text-[10px] text-navy-500">&lt;40%</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <div className="w-3 h-3 rounded bg-orange-400" />
-            <span className="text-[10px] text-navy-500">40-59%</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <div className="w-3 h-3 rounded bg-amber-400" />
-            <span className="text-[10px] text-navy-500">60-79%</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <div className="w-3 h-3 rounded bg-emerald-500" />
-            <span className="text-[10px] text-navy-500">&ge;80%</span>
-          </div>
+        </TableScrollRegion>
+        <div className="flex flex-wrap items-center justify-center gap-4 mt-4">
+          {[...heatTiers].reverse().map((tier) => (
+            <div key={tier.label} className="flex items-center gap-1.5">
+              <div className={cn("w-3 h-3 rounded border border-border-default", tier.className)} aria-hidden="true" />
+              <span className="text-[10px] text-content-secondary">{tier.label}</span>
+            </div>
+          ))}
         </div>
       </CardContent>
     </Card>
@@ -484,21 +491,19 @@ export function LeaderboardSection() {
 
   if (isLoading) {
     return (
-      <Card className="border-warm-200 p-8 flex items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
-      </Card>
+      <SectionLoading />
     );
   }
 
   return (
-    <Card className="border-warm-200">
-      <div className="px-6 py-4 border-b border-warm-100 flex items-center justify-between">
+    <Card variant="surface">
+      <div className="px-6 py-4 border-b border-border-subtle flex items-center justify-between">
         <div>
-          <h3 className="text-base font-semibold text-navy-900">Peringkat Pegawai</h3>
-          <p className="text-sm text-navy-500 mt-0.5">Berdasarkan capaian kinerja individu</p>
+          <h3 className="text-base font-semibold text-content-primary">Peringkat Pegawai</h3>
+          <p className="text-sm text-content-secondary mt-0.5">Berdasarkan capaian kinerja individu</p>
         </div>
         <Select value={sortBy} onValueChange={setSortBy}>
-          <SelectTrigger className="w-[180px] border-warm-200">
+          <SelectTrigger className="w-[180px] border-border-subtle" aria-label="Urutkan peringkat pegawai">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -507,46 +512,47 @@ export function LeaderboardSection() {
           </SelectContent>
         </Select>
       </div>
+      <TableScrollRegion label="Tabel peringkat pegawai">
       <Table>
         <TableHeader>
-          <TableRow className="bg-warm-50 hover:bg-warm-50">
-            <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-16">
+          <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-16">
               Rank
             </TableHead>
-            <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
               Pegawai
             </TableHead>
-            <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
               Tim
             </TableHead>
-            <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 text-center">
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 text-center">
               RK
             </TableHead>
-            <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 text-center">
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 text-center">
               Task
             </TableHead>
-            <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
               Capaian IKI
             </TableHead>
-            <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
               Status
             </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {sortedLeaderboard.map((person) => (
-            <TableRow key={person.rank} className="hover:bg-warm-50/50">
+            <TableRow key={person.rank} className="hover:bg-surface-canvas/50">
               <TableCell className="px-6 py-3.5">
                 <span
                   className={cn(
                     "inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold",
                     person.rank === 1
-                      ? "bg-amber-100 text-amber-700"
+                      ? "bg-feedback-warning-bg text-content-accent"
                       : person.rank === 2
-                      ? "bg-navy-100 text-navy-700"
+                      ? "bg-muted text-content-primary"
                       : person.rank === 3
-                      ? "bg-orange-100 text-orange-700"
-                      : "bg-warm-100 text-navy-500"
+                      ? "bg-feedback-warning/30 text-content-primary"
+                      : "bg-surface-sunken text-content-secondary"
                   )}
                 >
                   {person.rank}
@@ -555,12 +561,12 @@ export function LeaderboardSection() {
               <TableCell className="px-6 py-3.5">
                 <div className="flex items-center gap-3">
                   <AvatarInitials name={person.name} size="md" />
-                  <span className="font-medium text-navy-900">{person.name}</span>
+                  <span className="font-medium text-content-primary">{person.name}</span>
                 </div>
               </TableCell>
-              <TableCell className="px-6 py-3.5 text-navy-500">{person.team}</TableCell>
-              <TableCell className="px-6 py-3.5 text-center text-navy-700">{person.rkCount}</TableCell>
-              <TableCell className="px-6 py-3.5 text-center text-navy-700">
+              <TableCell className="px-6 py-3.5 text-content-secondary">{person.team}</TableCell>
+              <TableCell className="px-6 py-3.5 text-center text-content-primary">{person.rkCount}</TableCell>
+              <TableCell className="px-6 py-3.5 text-center text-content-primary">
                 {person.taskCompletion}
               </TableCell>
               <TableCell className="px-6 py-3.5">
@@ -573,6 +579,7 @@ export function LeaderboardSection() {
           ))}
         </TableBody>
       </Table>
+      </TableScrollRegion>
     </Card>
   );
 }
@@ -585,25 +592,23 @@ export function ProyekAktifSection({ showAddButton = false }: { showAddButton?: 
 
   if (isLoading) {
     return (
-      <Card className="border-warm-200 p-8 flex items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-navy-400" />
-      </Card>
+      <SectionLoading />
     );
   }
 
   const activeProjects = data?.data?.projects || [];
 
   return (
-    <Card className="border-warm-200">
-      <div className="flex items-center justify-between px-6 py-4 border-b border-warm-100">
+    <Card variant="surface">
+      <div className="flex items-center justify-between px-6 py-4 border-b border-border-subtle">
         <div>
-          <h2 className="text-base font-semibold text-navy-900">Proyek Aktif</h2>
-          <p className="text-sm text-navy-500 mt-0.5">Proyek yang sedang berjalan di periode ini</p>
+          <h2 className="text-base font-semibold text-content-primary">Proyek Aktif</h2>
+          <p className="text-sm text-content-secondary mt-0.5">Proyek yang sedang berjalan di periode ini</p>
         </div>
         {showAddButton && (
           <div className="flex items-center gap-2">
             <Link href="/proyek">
-              <Button variant="outline" size="sm" className="border-warm-200">
+              <Button variant="outline" size="sm" className="border-border-subtle">
                 Filter
               </Button>
             </Link>
@@ -613,34 +618,34 @@ export function ProyekAktifSection({ showAddButton = false }: { showAddButton?: 
           </div>
         )}
       </div>
-      <div className="overflow-x-auto">
+      <TableScrollRegion label="Tabel proyek aktif">
         <Table>
           <TableHeader>
-            <TableRow className="bg-warm-50 hover:bg-warm-50">
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+            <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                 Proyek
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                 PIC
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                 Status
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                 Progress
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                 Deadline
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {activeProjects.map((project) => (
-              <TableRow key={project.id || project.code} className="hover:bg-warm-50/50">
+              <TableRow key={project.id || project.code} className="hover:bg-surface-canvas/50">
                 <TableCell className="px-6 py-3.5">
                   <div>
-                    <p className="font-medium text-navy-900">{project.name}</p>
-                    <p className="text-xs text-navy-400 mt-0.5">
+                    <p className="font-medium text-content-primary">{project.name}</p>
+                    <p className="text-xs text-content-secondary mt-0.5">
                       {project.code} &middot; {project.team}
                     </p>
                   </div>
@@ -648,7 +653,7 @@ export function ProyekAktifSection({ showAddButton = false }: { showAddButton?: 
                 <TableCell className="px-6 py-3.5">
                   <div className="flex items-center gap-2">
                     <AvatarInitials name={project.pic ?? "Tanpa PIC"} size="sm" />
-                    <span className="text-navy-700">{project.pic ?? "Tanpa PIC"}</span>
+                    <span className="text-content-primary">{project.pic ?? "Tanpa PIC"}</span>
                   </div>
                 </TableCell>
                 <TableCell className="px-6 py-3.5">
@@ -657,12 +662,12 @@ export function ProyekAktifSection({ showAddButton = false }: { showAddButton?: 
                 <TableCell className="px-6 py-3.5">
                   <ProgressBar value={project.progress} showLabel={true} size="sm" className="w-24" />
                 </TableCell>
-                <TableCell className="px-6 py-3.5 text-navy-500">{project.deadline}</TableCell>
+                <TableCell className="px-6 py-3.5 text-content-secondary">{project.deadline}</TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
-      </div>
+      </TableScrollRegion>
     </Card>
   );
 }

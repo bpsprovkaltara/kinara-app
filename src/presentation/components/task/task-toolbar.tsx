@@ -179,18 +179,20 @@ export function TaskToolbar({
                 <TooltipTrigger asChild>
                   <button
                     role="tab"
+                    // Label teks disembunyikan di bawah sm; nama aksesibel tetap ada.
+                    aria-label={mode.label}
                     aria-selected={isActive}
                     tabIndex={isActive ? 0 : -1}
                     onClick={() => onViewChange(mode.value)}
-                    className={`relative flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500 focus-visible:ring-offset-1 rounded-t-md ${isActive
-                      ? "text-navy-900"
-                      : "text-navy-400 hover:text-navy-600"
+                    className={`relative flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 rounded-t-md ${isActive
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-content-secondary"
                       }`}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-4 w-4" aria-hidden="true" />
                     <span className="hidden sm:inline">{mode.label}</span>
                     {isActive && (
-                      <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-navy-800 rounded-full" />
+                      <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-primary rounded-full" />
                     )}
                   </button>
                 </TooltipTrigger>
@@ -203,23 +205,23 @@ export function TaskToolbar({
         </TooltipProvider>
       </div>
 
-      <div className="border-t border-warm-200" />
+      <div className="border-t border-border" />
 
       <div className="px-5 py-3 space-y-3">
         {/* Baris atas: pencarian (kiri) + counter hasil + tombol tambah (kanan) */}
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full sm:w-[220px] shrink-0">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Cari aktivitas..."
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="pl-9 h-9 border-warm-200 rounded-lg"
+              className="pl-9 h-9 border-border rounded-lg"
               aria-label="Cari aktivitas"
             />
           </div>
           <div className="flex items-center gap-3 shrink-0">
-            <span className="text-sm text-navy-400 whitespace-nowrap">
+            <span className="text-sm text-muted-foreground whitespace-nowrap">
               {filteredCount} dari {totalAktivitas} aktivitas
             </span>
             <Button
@@ -237,7 +239,7 @@ export function TaskToolbar({
           {/* Segmented filter Semua / Tugas saya / Tugas anggota — hanya untuk ketua tim */}
           {isKetuaTim && (
             <div
-              className="flex items-center rounded-lg border border-warm-200 bg-warm-50 p-0.5 gap-0.5"
+              className="flex items-center rounded-lg border border-border bg-muted/40 p-0.5 gap-0.5"
               role="group"
               aria-label="Filter pelaksana"
             >
@@ -254,8 +256,8 @@ export function TaskToolbar({
                   className={cn(
                     "px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap",
                     assigneeScope === opt.value
-                      ? "bg-white text-navy-800 shadow-sm"
-                      : "text-navy-500 hover:text-navy-700",
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-content-secondary",
                   )}
                 >
                   {opt.label}
@@ -271,8 +273,8 @@ export function TaskToolbar({
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
                 groupByTim
-                  ? "border-navy-300 bg-navy-50 text-navy-700"
-                  : "border-warm-200 bg-warm-50 text-navy-500 hover:text-navy-700",
+                  ? "border-border-strong bg-primary/5 text-content-secondary"
+                  : "border-border bg-muted/40 text-muted-foreground hover:text-content-secondary",
               )}
               aria-pressed={groupByTim}
             >
@@ -337,7 +339,7 @@ export function TaskToolbar({
           {hasFilter && (
             <button
               onClick={onResetFilter}
-              className="inline-flex items-center gap-1 text-xs text-navy-400 hover:text-red-500 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors whitespace-nowrap"
             >
               <X className="h-3 w-3" />
               Reset filter

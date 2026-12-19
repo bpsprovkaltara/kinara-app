@@ -51,7 +51,7 @@ export function AvatarGroup({
       {remaining > 0 && (
         <div
           className={cn(
-            "rounded-full flex items-center justify-center font-medium bg-warm-200 text-navy-600 ring-2 ring-white",
+            "rounded-full flex items-center justify-center font-medium bg-muted text-content-secondary ring-2 ring-card",
             overlapClass,
             counterSize
           )}

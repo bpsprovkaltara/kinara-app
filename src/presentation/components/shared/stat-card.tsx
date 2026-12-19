@@ -27,32 +27,29 @@ export function StatCard({
   value,
   subtitle,
   icon: Icon,
-  iconColor = "text-navy-600",
-  iconBgColor = "bg-navy-50",
+  iconColor = "text-content-secondary",
+  iconBgColor = "bg-surface-sunken",
   trend,
   className,
 }: StatCardProps) {
   return (
     <Card
       className={cn(
-        "border-warm-200 hover:shadow-md transition-shadow",
+        "hover:shadow-md transition-shadow",
         className
       )}
     >
       <CardContent className="p-5">
         <div className="flex items-start justify-between">
           <div className="space-y-1">
-            <p className="text-sm text-navy-500 font-medium">{title}</p>
-            <p className="text-2xl font-bold text-navy-900">{value}</p>
+            <p className="text-sm text-content-secondary font-medium">{title}</p>
+            <p className="text-2xl font-bold text-content-primary">{value}</p>
             {subtitle && (
-              <p className="text-xs text-navy-400">{subtitle}</p>
+              <p className="text-xs text-content-secondary">{subtitle}</p>
             )}
             {trend && (
               <p
-                className={cn(
-                  "text-xs font-medium",
-                  trend.positive ? "text-emerald-600" : "text-red-500"
-                )}
+                className="text-xs font-medium text-content-secondary"
               >
                 {trend.positive ? "+" : ""}
                 {trend.value}

@@ -84,10 +84,10 @@ export function TimListCard({
 }: TimListCardProps) {
   if (isLoading) {
     return (
-      <Card className="border-warm-200 p-12">
+      <Card className="border-border p-12">
         <div className="flex flex-col items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-navy-400 mb-3" />
-          <p className="text-sm text-navy-500">Memuat data tim...</p>
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground mb-3" />
+          <p className="text-sm text-muted-foreground">Memuat data tim...</p>
         </div>
       </Card>
     );
@@ -95,7 +95,7 @@ export function TimListCard({
 
   if (timList.length === 0) {
     return (
-      <Card className="border-warm-200">
+      <Card className="border-border">
         <EmptyState
           icon={Users2}
           title={hasSearch ? "Tim tidak ditemukan" : "Belum ada tim"}
@@ -118,24 +118,24 @@ export function TimListCard({
   }
 
   return (
-    <Card className="border-warm-200 overflow-hidden">
+    <Card className="border-border overflow-hidden">
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow className="bg-warm-50 hover:bg-warm-50">
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+            <TableRow className="bg-muted hover:bg-muted">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                 Nama Tim
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-28 text-center">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-28 text-center">
                 Status
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                 Ketua
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
                 Anggota
               </TableHead>
-              <TableHead className="text-navy-500 text-xs uppercase tracking-wider font-medium px-6 w-28 text-center">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-28 text-center">
                 RK Ketua
               </TableHead>
               <TableHead className="px-6 w-12" />
@@ -148,11 +148,11 @@ export function TimListCard({
                 tim.anggota?.slice(0, 3).map((a) => a.pegawai.namaLengkap) ?? [];
 
               return (
-                <TableRow key={tim.id} className="hover:bg-warm-50/50">
+                <TableRow key={tim.id} className="hover:bg-muted/50">
                   <TableCell className="px-6 py-3.5">
-                    <p className="font-medium text-navy-900">{tim.name}</p>
+                    <p className="font-medium text-foreground">{tim.name}</p>
                     {tim.description && (
-                      <p className="text-xs text-navy-400 mt-0.5 line-clamp-1">
+                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
                         {tim.description}
                       </p>
                     )}
@@ -168,35 +168,35 @@ export function TimListCard({
                   <TableCell className="px-6 py-3.5">
                     {ketuaList.length > 0 ? (
                       <div className="flex items-center gap-1.5">
-                        <Crown className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" />
-                        <span className="text-sm text-navy-700">
+                        <Crown className="h-3.5 w-3.5 text-warning flex-shrink-0" />
+                        <span className="text-sm text-foreground">
                           {ketuaList.map((a) => a.pegawai.namaLengkap).join(", ")}
                         </span>
                       </div>
                     ) : (
-                      <span className="text-xs text-navy-400">Belum ada</span>
+                      <span className="text-xs text-muted-foreground">Belum ada</span>
                     )}
                   </TableCell>
                   <TableCell className="px-6 py-3.5">
                     {tim.anggota && tim.anggota.length > 0 ? (
                       <button
                         onClick={() => onManageMembers(tim)}
-                        className="flex items-center gap-2 hover:bg-navy-50 p-1.5 -ml-1.5 rounded-lg transition-colors group cursor-pointer"
+                        className="flex items-center gap-2 hover:bg-muted p-1.5 -ml-1.5 rounded-lg transition-colors group cursor-pointer"
                         title="Kelola Anggota"
                       >
                         <AvatarGroup names={memberNames} max={3} size="sm" />
-                        <span className="text-xs text-navy-500 font-medium group-hover:text-navy-700">
+                        <span className="text-xs text-muted-foreground font-medium group-hover:text-foreground">
                           {tim.anggota.length}
                         </span>
                       </button>
                     ) : (
-                      <span className="text-xs text-navy-400">0</span>
+                      <span className="text-xs text-muted-foreground">0</span>
                     )}
                   </TableCell>
                   <TableCell className="px-6 py-3.5 text-center">
                     <Badge
                       variant="outline"
-                      className="bg-navy-50 text-navy-600 border-navy-200 rounded-full text-[11px]"
+                      className="bg-muted text-content-secondary border-border rounded-full text-[11px]"
                     >
                       {tim.rkKetua?.length ?? 0}
                     </Badge>
@@ -211,10 +211,11 @@ export function TimListCard({
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
+                                className="h-8 w-8 text-muted-foreground hover:bg-muted"
+                                aria-label={`Edit tim ${tim.name}`}
                                 onClick={() => onEdit(tim)}
                               >
-                                <Pencil className="h-3.5 w-3.5 text-navy-400" />
+                                <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
                               </Button>
                             </TooltipTrigger>
                             <TooltipContent>Edit</TooltipContent>
@@ -225,10 +226,11 @@ export function TimListCard({
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
+                              className="h-8 w-8 text-muted-foreground hover:bg-muted"
+                              aria-label={`Kelola anggota tim ${tim.name}`}
                               onClick={() => onManageMembers(tim)}
                             >
-                              <Users2 className="h-3.5 w-3.5 text-navy-400" />
+                              <Users2 className="h-3.5 w-3.5 text-muted-foreground" />
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>Kelola Anggota</TooltipContent>
@@ -239,10 +241,11 @@ export function TimListCard({
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-navy-50"
+                                className="h-8 w-8 text-muted-foreground hover:bg-muted"
+                                aria-label={`Tambah anggota tim ${tim.name}`}
                                 onClick={() => onAddMember(tim)}
                               >
-                                <UserPlus className="h-3.5 w-3.5 text-navy-400" />
+                                <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
                               </Button>
                             </TooltipTrigger>
                             <TooltipContent>Tambah Anggota</TooltipContent>
@@ -254,10 +257,11 @@ export function TimListCard({
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-red-50"
+                                className="h-8 w-8 text-muted-foreground hover:bg-destructive/10"
+                                aria-label={`Hapus tim ${tim.name}`}
                                 onClick={() => onDelete(tim)}
                               >
-                                <Trash2 className="h-3.5 w-3.5 text-red-400" />
+                                <Trash2 className="h-3.5 w-3.5 text-destructive" />
                               </Button>
                             </TooltipTrigger>
                             <TooltipContent>Hapus</TooltipContent>

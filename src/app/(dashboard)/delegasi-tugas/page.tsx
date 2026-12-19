@@ -15,6 +15,9 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/presentation/components/shared/page-header";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
+import { EmptyState as RegistryEmptyState } from "@/presentation/components/patterns/empty-state";
+import { PageSkeleton } from "@/presentation/components/patterns/page-skeleton";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { Card } from "@/presentation/components/registry-ui/card";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { useTimList } from "@/presentation/hooks/use-tim";
@@ -39,7 +42,12 @@ export default function DelegasiTugasPage() {
     () => (pegawaiId ? { ketuaPegawaiId: pegawaiId, limit: 100 } : {}),
     [pegawaiId],
   );
-  const { data: timRes, isLoading: timLoading } = useTimList(timFilters, {
+  const {
+    data: timRes,
+    isLoading: timLoading,
+    isError: timError,
+    refetch: refetchTim,
+  } = useTimList(timFilters, {
     enabled: !!pegawaiId,
   });
   const { data: periodeRes } = useActivePeriode();
@@ -94,7 +102,39 @@ export default function DelegasiTugasPage() {
   // Tampilkan empty state saat bukan ketua tim mana pun
   const isInitialLoading = sessionStatus === "loading" || timLoading;
 
-  if (!isInitialLoading && myTims.length === 0) {
+  if (isInitialLoading) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Delegasi Tugas"
+          description="Pilih anggota tim untuk membuat dan mendelegasikan tugas baru."
+        />
+        <PageSkeleton variant="cards" rows={2} />
+      </div>
+    );
+  }
+
+  // Galat muat tim jangan sampai terbaca sebagai "bukan ketua tim".
+  if (timError) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Delegasi Tugas"
+          description="Pilih anggota tim untuk membuat dan mendelegasikan tugas baru."
+        />
+        <Card>
+          <RegistryEmptyState
+            illustration="error"
+            title="Gagal memuat tim"
+            description="Periksa koneksi Anda, lalu coba lagi."
+            action={{ label: "Coba Lagi", onClick: () => void refetchTim(), variant: "outline" }}
+          />
+        </Card>
+      </div>
+    );
+  }
+
+  if (myTims.length === 0) {
     return (
       <div className="space-y-6">
         <PageHeader
@@ -125,33 +165,31 @@ export default function DelegasiTugasPage() {
         );
 
         return (
-          <Card key={tim.id} className="p-4 space-y-4">
-            {/* Header tim + tombol Delegasi Massal */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2 text-navy-800 font-medium">
-                <Users2 className="h-4 w-4" />
-                <span className="truncate">{tim.name}</span>
-                <span className="text-xs text-navy-500 font-normal ml-1">
-                  ({anggotaLain.length} anggota)
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => handleOpenBulk(tim.id)}
-                >
-                  <Layers className="h-3.5 w-3.5 mr-1.5" />
-                  Delegasi Massal
-                </Button>
-              </div>
-            </div>
+          <SectionCard
+            key={tim.id}
+            icon={<Users2 aria-hidden="true" />}
+            title={tim.name}
+            description={`${anggotaLain.length} anggota`}
+            action={
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => handleOpenBulk(tim.id)}
+                // Di bawah sm hanya ikon agar nama tim tidak terpotong; nama aksesibel tetap.
+                aria-label="Delegasi Massal"
+              >
+                <Layers className="h-3.5 w-3.5 sm:mr-1.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Delegasi Massal</span>
+              </Button>
+            }
+            contentClassName="space-y-4"
+          >
 
             {/*
               Panel manajemen siklus mingguan tim ini.
               Data siklus diprefetch lewat batch query sehingga semua tim tidak memicu request terpisah.
             */}
-            <div className="rounded-lg border border-warm-200 bg-warm-50/60 p-3">
+            <div className="rounded-lg border border-border bg-muted/25 p-3">
               <SiklusManagementCard
                 timId={tim.id}
                 periodeId={periodeId}
@@ -163,11 +201,11 @@ export default function DelegasiTugasPage() {
             <Separator />
 
             {anggotaLain.length === 0 ? (
-              <p className="text-sm text-navy-400">
+              <p className="text-sm text-muted-foreground">
                 Belum ada anggota lain dalam tim ini.
               </p>
             ) : (
-              <div className="divide-y divide-warm-100">
+              <div className="divide-y divide-border">
                 {anggotaLain.map((a) => (
                   <div
                     key={a.id}
@@ -175,7 +213,7 @@ export default function DelegasiTugasPage() {
                   >
                     <div className="flex items-center gap-3">
                       {/* Avatar inisial anggota */}
-                      <div className="w-8 h-8 rounded-full bg-navy-100 flex items-center justify-center text-navy-600 text-sm font-semibold shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-content-secondary text-sm font-semibold shrink-0">
                         {a.pegawai.namaLengkap
                           .split(" ")
                           .map((n) => n[0])
@@ -183,7 +221,7 @@ export default function DelegasiTugasPage() {
                           .substring(0, 2)
                           .toUpperCase()}
                       </div>
-                      <span className="text-sm text-navy-800">{a.pegawai.namaLengkap}</span>
+                      <span className="text-sm text-foreground">{a.pegawai.namaLengkap}</span>
                     </div>
                     <Button
                       size="sm"
@@ -202,7 +240,7 @@ export default function DelegasiTugasPage() {
                 ))}
               </div>
             )}
-          </Card>
+          </SectionCard>
         );
       })}
 

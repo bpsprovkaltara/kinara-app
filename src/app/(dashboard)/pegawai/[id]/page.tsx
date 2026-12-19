@@ -24,7 +24,9 @@ import {
   BreadcrumbSeparator,
 } from "@/presentation/components/registry-ui/breadcrumb";
 import { Button } from "@/presentation/components/registry-ui/button";
-import { Loader2, AlertTriangle, ArrowLeft } from "lucide-react";
+import { AlertTriangle, ArrowLeft } from "lucide-react";
+import { PageSkeleton } from "@/presentation/components/patterns/page-skeleton";
+import { EmptyState } from "@/presentation/components/shared/empty-state";
 import {
   usePegawai,
   usePegawaiList,
@@ -103,31 +105,26 @@ export default function PegawaiDetailPage() {
 
   // --- Loading ---
   if (isLoading) {
-    return (
-      <>
-        <div className="flex flex-col items-center justify-center py-24">
-          <Loader2 className="h-8 w-8 animate-spin text-navy-400 mb-3" />
-          <p className="text-sm text-navy-500">Memuat data pegawai...</p>
-        </div>
-      </>
-    );
+    return <PageSkeleton variant="detail" />;
   }
 
   // --- Error ---
   if (isError || !pegawai) {
     return (
-      <>
-        <div className="flex flex-col items-center justify-center py-24">
-          <AlertTriangle className="h-8 w-8 text-red-400 mb-3" />
-          <p className="text-sm text-red-600 mb-4">Pegawai tidak ditemukan</p>
+      <EmptyState
+        icon={AlertTriangle}
+        title="Pegawai tidak ditemukan"
+        description="Data pegawai tidak tersedia atau gagal dimuat."
+        className="py-12"
+        action={
           <Button variant="outline" asChild>
             <Link href="/pegawai">
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Kembali ke Daftar
             </Link>
           </Button>
-        </div>
-      </>
+        }
+      />
     );
   }
 

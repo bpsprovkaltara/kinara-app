@@ -24,13 +24,14 @@ import { id as localeId } from "date-fns/locale";
 import { cn } from "@/shared/utils/cn";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
-import { Card } from "@/presentation/components/registry-ui/card";
+import { SectionCard } from "@/presentation/components/patterns/section-card";
+import { EmptyState } from "@/presentation/components/shared/empty-state";
 
 const STATUS_COLORS: Record<string, string> = {
-  DRAFT: "bg-slate-400",
-  BERJALAN: "bg-blue-500",
-  SELESAI: "bg-emerald-500",
-  DIBATALKAN: "bg-red-400",
+  DRAFT: "bg-muted-foreground",
+  BERJALAN: "bg-info",
+  SELESAI: "bg-success",
+  DIBATALKAN: "bg-destructive",
 };
 
 interface ProyekGanttViewProps {
@@ -285,23 +286,24 @@ export function ProyekGanttView({
 
   if (isLoading) {
     return (
-      <Card className="border-warm-200 p-12">
-        <div className="flex flex-col items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-navy-400 mb-3" />
-          <p className="text-sm text-navy-500">Memuat timeline proyek...</p>
+      <SectionCard>
+        <div className="flex flex-col items-center justify-center py-8" role="status">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground mb-3" aria-hidden="true" />
+          <p className="text-sm text-muted-foreground">Memuat timeline proyek...</p>
         </div>
-      </Card>
+      </SectionCard>
     );
   }
 
   if (proyekList.length === 0) {
     return (
-      <Card className="border-warm-200 p-12">
-        <div className="flex flex-col items-center justify-center text-center">
-          <FolderKanban className="h-12 w-12 text-navy-300 mb-3" />
-          <p className="text-sm text-navy-500">Tidak ada proyek</p>
-        </div>
-      </Card>
+      <SectionCard noPadding>
+        <EmptyState
+          icon={FolderKanban}
+          title="Tidak ada proyek ditemukan"
+          description="Coba ubah filter atau buat proyek baru"
+        />
+      </SectionCard>
     );
   }
 
@@ -309,30 +311,30 @@ export function ProyekGanttView({
   const todayIdx = days.findIndex((d) => isToday(d));
 
   return (
-    <div className="bg-white rounded-xl border border-warm-200 overflow-hidden">
+    <div className="bg-card rounded-xl border border-border overflow-hidden">
       <div className="flex">
         {/* Left: project names (fixed 240px) */}
-        <div className="w-[240px] shrink-0 border-r border-warm-200 bg-warm-50/50">
-          <div className="h-[52px] flex items-center px-4 border-b border-warm-100">
-            <span className="text-xs font-medium text-navy-500 uppercase tracking-wider">
+        <div className="w-[240px] shrink-0 border-r border-border bg-muted/30">
+          <div className="h-[52px] flex items-center px-4 border-b border-border-subtle">
+            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
               Proyek
             </span>
           </div>
           {proyekWithDates.map(({ proyek }) => (
             <div
               key={proyek.id}
-              className="h-[44px] flex items-center gap-2 px-4 border-b border-warm-100 hover:bg-warm-50"
+              className="h-[44px] flex items-center gap-2 px-4 border-b border-border-subtle hover:bg-muted/50"
             >
               <button
                 type="button"
                 className="min-w-0 flex-1 text-left group"
                 onClick={() => onEdit(proyek)}
               >
-                <p className="text-sm text-navy-900 font-medium truncate group-hover:text-navy-700">
+                <p className="text-sm text-foreground font-medium truncate group-hover:text-foreground">
                   {proyek.name}
                 </p>
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="text-xs text-navy-400 truncate">
+                  <span className="text-xs text-muted-foreground truncate">
                     {proyek.code}
                   </span>
                   <StatusBadge status={proyek.status} />
@@ -350,18 +352,18 @@ export function ProyekGanttView({
           {proyekWithoutDates.map(({ proyek }) => (
             <div
               key={proyek.id}
-              className="h-[44px] flex items-center gap-2 px-4 border-b border-warm-100 hover:bg-warm-50"
+              className="h-[44px] flex items-center gap-2 px-4 border-b border-border-subtle hover:bg-muted/50"
             >
               <button
                 type="button"
                 className="min-w-0 flex-1 text-left group"
                 onClick={() => onEdit(proyek)}
               >
-                <p className="text-sm text-navy-900 font-medium truncate group-hover:text-navy-700">
+                <p className="text-sm text-foreground font-medium truncate group-hover:text-foreground">
                   {proyek.name}
                 </p>
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="text-xs text-navy-400 truncate">
+                  <span className="text-xs text-muted-foreground truncate">
                     {proyek.code}
                   </span>
                   <StatusBadge status={proyek.status} />
@@ -375,7 +377,7 @@ export function ProyekGanttView({
         <div className="flex-1 overflow-x-auto" ref={scrollRef}>
           <div style={{ width: totalWidth, minWidth: "100%" }}>
             {/* Timeline header */}
-            <div className="h-[52px] flex border-b border-warm-100 relative">
+            <div className="h-[52px] flex border-b border-border-subtle relative">
               {days.map((day, idx) => {
                 const isWeekendDay = isWeekend(day);
                 const isTodayDay = isToday(day);
@@ -385,14 +387,14 @@ export function ProyekGanttView({
                   <div
                     key={idx}
                     className={cn(
-                      "flex-shrink-0 flex flex-col items-center justify-center border-r border-warm-100/50",
-                      isWeekendDay && "bg-warm-50/80",
-                      isTodayDay && "bg-amber-50"
+                      "flex-shrink-0 flex flex-col items-center justify-center border-r border-border-subtle",
+                      isWeekendDay && "bg-muted/60",
+                      isTodayDay && "bg-warning-bg"
                     )}
                     style={{ width: dayWidth }}
                   >
                     {isFirstOfMonth && (
-                      <span className="text-[9px] font-semibold text-navy-600 uppercase">
+                      <span className="text-[9px] font-semibold text-muted-foreground uppercase">
                         {format(day, "MMM", { locale: localeId })}
                       </span>
                     )}
@@ -400,10 +402,10 @@ export function ProyekGanttView({
                       className={cn(
                         "text-[10px]",
                         isTodayDay
-                          ? "bg-navy-800 text-white w-5 h-5 rounded-full flex items-center justify-center font-bold"
+                          ? "bg-primary text-primary-foreground w-5 h-5 rounded-full flex items-center justify-center font-bold"
                           : isWeekendDay
-                            ? "text-navy-300"
-                            : "text-navy-500"
+                            ? "text-content-tertiary"
+                            : "text-muted-foreground"
                       )}
                     >
                       {format(day, "d")}
@@ -434,7 +436,7 @@ export function ProyekGanttView({
               return (
                 <div
                   key={proyek.id}
-                  className="h-[44px] flex items-center border-b border-warm-100 relative"
+                  className="h-[44px] flex items-center border-b border-border-subtle relative"
                   style={{ width: totalWidth }}
                 >
                   {/* Background grid */}
@@ -442,9 +444,9 @@ export function ProyekGanttView({
                     <div
                       key={idx}
                       className={cn(
-                        "absolute top-0 bottom-0 border-r border-warm-100/50",
-                        isWeekend(day) && "bg-warm-50/40",
-                        isToday(day) && "bg-amber-50/50"
+                        "absolute top-0 bottom-0 border-r border-border-subtle",
+                        isWeekend(day) && "bg-muted/30",
+                        isToday(day) && "bg-warning-bg/50"
                       )}
                       style={{ left: idx * dayWidth, width: dayWidth }}
                     />
@@ -453,7 +455,7 @@ export function ProyekGanttView({
                   {/* Today vertical line */}
                   {todayIdx >= 0 && (
                     <div
-                      className="absolute top-0 bottom-0 w-0.5 bg-amber-500 z-10 pointer-events-none"
+                      className="absolute top-0 bottom-0 w-0.5 bg-warning z-10 pointer-events-none"
                       style={{ left: todayIdx * dayWidth + dayWidth / 2 }}
                     />
                   )}
@@ -462,7 +464,7 @@ export function ProyekGanttView({
                   <div
                     className={cn(
                       "absolute top-[10px] h-[24px] rounded-md select-none flex items-center cursor-grab active:cursor-grabbing",
-                      STATUS_COLORS[proyek.status] || "bg-slate-400",
+                      STATUS_COLORS[proyek.status] || "bg-content-tertiary",
                       override && "ring-2 ring-white shadow-lg opacity-90"
                     )}
                     style={{
@@ -501,22 +503,22 @@ export function ProyekGanttView({
             {proyekWithoutDates.map(({ proyek }) => (
               <div
                 key={proyek.id}
-                className="h-[44px] flex items-center border-b border-warm-100 relative"
+                className="h-[44px] flex items-center border-b border-border-subtle relative"
                 style={{ width: totalWidth }}
               >
                 {days.map((day, idx) => (
                   <div
                     key={idx}
                     className={cn(
-                      "absolute top-0 bottom-0 border-r border-warm-100/50",
-                      isWeekend(day) && "bg-warm-50/40",
-                      isToday(day) && "bg-amber-50/50"
+                      "absolute top-0 bottom-0 border-r border-border-subtle",
+                      isWeekend(day) && "bg-muted/30",
+                      isToday(day) && "bg-warning-bg/50"
                     )}
                     style={{ left: idx * dayWidth, width: dayWidth }}
                   />
                 ))}
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="text-xs text-navy-400 italic">
+                  <span className="text-xs text-muted-foreground italic">
                     Tanggal belum diatur
                   </span>
                 </div>

@@ -37,16 +37,22 @@ import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import type { AktivitasPelaksanaanRow } from "@/presentation/components/task/aktivitas-pelaksanaan-sheet";
 import { TaskStatsCards } from "@/presentation/components/task/task-stats-cards";
-import { Tabs, TabsList, TabsTrigger } from "@/presentation/components/registry-ui/tabs";
+import { Button } from "@/presentation/components/registry-ui/button";
 import { TaskToolbar } from "@/presentation/components/task/task-toolbar";
 import { TaskCreateSheet } from "@/presentation/components/task/task-create-sheet";
 import { TaskEditSheet } from "@/presentation/components/task/task-edit-sheet";
 import { TaskDeleteDialog } from "@/presentation/components/task/task-delete-dialog";
+import { Card } from "@/presentation/components/registry-ui/card";
+import { EmptyState } from "@/presentation/components/patterns/empty-state";
 
 type ViewMode = "table" | "kanban" | "calendar";
 /** Skop pelaksana: semua / tugas saya / tugas anggota */
 type AssigneeScope = "all" | "mine" | "members";
 type TautanView = "tertaut" | "belum";
+const TAUTAN_OPTIONS: { value: TautanView; label: string }[] = [
+  { value: "tertaut", label: "Tertaut RK" },
+  { value: "belum", label: "Belum tertaut" },
+];
 const PAGE_LIMIT = 20;
 
 const TaskTableView = dynamic(
@@ -179,7 +185,7 @@ export default function TaskPage() {
   const [catatSaja, setCatatSaja] = useState(false);
 
   // Fetch aktivitas dengan filter server-side tim dan siklus
-  const { data: aktivitasRes, isLoading } = useAktivitasList({
+  const { data: aktivitasRes, isLoading, isError, refetch } = useAktivitasList({
     // Tab belum tertaut: jangan filter pegawaiId sesi — scope server sudah membatasi;
     // dengan filter ini ketua hanya melihat catatan sendiri (melanggar M3 tab anggota).
     pegawaiId: isBelumTertautView ? undefined : pegawaiId,
@@ -479,12 +485,21 @@ export default function TaskPage() {
         {/* Stats */}
         <TaskStatsCards stats={stats} />
 
-        <Tabs value={tautanView} onValueChange={(v) => setTautanView(v as TautanView)}>
-          <TabsList>
-            <TabsTrigger value="tertaut">Tertaut RK</TabsTrigger>
-            <TabsTrigger value="belum">Belum tertaut</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        {/* Grup toggle, bukan tablist: pilihan ini memfilter daftar yang sama, tanpa panel terpisah. */}
+        <div role="group" aria-label="Keadaan tautan aktivitas" className="flex flex-wrap gap-2">
+          {TAUTAN_OPTIONS.map((opt) => (
+            <Button
+              key={opt.value}
+              type="button"
+              size="sm"
+              variant={tautanView === opt.value ? "default" : "outline"}
+              aria-pressed={tautanView === opt.value}
+              onClick={() => setTautanView(opt.value)}
+            >
+              {opt.label}
+            </Button>
+          ))}
+        </div>
 
         {/* Toolbar */}
         <TaskToolbar
@@ -527,8 +542,18 @@ export default function TaskPage() {
           siklusOptions={siklusOptions}
         />
 
-        {/* Views */}
-        {activeView === "table" && (
+        {/* Views — galat muat ditampilkan terpisah agar tidak terbaca sebagai daftar kosong */}
+        {isError && (
+          <Card>
+            <EmptyState
+              illustration="error"
+              title="Gagal memuat aktivitas"
+              description="Periksa koneksi Anda, lalu coba lagi."
+              action={{ label: "Coba Lagi", onClick: () => void refetch(), variant: "outline" }}
+            />
+          </Card>
+        )}
+        {!isError && activeView === "table" && (
           <TaskTableView
             tasks={filteredList}
             isLoading={isLoading}
@@ -548,7 +573,7 @@ export default function TaskPage() {
             allowMemberLink={isKetuaTim}
           />
         )}
-        {activeView === "kanban" && (
+        {!isError && activeView === "kanban" && (
           <TaskKanbanView
             tasks={filteredList}
             rkAnggotaList={rkAnggotaList}
@@ -563,7 +588,7 @@ export default function TaskPage() {
             showMineBadge={isKetuaTim}
           />
         )}
-        {activeView === "calendar" && (
+        {!isError && activeView === "calendar" && (
           <TaskCalendarView
             tasks={filteredList}
             rkAnggotaList={rkAnggotaList}

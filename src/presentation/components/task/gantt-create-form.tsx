@@ -78,7 +78,7 @@ export function GanttCreateForm({
 
   return (
     <div className="space-y-2.5 w-[260px]">
-      <p className="text-[11px] font-medium text-navy-400">
+      <p className="text-[11px] font-medium text-muted-foreground">
         {fmt(startDate)} — {fmt(dueDate)}
       </p>
       <Input

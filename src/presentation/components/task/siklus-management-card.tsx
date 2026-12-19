@@ -46,10 +46,10 @@ const SIKLUS_STATUS_LABEL: Record<string, string> = {
  * DRAFT=abu, DIRILIS=ungu, BERJALAN=hijau, DITUTUP=slate.
  */
 const SIKLUS_STATUS_CLASS: Record<string, string> = {
-  DRAFT: "bg-gray-100 text-gray-600",
-  DIRILIS: "bg-purple-100 text-purple-700",
-  BERJALAN: "bg-green-100 text-green-700",
-  DITUTUP: "bg-slate-100 text-slate-600",
+  DRAFT: "bg-muted text-content-secondary",
+  DIRILIS: "bg-info/15 text-info",
+  BERJALAN: "bg-success/15 text-success",
+  DITUTUP: "bg-muted text-content-secondary",
 };
 
 export interface SiklusManagementCardProps {
@@ -183,7 +183,7 @@ export function SiklusManagementCard({
 
   if (isLoading || (usesBatchData && isBatchLoading)) {
     return (
-      <div className="flex items-center gap-2 text-sm text-navy-500 py-1">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground py-1">
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
         <span>Memuat siklus...</span>
       </div>
@@ -192,7 +192,7 @@ export function SiklusManagementCard({
 
   return (
     <div className="space-y-2">
-      <p className="text-xs text-navy-400 font-medium uppercase tracking-wide">
+      <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
         Siklus mingguan
       </p>
 
@@ -220,7 +220,7 @@ export function SiklusManagementCard({
           ))}
         </div>
       ) : (
-        <p className="text-sm text-navy-400">Belum ada siklus minggu ini</p>
+        <p className="text-sm text-muted-foreground">Belum ada siklus minggu ini</p>
       )}
 
       {/* Tombol buat/tambah siklus */}
@@ -301,19 +301,19 @@ function SiklusRow({
   isSchedulePending,
 }: SiklusRowProps) {
   const crossMonth = isCrossMonth(new Date(siklus.startDate), new Date(siklus.endDate));
-  const statusClass = SIKLUS_STATUS_CLASS[siklus.status] ?? "bg-warm-100 text-navy-700";
+  const statusClass = SIKLUS_STATUS_CLASS[siklus.status] ?? "bg-muted text-content-secondary";
 
   return (
-    <div className="rounded-md border border-warm-100 bg-warm-50/40 px-3 py-2 space-y-2">
+    <div className="rounded-md border border-border bg-muted/15 px-3 py-2 space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {/* Rentang tanggal */}
-        <span className="text-navy-700 font-medium tabular-nums">
+        <span className="text-content-secondary font-medium tabular-nums">
           {fmt(siklus.startDate)} — {fmt(siklus.endDate)}
         </span>
 
         {/* Badge lintas bulan */}
         {crossMonth && (
-          <span className="flex items-center gap-1 text-xs text-orange-700 bg-orange-50 px-2 py-0.5 rounded-full">
+          <span className="flex items-center gap-1 text-xs text-content-accent bg-warning-bg px-2 py-0.5 rounded-full">
             <AlertTriangle className="h-3 w-3" />
             Lintas bulan
           </span>
@@ -326,7 +326,7 @@ function SiklusRow({
 
         {/* Info jadwal rilis */}
         {siklus.status === "DRAFT" && siklus.scheduledReleaseAt && (
-          <span className="flex items-center gap-1 text-xs text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
+          <span className="flex items-center gap-1 text-xs text-content-accent bg-warning-bg px-2 py-0.5 rounded-full">
             <Clock className="h-3 w-3" />
             Rilis:{" "}
             {new Date(siklus.scheduledReleaseAt).toLocaleString("id-ID", {
@@ -370,7 +370,7 @@ function SiklusRow({
 
       {/* Form jadwalkan rilis — tampil inline di bawah baris ini */}
       {isScheduleFormOpen && siklus.status === "DRAFT" && (
-        <div className="flex flex-wrap items-end gap-2 border border-warm-200 rounded-lg p-3 bg-white">
+        <div className="flex flex-wrap items-end gap-2 border border-border rounded-lg p-3 bg-card">
           <div className="space-y-1">
             <Label className="text-xs">Waktu rilis terjadwal</Label>
             <Input
@@ -393,7 +393,7 @@ function SiklusRow({
             <X className="h-3.5 w-3.5" />
           </Button>
           {scheduleError && (
-            <p className="w-full text-xs text-red-600">{scheduleError}</p>
+            <p className="w-full text-xs text-destructive">{scheduleError}</p>
           )}
         </div>
       )}

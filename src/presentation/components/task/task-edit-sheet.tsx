@@ -107,11 +107,11 @@ export function TaskEditSheet({
       >
         <div className="space-y-2">
           <Label>
-            Nama Aktivitas <span className="text-red-500">*</span>
+            Nama Aktivitas <span className="text-destructive">*</span>
           </Label>
           <Input
             {...editForm.register("name")}
-            className={cn(editForm.formState.errors.name && "border-red-400")}
+            className={cn(editForm.formState.errors.name && "border-destructive")}
           />
           <FormError message={editForm.formState.errors.name?.message} />
         </div>
@@ -225,7 +225,7 @@ export function TaskEditSheet({
         </div>
 
         {isError && (
-          <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
+          <p className="text-sm text-destructive bg-destructive/10 p-3 rounded-lg">
             Gagal mengubah aktivitas. Silakan coba lagi.
           </p>
         )}

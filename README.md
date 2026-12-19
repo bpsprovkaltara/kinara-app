@@ -35,8 +35,8 @@ notifications.
 | Cache | Redis 7 via `ioredis` — **actively used** through `cacheAside()` |
 | Auth | NextAuth v5 beta (JWT, Credentials) + mobile bearer JWT, bcryptjs |
 | Push | `firebase-admin` (FCM) |
-| UI | Tailwind CSS 3 + shadcn/ui (Radix UI), lucide-react, Geist |
-| Data | TanStack React Query v5, TanStack Table v8 |
+| UI | Tailwind CSS 4 + salinan registry shadcn `@bps` (Radix UI), lucide-react, Geist |
+| Data | TanStack React Query v5 |
 | Charts / DnD | Recharts 3, dnd-kit |
 | Forms | React Hook Form v7 + Zod 3 |
 | Testing | `bun test` + lcov coverage gate, Playwright 1.61 (E2E) |
