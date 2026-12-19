@@ -49,7 +49,7 @@ Two 80% gates apply to lines/functions/branches/statements:
 
 - Bun's lcov has lines and functions only, so the gate checks those two; branches and statements are not measured.
 - Bun omits files no test loads. The gate counts them as 0% with an estimated size (non-blank, non-comment lines), so untested files still lower the percentage.
-- Global floor re-baselined for Bun: lines 36 (measured 36.94% in CI, including the component lane), functions 41 (41.98% in CI); it may only increase. Server code measures 86.41% lines and 88.06% functions, Menara 97.39/96.30, sync-tim 99.56/100.
+- Global floor re-baselined for Bun: lines 38 (measured 39.40% locally, including the component lane), functions 43 (43.61%); it may only increase. Server code measures 86.41% lines and 88.06% functions, Menara 97.39/96.30, sync-tim 99.56/100.
 
 ## CI runners
 
