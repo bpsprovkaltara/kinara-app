@@ -49,11 +49,11 @@ const SERVER_CODE = [
 ];
 
 /**
- * Floor global = baseline terukur lcov Bun 2026-12-18 (lines 36,32%, functions 41,82%);
+ * Floor global = baseline terukur lcov Bun 2026-12-19 (lines 36,95%, functions 42,02%, termasuk lane komponen);
  * hanya boleh naik, target 80 (docs/testing.md). Lebih rendah dari baseline istanbul
  * karena Bun tak melaporkan cabang/statement dan ukuran berkas tak termuat hanya perkiraan.
  */
-export const GLOBAL_FLOOR: Threshold = { lines: 36, functions: 41 };
+export const GLOBAL_FLOOR: Threshold = { lines: 36, functions: 42 };
 
 export const GROUPS: Group[] = [
   { name: 'global', include: SOURCE, exclude: NOT_SOURCE, threshold: GLOBAL_FLOOR },
