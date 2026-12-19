@@ -1,0 +1,83 @@
+import { describe, expect, it, mock } from 'bun:test';
+import { render, screen } from '@testing-library/react';
+
+// Hook data dan sesi dipalsukan: yang diuji adalah komposisi bagian dasbor per role,
+// bukan pengambilan data (ditutup tes hook/API).
+const stats = {
+  totalIku: 7, avgIkuProgress: '61%', totalProyek: 12, proyekBerjalan: '5 berjalan', totalTask: '30 / 50', taskPercentage: '60%',
+  personalRkCount: 2, personalTaskCount: 3, personalTaskTotal: 9, personalTaskPercentage: '33%',
+  totalPegawai: 80, activePegawai: 75, activePegawaiPercentage: '94%', totalTim: 6, involvedPegawai: 70,
+  unitPegawai: 20, unitProyek: 4, unitProyekBerjalan: '2 berjalan', unitTask: '8 / 12', unitTaskPercentage: '66%',
+  ketuaAnggota: 5, ketuaRkAnggota: 4, ketuaProyek: 3, ketuaProyekBerjalan: '1 berjalan', ketuaTask: '2 / 4', ketuaTaskPercentage: '50%',
+};
+const metrics = { data: { stats, overviewScores: [], ikiJptProgress: [], teams: [], tasks: [], leaderboard: [], proyek: [], heatmap: [] } };
+mock.module('@/presentation/hooks/use-dashboard', () => ({ useDashboardMetrics: () => ({ data: metrics, isLoading: false }) }));
+let role = 'PPK';
+mock.module('next-auth/react', () => ({ useSession: () => ({ data: { user: { pegawai: { role } } } }) }));
+
+const { PPKDashboard } = await import('@/presentation/components/dashboard/PPKDashboard');
+const { AnggotaDashboard } = await import('@/presentation/components/dashboard/AnggotaDashboard');
+const { KetuaTimDashboard } = await import('@/presentation/components/dashboard/KetuaTimDashboard');
+const { AuditorDashboard } = await import('@/presentation/components/dashboard/AuditorDashboard');
+const { AdminHRDashboard } = await import('@/presentation/components/dashboard/AdminHRDashboard');
+const { AtasanDashboard } = await import('@/presentation/components/dashboard/AtasanDashboard');
+
+const session = { user: { pegawai: { role } }, expires: '' } as never;
+const has = (text: string) => screen.queryAllByText(text).length > 0;
+
+describe('komposisi dasbor per role', () => {
+  it('PPK melihat ringkasan organisasi, capaian IKI, leaderboard, dan proyek aktif', () => {
+    render(<PPKDashboard session={session} />);
+    expect(has('Ringkasan Capaian')).toBe(true);
+    expect(has('Capaian IKI JPT')).toBe(true);
+    expect(has('Proyek Aktif')).toBe(true);
+    expect(screen.getByText('Indikator Kinerja Individu JPT')).toBeTruthy();
+    expect(screen.getByText('7')).toBeTruthy();
+  });
+
+  it('Anggota hanya melihat Tim Saya dan Task Terbaru, tanpa capaian IKI organisasi', () => {
+    role = 'PEGAWAI';
+    render(<AnggotaDashboard session={session} />);
+    expect(has('Tim Saya')).toBe(true);
+    expect(has('Task Terbaru')).toBe(true);
+    expect(has('Capaian IKI JPT')).toBe(false);
+    expect(has('Proyek Aktif')).toBe(false);
+    expect(has('Ringkasan Capaian')).toBe(false);
+  });
+
+  it('Ketua Tim melihat capaian IKI, proyek aktif, tim, dan task, tanpa ringkasan organisasi', () => {
+    role = 'PEGAWAI';
+    render(<KetuaTimDashboard session={session} />);
+    expect(has('Capaian IKI JPT')).toBe(true);
+    expect(has('Proyek Aktif')).toBe(true);
+    expect(has('Tim Saya')).toBe(true);
+    expect(has('Task Terbaru')).toBe(true);
+    expect(has('Ringkasan Capaian')).toBe(false);
+  });
+
+  it('Auditor membaca capaian dan proyek tetapi tidak punya Tim Saya atau Task Terbaru', () => {
+    role = 'AUDITOR';
+    render(<AuditorDashboard session={session} />);
+    expect(has('Ringkasan Capaian')).toBe(true);
+    expect(has('Proyek Aktif')).toBe(true);
+    expect(has('Tim Saya')).toBe(false);
+    expect(has('Task Terbaru')).toBe(false);
+  });
+
+  it('Admin HR melihat Tim Saya tetapi tidak Proyek Aktif atau Task Terbaru', () => {
+    role = 'ADMIN_HR';
+    render(<AdminHRDashboard session={session} />);
+    expect(has('Tim Saya')).toBe(true);
+    expect(has('Proyek Aktif')).toBe(false);
+    expect(has('Task Terbaru')).toBe(false);
+  });
+
+  it('Atasan melihat ringkasan, capaian IKI, tim, task, dan proyek aktif', () => {
+    role = 'ATASAN';
+    render(<AtasanDashboard session={session} />);
+    expect(has('Ringkasan Capaian')).toBe(true);
+    expect(has('Tim Saya')).toBe(true);
+    expect(has('Task Terbaru')).toBe(true);
+    expect(has('Proyek Aktif')).toBe(true);
+  });
+});
