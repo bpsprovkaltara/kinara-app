@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { mapErrorToHttp } from "@/interface-adapters/http/map-error-to-http";
 import { ValidationError } from "@/application/errors/ValidationError";
 import { AuthorizationError } from "@/application/errors/AuthorizationError";

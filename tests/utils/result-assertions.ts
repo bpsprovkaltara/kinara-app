@@ -1,6 +1,6 @@
 /**
  * Assertion Result untuk test: gagal bila cabang salah, lalu mempersempit tipe
- * sehingga `expect` berikutnya tidak perlu dibungkus `if` (vitest/no-conditional-expect).
+ * sehingga `expect` berikutnya tidak perlu dibungkus `if` (aturan lint no-conditional-expect).
  */
 import { expect } from 'bun:test';
 import type { Err, Ok, Result } from '@/shared-kernel/result';

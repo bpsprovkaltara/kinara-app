@@ -4,7 +4,7 @@
  * integration (route), use case ini hanya menjaga invariant: baris harus ada
  * (belum-berakhir dijaga repository, lihat tes integrasi).
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { UpdateAnggotaTimStatusUseCase } from "@/core/use-cases/tim/UpdateAnggotaTimStatus";
 import { AnggotaTim } from "@/core/entities/AnggotaTim";
 import { ConflictError } from "@/core/errors/domain-error";

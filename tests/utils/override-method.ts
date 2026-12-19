@@ -2,7 +2,7 @@
  * Timpa satu method pada objek (mis. klien Prisma atau model-nya) dan pulihkan lagi.
  * Pengganti `vi.spyOn(...).mockImplementation(...)` untuk objek proxy Prisma: `bun test`
  * menimpa properti dengan assignment dan proxy Prisma mengabaikannya, sedangkan
- * `defineProperty` bekerja di Bun maupun Vitest.
+ * `defineProperty` bekerja di Bun.
  */
 export function overrideMethod<T extends object>(
   target: T,

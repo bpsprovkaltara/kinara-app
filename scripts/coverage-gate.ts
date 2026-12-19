@@ -4,7 +4,7 @@
  * Bun hanya menulis baris (`DA`/`LF`/`LH`) dan fungsi (`FNF`/`FNH`) ke lcov: tanpa cabang
  * dan statement, jadi gate ini mengukur lines dan functions saja. Beberapa lcov (unit +
  * integrasi) digabung: baris/fungsi dianggap tercakup bila tercakup di salah satu berkas.
- * Grup dan ambangnya meniru `coverage.thresholds` di vitest.config.ts.
+ * Grup dan ambangnya meniru ambang coverage lama (istanbul) yang diukur ulang untuk Bun.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';

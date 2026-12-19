@@ -2,7 +2,7 @@
  * Unit: util zona waktu unit kerja (todayInTimezone).
  * Tanpa DB — murni fungsi tanggal lintas zona IANA.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { DEFAULT_UNIT_KERJA_TIMEZONE, todayInTimezone } from "@/shared/utils/timezone";
 
 describe("todayInTimezone", () => {

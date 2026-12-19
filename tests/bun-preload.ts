@@ -1,6 +1,5 @@
 /**
- * Preload `bun test` (padanan `setupFiles` + `alias` di vitest.config.ts):
- * nilai env non-rahasia khusus tes dan stub `next/server`.
+ * Preload `bun test`: nilai env non-rahasia khusus tes, stub `next/server`, dan shim `vi`.
  * DATABASE_URL sengaja tidak diisi di sini; lane integrasi memasangnya sendiri.
  */
 import { mock } from 'bun:test';
@@ -8,7 +7,7 @@ import { mock } from 'bun:test';
 process.env.NEXTAUTH_SECRET = 'test-secret';
 process.env.AUTH_SECRET = 'test-secret';
 
-// Stub minimal pengganti `next/server` untuk tes route-handler (alias Vitest dulu).
+// Stub minimal pengganti `next/server` untuk tes route-handler.
 mock.module('next/server', () => import('./mocks/next-server'));
 
 /**
@@ -21,7 +20,7 @@ import { setSystemTime, vi } from 'bun:test';
 const anyVi = vi as unknown as Record<string, unknown>;
 
 anyVi.hoisted = <T>(factory: () => T): T => factory();
-// Hanya tipe di Vitest; di Bun mock sudah berupa objek yang sama.
+// Di Bun mock sudah berupa objek yang sama.
 anyVi.mocked = <T>(value: T): T => value;
 anyVi.setSystemTime = (value?: number | string | Date) => setSystemTime(value === undefined ? undefined : new Date(value));
 

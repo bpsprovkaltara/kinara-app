@@ -1,5 +1,4 @@
-# Runner tes (issue #124). `bun test` memakai konfigurasi ini; Vitest masih hidup
-# berdampingan sampai tiket "Lepas Vitest dan Vite".
+# Runner tes (issue #124). `bun test` memakai konfigurasi ini.
 [test]
 # `isolate` tidak dibaca dari bunfig di Bun 1.4.5; skrip tes selalu memakai `--isolate`
 # supaya `mock.module` tidak bocor antarberkas.
