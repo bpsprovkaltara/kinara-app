@@ -10,13 +10,14 @@ Kinara uses server-bun, e2e and docker lanes (`TESTING.md` §2a). Server code ru
 |---|---|---|
 | Fast, service-free | `bun run check` | lint, typecheck and `test:unit` |
 | Unit | `bun run test:unit` | `bun test --isolate`: `tests/unit/**`; no DB, Redis or network |
+| Component | `bun run test:component` | `bun test --isolate` with happy-dom (`tests/component-preload.ts`): `tests/component/**`, React Testing Library; no DB or network |
 | Integration | `bun run test:integration` | `tests/integration/**` and `tests/api/**` against an isolated worktree test DB, sequentially |
 | Both | `bun run test` | Unit and integration |
-| CI gate | `bun run test:coverage` | Unit and integration with coverage thresholds |
+| CI gate | `bun run test:coverage` | Unit, component and integration with coverage thresholds |
 | E2E | `bun run test:e2e` | Playwright login, role matrix, axe and Menara UI |
 | Menara E2E | `bun run test:e2e:menara` | E2E filtered to `tests/e2e/menara-pegawai.spec.ts` |
 
-Coverage of both lanes is merged by `scripts/coverage-gate.ts`. Unit tests must not use a DB; the unit lane has no global setup to populate `DATABASE_URL`.
+Coverage of the three lanes is merged by `scripts/coverage-gate.ts`. Unit tests must not use a DB, and only the component lane registers a DOM (so server tests never see `window`); the unit lane has no global setup to populate `DATABASE_URL`.
 
 ### Migration to `bun test` (issue #124)
 
@@ -48,7 +49,7 @@ Two 80% gates apply to lines/functions/branches/statements:
 
 - Bun's lcov has lines and functions only, so the gate checks those two; branches and statements are not measured.
 - Bun omits files no test loads. The gate counts them as 0% with an estimated size (non-blank, non-comment lines), so untested files still lower the percentage.
-- Global floor re-baselined for Bun: lines 36 (measured 36.32%), functions 41 (41.82%); it may only increase. Server code measures 86.41% lines and 88.06% functions, Menara 97.39/96.30, sync-tim 99.56/100.
+- Global floor re-baselined for Bun: lines 36 (measured 36.94% in CI, including the component lane), functions 41 (41.98% in CI); it may only increase. Server code measures 86.41% lines and 88.06% functions, Menara 97.39/96.30, sync-tim 99.56/100.
 
 ## CI runners
 
