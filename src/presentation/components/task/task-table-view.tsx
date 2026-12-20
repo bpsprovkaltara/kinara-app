@@ -85,10 +85,10 @@ export interface TaskTableViewProps {
   isLoading: boolean;
   total?: number;
   kegiatanList?: any[];
-  onEdit: (task: any) => void;
-  onDelete: (task: any) => void;
+  onEdit?: (task: any) => void;
+  onDelete?: (task: any) => void;
   onPelaksanaan?: (task: any) => void;
-  onStatusChange: (taskId: string, newStatus: string) => void;
+  onStatusChange?: (taskId: string, newStatus: string) => void;
   onInlineCreate?: (payload: InlineCreatePayload) => Promise<boolean>;
   /** Aktifkan pengelompokan baris per tim */
   groupByTim?: boolean;
@@ -151,9 +151,10 @@ function StatusCell({
   onStatusChange,
 }: {
   task: any;
-  onStatusChange: (taskId: string, newStatus: string) => void;
+  onStatusChange?: (taskId: string, newStatus: string) => void;
 }) {
   const current = (task.status ?? "TODO") as AktivitasStatus;
+  if (!onStatusChange) return <StatusBadge status={current} />;
 
   return (
     <DropdownMenu>
@@ -201,10 +202,10 @@ function renderTaskRow(
   task: any,
   kegiatanList: any[],
   inlineMode: boolean,
-  onEdit: (task: any) => void,
-  onDelete: (task: any) => void,
+  onEdit: ((task: any) => void) | undefined,
+  onDelete: ((task: any) => void) | undefined,
   onPelaksanaan: ((task: any) => void) | undefined,
-  onStatusChange: (taskId: string, newStatus: string) => void,
+  onStatusChange: ((taskId: string, newStatus: string) => void) | undefined,
   currentPegawaiId?: string | null,
   showMineBadge = false,
   linkRkOptions?: { id: string; label: string; pegawaiIds: string[] }[],
@@ -239,16 +240,18 @@ function renderTaskRow(
   const avatarRingClass =
     isMine && tim ? cn("ring-2 ring-offset-1", getTeamColor(tim.id).ring) : undefined;
 
+  const TaskName = onEdit ? "button" : "div";
+
   return (
     <TableRow
       key={task.id}
       className={cn("hover:bg-muted/20 group border-l-4", spineClass)}
     >
       <TableCell className="px-6 py-3.5">
-        <button
-          type="button"
+        <TaskName
+          type={onEdit ? "button" : undefined}
           className="block text-left group/link"
-          onClick={() => onEdit(task)}
+          onClick={onEdit && (() => onEdit(task))}
         >
           <div className="flex items-center gap-2 flex-wrap">
             <p className="font-medium text-foreground group-hover/link:text-content-secondary transition-colors">
@@ -279,7 +282,7 @@ function renderTaskRow(
               <TimTag name={tim.name} colorKey={tim.id} size="sm" />
             )}
           </div>
-        </button>
+        </TaskName>
       </TableCell>
       <TableCell className="px-6 py-3.5 text-muted-foreground">
         {onLinkRk &&
@@ -362,6 +365,7 @@ function renderTaskRow(
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-primary/5"
+                    aria-label="Pelaksanaan dan bukti dukung"
                     onClick={() => onPelaksanaan(task)}
                   >
                     <Paperclip className="h-3.5 w-3.5 text-muted-foreground" />
@@ -370,32 +374,38 @@ function renderTaskRow(
                 <TooltipContent>Pelaksanaan / bukti dukung</TooltipContent>
               </Tooltip>
             )}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-primary/5"
-                  onClick={() => onEdit(task)}
-                >
-                  <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Edit</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-destructive/10"
-                  onClick={() => onDelete(task)}
-                >
-                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Hapus</TooltipContent>
-            </Tooltip>
+            {onEdit && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-primary/5"
+                    aria-label="Edit aktivitas"
+                    onClick={() => onEdit(task)}
+                  >
+                    <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Edit</TooltipContent>
+              </Tooltip>
+            )}
+            {onDelete && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-destructive/10"
+                    aria-label="Hapus aktivitas"
+                    onClick={() => onDelete(task)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Hapus</TooltipContent>
+              </Tooltip>
+            )}
           </div>
         </TooltipProvider>
       </TableCell>

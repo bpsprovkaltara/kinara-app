@@ -11,6 +11,7 @@
 
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
+import { isAuditor } from "@/application/policies/role-policy";
 import dynamic from "next/dynamic";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -146,6 +147,7 @@ function toPelaksanaanRow(task: Record<string, unknown>): AktivitasPelaksanaanRo
 export default function TaskPage() {
   const { data: session, status: sessionStatus } = useSession();
   const pegawaiId = session?.user?.pegawai?.id;
+  const readOnly = sessionStatus === "loading" || isAuditor(session);
   const { data: timRes } = useTimList({ limit: 100 }, { enabled: !!pegawaiId });
 
   const isKetuaTim = useMemo(() => {
@@ -534,7 +536,7 @@ export default function TaskPage() {
             setAssigneeScope("all");
             setSearchQuery("");
           }}
-          onCreate={() => openCreate()}
+          onCreate={readOnly ? undefined : () => openCreate()}
           filteredCount={filteredList.length}
           totalAktivitas={totalAktivitas}
           kegiatanOptions={kegiatanOptions}
@@ -559,16 +561,16 @@ export default function TaskPage() {
             isLoading={isLoading}
             total={aktivitasList.length}
             kegiatanList={kegiatanList}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
+            onEdit={readOnly ? undefined : handleEdit}
+            onDelete={readOnly ? undefined : handleDelete}
             onPelaksanaan={handlePelaksanaan}
-            onStatusChange={handleStatusChange}
-            onInlineCreate={handleInlineCreate}
+            onStatusChange={readOnly ? undefined : handleStatusChange}
+            onInlineCreate={readOnly ? undefined : handleInlineCreate}
             groupByTim={groupByTim}
             currentPegawaiId={pegawaiId}
             showMineBadge={isKetuaTim}
             linkRkOptions={linkRkOptions}
-            onLinkRk={handleLinkRk}
+            onLinkRk={readOnly ? undefined : handleLinkRk}
             linkingTaskId={tautkanMutation.isPending ? tautkanMutation.variables?.id : null}
             allowMemberLink={isKetuaTim}
           />
@@ -578,11 +580,11 @@ export default function TaskPage() {
             tasks={filteredList}
             rkAnggotaList={rkAnggotaList}
             isLoading={isLoading}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
+            onEdit={readOnly ? undefined : handleEdit}
+            onDelete={readOnly ? undefined : handleDelete}
             onPelaksanaan={handlePelaksanaan}
-            onStatusChange={handleStatusChange}
-            onQuickCreate={handleQuickCreate}
+            onStatusChange={readOnly ? undefined : handleStatusChange}
+            onQuickCreate={readOnly ? undefined : handleQuickCreate}
             groupByTim={groupByTim}
             currentPegawaiId={pegawaiId}
             showMineBadge={isKetuaTim}
@@ -593,10 +595,10 @@ export default function TaskPage() {
             tasks={filteredList}
             rkAnggotaList={rkAnggotaList}
             isLoading={isLoading}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            onDateChange={handleDateChange}
-            onQuickCreate={handleQuickCreate}
+            onEdit={readOnly ? undefined : handleEdit}
+            onDelete={readOnly ? undefined : handleDelete}
+            onDateChange={readOnly ? undefined : handleDateChange}
+            onQuickCreate={readOnly ? undefined : handleQuickCreate}
           />
         )}
         {aktivitasList.length > 0 && (
@@ -649,6 +651,7 @@ export default function TaskPage() {
         <AktivitasPelaksanaanSheet
           aktivitas={pelaksanaanAktivitas}
           isKetua={isKetuaTim}
+          readOnly={readOnly}
           open={pelaksanaanOpen}
           onOpenChange={setPelaksanaanOpen}
         />

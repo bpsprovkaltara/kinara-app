@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { useSession } from "next-auth/react";
+import { isAuditor } from "@/application/policies/role-policy";
 import Link from "next/link";
 
 import { StatCard } from "@/presentation/components/shared/stat-card";
@@ -71,7 +72,6 @@ import {
   useDeleteRKAnggota,
 } from "@/presentation/hooks/use-rk-anggota";
 import { useProyekList } from "@/presentation/hooks/use-proyek";
-import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
 import { useAnggotaTimList } from "@/presentation/hooks/use-tim";
 import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 import { MultiSelectCombobox } from "@/presentation/components/shared/multi-select-combobox";
@@ -92,7 +92,8 @@ const EMPTY_LIST: [] = [];
 const PAGE_LIMIT = 20;
 
 export default function RKAnggotaPage() {
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
+  const readOnly = sessionStatus === "loading" || isAuditor(session);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -130,7 +131,6 @@ export default function RKAnggotaPage() {
   const { data: rkListData, isLoading } = useRKAnggotaList(listFilters);
   const { data: statsRKListData } = useRKAnggotaList(statsFilters);
   const { data: proyekListData } = useProyekList({ limit: "100" });
-  const { data: pegawaiListData } = usePegawaiList({ status: "AKTIF" });
   const createMutation = useCreateRKAnggota();
   const updateMutation = useUpdateRKAnggota();
   const deleteMutation = useDeleteRKAnggota();
@@ -140,11 +140,10 @@ export default function RKAnggotaPage() {
   const totalRK = rkListData?.total ?? rkList.length;
   const totalPages = rkListData?.pagination?.totalPages ?? Math.max(1, Math.ceil(totalRK / PAGE_LIMIT));
   const proyekList = useMemo(() => proyekListData?.data ?? EMPTY_LIST, [proyekListData?.data]);
-  const pegawaiList = useMemo(() => pegawaiListData?.data ?? EMPTY_LIST, [pegawaiListData?.data]);
 
   const createForm = useForm<CreateRKAnggotaInput>({
     resolver: zodResolver(CreateRKAnggotaSchema),
-    defaultValues: { status: "DRAFT", code: "", pegawaiIds: [] },
+    defaultValues: { status: "DRAFT", pegawaiIds: [] },
   });
 
   const editForm = useForm<UpdateRKAnggotaInput>({
@@ -225,7 +224,6 @@ export default function RKAnggotaPage() {
   function handleCreate() {
     createForm.reset({
       status: "DRAFT",
-      code: "",
       proyekId: proyekFilter !== "all" ? proyekFilter : "",
       // @ts-ignore - session.user.pegawai usually exists in this project's next-auth config
       pegawaiIds: session?.user?.pegawai?.id ? [session.user.pegawai.id] : (session?.user?.id ? [session.user.id] : []),
@@ -375,10 +373,12 @@ export default function RKAnggotaPage() {
               </SelectContent>
             </Select>
           </div>
-          <Button onClick={handleCreate} className="w-full sm:w-auto">
-            <Plus className="h-4 w-4" />
-            Tambah RK Anggota
-          </Button>
+          {!readOnly && (
+            <Button onClick={handleCreate} className="w-full sm:w-auto">
+              <Plus className="h-4 w-4" />
+              Tambah RK Anggota
+            </Button>
+          )}
         </div>
 
         {/* Table */}
@@ -395,10 +395,10 @@ export default function RKAnggotaPage() {
               description={
                 searchQuery || statusFilter !== "all" || proyekFilter !== "all"
                   ? "Tidak ditemukan data yang sesuai dengan pencarian."
-                  : "Buat rencana kinerja anggota pertama untuk memulai."
+                  : readOnly ? "Belum ada rencana kinerja anggota untuk ditampilkan." : "Buat rencana kinerja anggota pertama untuk memulai."
               }
               action={
-                !searchQuery ? (
+                !readOnly && !searchQuery ? (
                   <Button size="sm" onClick={handleCreate}>
                     <Plus className="h-4 w-4" />
                     Tambah RK Anggota
@@ -486,36 +486,38 @@ export default function RKAnggotaPage() {
                           <StatusBadge status={rk.status} />
                         </TableCell>
                         <TableCell className="px-6 py-4">
-                          <TooltipProvider delayDuration={300}>
-                            <div className="flex items-center gap-1">
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button aria-label="Edit RK Anggota"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-surface-sunken"
-                                    onClick={() => handleEdit(rk)}
-                                  >
-                                    <Pencil className="h-3.5 w-3.5 text-content-secondary" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>Edit</TooltipContent>
-                              </Tooltip>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button aria-label="Hapus RK Anggota"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-feedback-danger-bg"
-                                    onClick={() => handleDelete(rk)}
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5 text-feedback-danger" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>Hapus</TooltipContent>
-                              </Tooltip>
-                            </div>
-                          </TooltipProvider>
+                          {!readOnly && (
+                            <TooltipProvider delayDuration={300}>
+                              <div className="flex items-center gap-1">
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button aria-label="Edit RK Anggota"
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-surface-sunken"
+                                      onClick={() => handleEdit(rk)}
+                                    >
+                                      <Pencil className="h-3.5 w-3.5 text-content-secondary" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>Edit</TooltipContent>
+                                </Tooltip>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button aria-label="Hapus RK Anggota"
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-feedback-danger-bg"
+                                      onClick={() => handleDelete(rk)}
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5 text-feedback-danger" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>Hapus</TooltipContent>
+                                </Tooltip>
+                              </div>
+                            </TooltipProvider>
+                          )}
                         </TableCell>
                       </TableRow>
                     );
@@ -609,7 +611,7 @@ export default function RKAnggotaPage() {
                     Code <span className="text-content-secondary">(opsional)</span>
                   </Label>
                   <Input
-                    {...createForm.register("code")}
+                    {...createForm.register("code", { setValueAs: (value: string) => value || undefined })}
                     placeholder="Auto-generated (misal: RKA-01)"
                     className={cn(createForm.formState.errors.code && "border-feedback-danger")}
                   />

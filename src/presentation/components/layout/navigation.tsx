@@ -20,6 +20,7 @@ import {
   UserPlus,
   Users2,
 } from "lucide-react";
+import { canAccessIKU, isAuditor } from "@/application/policies/role-policy";
 import type { AppSidebarNavGroup } from "@/presentation/components/registry-ui/app-sidebar";
 
 type Entry = { href: string; label: string; icon: typeof LayoutDashboard };
@@ -32,6 +33,7 @@ const toGroup = (title: string, entries: Entry[]): AppSidebarNavGroup => ({
 /** Grup navigasi menurut `Pegawai.role` dan status ketua tim. */
 export function buildNavGroups(role: string | undefined, isKetuaTim: boolean): AppSidebarNavGroup[] {
   const isPPK = role === "PPK";
+  const readOnly = isAuditor({ user: { pegawai: { role } } });
   const isAtasan = role === "ATASAN";
   const isAdminHR = role === "ADMIN_HR";
   const groups = [toGroup("Overview", [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }])];
@@ -39,8 +41,7 @@ export function buildNavGroups(role: string | undefined, isKetuaTim: boolean): A
   if (isPPK || isAtasan || isAdminHR || isKetuaTim) {
     groups.push(
       toGroup("Perencanaan", [
-        // Ketua tim perlu melihat IKU yang menjadi konteks RK Ketua dan proyeknya.
-        ...(isPPK || isKetuaTim ? [{ href: "/iku", label: "IKU", icon: Target }] : []),
+        ...(canAccessIKU({ user: { pegawai: { role } } }) && (isPPK || isKetuaTim) ? [{ href: "/iku", label: "IKU", icon: Target }] : []),
         { href: "/tim", label: "Tim", icon: Users2 },
         { href: "/rk-ketua", label: "RK Ketua", icon: FileText },
         { href: "/proyek", label: "Proyek", icon: FolderKanban },
@@ -56,7 +57,7 @@ export function buildNavGroups(role: string | undefined, isKetuaTim: boolean): A
       { href: "/bahan", label: "Bahan", icon: Paperclip },
     ]),
     toGroup("Aktivitas Saya", [
-      ...(isKetuaTim ? [{ href: "/delegasi-tugas", label: "Delegasi Tugas", icon: UserPlus }] : []),
+      ...(isKetuaTim && !readOnly ? [{ href: "/delegasi-tugas", label: "Delegasi Tugas", icon: UserPlus }] : []),
       { href: "/task", label: "Aktivitas Saya", icon: ListTodo },
     ]),
   );

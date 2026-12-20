@@ -28,6 +28,7 @@ interface ProyekKegiatanTabProps {
   rkAnggotaList: any[];
   expandedKegiatanId: string | null;
   onToggleExpand: (kegiatanId: string) => void;
+  readOnly?: boolean;
   onCreateKegiatan: () => void;
   onEditKegiatan: (keg: any) => void;
   onDeleteKegiatan: (keg: any) => void;
@@ -43,21 +44,24 @@ export function ProyekKegiatanTab({
   rkAnggotaList,
   expandedKegiatanId,
   onToggleExpand,
+  readOnly = false,
   onCreateKegiatan,
   onEditKegiatan,
   onDeleteKegiatan,
 }: ProyekKegiatanTabProps) {
   return (
     <>
-      <div className="flex justify-end">
-        <Button onClick={onCreateKegiatan} size="sm">
-          <FileText className="h-4 w-4 mr-2" />
-          Tambah Kegiatan
-        </Button>
-      </div>
+      {!readOnly && (
+        <div className="flex justify-end">
+          <Button onClick={onCreateKegiatan} size="sm">
+            <FileText className="h-4 w-4 mr-2" />
+            Tambah Kegiatan
+          </Button>
+        </div>
+      )}
       {kegiatanList.length === 0 ? (
         <SectionCard noPadding>
-          <EmptyState icon={ClipboardList} title="Belum ada kegiatan" description="Tambahkan kegiatan untuk proyek ini." />
+          <EmptyState icon={ClipboardList} title="Belum ada kegiatan" description={readOnly ? undefined : "Tambahkan kegiatan untuk proyek ini."} />
         </SectionCard>
       ) : (
         <SectionCard noPadding>
@@ -77,6 +81,8 @@ export function ProyekKegiatanTab({
                     <TableCell className="px-4 py-3">
                       <Button
                         variant="ghost" size="sm" className="h-6 w-6 p-0"
+                        aria-label={`Rincian kegiatan ${keg.name}`}
+                        aria-expanded={expandedKegiatanId === keg.id}
                         onClick={() => onToggleExpand(keg.id)}
                       >
                         {expandedKegiatanId === keg.id
@@ -94,22 +100,28 @@ export function ProyekKegiatanTab({
                       {keg.endDate ? ` – ${new Date(keg.endDate).toLocaleDateString("id-ID")}` : ""}
                     </TableCell>
                     <TableCell className="px-6 py-3.5 text-right">
-                      <Button variant="ghost" size="sm" className="mr-1"
-                        onClick={() => onEditKegiatan(keg)}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-error-bg"
-                        onClick={() => onDeleteKegiatan(keg)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                      {!readOnly && (
+                        <>
+                        <Button variant="ghost" size="sm" className="mr-1"
+                          aria-label={`Edit kegiatan ${keg.name}`}
+                          onClick={() => onEditKegiatan(keg)}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-error-bg"
+                          aria-label={`Hapus kegiatan ${keg.name}`}
+                          onClick={() => onDeleteKegiatan(keg)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                        </>
+                      )}
                     </TableCell>
                   </TableRow>
                   {expandedKegiatanId === keg.id && (
                     <TableRow>
                       <TableCell colSpan={4} className="p-0 border-b border-border-subtle">
-                        <KegiatanExpandedRow kegiatan={keg} rkAnggotaList={rkAnggotaList} />
+                        <KegiatanExpandedRow kegiatan={keg} rkAnggotaList={rkAnggotaList} readOnly={readOnly} />
                       </TableCell>
                     </TableRow>
                   )}

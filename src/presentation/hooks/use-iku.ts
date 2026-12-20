@@ -54,9 +54,10 @@ const ikuKeys = {
 
 // Query Hooks
 /** Hook React Query: useIKUList. */
-export function useIKUList(filters: IKUFilters = {}) {
+export function useIKUList(filters: IKUFilters = {}, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: ikuKeys.list(filters),
+    enabled: options.enabled,
     queryFn: () => {
       const params: Record<string, string> = {};
       if (filters.periodeId) params.periodeId = filters.periodeId;

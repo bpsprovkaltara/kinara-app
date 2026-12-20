@@ -17,6 +17,7 @@ import { SidebarAccount } from "@/presentation/components/registry-ui/sidebar-ac
 import { Button } from "@/presentation/components/registry-ui/button";
 import { useIsKetuaTim } from "@/presentation/hooks/use-anggota-tim";
 import { buildNavGroups, findActiveNavId } from "./navigation";
+import { isAuditor } from "@/application/policies/role-policy";
 import { TopbarActions } from "./topbar-actions";
 import { GlobalSearchDialog } from "./global-search-dialog";
 
@@ -183,7 +184,7 @@ export function AppShell({ children }: AppShellProps) {
             )}
           </div>
         }
-        topbarEnd={<TopbarActions />}
+        topbarEnd={<TopbarActions readOnly={!session || isAuditor(session)} />}
         mainClassName="px-6 lg:px-8 py-6 lg:py-8"
       >
         {children}

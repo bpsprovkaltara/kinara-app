@@ -28,6 +28,7 @@ beforeAll(async () => {
   const kegiatan = await import('@/app/api/v1/kegiatan/[id]/bahan/route');
   Object.assign(r, {
     list: list.GET, create: list.POST,
+    tags: (await import('@/app/api/v1/bahan/tags/route')).GET,
     get: detail.GET, patch: detail.PATCH, delete: detail.DELETE,
     listProyek: proyek.GET, attachProyek: proyek.POST,
     listKegiatan: kegiatan.GET, attachKegiatan: kegiatan.POST,
@@ -78,6 +79,39 @@ describe('Bahan CRUD', () => {
 
     expect((await invoke(r.delete, { method: 'DELETE', params: { id } })).status).toBe(204);
     expect((await invoke(r.get, { params: { id } })).status).toBe(404);
+  });
+});
+
+describe('GET /api/v1/bahan/tags', () => {
+  it('mengembalikan tag unik dari bahan aktif unit dan bahan pribadi milik viewer', async () => {
+    await prisma.bahan.createMany({
+      data: [
+        { scope: 'UNIT' as const, tags: ['  Survei Audit  ', 'survei audit', ''] },
+        { scope: 'PERSONAL' as const, createdById: fx.anggota.id, tags: ['Survei Audit Pribadi'] },
+        { scope: 'PERSONAL' as const, createdById: fx.ketua.id, tags: ['Survei Audit Milik Ketua'] },
+        { scope: 'UNIT' as const, deletedAt: new Date(), tags: ['Survei Audit Dihapus'] },
+      ].map((record) => ({ ...record, unitKerjaId: fx.unit.id, judul: 'Fixture Tag' })),
+    });
+
+    const path = `/api/v1/bahan/tags?unitKerjaId=${fx.unit.id}`;
+    as(null);
+    expect((await invoke(r.tags, { path })).status).toBe(401);
+
+    as(fx.anggota);
+    expect((await invoke(r.tags, { path: '/api/v1/bahan/tags' })).status).toBe(400);
+    expect((await invoke(r.tags, { path: `/api/v1/bahan/tags?unitKerjaId=${randomUUID()}` })).status).toBe(403);
+    const res = await invoke(r.tags, { path: path + '&search=Survei%20Audit' });
+    expect(res.status).toBe(200);
+    expect(res.json.data).toEqual(['survei audit', 'survei audit pribadi']);
+
+    const all = await invoke(r.tags, { path });
+    expect(all.status).toBe(200);
+    expect(all.json.data).toContain('survei audit pribadi');
+    expect(all.json.data).not.toContain('survei audit milik ketua');
+
+    as(fx.ketua);
+    expect((await invoke(r.tags, { path: path + '&search=Survei%20Audit' })).json.data)
+      .toEqual(['survei audit', 'survei audit milik ketua']);
   });
 });
 

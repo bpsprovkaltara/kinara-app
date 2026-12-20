@@ -84,7 +84,7 @@ function CreateIKUDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { data: timRes } = useTimList();
-  const { data: periodeRes } = usePeriodeList();
+  const { data: periodeRes, isPending: isPeriodePending, isError: isPeriodeError, refetch: refetchPeriode } = usePeriodeList();
   const createMutation = useCreateIKU();
 
   const {
@@ -93,6 +93,8 @@ function CreateIKUDialog({
     control,
     reset,
     setValue,
+    watch,
+    getValues,
     formState: { errors },
   } = useForm<CreateIKUInput>({
     resolver: zodResolver(CreateIKUSchema),
@@ -111,25 +113,24 @@ function CreateIKUDialog({
 
   const [errorMessage, setErrorMessage] = useState("");
 
-  // Auto-select active period on mount
+  const selectedPeriode = watch("periodeId");
+  const canSubmit = periodeList.some((periode) => periode.id === selectedPeriode);
+
   useEffect(() => {
-    if (open && periodeList.length > 0) {
-      const activePeriode = periodeList.find((p) => p.isActive);
-      if (activePeriode) {
-        setValue("periodeId", activePeriode.id);
-      } else if (periodeList.length > 0) {
-        setValue("periodeId", periodeList[0].id);
-      }
-    }
-  }, [periodeList, open, setValue]);
+    if (!open || periodeList.length === 0) return;
+    if (periodeList.some((periode) => periode.id === getValues("periodeId"))) return;
+    const defaultPeriode = periodeList.find((periode) => periode.isActive) ?? periodeList[0];
+    setValue("periodeId", defaultPeriode.id);
+  }, [getValues, periodeList, open, setValue]);
 
   const onSubmit = (values: CreateIKUInput) => {
+    if (!canSubmit) return;
     setErrorMessage("");
 
     const payload = {
       ...values,
       code: values.code?.trim() || undefined,
-      timId: values.timId && values.timId !== "none" ? values.timId : undefined,
+      timId: values.timId ?? undefined,
     };
 
     createMutation.mutate(payload as any, {
@@ -147,7 +148,10 @@ function CreateIKUDialog({
     <Dialog
       open={open}
       onOpenChange={(v) => {
-        if (!v) reset();
+        if (!v) {
+          reset();
+          setErrorMessage("");
+        }
         onOpenChange(v);
       }}
     >
@@ -164,13 +168,14 @@ function CreateIKUDialog({
             <p>{errorMessage}</p>
           </div>
         )}
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 py-2">
+        <form id="create-iku-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4 py-2">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <Label className="text-content-primary mb-1.5">
+              <Label htmlFor="create-iku-code" className="text-content-primary mb-1.5">
                 Kode <span className="text-content-secondary">(opsional)</span>
               </Label>
               <Input
+                id="create-iku-code"
                 placeholder="Auto-generated (misal: IKU-01)"
                 {...register("code")}
                 className={cn("rounded-xl border-border-subtle", errors.code && "border-feedback-danger")}
@@ -181,8 +186,9 @@ function CreateIKUDialog({
               </p>
             </div>
             <div>
-              <Label className="text-content-primary mb-1.5">Target (%)</Label>
+              <Label htmlFor="create-iku-target" className="text-content-primary mb-1.5">Target (%)</Label>
               <Input
+                id="create-iku-target"
                 type="number"
                 min="0"
                 max="100"
@@ -207,9 +213,9 @@ function CreateIKUDialog({
                 name="periodeId"
                 control={control}
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
+                  <Select value={field.value} onValueChange={field.onChange} disabled={periodeList.length === 0}>
                     <SelectTrigger aria-label="Periode" className={cn("rounded-xl border-border-subtle", errors.periodeId && "border-feedback-danger")}>
-                      <SelectValue placeholder="Pilih periode..." />
+                      <SelectValue placeholder={isPeriodePending ? "Memuat periode…" : "Pilih periode"} />
                     </SelectTrigger>
                     <SelectContent>
                       {periodeList.map((periode) => (
@@ -221,6 +227,16 @@ function CreateIKUDialog({
                   </Select>
                 )}
               />
+              {periodeList.length === 0 && !isPeriodePending && (
+                isPeriodeError ? (
+                  <p role="alert" className="mt-1 text-sm">
+                    Periode gagal dimuat.{" "}
+                    <Button type="button" variant="link" onClick={() => void refetchPeriode()}>
+                      Muat ulang periode
+                    </Button>
+                  </p>
+                ) : <p className="mt-1 text-sm">Belum ada periode kinerja.</p>
+              )}
               <FormError message={errors.periodeId?.message} />
             </div>
             <div>
@@ -229,7 +245,10 @@ function CreateIKUDialog({
                 name="timId"
                 control={control}
                 render={({ field }) => (
-                  <Select value={field.value || "none"} onValueChange={field.onChange}>
+                  <Select
+                    value={field.value ?? "none"}
+                    onValueChange={(value) => field.onChange(value === "none" ? null : value)}
+                  >
                     <SelectTrigger aria-label="Tim (opsional)" className="rounded-xl border-border-subtle">
                       <SelectValue placeholder="Pilih tim (opsional)..." />
                     </SelectTrigger>
@@ -249,8 +268,9 @@ function CreateIKUDialog({
           </div>
 
           <div>
-            <Label className="text-content-primary mb-1.5">Nama</Label>
+            <Label htmlFor="create-iku-name" className="text-content-primary mb-1.5">Nama</Label>
             <Input
+              id="create-iku-name"
               placeholder="Nama indikator kinerja utama"
               {...register("name")}
               className={cn("rounded-xl border-border-subtle", errors.name && "border-feedback-danger")}
@@ -259,8 +279,9 @@ function CreateIKUDialog({
           </div>
 
           <div>
-            <Label className="text-content-primary mb-1.5">Deskripsi</Label>
+            <Label htmlFor="create-iku-description" className="text-content-primary mb-1.5">Deskripsi</Label>
             <textarea
+              id="create-iku-description"
               rows={3}
               placeholder="Deskripsi singkat (opsional)"
               {...register("description")}
@@ -270,12 +291,13 @@ function CreateIKUDialog({
           </div>
         </form>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" onClick={() => { reset(); setErrorMessage(""); onOpenChange(false); }}>
             Batal
           </Button>
           <Button
-            onClick={handleSubmit(onSubmit)}
-            disabled={createMutation.isPending}
+            type="submit"
+            form="create-iku-form"
+            disabled={!canSubmit || createMutation.isPending}
           >
             {createMutation.isPending && (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -319,7 +341,7 @@ function EditIKUDialog({
       reset({
         name: item.name,
         description: item.description ?? "",
-        timId: item.timId ?? "none" as any,
+        timId: item.timId ?? null,
         target: item.target,
         code: item.code,
       });
@@ -333,7 +355,6 @@ function EditIKUDialog({
       {
         id: item.id,
         ...values,
-        timId: values.timId && values.timId !== "none" ? values.timId : null,
       },
       {
         onSuccess: () => {
@@ -384,7 +405,10 @@ function EditIKUDialog({
                 name="timId"
                 control={control}
                 render={({ field }) => (
-                  <Select value={field.value || "none"} onValueChange={field.onChange}>
+                  <Select
+                    value={field.value ?? "none"}
+                    onValueChange={(value) => field.onChange(value === "none" ? null : value)}
+                  >
                     <SelectTrigger aria-label="Tim (opsional)" className="rounded-xl border-border-subtle">
                       <SelectValue placeholder="Pilih tim (opsional)..." />
                     </SelectTrigger>

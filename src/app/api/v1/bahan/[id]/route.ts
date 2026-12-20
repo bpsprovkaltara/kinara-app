@@ -9,6 +9,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { UpdateBahanSchema } from '@/shared/validations/bahan.validation';
 import {
@@ -58,6 +59,8 @@ export async function GET(_req: NextRequest, { params }: Params) {
 export async function PATCH(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id } = await params;
     const v = UpdateBahanSchema.safeParse(await request.json());
@@ -74,6 +77,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 export async function DELETE(_req: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id } = await params;
     await loadEditableBahan(id, getPegawaiIdFromSession(session));

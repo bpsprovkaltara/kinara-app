@@ -15,6 +15,7 @@ import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { AddAnggotaRKAnggotaSchema } from '@/shared/validations/rk-anggota.validation';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { evaluateRKAnggotaAccessPolicy } from '@/application/policies/access-rk-anggota-policy';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
@@ -44,6 +45,8 @@ export async function GET(_request: NextRequest, { params }: Params) {
 export async function POST(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const pegawaiId = getPegawaiIdFromSession(session);
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });

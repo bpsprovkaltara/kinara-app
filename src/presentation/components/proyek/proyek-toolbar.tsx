@@ -50,7 +50,7 @@ interface ProyekToolbarProps {
   /** Handler keyboard untuk navigasi tab view mode. */
   onViewTabKeyDown: (e: React.KeyboardEvent) => void;
   /** Callback saat tombol "Tambah Proyek" diklik. */
-  onCreate: () => void;
+  onCreate?: () => void;
 }
 
 /** Toolbar navigasi + aksi di halaman proyek. */
@@ -152,13 +152,13 @@ export function ProyekToolbar({
             </button>
           )}
         </div>
-        <Button
+        {onCreate && <Button
           onClick={onCreate}
           className="whitespace-nowrap shrink-0"
         >
           <Plus className="h-4 w-4" />
           Tambah Proyek
-        </Button>
+        </Button>}
       </div>
       </div>
     </SectionCard>

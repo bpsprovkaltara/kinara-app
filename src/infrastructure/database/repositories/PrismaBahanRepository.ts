@@ -5,7 +5,7 @@
  *   - scope UNIT: tampil ke semua anggota unit kerja.
  */
 
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { Prisma, PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import {
   IBahanRepository,
   CreateBahanDTO,
@@ -282,30 +282,24 @@ export class PrismaBahanRepository implements IBahanRepository {
     await this.prisma.timBahan.deleteMany({ where: { timId, bahanId } });
   }
 
-  async listDistinctTags(unitKerjaId: string, search?: string): Promise<string[]> {
-    const q = search?.trim().toLowerCase();
+  async listDistinctTags(unitKerjaId: string, viewerPegawaiId: string, search?: string): Promise<string[]> {
+    const q = search?.trim().toLowerCase() ?? '';
+    const searchCondition = q
+      ? Prisma.sql`AND STRPOS(LOWER(TRIM(tag)), ${q}) > 0`
+      : Prisma.empty;
 
-    const rows = q
-      ? await this.prisma.$queryRaw<{ tag: string }[]>`
-          SELECT DISTINCT LOWER(TRIM(tag)) AS tag
-          FROM bahan, UNNEST(tags) AS tag
-          WHERE unit_kerja_id = ${unitKerjaId}::uuid
-            AND deleted_at IS NULL
-            AND TRIM(tag) <> ''
-            AND LOWER(TRIM(tag)) LIKE ${`%${q}%`}
-          ORDER BY tag
-          LIMIT 50
-        `
-      : await this.prisma.$queryRaw<{ tag: string }[]>`
-          SELECT DISTINCT LOWER(TRIM(tag)) AS tag
-          FROM bahan, UNNEST(tags) AS tag
-          WHERE unit_kerja_id = ${unitKerjaId}::uuid
-            AND deleted_at IS NULL
-            AND TRIM(tag) <> ''
-          ORDER BY tag
-          LIMIT 50
-        `;
+    const rows = await this.prisma.$queryRaw<{ tag: string }[]>`
+      SELECT DISTINCT LOWER(TRIM(tag)) AS tag
+      FROM bahan CROSS JOIN LATERAL UNNEST(tags) AS tag
+      WHERE unit_kerja_id = ${unitKerjaId}
+        AND deleted_at IS NULL
+        AND (scope = 'UNIT' OR (scope = 'PERSONAL' AND created_by_id = ${viewerPegawaiId}))
+        AND TRIM(tag) <> ''
+        ${searchCondition}
+      ORDER BY tag
+      LIMIT 50
+    `;
 
-    return rows.map((r) => r.tag);
+    return rows.map((row) => row.tag);
   }
 }

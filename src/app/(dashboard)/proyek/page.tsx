@@ -27,6 +27,8 @@ import {
   type Proyek,
 } from "@/presentation/hooks/use-proyek";
 import { useRKKetuaList } from "@/presentation/hooks/use-rk-ketua";
+import { useSession } from "next-auth/react";
+import { canAccessPegawai, isAuditor } from "@/application/policies/role-policy";
 import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
 import { useAnggotaTimList } from "@/presentation/hooks/use-tim";
 import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
@@ -59,6 +61,8 @@ const viewModes: { value: ViewMode }[] = [
 // --- Page Component ---
 
 export default function ProyekPage() {
+  const { data: session, status: sessionStatus } = useSession();
+  const readOnly = sessionStatus === "loading" || isAuditor(session);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [activeView, setActiveView] = useState<ViewMode>("table");
@@ -96,7 +100,7 @@ export default function ProyekPage() {
   const { data: proyekRes, isLoading, isError, refetch } = useProyekList(listFilters);
   const { data: statsProyekRes } = useProyekList({ limit: "100" });
   const { data: rkKetuaRes } = useRKKetuaList();
-  const { data: pegawaiRes } = usePegawaiList();
+  const { data: pegawaiRes } = usePegawaiList({}, { enabled: !readOnly && canAccessPegawai(session) });
 
   // Mutations
   const createMutation = useCreateProyek();
@@ -286,7 +290,7 @@ export default function ProyekPage() {
           activeView={activeView}
           onViewChange={setActiveView}
           onViewTabKeyDown={handleViewTabKeyDown}
-          onCreate={() => {
+          onCreate={readOnly ? undefined : () => {
             createForm.reset();
             setCreateOpen(true);
           }}
@@ -317,9 +321,9 @@ export default function ProyekPage() {
             page={page}
             totalPages={totalPages}
             onPageChange={setPage}
-            onEdit={openEdit}
-            onDelete={openDelete}
-            onStatusChange={handleStatusChange}
+            onEdit={readOnly ? undefined : openEdit}
+            onDelete={readOnly ? undefined : openDelete}
+            onStatusChange={readOnly ? undefined : handleStatusChange}
           />
         )}
 
@@ -327,9 +331,9 @@ export default function ProyekPage() {
           <ProyekKanbanView
             proyekList={proyekList}
             isLoading={isLoading}
-            onEdit={openEdit}
-            onDelete={openDelete}
-            onStatusChange={handleStatusChange}
+            onEdit={readOnly ? undefined : openEdit}
+            onDelete={readOnly ? undefined : openDelete}
+            onStatusChange={readOnly ? undefined : handleStatusChange}
           />
         )}
 
@@ -337,10 +341,10 @@ export default function ProyekPage() {
           <ProyekCalendarView
             proyekList={proyekList}
             isLoading={isLoading}
-            onEdit={openEdit}
-            onDelete={openDelete}
-            onDateChange={handleDateChange}
-            onQuickCreate={handleQuickCreate}
+            onEdit={readOnly ? undefined : openEdit}
+            onDelete={readOnly ? undefined : openDelete}
+            onDateChange={readOnly ? undefined : handleDateChange}
+            onQuickCreate={readOnly ? undefined : handleQuickCreate}
           />
         )}
 
@@ -348,9 +352,9 @@ export default function ProyekPage() {
           <ProyekGanttView
             proyekList={proyekList}
             isLoading={isLoading}
-            onEdit={openEdit}
-            onDelete={openDelete}
-            onDateChange={handleDateChange}
+            onEdit={readOnly ? undefined : openEdit}
+            onDelete={readOnly ? undefined : openDelete}
+            onDateChange={readOnly ? undefined : handleDateChange}
           />
         )}
 

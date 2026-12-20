@@ -112,11 +112,11 @@ function ProyekKanbanCard({
 }: {
   proyek: any;
   col: (typeof COLUMNS)[number];
-  onEdit: (proyek: any) => void;
-  onDelete: (proyek: any) => void;
+  onEdit?: (proyek: any) => void;
+  onDelete?: (proyek: any) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({ id: proyek.id, data: { proyek } });
+    useDraggable({ id: proyek.id, data: { proyek }, disabled: !onEdit });
 
   const style = transform
     ? { transform: CSS.Translate.toString(transform) }
@@ -140,9 +140,9 @@ function ProyekKanbanCard({
         isDragging && "opacity-40 shadow-lg",
       )}
     >
-      <div {...attributes} {...listeners} className="cursor-grab">
+      <div {...(onEdit ? attributes : {})} {...listeners} className="cursor-grab">
         <div className="flex items-start gap-2">
-          <GripVertical className="mt-0.5 h-4 w-4 shrink-0 text-content-tertiary" />
+          {onEdit && <GripVertical className="mt-0.5 h-4 w-4 shrink-0 text-content-tertiary" />}
           <div className="min-w-0 flex-1">
             <p
               className={cn(
@@ -153,7 +153,7 @@ function ProyekKanbanCard({
               )}
               onClick={(e) => {
                 e.stopPropagation();
-                onEdit(proyek);
+                onEdit?.(proyek);
               }}
               onPointerDown={(e) => e.stopPropagation()}
             >
@@ -187,60 +187,62 @@ function ProyekKanbanCard({
       </div>
 
       {/* Hover actions */}
-      <div className="mt-2 flex items-center gap-1 border-t border-border-subtle pt-2 opacity-0 transition-opacity group-hover:opacity-100">
-        <TooltipProvider delayDuration={300}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                asChild
-                onPointerDown={(e) => e.stopPropagation()}
-              >
-                <Link href={`/proyek/${proyek.id}?tab=anggota`}>
-                  <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
-                </Link>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Tambah Anggota</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onEdit(proyek);
-                }}
-              >
-                <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Edit</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete(proyek);
-                }}
-              >
-                <Trash2 className="h-3.5 w-3.5 text-destructive" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Hapus</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      </div>
+      {onEdit && onDelete && (
+        <div className="mt-2 flex items-center gap-1 border-t border-border-subtle pt-2 opacity-0 transition-opacity group-hover:opacity-100">
+          <TooltipProvider delayDuration={300}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  asChild
+                  onPointerDown={(e) => e.stopPropagation()}
+                >
+                  <Link href={`/proyek/${proyek.id}?tab=anggota`}>
+                    <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
+                  </Link>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Tambah Anggota</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEdit?.(proyek);
+                  }}
+                >
+                  <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Edit</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDelete(proyek);
+                  }}
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Hapus</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+      )}
     </div>
   );
 }
@@ -254,8 +256,8 @@ function ProyekKanbanColumn({
 }: {
   col: (typeof COLUMNS)[number];
   columnProyek: any[];
-  onEdit: (proyek: any) => void;
-  onDelete: (proyek: any) => void;
+  onEdit?: (proyek: any) => void;
+  onDelete?: (proyek: any) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: col.id });
 
@@ -329,9 +331,9 @@ function GhostCard({ proyek }: { proyek: any }) {
 export interface ProyekKanbanViewProps {
   proyekList: any[];
   isLoading: boolean;
-  onEdit: (proyek: any) => void;
-  onDelete: (proyek: any) => void;
-  onStatusChange: (proyekId: string, newStatus: string) => void;
+  onEdit?: (proyek: any) => void;
+  onDelete?: (proyek: any) => void;
+  onStatusChange?: (proyekId: string, newStatus: string) => void;
 }
 
 /** Komponen: ProyekKanbanView. */
@@ -377,7 +379,7 @@ export function ProyekKanbanView({
     if (!over) return;
     const proyek = proyekList.find((p) => p.id === active.id);
     if (!proyek || proyek.status === over.id) return;
-    onStatusChange(proyek.id, over.id as string);
+    onStatusChange?.(proyek.id, over.id as string);
   }
 
   if (isLoading) {

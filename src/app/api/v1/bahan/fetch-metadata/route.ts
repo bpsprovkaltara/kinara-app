@@ -20,6 +20,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import dns from 'dns/promises';
 import { BlockList, isIP, isIPv4 } from 'net';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
@@ -145,6 +146,8 @@ function extractTitle(html: string): string | undefined {
 export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await request.json().catch(() => ({}));

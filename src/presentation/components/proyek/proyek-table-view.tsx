@@ -70,9 +70,9 @@ interface ProyekTableViewProps {
   page?: number;
   totalPages?: number;
   onPageChange?: (page: number) => void;
-  onEdit: (proyek: any) => void;
-  onDelete: (proyek: any) => void;
-  onStatusChange: (proyekId: string, newStatus: string) => void;
+  onEdit?: (proyek: any) => void;
+  onDelete?: (proyek: any) => void;
+  onStatusChange?: (proyekId: string, newStatus: string) => void;
 }
 
 function StatusCell({
@@ -80,9 +80,10 @@ function StatusCell({
   onStatusChange,
 }: {
   proyek: any;
-  onStatusChange: (proyekId: string, newStatus: string) => void;
+  onStatusChange?: (proyekId: string, newStatus: string) => void;
 }) {
   const current = proyek.status as ProyekStatus;
+  if (!onStatusChange) return <StatusBadge status={current} />;
 
   return (
     <DropdownMenu>
@@ -90,7 +91,7 @@ function StatusCell({
         <button
           className="group flex items-center gap-1 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
           title="Ubah status"
-          aria-label={`Ubah status proyek ${proyek.name}`}
+          aria-label={`${STATUS_OPTIONS.find((option) => option.value === current)?.label ?? current}, ubah status proyek ${proyek.name}`}
         >
           <StatusBadge status={current} />
           <ChevronDown className="h-3 w-3 text-content-tertiary opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity -ml-0.5" />
@@ -134,9 +135,10 @@ export function ProyekTableView({
   if (isLoading) {
     return (
       <SectionCard>
-        <div className="space-y-3" aria-busy="true" aria-label="Memuat data proyek...">
+        <div className="space-y-3" role="status">
+          <span className="sr-only">Memuat data proyek…</span>
           {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full" />
+            <Skeleton key={i} aria-hidden="true" aria-label={undefined} className="h-12 w-full" />
           ))}
         </div>
       </SectionCard>
@@ -256,34 +258,38 @@ export function ProyekTableView({
                         </TooltipTrigger>
                         <TooltipContent>Lihat Detail</TooltipContent>
                       </Tooltip>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 opacity-50 hover:opacity-100 focus-visible:opacity-100 hover:bg-muted"
-                            onClick={() => onEdit(proyek)}
-                            aria-label={`Edit ${proyek.name}`}
-                          >
-                            <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>Edit</TooltipContent>
-                      </Tooltip>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 opacity-50 hover:opacity-100 focus-visible:opacity-100 hover:bg-error-bg"
-                            onClick={() => onDelete(proyek)}
-                            aria-label={`Hapus ${proyek.name}`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>Hapus</TooltipContent>
-                      </Tooltip>
+                      {onEdit && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 opacity-50 hover:opacity-100 focus-visible:opacity-100 hover:bg-muted"
+                              onClick={() => onEdit(proyek)}
+                              aria-label={`Edit ${proyek.name}`}
+                            >
+                              <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>Edit</TooltipContent>
+                        </Tooltip>
+                      )}
+                      {onDelete && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 opacity-50 hover:opacity-100 focus-visible:opacity-100 hover:bg-error-bg"
+                              onClick={() => onDelete(proyek)}
+                              aria-label={`Hapus ${proyek.name}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>Hapus</TooltipContent>
+                        </Tooltip>
+                      )}
                     </div>
                   </TooltipProvider>
                 </TableCell>

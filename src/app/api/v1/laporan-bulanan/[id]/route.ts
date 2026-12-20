@@ -9,6 +9,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import {
   resolveGetLaporanBulananUseCase,
   resolveDeleteLaporanBulananUseCase,
@@ -73,6 +74,8 @@ export async function DELETE(
   return withErrorMapping(async () => {
     // 1. Auth
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const pegawaiId = getPegawaiIdFromSession(session);

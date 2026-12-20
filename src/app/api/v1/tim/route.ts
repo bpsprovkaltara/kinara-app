@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { CreateTimSchema, TimListQuerySchema } from '@/shared/validations/tim.validation';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { resolveCreateTimUseCase, resolveListTimUseCase } from '@/application/composition/tim';
 import { created, ok } from '@/interface-adapters/http/api-response';
@@ -62,6 +63,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

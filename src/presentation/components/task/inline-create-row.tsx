@@ -148,7 +148,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
               setRkAnggotaId("");
             }}
           >
-            <SelectTrigger className={INLINE_FIELD_CLASS}>
+            <SelectTrigger className={INLINE_FIELD_CLASS} aria-label="Pilih Kegiatan">
               <SelectValue placeholder="Pilih Kegiatan" />
             </SelectTrigger>
             <SelectContent>
@@ -165,7 +165,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
               onValueChange={setRkAnggotaId}
               disabled={!canPickRk}
             >
-              <SelectTrigger className={INLINE_FIELD_CLASS}>
+              <SelectTrigger className={INLINE_FIELD_CLASS} aria-label="Pilih RK Anggota">
                 <SelectValue
                   placeholder={canPickRk ? "Pilih RK Anggota" : "Tidak ada RK Anggota"}
                 />
@@ -187,7 +187,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
       </TableCell>
       <TableCell className="px-6 py-2.5 align-top">
         <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className={INLINE_FIELD_CLASS}>
+          <SelectTrigger className={INLINE_FIELD_CLASS} aria-label="Status aktivitas">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -218,7 +218,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
       </TableCell>
       <TableCell className="px-6 py-2.5 align-top">
         <Select value={output} onValueChange={setOutput}>
-          <SelectTrigger className={INLINE_FIELD_CLASS}>
+          <SelectTrigger className={INLINE_FIELD_CLASS} aria-label="Output">
             <SelectValue placeholder="Output" />
           </SelectTrigger>
           <SelectContent>

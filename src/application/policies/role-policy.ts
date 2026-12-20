@@ -12,6 +12,11 @@ type SessionWithRole = {
   user?: { pegawai?: { role?: string } | null } | null;
 } | null | undefined;
 
+/** AUDITOR dapat membaca data yang diizinkan, tanpa mengubahnya. */
+export function isAuditor(session: SessionWithRole): boolean {
+  return session?.user?.pegawai?.role === 'AUDITOR';
+}
+
 /**
  * Memeriksa apakah aktor adalah PPK.
  * Digunakan di route IKU — hanya PPK yang boleh membuat/mengubah/menghapus IKU.

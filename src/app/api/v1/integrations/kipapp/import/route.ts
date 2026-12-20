@@ -7,6 +7,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { kipappImportSchema } from '@/shared/validations/kipapp.validation';
 import { resolveKipappImportService } from '@/application/composition/kipapp';
 import { isAdminOrHR } from '@/application/policies/role-policy';
@@ -18,6 +19,8 @@ import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

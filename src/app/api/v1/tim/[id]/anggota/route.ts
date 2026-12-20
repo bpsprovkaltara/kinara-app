@@ -12,6 +12,7 @@ import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { AddAnggotaTimSchema, AnggotaTimListQuerySchema } from '@/shared/validations/tim.validation';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 import { isAdminOrHR } from '@/application/policies/role-policy';
 import { canReadTim } from '@/application/policies/access-tim-policy';
@@ -61,6 +62,8 @@ export async function GET(request: NextRequest, { params }: Params) {
 export async function POST(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session || !session.user?.pegawai) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

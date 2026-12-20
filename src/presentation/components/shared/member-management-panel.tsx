@@ -96,6 +96,7 @@ interface MemberManagementPanelProps {
   isLoading?: boolean;
   /** True jika daftar anggota aktif gagal dimuat. */
   isError?: boolean;
+  readOnly?: boolean;
   onAddMember: () => void;
   onRemoveMember: (anggotaId: string) => void;
   onBulkRemove?: (anggotaIds: string[]) => Promise<void>;
@@ -176,6 +177,7 @@ export function MemberManagementPanel({
   members,
   isLoading = false,
   isError = false,
+  readOnly = false,
   onAddMember,
   onRemoveMember,
   onBulkRemove,
@@ -362,13 +364,15 @@ export function MemberManagementPanel({
               Anggota Tim
             </h3>
             <p className="text-sm text-content-secondary mt-0.5">
-              Kelola anggota dan role untuk tim {timName}
+              {readOnly ? "Daftar anggota" : "Kelola anggota dan role"} untuk tim {timName}
             </p>
           </div>
-          <Button onClick={onAddMember} className="gap-2 w-full sm:w-auto">
-            <UserPlus className="h-4 w-4" />
-            Tambah Anggota
-          </Button>
+          {!readOnly && (
+            <Button onClick={onAddMember} className="gap-2 w-full sm:w-auto">
+              <UserPlus className="h-4 w-4" />
+              Tambah Anggota
+            </Button>
+          )}
         </div>
 
         {/* Stats Cards */}
@@ -509,13 +513,17 @@ export function MemberManagementPanel({
               <p className="text-sm font-medium text-content-secondary mb-1">
                 Belum Ada Anggota
               </p>
-              <p className="text-xs text-muted-foreground mb-4">
-                Tambahkan anggota pertama untuk memulai
-              </p>
-              <Button variant="outline" size="sm" onClick={onAddMember}>
-                <UserPlus className="h-4 w-4 mr-2" />
-                Tambah Anggota
-              </Button>
+              {!readOnly && (
+                <>
+                <p className="text-xs text-muted-foreground mb-4">
+                  Tambahkan anggota pertama untuk memulai
+                </p>
+                <Button variant="outline" size="sm" onClick={onAddMember}>
+                  <UserPlus className="h-4 w-4 mr-2" />
+                  Tambah Anggota
+                </Button>
+                </>
+              )}
             </>
           )}
         </div>
@@ -644,64 +652,66 @@ export function MemberManagementPanel({
                   {formatTanggal(member.tanggalMulai ?? member.createdAt)}
                 </TableCell>
                 <TableCell className="py-3">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-content-secondary"
-                        aria-label="Menu anggota"
-                      >
-                        <MoreVertical className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-48">
-                      {onChangeStatus && (
-                        <DropdownMenuItem onClick={() => onChangeStatus(member.id)}>
-                          {member.status === "TIDAK_AKTIF" ? (
-                            <>
-                              <CheckCircle2 className="h-4 w-4 mr-2" />
-                              Tandai Sesuai
-                            </>
-                          ) : (
-                            <>
-                              <CircleOff className="h-4 w-4 mr-2" />
-                              Ubah Status Lapangan
-                            </>
-                          )}
-                        </DropdownMenuItem>
-                      )}
-                      {onToggleRole && (
-                        <>
-                          <DropdownMenuItem
-                            onClick={() =>
-                              onToggleRole(member.id, !member.isKetua)
-                            }
-                          >
-                            {member.isKetua ? (
+                  {!readOnly && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-muted-foreground hover:text-content-secondary"
+                          aria-label="Menu anggota"
+                        >
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-48">
+                        {onChangeStatus && (
+                          <DropdownMenuItem onClick={() => onChangeStatus(member.id)}>
+                            {member.status === "TIDAK_AKTIF" ? (
                               <>
-                                <User className="h-4 w-4 mr-2" />
-                                Jadikan Anggota
+                                <CheckCircle2 className="h-4 w-4 mr-2" />
+                                Tandai Sesuai
                               </>
                             ) : (
                               <>
-                                <Crown className="h-4 w-4 mr-2" />
-                                Jadikan Ketua
+                                <CircleOff className="h-4 w-4 mr-2" />
+                                Ubah Status Lapangan
                               </>
                             )}
                           </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                        </>
-                      )}
-                      <DropdownMenuItem
-                        onClick={() => onRemoveMember(member.id)}
-                        className="text-feedback-danger focus:text-feedback-danger focus:bg-feedback-danger-bg"
-                      >
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        Keluarkan dari Tim
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                        )}
+                        {onToggleRole && (
+                          <>
+                            <DropdownMenuItem
+                              onClick={() =>
+                                onToggleRole(member.id, !member.isKetua)
+                              }
+                            >
+                              {member.isKetua ? (
+                                <>
+                                  <User className="h-4 w-4 mr-2" />
+                                  Jadikan Anggota
+                                </>
+                              ) : (
+                                <>
+                                  <Crown className="h-4 w-4 mr-2" />
+                                  Jadikan Ketua
+                                </>
+                              )}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                          </>
+                        )}
+                        <DropdownMenuItem
+                          onClick={() => onRemoveMember(member.id)}
+                          className="text-feedback-danger focus:text-feedback-danger focus:bg-feedback-danger-bg"
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Keluarkan dari Tim
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
                 </TableCell>
               </TableRow>
             ))}

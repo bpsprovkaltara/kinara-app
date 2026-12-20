@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { buildPaginationMeta, normalizePagination } from '@/shared/utils/pagination';
 import {
   resolveListNotificationsUseCase,
@@ -50,6 +51,8 @@ export async function GET(request: NextRequest) {
 export async function PATCH(_request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

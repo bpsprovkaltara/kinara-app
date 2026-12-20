@@ -15,6 +15,7 @@ import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { ok } from "@/interface-adapters/http/api-response";
 import { UpdateAnggotaTimSchema } from "@/shared/validations/tim.validation";
 import { auth } from "@/infrastructure/auth/auth";
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { NotFoundError } from "@/application/errors/NotFoundError";
 import { isAdminOrHR } from '@/application/policies/role-policy';
 import { isAnggotaOfTim } from '@/application/policies/access-tim-policy';
@@ -28,6 +29,8 @@ type Params = { params: Promise<{ id: string; anggotaId: string }> };
 export async function PATCH(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session || !session.user?.pegawai) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -67,6 +70,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 export async function DELETE(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session || !session.user?.pegawai) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }

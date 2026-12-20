@@ -115,11 +115,13 @@ function getNilaiRange(value?: string | null) {
 export function AktivitasPelaksanaanSheet({
   aktivitas,
   isKetua,
+  readOnly = false,
   open,
   onOpenChange,
 }: {
   aktivitas: AktivitasPelaksanaanRow | null;
   isKetua: boolean;
+  readOnly?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -152,10 +154,10 @@ export function AktivitasPelaksanaanSheet({
     return k?.minLampiran ?? 1;
   }, [aktivitas?.kategoriPekerjaanId, kategoriList]);
 
-  const canAddBukti = !isKetua && aktivitas && !["DONE", "BLOCKED"].includes(aktivitas.status);
+  const canAddBukti = !readOnly && !isKetua && aktivitas && !["DONE", "BLOCKED"].includes(aktivitas.status);
   const canSubmit =
-    aktivitas && canSubmitForReview(aktivitas, lampiran, minLampiran);
-  const canVerify = isKetua && aktivitas?.status === "REVIEW";
+    !readOnly && aktivitas && canSubmitForReview(aktivitas, lampiran, minLampiran);
+  const canVerify = !readOnly && isKetua && aktivitas?.status === "REVIEW";
   const needsNilai =
     canVerify && pendingLampiran === 0 && !hasRejectedLampiran && hasApprovedLampiran;
   const canFinishReview =
@@ -376,7 +378,7 @@ export function AktivitasPelaksanaanSheet({
                       </Badge>
                     </div>
                     <LampiranPreview lampiran={{ ...l, judul: l.judul }} />
-                    {isKetua && l.status === "PENDING" && (
+                    {!readOnly && isKetua && l.status === "PENDING" && (
                       <div className="flex flex-wrap gap-1 pt-1">
                         <Button
                           size="sm"
@@ -541,13 +543,13 @@ export function AktivitasPelaksanaanSheet({
           </div>
         )}
 
-        {hint && !isKetua && (
+        {hint && !isKetua && !readOnly && (
           <p className="text-xs text-content-accent bg-warning-bg border border-warning/30 rounded-lg px-3 py-2">
             {hint}
           </p>
         )}
 
-        {isKetua && aktivitas.status === "REVIEW" && (
+        {canVerify && (
           <p className="text-xs text-content-secondary bg-primary/5 border border-border rounded-lg px-3 py-2">
             Setujui atau tolak setiap bukti, lalu klik Verifikasi selesai. Aktivitas menjadi
             Selesai jika semua bukti disetujui, atau Revisi jika ada bukti ditolak.

@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveCloseSiklusPenugasanUseCase } from '@/application/composition/siklus-penugasan';
 import { closeSiklusSchema } from '@/shared/validations/siklus-penugasan.validation';
@@ -22,6 +23,8 @@ export async function POST(
 ) {
   return withErrorMapping(async () => {
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const pegawaiId = getPegawaiIdFromSession(session);

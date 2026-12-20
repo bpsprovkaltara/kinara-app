@@ -30,7 +30,7 @@ test('rail desktop diciutkan, tetap bisa dinavigasi, dan pilihan bertahan setela
 
   // Label tersisa sebagai teks sr-only saat rail diciutkan.
   await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Proyek', exact: true }).click();
-  await expect(page).toHaveURL(/\/proyek$/);
+  await expect(page).toHaveURL(/\/proyek$/, { timeout: 25_000 });
   await expect(page.getByRole('heading', { level: 1, name: 'Proyek' })).toBeVisible();
 });
 

@@ -9,7 +9,7 @@ import { Badge } from "@/presentation/components/registry-ui/badge";
 
 /** Mapping status pegawai ke kelas Tailwind untuk badge. */
 export const STATUS_BADGE_STYLES: Record<string, string> = {
-  AKTIF: "bg-feedback-success-bg text-feedback-success border-feedback-success/30",
+  AKTIF: "bg-feedback-success-bg text-emerald-700 dark:text-feedback-success border-feedback-success/30",
   CUTI: "bg-feedback-warning-bg text-feedback-warning border-feedback-warning/30",
   PENSIUN: "bg-muted text-content-secondary border-border-default",
   PINDAH: "bg-feedback-info-bg text-feedback-info border-feedback-info/30",

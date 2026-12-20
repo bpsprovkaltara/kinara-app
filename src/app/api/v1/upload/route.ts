@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/infrastructure/auth/auth";
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { writeFile, mkdir, unlink } from "fs/promises";
 import {
   UPLOAD_ALLOWED_MIME_TYPES,
@@ -22,6 +23,8 @@ import { assertUploadQuota } from "@/infrastructure/uploads/staged-upload-servic
 /** POST — Membuat resource. */
 export async function POST(req: NextRequest) {
   const session = await auth();
+  const auditorDenial = auditorWriteDenial(session);
+  if (auditorDenial) return auditorDenial;
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

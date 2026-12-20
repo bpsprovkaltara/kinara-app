@@ -81,5 +81,5 @@ export interface IBahanRepository {
   listByTim(timId: string): Promise<BahanLinkRow[]>;
   detachFromTim(timId: string, bahanId: string): Promise<void>;
 
-  listDistinctTags(unitKerjaId: string, search?: string): Promise<string[]>;
+  listDistinctTags(unitKerjaId: string, viewerPegawaiId: string, search?: string): Promise<string[]>;
 }

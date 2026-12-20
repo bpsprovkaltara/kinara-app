@@ -78,13 +78,13 @@ function isWeekend(date: Date): boolean {
 export interface ProyekCalendarViewProps {
   proyekList: any[];
   isLoading: boolean;
-  onEdit: (proyek: any) => void;
-  onDelete: (proyek: any) => void;
-  onDateChange: (
+  onEdit?: (proyek: any) => void;
+  onDelete?: (proyek: any) => void;
+  onDateChange?: (
     proyekId: string,
     updates: { startDate?: string; endDate?: string }
   ) => void;
-  onQuickCreate: (defaults: Record<string, unknown>) => void;
+  onQuickCreate?: (defaults: Record<string, unknown>) => void;
 }
 
 /** Komponen: ProyekCalendarView. */
@@ -95,6 +95,7 @@ export function ProyekCalendarView({
   onDateChange,
   onQuickCreate,
 }: ProyekCalendarViewProps) {
+  const ProjectItem = onEdit ? "button" : "div";
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [draggingProyekId, setDraggingProyekId] = useState<string | null>(null);
   const [dragOverDate, setDragOverDate] = useState<string | null>(null);
@@ -222,14 +223,14 @@ export function ProyekCalendarView({
                 e.preventDefault();
                 const proyekId = e.dataTransfer.getData("proyekId");
                 if (proyekId) {
-                  onDateChange(proyekId, { startDate: dateStr });
+                  onDateChange?.(proyekId, { startDate: dateStr });
                 }
                 setDraggingProyekId(null);
                 setDragOverDate(null);
               }}
               onClick={(e) => {
                 if ((e.target as HTMLElement).closest("button")) return;
-                onQuickCreate({ startDate: dateStr });
+                onQuickCreate?.({ startDate: dateStr });
               }}
             >
               <div
@@ -246,10 +247,10 @@ export function ProyekCalendarView({
               </div>
               <div className="space-y-0.5">
                 {dayProyek.slice(0, 3).map((proyek: any) => (
-                  <button
+                  <ProjectItem
                     key={proyek.id}
-                    type="button"
-                    draggable
+                    type={onEdit ? "button" : undefined}
+                    draggable={!!onDateChange}
                     onDragStart={(e) => {
                       setDraggingProyekId(proyek.id);
                       e.dataTransfer.setData("proyekId", proyek.id);
@@ -261,7 +262,7 @@ export function ProyekCalendarView({
                     }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      onEdit(proyek);
+                      onEdit?.(proyek);
                     }}
                     className={cn(
                       "w-full truncate rounded px-1.5 py-0.5 text-left text-[10px] font-medium text-white transition-opacity hover:opacity-90 cursor-grab active:cursor-grabbing",
@@ -270,7 +271,7 @@ export function ProyekCalendarView({
                     )}
                   >
                     {proyek.name}
-                  </button>
+                  </ProjectItem>
                 ))}
                 {dayProyek.length > 3 && (
                   <p className="px-1 text-[10px] text-muted-foreground">

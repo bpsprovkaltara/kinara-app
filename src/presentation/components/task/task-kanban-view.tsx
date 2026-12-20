@@ -148,14 +148,14 @@ function AktivitasKanbanCard({
   task: any;
   col: (typeof COLUMNS)[number];
   rkAnggotaList: any[];
-  onEdit: (task: any) => void;
-  onDelete: (task: any) => void;
+  onEdit?: (task: any) => void;
+  onDelete?: (task: any) => void;
   onPelaksanaan?: (task: any) => void;
   currentPegawaiId?: string | null;
   showMineBadge?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({ id: task.id, data: { task } });
+    useDraggable({ id: task.id, data: { task }, disabled: !onEdit });
 
   const style = transform
     ? { transform: CSS.Translate.toString(transform) }
@@ -204,22 +204,23 @@ function AktivitasKanbanCard({
         isDragging && "opacity-40 shadow-lg",
       )}
     >
-      <div {...attributes} {...listeners} className="cursor-grab">
+      <div {...(onEdit ? attributes : {})} {...listeners} className={onEdit ? "cursor-grab" : undefined}>
         <div className="flex items-start gap-2">
-          <GripVertical className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+          {onEdit && <GripVertical className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />}
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex items-start gap-1.5 flex-wrap">
               <p
                 className={cn(
-                  "cursor-pointer text-sm font-medium hover:underline",
+                  "text-sm font-medium",
+                  onEdit && "cursor-pointer hover:underline",
                   isComplete
                     ? "text-muted-foreground line-through"
                     : "text-foreground",
                 )}
-                onClick={(e) => {
+                onClick={onEdit && ((e) => {
                   e.stopPropagation();
                   onEdit(task);
-                }}
+                })}
                 onPointerDown={(e) => e.stopPropagation()}
               >
                 {task.name}
@@ -291,9 +292,10 @@ function AktivitasKanbanCard({
             <Paperclip className="h-3.5 w-3.5 text-content-secondary" />
           </Button>
         )}
-        <Button
+        {onEdit && <Button
           variant="ghost"
           size="icon"
+          aria-label="Edit aktivitas"
           className="h-7 w-7"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
@@ -302,8 +304,8 @@ function AktivitasKanbanCard({
           }}
         >
           <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
-        </Button>
-        <Button
+        </Button>}
+        {onDelete && <Button
           variant="ghost"
           size="icon"
           className="h-7 w-7"
@@ -312,9 +314,10 @@ function AktivitasKanbanCard({
             e.stopPropagation();
             onDelete(task);
           }}
+          aria-label="Hapus aktivitas"
         >
           <Trash2 className="h-3.5 w-3.5 text-destructive" />
-        </Button>
+        </Button>}
       </div>
     </div>
   );
@@ -333,8 +336,8 @@ function AktivitasKanbanColumn({
   col: (typeof COLUMNS)[number];
   columnTasks: any[];
   rkAnggotaList: any[];
-  onEdit: (task: any) => void;
-  onDelete: (task: any) => void;
+  onEdit?: (task: any) => void;
+  onDelete?: (task: any) => void;
   onPelaksanaan?: (task: any) => void;
   currentPegawaiId?: string | null;
   showMineBadge?: boolean;
@@ -405,10 +408,10 @@ export interface TaskKanbanViewProps {
   tasks: any[];
   rkAnggotaList: any[];
   isLoading: boolean;
-  onEdit: (task: any) => void;
-  onDelete: (task: any) => void;
+  onEdit?: (task: any) => void;
+  onDelete?: (task: any) => void;
   onPelaksanaan?: (task: any) => void;
-  onStatusChange: (taskId: string, newStatus: string) => void;
+  onStatusChange?: (taskId: string, newStatus: string) => void;
   onQuickCreate?: (defaults: Record<string, unknown>) => void;
   /** Aktifkan mode visual identitas tim (spine + chip) — kolom tetap per status */
   groupByTim?: boolean;
@@ -470,7 +473,7 @@ export function TaskKanbanView({
     if (!task || task.status === nextStatus || WORKFLOW_ENDPOINT_STATUSES.has(nextStatus)) {
       return;
     }
-    onStatusChange(task.id, nextStatus);
+    onStatusChange?.(task.id, nextStatus);
   }
 
   if (isLoading) {

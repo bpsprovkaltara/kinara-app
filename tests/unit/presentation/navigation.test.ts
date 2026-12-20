@@ -59,7 +59,7 @@ describe('buildNavGroups', () => {
       true,
       [
         'Overview: Dashboard',
-        'Perencanaan: IKU, Tim, RK Ketua, Proyek, Rencana Kinerja',
+        'Perencanaan: Tim, RK Ketua, Proyek, Rencana Kinerja',
         'Pelaksanaan: RK Anggota, Kegiatan, Bahan',
         'Aktivitas Saya: Delegasi Tugas, Aktivitas Saya',
         'Monitoring: Laporan Bulanan',
@@ -78,6 +78,10 @@ describe('buildNavGroups', () => {
     ],
   ])('peran %s (ketua tim: %s)', (role, isKetuaTim, expected) => {
     expect(labels(role, isKetuaTim)).toEqual(expected);
+  });
+
+  it('tidak menawarkan aksi delegasi kepada AUDITOR yang memimpin tim', () => {
+    expect(labels('AUDITOR', true).some((group) => group.includes('Delegasi Tugas'))).toBe(false);
   });
 
   it('memakai href sebagai id item dan memberi ikon pada tiap item', () => {

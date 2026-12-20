@@ -46,6 +46,7 @@ import {
 import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
 import { useIKUList } from "@/presentation/hooks/use-iku";
 import { useSession } from "next-auth/react";
+import { isAuditor } from "@/application/policies/role-policy";
 import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 
 import { TimStatsCards } from "@/presentation/components/tim/tim-stats-cards";
@@ -115,9 +116,9 @@ export default function TimManagementPage() {
     [debouncedSearch, filterStatus, page],
   );
   const timRes = useTimList(timFilters);
-  const pegawaiRes = usePegawaiList({ status: "AKTIF" });
+  const pegawaiRes = usePegawaiList({ status: "AKTIF" }, { enabled: isAdminUser });
   const anggotaRes = useAnggotaTimList(selectedTimId ?? "");
-  const ikuRes = useIKUList({});
+  const ikuRes = useIKUList({}, { enabled: isAdminUser });
 
   // Mutations
   const createMutation = useCreateTim();
@@ -578,6 +579,7 @@ export default function TimManagementPage() {
 
       {/* MANAGE MEMBERS DIALOG */}
       <TimManageMembersDialog
+        readOnly={isAuditor(session)}
         open={manageMembersOpen}
         onOpenChange={setManageMembersOpen}
         timId={selectedTim?.id ?? ""}

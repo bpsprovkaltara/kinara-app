@@ -325,7 +325,7 @@ export function TaskTerbaruSection() {
                     <span
                       className={cn(
                         task.status === "IN_PROGRESS" && "text-content-accent font-medium",
-                        task.status === "BLOCKED" && "text-feedback-danger font-medium",
+                        task.status === "BLOCKED" && "text-crimson-700 dark:text-feedback-danger font-medium",
                       )}
                     >
                       {" "}&middot; {style.label}
@@ -376,7 +376,7 @@ export function CapaianIkiBarSection() {
                       ? "text-content-primary"
                       : iku.percentage >= 50
                       ? "text-content-accent"
-                      : "text-feedback-danger"
+                      : "text-crimson-700 dark:text-feedback-danger"
                   )}
                 >
                   {iku.percentage}%

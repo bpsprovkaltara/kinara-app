@@ -34,7 +34,7 @@ function formatTime(dateStr: string) {
 }
 
 /** Komponen: TopbarActions. */
-export function TopbarActions() {
+export function TopbarActions({ readOnly = false }: { readOnly?: boolean }) {
   const [popoverOpen, setPopoverOpen] = useState(false);
   const router = useRouter();
 
@@ -52,7 +52,7 @@ export function TopbarActions() {
   };
 
   const handleNotificationClick = async (notif: Notification) => {
-    if (!notif.isRead) {
+    if (!readOnly && !notif.isRead) {
       await markRead.mutateAsync(notif.id);
     }
     setPopoverOpen(false);
@@ -107,7 +107,7 @@ export function TopbarActions() {
         <PopoverContent className="w-80 p-0 shadow-lg" align="end">
           <div className="flex items-center justify-between p-4 border-b border-border bg-muted rounded-t-md">
             <span className="font-semibold text-sm text-foreground">Notifikasi</span>
-            {unreadCount > 0 && (
+            {!readOnly && unreadCount > 0 && (
               <button
                 type="button"
                 onClick={() => markAllRead.mutate()}

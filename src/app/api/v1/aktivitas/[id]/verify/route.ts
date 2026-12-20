@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveVerifyAktivitasCompletionUseCase } from '@/application/composition/aktivitas-lampiran';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
@@ -23,6 +24,8 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const session = await auth();
+  const auditorDenial = auditorWriteDenial(session);
+  if (auditorDenial) return auditorDenial;
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const pegawaiId = getPegawaiIdFromSession(session);
   if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });

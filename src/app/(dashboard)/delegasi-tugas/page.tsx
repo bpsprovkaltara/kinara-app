@@ -8,6 +8,7 @@
 
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
+import { isAuditor } from "@/application/policies/role-policy";
 import {
   Layers,
   Users2,
@@ -16,7 +17,7 @@ import {
 import { PageHeader } from "@/presentation/components/shared/page-header";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { EmptyState as RegistryEmptyState } from "@/presentation/components/patterns/empty-state";
-import { PageSkeleton } from "@/presentation/components/patterns/page-skeleton";
+import { PageSkeleton } from "@/presentation/components/shared/page-skeleton";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { Card } from "@/presentation/components/registry-ui/card";
 import { Button } from "@/presentation/components/registry-ui/button";
@@ -35,7 +36,8 @@ import { Separator } from "@/presentation/components/registry-ui/separator";
  */
 export default function DelegasiTugasPage() {
   const { data: session, status: sessionStatus } = useSession();
-  const pegawaiId = session?.user?.pegawai?.id;
+  const readOnly = isAuditor(session);
+  const pegawaiId = readOnly ? undefined : session?.user?.pegawai?.id;
 
   // Filter di server agar navigasi tidak memuat semua tim lalu disaring di browser.
   const timFilters = useMemo(
@@ -97,6 +99,16 @@ export default function DelegasiTugasPage() {
   function handleOpenBulk(timId: string) {
     setBulkTim({ id: timId });
     setBulkOpen(true);
+  }
+
+  if (readOnly) {
+    return (
+      <EmptyState
+        icon={Users2}
+        title="Akses hanya baca"
+        description="Peran Auditor tidak dapat mendelegasikan tugas."
+      />
+    );
   }
 
   // Tampilkan empty state saat bukan ketua tim mana pun
@@ -169,7 +181,7 @@ export default function DelegasiTugasPage() {
             key={tim.id}
             icon={<Users2 aria-hidden="true" />}
             title={tim.name}
-            description={`${anggotaLain.length} anggota`}
+            description={<span className="text-content-secondary">{anggotaLain.length} anggota</span>}
             action={
               <Button
                 size="sm"

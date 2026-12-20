@@ -25,7 +25,7 @@ import {
 } from "@/presentation/components/registry-ui/breadcrumb";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
-import { PageSkeleton } from "@/presentation/components/patterns/page-skeleton";
+import { PageSkeleton } from "@/presentation/components/shared/page-skeleton";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import {
   usePegawai,

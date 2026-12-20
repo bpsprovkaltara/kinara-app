@@ -16,6 +16,7 @@ import {
   Calendar,
 } from "lucide-react";
 import { useSession } from "next-auth/react";
+import { isAuditor } from "@/application/policies/role-policy";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
 import { Card } from "@/presentation/components/registry-ui/card";
@@ -64,7 +65,8 @@ function ScopeLabel({ scope }: { scope: "TIM" | "PEGAWAI" }) {
 
 /** Halaman daftar laporan bulanan. */
 export default function LaporanBulananPage() {
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
+  const readOnly = sessionStatus === "loading" || isAuditor(session);
   const [generateOpen, setGenerateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<LaporanBulananDTO | null>(null);
 
@@ -117,10 +119,12 @@ export default function LaporanBulananPage() {
             Snapshot kinerja bulanan per Tim atau Pegawai
           </p>
         </div>
-        <Button onClick={() => setGenerateOpen(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Generate Laporan
-        </Button>
+        {!readOnly && (
+          <Button onClick={() => setGenerateOpen(true)}>
+            <Plus className="h-4 w-4 mr-2" />
+            Generate Laporan
+          </Button>
+        )}
       </div>
 
       {/* Filter */}
@@ -217,14 +221,15 @@ export default function LaporanBulananPage() {
                       Detail
                     </Button>
                   </Link>
-                  <Button
+                  {!readOnly && <Button
                     variant="ghost"
+                    aria-label="Hapus laporan"
                     size="sm"
                     className="text-feedback-danger hover:text-feedback-danger"
                     onClick={() => setDeleteTarget(laporan)}
                   >
                     <Trash2 className="h-4 w-4" />
-                  </Button>
+                  </Button>}
                 </div>
               </div>
             </Card>

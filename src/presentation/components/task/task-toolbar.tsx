@@ -114,7 +114,7 @@ export interface TaskToolbarProps {
   onResetFilter: () => void;
 
   /** Callback buka dialog tambah aktivitas */
-  onCreate: () => void;
+  onCreate?: () => void;
 
   /** Jumlah aktivitas setelah filter client-side */
   filteredCount: number;
@@ -224,13 +224,13 @@ export function TaskToolbar({
             <span className="text-sm text-muted-foreground whitespace-nowrap">
               {filteredCount} dari {totalAktivitas} aktivitas
             </span>
-            <Button
+            {onCreate && <Button
               onClick={onCreate}
               className="whitespace-nowrap"
             >
               <Plus className="h-4 w-4" />
               Tambah Aktivitas
-            </Button>
+            </Button>}
           </div>
         </div>
 

@@ -25,6 +25,7 @@ import { EmptyState } from "@/presentation/components/shared/empty-state";
 /** Props untuk ProyekRkAnggotaTab */
 interface ProyekRkAnggotaTabProps {
   rkAnggotaList: any[];
+  readOnly?: boolean;
   onCreateRK: () => void;
   onEditRK: (rk: any) => void;
   onDeleteRK: (rk: any) => void;
@@ -38,6 +39,7 @@ interface ProyekRkAnggotaTabProps {
  */
 export function ProyekRkAnggotaTab({
   rkAnggotaList,
+  readOnly = false,
   onCreateRK,
   onEditRK,
   onDeleteRK,
@@ -46,23 +48,25 @@ export function ProyekRkAnggotaTab({
 }: ProyekRkAnggotaTabProps) {
   return (
     <>
-      <div className="flex justify-end gap-2">
-        {rkAnggotaList.length > 0 && (
-          <Button
-            onClick={onAssignTaskBulk}
-            size="sm"
-            variant="outline"
-            className="border-border-strong text-foreground hover:bg-muted"
-          >
-            <ListTodo className="h-4 w-4 mr-2" />
-            Assign Task
+      {!readOnly && (
+        <div className="flex justify-end gap-2">
+          {rkAnggotaList.length > 0 && (
+            <Button
+              onClick={onAssignTaskBulk}
+              size="sm"
+              variant="outline"
+              className="border-border-strong text-foreground hover:bg-muted"
+            >
+              <ListTodo className="h-4 w-4 mr-2" />
+              Assign Task
+            </Button>
+          )}
+          <Button onClick={onCreateRK} size="sm">
+            <FileText className="h-4 w-4 mr-2" />
+            Tambah RK Anggota
           </Button>
-        )}
-        <Button onClick={onCreateRK} size="sm">
-          <FileText className="h-4 w-4 mr-2" />
-          Tambah RK Anggota
-        </Button>
-      </div>
+        </div>
+      )}
       {rkAnggotaList.length === 0 ? (
         <SectionCard noPadding>
           <EmptyState
@@ -122,31 +126,37 @@ export function ProyekRkAnggotaTab({
                     <StatusBadge status={rk.status} />
                   </TableCell>
                   <TableCell className="px-6 py-3.5 text-right">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onAssignTaskIndividual(rk.id)}
-                      className="mr-1 text-muted-foreground hover:text-foreground hover:bg-muted"
-                      title="Tambah Task"
-                    >
-                      <ListTodo className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onEditRK(rk)}
-                      className="mr-1"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive hover:text-destructive hover:bg-error-bg"
-                      onClick={() => onDeleteRK(rk)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    {!readOnly && (
+                      <>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onAssignTaskIndividual(rk.id)}
+                        className="mr-1 text-muted-foreground hover:text-foreground hover:bg-muted"
+                        aria-label={`Tambah aktivitas untuk ${rk.name}`}
+                      >
+                        <ListTodo className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Edit RK Anggota ${rk.name}`}
+                        onClick={() => onEditRK(rk)}
+                        className="mr-1"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:text-destructive hover:bg-error-bg"
+                        aria-label={`Hapus RK Anggota ${rk.name}`}
+                        onClick={() => onDeleteRK(rk)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                      </>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { proposeAktivitasSchema } from '@/shared/validations/aktivitas-lampiran.validation';
 import { resolveProposeAktivitasUseCase } from '@/application/composition/aktivitas-lampiran';
 import { prisma } from '@/infrastructure/database/prisma/client';
@@ -21,6 +22,8 @@ import { created } from '@/interface-adapters/http/api-response';
 /** POST — Mengajukan usulan aktivitas baru (BOTTOM_UP) dari anggota. */
 export async function POST(request: NextRequest) {
   const session = await auth();
+  const auditorDenial = auditorWriteDenial(session);
+  if (auditorDenial) return auditorDenial;
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const pegawaiId = getPegawaiIdFromSession(session);
   if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });

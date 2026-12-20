@@ -8,21 +8,38 @@ import { auth } from '@/infrastructure/auth/auth';
 import { resolveBahanRepository } from '@/application/composition/bahan';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok } from '@/interface-adapters/http/api-response';
+import { z } from 'zod';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { getUnitKerjaIdFromSession } from '@/application/policies/unit-scope-policy';
+import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { ValidationError } from '@/application/errors/ValidationError';
 
-/** GET — Daftar/filter resource. */
+const tagQuerySchema = z.object({
+  unitKerjaId: z.string().uuid(),
+  search: z.string().trim().max(100).optional(),
+});
+
+/** GET — Daftar tag pada bahan yang terlihat di unit aktor. */
 export async function GET(request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const unitKerjaId = request.nextUrl.searchParams.get('unitKerjaId');
-    if (!unitKerjaId) {
-      throw new ValidationError('unitKerjaId wajib diisi');
+    const query = tagQuerySchema.safeParse({
+      unitKerjaId: request.nextUrl.searchParams.get('unitKerjaId'),
+      search: request.nextUrl.searchParams.get('search') ?? undefined,
+    });
+    if (!query.success) {
+      throw new ValidationError('Filter tag tidak valid', query.error.errors);
     }
 
-    const search = request.nextUrl.searchParams.get('search') || undefined;
-    const tags = await resolveBahanRepository().listDistinctTags(unitKerjaId, search);
+    const { unitKerjaId, search } = query.data;
+    const pegawaiId = getPegawaiIdFromSession(session);
+    if (!pegawaiId || unitKerjaId !== getUnitKerjaIdFromSession(session)) {
+      throw new AuthorizationError('Tidak berwenang melihat tag untuk unit kerja ini');
+    }
+
+    const tags = await resolveBahanRepository().listDistinctTags(unitKerjaId, pegawaiId, search);
 
     return ok(tags);
   });

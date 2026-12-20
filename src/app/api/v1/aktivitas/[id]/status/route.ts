@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { evaluateAktivitasQuickStatusAccess } from '@/application/policies/access-aktivitas-policy';
 import { resolveUpdateAktivitasQuickStatusUseCase } from '@/application/composition/aktivitas';
@@ -22,6 +23,8 @@ export async function PATCH(
 ) {
   return withErrorMapping(async () => {
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const pegawaiId = getPegawaiIdFromSession(session);
