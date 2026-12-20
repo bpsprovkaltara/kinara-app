@@ -6,6 +6,7 @@
 import { after, NextRequest, NextResponse } from 'next/server';
 import { bulkDelegasiSchema } from '@/shared/validations/aktivitas.validation';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { isAdminOrHR } from '@/application/policies/role-policy';
@@ -23,6 +24,8 @@ import { resolveAssignmentPushNotifier } from '@/application/composition/assignm
  */
 export async function POST(request: NextRequest) {
   const session = await auth();
+  const auditorDenial = auditorWriteDenial(session);
+  if (auditorDenial) return auditorDenial;
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

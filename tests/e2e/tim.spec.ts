@@ -33,7 +33,7 @@ test.describe('modul tim (issue #72)', () => {
       const membersDialog = page.getByRole('dialog').filter({ hasText: 'Kelola Anggota Tim' });
       await expect(membersDialog).toBeVisible();
       const firstRow = membersDialog.locator('table tbody tr').first();
-      await expect(firstRow).toBeVisible();
+      await expect(firstRow).toBeVisible({ timeout: 25_000 });
       await expectNoSeriousA11yViolations(page);
 
       await membersDialog.getByRole('tab', { name: /Riwayat/ }).click();

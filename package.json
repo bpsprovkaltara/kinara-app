@@ -7,7 +7,7 @@
   },
   "scripts": {
     "preinstall": "bunx only-allow bun",
-    "dev": "bun --bun next dev",
+    "dev": "bun --bun next dev --webpack",
     "build": "NODE_ENV=production bun --bun next build --webpack",
     "start": "bun --bun next start",
     "lint": "eslint .",

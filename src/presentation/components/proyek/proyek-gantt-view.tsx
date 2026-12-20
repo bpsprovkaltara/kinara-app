@@ -37,9 +37,9 @@ const STATUS_COLORS: Record<string, string> = {
 interface ProyekGanttViewProps {
   proyekList: any[];
   isLoading: boolean;
-  onEdit: (proyek: any) => void;
-  onDelete: (proyek: any) => void;
-  onDateChange: (
+  onEdit?: (proyek: any) => void;
+  onDelete?: (proyek: any) => void;
+  onDateChange?: (
     proyekId: string,
     updates: { startDate?: string; endDate?: string }
   ) => void;
@@ -94,6 +94,7 @@ export function ProyekGanttView({
   onDateChange,
 }: ProyekGanttViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const ProjectName = onEdit ? "button" : "div";
   const dragStateRef = useRef<DragState | null>(null);
   const localOverridesRef = useRef<Record<string, DateOverride>>({});
   const wasDraggedRef = useRef(false);
@@ -193,6 +194,7 @@ export function ProyekGanttView({
     proyekStart: Date,
     proyekEnd: Date
   ) {
+    if (!onDateChange) return;
     e.preventDefault();
     wasDraggedRef.current = false;
     dragStateRef.current = {
@@ -222,7 +224,7 @@ export function ProyekGanttView({
     function onMouseUp() {
       const override = localOverridesRef.current[proyek.id];
       if (override && wasDraggedRef.current) {
-        onDateChange(proyek.id, override);
+        onDateChange?.(proyek.id, override);
       }
       clearOverride(proyek.id);
       dragStateRef.current = null;
@@ -241,6 +243,7 @@ export function ProyekGanttView({
     proyekStart: Date,
     proyekEnd: Date
   ) {
+    if (!onDateChange) return;
     e.preventDefault();
     e.stopPropagation();
     wasDraggedRef.current = false;
@@ -271,7 +274,7 @@ export function ProyekGanttView({
     function onMouseUp() {
       const override = localOverridesRef.current[proyek.id];
       if (override && wasDraggedRef.current) {
-        onDateChange(proyek.id, override);
+        onDateChange?.(proyek.id, override);
       }
       clearOverride(proyek.id);
       dragStateRef.current = null;
@@ -325,10 +328,10 @@ export function ProyekGanttView({
               key={proyek.id}
               className="h-[44px] flex items-center gap-2 px-4 border-b border-border-subtle hover:bg-muted/50"
             >
-              <button
-                type="button"
+              <ProjectName
+                type={onEdit ? "button" : undefined}
                 className="min-w-0 flex-1 text-left group"
-                onClick={() => onEdit(proyek)}
+                onClick={onEdit && (() => onEdit(proyek))}
               >
                 <p className="text-sm text-foreground font-medium truncate group-hover:text-foreground">
                   {proyek.name}
@@ -346,7 +349,7 @@ export function ProyekGanttView({
                     />
                   )}
                 </div>
-              </button>
+              </ProjectName>
             </div>
           ))}
           {proyekWithoutDates.map(({ proyek }) => (
@@ -354,10 +357,10 @@ export function ProyekGanttView({
               key={proyek.id}
               className="h-[44px] flex items-center gap-2 px-4 border-b border-border-subtle hover:bg-muted/50"
             >
-              <button
-                type="button"
+              <ProjectName
+                type={onEdit ? "button" : undefined}
                 className="min-w-0 flex-1 text-left group"
-                onClick={() => onEdit(proyek)}
+                onClick={onEdit && (() => onEdit(proyek))}
               >
                 <p className="text-sm text-foreground font-medium truncate group-hover:text-foreground">
                   {proyek.name}
@@ -368,7 +371,7 @@ export function ProyekGanttView({
                   </span>
                   <StatusBadge status={proyek.status} />
                 </div>
-              </button>
+              </ProjectName>
             </div>
           ))}
         </div>
@@ -463,7 +466,8 @@ export function ProyekGanttView({
                   {/* Bar */}
                   <div
                     className={cn(
-                      "absolute top-[10px] h-[24px] rounded-md select-none flex items-center cursor-grab active:cursor-grabbing",
+                      "absolute top-[10px] h-[24px] rounded-md select-none flex items-center",
+                      onDateChange && "cursor-grab active:cursor-grabbing",
                       STATUS_COLORS[proyek.status] || "bg-content-tertiary",
                       override && "ring-2 ring-white shadow-lg opacity-90"
                     )}
@@ -475,15 +479,15 @@ export function ProyekGanttView({
                       onBarMouseDown(e, proyek, effectiveStart, effectiveEnd)
                     }
                     onClick={() => {
-                      if (!wasDraggedRef.current) onEdit(proyek);
+                      if (!wasDraggedRef.current) onEdit?.(proyek);
                     }}
                   >
-                    <GripHorizontal className="w-3 h-3 text-white/80 ml-1 shrink-0" />
+                    {onDateChange && <GripHorizontal className="w-3 h-3 text-white/80 ml-1 shrink-0" />}
                     <span className="text-[10px] font-medium text-white truncate px-2 flex-1">
                       {proyek.code}
                     </span>
                     {/* Resize handle */}
-                    <div
+                    {onDateChange && <div
                       className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize rounded-r-md hover:bg-black/20"
                       onMouseDown={(e) =>
                         onResizeMouseDown(
@@ -493,7 +497,7 @@ export function ProyekGanttView({
                           effectiveEnd
                         )
                       }
-                    />
+                    />}
                   </div>
                 </div>
               );

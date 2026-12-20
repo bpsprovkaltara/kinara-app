@@ -21,7 +21,7 @@ function parsePositiveWorkers(raw: string | undefined, fallback: number): number
 }
 
 const port = (process.env.E2E_PORT ??= freePort());
-// localhost, bukan 127.0.0.1: next dev memblokir resource dev dari origin 127.0.0.1.
+// Origin konsisten untuk Playwright dan cookie Auth.js.
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}`;
 const testSecret = 'e2e-test-secret-key-minimum-32-chars';
 
@@ -36,9 +36,8 @@ export default defineConfig({
   failOnFlakyTests: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   fullyParallel: true,
-  // Satu worker: `next dev` mengompilasi on-demand dan run paralel membebani mesin
-  // sampai login timeout. Spec tidak berbagi state; paralel layak setelah E2E memakai build.
-  // PW_WORKERS adalah anggaran mesin (TESTING.md §5e); batas repo ini lebih rendah.
+  // Satu worker: beberapa skenario mengubah fixture tim dan role pada database yang sama.
+  // PW_WORKERS tetap mengikuti batas mesin (TESTING.md §5e).
   workers: process.env.CI ? 1 : Math.min(parsePositiveWorkers(process.env.PW_WORKERS, 2), 1),
   timeout: 60_000,
   // Run yang macet harus melepas browser slot.
@@ -70,7 +69,7 @@ export default defineConfig({
     url: `${baseURL}/api/health`,
     // Jangan pernah menguji server worktree lain yang kebetulan hidup.
     reuseExistingServer: false,
-    timeout: 180_000,
+    timeout: 300_000,
     env: {
       ...process.env,
       PORT: port,

@@ -4,6 +4,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { isAdminOrHR } from '@/application/policies/role-policy';
 import { getMenaraSyncStatus, resolveMenaraSyncService } from '@/application/composition/menara-sync';
 import { menaraSyncRequestSchema } from '@/shared/validations/menara-sync.validation';
@@ -27,7 +28,10 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const session = await auth(); const denied = forbidden(session); if (denied) return denied;
+  const session = await auth();
+  const auditorDenial = auditorWriteDenial(session);
+  if (auditorDenial) return auditorDenial;
+  const denied = forbidden(session); if (denied) return denied;
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: 'Body JSON tidak valid', code: 'VALIDATION_ERROR' }, { status: 400 }); }
   const parsed = menaraSyncRequestSchema.safeParse(body);

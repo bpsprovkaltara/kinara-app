@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveBahanRepository } from '@/application/composition/bahan';
 import { evaluateTimBahanAccessPolicy } from '@/application/policies/access-tim-bahan-policy';
@@ -20,6 +21,8 @@ type Params = { params: Promise<{ id: string; bahanId: string }> };
 export async function DELETE(_req: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const pegawaiId = getPegawaiIdFromSession(session);
     if (!pegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });

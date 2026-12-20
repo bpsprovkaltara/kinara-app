@@ -10,6 +10,7 @@ import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { evaluateRKAnggotaAccessPolicy } from '@/application/policies/access-rk-anggota-policy';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
@@ -20,6 +21,8 @@ type Params = { params: Promise<{ id: string; pegawaiId: string }> };
 export async function DELETE(_request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const sessionPegawaiId = getPegawaiIdFromSession(session);
     if (!sessionPegawaiId) return NextResponse.json({ error: 'Pegawai not found' }, { status: 401 });

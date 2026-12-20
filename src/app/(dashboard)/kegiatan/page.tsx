@@ -70,6 +70,8 @@ import {
   useUnassignRKAnggota,
   useKegiatanRKAnggotaList,
 } from "@/presentation/hooks/use-kegiatan";
+import { useSession } from "next-auth/react";
+import { isAuditor } from "@/application/policies/role-policy";
 import { useProyekList } from "@/presentation/hooks/use-proyek";
 import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
 import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
@@ -85,6 +87,8 @@ const EMPTY_FORM = {
 };
 
 export default function KegiatanPage() {
+  const { data: session, status: sessionStatus } = useSession();
+  const readOnly = sessionStatus === "loading" || isAuditor(session);
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearch = useDebouncedValue(searchQuery.trim(), 300);
   const [page, setPage] = useState(1);
@@ -312,10 +316,12 @@ export default function KegiatanPage() {
               </button>
             )}
           </div>
-          <Button size="sm" onClick={openCreate} disabled={proyekList.length === 0}>
-            <Plus className="h-4 w-4 mr-1.5" />
-            Tambah Kegiatan
-          </Button>
+          {!readOnly && (
+            <Button size="sm" onClick={openCreate} disabled={proyekList.length === 0}>
+              <Plus className="h-4 w-4 mr-1.5" />
+              Tambah Kegiatan
+            </Button>
+          )}
         </div>
 
         {/* Table */}
@@ -332,15 +338,17 @@ export default function KegiatanPage() {
               description={
                 searchQuery || hasFilter
                   ? "Tidak ditemukan kegiatan yang sesuai."
-                  : "Tambahkan kegiatan baru atau buka halaman proyek."
+                  : readOnly ? "Belum ada kegiatan untuk ditampilkan." : "Tambahkan kegiatan baru atau buka halaman proyek."
               }
               action={
                 !searchQuery && !hasFilter ? (
                   <div className="flex gap-2">
-                    <Button size="sm" onClick={openCreate} disabled={proyekList.length === 0}>
-                      <Plus className="h-4 w-4 mr-1" />
-                      Tambah Kegiatan
-                    </Button>
+                    {!readOnly && (
+                      <Button size="sm" onClick={openCreate} disabled={proyekList.length === 0}>
+                        <Plus className="h-4 w-4 mr-1" />
+                        Tambah Kegiatan
+                      </Button>
+                    )}
                     <Button size="sm" variant="outline" asChild>
                       <Link href="/proyek">
                         <ExternalLink className="h-4 w-4 mr-1" /> Buka Proyek
@@ -437,22 +445,26 @@ export default function KegiatanPage() {
                         </TableCell>
                         <TableCell className="px-6 py-4">
                           <div className="flex items-center justify-end gap-1">
-                            <Button aria-label="Edit kegiatan"
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 hover:bg-surface-sunken"
-                              onClick={() => openEdit(k)}
-                            >
-                              <Pencil className="h-3.5 w-3.5 text-content-secondary" />
-                            </Button>
-                            <Button aria-label="Hapus kegiatan"
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-feedback-danger hover:text-feedback-danger hover:bg-feedback-danger-bg"
-                              onClick={() => openDelete(k)}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
+                            {!readOnly && (
+                              <>
+                              <Button aria-label="Edit kegiatan"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 hover:bg-surface-sunken"
+                                onClick={() => openEdit(k)}
+                              >
+                                <Pencil className="h-3.5 w-3.5 text-content-secondary" />
+                              </Button>
+                              <Button aria-label="Hapus kegiatan"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-feedback-danger hover:text-feedback-danger hover:bg-feedback-danger-bg"
+                                onClick={() => openDelete(k)}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                              </>
+                            )}
                             {proyek && (
                               <Button aria-label="Buka proyek"
                                 variant="ghost"

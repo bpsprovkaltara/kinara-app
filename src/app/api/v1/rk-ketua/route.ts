@@ -20,6 +20,7 @@ import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { CreateRKKetuaSchema, RKKetuaListQuerySchema } from '@/shared/validations/rk-ketua.validation';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
 import { unwrap } from '@/interface-adapters/http/unwrap';
@@ -79,6 +80,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth() as AuthSession | null;
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

@@ -8,6 +8,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
+import { isAuditor } from "@/application/policies/role-policy";
 import { FileText, Loader2, Paperclip, Plus, Link2, Pencil, Trash2, X } from "lucide-react";
 import { PageHeader } from "@/presentation/components/shared/page-header";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
@@ -94,7 +95,8 @@ function getEmptyStateContent(search: string, activeTag?: string) {
 }
 
 export default function BahanPage() {
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
+  const readOnly = sessionStatus === "loading" || isAuditor(session);
   const unitKerjaId = session?.user?.pegawai?.unitKerja?.id;
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -275,10 +277,12 @@ export default function BahanPage() {
             </Badge>
           )}
         </div>
-        <Button size="sm" onClick={openCreate} disabled={!unitKerjaId}>
-          <Plus className="h-4 w-4 mr-2" />
-          Tambah Bahan
-        </Button>
+        {!readOnly && (
+          <Button size="sm" onClick={openCreate} disabled={!unitKerjaId}>
+            <Plus className="h-4 w-4 mr-2" />
+            Tambah Bahan
+          </Button>
+        )}
       </div>
 
       {popularTags.length > 0 && (
@@ -320,12 +324,12 @@ export default function BahanPage() {
             icon={Paperclip}
             title={emptyState.title}
             description={emptyState.description}
-            action={
+            action={!readOnly && (
               <Button size="sm" onClick={openCreate} disabled={!unitKerjaId}>
                 <Plus className="h-4 w-4 mr-2" />
                 Tambah Bahan
               </Button>
-            }
+            )}
           />
         </Card>
       ) : (
@@ -391,7 +395,7 @@ export default function BahanPage() {
                         href={b.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-sm text-content-accent hover:underline"
+                        className="inline-flex items-center gap-1 text-sm text-content-brand underline-offset-2 hover:underline"
                       >
                         <Link2 className="h-3.5 w-3.5" />
                         Tautan
@@ -402,7 +406,7 @@ export default function BahanPage() {
                         target="_blank"
                         rel="noreferrer"
                         download
-                        className="inline-flex items-center gap-1 text-sm text-content-accent hover:underline"
+                        className="inline-flex items-center gap-1 text-sm text-content-brand underline-offset-2 hover:underline"
                       >
                         <FileText className="h-3.5 w-3.5" />
                         Unduh
@@ -412,26 +416,28 @@ export default function BahanPage() {
                     )}
                   </TableCell>
                   <TableCell className="px-6 text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => openEdit(b)}
-                        aria-label="Edit bahan"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-feedback-danger hover:text-feedback-danger hover:bg-feedback-danger-bg"
-                        onClick={() => openDelete(b)}
-                        aria-label="Hapus bahan"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    {!readOnly && (
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={() => openEdit(b)}
+                          aria-label="Edit bahan"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-feedback-danger hover:text-feedback-danger hover:bg-feedback-danger-bg"
+                          onClick={() => openDelete(b)}
+                          aria-label="Hapus bahan"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

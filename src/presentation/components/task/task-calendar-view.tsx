@@ -85,13 +85,13 @@ export interface TaskCalendarViewProps {
   tasks: any[];
   rkAnggotaList: any[];
   isLoading: boolean;
-  onEdit: (task: any) => void;
-  onDelete: (task: any) => void;
-  onDateChange: (
+  onEdit?: (task: any) => void;
+  onDelete?: (task: any) => void;
+  onDateChange?: (
     taskId: string,
     updates: { startDate?: string; dueDate?: string },
   ) => void;
-  onQuickCreate: (defaults: Record<string, unknown>) => void;
+  onQuickCreate?: (defaults: Record<string, unknown>) => void;
 }
 
 /** Komponen: TaskCalendarView. */
@@ -102,6 +102,7 @@ export function TaskCalendarView({
   onDateChange,
   onQuickCreate,
 }: TaskCalendarViewProps) {
+  const TaskItem = onEdit ? "button" : "div";
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
   const [dragOverDate, setDragOverDate] = useState<string | null>(null);
@@ -207,16 +208,17 @@ export function TaskCalendarView({
             <div
               key={idx}
               className={cn(
-                "min-h-[100px] cursor-pointer border-b border-r p-1.5 transition-colors last:border-r-0",
+                "min-h-[100px] border-b border-r p-1.5 transition-colors last:border-r-0",
+                onQuickCreate && "cursor-pointer",
                 !inMonth && "bg-muted/30",
                 weekend && "bg-muted/20",
                 isDropTarget && "bg-primary/10 ring-2 ring-inset ring-primary/50",
               )}
-              onDragOver={(e) => {
+              onDragOver={onDateChange && ((e) => {
                 e.preventDefault();
                 e.dataTransfer.dropEffect = "move";
                 setDragOverDate(dateStr);
-              }}
+              })}
               onDragLeave={(e) => {
                 if (!e.currentTarget.contains(e.relatedTarget as Node)) {
                   setDragOverDate(null);
@@ -226,15 +228,15 @@ export function TaskCalendarView({
                 e.preventDefault();
                 const taskId = e.dataTransfer.getData("taskId");
                 if (taskId) {
-                  onDateChange(taskId, { dueDate: dateStr });
+                  onDateChange?.(taskId, { dueDate: dateStr });
                 }
                 setDraggingTaskId(null);
                 setDragOverDate(null);
               }}
-              onClick={(e) => {
+              onClick={onQuickCreate && ((e) => {
                 if ((e.target as HTMLElement).closest("button")) return;
                 onQuickCreate({ dueDate: dateStr });
-              }}
+              })}
             >
               <div
                 className={cn(
@@ -250,10 +252,10 @@ export function TaskCalendarView({
               </div>
               <div className="space-y-0.5">
                 {dayTasks.slice(0, 3).map((task: any) => (
-                  <button
+                  <TaskItem
                     key={task.id}
-                    type="button"
-                    draggable
+                    type={onEdit ? "button" : undefined}
+                    draggable={!!onDateChange}
                     onDragStart={(e) => {
                       setDraggingTaskId(task.id);
                       e.dataTransfer.setData("taskId", task.id);
@@ -263,18 +265,19 @@ export function TaskCalendarView({
                       setDraggingTaskId(null);
                       setDragOverDate(null);
                     }}
-                    onClick={(e) => {
+                    onClick={onEdit && ((e) => {
                       e.stopPropagation();
                       onEdit(task);
-                    }}
+                    })}
                     className={cn(
-                      "w-full truncate rounded px-1.5 py-0.5 text-left text-[10px] font-medium text-primary-foreground transition-opacity hover:opacity-90 cursor-grab active:cursor-grabbing",
+                      "w-full truncate rounded px-1.5 py-0.5 text-left text-[10px] font-medium text-primary-foreground transition-opacity",
+                      onDateChange && "hover:opacity-90 cursor-grab active:cursor-grabbing",
                       STATUS_COLORS[task.status] ?? "bg-muted-foreground",
                       draggingTaskId === task.id && "opacity-40",
                     )}
                   >
                     {task.name}
-                  </button>
+                  </TaskItem>
                 ))}
                 {dayTasks.length > 3 && (
                   <p className="px-1 text-[10px] text-muted-foreground">

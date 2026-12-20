@@ -24,6 +24,7 @@ import { EmptyState } from "@/presentation/components/shared/empty-state";
 /** Props untuk ProyekAnggotaTab */
 interface ProyekAnggotaTabProps {
   anggotaProyekList: any[];
+  readOnly?: boolean;
   onAddMember: () => void;
   onRemoveMember: (anggotaId: string) => void;
   removeMemberIsPending: boolean;
@@ -35,6 +36,7 @@ interface ProyekAnggotaTabProps {
  */
 export function ProyekAnggotaTab({
   anggotaProyekList,
+  readOnly = false,
   onAddMember,
   onRemoveMember,
   removeMemberIsPending,
@@ -45,10 +47,12 @@ export function ProyekAnggotaTab({
         <p className="text-sm text-muted-foreground">
           {anggotaProyekList.length} anggota proyek
         </p>
-        <Button onClick={onAddMember} size="sm">
-          <UserPlus className="h-4 w-4 mr-2" />
-          Tambah Anggota
-        </Button>
+        {!readOnly && (
+          <Button onClick={onAddMember} size="sm">
+            <UserPlus className="h-4 w-4 mr-2" />
+            Tambah Anggota
+          </Button>
+        )}
       </div>
 
       {anggotaProyekList.length === 0 ? (
@@ -56,8 +60,8 @@ export function ProyekAnggotaTab({
           <EmptyState
             icon={Users2}
             title="Belum ada anggota proyek"
-            description="Tambahkan anggota tim ke dalam proyek ini."
-            action={
+            description={readOnly ? undefined : "Tambahkan anggota tim ke dalam proyek ini."}
+            action={!readOnly && (
               <Button
                 size="sm"
                 onClick={onAddMember}
@@ -65,7 +69,7 @@ export function ProyekAnggotaTab({
                 <UserPlus className="h-4 w-4 mr-2" />
                 Tambah Anggota
               </Button>
-            }
+            )}
           />
         </SectionCard>
       ) : (
@@ -122,15 +126,16 @@ export function ProyekAnggotaTab({
                     </Badge>
                   </TableCell>
                   <TableCell className="px-6 py-3.5 text-right">
-                    <Button
+                    {!readOnly && <Button
                       variant="ghost"
+                      aria-label={`Hapus anggota ${anggota.pegawai?.namaLengkap ?? ""}`}
                       size="sm"
                       className="text-destructive hover:text-destructive hover:bg-error-bg"
                       onClick={() => onRemoveMember(anggota.id)}
                       disabled={removeMemberIsPending}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    </Button>}
                   </TableCell>
                 </TableRow>
               ))}

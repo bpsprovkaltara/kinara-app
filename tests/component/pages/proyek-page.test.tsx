@@ -35,6 +35,7 @@ const apiPost = mock<(path: string, data: unknown) => Promise<{ data: Proyek }>>
 const apiPatch = mock<(path: string, data: unknown) => Promise<{ data: Proyek }>>(async () => ({ data: proyek }));
 
 mockPageApi({ apiGet, apiPost, apiPatch });
+mock.module('next-auth/react', () => ({ useSession: () => ({ data: { user: { pegawai: { role: 'PPK' } } } }) }));
 const { default: ProyekPage } = await import('@/app/(dashboard)/proyek/page');
 
 beforeEach(() => {
@@ -87,7 +88,7 @@ describe('halaman Proyek', () => {
   it('meneruskan perubahan status dari baris tabel ke proyek yang dipilih', async () => {
     renderPage(<ProyekPage />);
 
-    const trigger = await screen.findByRole('button', { name: `Ubah status proyek ${proyek.name}` });
+    const trigger = await screen.findByRole('button', { name: new RegExp(`ubah status proyek ${proyek.name}`, "i") });
     fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
     fireEvent.click(screen.getByRole('menuitem', { name: 'Berjalan' }));
 

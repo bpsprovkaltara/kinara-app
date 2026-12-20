@@ -19,6 +19,7 @@ import { ok, noContent } from '@/interface-adapters/http/api-response';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { UpdateProyekSchema } from '@/shared/validations/proyek.validation';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { evaluateProyekEditAccessPolicy } from '@/application/policies/access-proyek-policy';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { requirePegawaiId } from '@/interface-adapters/http/session';
@@ -55,6 +56,8 @@ export async function GET(_request: NextRequest, { params }: Params) {
 export async function PATCH(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const pegawaiId = requirePegawaiId(session);
@@ -100,6 +103,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 export async function DELETE(_request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const pegawaiId = requirePegawaiId(session);

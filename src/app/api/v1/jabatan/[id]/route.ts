@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { UpdateJabatanSchema } from '@/shared/validations/jabatan.validation';
 import { isAdminOrHR } from '@/application/policies/role-policy';
 import {
@@ -35,6 +36,8 @@ export async function GET(_req: NextRequest, { params }: Params) {
 /** PATCH — Memperbarui resource. */
 export async function PATCH(request: NextRequest, { params }: Params) {
   const session = await auth();
+  const auditorDenial = auditorWriteDenial(session);
+  if (auditorDenial) return auditorDenial;
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   return withErrorMapping(async () => {
@@ -53,6 +56,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 /** DELETE — Menghapus resource (soft delete bila berlaku). */
 export async function DELETE(_req: NextRequest, { params }: Params) {
   const session = await auth();
+  const auditorDenial = auditorWriteDenial(session);
+  if (auditorDenial) return auditorDenial;
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   return withErrorMapping(async () => {

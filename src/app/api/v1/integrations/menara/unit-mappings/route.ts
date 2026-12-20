@@ -1,6 +1,7 @@
 /** Modul: pengelolaan crosswalk unit Menara ke unit Kinara oleh PPK/ADMIN_HR. */
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { isAdminOrHR } from '@/application/policies/role-policy';
 import { saveMenaraUnitMappings } from '@/application/composition/menara-sync';
 import { menaraUnitMappingsSchema } from '@/shared/validations/menara-sync.validation';
@@ -8,6 +9,8 @@ import { ok } from '@/interface-adapters/http/api-response';
 
 export async function PUT(request: NextRequest) {
   const session = await auth();
+  const auditorDenial = auditorWriteDenial(session);
+  if (auditorDenial) return auditorDenial;
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   if (!isAdminOrHR(session)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   let body: unknown;

@@ -8,6 +8,8 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { useSession } from "next-auth/react";
+import { canAccessIKU, isAuditor, isPPK } from "@/application/policies/role-policy";
+import type { Tim } from "@/presentation/hooks/use-tim";
 import {
   Plus,
   Search,
@@ -85,19 +87,22 @@ const statusOptions = [
 ];
 
 // --- Create Dialog ---
+type SelectableIku = { id: string; code: string; name: string; timId?: string | null };
+
 function CreateRKKetuaDialog({
   open,
   onOpenChange,
+  ikuList,
+  timList,
+  useTeamIku,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  ikuList: SelectableIku[];
+  timList: Tim[];
+  useTeamIku: boolean;
 }) {
-  const { data: ikuRes } = useIKUList();
-  const { data: timRes } = useTimList();
   const createMutation = useCreateRKKetua();
-
-  const ikuList = useMemo(() => ikuRes?.data ?? [], [ikuRes?.data]);
-  const timList = useMemo(() => timRes?.data ?? [], [timRes?.data]);
 
   const ikuOptions = useMemo(() => 
     ikuList.map((iku: any) => ({
@@ -114,28 +119,28 @@ function CreateRKKetuaDialog({
 
   const form = useForm<CreateRKKetuaInput>({
     resolver: zodResolver(CreateRKKetuaSchema),
-    defaultValues: { status: "DRAFT", code: "" },
+    defaultValues: { status: "DRAFT" },
   });
 
   const selectedIkuId = form.watch("ikuId");
 
   const filteredTimOptions = useMemo(() => {
     if (!selectedIkuId) return timOptions;
-    const selectedIku = ikuList.find((iku: any) => iku.id === selectedIkuId);
+    if (useTeamIku) {
+      return timOptions.filter(({ value }) => timList.some(
+        (tim) => tim.id === value && tim.iku?.some((iku) => iku.id === selectedIkuId),
+      ));
+    }
+    const selectedIku = ikuList.find((iku) => iku.id === selectedIkuId);
     if (!selectedIku?.timId) return timOptions;
     return timOptions.filter((tim) => tim.value === selectedIku.timId);
-  }, [selectedIkuId, timOptions, ikuList]);
+  }, [selectedIkuId, timOptions, ikuList, timList, useTeamIku]);
 
   useEffect(() => {
-    if (selectedIkuId) {
-      const selectedIku = ikuList.find((iku: any) => iku.id === selectedIkuId);
-      if (selectedIku?.timId) {
-        form.setValue("timId", selectedIku.timId);
-      } else {
-        form.setValue("timId", "");
-      }
-    }
-  }, [selectedIkuId, ikuList, form]);
+    if (!selectedIkuId) return;
+    if (filteredTimOptions.some((tim) => tim.value === form.getValues("timId"))) return;
+    form.setValue("timId", filteredTimOptions.length === 1 ? filteredTimOptions[0].value : "");
+  }, [selectedIkuId, filteredTimOptions, form]);
 
   const onSubmit = form.handleSubmit((values) => {
     createMutation.mutate(
@@ -210,7 +215,7 @@ function CreateRKKetuaDialog({
             <Label className="text-content-primary mb-1.5">Kode <span className="text-content-secondary">(opsional)</span></Label>
             <Input
               placeholder="Contoh: RKK-01"
-              {...form.register("code")}
+              {...form.register("code", { setValueAs: (value: string) => value || undefined })}
               className={cn("rounded-xl border-border-subtle", form.formState.errors.code && "border-feedback-danger")}
             />
             <FormError message={form.formState.errors.code?.message} />
@@ -463,6 +468,11 @@ function DeleteRKKetuaDialog({
 
 // --- Main Page ---
 export default function RKKetuaPage() {
+  const { data: session, status: sessionStatus } = useSession();
+  const readOnly = sessionStatus === "loading" || isAuditor(session);
+  const userIsPPK = isPPK(session);
+  const pegawaiId = session?.user?.pegawai?.id;
+  const canListIku = canAccessIKU(session);
   const [createOpen, setCreateOpen] = useState(false);
   const [editItem, setEditItem] = useState<RKKetua | null>(null);
   const [deleteItem, setDeleteItem] = useState<RKKetua | null>(null);
@@ -480,12 +490,21 @@ export default function RKKetuaPage() {
   }, [filterIkuId, filterTimId]);
 
   const { data: rkRes, isLoading } = useRKKetuaList(apiFilters);
-  const { data: ikuRes } = useIKUList();
+  const { data: ikuRes } = useIKUList({}, { enabled: canListIku });
   const { data: timRes } = useTimList();
+  const { data: ledTeamsRes } = useTimList(
+    { ketuaPegawaiId: pegawaiId, isActive: true, limit: 100 },
+    { enabled: !!pegawaiId && !userIsPPK && !readOnly },
+  );
 
   const rkKetuaList = useMemo(() => rkRes?.data ?? [], [rkRes?.data]);
-  const ikuList = ikuRes?.data ?? [];
-  const timList = timRes?.data ?? [];
+  const timList = useMemo(() => timRes?.data ?? [], [timRes?.data]);
+  const ledTeams = useMemo(() => ledTeamsRes?.data ?? [], [ledTeamsRes?.data]);
+  const teamIku = useMemo(() => Array.from(new Map(
+    ledTeams.flatMap((team) => (team.iku ?? []).map((iku) => [iku.id, iku] as const)),
+  ).values()), [ledTeams]);
+  const ikuList = canListIku ? ikuRes?.data ?? [] : teamIku;
+  const canCreate = !readOnly && (userIsPPK || ledTeams.length > 0);
   const total = rkRes?.total ?? 0;
 
   // Client-side search filter
@@ -596,10 +615,12 @@ export default function RKKetuaPage() {
               </SelectContent>
             </Select>
           </div>
-          <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
-            <Plus className="h-4 w-4" />
-            Tambah RK Ketua
-          </Button>
+          {canCreate && (
+            <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
+              <Plus className="h-4 w-4" />
+              Tambah RK Ketua
+            </Button>
+          )}
         </div>
 
         {/* Table */}
@@ -616,10 +637,10 @@ export default function RKKetuaPage() {
               description={
                 searchQuery
                   ? "Tidak ditemukan data yang sesuai dengan pencarian."
-                  : "Buat rencana kinerja ketua pertama untuk memulai."
+                  : canCreate ? "Buat rencana kinerja ketua pertama untuk memulai." : "Belum ada rencana kinerja ketua untuk ditampilkan."
               }
               action={
-                !searchQuery ? (
+                canCreate && !searchQuery ? (
                   <Button size="sm" onClick={() => setCreateOpen(true)}>
                     <Plus className="h-4 w-4" />
                     Tambah RK Ketua
@@ -698,45 +719,47 @@ export default function RKKetuaPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="px-6 py-4">
-                        <TooltipProvider delayDuration={300}>
-                          <div className="flex items-center gap-1">
-                            {(rk.status === "DRAFT" || rk.status === "REVISI") && (
+                        {!readOnly && (
+                          <TooltipProvider delayDuration={300}>
+                            <div className="flex items-center gap-1">
+                              {(rk.status === "DRAFT" || rk.status === "REVISI") && (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button aria-label="Ajukan RK"
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 text-primary"
+                                      onClick={() => {
+                                        if (confirm(`Ajukan RK "${rk.name}"?`)) {
+                                          updateMutation.mutate({ id: rk.id, status: "DIAJUKAN" as any });
+                                        }
+                                      }}
+                                    >
+                                      <Send className="h-3.5 w-3.5" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>Ajukan RK</TooltipContent>
+                                </Tooltip>
+                              )}
                               <Tooltip>
                                 <TooltipTrigger asChild>
-                                  <Button aria-label="Ajukan RK"
-                                    variant="ghost" 
-                                    size="icon" 
-                                    className="h-8 w-8 text-primary"
-                                    onClick={() => {
-                                      if (confirm(`Ajukan RK "${rk.name}"?`)) {
-                                        updateMutation.mutate({ id: rk.id, status: "DIAJUKAN" as any });
-                                      }
-                                    }}
-                                  >
-                                    <Send className="h-3.5 w-3.5" />
+                                  <Button aria-label="Edit RK Ketua" variant="ghost" size="icon" className="h-8 w-8 opacity-85 hover:opacity-100 hover:bg-surface-sunken" onClick={() => setEditItem(rk)}>
+                                    <Pencil className="h-3.5 w-3.5 text-content-secondary" />
                                   </Button>
                                 </TooltipTrigger>
-                                <TooltipContent>Ajukan RK</TooltipContent>
+                                <TooltipContent>Edit</TooltipContent>
                               </Tooltip>
-                            )}
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button aria-label="Edit RK Ketua" variant="ghost" size="icon" className="h-8 w-8 opacity-85 hover:opacity-100 hover:bg-surface-sunken" onClick={() => setEditItem(rk)}>
-                                  <Pencil className="h-3.5 w-3.5 text-content-secondary" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Edit</TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button aria-label="Hapus RK Ketua" variant="ghost" size="icon" className="h-8 w-8 opacity-85 hover:opacity-100 hover:bg-feedback-danger-bg" onClick={() => setDeleteItem(rk)}>
-                                  <Trash2 className="h-3.5 w-3.5 text-feedback-danger" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Hapus</TooltipContent>
-                            </Tooltip>
-                          </div>
-                        </TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button aria-label="Hapus RK Ketua" variant="ghost" size="icon" className="h-8 w-8 opacity-85 hover:opacity-100 hover:bg-feedback-danger-bg" onClick={() => setDeleteItem(rk)}>
+                                    <Trash2 className="h-3.5 w-3.5 text-feedback-danger" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Hapus</TooltipContent>
+                              </Tooltip>
+                            </div>
+                          </TooltipProvider>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -756,7 +779,13 @@ export default function RKKetuaPage() {
         </Card>
 
         {/* Dialogs */}
-        <CreateRKKetuaDialog open={createOpen} onOpenChange={setCreateOpen} />
+        {canCreate && <CreateRKKetuaDialog
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          ikuList={userIsPPK ? ikuList : teamIku}
+          timList={userIsPPK ? timList : ledTeams}
+          useTeamIku={!userIsPPK}
+        />}
         <EditRKKetuaDialog
           item={editItem}
           open={!!editItem}

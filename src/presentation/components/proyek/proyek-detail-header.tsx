@@ -26,6 +26,7 @@ function formatDate(dateStr?: string | null): string {
 /** Props untuk ProyekDetailHeader */
 interface ProyekDetailHeaderProps {
   proyek: any;
+  readOnly?: boolean;
   onEdit: () => void;
   onDelete: () => void;
 }
@@ -36,6 +37,7 @@ interface ProyekDetailHeaderProps {
  */
 export function ProyekDetailHeader({
   proyek,
+  readOnly = false,
   onEdit,
   onDelete,
 }: ProyekDetailHeaderProps) {
@@ -111,21 +113,23 @@ export function ProyekDetailHeader({
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={onEdit}>
-              <Pencil className="h-3.5 w-3.5" />
-              Edit
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-destructive/40 text-destructive hover:bg-error-bg"
-              onClick={onDelete}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              Hapus
-            </Button>
-          </div>
+          {!readOnly && (
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={onEdit}>
+                <Pencil className="h-3.5 w-3.5" />
+                Edit
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-destructive/40 text-crimson-700 dark:text-feedback-danger hover:bg-error-bg"
+                onClick={onDelete}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Hapus
+              </Button>
+            </div>
+          )}
         </div>
     </SectionCard>
   );

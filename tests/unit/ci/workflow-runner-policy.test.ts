@@ -444,13 +444,15 @@ describe('listener E2E pada runner bersama', () => {
   const script = stripComments(fs.readFileSync(path.join(repoRoot, 'scripts/e2e-server.sh'), 'utf8'));
   const playwrightConfig = fs.readFileSync(path.join(repoRoot, 'playwright.config.ts'), 'utf8');
 
-  it('menjalankan next dev hanya di loopback, bukan default 0.0.0.0', () => {
-    const exec = script.split('\n').filter((line) => /next dev/.test(line));
-    expect(exec).toEqual(['exec bun --bun next dev --port "$PORT" --hostname 127.0.0.1']);
+  it('membuat build produksi dan menjalankannya hanya di loopback', () => {
+    const exec = script.split('\n').filter((line) => line.startsWith('exec '));
+    expect(script).toContain('NODE_ENV=development bun run db:seed');
+    expect(script).toContain('bun run build');
+    expect(exec).toEqual(['exec bun run start --port "$PORT" --hostname 127.0.0.1']);
     expect(script).not.toMatch(/0\.0\.0\.0|\s-H\b/);
   });
 
-  it('tetap memakai origin localhost (diizinkan next dev) dan tidak melemahkan webServer', () => {
+  it('tetap memakai origin localhost untuk cookie dan tidak melemahkan webServer', () => {
     expect(playwrightConfig).toContain('`http://localhost:${port}`');
     expect(playwrightConfig).toContain('reuseExistingServer: false');
     expect(playwrightConfig).toContain("listen(0,'127.0.0.1'");

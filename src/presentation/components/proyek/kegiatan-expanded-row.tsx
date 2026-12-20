@@ -49,6 +49,7 @@ import {
 /** Props untuk KegiatanExpandedRow */
 interface KegiatanExpandedRowProps {
   kegiatan: any;
+  readOnly?: boolean;
   rkAnggotaList: any[];
 }
 
@@ -59,6 +60,7 @@ interface KegiatanExpandedRowProps {
  */
 export function KegiatanExpandedRow({
   kegiatan,
+  readOnly = false,
   rkAnggotaList,
 }: KegiatanExpandedRowProps) {
   const { data: krgaRes } = useKegiatanRKAnggotaList(kegiatan.id);
@@ -149,7 +151,7 @@ export function KegiatanExpandedRow({
         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
           RK Anggota Ditugaskan ({krgaList.length})
         </p>
-        {unassignedRKAnggota.length > 0 && (
+        {!readOnly && unassignedRKAnggota.length > 0 && (
           <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setAssignOpen(true)}>
             <UserPlus className="h-3 w-3 mr-1" /> Tugaskan RKA
           </Button>
@@ -176,7 +178,7 @@ export function KegiatanExpandedRow({
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
             Aktivitas ({aktivitasList.length})
           </p>
-          {krgaList.length > 0 && (
+          {!readOnly && krgaList.length > 0 && (
             <Button
               size="sm"
               variant="outline"
@@ -230,29 +232,35 @@ export function KegiatanExpandedRow({
                         {akt.dueDate ? new Date(akt.dueDate).toLocaleDateString("id-ID") : "-"}
                       </TableCell>
                       <TableCell className="px-4 py-2.5 text-right">
-                        <Button
-                          variant="ghost" size="sm" className="h-7 w-7 p-0"
-                          onClick={() => {
-                            setSelectedAkt(akt);
-                            setAktForm({
-                              rkAnggotaId: akt.rkAnggotaId,
-                              name: akt.name,
-                              status: akt.status,
-                              dueDate: akt.dueDate ? akt.dueDate.split("T")[0] : "",
-                              output: akt.output ?? "",
-                            });
-                            setEditAktivitasOpen(true);
-                          }}
-                        >
-                          <Pencil className="h-3 w-3" />
-                        </Button>
-                        <Button
-                          variant="ghost" size="sm"
-                          className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-error-bg"
-                          onClick={() => { setSelectedAkt(akt); setDeleteAktivitasOpen(true); }}
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
+                        {!readOnly && (
+                          <>
+                          <Button
+                            variant="ghost" size="sm" className="h-7 w-7 p-0"
+                            aria-label={`Edit aktivitas ${akt.name}`}
+                            onClick={() => {
+                              setSelectedAkt(akt);
+                              setAktForm({
+                                rkAnggotaId: akt.rkAnggotaId,
+                                name: akt.name,
+                                status: akt.status,
+                                dueDate: akt.dueDate ? akt.dueDate.split("T")[0] : "",
+                                output: akt.output ?? "",
+                              });
+                              setEditAktivitasOpen(true);
+                            }}
+                          >
+                            <Pencil className="h-3 w-3" />
+                          </Button>
+                          <Button
+                            variant="ghost" size="sm"
+                            className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-error-bg"
+                            aria-label={`Hapus aktivitas ${akt.name}`}
+                            onClick={() => { setSelectedAkt(akt); setDeleteAktivitasOpen(true); }}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                          </>
+                        )}
                       </TableCell>
                     </TableRow>
                   );

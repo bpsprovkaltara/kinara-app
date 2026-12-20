@@ -37,6 +37,7 @@ interface TimManageMembersDialogProps {
   isLoading: boolean;
   /** True jika daftar anggota aktif gagal dimuat. */
   isError?: boolean;
+  readOnly?: boolean;
   /** Callback buka dialog tambah anggota (tutup dialog ini lalu buka AddMemberDialog). */
   onAddMember: () => void;
   /** Callback buka dialog konfirmasi hapus anggota berdasarkan anggotaId. */
@@ -56,6 +57,7 @@ export function TimManageMembersDialog({
   members,
   isLoading,
   isError = false,
+  readOnly = false,
   onAddMember,
   onRemoveMember,
   onToggleRole,
@@ -65,9 +67,9 @@ export function TimManageMembersDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-5xl rounded-2xl p-0 max-h-[90vh] overflow-hidden">
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-border-subtle">
-          <DialogTitle>Kelola Anggota Tim</DialogTitle>
+          <DialogTitle>{readOnly ? "Anggota Tim" : "Kelola Anggota Tim"}</DialogTitle>
           <DialogDescription>
-            Kelola anggota untuk tim {timName}
+            {readOnly ? "Daftar anggota" : "Kelola anggota"} untuk tim {timName}
           </DialogDescription>
         </DialogHeader>
         <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)]">
@@ -77,6 +79,7 @@ export function TimManageMembersDialog({
             members={members as any}
             isLoading={isLoading}
             isError={isError}
+            readOnly={readOnly}
             onAddMember={onAddMember}
             onRemoveMember={onRemoveMember}
             onToggleRole={onToggleRole}

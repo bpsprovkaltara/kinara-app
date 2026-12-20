@@ -29,7 +29,11 @@ export function AuditorDashboard({ session: _ }: Props) {
   const stats = data?.data?.stats;
 
   return (
-    <div className="space-y-8">
+    <section
+      aria-label="Capaian kinerja auditor"
+      tabIndex={0}
+      className="space-y-8 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+    >
       {/* KPI Cards — org-wide (read-only, same as PPK) */}
       <section aria-label="Ringkasan indikator kinerja">
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -84,6 +88,6 @@ export function AuditorDashboard({ session: _ }: Props) {
 
       {/* Proyek Aktif — read-only, no actions */}
       <ProyekAktifSection />
-    </div>
+    </section>
   );
 }

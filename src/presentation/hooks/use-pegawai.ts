@@ -53,9 +53,10 @@ const pegawaiKeys = {
 
 // Query hooks
 /** Hook React Query: usePegawaiList. */
-export function usePegawaiList(filters: PegawaiFilters = {}) {
+export function usePegawaiList(filters: PegawaiFilters = {}, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: pegawaiKeys.list(filters),
+    enabled: options.enabled,
     queryFn: () =>
       apiGet<PegawaiData[]>(
         "/pegawai",

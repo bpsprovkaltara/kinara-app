@@ -85,7 +85,7 @@ Run tests with `bun test` (via these scripts): `BunPasswordHasher` calls `Bun.pa
 | ADMIN_HR | `admin_hr@test.local` | Unit Uji A | Manage employees and integration mappings; general dashboard |
 | ATASAN | `atasan@test.local` | Unit Uji A | Supervisor dashboard; read IKU/employees; direct supervisor of `pegawai` |
 | PEGAWAI | `pegawai@test.local` | Unit Uji A | Employee dashboard and own activity; denied employee management |
-| AUDITOR | `auditor@test.local` | Unit Uji A | Read-only auditor dashboard |
+| AUDITOR | `auditor@test.local` | Unit Uji A | Read access in all modules, within the applicable data scope |
 | — | `nonaktif@test.local` | Unit Uji A | Login denied for inactive user/employee |
 | — | `tanpaunit@test.local` | — | Login denied; no employee/unit record |
 | PEGAWAI | `pegawai2@test.local` | Unit Uji B | Unit isolation; cannot see Unit Uji A data |
@@ -97,14 +97,15 @@ A team lead is not a role; Kinara records `AnggotaTim.isKetua`. Development seed
 `bun run test:e2e` uses headless Chromium by default and the same `TEST_DATABASE_URL` as the integration lane; headed mode requires a user request.
 
 - `playwright.config.ts` chooses a free port and starts `scripts/e2e-server.sh` with `reuseExistingServer: false`; `E2E_BASE_URL` bypasses the managed server.
-- The script creates `kinara_<slug>_e2e_test` from the shared test template (`scripts/e2e-prepare-db.ts`), seeds it and starts `next dev`. Redis and Menara are disabled; auth secrets are test-only.
+- The script creates `kinara_<slug>_e2e_test` from the shared test template (`scripts/e2e-prepare-db.ts`), seeds it, creates a Webpack production build, and starts it on loopback. Redis and Menara are disabled; auth secrets are test-only.
 - Setup in `tests/e2e/auth.setup.ts` logs in once per role and stores ignored `.auth/<role>.json` state.
 - `tests/e2e/login.spec.ts` alone exercises login forms: active users enter, bad passwords and inactive/unassigned accounts are rejected, and anonymous dashboard requests redirect.
 - `tests/e2e/role-matrix.spec.ts` checks each role dashboard/menu, axe scan and a 403 for another role's page/API; see `tests/e2e/roles.ts`. PPK has no denied case because it is the highest role.
-- Axe tests WCAG 2.0/2.1/2.2 A and AA; serious/critical violations fail. `DISABLED_RULES` temporarily disables `color-contrast`, `button-name`, `scrollable-region-focusable` for dashboard issue #45; remove exceptions when fixed.
+- Axe tests WCAG 2.0/2.1/2.2 A and AA; serious/critical violations fail.
+- `tests/e2e/walkthrough-regressions.spec.ts` checks that AUDITOR can read the execution modules without access to write actions, and that RK Anggota does not fetch the employee directory.
 - CI sets `forbidOnly` and `failOnFlakyTests` with one trace retry; a pass after retry still fails. Local retry is zero.
-- Specs do not share state (mocked routes, GETs and mutations rejected with 403 before writing), so `fullyParallel` is enabled. Workers remain 1 locally and in CI because five workers caused on-demand Next compilation load and login timeouts. Revisit parallelism after production-build E2E and cookie fix #44.
-- Local E2E uses `next dev`; HTTP login via `next start` fails due to session-cookie naming (#44). Install Chromium once with `bunx playwright install chromium`.
+- Locally and in CI, Playwright runs one worker. Scenarios use a shared test database and some update seeded team membership.
+- To test a build started separately, set `E2E_BASE_URL` to its origin and configure the server with the same `AUTH_URL` and a seeded test database. Install Chromium once with `bunx playwright install chromium`.
 - Traces, screenshots and videos are saved under ignored `test-results/` only on failure. CI runs E2E on each PR and uploads this directory on failure.
 
 Kinara enforces role access in APIs rather than page routing: pages for another role can open, but menus are hidden and APIs return 403.

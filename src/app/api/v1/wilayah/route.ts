@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { CreateWilayahSchema, WilayahListQuerySchema } from '@/shared/validations/wilayah.validation';
 import { isAdminOrHR } from '@/application/policies/role-policy';
 import {
@@ -44,6 +45,8 @@ export async function GET(request: NextRequest) {
 /** POST — Membuat resource. */
 export async function POST(request: NextRequest) {
   const session = await auth();
+  const auditorDenial = auditorWriteDenial(session);
+  if (auditorDenial) return auditorDenial;
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   return withErrorMapping(async () => {

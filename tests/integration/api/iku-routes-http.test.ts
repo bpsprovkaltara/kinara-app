@@ -106,6 +106,20 @@ describe('GET/POST /api/v1/iku', () => {
     expect(res.json.data).toMatchObject({ name: 'IKU HTTP Dibuat', target: 75, unitKerjaId: provUnitId });
   });
 
+  it('mengisi unit aktor jika unit tidak dikirim, sehingga IKU tanpa tim muncul dalam daftar', async () => {
+    as(ppkKab);
+    const created = await invoke(routes.create, {
+      method: 'POST',
+      body: { periodeId, name: 'IKU audit tanpa tim', target: 84 },
+    });
+    expect(created.status).toBe(201);
+    expect(created.json.data.unitKerjaId).toBe(kabUnitId);
+
+    const res = await invoke(routes.list, { path: `/api/v1/iku?periodeId=${periodeId}&search=audit` });
+    expect(res.status).toBe(200);
+    expect(res.json.data.map((iku: { id: string }) => iku.id)).toContain(created.json.data.id);
+  });
+
   it('membatasi daftar sesuai unit: Prov melihat turunan, Kab hanya unit sendiri', async () => {
     const induk = await createProvIku('IKU HTTP Scope');
     const anak = await prisma.iKU.create({

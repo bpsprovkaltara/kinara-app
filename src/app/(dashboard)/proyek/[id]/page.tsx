@@ -15,7 +15,7 @@ import { z } from "zod";
 
 import { AddMemberDialog } from "@/presentation/components/shared/add-member-dialog";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
-import { PageSkeleton } from "@/presentation/components/patterns/page-skeleton";
+import { PageSkeleton } from "@/presentation/components/shared/page-skeleton";
 import { Button } from "@/presentation/components/registry-ui/button";
 import {
   Tabs,
@@ -42,6 +42,8 @@ import {
   useUpdateProyek,
   useDeleteProyek,
 } from "@/presentation/hooks/use-proyek";
+import { useSession } from "next-auth/react";
+import { canAccessPegawai, isAuditor } from "@/application/policies/role-policy";
 import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
 import { useAnggotaTimList } from "@/presentation/hooks/use-tim";
 import {
@@ -85,6 +87,8 @@ const updateProyekSchema = z.object({
 type UpdateFormValues = z.infer<typeof updateProyekSchema>;
 
 export default function ProyekDetailPage() {
+  const { data: session, status: sessionStatus } = useSession();
+  const readOnly = sessionStatus === "loading" || isAuditor(session);
   const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -101,9 +105,9 @@ export default function ProyekDetailPage() {
   useEffect(() => {
     if (tabFromUrl === "anggota") {
       setActiveTab("anggota");
-      setAddMemberOpen(true);
+      if (!readOnly) setAddMemberOpen(true);
     }
-  }, [tabFromUrl]);
+  }, [tabFromUrl, readOnly]);
 
   // Assign Task states
   const [assignTaskOpen, setAssignTaskOpen] = useState(false);
@@ -133,7 +137,7 @@ export default function ProyekDetailPage() {
 
   // Queries
   const { data: proyekRes, isLoading, isError } = useProyek(id);
-  const { data: pegawaiRes } = usePegawaiList();
+  const { data: pegawaiRes } = usePegawaiList({}, { enabled: !readOnly && canAccessPegawai(session) });
   const { data: rkAnggotaRes } = useRKAnggotaList({ proyekId: id });
   const { data: kegiatanRes } = useKegiatanList({ proyekId: id });
 
@@ -414,6 +418,7 @@ export default function ProyekDetailPage() {
         {/* Project Header */}
         <ProyekDetailHeader
           proyek={proyek}
+          readOnly={readOnly}
           onEdit={openEdit}
           onDelete={() => setDeleteOpen(true)}
         />
@@ -440,6 +445,7 @@ export default function ProyekDetailPage() {
           <TabsContent value="anggota" className="space-y-4">
             <ProyekAnggotaTab
               anggotaProyekList={anggotaProyekList}
+              readOnly={readOnly}
               onAddMember={() => setAddMemberOpen(true)}
               onRemoveMember={handleRemoveMember}
               removeMemberIsPending={removeMemberMutation.isPending}
@@ -450,6 +456,7 @@ export default function ProyekDetailPage() {
           <TabsContent value="rk-anggota" className="space-y-4">
             <ProyekRkAnggotaTab
               rkAnggotaList={rkAnggotaList}
+              readOnly={readOnly}
               onCreateRK={handleCreateRK}
               onEditRK={handleEditRK}
               onDeleteRK={handleDeleteRK}
@@ -464,6 +471,7 @@ export default function ProyekDetailPage() {
               kegiatanList={kegiatanList}
               rkAnggotaList={rkAnggotaList}
               expandedKegiatanId={expandedKegiatanId}
+              readOnly={readOnly}
               onToggleExpand={(kegiatanId) => setExpandedKegiatanId(expandedKegiatanId === kegiatanId ? null : kegiatanId)}
               onCreateKegiatan={() => { setKegiatanForm({ code: "", name: "", description: "", lokasi: "", output: "", metode: "", catatan: "", startDate: "", endDate: "" }); setKegiatanCreateOpen(true); }}
               onEditKegiatan={(keg) => {
@@ -486,7 +494,7 @@ export default function ProyekDetailPage() {
           </TabsContent>
 
           <TabsContent value="bahan" className="space-y-4">
-            <ProyekBahanPanel proyekId={id} />
+            <ProyekBahanPanel proyekId={id} readOnly={readOnly} />
           </TabsContent>
 
         </Tabs>

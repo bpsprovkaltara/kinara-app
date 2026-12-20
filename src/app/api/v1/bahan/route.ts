@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { BahanListQuerySchema, CreateBahanSchema } from '@/shared/validations/bahan.validation';
 import { resolveCreateBahanUseCase, resolveListBahanUseCase } from '@/application/composition/bahan';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
@@ -55,6 +56,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await request.json();

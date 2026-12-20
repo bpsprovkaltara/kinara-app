@@ -15,6 +15,7 @@ import {
   IKUFilterSchema,
 } from "@/shared/validations/iku.validation";
 import { auth } from "@/infrastructure/auth/auth";
+import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { ValidationError } from "@/application/errors/ValidationError";
 import { AuthorizationError } from "@/application/errors/AuthorizationError";
 import {
@@ -84,6 +85,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth();
+    const auditorDenial = auditorWriteDenial(session);
+    if (auditorDenial) return auditorDenial;
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -102,9 +105,9 @@ export async function POST(request: NextRequest) {
     // Verifikasi aktor hanya boleh membuat IKU untuk unit kerjanya sendiri
     const actorUnitKerjaId = getUnitKerjaIdFromSession(session);
     const scope = await unitScopeOf(prisma, actorUnitKerjaId);
-    const targetUnitKerjaId = validation.data.unitKerjaId;
+    const targetUnitKerjaId = validation.data.unitKerjaId ?? actorUnitKerjaId;
 
-    if (targetUnitKerjaId && !scope.writeUnitIds.includes(targetUnitKerjaId)) {
+    if (!targetUnitKerjaId || !scope.writeUnitIds.includes(targetUnitKerjaId)) {
       throw new AuthorizationError(
         "Tidak berwenang membuat IKU untuk unit kerja lain",
       );
@@ -113,6 +116,7 @@ export async function POST(request: NextRequest) {
     const useCase = resolveCreateIKUUseCase();
     const result = unwrap(await useCase.execute({
       ...validation.data,
+      unitKerjaId: targetUnitKerjaId,
       timId: validation.data.timId ?? undefined,
     }));
 
