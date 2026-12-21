@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'bun:test';
 import {
   computeKipappSegmentPayloadHash,
@@ -8,6 +9,8 @@ import {
   resolveApprovedEvidence,
   splitRangeByCalendarQuarter,
 } from '@/core/services/kipapp-kirim';
+
+const sha256Hex = (value: string) => createHash('sha256').update(value).digest('hex');
 
 describe('kipapp-kirim domain rules', () => {
   describe('resolveAktivitasDateRange', () => {
@@ -149,40 +152,52 @@ describe('kipapp-kirim domain rules', () => {
     const seg1 = { segmentStart: '2026-03-25', segmentEnd: '2026-03-31' };
     const seg2 = { segmentStart: '2026-04-01', segmentEnd: '2026-04-05' };
 
-    const hash1 = computeKipappSegmentPayloadHash({
-      title: 'Survei Susenas',
-      description: 'Pengolahan data',
-      segmentStart: seg1.segmentStart,
-      segmentEnd: seg1.segmentEnd,
-      kipappRkId: 'rk-99',
-      buktiDukungUrl: 'https://drive.google.com/file/d/1',
-    });
-    const hash2 = computeKipappSegmentPayloadHash({
-      title: 'Survei Susenas',
-      description: 'Pengolahan data',
-      segmentStart: seg2.segmentStart,
-      segmentEnd: seg2.segmentEnd,
-      kipappRkId: 'rk-99',
-      buktiDukungUrl: 'https://drive.google.com/file/d/1',
-    });
-
-    it('payloadHash deterministik dan berubah saat konten berubah', () => {
-      const sameHash = computeKipappSegmentPayloadHash({
+    const hash1 = computeKipappSegmentPayloadHash(
+      {
         title: 'Survei Susenas',
         description: 'Pengolahan data',
         segmentStart: seg1.segmentStart,
         segmentEnd: seg1.segmentEnd,
         kipappRkId: 'rk-99',
         buktiDukungUrl: 'https://drive.google.com/file/d/1',
-      });
-      const changedHash = computeKipappSegmentPayloadHash({
-        title: 'Survei Susenas (Revisi)',
+      },
+      sha256Hex,
+    );
+    const hash2 = computeKipappSegmentPayloadHash(
+      {
+        title: 'Survei Susenas',
         description: 'Pengolahan data',
-        segmentStart: seg1.segmentStart,
-        segmentEnd: seg1.segmentEnd,
+        segmentStart: seg2.segmentStart,
+        segmentEnd: seg2.segmentEnd,
         kipappRkId: 'rk-99',
         buktiDukungUrl: 'https://drive.google.com/file/d/1',
-      });
+      },
+      sha256Hex,
+    );
+
+    it('payloadHash deterministik dan berubah saat konten berubah', () => {
+      const sameHash = computeKipappSegmentPayloadHash(
+        {
+          title: 'Survei Susenas',
+          description: 'Pengolahan data',
+          segmentStart: seg1.segmentStart,
+          segmentEnd: seg1.segmentEnd,
+          kipappRkId: 'rk-99',
+          buktiDukungUrl: 'https://drive.google.com/file/d/1',
+        },
+        sha256Hex,
+      );
+      const changedHash = computeKipappSegmentPayloadHash(
+        {
+          title: 'Survei Susenas (Revisi)',
+          description: 'Pengolahan data',
+          segmentStart: seg1.segmentStart,
+          segmentEnd: seg1.segmentEnd,
+          kipappRkId: 'rk-99',
+          buktiDukungUrl: 'https://drive.google.com/file/d/1',
+        },
+        sha256Hex,
+      );
 
       expect(hash1).toBe(sameHash);
       expect(hash1).not.toBe(changedHash);
@@ -244,14 +259,17 @@ describe('kipapp-kirim domain rules', () => {
     });
 
     it('konten berubah setelah terkirim → perlu_kirim_ulang dan action update mempertahankan externalId', () => {
-      const updatedHash1 = computeKipappSegmentPayloadHash({
-        title: 'Survei Susenas Final',
-        description: 'Pengolahan data',
-        segmentStart: seg1.segmentStart,
-        segmentEnd: seg1.segmentEnd,
-        kipappRkId: 'rk-99',
-        buktiDukungUrl: 'https://drive.google.com/file/d/1',
-      });
+      const updatedHash1 = computeKipappSegmentPayloadHash(
+        {
+          title: 'Survei Susenas Final',
+          description: 'Pengolahan data',
+          segmentStart: seg1.segmentStart,
+          segmentEnd: seg1.segmentEnd,
+          kipappRkId: 'rk-99',
+          buktiDukungUrl: 'https://drive.google.com/file/d/1',
+        },
+        sha256Hex,
+      );
       const expected = [{ ...seg1, payloadHash: updatedHash1 }];
       const receipts = [
         { ...seg1, externalId: 'keg-101', payloadHash: hash1, sentAt: new Date(), lastError: null },

@@ -140,24 +140,46 @@ export async function executeSingleKipappKirim(
     });
 
     if (pushResponse.ok) {
-      await receiptApi({
-        aktivitasId,
-        segmentStart: segment.segmentStart,
-        segmentEnd: segment.segmentEnd,
-        payloadHash: segment.payloadHash,
-        success: true,
-        externalId: pushResponse.data.externalId,
-      });
+      try {
+        await receiptApi({
+          aktivitasId,
+          segmentStart: segment.segmentStart,
+          segmentEnd: segment.segmentEnd,
+          payloadHash: segment.payloadHash,
+          success: true,
+          externalId: pushResponse.data.externalId,
+        });
+      } catch (err) {
+        const message =
+          err instanceof Error && err.message
+            ? `Pelaksanaan terkirim ke KIPAPP, tetapi gagal mencatat resi: ${err.message}`
+            : 'Pelaksanaan terkirim ke KIPAPP, tetapi gagal mencatat resi di Kinara.';
+        return {
+          ok: false,
+          blockedByGuard: false,
+          message,
+          sentCount,
+          skippedCount,
+          failedSegment: {
+            segmentStart: segment.segmentStart,
+            segmentEnd: segment.segmentEnd,
+          },
+        };
+      }
       sentCount += 1;
     } else {
-      await receiptApi({
-        aktivitasId,
-        segmentStart: segment.segmentStart,
-        segmentEnd: segment.segmentEnd,
-        payloadHash: segment.payloadHash,
-        success: false,
-        errorMessage: pushResponse.error.message,
-      });
+      try {
+        await receiptApi({
+          aktivitasId,
+          segmentStart: segment.segmentStart,
+          segmentEnd: segment.segmentEnd,
+          payloadHash: segment.payloadHash,
+          success: false,
+          errorMessage: pushResponse.error.message,
+        });
+      } catch {
+        // Jangan biarkan galat simpan resi gagal melempar keluar dan membatalkan antrean kirim massal.
+      }
       return {
         ok: false,
         blockedByGuard: false,

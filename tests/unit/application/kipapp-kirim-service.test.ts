@@ -137,7 +137,10 @@ describe('kipapp-kirim-service', () => {
     });
 
     // 1. Prepare awal → 2 segmen dengan action create
-    const firstPlan = await service.prepare({ aktivitasId: 'akt-1', pegawaiId: 'peg-1' });
+    const firstPlanRes = await service.prepare({ aktivitasId: 'akt-1', pegawaiId: 'peg-1' });
+    expect(firstPlanRes.ok).toBe(true);
+    if (!firstPlanRes.ok) throw firstPlanRes.error;
+    const firstPlan = firstPlanRes.value;
     expect(firstPlan.status).toBe('belum_dikirim');
     expect(firstPlan.hasLocalOnlyEvidence).toBe(false);
     expect(firstPlan.segments).toHaveLength(2);
@@ -155,7 +158,7 @@ describe('kipapp-kirim-service', () => {
     });
 
     // 2. Segmen 1 berhasil, segmen 2 gagal jaringan
-    const rec1 = await service.recordReceipt({
+    const rec1Res = await service.recordReceipt({
       aktivitasId: 'akt-1',
       pegawaiId: 'peg-1',
       segmentStart: firstPlan.segments[0].segmentStart,
@@ -164,9 +167,11 @@ describe('kipapp-kirim-service', () => {
       success: true,
       externalId: 'keg-101',
     });
-    expect(rec1.summary.status).toBe('perlu_kirim_ulang');
+    expect(rec1Res.ok).toBe(true);
+    if (!rec1Res.ok) throw rec1Res.error;
+    expect(rec1Res.value.summary.status).toBe('perlu_kirim_ulang');
 
-    const rec2Fail = await service.recordReceipt({
+    const rec2FailRes = await service.recordReceipt({
       aktivitasId: 'akt-1',
       pegawaiId: 'peg-1',
       segmentStart: firstPlan.segments[1].segmentStart,
@@ -175,16 +180,21 @@ describe('kipapp-kirim-service', () => {
       success: false,
       errorMessage: 'Koneksi KIPAPP terputus',
     });
-    expect(rec2Fail.summary.status).toBe('perlu_kirim_ulang');
+    expect(rec2FailRes.ok).toBe(true);
+    if (!rec2FailRes.ok) throw rec2FailRes.error;
+    expect(rec2FailRes.value.summary.status).toBe('perlu_kirim_ulang');
 
     // 3. Prepare ulang (retry) → segmen 1 skip, segmen 2 create
-    const retryPlan = await service.prepare({ aktivitasId: 'akt-1', pegawaiId: 'peg-1' });
+    const retryPlanRes = await service.prepare({ aktivitasId: 'akt-1', pegawaiId: 'peg-1' });
+    expect(retryPlanRes.ok).toBe(true);
+    if (!retryPlanRes.ok) throw retryPlanRes.error;
+    const retryPlan = retryPlanRes.value;
     expect(retryPlan.status).toBe('perlu_kirim_ulang');
     expect(retryPlan.segments[0]).toMatchObject({ action: 'skip', externalId: 'keg-101' });
     expect(retryPlan.segments[1]).toMatchObject({ action: 'create', externalId: null });
 
     // 4. Segmen 2 berhasil → status berubah menjadi terkirim
-    const rec2Ok = await service.recordReceipt({
+    const rec2OkRes = await service.recordReceipt({
       aktivitasId: 'akt-1',
       pegawaiId: 'peg-1',
       segmentStart: retryPlan.segments[1].segmentStart,
@@ -193,11 +203,16 @@ describe('kipapp-kirim-service', () => {
       success: true,
       externalId: 'keg-102',
     });
-    expect(rec2Ok.summary.status).toBe('terkirim');
+    expect(rec2OkRes.ok).toBe(true);
+    if (!rec2OkRes.ok) throw rec2OkRes.error;
+    expect(rec2OkRes.value.summary.status).toBe('terkirim');
 
     // 5. Konten aktivitas diubah setelah terkirim → status perlu_kirim_ulang dan action update (PUT)
     fake.setAktivitas(makeEligibleAktivitas({ name: 'Pengolahan Susenas Revisi' }));
-    const editedPlan = await service.prepare({ aktivitasId: 'akt-1', pegawaiId: 'peg-1' });
+    const editedPlanRes = await service.prepare({ aktivitasId: 'akt-1', pegawaiId: 'peg-1' });
+    expect(editedPlanRes.ok).toBe(true);
+    if (!editedPlanRes.ok) throw editedPlanRes.error;
+    const editedPlan = editedPlanRes.value;
     expect(editedPlan.status).toBe('perlu_kirim_ulang');
     expect(editedPlan.segments[0]).toMatchObject({ action: 'update', externalId: 'keg-101' });
     expect(editedPlan.segments[1]).toMatchObject({ action: 'update', externalId: 'keg-102' });
@@ -209,27 +224,27 @@ describe('kipapp-kirim-service', () => {
       prisma: missing.prisma,
       appBaseUrl: 'https://kinara.bps.go.id',
     });
-    await expect(serviceMissing.prepare({ aktivitasId: 'missing', pegawaiId: 'peg-1' })).rejects.toThrow(
-      NotFoundError,
-    );
+    const missingRes = await serviceMissing.prepare({ aktivitasId: 'missing', pegawaiId: 'peg-1' });
+    expect(missingRes.ok).toBe(false);
+    if (!missingRes.ok) expect(missingRes.error).toBeInstanceOf(NotFoundError);
 
     const otherOwner = createFakePrisma(makeEligibleAktivitas());
     const serviceOther = createKipappKirimService({
       prisma: otherOwner.prisma,
       appBaseUrl: 'https://kinara.bps.go.id',
     });
-    await expect(serviceOther.prepare({ aktivitasId: 'akt-1', pegawaiId: 'peg-lain' })).rejects.toThrow(
-      AuthorizationError,
-    );
+    const otherRes = await serviceOther.prepare({ aktivitasId: 'akt-1', pegawaiId: 'peg-lain' });
+    expect(otherRes.ok).toBe(false);
+    if (!otherRes.ok) expect(otherRes.error).toBeInstanceOf(AuthorizationError);
 
     const notDone = createFakePrisma(makeEligibleAktivitas({ status: 'REVIEW' }));
     const serviceNotDone = createKipappKirimService({
       prisma: notDone.prisma,
       appBaseUrl: 'https://kinara.bps.go.id',
     });
-    await expect(serviceNotDone.prepare({ aktivitasId: 'akt-1', pegawaiId: 'peg-1' })).rejects.toThrow(
-      ValidationError,
-    );
+    const notDoneRes = await serviceNotDone.prepare({ aktivitasId: 'akt-1', pegawaiId: 'peg-1' });
+    expect(notDoneRes.ok).toBe(false);
+    if (!notDoneRes.ok) expect(notDoneRes.error).toBeInstanceOf(ValidationError);
   });
 
   it('summarizeForAktivitasList mengembalikan ringkasan status dan flag hasLocalOnlyEvidence', async () => {

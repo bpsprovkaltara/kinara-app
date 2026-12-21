@@ -154,4 +154,95 @@ describe('executeSingleKipappKirim orchestrator', () => {
       failedSegment: { segmentStart: '2026-04-01', segmentEnd: '2026-04-05' },
     });
   });
+
+  it('menangkap galat receiptApi tanpa melempar agar antrean kirim massal tidak terhenti', async () => {
+    const bridge = new FakeKipappBridge({ state: 'connected' });
+    bridge.setPushPelaksanaanHandler(async () => ({
+      ok: true,
+      data: { externalId: 'keg-q1', operation: 'create' },
+    }));
+
+    const prepared: KipappKirimPrepareResult = {
+      aktivitasId: 'akt-1',
+      kipappRkId: 'rk-55',
+      status: 'belum_dikirim',
+      hasLocalOnlyEvidence: false,
+      buktiDukungUrl: null,
+      segments: [
+        {
+          segmentStart: '2026-03-25',
+          segmentEnd: '2026-03-31',
+          action: 'create',
+          externalId: null,
+          payloadHash: 'h1',
+          kipappRkId: 'rk-55',
+          title: 'Tugas',
+          description: null,
+          buktiDukungUrl: null,
+        },
+      ],
+    };
+
+    const verifiedGuard = async () => ({
+      ok: true as const,
+      status: 'verified' as const,
+      matchedBy: 'nip' as const,
+      profile: {
+        kipappPegawaiId: '119403',
+        nip: '197712082000121002',
+        nipBps: null,
+        nama: 'Pegawai',
+        jabatan: null,
+        unitKerja: null,
+      },
+    });
+
+    const okReceiptFail = await executeSingleKipappKirim(
+      {
+        assertCanProceed: verifiedGuard,
+        bridge,
+        prepareApi: async () => prepared,
+        receiptApi: async () => {
+          throw new Error('503 Service Unavailable');
+        },
+      },
+      'akt-1',
+    );
+
+    expect(okReceiptFail).toEqual({
+      ok: false,
+      blockedByGuard: false,
+      message: 'Pelaksanaan terkirim ke KIPAPP, tetapi gagal mencatat resi: 503 Service Unavailable',
+      sentCount: 0,
+      skippedCount: 0,
+      failedSegment: { segmentStart: '2026-03-25', segmentEnd: '2026-03-31' },
+    });
+
+    // Juga saat push gagal DAN receiptApi gagal → tetap mengembalikan pesan galat KIPAPP tanpa melempar.
+    bridge.setPushPelaksanaanHandler(async () => ({
+      ok: false,
+      error: { code: 'NETWORK_ERROR', message: 'KIPAPP timeout' },
+    }));
+
+    const errReceiptFail = await executeSingleKipappKirim(
+      {
+        assertCanProceed: verifiedGuard,
+        bridge,
+        prepareApi: async () => prepared,
+        receiptApi: async () => {
+          throw new Error('DB busy');
+        },
+      },
+      'akt-1',
+    );
+
+    expect(errReceiptFail).toEqual({
+      ok: false,
+      blockedByGuard: false,
+      message: 'KIPAPP timeout',
+      sentCount: 0,
+      skippedCount: 0,
+      failedSegment: { segmentStart: '2026-03-25', segmentEnd: '2026-03-31' },
+    });
+  });
 });

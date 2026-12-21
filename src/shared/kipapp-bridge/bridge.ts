@@ -93,10 +93,13 @@ export class ChromeExtensionKipappBridge implements KipappBridge {
   async pushPelaksanaanSegment(
     payload: PushPelaksanaanSegmentPayload,
   ): Promise<KipappBridgeResponse<PushPelaksanaanSegmentResponseData>> {
-    return this.sendCommand<PushPelaksanaanSegmentResponseData>({
-      type: 'PUSH_PELAKSANAAN_SEGMENT',
-      payload,
-    });
+    return this.sendCommand<PushPelaksanaanSegmentResponseData>(
+      {
+        type: 'PUSH_PELAKSANAAN_SEGMENT',
+        payload,
+      },
+      Math.max(this.timeoutMs, 15_000),
+    );
   }
 
   private async sendCommand<T>(
@@ -189,7 +192,7 @@ export class ChromeExtensionKipappBridge implements KipappBridge {
  * 3. `ChromeExtensionKipappBridge` untuk pemakaian normal.
  */
 export function resolveDefaultKipappBridge(config: KipappExtensionConfig): KipappBridge {
-  if (typeof window !== 'undefined') {
+  if (process.env.NODE_ENV !== 'production' && typeof window !== 'undefined') {
     const windowBridge = (window as { __KINARA_KIPAPP_BRIDGE__?: KipappBridge })
       .__KINARA_KIPAPP_BRIDGE__;
     if (windowBridge && typeof windowBridge.ping === 'function') {

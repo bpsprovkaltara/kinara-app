@@ -5,7 +5,7 @@
  * APPROVED, payloadHash deterministik, dan derivasi status pengiriman.
  */
 
-import { createHash } from 'node:crypto';
+export type KipappPayloadSha256Fn = (canonicalPayload: string) => string;
 
 export type KipappDeliveryStatus = 'belum_dikirim' | 'terkirim' | 'perlu_kirim_ulang';
 
@@ -223,14 +223,17 @@ export function resolveApprovedEvidence(
 }
 
 /** Hitung hash SHA-256 deterministik atas konten relevan satu segmen pelaksanaan. */
-export function computeKipappSegmentPayloadHash(input: {
-  title: string;
-  description: string | null;
-  segmentStart: string;
-  segmentEnd: string;
-  kipappRkId: string;
-  buktiDukungUrl: string | null;
-}): string {
+export function computeKipappSegmentPayloadHash(
+  input: {
+    title: string;
+    description: string | null;
+    segmentStart: string;
+    segmentEnd: string;
+    kipappRkId: string;
+    buktiDukungUrl: string | null;
+  },
+  sha256: KipappPayloadSha256Fn,
+): string {
   const canonical = JSON.stringify({
     title: input.title.trim(),
     description: input.description?.trim() || null,
@@ -239,7 +242,7 @@ export function computeKipappSegmentPayloadHash(input: {
     kipappRkId: input.kipappRkId.trim(),
     buktiDukungUrl: input.buktiDukungUrl?.trim() || null,
   });
-  return createHash('sha256').update(canonical).digest('hex');
+  return sha256(canonical);
 }
 
 function segmentKey(start: string | Date, end: string | Date): string {

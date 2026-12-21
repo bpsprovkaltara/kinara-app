@@ -51,6 +51,7 @@ import {
   selectKipappReadyToSendItems,
   useKipappKirimBulk,
 } from "@/presentation/hooks/use-kipapp-kirim-bulk";
+import { KipappConnectionCard } from "@/presentation/components/kipapp/kipapp-connection-card";
 import { KipappIdentityGuardGate } from "@/presentation/components/kipapp/kipapp-identity-guard-gate";
 import { TaskKipappBulkDialog } from "@/presentation/components/task/task-kipapp-bulk-dialog";
 
@@ -565,6 +566,11 @@ export default function TaskPage() {
           }
           isBulkKirimRunning={kipappBulk.isRunning}
         />
+
+        {/* Kartu status koneksi ekstensi KIPAPP bila belum terhubung (pasang / perbarui / non-Chromium) */}
+        {kipappGuard.connection.status !== "connected" && (
+          <KipappConnectionCard guard={kipappGuard} />
+        )}
 
         {/* Peringatan Identity Guard KIPAPP bila akun sesi belum login atau tidak cocok */}
         {kipappGuard.connection.status === "connected" &&

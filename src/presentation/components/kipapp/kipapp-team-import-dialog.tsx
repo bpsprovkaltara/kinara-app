@@ -175,7 +175,7 @@ export function KipappTeamImportDialog({
 
         <div className="space-y-4">
           {guard.connection.status !== 'connected' ? (
-            <KipappConnectionCard />
+            <KipappConnectionCard guard={guard} />
           ) : (
             <KipappIdentityGuardGate guard={guard} />
           )}

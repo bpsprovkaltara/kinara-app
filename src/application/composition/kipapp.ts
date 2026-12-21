@@ -10,12 +10,23 @@ import {
   type KipappImportService,
 } from '@/application/services/kipapp/kipapp-import-service';
 import {
+  resolveKipappImportAccess,
+  type KipappImportAccess,
+} from '@/application/services/kipapp/kipapp-import-scope-policy';
+import {
   createKipappKirimService,
   type KipappKirimService,
 } from '@/application/services/kipapp/kipapp-kirim-service';
 
 export function resolveKipappImportService(): KipappImportService {
   return createKipappImportService({ prisma, invalidateCaches: invalidatePlanningViews });
+}
+
+export async function resolveKipappImportAccessForSession(
+  session: Parameters<typeof resolveKipappImportAccess>[1],
+  requestedTimId?: string,
+): Promise<KipappImportAccess> {
+  return resolveKipappImportAccess(prisma, session, requestedTimId);
 }
 
 export function resolveKipappKirimService(): KipappKirimService {

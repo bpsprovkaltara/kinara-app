@@ -5,10 +5,13 @@
  * ringkasan status pengiriman untuk daftar/detail aktivitas.
  */
 
+import { createHash } from 'node:crypto';
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import type { AppError } from '@/application/errors/AppError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 import { ValidationError } from '@/application/errors/ValidationError';
+import { err, ok, type Result } from '@/shared-kernel/result';
 import {
   computeKipappSegmentPayloadHash,
   deriveKipappDeliveryStatus,
@@ -59,7 +62,10 @@ export interface KipappKirimReceiptResult {
 }
 
 export interface KipappKirimService {
-  prepare(input: { aktivitasId: string; pegawaiId: string }): Promise<KipappKirimPrepareResult>;
+  prepare(input: {
+    aktivitasId: string;
+    pegawaiId: string;
+  }): Promise<Result<KipappKirimPrepareResult, AppError>>;
   recordReceipt(input: {
     aktivitasId: string;
     pegawaiId: string;
@@ -69,7 +75,7 @@ export interface KipappKirimService {
     success: boolean;
     externalId?: string | null;
     errorMessage?: string | null;
-  }): Promise<KipappKirimReceiptResult>;
+  }): Promise<Result<KipappKirimReceiptResult, AppError>>;
   summarizeForAktivitasList(
     aktivitasIds: readonly string[],
     pegawaiId: string,
@@ -79,6 +85,10 @@ export interface KipappKirimService {
 export interface KipappKirimServiceDeps {
   prisma: PrismaClient;
   appBaseUrl?: string;
+}
+
+function sha256Hex(canonicalPayload: string): string {
+  return createHash('sha256').update(canonicalPayload).digest('hex');
 }
 
 function toUtcDateOnly(isoDate: string): Date {
@@ -191,14 +201,17 @@ function computeSummaryForRecord(
   );
   const expectedSegments = rawSegments.map((seg) => ({
     ...seg,
-    payloadHash: computeKipappSegmentPayloadHash({
-      title: record.name,
-      description: record.description,
-      segmentStart: seg.segmentStart,
-      segmentEnd: seg.segmentEnd,
-      kipappRkId: eligibility.kipappRkId,
-      buktiDukungUrl: evidence.url,
-    }),
+    payloadHash: computeKipappSegmentPayloadHash(
+      {
+        title: record.name,
+        description: record.description,
+        segmentStart: seg.segmentStart,
+        segmentEnd: seg.segmentEnd,
+        kipappRkId: eligibility.kipappRkId,
+        buktiDukungUrl: evidence.url,
+      },
+      sha256Hex,
+    ),
   }));
 
   const planned = planKipappSegments(expectedSegments, record.kipappReceipts);
@@ -248,28 +261,32 @@ export function createKipappKirimService(deps: KipappKirimServiceDeps): KipappKi
       });
 
       if (!record) {
-        throw new NotFoundError('Aktivitas tidak ditemukan');
+        return err(new NotFoundError('Aktivitas tidak ditemukan'));
       }
 
       if (!isOwnedByPegawaiForKipapp(record, pegawaiId)) {
-        throw new AuthorizationError('Hanya pemilik aktivitas yang dapat mengirim ke KIPAPP');
+        return err(
+          new AuthorizationError('Hanya pemilik aktivitas yang dapat mengirim ke KIPAPP'),
+        );
       }
 
       const computed = computeSummaryForRecord(record, pegawaiId, appBaseUrl);
       if (!computed.summary.eligible || !computed.kipappRkId || !computed.summary.status) {
-        throw new ValidationError(
-          computed.summary.ineligibilityReason ?? 'Aktivitas tidak layak dikirim ke KIPAPP',
+        return err(
+          new ValidationError(
+            computed.summary.ineligibilityReason ?? 'Aktivitas tidak layak dikirim ke KIPAPP',
+          ),
         );
       }
 
-      return {
+      return ok({
         aktivitasId: record.id,
         kipappRkId: computed.kipappRkId,
         status: computed.summary.status,
         hasLocalOnlyEvidence: computed.summary.hasLocalOnlyEvidence,
         buktiDukungUrl: computed.evidenceUrl,
         segments: computed.plannedSegments,
-      };
+      });
     },
 
     async recordReceipt(input) {
@@ -290,11 +307,13 @@ export function createKipappKirimService(deps: KipappKirimServiceDeps): KipappKi
       });
 
       if (!record) {
-        throw new NotFoundError('Aktivitas tidak ditemukan');
+        return err(new NotFoundError('Aktivitas tidak ditemukan'));
       }
 
       if (!isOwnedByPegawaiForKipapp(record, pegawaiId)) {
-        throw new AuthorizationError('Hanya pemilik aktivitas yang dapat mencatat resi KIPAPP');
+        return err(
+          new AuthorizationError('Hanya pemilik aktivitas yang dapat mencatat resi KIPAPP'),
+        );
       }
 
       const startDate = toUtcDateOnly(segmentStart);
@@ -379,7 +398,7 @@ export function createKipappKirimService(deps: KipappKirimServiceDeps): KipappKi
         appBaseUrl,
       );
 
-      return {
+      return ok({
         receipt: {
           id: saved.id,
           aktivitasId: saved.aktivitasId,
@@ -391,7 +410,7 @@ export function createKipappKirimService(deps: KipappKirimServiceDeps): KipappKi
           lastError: saved.lastError,
         },
         summary: recomputed.summary,
-      };
+      });
     },
 
     async summarizeForAktivitasList(aktivitasIds, pegawaiId) {

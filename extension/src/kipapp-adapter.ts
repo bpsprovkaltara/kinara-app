@@ -316,10 +316,6 @@ export function createKipappAdapter(options: KipappAdapterOptions = {}): KipappA
     if (exactMatch) {
       return extractKegiatanId(exactMatch);
     }
-    for (let i = rows.length - 1; i >= 0; i--) {
-      const id = extractKegiatanId(rows[i]);
-      if (id) return id;
-    }
     return null;
   };
 

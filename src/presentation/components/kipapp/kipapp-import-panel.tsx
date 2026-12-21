@@ -30,10 +30,15 @@ import { Label } from '@/presentation/components/registry-ui/label';
 import { usePeriodeList } from '@/presentation/hooks/use-periode';
 import type { KipappIdentityGuardState } from '@/presentation/hooks/use-kipapp-identity-guard';
 import {
+  KIPAPP_SCOPE_LABELS,
   useKipappImportOrchestrator,
   type KipappImportStepState,
   type KipappImportStepStatus,
 } from '@/presentation/hooks/use-kipapp-import-orchestrator';
+import {
+  KIPAPP_IMPORT_SCOPES,
+  type KipappImportScope,
+} from '@/shared/kipapp-bridge/protocol';
 
 const STEP_STATUS_META: Record<
   KipappImportStepStatus,
@@ -172,12 +177,17 @@ export function KipappImportPanel({ guard }: KipappImportPanelProps) {
   );
 
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
+  const [selectedSingleScope, setSelectedSingleScope] = useState<KipappImportScope>('tim_matriks');
   const tahun = selectedYear ?? activePeriodeYear;
 
   const orchestrator = useKipappImportOrchestrator({ guard });
 
   const handleRunImport = () => {
     void orchestrator.runImport({ tahun });
+  };
+
+  const handleRunSingleScopeImport = () => {
+    void orchestrator.runImport({ tahun, scopes: [selectedSingleScope] });
   };
 
   return (
@@ -225,6 +235,44 @@ export function KipappImportPanel({ guard }: KipappImportPanelProps) {
             {orchestrator.isRunning ? 'Mengimpor dari KIPAPP...' : 'Impor dari KIPAPP'}
           </Button>
         </div>
+
+        <details className="rounded-lg border border-border-default bg-muted/20 p-3">
+          <summary className="cursor-pointer text-xs font-medium text-content-secondary hover:text-foreground">
+            Opsi Lanjutan: Impor 1 Scope Spesifik via Ekstensi
+          </summary>
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="space-y-1.5">
+              <Label htmlFor="kipapp-single-scope">Scope Impor Ekstensi</Label>
+              <select
+                id="kipapp-single-scope"
+                aria-label="Scope Impor Ekstensi"
+                value={selectedSingleScope}
+                onChange={(event) =>
+                  setSelectedSingleScope(event.target.value as KipappImportScope)
+                }
+                disabled={orchestrator.isRunning}
+                className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                {KIPAPP_IMPORT_SCOPES.map((scope) => (
+                  <option key={scope} value={scope}>
+                    {KIPAPP_SCOPE_LABELS[scope]} ({scope})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleRunSingleScopeImport}
+              disabled={!guard.canProceed || orchestrator.isRunning}
+            >
+              <Download className="mr-2 h-4 w-4" aria-hidden />
+              Impor Scope Terpilih
+            </Button>
+          </div>
+        </details>
 
         {!guard.canProceed && (
           <p className="text-xs text-content-secondary">

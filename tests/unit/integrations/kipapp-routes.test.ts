@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'bun:test';
 import { NextRequest } from 'next/server';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { ConflictError } from '@/application/errors/ConflictError';
 import { NotFoundError } from '@/application/errors/NotFoundError';
+import { resolveKipappImportAccess } from '@/application/services/kipapp/kipapp-import-scope-policy';
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -10,11 +12,17 @@ const mocks = vi.hoisted(() => ({
   findManyAnggotaTim: vi.fn(),
 }));
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: mocks.auth }));
-vi.mock('@/infrastructure/database/prisma/client', () => ({
-  prisma: { anggotaTim: { findMany: mocks.findManyAnggotaTim } },
-}));
 vi.mock('@/application/composition/kipapp', () => ({
   resolveKipappImportService: () => ({ importPayload: mocks.importPayload, reprocess: mocks.reprocess }),
+  resolveKipappImportAccessForSession: (
+    session: Parameters<typeof resolveKipappImportAccess>[1],
+    requestedTimId?: string,
+  ) =>
+    resolveKipappImportAccess(
+      { anggotaTim: { findMany: mocks.findManyAnggotaTim } } as never,
+      session,
+      requestedTimId,
+    ),
 }));
 
 const admin = { user: { id: 'u1', pegawai: { id: 'peg-admin', role: 'ADMIN_HR' } } };
@@ -100,13 +108,16 @@ describe('route impor KIPAPP', () => {
     );
   });
 
-  it('Ketua Tim A menyisipkan entri Tim B bersama Tim A: Tim B disaring total (0 mutasi Tim B) + warning', async () => {
+  it('Ketua Tim A menyertakan timId: route meneruskan allowedKipappTimIds ke service dan mengembalikan warning dari service', async () => {
     const route = await import('@/app/api/v1/integrations/kipapp/import/route');
     mocks.auth.mockResolvedValueOnce(ketuaTimA);
     mocks.findManyAnggotaTim.mockResolvedValueOnce([
       { timId: 'tim-a', tim: { kipappTimId: '61088' } },
     ]);
-    mocks.importPayload.mockResolvedValueOnce(result('OK'));
+    mocks.importPayload.mockResolvedValueOnce({
+      ...result('OK'),
+      warnings: ['1 entri di luar cakupan tim Anda diabaikan.'],
+    });
 
     const res = await route.POST(
       post(
@@ -125,7 +136,11 @@ describe('route impor KIPAPP', () => {
     expect(res.status).toBe(201);
     expect(mocks.importPayload).toHaveBeenCalledWith(
       expect.objectContaining({
-        payload: [{ timkerjaid: '61088', rkproyekid: 'rk-a' }],
+        payload: [
+          { timkerjaid: '61088', rkproyekid: 'rk-a' },
+          { timkerjaid: '99999', rkproyekid: 'rk-b' },
+        ],
+        allowedKipappTimIds: new Set(['61088']),
       }),
     );
     const json = await res.json();
@@ -134,7 +149,7 @@ describe('route impor KIPAPP', () => {
     );
   });
 
-  it('Ketua Tim A menargetkan timId Tim B atau mengirim hanya entri Tim B → 403 tanpa memanggil service', async () => {
+  it('Ketua Tim A menargetkan timId Tim B → 403 sebelum service; 0 entri terotorisasi dari service → 403', async () => {
     const route = await import('@/app/api/v1/integrations/kipapp/import/route');
 
     mocks.auth.mockResolvedValueOnce(ketuaTimA);
@@ -151,11 +166,15 @@ describe('route impor KIPAPP', () => {
       ),
     );
     expect(wrongTimIdRes.status).toBe(403);
+    expect(mocks.importPayload).not.toHaveBeenCalled();
 
     mocks.auth.mockResolvedValueOnce(ketuaTimA);
     mocks.findManyAnggotaTim.mockResolvedValueOnce([
       { timId: 'tim-a', tim: { kipappTimId: '61088' } },
     ]);
+    mocks.importPayload.mockRejectedValueOnce(
+      new AuthorizationError('Payload tidak memuat entri untuk tim yang Anda ketuai.'),
+    );
     const foreignOnlyRes = await route.POST(
       post(
         JSON.stringify({
@@ -166,7 +185,11 @@ describe('route impor KIPAPP', () => {
       ),
     );
     expect(foreignOnlyRes.status).toBe(403);
-    expect(mocks.importPayload).not.toHaveBeenCalled();
+    expect(mocks.importPayload).toHaveBeenCalledWith(
+      expect.objectContaining({
+        allowedKipappTimIds: new Set(['61088']),
+      }),
+    );
   });
 
   it('raw identik sedang diproses → 409', async () => {

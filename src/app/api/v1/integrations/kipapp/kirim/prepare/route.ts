@@ -9,6 +9,7 @@ import { auth } from '@/infrastructure/auth/auth';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { unwrap } from '@/interface-adapters/http/unwrap';
 import { ok } from '@/interface-adapters/http/api-response';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { resolveKipappKirimService } from '@/application/composition/kipapp';
@@ -39,10 +40,12 @@ export async function POST(request: NextRequest) {
     }
 
     const service = resolveKipappKirimService();
-    const result = await service.prepare({
-      aktivitasId: parsed.data.aktivitasId,
-      pegawaiId,
-    });
+    const result = unwrap(
+      await service.prepare({
+        aktivitasId: parsed.data.aktivitasId,
+        pegawaiId,
+      }),
+    );
 
     return ok(result);
   });

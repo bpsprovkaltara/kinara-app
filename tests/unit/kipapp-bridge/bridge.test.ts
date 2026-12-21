@@ -167,6 +167,41 @@ describe('ChromeExtensionKipappBridge', () => {
     );
     expect(res).toEqual({ ok: true, data: scopeResponse });
   });
+
+  it('mengirim PUSH_PELAKSANAAN_SEGMENT dengan timeout minimum 15 detik melebihi timeoutMs default', async () => {
+    const sendMessage = mock(
+      (_extId: string, _message: unknown, callback: (response: unknown) => void) => {
+        setTimeout(() => {
+          callback({ ok: true, data: { externalId: 'keg-77', operation: 'create' } });
+        }, 45);
+      },
+    );
+    const bridge = new ChromeExtensionKipappBridge({
+      extensionId: 'ext-id-123',
+      timeoutMs: 15,
+      getRuntime: () => ({ sendMessage }),
+    });
+
+    const res = await bridge.pushPelaksanaanSegment({
+      kipappRkId: 'rk-55',
+      segmentStart: '2026-03-25',
+      segmentEnd: '2026-03-31',
+      title: 'Pengolahan Susenas',
+      description: null,
+      buktiDukungUrl: null,
+      externalId: null,
+    });
+
+    expect(res).toEqual({
+      ok: true,
+      data: { externalId: 'keg-77', operation: 'create' },
+    });
+    expect(sendMessage).toHaveBeenCalledWith(
+      'ext-id-123',
+      expect.objectContaining({ type: 'PUSH_PELAKSANAAN_SEGMENT' }),
+      expect.any(Function),
+    );
+  });
 });
 
 describe('FakeKipappBridge', () => {
@@ -267,5 +302,39 @@ describe('resolveDefaultKipappBridge', () => {
     });
 
     expect(bridge).toBeInstanceOf(ChromeExtensionKipappBridge);
+  });
+
+  it('mengabaikan window.__KINARA_KIPAPP_BRIDGE__ pada NODE_ENV=production dan tetap memakainya di non-production', () => {
+    const injectedBridge = new FakeKipappBridge({ state: 'connected' });
+    const env = process.env as Record<string, string | undefined>;
+    const prevNodeEnv = env.NODE_ENV;
+    const prevWindow = (globalThis as { window?: unknown }).window;
+
+    try {
+      (globalThis as { window?: unknown }).window = {
+        __KINARA_KIPAPP_BRIDGE__: injectedBridge,
+      };
+
+      const cfg = {
+        extensionId: 'ext-prod',
+        installUrl: 'https://chromewebstore.google.com/',
+        minExtensionVersion: '0.1.0',
+        kipappUrl: 'https://kipapp.bps.go.id',
+        devFixtureMode: false,
+      };
+
+      env.NODE_ENV = 'test';
+      expect(resolveDefaultKipappBridge(cfg)).toBe(injectedBridge);
+
+      env.NODE_ENV = 'production';
+      expect(resolveDefaultKipappBridge(cfg)).toBeInstanceOf(ChromeExtensionKipappBridge);
+    } finally {
+      env.NODE_ENV = prevNodeEnv;
+      if (prevWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        (globalThis as { window?: unknown }).window = prevWindow;
+      }
+    }
   });
 });

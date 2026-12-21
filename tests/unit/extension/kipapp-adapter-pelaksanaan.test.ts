@@ -72,6 +72,42 @@ describe('extension KIPAPP HTTP adapter — PUSH_PELAKSANAAN_SEGMENT contract', 
     expect(getUrl).toContain('tanggalmulai=2026-03-25');
   });
 
+  it('saat re-GET tidak memuat baris yang cocok (RK, tanggal, judul): mengembalikan INTERNAL_ERROR bukan ID baris terakhir', async () => {
+    const fetchStub = mock(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        return jsonResponse({ status: true, message: 'Berhasil disimpan' }, { status: 201 });
+      }
+      if (init?.method === 'GET') {
+        return jsonResponse({
+          data: [
+            {
+              kegiatanperhariid: '999999',
+              rkproyekid: 'rk-kipapp-55',
+              tanggalmulai: '2026-03-25',
+              tanggalselesai: '2026-03-31',
+              uraian: 'Kegiatan Lain Yang Tidak Cocok',
+            },
+          ],
+        });
+      }
+      throw new Error(`Unexpected call: ${init?.method} ${url}`);
+    });
+
+    const adapter = createKipappAdapter({
+      baseUrl: 'https://kipapp.bps.go.id',
+      fetchFn: fetchStub as unknown as typeof fetch,
+    });
+
+    const result = await adapter.pushPelaksanaanSegment(baseSegment);
+
+    expect(result).toEqual({
+      ok: false,
+      error: expect.objectContaining({
+        code: 'INTERNAL_ERROR',
+      }),
+    });
+  });
+
   it('saat externalId tersedia: melakukan PUT ke entri eksisting tanpa re-GET', async () => {
     const fetchStub = mock(async (_url: string, init?: RequestInit) => {
       if (init?.method === 'PUT') {

@@ -86,14 +86,19 @@ export const kipappIntegrationKeys = {
     [...kipappIntegrationKeys.batches(), filters] as const,
 };
 
-/** Kirim payload impor KIPAPP ke endpoint backend Kinara. */
-export async function postKipappImport(
-  input: PostKipappImportInput,
-): Promise<KipappImportResultDto> {
-  const response = await fetch('/api/v1/integrations/kipapp/import', {
+interface PostKipappJsonOptions {
+  body?: unknown;
+  fallbackErrorMessage: (status: number) => string;
+  missingDataMessage?: string;
+  /** Route reprocess mengembalikan HTTP 400 dengan `data` ketika hasil pipeline ERROR. */
+  allowDataOnError?: boolean;
+}
+
+async function postKipappJson<T>(url: string, options: PostKipappJsonOptions): Promise<T> {
+  const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
+    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
   });
 
   const contentType = response.headers.get('content-type') ?? '';
@@ -106,62 +111,56 @@ export async function postKipappImport(
 
   const json = (await response.json()) as {
     success?: boolean;
-    data?: KipappImportResultDto;
+    data?: T;
     error?: string;
     details?: unknown;
   };
 
+  if (options.allowDataOnError && json.data !== undefined) {
+    return json.data;
+  }
+
   if (!response.ok) {
     throw new ApiError(
-      json.error || `Gagal mengimpor scope ${input.scope} (HTTP ${response.status}).`,
+      json.error || options.fallbackErrorMessage(response.status),
       response.status,
       json.details,
     );
   }
 
-  if (!json.data) {
-    throw new ApiError('Respons impor KIPAPP tidak memuat hasil batch.', response.status);
+  if (json.data === undefined) {
+    throw new ApiError(
+      options.missingDataMessage ?? 'Respons integrasi KIPAPP tidak memuat data.',
+      response.status,
+    );
   }
 
   return json.data;
+}
+
+/** Kirim payload impor KIPAPP ke endpoint backend Kinara. */
+export async function postKipappImport(
+  input: PostKipappImportInput,
+): Promise<KipappImportResultDto> {
+  return postKipappJson<KipappImportResultDto>('/api/v1/integrations/kipapp/import', {
+    body: input,
+    fallbackErrorMessage: (status) =>
+      `Gagal mengimpor scope ${input.scope} (HTTP ${status}).`,
+    missingDataMessage: 'Respons impor KIPAPP tidak memuat hasil batch.',
+  });
 }
 
 /** Memproses ulang satu raw payload KIPAPP berdasarkan ID. */
 export async function reprocessKipappRawPayload(
   rawPayloadId: string,
 ): Promise<KipappImportResultDto> {
-  const response = await fetch(
+  return postKipappJson<KipappImportResultDto>(
     `/api/v1/integrations/kipapp/raw-payloads/${encodeURIComponent(rawPayloadId)}/reprocess`,
     {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      fallbackErrorMessage: (status) =>
+        `Gagal memproses ulang payload KIPAPP (HTTP ${status}).`,
+      allowDataOnError: true,
     },
-  );
-
-  const contentType = response.headers.get('content-type') ?? '';
-  if (!contentType.includes('application/json')) {
-    throw new ApiError(
-      `Server mengembalikan HTTP ${response.status}: ${response.statusText}`,
-      response.status,
-    );
-  }
-
-  const json = (await response.json()) as {
-    success?: boolean;
-    data?: KipappImportResultDto;
-    error?: string;
-    details?: unknown;
-  };
-
-  // Route reprocess mengembalikan HTTP 400 dengan `data` ketika hasil pipeline ERROR.
-  if (json.data) {
-    return json.data;
-  }
-
-  throw new ApiError(
-    json.error || `Gagal memproses ulang payload KIPAPP (HTTP ${response.status}).`,
-    response.status,
-    json.details,
   );
 }
 

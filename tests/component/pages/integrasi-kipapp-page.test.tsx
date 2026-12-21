@@ -217,6 +217,70 @@ describe('halaman Integrasi KIPAPP (/integrasi/kipapp)', () => {
     });
   });
 
+  it('opsi lanjutan Impor 1 Scope Spesifik via Ekstensi hanya menjalankan 1 scope terpilih', async () => {
+    const bridge = new FakeKipappBridge({
+      state: 'connected',
+      version: '0.1.0',
+      activeProfile: MATCHING_PROFILE,
+      importScopePayloads: {
+        tim_matriks: [{ timkerjaid: '61088' }],
+        proyek: [{ proyekid: '398951' }],
+        rk_proyek: [{ rkproyekid: '901001' }],
+      },
+    });
+
+    const importedScopes: string[] = [];
+
+    globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('/api/v1/periode')) {
+        return jsonRes({
+          success: true,
+          data: [{ id: 'per-2026', name: 'Tahun 2026', year: 2026, isActive: true }],
+        });
+      }
+      if (url.includes('/api/v1/integrations/kipapp/batches')) {
+        return jsonRes({ success: true, data: [], total: 0 });
+      }
+      if (url.includes('/api/v1/integrations/kipapp/import')) {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { scope: string };
+        importedScopes.push(body.scope);
+        return jsonRes(
+          {
+            success: true,
+            data: {
+              batchId: `batch-${body.scope}`,
+              rawPayloadId: `raw-${body.scope}`,
+              status: 'OK',
+              counters: { inserted: 1, updated: 0, skipped: 0, failed: 0 },
+              errorDetails: [],
+              reused: false,
+              warnings: [],
+            },
+          },
+          201,
+        );
+      }
+      return jsonRes({ success: true, data: [] });
+    }) as unknown as typeof fetch;
+
+    renderIntegrasiPage(bridge);
+
+    expect(await screen.findByText('Akun KIPAPP terverifikasi')).toBeTruthy();
+
+    const singleScopeSelect = screen.getByLabelText(/Scope Impor Ekstensi/i) as HTMLSelectElement;
+    fireEvent.change(singleScopeSelect, { target: { value: 'proyek' } });
+
+    const singleImportButton = screen.getByRole('button', { name: /Impor Scope Terpilih/i });
+    await act(async () => {
+      fireEvent.click(singleImportButton);
+    });
+
+    await waitFor(() => {
+      expect(importedScopes).toEqual(['proyek']);
+    });
+  });
+
   it('menampilkan riwayat batch beserta rincian galat dan menjalankan Proses Ulang (reprocess)', async () => {
     const bridge = new FakeKipappBridge({
       state: 'connected',
