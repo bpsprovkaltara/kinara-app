@@ -7,6 +7,8 @@
 
 import type { KipappExtensionConfig } from '@/shared/config/kipapp-extension';
 import type {
+  FetchImportScopeParams,
+  FetchImportScopeResponseData,
   KipappActiveProfile,
   KipappBridgeRequest,
   KipappBridgeResponse,
@@ -20,6 +22,9 @@ import { FakeKipappBridge } from './fake-bridge';
 export interface KipappBridge {
   ping(): Promise<KipappBridgeResponse<PingResponseData>>;
   getActiveProfile(): Promise<KipappBridgeResponse<KipappActiveProfile>>;
+  fetchImportScope(
+    params: FetchImportScopeParams,
+  ): Promise<KipappBridgeResponse<FetchImportScopeResponseData>>;
   pushPelaksanaanSegment(
     payload: PushPelaksanaanSegmentPayload,
   ): Promise<KipappBridgeResponse<PushPelaksanaanSegmentResponseData>>;
@@ -76,6 +81,15 @@ export class ChromeExtensionKipappBridge implements KipappBridge {
     return this.sendCommand<KipappActiveProfile>({ type: 'GET_ACTIVE_PROFILE' });
   }
 
+  async fetchImportScope(
+    params: FetchImportScopeParams,
+  ): Promise<KipappBridgeResponse<FetchImportScopeResponseData>> {
+    return this.sendCommand<FetchImportScopeResponseData>(
+      { type: 'FETCH_IMPORT_SCOPE', payload: params },
+      Math.max(this.timeoutMs, 15_000),
+    );
+  }
+
   async pushPelaksanaanSegment(
     payload: PushPelaksanaanSegmentPayload,
   ): Promise<KipappBridgeResponse<PushPelaksanaanSegmentResponseData>> {
@@ -85,7 +99,10 @@ export class ChromeExtensionKipappBridge implements KipappBridge {
     });
   }
 
-  private async sendCommand<T>(request: KipappBridgeRequest): Promise<KipappBridgeResponse<T>> {
+  private async sendCommand<T>(
+    request: KipappBridgeRequest,
+    timeoutMs = this.timeoutMs,
+  ): Promise<KipappBridgeResponse<T>> {
     if (!this.extensionId) {
       return {
         ok: false,
@@ -124,7 +141,7 @@ export class ChromeExtensionKipappBridge implements KipappBridge {
             message: 'Ekstensi KIPAPP tidak merespons dalam batas waktu.',
           },
         });
-      }, this.timeoutMs);
+      }, timeoutMs);
 
       try {
         runtime.sendMessage(this.extensionId, request, (rawResponse) => {

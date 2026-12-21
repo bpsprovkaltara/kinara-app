@@ -36,7 +36,12 @@ const kipappAdapter = createKipappAdapter();
 const handleMessage = createExtensionMessageHandler({
   version: manifestVersion,
   protocolVersion: KIPAPP_BRIDGE_PROTOCOL_VERSION,
-  capabilities: ['PING', 'GET_ACTIVE_PROFILE', 'PUSH_PELAKSANAAN_SEGMENT'],
+  capabilities: [
+    'PING',
+    'GET_ACTIVE_PROFILE',
+    'FETCH_IMPORT_SCOPE',
+    'PUSH_PELAKSANAAN_SEGMENT',
+  ],
   allowedOrigins: DEFAULT_ALLOWED_KINARA_ORIGINS,
   kipappAdapter,
 });

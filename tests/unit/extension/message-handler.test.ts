@@ -21,10 +21,19 @@ describe('extension background message handler', () => {
   const handler = createExtensionMessageHandler({
     version: KIPAPP_EXTENSION_VERSION,
     protocolVersion: KIPAPP_BRIDGE_PROTOCOL_VERSION,
-    capabilities: ['PING', 'GET_ACTIVE_PROFILE'],
+    capabilities: ['PING', 'GET_ACTIVE_PROFILE', 'FETCH_IMPORT_SCOPE'],
     allowedOrigins: DEFAULT_ALLOWED_KINARA_ORIGINS,
     kipappAdapter: {
       getActiveProfile: async () => ({ ok: true, data: activeProfile }),
+      fetchImportScope: async (params) => ({
+        ok: true,
+        data: {
+          scope: params.scope,
+          tahun: params.tahun,
+          payload: [{ timkerjaid: params.timkerjaid ?? '61088' }],
+          externalKey: `kipapp:${params.scope}:${params.tahun}`,
+        },
+      }),
     },
   });
 
@@ -39,7 +48,7 @@ describe('extension background message handler', () => {
       data: {
         version: '0.1.0',
         protocolVersion: 1,
-        capabilities: ['PING', 'GET_ACTIVE_PROFILE'],
+        capabilities: ['PING', 'GET_ACTIVE_PROFILE', 'FETCH_IMPORT_SCOPE'],
       },
     });
   });
@@ -79,6 +88,13 @@ describe('extension background message handler', () => {
             message: 'Sesi KIPAPP belum login.',
           },
         }),
+        fetchImportScope: async () => ({
+          ok: false,
+          error: {
+            code: 'UNAUTHENTICATED_KIPAPP',
+            message: 'Sesi KIPAPP belum login.',
+          },
+        }),
       },
     });
 
@@ -111,9 +127,41 @@ describe('extension background message handler', () => {
     });
   });
 
+  it('meneruskan FETCH_IMPORT_SCOPE ke kipappAdapter untuk origin yang diizinkan', async () => {
+    const response = await handler(
+      {
+        type: 'FETCH_IMPORT_SCOPE',
+        payload: { scope: 'tim_matriks', tahun: 2026, timkerjaid: '61270' },
+      },
+      { origin: 'https://kinara.bps.go.id' },
+    );
+
+    expect(response).toEqual({
+      ok: true,
+      data: {
+        scope: 'tim_matriks',
+        tahun: 2026,
+        payload: [{ timkerjaid: '61270' }],
+        externalKey: 'kipapp:tim_matriks:2026',
+      },
+    });
+  });
+
+  it('menolak FETCH_IMPORT_SCOPE dengan payload tidak valid sebagai INVALID_REQUEST', async () => {
+    const response = await handler(
+      { type: 'FETCH_IMPORT_SCOPE', payload: { scope: 'invalid', tahun: 'abc' } },
+      { origin: 'http://localhost:3000' },
+    );
+
+    expect(response).toEqual({
+      ok: false,
+      error: expect.objectContaining({ code: 'INVALID_REQUEST' }),
+    });
+  });
+
   it('mengembalikan UNSUPPORTED_COMMAND untuk perintah allowlist yang belum diaktifkan', async () => {
     const response = await handler(
-      { type: 'FETCH_IMPORT_SCOPE' },
+      { type: 'PUSH_PELAKSANAAN_SEGMENT' },
       { origin: 'http://localhost:3000' },
     );
 
