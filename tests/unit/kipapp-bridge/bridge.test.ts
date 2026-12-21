@@ -104,6 +104,35 @@ describe('ChromeExtensionKipappBridge', () => {
       error: expect.objectContaining({ code: 'TIMEOUT' }),
     });
   });
+
+  it('mengirim GET_ACTIVE_PROFILE ke ekstensi dan mengembalikan profil aktif KIPAPP', async () => {
+    const profile = {
+      kipappPegawaiId: '119403',
+      nip: '197712082000121002',
+      nipBps: '340016185',
+      nama: 'Dr. Mustaqim',
+      jabatan: 'Kepala BPS Provinsi',
+      unitKerja: 'BPS Provinsi Kalimantan Utara',
+    };
+    const sendMessage = mock(
+      (_extId: string, _message: unknown, callback: (response: unknown) => void) => {
+        callback({ ok: true, data: profile });
+      },
+    );
+    const bridge = new ChromeExtensionKipappBridge({
+      extensionId: 'ext-id-123',
+      getRuntime: () => ({ sendMessage }),
+    });
+
+    const res = await bridge.getActiveProfile();
+
+    expect(sendMessage).toHaveBeenCalledWith(
+      'ext-id-123',
+      { type: 'GET_ACTIVE_PROFILE' },
+      expect.any(Function),
+    );
+    expect(res).toEqual({ ok: true, data: profile });
+  });
 });
 
 describe('FakeKipappBridge', () => {
@@ -125,6 +154,35 @@ describe('FakeKipappBridge', () => {
       },
     });
   });
+
+  it('mendukung simulasi profil aktif, sesi belum login, dan galat pada getActiveProfile', async () => {
+    const fake = new FakeKipappBridge({ state: 'connected' });
+
+    fake.setUnauthenticatedKipapp();
+    expect(await fake.getActiveProfile()).toEqual({
+      ok: false,
+      error: expect.objectContaining({ code: 'UNAUTHENTICATED_KIPAPP' }),
+    });
+
+    fake.setActiveProfile({
+      kipappPegawaiId: '119403',
+      nip: '197712082000121002',
+      nipBps: '340016185',
+      nama: 'Dr. Mustaqim',
+      jabatan: 'Kepala BPS Provinsi',
+      unitKerja: null,
+    });
+    expect(await fake.getActiveProfile()).toEqual({
+      ok: true,
+      data: expect.objectContaining({ kipappPegawaiId: '119403', nip: '197712082000121002' }),
+    });
+
+    fake.setActiveProfileError('NETWORK_ERROR', 'Server KIPAPP sedang sibuk.');
+    expect(await fake.getActiveProfile()).toEqual({
+      ok: false,
+      error: { code: 'NETWORK_ERROR', message: 'Server KIPAPP sedang sibuk.' },
+    });
+  });
 });
 
 describe('resolveDefaultKipappBridge', () => {
@@ -133,6 +191,7 @@ describe('resolveDefaultKipappBridge', () => {
       extensionId: '',
       installUrl: 'https://chromewebstore.google.com/',
       minExtensionVersion: '0.1.0',
+      kipappUrl: 'https://kipapp.bps.go.id',
       devFixtureMode: true,
     });
 
@@ -148,6 +207,7 @@ describe('resolveDefaultKipappBridge', () => {
       extensionId: '',
       installUrl: 'https://chromewebstore.google.com/',
       minExtensionVersion: '0.1.0',
+      kipappUrl: 'https://kipapp.bps.go.id',
       devFixtureMode: false,
     });
 

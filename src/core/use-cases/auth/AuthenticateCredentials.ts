@@ -41,6 +41,8 @@ export async function authenticateCredentials(
     pegawai: {
       id: user.pegawai.id,
       nip: user.pegawai.nip,
+      nipBps: user.pegawai.nipBps ?? null,
+      kipappPegawaiId: user.pegawai.kipappPegawaiId ?? null,
       namaLengkap: user.pegawai.namaLengkap,
       jabatan: user.pegawai.jabatan,
       role: user.pegawai.role,

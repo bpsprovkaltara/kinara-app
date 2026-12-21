@@ -4,20 +4,25 @@
  * `minExtensionVersion`, serta saklar dev fixture pada lingkungan pengembangan.
  */
 
+import { DEFAULT_KIPAPP_BASE_URL } from '@/shared/kipapp-bridge/protocol';
+
 export interface KipappExtensionConfig {
   extensionId: string;
   installUrl: string;
   minExtensionVersion: string;
+  kipappUrl: string;
   devFixtureMode: boolean;
 }
 
 export const DEFAULT_KIPAPP_MIN_EXTENSION_VERSION = '0.1.0';
 export const DEFAULT_KIPAPP_INSTALL_URL = 'https://chromewebstore.google.com/';
+export const DEFAULT_KIPAPP_URL = DEFAULT_KIPAPP_BASE_URL;
 
 interface KipappExtensionConfigOverrides {
   extensionId?: string;
   installUrl?: string;
   minExtensionVersion?: string;
+  kipappUrl?: string;
   devFixture?: string;
   nodeEnv?: string;
 }
@@ -46,6 +51,11 @@ export function getKipappExtensionConfig(
         : process.env.NEXT_PUBLIC_KIPAPP_MIN_EXTENSION_VERSION
     )?.trim() || DEFAULT_KIPAPP_MIN_EXTENSION_VERSION;
 
+  const kipappUrlRaw =
+    (overrides ? overrides.kipappUrl : process.env.NEXT_PUBLIC_KIPAPP_URL)?.trim() ||
+    DEFAULT_KIPAPP_URL;
+  const kipappUrl = kipappUrlRaw.replace(/\/+$/, '');
+
   const devFixtureRaw = overrides
     ? overrides.devFixture
     : process.env.NEXT_PUBLIC_KIPAPP_DEV_FIXTURE;
@@ -55,6 +65,7 @@ export function getKipappExtensionConfig(
     extensionId,
     installUrl,
     minExtensionVersion,
+    kipappUrl,
     devFixtureMode: nodeEnv === 'development' && devFixtureRaw === 'true',
   };
 }

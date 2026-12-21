@@ -9,6 +9,7 @@ import {
   KIPAPP_BRIDGE_PROTOCOL_VERSION,
   KIPAPP_EXTENSION_VERSION,
 } from '../../src/shared/kipapp-bridge/protocol';
+import { createKipappAdapter } from './kipapp-adapter';
 import {
   createExtensionMessageHandler,
   type ExtensionMessageSender,
@@ -30,15 +31,18 @@ interface ChromeRuntimeLike {
 const chromeRuntime = (globalThis as { chrome?: { runtime?: ChromeRuntimeLike } }).chrome?.runtime;
 const manifestVersion = chromeRuntime?.getManifest?.().version ?? KIPAPP_EXTENSION_VERSION;
 
+const kipappAdapter = createKipappAdapter();
+
 const handleMessage = createExtensionMessageHandler({
   version: manifestVersion,
   protocolVersion: KIPAPP_BRIDGE_PROTOCOL_VERSION,
-  capabilities: ['PING'],
+  capabilities: ['PING', 'GET_ACTIVE_PROFILE'],
   allowedOrigins: DEFAULT_ALLOWED_KINARA_ORIGINS,
+  kipappAdapter,
 });
 
 chromeRuntime?.onMessageExternal?.addListener((message, sender, sendResponse) => {
-  const response = handleMessage(message, sender);
-  sendResponse(response);
-  return false;
+  void handleMessage(message, sender).then(sendResponse);
+  // Return true agar Chrome MV3 mempertahankan kanal respons untuk handler async.
+  return true;
 });

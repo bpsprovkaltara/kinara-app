@@ -7,11 +7,13 @@
 import {
   KIPAPP_BRIDGE_COMMANDS,
   isAllowedOrigin,
+  type KipappActiveProfile,
   type KipappBridgeCommand,
   type KipappBridgeResponse,
   type KipappCapability,
   type PingResponseData,
 } from '../../src/shared/kipapp-bridge/protocol';
+import type { KipappAdapter } from './kipapp-adapter';
 
 export interface ExtensionMessageSender {
   origin?: string;
@@ -23,7 +25,12 @@ export interface ExtensionMessageHandlerOptions {
   protocolVersion: number;
   capabilities: KipappCapability[];
   allowedOrigins: readonly string[];
+  kipappAdapter?: KipappAdapter;
 }
+
+export type ExtensionMessageResponse = KipappBridgeResponse<
+  PingResponseData | KipappActiveProfile
+>;
 
 const ALLOWED_COMMAND_SET = new Set<string>(KIPAPP_BRIDGE_COMMANDS);
 
@@ -44,10 +51,10 @@ function resolveSenderOrigin(sender: ExtensionMessageSender | undefined): string
 export function createExtensionMessageHandler(options: ExtensionMessageHandlerOptions) {
   const capabilitySet = new Set<KipappCapability>(options.capabilities);
 
-  return function handleExternalMessage(
+  return async function handleExternalMessage(
     message: unknown,
     sender?: ExtensionMessageSender,
-  ): KipappBridgeResponse<PingResponseData> {
+  ): Promise<ExtensionMessageResponse> {
     const senderOrigin = resolveSenderOrigin(sender);
     if (!isAllowedOrigin(senderOrigin, options.allowedOrigins)) {
       return {
@@ -104,6 +111,19 @@ export function createExtensionMessageHandler(options: ExtensionMessageHandlerOp
           message: `Perintah "${typedCommand}" belum tersedia pada ekstensi versi ${options.version}.`,
         },
       };
+    }
+
+    if (typedCommand === 'GET_ACTIVE_PROFILE') {
+      if (!options.kipappAdapter) {
+        return {
+          ok: false,
+          error: {
+            code: 'INTERNAL_ERROR',
+            message: 'Adapter KIPAPP belum dikonfigurasi pada ekstensi.',
+          },
+        };
+      }
+      return options.kipappAdapter.getActiveProfile();
     }
 
     return {

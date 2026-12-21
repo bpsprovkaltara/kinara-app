@@ -32,7 +32,7 @@ export async function auth() {
   // segera mencabut akses meskipun JWT Auth.js masih berlaku.
   const current = await prisma.user.findFirst({
     where: { id: session.user.id, deletedAt: null, isActive: true, pegawai: { deletedAt: null, status: 'AKTIF' } },
-    select: { id: true, email: true, name: true, image: true, pegawai: { select: { id: true, nip: true, namaLengkap: true, jabatan: true, role: true, unitKerja: { select: { id: true, code: true, name: true } } } } },
+    select: { id: true, email: true, name: true, image: true, pegawai: { select: { id: true, nip: true, nipBps: true, kipappPegawaiId: true, namaLengkap: true, jabatan: true, role: true, unitKerja: { select: { id: true, code: true, name: true } } } } },
   });
   if (!current?.pegawai) return null;
   return {
