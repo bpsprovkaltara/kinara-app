@@ -62,10 +62,38 @@ export interface KipappActiveProfile {
   unitKerja: string | null;
 }
 
+/** Payload satu segmen pelaksanaan yang dikirim dari Web Kinara ke ekstensi. */
+export interface PushPelaksanaanSegmentPayload {
+  kipappRkId: string;
+  segmentStart: string;
+  segmentEnd: string;
+  title: string;
+  description: string | null;
+  buktiDukungUrl: string | null;
+  externalId: string | null;
+}
+
+export interface PushPelaksanaanSegmentRequest {
+  type: 'PUSH_PELAKSANAAN_SEGMENT';
+  payload: PushPelaksanaanSegmentPayload;
+}
+
+export interface PushPelaksanaanSegmentResponseData {
+  externalId: string;
+  operation: 'create' | 'update';
+}
+
 export type KipappBridgeRequest =
   | PingRequest
   | GetActiveProfileRequest
-  | { type: Exclude<KipappBridgeCommand, 'PING' | 'GET_ACTIVE_PROFILE'>; payload?: unknown };
+  | PushPelaksanaanSegmentRequest
+  | {
+      type: Exclude<
+        KipappBridgeCommand,
+        'PING' | 'GET_ACTIVE_PROFILE' | 'PUSH_PELAKSANAAN_SEGMENT'
+      >;
+      payload?: unknown;
+    };
 
 export const DEFAULT_ALLOWED_KINARA_ORIGINS: readonly string[] = [
   'http://localhost:3000',

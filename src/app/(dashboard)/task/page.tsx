@@ -45,6 +45,9 @@ import { TaskEditSheet } from "@/presentation/components/task/task-edit-sheet";
 import { TaskDeleteDialog } from "@/presentation/components/task/task-delete-dialog";
 import { Card } from "@/presentation/components/registry-ui/card";
 import { EmptyState } from "@/presentation/components/patterns/empty-state";
+import { useKipappIdentityGuard } from "@/presentation/hooks/use-kipapp-identity-guard";
+import { useKipappKirimSingle } from "@/presentation/hooks/use-kipapp-kirim";
+import { KipappIdentityGuardGate } from "@/presentation/components/kipapp/kipapp-identity-guard-gate";
 
 type ViewMode = "table" | "kanban" | "calendar";
 /** Skop pelaksana: semua / tugas saya / tugas anggota */
@@ -216,6 +219,8 @@ export default function TaskPage() {
   const updateMutation = useUpdateAktivitas();
   const deleteMutation = useDeleteAktivitas();
   const tautkanMutation = useTautkanAktivitas();
+  const kipappGuard = useKipappIdentityGuard();
+  const kipappKirim = useKipappKirimSingle(kipappGuard);
   const { data: rkMilikRes } = useRKAnggotaList(
     isKetuaTim ? { limit: "100" } : { pegawaiId, limit: "100" },
     { enabled: !!pegawaiId },
@@ -544,6 +549,14 @@ export default function TaskPage() {
           siklusOptions={siklusOptions}
         />
 
+        {/* Peringatan Identity Guard KIPAPP bila akun sesi belum login atau tidak cocok */}
+        {kipappGuard.connection.status === "connected" &&
+          (kipappGuard.status === "unauthenticated" ||
+            kipappGuard.status === "mismatch" ||
+            kipappKirim.guardBlocked) && (
+            <KipappIdentityGuardGate guard={kipappGuard} />
+          )}
+
         {/* Views — galat muat ditampilkan terpisah agar tidak terbaca sebagai daftar kosong */}
         {isError && (
           <Card>
@@ -573,6 +586,8 @@ export default function TaskPage() {
             onLinkRk={readOnly ? undefined : handleLinkRk}
             linkingTaskId={tautkanMutation.isPending ? tautkanMutation.variables?.id : null}
             allowMemberLink={isKetuaTim}
+            onKirimKipapp={readOnly ? undefined : (id) => void kipappKirim.kirimSingle(id)}
+            sendingKipappTaskId={kipappKirim.sendingAktivitasId}
           />
         )}
         {!isError && activeView === "kanban" && (

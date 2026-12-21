@@ -11,6 +11,7 @@ import {
   resolveListAktivitasUseCase,
   resolveCreateAktivitasUseCase,
 } from '@/application/composition/aktivitas';
+import { resolveKipappKirimService } from '@/application/composition/kipapp';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
@@ -95,6 +96,14 @@ export async function GET(request: NextRequest) {
       }),
     );
 
+    const kipappSummaryMap =
+      pegawaiSesi?.id && result.data.length > 0
+        ? await resolveKipappKirimService().summarizeForAktivitasList(
+            result.data.map((entity) => entity.toJSON().id),
+            pegawaiSesi.id,
+          )
+        : null;
+
     // Petakan setiap entity ke DTO — shape identik dengan implementasi lama (raw prisma).
     const items = result.data.map((entity) => {
       const props = entity.toJSON();
@@ -148,6 +157,7 @@ export async function GET(request: NextRequest) {
               proyekId: props.kegiatan.proyekId,
             }
           : null,
+        kipappDelivery: kipappSummaryMap?.get(props.id),
       });
     });
 

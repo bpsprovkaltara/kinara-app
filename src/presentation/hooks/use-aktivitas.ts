@@ -6,6 +6,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
+import type { KipappDeliverySummary } from "@/core/services/kipapp-kirim";
 
 interface Aktivitas {
   id: string;
@@ -35,6 +36,7 @@ interface Aktivitas {
   sortOrder: number;
   createdAt: string;
   updatedAt: string;
+  kipappDelivery?: KipappDeliverySummary | null;
 }
 
 export type LampiranStatus = "PENDING" | "APPROVED" | "REJECTED";

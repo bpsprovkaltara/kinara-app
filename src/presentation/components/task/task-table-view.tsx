@@ -54,6 +54,7 @@ import { TimGroupHeader } from "@/presentation/components/task/tim-group-header"
 import { getTeamColor } from "@/shared/utils/team-color";
 import { JENIS_TASK_LABELS } from "@/shared/constants/task.constants";
 import { shouldShowMineBadge } from "@/presentation/components/task/task-ownership";
+import { TaskKipappDeliveryCell } from "@/presentation/components/task/task-kipapp-delivery-cell";
 
 type AktivitasStatus =
   | "TODO"
@@ -102,6 +103,10 @@ export interface TaskTableViewProps {
   linkingTaskId?: string | null;
   /** Ketua boleh menempel catatan anggota, bukan hanya catatannya sendiri. */
   allowMemberLink?: boolean;
+  /** Handler kirim satu pelaksanaan ke KIPAPP (Spec #143). */
+  onKirimKipapp?: (taskId: string) => void;
+  /** ID aktivitas yang sedang diproses kirim ke KIPAPP. */
+  sendingKipappTaskId?: string | null;
 }
 
 function TautkanRkControl({
@@ -212,6 +217,8 @@ function renderTaskRow(
   onLinkRk?: (taskId: string, rkAnggotaId: string) => Promise<void>,
   linkingTaskId?: string | null,
   allowMemberLink = false,
+  onKirimKipapp?: (taskId: string) => void,
+  sendingKipappTaskId?: string | null,
 ) {
   const pelaksana = getPelaksana(task);
   const kegiatan = kegiatanList.find((k: any) => k.id === task.kegiatanId);
@@ -356,6 +363,16 @@ function renderTaskRow(
         )}
       </TableCell>
       <TableCell className="px-6 py-3.5">
+        <TaskKipappDeliveryCell
+          taskId={task.id}
+          taskName={task.name}
+          delivery={task.kipappDelivery}
+          onKirim={onKirimKipapp}
+          isSending={sendingKipappTaskId === task.id}
+          disabled={Boolean(sendingKipappTaskId && sendingKipappTaskId !== task.id)}
+        />
+      </TableCell>
+      <TableCell className="px-6 py-3.5">
         <TooltipProvider delayDuration={300}>
           <div className="flex items-center gap-1">
             {onPelaksanaan && (
@@ -431,6 +448,8 @@ export function TaskTableView({
   onLinkRk,
   linkingTaskId,
   allowMemberLink = false,
+  onKirimKipapp,
+  sendingKipappTaskId,
 }: TaskTableViewProps) {
   const inlineMode = !!onInlineCreate;
 
@@ -512,6 +531,9 @@ export function TaskTableView({
               <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6 text-center">
                 Target
               </TableHead>
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
+                KIPAPP
+              </TableHead>
               <TableHead className="px-6 w-12" />
             </TableRow>
           </TableHeader>
@@ -525,7 +547,7 @@ export function TaskTableView({
             {tasks.length === 0 && onInlineCreate && (
               <TableRow className="hover:bg-transparent">
                 <TableCell
-                  colSpan={7}
+                  colSpan={8}
                   className="px-6 py-8 text-center text-sm text-muted-foreground"
                 >
                   Belum ada aktivitas. Mulai ketik di baris atas untuk menambah.
@@ -537,8 +559,8 @@ export function TaskTableView({
             {groupedTasks
               ? groupedTasks.map((group) => {
                   const isOpen = !collapsedGroups.has(group.timId);
-                  // Kolom: Aktivitas, Kegiatan/RK, Pelaksana (kondisional), Status, Tanggal, Output, Target, Aksi
-                  const colCount = inlineMode ? 7 : 8;
+                  // Kolom: Aktivitas, Kegiatan/RK, Pelaksana (kondisional), Status, Tanggal, Output, Target, KIPAPP, Aksi
+                  const colCount = inlineMode ? 8 : 9;
                   return (
                     <TimGroupHeader
                       key={group.timId}
@@ -564,6 +586,8 @@ export function TaskTableView({
                           onLinkRk,
                           linkingTaskId,
                           allowMemberLink,
+                          onKirimKipapp,
+                          sendingKipappTaskId,
                         ),
                       )}
                     </TimGroupHeader>
@@ -584,6 +608,8 @@ export function TaskTableView({
                     onLinkRk,
                     linkingTaskId,
                     allowMemberLink,
+                    onKirimKipapp,
+                    sendingKipappTaskId,
                   ),
                 )}
           </TableBody>

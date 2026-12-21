@@ -12,6 +12,8 @@ import {
   type KipappBridgeResponse,
   type KipappCapability,
   type PingResponseData,
+  type PushPelaksanaanSegmentPayload,
+  type PushPelaksanaanSegmentResponseData,
 } from './protocol';
 import type { KipappBridge } from './bridge';
 
@@ -22,15 +24,26 @@ export interface FakeKipappBridgeOptions {
   capabilities?: KipappCapability[];
   activeProfile?: KipappActiveProfile | null;
   activeProfileResponse?: KipappBridgeResponse<KipappActiveProfile>;
+  pushPelaksanaanHandler?: (
+    payload: PushPelaksanaanSegmentPayload,
+  ) => Promise<KipappBridgeResponse<PushPelaksanaanSegmentResponseData>>;
 }
 
-const DEFAULT_CAPABILITIES: KipappCapability[] = ['PING', 'GET_ACTIVE_PROFILE'];
+const DEFAULT_CAPABILITIES: KipappCapability[] = [
+  'PING',
+  'GET_ACTIVE_PROFILE',
+  'PUSH_PELAKSANAAN_SEGMENT',
+];
 
 export class FakeKipappBridge implements KipappBridge {
   private response: KipappBridgeResponse<PingResponseData>;
   private pingHandler?: () => Promise<KipappBridgeResponse<PingResponseData>>;
   private activeProfileResponse: KipappBridgeResponse<KipappActiveProfile>;
   private activeProfileHandler?: () => Promise<KipappBridgeResponse<KipappActiveProfile>>;
+  private pushPelaksanaanHandler?: (
+    payload: PushPelaksanaanSegmentPayload,
+  ) => Promise<KipappBridgeResponse<PushPelaksanaanSegmentResponseData>>;
+  private pushSeq = 1;
 
   constructor(options: FakeKipappBridgeOptions = {}) {
     if (options.state === 'unavailable') {
@@ -65,6 +78,8 @@ export class FakeKipappBridge implements KipappBridge {
         },
       };
     }
+
+    this.pushPelaksanaanHandler = options.pushPelaksanaanHandler;
   }
 
   setConnected(
@@ -120,6 +135,14 @@ export class FakeKipappBridge implements KipappBridge {
     this.activeProfileHandler = handler;
   }
 
+  setPushPelaksanaanHandler(
+    handler: (
+      payload: PushPelaksanaanSegmentPayload,
+    ) => Promise<KipappBridgeResponse<PushPelaksanaanSegmentResponseData>>,
+  ): void {
+    this.pushPelaksanaanHandler = handler;
+  }
+
   async ping(): Promise<KipappBridgeResponse<PingResponseData>> {
     if (this.pingHandler) {
       return this.pingHandler();
@@ -132,5 +155,30 @@ export class FakeKipappBridge implements KipappBridge {
       return this.activeProfileHandler();
     }
     return this.activeProfileResponse;
+  }
+
+  async pushPelaksanaanSegment(
+    payload: PushPelaksanaanSegmentPayload,
+  ): Promise<KipappBridgeResponse<PushPelaksanaanSegmentResponseData>> {
+    if (this.pushPelaksanaanHandler) {
+      return this.pushPelaksanaanHandler(payload);
+    }
+    if (payload.externalId) {
+      return {
+        ok: true,
+        data: {
+          externalId: payload.externalId,
+          operation: 'update',
+        },
+      };
+    }
+    const generatedId = `fake-keg-${this.pushSeq++}`;
+    return {
+      ok: true,
+      data: {
+        externalId: generatedId,
+        operation: 'create',
+      },
+    };
   }
 }

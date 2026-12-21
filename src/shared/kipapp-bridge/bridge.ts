@@ -11,6 +11,8 @@ import type {
   KipappBridgeRequest,
   KipappBridgeResponse,
   PingResponseData,
+  PushPelaksanaanSegmentPayload,
+  PushPelaksanaanSegmentResponseData,
 } from './protocol';
 import { FakeKipappBridge } from './fake-bridge';
 
@@ -18,6 +20,9 @@ import { FakeKipappBridge } from './fake-bridge';
 export interface KipappBridge {
   ping(): Promise<KipappBridgeResponse<PingResponseData>>;
   getActiveProfile(): Promise<KipappBridgeResponse<KipappActiveProfile>>;
+  pushPelaksanaanSegment(
+    payload: PushPelaksanaanSegmentPayload,
+  ): Promise<KipappBridgeResponse<PushPelaksanaanSegmentResponseData>>;
 }
 
 export interface ChromeRuntimeTransport {
@@ -69,6 +74,15 @@ export class ChromeExtensionKipappBridge implements KipappBridge {
 
   async getActiveProfile(): Promise<KipappBridgeResponse<KipappActiveProfile>> {
     return this.sendCommand<KipappActiveProfile>({ type: 'GET_ACTIVE_PROFILE' });
+  }
+
+  async pushPelaksanaanSegment(
+    payload: PushPelaksanaanSegmentPayload,
+  ): Promise<KipappBridgeResponse<PushPelaksanaanSegmentResponseData>> {
+    return this.sendCommand<PushPelaksanaanSegmentResponseData>({
+      type: 'PUSH_PELAKSANAAN_SEGMENT',
+      payload,
+    });
   }
 
   private async sendCommand<T>(request: KipappBridgeRequest): Promise<KipappBridgeResponse<T>> {
