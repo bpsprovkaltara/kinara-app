@@ -25,7 +25,7 @@ describe('buildNavGroups', () => {
         'Pelaksanaan: RK Anggota, Kegiatan, Bahan',
         'Aktivitas Saya: Aktivitas Saya',
         'Monitoring: Capaian, Laporan Bulanan',
-        'Admin: Pegawai',
+        'Admin: Pegawai, Integrasi KIPAPP',
       ],
     ],
     [
@@ -37,7 +37,7 @@ describe('buildNavGroups', () => {
         'Pelaksanaan: RK Anggota, Kegiatan, Bahan',
         'Aktivitas Saya: Aktivitas Saya',
         'Monitoring: Capaian, Laporan Bulanan',
-        'Admin: Pegawai',
+        'Admin: Pegawai, Integrasi KIPAPP',
       ],
     ],
     [
@@ -101,6 +101,7 @@ describe('findActiveNavId', () => {
     ['/proyek/abc-123', '/proyek'],
     ['/rk-ketua/1/edit', '/rk-ketua'],
     ['/task', '/task'],
+    ['/integrasi/kipapp', '/integrasi/kipapp'],
   ])('%s -> %s', (pathname, expected) => {
     expect(findActiveNavId(pathname, groups)).toBe(expected);
   });
