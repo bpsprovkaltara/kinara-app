@@ -6,7 +6,7 @@
  * Semua state dan handler dioper dari page via props.
  */
 
-import { Search, Plus, X, List, Columns3, GanttChart, Calendar } from "lucide-react";
+import { Search, Plus, X, List, Columns3, GanttChart, Calendar, Download } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { Button } from "@/presentation/components/registry-ui/button";
@@ -51,6 +51,8 @@ interface ProyekToolbarProps {
   onViewTabKeyDown: (e: React.KeyboardEvent) => void;
   /** Callback saat tombol "Tambah Proyek" diklik. */
   onCreate?: () => void;
+  /** Callback saat tombol kontekstual "Impor dari KIPAPP" diklik (Ketua Tim aktif / PPK / ADMIN_HR). */
+  onImportKipapp?: () => void;
 }
 
 /** Toolbar navigasi + aksi di halaman proyek. */
@@ -63,6 +65,7 @@ export function ProyekToolbar({
   onViewChange,
   onViewTabKeyDown,
   onCreate,
+  onImportKipapp,
 }: ProyekToolbarProps) {
   return (
     <SectionCard noPadding>
@@ -152,13 +155,28 @@ export function ProyekToolbar({
             </button>
           )}
         </div>
-        {onCreate && <Button
-          onClick={onCreate}
-          className="whitespace-nowrap shrink-0"
-        >
-          <Plus className="h-4 w-4" />
-          Tambah Proyek
-        </Button>}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {onImportKipapp && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onImportKipapp}
+              className="whitespace-nowrap shrink-0"
+            >
+              <Download className="h-4 w-4" />
+              Impor dari KIPAPP
+            </Button>
+          )}
+          {onCreate && (
+            <Button
+              onClick={onCreate}
+              className="whitespace-nowrap shrink-0"
+            >
+              <Plus className="h-4 w-4" />
+              Tambah Proyek
+            </Button>
+          )}
+        </div>
       </div>
       </div>
     </SectionCard>

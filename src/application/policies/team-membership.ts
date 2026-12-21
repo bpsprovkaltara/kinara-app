@@ -107,6 +107,48 @@ export async function isKetuaOfAnyActiveTim(
   return membership !== null;
 }
 
+export interface ActiveKetuaKipappTim {
+  timId: string;
+  kipappTimId: string;
+}
+
+/**
+ * Mengembalikan daftar tim aktif bertaut KIPAPP (`kipappTimId != null`) tempat pegawai
+ * menjadi Ketua Tim aktif (`isKetua = true`, `deletedAt = null`, `tanggalSelesai = null`).
+ * Dipakai policy impor KIPAPP agar Ketua Tim hanya dapat mengimpor tim yang aktif diketuainya.
+ */
+export async function getActiveKetuaKipappTims(
+  prisma: PrismaClient,
+  pegawaiId: string,
+): Promise<ActiveKetuaKipappTim[]> {
+  const rows = await prisma.anggotaTim.findMany({
+    where: {
+      pegawaiId,
+      isKetua: true,
+      deletedAt: null,
+      tanggalSelesai: null,
+      tim: {
+        deletedAt: null,
+        isActive: true,
+        kipappTimId: { not: null },
+      },
+    },
+    select: {
+      timId: true,
+      tim: { select: { kipappTimId: true } },
+    },
+  });
+
+  const result: ActiveKetuaKipappTim[] = [];
+  for (const row of rows) {
+    const kipappTimId = row.tim?.kipappTimId?.trim();
+    if (kipappTimId) {
+      result.push({ timId: row.timId, kipappTimId });
+    }
+  }
+  return result;
+}
+
 /**
  * Mengembalikan true bila `ketuaPegawaiId` adalah ketua dari tim yang
  * beranggotakan `targetPegawaiId` (aktif di kedua sisi).

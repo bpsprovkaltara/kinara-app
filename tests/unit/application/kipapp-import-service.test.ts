@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'bun:test';
 import { KipappLeaseLostError, type EntryRunResult } from '@/application/services/kipapp/kipapp-entry';
+import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 
 const mocks = vi.hoisted(() => ({
@@ -88,5 +89,44 @@ describe('service impor KIPAPP — jalur gagal finalisasi', () => {
     expect(result.status).toBe('ERROR');
     expect(mocks.finalizeRun).toHaveBeenCalledTimes(2);
     expect(invalidateCaches).toHaveBeenCalledTimes(1);
+  });
+
+  it('allowedKipappTimIds menyaring entri tim asing sebelum acquireForImport dan melampirkan warning', async () => {
+    mocks.finalizeRun.mockResolvedValueOnce(undefined);
+    const invalidateCaches = vi.fn(async () => undefined);
+    const result = await createKipappImportService({ prisma: {} as never, invalidateCaches }).importPayload({
+      scope: 'proyek',
+      source: 'extension',
+      payload: [
+        { timkerjaid: '61088', proyekid: 'p-a' },
+        { timkerjaid: '99999', proyekid: 'p-b' },
+      ],
+      allowedKipappTimIds: new Set(['61088']),
+    });
+
+    expect(mocks.acquireForImport).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        payload: [{ timkerjaid: '61088', proyekid: 'p-a' }],
+      }),
+      expect.any(Number),
+    );
+    expect(result.warnings).toEqual(
+      expect.arrayContaining([expect.stringContaining('1 entri di luar cakupan tim Anda diabaikan')]),
+    );
+  });
+
+  it('allowedKipappTimIds menolak dengan AuthorizationError bila nol entri yang diizinkan tanpa menyentuh DB', async () => {
+    const invalidateCaches = vi.fn(async () => undefined);
+    await expect(
+      createKipappImportService({ prisma: {} as never, invalidateCaches }).importPayload({
+        scope: 'proyek',
+        source: 'extension',
+        payload: [{ timkerjaid: '99999', proyekid: 'p-b' }],
+        allowedKipappTimIds: new Set(['61088']),
+      }),
+    ).rejects.toBeInstanceOf(AuthorizationError);
+    expect(mocks.acquireForImport).not.toHaveBeenCalled();
+    expect(mocks.runScope).not.toHaveBeenCalled();
   });
 });

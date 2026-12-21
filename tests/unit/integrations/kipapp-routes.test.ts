@@ -3,26 +3,44 @@ import { NextRequest } from 'next/server';
 import { ConflictError } from '@/application/errors/ConflictError';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 
-const mocks = vi.hoisted(() => ({ auth: vi.fn(), importPayload: vi.fn(), reprocess: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  auth: vi.fn(),
+  importPayload: vi.fn(),
+  reprocess: vi.fn(),
+  findManyAnggotaTim: vi.fn(),
+}));
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: mocks.auth }));
+vi.mock('@/infrastructure/database/prisma/client', () => ({
+  prisma: { anggotaTim: { findMany: mocks.findManyAnggotaTim } },
+}));
 vi.mock('@/application/composition/kipapp', () => ({
   resolveKipappImportService: () => ({ importPayload: mocks.importPayload, reprocess: mocks.reprocess }),
 }));
 
-const admin = { user: { id: 'u1', pegawai: { role: 'ADMIN_HR' } } };
+const admin = { user: { id: 'u1', pegawai: { id: 'peg-admin', role: 'ADMIN_HR' } } };
+const ppk = { user: { id: 'u-ppk', pegawai: { id: 'peg-ppk', role: 'PPK' } } };
+const ketuaTimA = { user: { id: 'u-ketua-a', pegawai: { id: 'peg-ketua-a', role: 'PEGAWAI' } } };
+const regularEmployee = { user: { id: 'u-emp', pegawai: { id: 'peg-emp', role: 'PEGAWAI' } } };
 const result = (status: string) => ({ batchId: 'b', rawPayloadId: 'r', status, counters: { inserted: 0, updated: 0, skipped: 0, failed: 0 }, errorDetails: [], reused: false, warnings: [] });
 const post = (body: string) => new NextRequest('http://test', { method: 'POST', body });
 const params = { params: Promise.resolve({ id: 'raw-1' }) };
 
 describe('route impor KIPAPP', () => {
-  beforeEach(() => { vi.clearAllMocks(); mocks.auth.mockResolvedValue(admin); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.auth.mockResolvedValue(admin);
+    mocks.findManyAnggotaTim.mockResolvedValue([]);
+  });
 
-  it('401 tanpa sesi, 403 untuk role non-admin', async () => {
+  it('401 tanpa sesi, 403 untuk pegawai biasa atau mantan ketua tim', async () => {
     const route = await import('@/app/api/v1/integrations/kipapp/import/route');
     mocks.auth.mockResolvedValueOnce(null);
     expect((await route.POST(post('{}'))).status).toBe(401);
-    mocks.auth.mockResolvedValueOnce({ user: { pegawai: { role: 'PEGAWAI' } } });
-    expect((await route.POST(post('{}'))).status).toBe(403);
+
+    mocks.auth.mockResolvedValueOnce(regularEmployee);
+    mocks.findManyAnggotaTim.mockResolvedValueOnce([]);
+    expect((await route.POST(post(JSON.stringify({ scope: 'tim_matriks', payload: [{ timkerjaid: '61088' }] })))).status).toBe(403);
+    expect(mocks.importPayload).not.toHaveBeenCalled();
   });
 
   it('envelope invalid atau body bukan JSON → 400 tanpa memanggil service', async () => {
@@ -32,18 +50,123 @@ describe('route impor KIPAPP', () => {
     expect(mocks.importPayload).not.toHaveBeenCalled();
   });
 
-  it('201 dengan success mengikuti status, termasuk ERROR pipeline', async () => {
+  it('201 dengan success mengikuti status, termasuk ERROR pipeline (PPK & ADMIN_HR tetap akses penuh)', async () => {
     const route = await import('@/app/api/v1/integrations/kipapp/import/route');
     mocks.importPayload.mockResolvedValueOnce(result('PARTIAL'));
-    const ok = await route.POST(post('{"scope":"rk_proyek","payload":[{}]}'));
+    const ok = await route.POST(post('{"scope":"rk_proyek","payload":[{"timkerjaid":"61088"},{"timkerjaid":"99999"}]}'));
     expect(ok.status).toBe(201);
     expect(await ok.json()).toMatchObject({ success: true, data: { status: 'PARTIAL' } });
-    expect(mocks.importPayload).toHaveBeenCalledWith(expect.objectContaining({ scope: 'rk_proyek', source: 'manual', createdById: 'u1' }));
+    expect(mocks.importPayload).toHaveBeenCalledWith(expect.objectContaining({
+      scope: 'rk_proyek',
+      source: 'manual',
+      createdById: 'u1',
+      payload: [{ timkerjaid: '61088' }, { timkerjaid: '99999' }],
+    }));
 
+    mocks.auth.mockResolvedValueOnce(ppk);
     mocks.importPayload.mockResolvedValueOnce(result('ERROR'));
     const failed = await route.POST(post('{"scope":"proyek","payload":[{}]}'));
     expect(failed.status).toBe(201);
     expect(await failed.json()).toMatchObject({ success: false });
+  });
+
+  it('Ketua Tim A aktif berhasil mengimpor Tim A dengan timId yang diketuainya', async () => {
+    const route = await import('@/app/api/v1/integrations/kipapp/import/route');
+    mocks.auth.mockResolvedValueOnce(ketuaTimA);
+    mocks.findManyAnggotaTim.mockResolvedValueOnce([
+      { timId: 'tim-a', tim: { kipappTimId: '61088' } },
+    ]);
+    mocks.importPayload.mockResolvedValueOnce(result('OK'));
+
+    const res = await route.POST(
+      post(
+        JSON.stringify({
+          scope: 'proyek',
+          source: 'extension',
+          timId: 'tim-a',
+          payload: [{ timkerjaid: 61088, proyekid: 'p-a' }],
+        }),
+      ),
+    );
+
+    expect(res.status).toBe(201);
+    expect(mocks.importPayload).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: 'proyek',
+        source: 'extension',
+        createdById: 'u-ketua-a',
+        payload: [{ timkerjaid: 61088, proyekid: 'p-a' }],
+      }),
+    );
+  });
+
+  it('Ketua Tim A menyisipkan entri Tim B bersama Tim A: Tim B disaring total (0 mutasi Tim B) + warning', async () => {
+    const route = await import('@/app/api/v1/integrations/kipapp/import/route');
+    mocks.auth.mockResolvedValueOnce(ketuaTimA);
+    mocks.findManyAnggotaTim.mockResolvedValueOnce([
+      { timId: 'tim-a', tim: { kipappTimId: '61088' } },
+    ]);
+    mocks.importPayload.mockResolvedValueOnce(result('OK'));
+
+    const res = await route.POST(
+      post(
+        JSON.stringify({
+          scope: 'rk_proyek',
+          source: 'extension',
+          timId: 'tim-a',
+          payload: [
+            { timkerjaid: '61088', rkproyekid: 'rk-a' },
+            { timkerjaid: '99999', rkproyekid: 'rk-b' },
+          ],
+        }),
+      ),
+    );
+
+    expect(res.status).toBe(201);
+    expect(mocks.importPayload).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: [{ timkerjaid: '61088', rkproyekid: 'rk-a' }],
+      }),
+    );
+    const json = await res.json();
+    expect(json.data.warnings).toEqual(
+      expect.arrayContaining([expect.stringContaining('1 entri di luar cakupan tim Anda diabaikan')]),
+    );
+  });
+
+  it('Ketua Tim A menargetkan timId Tim B atau mengirim hanya entri Tim B → 403 tanpa memanggil service', async () => {
+    const route = await import('@/app/api/v1/integrations/kipapp/import/route');
+
+    mocks.auth.mockResolvedValueOnce(ketuaTimA);
+    mocks.findManyAnggotaTim.mockResolvedValueOnce([
+      { timId: 'tim-a', tim: { kipappTimId: '61088' } },
+    ]);
+    const wrongTimIdRes = await route.POST(
+      post(
+        JSON.stringify({
+          scope: 'tim_matriks',
+          timId: 'tim-b',
+          payload: [{ timkerjaid: '61088' }],
+        }),
+      ),
+    );
+    expect(wrongTimIdRes.status).toBe(403);
+
+    mocks.auth.mockResolvedValueOnce(ketuaTimA);
+    mocks.findManyAnggotaTim.mockResolvedValueOnce([
+      { timId: 'tim-a', tim: { kipappTimId: '61088' } },
+    ]);
+    const foreignOnlyRes = await route.POST(
+      post(
+        JSON.stringify({
+          scope: 'proyek',
+          timId: 'tim-a',
+          payload: [{ timkerjaid: '99999', proyekid: 'p-b' }],
+        }),
+      ),
+    );
+    expect(foreignOnlyRes.status).toBe(403);
+    expect(mocks.importPayload).not.toHaveBeenCalled();
   });
 
   it('raw identik sedang diproses → 409', async () => {
@@ -56,7 +179,7 @@ describe('route impor KIPAPP', () => {
 describe('route reprocess KIPAPP', () => {
   beforeEach(() => { vi.clearAllMocks(); mocks.auth.mockResolvedValue(admin); });
 
-  it('200 untuk OK/PARTIAL, 400 untuk ERROR, 409 bila sedang diproses, 403 non-admin', async () => {
+  it('200 untuk OK/PARTIAL, 400 untuk ERROR, 409 bila sedang diproses, 403 non-admin (termasuk Ketua Tim)', async () => {
     const route = await import('@/app/api/v1/integrations/kipapp/raw-payloads/[id]/reprocess/route');
     mocks.reprocess.mockResolvedValueOnce(result('PARTIAL'));
     expect((await route.POST(post(''), params)).status).toBe(200);
@@ -67,7 +190,7 @@ describe('route reprocess KIPAPP', () => {
     expect((await route.POST(post(''), params)).status).toBe(409);
     mocks.reprocess.mockRejectedValueOnce(new NotFoundError('Raw payload not found'));
     expect((await route.POST(post(''), params)).status).toBe(404);
-    mocks.auth.mockResolvedValueOnce({ user: { pegawai: { role: 'PEGAWAI' } } });
+    mocks.auth.mockResolvedValueOnce(ketuaTimA);
     expect((await route.POST(post(''), params)).status).toBe(403);
   });
 });

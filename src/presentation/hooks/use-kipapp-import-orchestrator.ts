@@ -64,6 +64,7 @@ export interface KipappImportStepState {
 
 export interface RunKipappImportParams {
   tahun: number;
+  timId?: string;
   timkerjaid?: string;
   periodeid?: number | string;
   scopes?: readonly KipappImportScope[];
@@ -215,6 +216,7 @@ export function useKipappImportOrchestrator(
               source: 'extension',
               payload: fetchResult.data.payload,
               externalKey: fetchResult.data.externalKey,
+              ...(params.timId ? { timId: params.timId } : {}),
             });
 
             if (importResult.status === 'ERROR') {
@@ -279,6 +281,10 @@ export function useKipappImportOrchestrator(
       } finally {
         setCurrentScope(null);
         void queryClient.invalidateQueries({ queryKey: kipappIntegrationKeys.batches() });
+        void queryClient.invalidateQueries({ queryKey: ['tim'] });
+        void queryClient.invalidateQueries({ queryKey: ['proyek'] });
+        void queryClient.invalidateQueries({ queryKey: ['rk-ketua'] });
+        void queryClient.invalidateQueries({ queryKey: ['rk-anggota'] });
         onCompleted?.();
       }
     },

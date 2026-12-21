@@ -29,6 +29,7 @@ export interface Tim {
   name: string;
   description?: string | null;
   isActive: boolean;
+  kipappTimId?: string | null;
   createdAt: string;
   updatedAt: string;
   deletedAt?: string | null;

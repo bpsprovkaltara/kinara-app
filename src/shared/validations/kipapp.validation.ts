@@ -14,6 +14,7 @@ export const kipappImportSchema = z.object({
   source: z.string().min(1).default('manual'),
   payload: z.array(z.unknown()).min(1, 'Payload harus berupa array entri yang tidak kosong'),
   externalKey: z.string().optional(),
+  timId: z.string().trim().min(1).optional(),
 });
 
 const rencanaKinerjaItemSchema = z.object({

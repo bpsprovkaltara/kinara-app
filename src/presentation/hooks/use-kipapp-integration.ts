@@ -76,6 +76,7 @@ export interface PostKipappImportInput {
   source: string;
   payload: unknown[];
   externalKey?: string;
+  timId?: string;
 }
 
 export const kipappIntegrationKeys = {

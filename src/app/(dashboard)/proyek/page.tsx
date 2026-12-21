@@ -28,10 +28,12 @@ import {
 } from "@/presentation/hooks/use-proyek";
 import { useRKKetuaList } from "@/presentation/hooks/use-rk-ketua";
 import { useSession } from "next-auth/react";
-import { canAccessPegawai, isAuditor } from "@/application/policies/role-policy";
+import { canAccessPegawai, isAdminOrHR, isAuditor } from "@/application/policies/role-policy";
 import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
-import { useAnggotaTimList } from "@/presentation/hooks/use-tim";
+import { useAnggotaTimList, useTimList } from "@/presentation/hooks/use-tim";
 import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
+import { filterEligibleKipappTims } from "@/presentation/components/kipapp/kipapp-team-import-eligibility";
+import { KipappTeamImportDialog } from "@/presentation/components/kipapp/kipapp-team-import-dialog";
 
 import { ProyekTableView } from "@/presentation/components/proyek/proyek-table-view";
 import { ProyekKanbanView } from "@/presentation/components/proyek/proyek-kanban-view";
@@ -70,6 +72,7 @@ export default function ProyekPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [kipappImportOpen, setKipappImportOpen] = useState(false);
   const [selectedProyek, setSelectedProyek] = useState<Proyek | null>(null);
   const debouncedSearchQuery = useDebouncedValue(searchQuery.trim(), 300);
 
@@ -101,6 +104,17 @@ export default function ProyekPage() {
   const { data: statsProyekRes } = useProyekList({ limit: "100" });
   const { data: rkKetuaRes } = useRKKetuaList();
   const { data: pegawaiRes } = usePegawaiList({}, { enabled: !readOnly && canAccessPegawai(session) });
+  const { data: activeTimRes } = useTimList({ isActive: true, limit: 100 }, { enabled: !readOnly });
+
+  const eligibleKipappTims = useMemo(
+    () =>
+      filterEligibleKipappTims(
+        activeTimRes?.data ?? EMPTY_LIST,
+        session?.user?.pegawai?.id,
+        isAdminOrHR(session),
+      ),
+    [activeTimRes?.data, session],
+  );
 
   // Mutations
   const createMutation = useCreateProyek();
@@ -294,6 +308,11 @@ export default function ProyekPage() {
             createForm.reset();
             setCreateOpen(true);
           }}
+          onImportKipapp={
+            !readOnly && eligibleKipappTims.length > 0
+              ? () => setKipappImportOpen(true)
+              : undefined
+          }
         />
 
         {/* Galat memuat daftar: tampil terpisah agar tidak terbaca sebagai daftar kosong. */}
@@ -410,6 +429,15 @@ export default function ProyekPage() {
           isError={deleteMutation.isError}
           namaProyek={selectedProyek?.name}
         />
+
+        {/* Impor KIPAPP Kontekstual Tim */}
+        {kipappImportOpen && eligibleKipappTims.length > 0 && (
+          <KipappTeamImportDialog
+            open={kipappImportOpen}
+            onOpenChange={setKipappImportOpen}
+            teams={eligibleKipappTims}
+          />
+        )}
       </div>
     </>
   );
