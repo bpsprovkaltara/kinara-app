@@ -6,6 +6,7 @@
 
 export const KIPAPP_BRIDGE_PROTOCOL_VERSION = 1 as const;
 export const KIPAPP_EXTENSION_VERSION = '0.1.0';
+export const DEFAULT_KIPAPP_BASE_URL = 'https://kipapp.bps.go.id';
 
 export const KIPAPP_BRIDGE_COMMANDS = [
   'PING',
@@ -25,6 +26,7 @@ export type KipappBridgeErrorCode =
   | 'EXTENSION_UNAVAILABLE'
   | 'TIMEOUT'
   | 'UNAUTHENTICATED_KIPAPP'
+  | 'NETWORK_ERROR'
   | 'INTERNAL_ERROR';
 
 export interface KipappBridgeError {
@@ -46,9 +48,24 @@ export interface PingResponseData {
   capabilities: KipappCapability[];
 }
 
+export interface GetActiveProfileRequest {
+  type: 'GET_ACTIVE_PROFILE';
+}
+
+/** Ringkasan profil pegawai yang sedang aktif pada sesi peramban KIPAPP. */
+export interface KipappActiveProfile {
+  kipappPegawaiId: string | null;
+  nip: string | null;
+  nipBps: string | null;
+  nama: string | null;
+  jabatan: string | null;
+  unitKerja: string | null;
+}
+
 export type KipappBridgeRequest =
   | PingRequest
-  | { type: Exclude<KipappBridgeCommand, 'PING'>; payload?: unknown };
+  | GetActiveProfileRequest
+  | { type: Exclude<KipappBridgeCommand, 'PING' | 'GET_ACTIVE_PROFILE'>; payload?: unknown };
 
 export const DEFAULT_ALLOWED_KINARA_ORIGINS: readonly string[] = [
   'http://localhost:3000',

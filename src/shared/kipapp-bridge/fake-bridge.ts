@@ -7,6 +7,8 @@
 import {
   KIPAPP_BRIDGE_PROTOCOL_VERSION,
   KIPAPP_EXTENSION_VERSION,
+  type KipappActiveProfile,
+  type KipappBridgeErrorCode,
   type KipappBridgeResponse,
   type KipappCapability,
   type PingResponseData,
@@ -18,11 +20,17 @@ export interface FakeKipappBridgeOptions {
   version?: string;
   protocolVersion?: number;
   capabilities?: KipappCapability[];
+  activeProfile?: KipappActiveProfile | null;
+  activeProfileResponse?: KipappBridgeResponse<KipappActiveProfile>;
 }
+
+const DEFAULT_CAPABILITIES: KipappCapability[] = ['PING', 'GET_ACTIVE_PROFILE'];
 
 export class FakeKipappBridge implements KipappBridge {
   private response: KipappBridgeResponse<PingResponseData>;
   private pingHandler?: () => Promise<KipappBridgeResponse<PingResponseData>>;
+  private activeProfileResponse: KipappBridgeResponse<KipappActiveProfile>;
+  private activeProfileHandler?: () => Promise<KipappBridgeResponse<KipappActiveProfile>>;
 
   constructor(options: FakeKipappBridgeOptions = {}) {
     if (options.state === 'unavailable') {
@@ -39,7 +47,21 @@ export class FakeKipappBridge implements KipappBridge {
         data: {
           version: options.version ?? KIPAPP_EXTENSION_VERSION,
           protocolVersion: options.protocolVersion ?? KIPAPP_BRIDGE_PROTOCOL_VERSION,
-          capabilities: options.capabilities ?? ['PING'],
+          capabilities: options.capabilities ?? [...DEFAULT_CAPABILITIES],
+        },
+      };
+    }
+
+    if (options.activeProfileResponse) {
+      this.activeProfileResponse = options.activeProfileResponse;
+    } else if (options.activeProfile) {
+      this.activeProfileResponse = { ok: true, data: options.activeProfile };
+    } else {
+      this.activeProfileResponse = {
+        ok: false,
+        error: {
+          code: 'UNAUTHENTICATED_KIPAPP',
+          message: 'Sesi KIPAPP belum login atau sudah kedaluwarsa.',
         },
       };
     }
@@ -47,7 +69,7 @@ export class FakeKipappBridge implements KipappBridge {
 
   setConnected(
     version = KIPAPP_EXTENSION_VERSION,
-    capabilities: KipappCapability[] = ['PING'],
+    capabilities: KipappCapability[] = [...DEFAULT_CAPABILITIES],
     protocolVersion = KIPAPP_BRIDGE_PROTOCOL_VERSION,
   ): void {
     this.pingHandler = undefined;
@@ -69,10 +91,46 @@ export class FakeKipappBridge implements KipappBridge {
     this.pingHandler = handler;
   }
 
+  setActiveProfile(profile: KipappActiveProfile): void {
+    this.activeProfileHandler = undefined;
+    this.activeProfileResponse = { ok: true, data: profile };
+  }
+
+  setUnauthenticatedKipapp(
+    message = 'Sesi KIPAPP belum login atau sudah kedaluwarsa.',
+  ): void {
+    this.activeProfileHandler = undefined;
+    this.activeProfileResponse = {
+      ok: false,
+      error: { code: 'UNAUTHENTICATED_KIPAPP', message },
+    };
+  }
+
+  setActiveProfileError(code: KipappBridgeErrorCode, message: string): void {
+    this.activeProfileHandler = undefined;
+    this.activeProfileResponse = {
+      ok: false,
+      error: { code, message },
+    };
+  }
+
+  setActiveProfileHandler(
+    handler: () => Promise<KipappBridgeResponse<KipappActiveProfile>>,
+  ): void {
+    this.activeProfileHandler = handler;
+  }
+
   async ping(): Promise<KipappBridgeResponse<PingResponseData>> {
     if (this.pingHandler) {
       return this.pingHandler();
     }
     return this.response;
+  }
+
+  async getActiveProfile(): Promise<KipappBridgeResponse<KipappActiveProfile>> {
+    if (this.activeProfileHandler) {
+      return this.activeProfileHandler();
+    }
+    return this.activeProfileResponse;
   }
 }

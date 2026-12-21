@@ -26,6 +26,7 @@ const TEST_CONFIG = {
   extensionId: 'test-ext-id',
   installUrl: 'https://chromewebstore.google.com/detail/kinara-kipapp-bridge/test-ext-id',
   minExtensionVersion: '0.1.0',
+  kipappUrl: 'https://kipapp.bps.go.id',
   devFixtureMode: false,
 };
 

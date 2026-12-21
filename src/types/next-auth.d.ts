@@ -11,6 +11,8 @@ import 'next-auth';
 export interface SessionPegawai {
   id: string;
   nip: string;
+  nipBps?: string | null;
+  kipappPegawaiId?: string | null;
   namaLengkap: string;
   jabatan: string;
   role: string;

@@ -17,14 +17,28 @@ function databaseWith(user: unknown) {
 const eligibleUser = () => ({
   id: 'user-1', email: 'pegawai@example.test', password: passwordHash, name: 'Pegawai', image: null,
   isActive: true, deletedAt: null,
-  pegawai: { id: 'pegawai-1', nip: '1', namaLengkap: 'Pegawai', jabatan: 'Statistisi', role: 'PEGAWAI', status: 'AKTIF', deletedAt: null, unitKerja: { id: 'uk-1', code: '6500', name: 'BPS' } },
+  pegawai: {
+    id: 'pegawai-1',
+    nip: '199001012015031001',
+    nipBps: '340058001',
+    kipappPegawaiId: '119403',
+    namaLengkap: 'Pegawai',
+    jabatan: 'Statistisi',
+    role: 'PEGAWAI',
+    status: 'AKTIF',
+    deletedAt: null,
+    unitKerja: { id: 'uk-1', code: '6500', name: 'BPS' },
+  },
 });
 
 describe('authenticateCredentials', () => {
-  it('mengembalikan identitas tanpa password dan menormalisasi email', async () => {
+  it('mengembalikan identitas tanpa password beserta nip, nipBps, dan kipappPegawaiId serta menormalisasi email', async () => {
     const database = databaseWith(eligibleUser());
     const result = await authenticateCredentials({ email: ' PEGAWAI@EXAMPLE.TEST ', password: 'Password123!' }, database);
     expect(result?.pegawai.id).toBe('pegawai-1');
+    expect(result?.pegawai.nip).toBe('199001012015031001');
+    expect(result?.pegawai.nipBps).toBe('340058001');
+    expect(result?.pegawai.kipappPegawaiId).toBe('119403');
     expect(result).not.toHaveProperty('password');
     expect(database.user.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { email: 'pegawai@example.test' } }));
   });

@@ -118,7 +118,16 @@ describe('getKipappExtensionConfig', () => {
     expect(config.extensionId).toBe('');
     expect(config.minExtensionVersion).toBe('0.1.0');
     expect(config.installUrl).toContain('chromewebstore.google.com');
+    expect(config.kipappUrl).toBe('https://kipapp.bps.go.id');
     expect(config.devFixtureMode).toBe(false);
+  });
+
+  it('mengizinkan override kipappUrl melalui konfigurasi', () => {
+    const config = getKipappExtensionConfig({
+      kipappUrl: 'https://kipapp-staging.bps.go.id/',
+      nodeEnv: 'production',
+    });
+    expect(config.kipappUrl).toBe('https://kipapp-staging.bps.go.id');
   });
 
   it('hanya mengaktifkan devFixtureMode pada NODE_ENV=development', () => {

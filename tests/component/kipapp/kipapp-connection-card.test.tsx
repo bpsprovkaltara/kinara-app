@@ -1,15 +1,39 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, mock } from 'bun:test';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { FakeKipappBridge } from '@/shared/kipapp-bridge/fake-bridge';
 import type { KipappExtensionConfig } from '@/shared/config/kipapp-extension';
 import type { BrowserSupportResult } from '@/shared/kipapp-bridge/browser';
 import { KipappBridgeProvider } from '@/presentation/providers/kipapp-bridge-provider';
-import { KipappConnectionCard } from '@/presentation/components/kipapp/kipapp-connection-card';
+
+mock.module('next-auth/react', () => ({
+  useSession: () => ({
+    status: 'authenticated',
+    data: {
+      user: {
+        id: 'user-1',
+        pegawai: {
+          id: 'peg-1',
+          nip: '197712082000121002',
+          nipBps: '340016185',
+          kipappPegawaiId: '119403',
+          namaLengkap: 'Dr. Mustaqim',
+          jabatan: 'Kepala BPS Provinsi',
+          role: 'PPK',
+        },
+      },
+    },
+  }),
+}));
+
+const { KipappConnectionCard } = await import(
+  '@/presentation/components/kipapp/kipapp-connection-card'
+);
 
 const TEST_CONFIG: KipappExtensionConfig = {
   extensionId: 'test-ext-id',
   installUrl: 'https://chromewebstore.google.com/detail/kinara-kipapp-bridge/test-ext-id',
   minExtensionVersion: '0.1.0',
+  kipappUrl: 'https://kipapp.bps.go.id',
   devFixtureMode: false,
 };
 

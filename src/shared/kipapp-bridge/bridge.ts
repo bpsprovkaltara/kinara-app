@@ -7,6 +7,8 @@
 
 import type { KipappExtensionConfig } from '@/shared/config/kipapp-extension';
 import type {
+  KipappActiveProfile,
+  KipappBridgeRequest,
   KipappBridgeResponse,
   PingResponseData,
 } from './protocol';
@@ -15,6 +17,7 @@ import { FakeKipappBridge } from './fake-bridge';
 /** Port utama jembatan klien KIPAPP. */
 export interface KipappBridge {
   ping(): Promise<KipappBridgeResponse<PingResponseData>>;
+  getActiveProfile(): Promise<KipappBridgeResponse<KipappActiveProfile>>;
 }
 
 export interface ChromeRuntimeTransport {
@@ -61,6 +64,14 @@ export class ChromeExtensionKipappBridge implements KipappBridge {
   }
 
   async ping(): Promise<KipappBridgeResponse<PingResponseData>> {
+    return this.sendCommand<PingResponseData>({ type: 'PING' });
+  }
+
+  async getActiveProfile(): Promise<KipappBridgeResponse<KipappActiveProfile>> {
+    return this.sendCommand<KipappActiveProfile>({ type: 'GET_ACTIVE_PROFILE' });
+  }
+
+  private async sendCommand<T>(request: KipappBridgeRequest): Promise<KipappBridgeResponse<T>> {
     if (!this.extensionId) {
       return {
         ok: false,
@@ -82,9 +93,9 @@ export class ChromeExtensionKipappBridge implements KipappBridge {
       };
     }
 
-    return new Promise<KipappBridgeResponse<PingResponseData>>((resolve) => {
+    return new Promise<KipappBridgeResponse<T>>((resolve) => {
       let settled = false;
-      const finish = (response: KipappBridgeResponse<PingResponseData>) => {
+      const finish = (response: KipappBridgeResponse<T>) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
@@ -102,7 +113,7 @@ export class ChromeExtensionKipappBridge implements KipappBridge {
       }, this.timeoutMs);
 
       try {
-        runtime.sendMessage(this.extensionId, { type: 'PING' }, (rawResponse) => {
+        runtime.sendMessage(this.extensionId, request, (rawResponse) => {
           if (runtime.lastError) {
             finish({
               ok: false,
@@ -114,7 +125,7 @@ export class ChromeExtensionKipappBridge implements KipappBridge {
             return;
           }
 
-          if (!isBridgeResponse<PingResponseData>(rawResponse)) {
+          if (!isBridgeResponse<T>(rawResponse)) {
             finish({
               ok: false,
               error: {

@@ -10,7 +10,7 @@ export async function GET() {
   if (!session?.user?.id) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
   const user = await prisma.user.findFirst({
     where: { id: session.user.id, deletedAt: null, isActive: true, pegawai: { deletedAt: null, status: 'AKTIF' } },
-    select: { id: true, email: true, name: true, image: true, pegawai: { select: { id: true, nip: true, namaLengkap: true, jabatan: true, role: true, unitKerja: { select: { id: true, code: true, name: true } } } } },
+    select: { id: true, email: true, name: true, image: true, pegawai: { select: { id: true, nip: true, nipBps: true, kipappPegawaiId: true, namaLengkap: true, jabatan: true, role: true, unitKerja: { select: { id: true, code: true, name: true } } } } },
   });
   if (!user?.pegawai) return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
   return NextResponse.json({ success: true, data: { ...user, pegawai: user.pegawai } }, { headers: { 'Cache-Control': 'no-store' } });

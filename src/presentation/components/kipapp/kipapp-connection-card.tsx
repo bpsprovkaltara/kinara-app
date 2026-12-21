@@ -26,10 +26,10 @@ import {
 } from '@/presentation/components/registry-ui/card';
 import { Badge } from '@/presentation/components/registry-ui/badge';
 import { Button } from '@/presentation/components/registry-ui/button';
-import {
-  useKipappConnection,
-  type KipappConnectionStatus,
-} from '@/presentation/hooks/use-kipapp-connection';
+import type { KipappConnectionStatus } from '@/presentation/hooks/use-kipapp-connection';
+import { useKipappIdentityGuard } from '@/presentation/hooks/use-kipapp-identity-guard';
+import { KipappIdentityGuardGate } from '@/presentation/components/kipapp/kipapp-identity-guard-gate';
+import type { KinaraPegawaiIdentity } from '@/shared/kipapp-bridge/identity-guard';
 
 const STATUS_META: Record<
   KipappConnectionStatus,
@@ -59,10 +59,16 @@ const STATUS_META: Record<
 
 export interface KipappConnectionCardProps {
   className?: string;
+  /** Override opsional identitas pegawai Kinara untuk Identity Guard. */
+  kinaraIdentity?: KinaraPegawaiIdentity | null;
 }
 
-/** Komponen kartu status koneksi jembatan ekstensi KIPAPP. */
-export function KipappConnectionCard({ className }: KipappConnectionCardProps) {
+/** Komponen kartu status koneksi jembatan ekstensi KIPAPP beserta Identity Guard. */
+export function KipappConnectionCard({
+  className,
+  kinaraIdentity,
+}: KipappConnectionCardProps) {
+  const guard = useKipappIdentityGuard({ kinaraIdentity });
   const {
     status,
     version,
@@ -71,7 +77,7 @@ export function KipappConnectionCard({ className }: KipappConnectionCardProps) {
     browserReason,
     isChecking,
     checkConnection,
-  } = useKipappConnection();
+  } = guard.connection;
 
   const meta = STATUS_META[status];
 
@@ -101,25 +107,29 @@ export function KipappConnectionCard({ className }: KipappConnectionCardProps) {
 
       <CardContent className="space-y-4">
         {status === 'connected' && (
-          <div className="flex flex-col gap-3 rounded-lg border border-emerald-200/80 bg-emerald-50/50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-emerald-900 dark:bg-emerald-950/20">
-            <div className="space-y-1 text-sm">
-              <p className="font-medium text-foreground">
-                Ekstensi Kinara KIPAPP Bridge aktif (v{version}).
-              </p>
-              <p className="text-content-secondary">
-                Jembatan siap menerima perintah langsung dari halaman Web Kinara.
-              </p>
+          <div className="space-y-3">
+            <div className="flex flex-col gap-3 rounded-lg border border-emerald-200/80 bg-emerald-50/50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-emerald-900 dark:bg-emerald-950/20">
+              <div className="space-y-1 text-sm">
+                <p className="font-medium text-foreground">
+                  Ekstensi Kinara KIPAPP Bridge aktif (v{version}).
+                </p>
+                <p className="text-content-secondary">
+                  Jembatan siap menerima perintah langsung dari halaman Web Kinara.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void checkConnection()}
+                disabled={isChecking}
+              >
+                <RefreshCw className={`mr-2 h-4 w-4 ${isChecking ? 'animate-spin' : ''}`} aria-hidden />
+                Periksa Ulang
+              </Button>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void checkConnection()}
-              disabled={isChecking}
-            >
-              <RefreshCw className={`mr-2 h-4 w-4 ${isChecking ? 'animate-spin' : ''}`} aria-hidden />
-              Periksa Ulang
-            </Button>
+
+            <KipappIdentityGuardGate guard={guard} />
           </div>
         )}
 

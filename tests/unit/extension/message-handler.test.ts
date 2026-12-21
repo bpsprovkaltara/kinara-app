@@ -8,16 +8,28 @@ import {
 } from '@/shared/kipapp-bridge/protocol';
 import { createExtensionMessageHandler } from '../../../extension/src/message-handler';
 
-describe('extension background message handler (v0.1.0)', () => {
+describe('extension background message handler', () => {
+  const activeProfile = {
+    kipappPegawaiId: '119403',
+    nip: '197712082000121002',
+    nipBps: '340016185',
+    nama: 'Dr. Mustaqim',
+    jabatan: 'Kepala BPS Provinsi',
+    unitKerja: 'BPS Provinsi Kalimantan Utara',
+  };
+
   const handler = createExtensionMessageHandler({
     version: KIPAPP_EXTENSION_VERSION,
     protocolVersion: KIPAPP_BRIDGE_PROTOCOL_VERSION,
-    capabilities: ['PING'],
+    capabilities: ['PING', 'GET_ACTIVE_PROFILE'],
     allowedOrigins: DEFAULT_ALLOWED_KINARA_ORIGINS,
+    kipappAdapter: {
+      getActiveProfile: async () => ({ ok: true, data: activeProfile }),
+    },
   });
 
-  it('merespons PING dari origin Web Kinara yang diizinkan dengan versi, protokol, dan kapabilitas', () => {
-    const response = handler(
+  it('merespons PING dari origin Web Kinara yang diizinkan dengan versi, protokol, dan kapabilitas', async () => {
+    const response = await handler(
       { type: 'PING' },
       { origin: 'https://kinara.bps.go.id' },
     );
@@ -27,13 +39,13 @@ describe('extension background message handler (v0.1.0)', () => {
       data: {
         version: '0.1.0',
         protocolVersion: 1,
-        capabilities: ['PING'],
+        capabilities: ['PING', 'GET_ACTIVE_PROFILE'],
       },
     });
   });
 
-  it('menerima origin dari sender.url ketika sender.origin tidak tersedia', () => {
-    const response = handler(
+  it('menerima origin dari sender.url ketika sender.origin tidak tersedia', async () => {
+    const response = await handler(
       { type: 'PING' },
       { url: 'http://localhost:3000/integrasi/kipapp' },
     );
@@ -41,8 +53,51 @@ describe('extension background message handler (v0.1.0)', () => {
     expect(response.ok).toBe(true);
   });
 
-  it('menolak pesan dari origin di luar allowlist Web Kinara', () => {
-    const response = handler(
+  it('meneruskan GET_ACTIVE_PROFILE ke kipappAdapter untuk origin yang diizinkan', async () => {
+    const response = await handler(
+      { type: 'GET_ACTIVE_PROFILE' },
+      { origin: 'https://kinara.bps.go.id' },
+    );
+
+    expect(response).toEqual({
+      ok: true,
+      data: activeProfile,
+    });
+  });
+
+  it('meneruskan galat UNAUTHENTICATED_KIPAPP dari kipappAdapter pada GET_ACTIVE_PROFILE', async () => {
+    const unauthHandler = createExtensionMessageHandler({
+      version: KIPAPP_EXTENSION_VERSION,
+      protocolVersion: KIPAPP_BRIDGE_PROTOCOL_VERSION,
+      capabilities: ['PING', 'GET_ACTIVE_PROFILE'],
+      allowedOrigins: DEFAULT_ALLOWED_KINARA_ORIGINS,
+      kipappAdapter: {
+        getActiveProfile: async () => ({
+          ok: false,
+          error: {
+            code: 'UNAUTHENTICATED_KIPAPP',
+            message: 'Sesi KIPAPP belum login.',
+          },
+        }),
+      },
+    });
+
+    const response = await unauthHandler(
+      { type: 'GET_ACTIVE_PROFILE' },
+      { origin: 'http://localhost:3000' },
+    );
+
+    expect(response).toEqual({
+      ok: false,
+      error: {
+        code: 'UNAUTHENTICATED_KIPAPP',
+        message: 'Sesi KIPAPP belum login.',
+      },
+    });
+  });
+
+  it('menolak pesan dari origin di luar allowlist Web Kinara', async () => {
+    const response = await handler(
       { type: 'PING' },
       { origin: 'https://situs-lain.example.com' },
     );
@@ -56,9 +111,9 @@ describe('extension background message handler (v0.1.0)', () => {
     });
   });
 
-  it('mengembalikan UNSUPPORTED_COMMAND untuk perintah allowlist yang belum diaktifkan di v0.1.0', () => {
-    const response = handler(
-      { type: 'GET_ACTIVE_PROFILE' },
+  it('mengembalikan UNSUPPORTED_COMMAND untuk perintah allowlist yang belum diaktifkan', async () => {
+    const response = await handler(
+      { type: 'FETCH_IMPORT_SCOPE' },
       { origin: 'http://localhost:3000' },
     );
 
@@ -68,8 +123,8 @@ describe('extension background message handler (v0.1.0)', () => {
     });
   });
 
-  it('menolak perintah tidak dikenal dengan UNKNOWN_COMMAND', () => {
-    const response = handler(
+  it('menolak perintah tidak dikenal dengan UNKNOWN_COMMAND', async () => {
+    const response = await handler(
       { type: 'FETCH_ARBITRARY_URL' },
       { origin: 'http://localhost:3000' },
     );
@@ -80,8 +135,8 @@ describe('extension background message handler (v0.1.0)', () => {
     });
   });
 
-  it('menolak payload pesan yang tidak valid dengan INVALID_REQUEST', () => {
-    const response = handler(null, { origin: 'http://localhost:3000' });
+  it('menolak payload pesan yang tidak valid dengan INVALID_REQUEST', async () => {
+    const response = await handler(null, { origin: 'http://localhost:3000' });
 
     expect(response).toEqual({
       ok: false,
