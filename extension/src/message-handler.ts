@@ -12,6 +12,8 @@ import {
   type KipappBridgeResponse,
   type KipappCapability,
   type PingResponseData,
+  type PushPelaksanaanSegmentPayload,
+  type PushPelaksanaanSegmentResponseData,
 } from '../../src/shared/kipapp-bridge/protocol';
 import type { KipappAdapter } from './kipapp-adapter';
 
@@ -29,8 +31,40 @@ export interface ExtensionMessageHandlerOptions {
 }
 
 export type ExtensionMessageResponse = KipappBridgeResponse<
-  PingResponseData | KipappActiveProfile
+  PingResponseData | KipappActiveProfile | PushPelaksanaanSegmentResponseData
 >;
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function parsePushPelaksanaanPayload(raw: unknown): PushPelaksanaanSegmentPayload | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const candidate = raw as Record<string, unknown>;
+  if (
+    typeof candidate.kipappRkId !== 'string' ||
+    candidate.kipappRkId.trim().length === 0 ||
+    typeof candidate.segmentStart !== 'string' ||
+    !ISO_DATE_RE.test(candidate.segmentStart) ||
+    typeof candidate.segmentEnd !== 'string' ||
+    !ISO_DATE_RE.test(candidate.segmentEnd) ||
+    typeof candidate.title !== 'string' ||
+    candidate.title.trim().length === 0
+  ) {
+    return null;
+  }
+
+  return {
+    kipappRkId: candidate.kipappRkId.trim(),
+    segmentStart: candidate.segmentStart,
+    segmentEnd: candidate.segmentEnd,
+    title: candidate.title.trim(),
+    description: typeof candidate.description === 'string' ? candidate.description : null,
+    buktiDukungUrl: typeof candidate.buktiDukungUrl === 'string' ? candidate.buktiDukungUrl : null,
+    externalId:
+      typeof candidate.externalId === 'string' && candidate.externalId.trim().length > 0
+        ? candidate.externalId.trim()
+        : null,
+  };
+}
 
 const ALLOWED_COMMAND_SET = new Set<string>(KIPAPP_BRIDGE_COMMANDS);
 
@@ -124,6 +158,29 @@ export function createExtensionMessageHandler(options: ExtensionMessageHandlerOp
         };
       }
       return options.kipappAdapter.getActiveProfile();
+    }
+
+    if (typedCommand === 'PUSH_PELAKSANAAN_SEGMENT') {
+      if (!options.kipappAdapter) {
+        return {
+          ok: false,
+          error: {
+            code: 'INTERNAL_ERROR',
+            message: 'Adapter KIPAPP belum dikonfigurasi pada ekstensi.',
+          },
+        };
+      }
+      const payload = parsePushPelaksanaanPayload((message as { payload?: unknown }).payload);
+      if (!payload) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_REQUEST',
+            message: 'Payload PUSH_PELAKSANAAN_SEGMENT tidak lengkap atau tidak valid.',
+          },
+        };
+      }
+      return options.kipappAdapter.pushPelaksanaanSegment(payload);
     }
 
     return {

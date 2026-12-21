@@ -9,7 +9,15 @@ import {
   createKipappImportService,
   type KipappImportService,
 } from '@/application/services/kipapp/kipapp-import-service';
+import {
+  createKipappKirimService,
+  type KipappKirimService,
+} from '@/application/services/kipapp/kipapp-kirim-service';
 
 export function resolveKipappImportService(): KipappImportService {
   return createKipappImportService({ prisma, invalidateCaches: invalidatePlanningViews });
+}
+
+export function resolveKipappKirimService(): KipappKirimService {
+  return createKipappKirimService({ prisma });
 }

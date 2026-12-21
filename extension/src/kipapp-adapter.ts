@@ -9,17 +9,24 @@ import {
   DEFAULT_KIPAPP_BASE_URL,
   type KipappActiveProfile,
   type KipappBridgeResponse,
+  type PushPelaksanaanSegmentPayload,
+  type PushPelaksanaanSegmentResponseData,
 } from '../../src/shared/kipapp-bridge/protocol';
 
 export const DEFAULT_KIPAPP_PROFILE_PATH = '/api/v1/user/profile';
+export const DEFAULT_KIPAPP_PELAKSANAAN_PATH = '/api/v1/kegiatan-per-hari';
 
 export interface KipappAdapter {
   getActiveProfile(): Promise<KipappBridgeResponse<KipappActiveProfile>>;
+  pushPelaksanaanSegment(
+    payload: PushPelaksanaanSegmentPayload,
+  ): Promise<KipappBridgeResponse<PushPelaksanaanSegmentResponseData>>;
 }
 
 export interface KipappAdapterOptions {
   baseUrl?: string;
   profilePath?: string;
+  pelaksanaanPath?: string;
   fetchFn?: typeof fetch;
 }
 
@@ -118,11 +125,116 @@ function mapActiveProfile(record: Record<string, unknown>): KipappActiveProfile 
 export function createKipappAdapter(options: KipappAdapterOptions = {}): KipappAdapter {
   const baseUrl = (options.baseUrl ?? DEFAULT_KIPAPP_BASE_URL).replace(/\/+$/, '');
   const profilePath = options.profilePath ?? DEFAULT_KIPAPP_PROFILE_PATH;
+  const pelaksanaanPath = options.pelaksanaanPath ?? DEFAULT_KIPAPP_PELAKSANAAN_PATH;
   const fetchFn = options.fetchFn ?? globalThis.fetch;
+
+  const normalizeEndpoint = (path: string) =>
+    `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
+
+  const mapHttpError = <T>(
+    response: Response,
+    contextLabel: string,
+  ): KipappBridgeResponse<T> | null => {
+    if (response.status === 401 || response.status === 403 || isRedirectedToSso(response)) {
+      return {
+        ok: false,
+        error: {
+          code: 'UNAUTHENTICATED_KIPAPP',
+          message: 'Sesi KIPAPP belum login atau sudah kedaluwarsa.',
+        },
+      };
+    }
+
+    if (response.status >= 500) {
+      return {
+        ok: false,
+        error: {
+          code: 'NETWORK_ERROR',
+          message: `Server KIPAPP mengalami gangguan (HTTP ${response.status}).`,
+        },
+      };
+    }
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        error: {
+          code: response.status >= 400 && response.status < 500 ? 'INVALID_REQUEST' : 'NETWORK_ERROR',
+          message: `${contextLabel} gagal (HTTP ${response.status}).`,
+        },
+      };
+    }
+
+    const contentType = response.headers.get('content-type') ?? '';
+    if (contentType.includes('text/html')) {
+      return {
+        ok: false,
+        error: {
+          code: 'UNAUTHENTICATED_KIPAPP',
+          message: 'Sesi KIPAPP mengarah ke halaman login. Silakan login KIPAPP terlebih dahulu.',
+        },
+      };
+    }
+
+    return null;
+  };
+
+  const extractKegiatanId = (record: Record<string, unknown>): string | null =>
+    pickString(record, [
+      'kegiatanperhariid',
+      'kegiatan_per_hari_id',
+      'kegiatanPerHariId',
+      'pelaksanaanid',
+      'id',
+    ]);
+
+  const extractKegiatanList = (payload: unknown): Record<string, unknown>[] => {
+    if (Array.isArray(payload)) {
+      return payload.map(asRecord).filter((r): r is Record<string, unknown> => r !== null);
+    }
+    const root = asRecord(payload);
+    if (!root) return [];
+    const listCandidate = root.data ?? root.items ?? root.kegiatan ?? root.rows;
+    if (Array.isArray(listCandidate)) {
+      return listCandidate.map(asRecord).filter((r): r is Record<string, unknown> => r !== null);
+    }
+    const nested = asRecord(root.data);
+    if (nested && Array.isArray(nested.data)) {
+      return nested.data.map(asRecord).filter((r): r is Record<string, unknown> => r !== null);
+    }
+    return [];
+  };
+
+  const findCreatedExternalId = (
+    rows: readonly Record<string, unknown>[],
+    payload: PushPelaksanaanSegmentPayload,
+  ): string | null => {
+    const targetTitle = payload.title.trim().toLowerCase();
+    const exactMatch = rows.find((row) => {
+      const rowRk = pickString(row, ['rkproyekid', 'rk_proyek_id', 'rkProyekId']);
+      const rowStart = pickString(row, ['tanggalmulai', 'tanggal_mulai', 'startDate']);
+      const rowEnd = pickString(row, ['tanggalselesai', 'tanggal_selesai', 'endDate']);
+      const rowTitle = pickString(row, ['uraian', 'nama', 'title'])?.toLowerCase() ?? '';
+      return (
+        (!rowRk || rowRk === payload.kipappRkId) &&
+        (!rowStart || rowStart.slice(0, 10) === payload.segmentStart) &&
+        (!rowEnd || rowEnd.slice(0, 10) === payload.segmentEnd) &&
+        rowTitle === targetTitle
+      );
+    });
+    if (exactMatch) {
+      return extractKegiatanId(exactMatch);
+    }
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const id = extractKegiatanId(rows[i]);
+      if (id) return id;
+    }
+    return null;
+  };
 
   return {
     async getActiveProfile(): Promise<KipappBridgeResponse<KipappActiveProfile>> {
-      const endpoint = `${baseUrl}${profilePath.startsWith('/') ? profilePath : `/${profilePath}`}`;
+      const endpoint = normalizeEndpoint(profilePath);
 
       let response: Response;
       try {
@@ -216,6 +328,160 @@ export function createKipappAdapter(options: KipappAdapterOptions = {}): KipappA
       return {
         ok: true,
         data: profile,
+      };
+    },
+
+    async pushPelaksanaanSegment(
+      payload: PushPelaksanaanSegmentPayload,
+    ): Promise<KipappBridgeResponse<PushPelaksanaanSegmentResponseData>> {
+      const baseEndpoint = normalizeEndpoint(pelaksanaanPath);
+      const isUpdate = Boolean(payload.externalId && payload.externalId.trim().length > 0);
+      const externalId = isUpdate ? payload.externalId!.trim() : null;
+
+      const bodyPayload: Record<string, unknown> = {
+        rkproyekid: payload.kipappRkId,
+        uraian: payload.title,
+        keterangan: payload.description ?? '',
+        tanggalmulai: payload.segmentStart,
+        tanggalselesai: payload.segmentEnd,
+        buktidukung: payload.buktiDukungUrl ?? '',
+        ...(externalId ? { kegiatanperhariid: externalId } : {}),
+      };
+
+      const targetUrl = isUpdate
+        ? `${baseEndpoint}/${encodeURIComponent(externalId!)}`
+        : baseEndpoint;
+
+      let writeResponse: Response;
+      try {
+        writeResponse = await fetchFn(targetUrl, {
+          method: isUpdate ? 'PUT' : 'POST',
+          credentials: 'include',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+          body: JSON.stringify(bodyPayload),
+        });
+      } catch (err) {
+        return {
+          ok: false,
+          error: {
+            code: 'NETWORK_ERROR',
+            message:
+              err instanceof Error && err.message
+                ? `Gagal mengirim pelaksanaan ke KIPAPP: ${err.message}`
+                : 'Gagal mengirim pelaksanaan ke KIPAPP.',
+          },
+        };
+      }
+
+      const writeErr = mapHttpError<PushPelaksanaanSegmentResponseData>(
+        writeResponse,
+        isUpdate ? 'Pembaruan pelaksanaan KIPAPP' : 'Pengiriman pelaksanaan KIPAPP',
+      );
+      if (writeErr) return writeErr;
+
+      if (isUpdate && externalId) {
+        return {
+          ok: true,
+          data: {
+            externalId,
+            operation: 'update',
+          },
+        };
+      }
+
+      // Cek apakah respons POST langsung mengembalikan kegiatanperhariid.
+      let postJson: unknown = null;
+      try {
+        postJson = await writeResponse.json();
+      } catch {
+        postJson = null;
+      }
+
+      const postRoot = asRecord(postJson);
+      const postData = asRecord(postRoot?.data) ?? postRoot;
+      const directId = postData ? extractKegiatanId(postData) : null;
+      if (directId) {
+        return {
+          ok: true,
+          data: {
+            externalId: directId,
+            operation: 'create',
+          },
+        };
+      }
+
+      // KIPAPP POST umumnya tidak mengembalikan ID baris baru; lakukan re-GET daftar kegiatan.
+      const query = new URLSearchParams({
+        rkproyekid: payload.kipappRkId,
+        tanggalmulai: payload.segmentStart,
+        tanggalselesai: payload.segmentEnd,
+      });
+
+      let listResponse: Response;
+      try {
+        listResponse = await fetchFn(`${baseEndpoint}?${query.toString()}`, {
+          method: 'GET',
+          credentials: 'include',
+          headers: {
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+        });
+      } catch (err) {
+        return {
+          ok: false,
+          error: {
+            code: 'NETWORK_ERROR',
+            message:
+              err instanceof Error && err.message
+                ? `Gagal membaca ulang daftar pelaksanaan KIPAPP: ${err.message}`
+                : 'Gagal membaca ulang daftar pelaksanaan KIPAPP.',
+          },
+        };
+      }
+
+      const listErr = mapHttpError<PushPelaksanaanSegmentResponseData>(
+        listResponse,
+        'Pembacaan ulang pelaksanaan KIPAPP',
+      );
+      if (listErr) return listErr;
+
+      let listJson: unknown;
+      try {
+        listJson = await listResponse.json();
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'INTERNAL_ERROR',
+            message: 'Respons daftar pelaksanaan dari KIPAPP tidak berformat JSON yang valid.',
+          },
+        };
+      }
+
+      const rows = extractKegiatanList(listJson);
+      const capturedId = findCreatedExternalId(rows, payload);
+      if (!capturedId) {
+        return {
+          ok: false,
+          error: {
+            code: 'INTERNAL_ERROR',
+            message:
+              'Pelaksanaan terkirim namun ID kegiatan KIPAPP (kegiatanperhariid) tidak ditemukan saat pembacaan ulang.',
+          },
+        };
+      }
+
+      return {
+        ok: true,
+        data: {
+          externalId: capturedId,
+          operation: 'create',
+        },
       };
     },
   };

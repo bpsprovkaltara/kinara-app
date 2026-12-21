@@ -1,0 +1,23 @@
+{
+  "status": true,
+  "data": [
+    {
+      "kegiatanperhariid": "880101",
+      "rkproyekid": "rk-kipapp-55",
+      "uraian": "Pengolahan Susenas",
+      "keterangan": "Validasi kuesioner",
+      "tanggalmulai": "2026-03-25",
+      "tanggalselesai": "2026-03-31",
+      "buktidukung": "https://drive.google.com/file/d/bukti-1"
+    },
+    {
+      "kegiatanperhariid": "880102",
+      "rkproyekid": "rk-kipapp-55",
+      "uraian": "Kegiatan Lain",
+      "keterangan": null,
+      "tanggalmulai": "2026-03-25",
+      "tanggalselesai": "2026-03-31",
+      "buktidukung": null
+    }
+  ]
+}
