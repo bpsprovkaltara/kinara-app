@@ -6,11 +6,15 @@
 
 import {
   KIPAPP_BRIDGE_COMMANDS,
+  KIPAPP_IMPORT_SCOPES,
   isAllowedOrigin,
+  type FetchImportScopeParams,
+  type FetchImportScopeResponseData,
   type KipappActiveProfile,
   type KipappBridgeCommand,
   type KipappBridgeResponse,
   type KipappCapability,
+  type KipappImportScope,
   type PingResponseData,
 } from '../../src/shared/kipapp-bridge/protocol';
 import type { KipappAdapter } from './kipapp-adapter';
@@ -29,10 +33,41 @@ export interface ExtensionMessageHandlerOptions {
 }
 
 export type ExtensionMessageResponse = KipappBridgeResponse<
-  PingResponseData | KipappActiveProfile
+  PingResponseData | KipappActiveProfile | FetchImportScopeResponseData
 >;
 
 const ALLOWED_COMMAND_SET = new Set<string>(KIPAPP_BRIDGE_COMMANDS);
+const ALLOWED_IMPORT_SCOPE_SET = new Set<string>(KIPAPP_IMPORT_SCOPES);
+
+function parseFetchImportScopeParams(payload: unknown): FetchImportScopeParams | null {
+  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+    return null;
+  }
+  const record = payload as Record<string, unknown>;
+  if (typeof record.scope !== 'string' || !ALLOWED_IMPORT_SCOPE_SET.has(record.scope)) {
+    return null;
+  }
+  if (typeof record.tahun !== 'number' || !Number.isInteger(record.tahun) || record.tahun < 2000) {
+    return null;
+  }
+  if (record.timkerjaid !== undefined && typeof record.timkerjaid !== 'string') {
+    return null;
+  }
+  if (
+    record.periodeid !== undefined &&
+    typeof record.periodeid !== 'string' &&
+    typeof record.periodeid !== 'number'
+  ) {
+    return null;
+  }
+
+  return {
+    scope: record.scope as KipappImportScope,
+    tahun: record.tahun,
+    ...(record.timkerjaid !== undefined ? { timkerjaid: record.timkerjaid } : {}),
+    ...(record.periodeid !== undefined ? { periodeid: record.periodeid } : {}),
+  };
+}
 
 function resolveSenderOrigin(sender: ExtensionMessageSender | undefined): string | undefined {
   if (!sender) return undefined;
@@ -124,6 +159,29 @@ export function createExtensionMessageHandler(options: ExtensionMessageHandlerOp
         };
       }
       return options.kipappAdapter.getActiveProfile();
+    }
+
+    if (typedCommand === 'FETCH_IMPORT_SCOPE') {
+      if (!options.kipappAdapter) {
+        return {
+          ok: false,
+          error: {
+            code: 'INTERNAL_ERROR',
+            message: 'Adapter KIPAPP belum dikonfigurasi pada ekstensi.',
+          },
+        };
+      }
+      const params = parseFetchImportScopeParams((message as { payload?: unknown }).payload);
+      if (!params) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_REQUEST',
+            message: 'Parameter FETCH_IMPORT_SCOPE tidak valid (wajib scope dan tahun).',
+          },
+        };
+      }
+      return options.kipappAdapter.fetchImportScope(params);
     }
 
     return {

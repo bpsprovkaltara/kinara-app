@@ -7,10 +7,13 @@
 import {
   KIPAPP_BRIDGE_PROTOCOL_VERSION,
   KIPAPP_EXTENSION_VERSION,
+  type FetchImportScopeParams,
+  type FetchImportScopeResponseData,
   type KipappActiveProfile,
   type KipappBridgeErrorCode,
   type KipappBridgeResponse,
   type KipappCapability,
+  type KipappImportScope,
   type PingResponseData,
 } from './protocol';
 import type { KipappBridge } from './bridge';
@@ -22,15 +25,30 @@ export interface FakeKipappBridgeOptions {
   capabilities?: KipappCapability[];
   activeProfile?: KipappActiveProfile | null;
   activeProfileResponse?: KipappBridgeResponse<KipappActiveProfile>;
+  importScopePayloads?: Partial<Record<KipappImportScope, unknown[]>>;
+  importScopeResponses?: Partial<
+    Record<KipappImportScope, KipappBridgeResponse<FetchImportScopeResponseData>>
+  >;
 }
 
-const DEFAULT_CAPABILITIES: KipappCapability[] = ['PING', 'GET_ACTIVE_PROFILE'];
+const DEFAULT_CAPABILITIES: KipappCapability[] = [
+  'PING',
+  'GET_ACTIVE_PROFILE',
+  'FETCH_IMPORT_SCOPE',
+];
 
 export class FakeKipappBridge implements KipappBridge {
   private response: KipappBridgeResponse<PingResponseData>;
   private pingHandler?: () => Promise<KipappBridgeResponse<PingResponseData>>;
   private activeProfileResponse: KipappBridgeResponse<KipappActiveProfile>;
   private activeProfileHandler?: () => Promise<KipappBridgeResponse<KipappActiveProfile>>;
+  private importScopePayloads: Partial<Record<KipappImportScope, unknown[]>>;
+  private importScopeResponses: Partial<
+    Record<KipappImportScope, KipappBridgeResponse<FetchImportScopeResponseData>>
+  >;
+  private fetchImportScopeHandler?: (
+    params: FetchImportScopeParams,
+  ) => Promise<KipappBridgeResponse<FetchImportScopeResponseData>>;
 
   constructor(options: FakeKipappBridgeOptions = {}) {
     if (options.state === 'unavailable') {
@@ -65,6 +83,9 @@ export class FakeKipappBridge implements KipappBridge {
         },
       };
     }
+
+    this.importScopePayloads = { ...(options.importScopePayloads ?? {}) };
+    this.importScopeResponses = { ...(options.importScopeResponses ?? {}) };
   }
 
   setConnected(
@@ -120,6 +141,29 @@ export class FakeKipappBridge implements KipappBridge {
     this.activeProfileHandler = handler;
   }
 
+  setImportScopePayload(scope: KipappImportScope, payload: unknown[]): void {
+    this.fetchImportScopeHandler = undefined;
+    delete this.importScopeResponses[scope];
+    this.importScopePayloads[scope] = payload;
+  }
+
+  setImportScopeError(
+    scope: KipappImportScope,
+    code: KipappBridgeErrorCode,
+    message: string,
+  ): void {
+    this.fetchImportScopeHandler = undefined;
+    this.importScopeResponses[scope] = { ok: false, error: { code, message } };
+  }
+
+  setFetchImportScopeHandler(
+    handler: (
+      params: FetchImportScopeParams,
+    ) => Promise<KipappBridgeResponse<FetchImportScopeResponseData>>,
+  ): void {
+    this.fetchImportScopeHandler = handler;
+  }
+
   async ping(): Promise<KipappBridgeResponse<PingResponseData>> {
     if (this.pingHandler) {
       return this.pingHandler();
@@ -132,5 +176,29 @@ export class FakeKipappBridge implements KipappBridge {
       return this.activeProfileHandler();
     }
     return this.activeProfileResponse;
+  }
+
+  async fetchImportScope(
+    params: FetchImportScopeParams,
+  ): Promise<KipappBridgeResponse<FetchImportScopeResponseData>> {
+    if (this.fetchImportScopeHandler) {
+      return this.fetchImportScopeHandler(params);
+    }
+
+    const explicit = this.importScopeResponses[params.scope];
+    if (explicit) {
+      return explicit;
+    }
+
+    const timSuffix = params.timkerjaid ? `:${params.timkerjaid}` : '';
+    return {
+      ok: true,
+      data: {
+        scope: params.scope,
+        tahun: params.tahun,
+        payload: this.importScopePayloads[params.scope] ?? [],
+        externalKey: `kipapp:${params.scope}:${params.tahun}${timSuffix}`,
+      },
+    };
   }
 }

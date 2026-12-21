@@ -133,6 +133,40 @@ describe('ChromeExtensionKipappBridge', () => {
     );
     expect(res).toEqual({ ok: true, data: profile });
   });
+
+  it('mengirim FETCH_IMPORT_SCOPE ke ekstensi dan mengembalikan payload mentah scope', async () => {
+    const scopeResponse = {
+      scope: 'proyek' as const,
+      tahun: 2026,
+      payload: [{ proyekid: '398951' }],
+      externalKey: 'kipapp:proyek:2026:61270',
+    };
+    const sendMessage = mock(
+      (_extId: string, _message: unknown, callback: (response: unknown) => void) => {
+        callback({ ok: true, data: scopeResponse });
+      },
+    );
+    const bridge = new ChromeExtensionKipappBridge({
+      extensionId: 'ext-id-123',
+      getRuntime: () => ({ sendMessage }),
+    });
+
+    const res = await bridge.fetchImportScope({
+      scope: 'proyek',
+      tahun: 2026,
+      timkerjaid: '61270',
+    });
+
+    expect(sendMessage).toHaveBeenCalledWith(
+      'ext-id-123',
+      {
+        type: 'FETCH_IMPORT_SCOPE',
+        payload: { scope: 'proyek', tahun: 2026, timkerjaid: '61270' },
+      },
+      expect.any(Function),
+    );
+    expect(res).toEqual({ ok: true, data: scopeResponse });
+  });
 });
 
 describe('FakeKipappBridge', () => {
@@ -181,6 +215,27 @@ describe('FakeKipappBridge', () => {
     expect(await fake.getActiveProfile()).toEqual({
       ok: false,
       error: { code: 'NETWORK_ERROR', message: 'Server KIPAPP sedang sibuk.' },
+    });
+  });
+
+  it('mendukung simulasi payload dan galat pada fetchImportScope', async () => {
+    const fake = new FakeKipappBridge({ state: 'connected' });
+
+    fake.setImportScopePayload('tim_matriks', [{ timkerjaid: '61088' }]);
+    expect(await fake.fetchImportScope({ scope: 'tim_matriks', tahun: 2026 })).toEqual({
+      ok: true,
+      data: {
+        scope: 'tim_matriks',
+        tahun: 2026,
+        payload: [{ timkerjaid: '61088' }],
+        externalKey: 'kipapp:tim_matriks:2026',
+      },
+    });
+
+    fake.setImportScopeError('proyek', 'UNAUTHENTICATED_KIPAPP', 'Sesi KIPAPP habis.');
+    expect(await fake.fetchImportScope({ scope: 'proyek', tahun: 2026 })).toEqual({
+      ok: false,
+      error: { code: 'UNAUTHENTICATED_KIPAPP', message: 'Sesi KIPAPP habis.' },
     });
   });
 });

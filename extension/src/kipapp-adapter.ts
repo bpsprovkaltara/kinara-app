@@ -7,19 +7,33 @@
 
 import {
   DEFAULT_KIPAPP_BASE_URL,
+  KIPAPP_IMPORT_SCOPES,
+  type FetchImportScopeParams,
+  type FetchImportScopeResponseData,
   type KipappActiveProfile,
   type KipappBridgeResponse,
+  type KipappImportScope,
 } from '../../src/shared/kipapp-bridge/protocol';
 
 export const DEFAULT_KIPAPP_PROFILE_PATH = '/api/v1/user/profile';
 
+export const DEFAULT_KIPAPP_IMPORT_PATHS: Record<KipappImportScope, string> = {
+  tim_matriks: '/api/v1/tim/matriks',
+  proyek: '/api/v1/proyek',
+  rk_proyek: '/api/v1/rk/proyek',
+};
+
 export interface KipappAdapter {
   getActiveProfile(): Promise<KipappBridgeResponse<KipappActiveProfile>>;
+  fetchImportScope(
+    params: FetchImportScopeParams,
+  ): Promise<KipappBridgeResponse<FetchImportScopeResponseData>>;
 }
 
 export interface KipappAdapterOptions {
   baseUrl?: string;
   profilePath?: string;
+  importPaths?: Partial<Record<KipappImportScope, string>>;
   fetchFn?: typeof fetch;
 }
 
@@ -114,94 +128,132 @@ function mapActiveProfile(record: Record<string, unknown>): KipappActiveProfile 
   };
 }
 
+const VALID_IMPORT_SCOPES = new Set<string>(KIPAPP_IMPORT_SCOPES);
+
+function extractImportEntries(payload: unknown): unknown[] | null {
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+
+  const root = asRecord(payload);
+  if (!root) return null;
+
+  if (
+    root.authenticated === false ||
+    root.logged_in === false ||
+    root.loggedIn === false
+  ) {
+    return null;
+  }
+
+  for (const key of ['data', 'rows', 'items'] as const) {
+    if (Array.isArray(root[key])) {
+      return root[key] as unknown[];
+    }
+  }
+
+  return null;
+}
+
 /** Buat adapter HTTP KIPAPP untuk dijalankan di service worker ekstensi. */
 export function createKipappAdapter(options: KipappAdapterOptions = {}): KipappAdapter {
   const baseUrl = (options.baseUrl ?? DEFAULT_KIPAPP_BASE_URL).replace(/\/+$/, '');
   const profilePath = options.profilePath ?? DEFAULT_KIPAPP_PROFILE_PATH;
+  const importPaths: Record<KipappImportScope, string> = {
+    ...DEFAULT_KIPAPP_IMPORT_PATHS,
+    ...(options.importPaths ?? {}),
+  };
   const fetchFn = options.fetchFn ?? globalThis.fetch;
+
+  async function fetchKipappJson(
+    endpoint: string,
+    contextLabel: string,
+  ): Promise<KipappBridgeResponse<unknown>> {
+    let response: Response;
+    try {
+      response = await fetchFn(endpoint, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          Accept: 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+      });
+    } catch (err) {
+      return {
+        ok: false,
+        error: {
+          code: 'NETWORK_ERROR',
+          message:
+            err instanceof Error && err.message
+              ? `Gagal terhubung ke server KIPAPP: ${err.message}`
+              : 'Gagal terhubung ke server KIPAPP.',
+        },
+      };
+    }
+
+    if (response.status === 401 || response.status === 403 || isRedirectedToSso(response)) {
+      return {
+        ok: false,
+        error: {
+          code: 'UNAUTHENTICATED_KIPAPP',
+          message: 'Sesi KIPAPP belum login atau sudah kedaluwarsa.',
+        },
+      };
+    }
+
+    if (response.status >= 500) {
+      return {
+        ok: false,
+        error: {
+          code: 'NETWORK_ERROR',
+          message: `Server KIPAPP mengalami gangguan (HTTP ${response.status}).`,
+        },
+      };
+    }
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        error: {
+          code: 'NETWORK_ERROR',
+          message: `Permintaan ${contextLabel} KIPAPP gagal (HTTP ${response.status}).`,
+        },
+      };
+    }
+
+    const contentType = response.headers.get('content-type') ?? '';
+    if (contentType.includes('text/html')) {
+      return {
+        ok: false,
+        error: {
+          code: 'UNAUTHENTICATED_KIPAPP',
+          message: 'Sesi KIPAPP mengarah ke halaman login. Silakan login KIPAPP terlebih dahulu.',
+        },
+      };
+    }
+
+    try {
+      const payload: unknown = await response.json();
+      return { ok: true, data: payload };
+    } catch {
+      return {
+        ok: false,
+        error: {
+          code: 'INTERNAL_ERROR',
+          message: `Respons ${contextLabel} dari KIPAPP tidak berformat JSON yang valid.`,
+        },
+      };
+    }
+  }
 
   return {
     async getActiveProfile(): Promise<KipappBridgeResponse<KipappActiveProfile>> {
       const endpoint = `${baseUrl}${profilePath.startsWith('/') ? profilePath : `/${profilePath}`}`;
+      const jsonResult = await fetchKipappJson(endpoint, 'profil');
+      if (!jsonResult.ok) return jsonResult;
 
-      let response: Response;
-      try {
-        response = await fetchFn(endpoint, {
-          method: 'GET',
-          credentials: 'include',
-          headers: {
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-          },
-        });
-      } catch (err) {
-        return {
-          ok: false,
-          error: {
-            code: 'NETWORK_ERROR',
-            message:
-              err instanceof Error && err.message
-                ? `Gagal terhubung ke server KIPAPP: ${err.message}`
-                : 'Gagal terhubung ke server KIPAPP.',
-          },
-        };
-      }
-
-      if (response.status === 401 || response.status === 403 || isRedirectedToSso(response)) {
-        return {
-          ok: false,
-          error: {
-            code: 'UNAUTHENTICATED_KIPAPP',
-            message: 'Sesi KIPAPP belum login atau sudah kedaluwarsa.',
-          },
-        };
-      }
-
-      if (response.status >= 500) {
-        return {
-          ok: false,
-          error: {
-            code: 'NETWORK_ERROR',
-            message: `Server KIPAPP mengalami gangguan (HTTP ${response.status}).`,
-          },
-        };
-      }
-
-      if (!response.ok) {
-        return {
-          ok: false,
-          error: {
-            code: 'NETWORK_ERROR',
-            message: `Permintaan profil KIPAPP gagal (HTTP ${response.status}).`,
-          },
-        };
-      }
-
-      const contentType = response.headers.get('content-type') ?? '';
-      if (contentType.includes('text/html')) {
-        return {
-          ok: false,
-          error: {
-            code: 'UNAUTHENTICATED_KIPAPP',
-            message: 'Sesi KIPAPP mengarah ke halaman login. Silakan login KIPAPP terlebih dahulu.',
-          },
-        };
-      }
-
-      let payload: unknown;
-      try {
-        payload = await response.json();
-      } catch {
-        return {
-          ok: false,
-          error: {
-            code: 'INTERNAL_ERROR',
-            message: 'Respons profil dari KIPAPP tidak berformat JSON yang valid.',
-          },
-        };
-      }
-
-      const profileRecord = extractProfileRecord(payload);
+      const profileRecord = extractProfileRecord(jsonResult.data);
       const profile = profileRecord ? mapActiveProfile(profileRecord) : null;
       if (!profile) {
         return {
@@ -216,6 +268,65 @@ export function createKipappAdapter(options: KipappAdapterOptions = {}): KipappA
       return {
         ok: true,
         data: profile,
+      };
+    },
+
+    async fetchImportScope(
+      params: FetchImportScopeParams,
+    ): Promise<KipappBridgeResponse<FetchImportScopeResponseData>> {
+      if (
+        !VALID_IMPORT_SCOPES.has(params.scope) ||
+        !Number.isInteger(params.tahun) ||
+        params.tahun < 2000
+      ) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_REQUEST',
+            message: 'Parameter scope atau tahun impor KIPAPP tidak valid.',
+          },
+        };
+      }
+
+      const rawPath = importPaths[params.scope];
+      const url = new URL(
+        `${baseUrl}${rawPath.startsWith('/') ? rawPath : `/${rawPath}`}`,
+      );
+      url.searchParams.set('tahun', String(params.tahun));
+      if (params.timkerjaid && params.timkerjaid.trim().length > 0) {
+        url.searchParams.set('timkerjaid', params.timkerjaid.trim());
+      }
+      if (params.periodeid !== undefined && String(params.periodeid).trim().length > 0) {
+        url.searchParams.set('periodeid', String(params.periodeid).trim());
+      }
+
+      const jsonResult = await fetchKipappJson(url.toString(), `impor ${params.scope}`);
+      if (!jsonResult.ok) return jsonResult;
+
+      const entries = extractImportEntries(jsonResult.data);
+      if (!entries) {
+        return {
+          ok: false,
+          error: {
+            code: 'INTERNAL_ERROR',
+            message: `Format data impor ${params.scope} dari KIPAPP tidak berupa daftar entri yang valid.`,
+          },
+        };
+      }
+
+      const timSuffix =
+        params.timkerjaid && params.timkerjaid.trim().length > 0
+          ? `:${params.timkerjaid.trim()}`
+          : '';
+
+      return {
+        ok: true,
+        data: {
+          scope: params.scope,
+          tahun: params.tahun,
+          payload: entries,
+          externalKey: `kipapp:${params.scope}:${params.tahun}${timSuffix}`,
+        },
       };
     },
   };

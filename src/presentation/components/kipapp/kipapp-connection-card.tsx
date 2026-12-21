@@ -27,7 +27,10 @@ import {
 import { Badge } from '@/presentation/components/registry-ui/badge';
 import { Button } from '@/presentation/components/registry-ui/button';
 import type { KipappConnectionStatus } from '@/presentation/hooks/use-kipapp-connection';
-import { useKipappIdentityGuard } from '@/presentation/hooks/use-kipapp-identity-guard';
+import {
+  useKipappIdentityGuard,
+  type KipappIdentityGuardState,
+} from '@/presentation/hooks/use-kipapp-identity-guard';
 import { KipappIdentityGuardGate } from '@/presentation/components/kipapp/kipapp-identity-guard-gate';
 import type { KinaraPegawaiIdentity } from '@/shared/kipapp-bridge/identity-guard';
 
@@ -61,14 +64,18 @@ export interface KipappConnectionCardProps {
   className?: string;
   /** Override opsional identitas pegawai Kinara untuk Identity Guard. */
   kinaraIdentity?: KinaraPegawaiIdentity | null;
+  /** Instance Identity Guard opsional bila halaman ingin berbagi satu state guard. */
+  guard?: KipappIdentityGuardState;
 }
 
 /** Komponen kartu status koneksi jembatan ekstensi KIPAPP beserta Identity Guard. */
 export function KipappConnectionCard({
   className,
   kinaraIdentity,
+  guard: externalGuard,
 }: KipappConnectionCardProps) {
-  const guard = useKipappIdentityGuard({ kinaraIdentity });
+  const internalGuard = useKipappIdentityGuard({ kinaraIdentity });
+  const guard = externalGuard ?? internalGuard;
   const {
     status,
     version,

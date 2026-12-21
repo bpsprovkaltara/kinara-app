@@ -28,7 +28,19 @@ export async function GET(request: NextRequest) {
       where: { ...(scope ? { scope } : {}), ...(status ? { status } : {}) },
       orderBy: { startedAt: 'desc' },
       take: limit,
-      include: { _count: { select: { payloads: true } } },
+      include: {
+        _count: { select: { payloads: true } },
+        payloads: {
+          orderBy: { receivedAt: 'desc' },
+          select: {
+            id: true,
+            processStatus: true,
+            processedAt: true,
+            errorMessage: true,
+            externalKey: true,
+          },
+        },
+      },
     });
 
     return ok(batches, { total: batches.length });

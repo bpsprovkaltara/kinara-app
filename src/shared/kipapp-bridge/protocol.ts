@@ -18,6 +18,9 @@ export const KIPAPP_BRIDGE_COMMANDS = [
 export type KipappBridgeCommand = (typeof KIPAPP_BRIDGE_COMMANDS)[number];
 export type KipappCapability = KipappBridgeCommand;
 
+export const KIPAPP_IMPORT_SCOPES = ['tim_matriks', 'proyek', 'rk_proyek'] as const;
+export type KipappImportScope = (typeof KIPAPP_IMPORT_SCOPES)[number];
+
 export type KipappBridgeErrorCode =
   | 'UNKNOWN_COMMAND'
   | 'UNSUPPORTED_COMMAND'
@@ -52,6 +55,25 @@ export interface GetActiveProfileRequest {
   type: 'GET_ACTIVE_PROFILE';
 }
 
+export interface FetchImportScopeParams {
+  scope: KipappImportScope;
+  tahun: number;
+  timkerjaid?: string;
+  periodeid?: number | string;
+}
+
+export interface FetchImportScopeRequest {
+  type: 'FETCH_IMPORT_SCOPE';
+  payload: FetchImportScopeParams;
+}
+
+export interface FetchImportScopeResponseData {
+  scope: KipappImportScope;
+  tahun: number;
+  payload: unknown[];
+  externalKey?: string;
+}
+
 /** Ringkasan profil pegawai yang sedang aktif pada sesi peramban KIPAPP. */
 export interface KipappActiveProfile {
   kipappPegawaiId: string | null;
@@ -65,7 +87,14 @@ export interface KipappActiveProfile {
 export type KipappBridgeRequest =
   | PingRequest
   | GetActiveProfileRequest
-  | { type: Exclude<KipappBridgeCommand, 'PING' | 'GET_ACTIVE_PROFILE'>; payload?: unknown };
+  | FetchImportScopeRequest
+  | {
+      type: Exclude<
+        KipappBridgeCommand,
+        'PING' | 'GET_ACTIVE_PROFILE' | 'FETCH_IMPORT_SCOPE'
+      >;
+      payload?: unknown;
+    };
 
 export const DEFAULT_ALLOWED_KINARA_ORIGINS: readonly string[] = [
   'http://localhost:3000',
