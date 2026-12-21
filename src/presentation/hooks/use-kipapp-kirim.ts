@@ -38,11 +38,14 @@ export interface ExecuteSingleKipappKirimDeps {
   receiptApi?: (body: KipappReceiptRequestBody) => Promise<unknown>;
   /** Lewati pengecekan Identity Guard bila pemanggil (mis. bulk send) sudah memverifikasi di awal batch. */
   skipIdentityGuard?: boolean;
+  /** Callback opsional untuk membatalkan pengiriman sebelum segmen berikutnya dimulai. */
+  shouldCancel?: () => boolean;
 }
 
 export interface SingleKipappKirimResult {
   ok: boolean;
   blockedByGuard: boolean;
+  cancelled?: boolean;
   message: string;
   sentCount: number;
   skippedCount: number;
@@ -109,6 +112,18 @@ export async function executeSingleKipappKirim(
   let skippedCount = 0;
 
   for (const segment of prepared.segments) {
+    if (deps.shouldCancel?.()) {
+      return {
+        ok: false,
+        blockedByGuard: false,
+        cancelled: true,
+        message: 'Pengiriman pelaksanaan dibatalkan.',
+        sentCount,
+        skippedCount,
+        failedSegment: null,
+      };
+    }
+
     if (segment.action === 'skip') {
       skippedCount += 1;
       continue;
