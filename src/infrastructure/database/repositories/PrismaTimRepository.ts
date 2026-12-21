@@ -29,6 +29,7 @@ export class PrismaTimRepository implements ITimRepository {
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
       deletedAt: data.deletedAt,
+      kipappTimId: data.kipappTimId ?? null,
       anggota: data.anggota,
       iku: data.iku,
     });

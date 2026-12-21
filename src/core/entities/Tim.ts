@@ -15,6 +15,7 @@ export interface TimProps {
   deletedAt?: Date;
   unitKerjaId?: string;
   periodeId?: string;
+  kipappTimId?: string | null;
   // Hierarki Tim lintas satker
   indukTimId?: string;
   anggota?: any[];
@@ -61,6 +62,9 @@ export class Tim {
   }
   get periodeId(): string | undefined {
     return this.props.periodeId;
+  }
+  get kipappTimId(): string | null | undefined {
+    return this.props.kipappTimId;
   }
   /** Tim fungsional Prov yang menjadi induk tim ini (Tim Kab/Kota) */
   get indukTimId(): string | undefined {

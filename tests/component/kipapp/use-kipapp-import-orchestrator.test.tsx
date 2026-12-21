@@ -48,7 +48,15 @@ const TEST_CONFIG: KipappExtensionConfig = {
   devFixtureMode: false,
 };
 
-function OrchestratorHarness({ onCompleted }: { onCompleted?: () => void }) {
+function OrchestratorHarness({
+  onCompleted,
+  timId,
+  timkerjaid,
+}: {
+  onCompleted?: () => void;
+  timId?: string;
+  timkerjaid?: string;
+}) {
   const orchestrator = useKipappImportOrchestrator({ onCompleted });
 
   return (
@@ -61,7 +69,7 @@ function OrchestratorHarness({ onCompleted }: { onCompleted?: () => void }) {
       </span>
       <button
         type="button"
-        onClick={() => void orchestrator.runImport({ tahun: 2026 })}
+        onClick={() => void orchestrator.runImport({ tahun: 2026, timId, timkerjaid })}
       >
         Jalankan Impor
       </button>
@@ -328,5 +336,77 @@ describe('useKipappImportOrchestrator', () => {
     expect(screen.getByTestId('block-reason').textContent).toContain('Pegawai Lain');
     expect(fetchScopeSpy).not.toHaveBeenCalled();
     expect(fetchApiSpy).not.toHaveBeenCalled();
+  });
+
+  it('meneruskan timId + timkerjaid pada impor per tim dan menginvalidasi cache tim/proyek/RK', async () => {
+    const bridge = new FakeKipappBridge({
+      state: 'connected',
+      activeProfile: MATCHING_PROFILE,
+      importScopePayloads: {
+        tim_matriks: [{ timkerjaid: '61088' }],
+        proyek: [{ timkerjaid: '61088', proyekid: '398951' }],
+        rk_proyek: [{ timkerjaid: '61088', rkproyekid: '901001' }],
+      },
+    });
+
+    const receivedBodies: Array<Record<string, unknown>> = [];
+    globalThis.fetch = mock(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      receivedBodies.push(body);
+      return new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            batchId: `batch-${body.scope}`,
+            rawPayloadId: `raw-${body.scope}`,
+            status: 'OK',
+            counters: { inserted: 1, updated: 0, skipped: 0, failed: 0 },
+            errorDetails: [],
+            reused: false,
+            warnings: [],
+          },
+        }),
+        { status: 201, headers: { 'content-type': 'application/json' } },
+      );
+    }) as unknown as typeof fetch;
+
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidatedKeys: unknown[] = [];
+    const origInvalidate = queryClient.invalidateQueries.bind(queryClient);
+    queryClient.invalidateQueries = ((filters?: { queryKey?: unknown }) => {
+      invalidatedKeys.push(filters?.queryKey);
+      return origInvalidate(filters as never);
+    }) as typeof queryClient.invalidateQueries;
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <KipappBridgeProvider
+          bridge={bridge}
+          config={TEST_CONFIG}
+          browserSupport={{ supported: true }}
+        >
+          <OrchestratorHarness timId="tim-a" timkerjaid="61088" />
+        </KipappBridgeProvider>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('conn-status').textContent).toBe('connected');
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Jalankan Impor' }));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('overall').textContent).toBe('ok');
+    });
+
+    expect(receivedBodies).toHaveLength(3);
+    expect(receivedBodies.every((b) => b.timId === 'tim-a')).toBe(true);
+    expect(invalidatedKeys).toContainEqual(['tim']);
+    expect(invalidatedKeys).toContainEqual(['proyek']);
+    expect(invalidatedKeys).toContainEqual(['rk-ketua']);
+    expect(invalidatedKeys).toContainEqual(['rk-anggota']);
   });
 });

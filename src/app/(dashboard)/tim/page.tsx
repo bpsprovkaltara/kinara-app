@@ -55,6 +55,7 @@ import { TimCreateDialog } from "@/presentation/components/tim/tim-create-dialog
 import { TimEditDialog } from "@/presentation/components/tim/tim-edit-dialog";
 import { TimDeleteDialog } from "@/presentation/components/tim/tim-delete-dialog";
 import { TimManageMembersDialog } from "@/presentation/components/tim/tim-manage-members-dialog";
+import { KipappTeamImportDialog } from "@/presentation/components/kipapp/kipapp-team-import-dialog";
 
 type CreateFormValues = CreateTimInput;
 type UpdateFormValues = UpdateTimInput;
@@ -85,6 +86,7 @@ export default function TimManagementPage() {
   const [statusMemberOpen, setStatusMemberOpen] = useState(false);
   const [memberToChangeStatus, setMemberToChangeStatus] = useState<AnggotaTim | null>(null);
   const [selectedTimId, setSelectedTimId] = useState<string | null>(null);
+  const [kipappImportTim, setKipappImportTim] = useState<Tim | null>(null);
   const [memberToRemove, setMemberToRemove] = useState<AnggotaTim | null>(null);
 
   const [createStep, setCreateStep] = useState<1 | 2>(1);
@@ -94,6 +96,8 @@ export default function TimManagementPage() {
   const isSubmittingRef = useRef(false);
 
   const { data: session } = useSession();
+  const currentPegawaiId = (session?.user as any)?.pegawai?.id as string | undefined;
+  const isAuditorUser = isAuditor(session);
   // Hanya PPK dan ADMIN_HR yang boleh membuat, mengubah, atau menghapus tim
   const isAdminUser = useMemo(() => {
     const role = (session?.user as any)?.pegawai?.role;
@@ -470,6 +474,7 @@ export default function TimManagementPage() {
         isLoading={timRes.isLoading}
         hasSearch={!!search}
         isAdminUser={isAdminUser}
+        currentPegawaiId={currentPegawaiId}
         page={page}
         totalTim={totalTim}
         totalPages={totalPages}
@@ -479,7 +484,25 @@ export default function TimManagementPage() {
         onAddMember={openAddMember}
         onManageMembers={openManageMembers}
         onOpenCreate={() => setCreateOpen(true)}
+        onImportKipapp={isAuditorUser ? undefined : (tim) => setKipappImportTim(tim)}
       />
+
+      {/* IMPOR KIPAPP KONTEKSTUAL TIM */}
+      {kipappImportTim && kipappImportTim.kipappTimId && (
+        <KipappTeamImportDialog
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) setKipappImportTim(null);
+          }}
+          teams={[
+            {
+              id: kipappImportTim.id,
+              name: kipappImportTim.name,
+              kipappTimId: kipappImportTim.kipappTimId,
+            },
+          ]}
+        />
+      )}
 
       {/* CREATE TIM DIALOG */}
       <TimCreateDialog
