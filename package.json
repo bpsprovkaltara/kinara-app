@@ -36,6 +36,7 @@
     "sync:create-client": "bun scripts/create-sync-api-client.ts",
     "sync:backfill-tim-changes": "bun scripts/backfill-tim-membership-changes.ts",
     "db:reset": "prisma migrate reset",
+    "extension:package": "bun scripts/package-extension.ts",
     "test:component": "bun test --isolate --preload ./tests/component-preload.ts tests/component"
   },
   "prisma": {
