@@ -11,6 +11,7 @@
 import {
   Plus,
   Search,
+  Send,
   X,
   List,
   Columns3,
@@ -18,6 +19,7 @@ import {
   Layers,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { Badge } from "@/presentation/components/registry-ui/badge";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Card } from "@/presentation/components/registry-ui/card";
 import { Input } from "@/presentation/components/registry-ui/input";
@@ -125,6 +127,13 @@ export interface TaskToolbarProps {
   kegiatanOptions: KegiatanOption[];
   timOptions: TimOption[];
   siklusOptions: SiklusOption[];
+
+  /** Jumlah aktivitas layak milik sendiri berstatus Belum dikirim / Perlu kirim ulang */
+  kipappReadyCount?: number;
+  /** Callback mulai kirim massal ke KIPAPP */
+  onBulkKirimKipapp?: () => void;
+  /** Apakah kirim massal sedang berlangsung */
+  isBulkKirimRunning?: boolean;
 }
 
 /**
@@ -157,6 +166,9 @@ export function TaskToolbar({
   kegiatanOptions,
   timOptions,
   siklusOptions,
+  kipappReadyCount = 0,
+  onBulkKirimKipapp,
+  isBulkKirimRunning = false,
 }: TaskToolbarProps) {
   return (
     <Card
@@ -220,10 +232,31 @@ export function TaskToolbar({
               aria-label="Cari aktivitas"
             />
           </div>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
             <span className="text-sm text-muted-foreground whitespace-nowrap">
               {filteredCount} dari {totalAktivitas} aktivitas
             </span>
+            {onBulkKirimKipapp && (
+              <div className="flex items-center gap-2">
+                <Badge
+                  variant="outline"
+                  className="rounded-full text-xs font-medium whitespace-nowrap"
+                >
+                  {kipappReadyCount} siap dikirim
+                </Badge>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onBulkKirimKipapp}
+                  disabled={kipappReadyCount === 0 || isBulkKirimRunning}
+                  className="whitespace-nowrap"
+                >
+                  <Send className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                  Kirim semua yang siap dikirim
+                </Button>
+              </div>
+            )}
             {onCreate && <Button
               onClick={onCreate}
               className="whitespace-nowrap"
