@@ -30,7 +30,7 @@
     "test:e2e:baseline": "scripts/browser-slot.sh playwright test --project=setup --project=visual-baseline",
     "typecheck": "tsc --noEmit",
     "registry:check": "bash scripts/registry-check.sh",
-    "check": "bun run lint && bun run typecheck && bun run test:unit",
+    "check": "bun run lint && bun run typecheck && bun run test:unit && bun run test:component",
     "docs:annotate": "node scripts/annotate-source-docs.mjs",
     "docs:annotate:exports": "node scripts/annotate-export-jsdoc.mjs",
     "sync:create-client": "bun scripts/create-sync-api-client.ts",

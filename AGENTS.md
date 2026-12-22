@@ -10,27 +10,16 @@ See [architecture](docs/architecture.md) and package manifests for versions and 
 
 ## Commands
 
-Run from the repository root; `package.json` and [testing](docs/testing.md) are authoritative.
+Run from the repository root; `package.json` and [testing](docs/testing.md) are authoritative. Core daily commands:
 
 ```bash
 bun install --frozen-lockfile
-bun run dev
-bun run build
-bun run start
-bun run check
-bun run lint
-bun run typecheck
-bun run test:unit
-bun run test:integration
-bun run test:coverage
-bun run test:setup
-bun run test:e2e
-bun run test:e2e:menara
-bun run db:generate
-bun run db:migrate
-bun run db:migrate:deploy
-bun run db:seed
-bun run db:studio
+bun run check              # lint + typecheck + test:unit + test:component
+bun run test:integration   # isolated kinara_*_test DB
+bun run test:coverage      # unit + component + integration + coverage gate
+bun run test:e2e           # Playwright headless via scripts/browser-slot.sh
+bun run extension:package  # build extension/dist/kinara-kipapp-bridge-v*.zip
+bun run db:generate && bun run db:migrate
 ```
 
 Use the single `bun.lock`; do not create alternative lockfiles. Compose is for staging/production, not development or tests. Never run database resets, `db:push` or mutation queries against an unverified database without explicit authorization.
@@ -50,7 +39,7 @@ See [architecture](docs/architecture.md). Dependencies flow inward: app → inte
 - `auth()` handles cookie sessions and mobile bearer tokens; bearer wins and invalid bearer must never fall back to cookie. Proxy is only a coarse gate; routes apply authoritative policies. Cron handlers validate `x-cron-secret` and fail closed on missing or mismatched secrets. `Pegawai.role` is the role source.
 - IKU writes require PPK; employee writes require PPK/ADMIN_HR. Team leads manage team plans and projects; members read them and manage their own member plans and activities. Apply hierarchy policy before returning resources.
 - Redis `cacheAside()` is optional and failures must safely bypass cache. Invalidate only after a successful write. Menara sync is read-only upstream, uses leases/fencing and makes HTTP calls outside DB transactions. In literal `MENARA_READ_ONLY=true`, local employee creation/deletion is rejected and updates only accept local `role` and `atasanId`; preserve crosswalk and reconciliation behavior. Snapshot sync requires explicit confirmation; incremental sync requires a cursor.
-- KIPAPP sync is limited to PPK/ADMIN_HR, validates raw envelopes and writes per-entry transactions. Preserve external IDs, active filters, soft-delete rejection, lease/fencing, idempotent reuse with re-evaluation, status/counters and `PARTIAL` outcomes. Process `tim_matriks`, `proyek` and `rk_proyek` scopes; each entry has its own transaction and failures go to `errorDetails`. Legacy cutover requires a reviewed mapping and explicit apply.
+- KIPAPP integration (**Impor** & **Kirim**): `PPK` and `ADMIN_HR` may import all scopes (`tim_matriks`, `proyek`, `rk_proyek`); active team leads (`AnggotaTim.isKetua = true`) may import only for their own active `timkerjaid` (enforced server-side). Employees send **Pelaksanaan** (**Kirim**) from `/task` via the headless Chromium extension with calendar-quarter splitting and per-segment `KipappPelaksanaanReceipt` idempotency. Before touching `extension/`, `src/shared/kipapp-bridge/`, or KIPAPP flows, read [extension/README.md](extension/README.md), [ADR 0008](docs/decisions/0008-jembatan-kipapp-lewat-ekstensi-kendali-web.md), and [GLOSSARY.md](GLOSSARY.md). Keep per-entry transactions, external IDs, active filters, soft-delete rejection, lease/fencing, and `PARTIAL` outcomes intact.
 - Notifications persist in PostgreSQL; Firebase has a safe null fallback. Preserve 500-token batching, invalid-token cleanup, deadline idempotency and fail-closed cron. Never send real push unless both `PUSH_TEST_ENABLED=true` and the user explicitly requests it.
 - Frontend server state uses React Query hooks and the shared API client; forms use React Hook Form with Zod. UI primitives and patterns in `src/presentation/components/registry-ui/` and `patterns/` are copies of the shadcn registry `@bps`: never edit them, override through `className` at the call site, fix gaps in the design-system repo and pull again, and keep `bun run registry:check` green. Styling uses BPS tokens from `src/styles/bps-tokens.css` (there is no `tailwind.config.ts`); see `docs/design/DESIGN.md`. Follow existing shared UI patterns before creating new ones. UI and domain terminology are Indonesian, while technical identifiers are English.
 
@@ -60,7 +49,7 @@ Never commit secrets, credentials, `.env` or sensitive logs; server secrets must
 
 ## How to work
 
-Read relevant code and tests first; keep changes focused and preserve other work. Reproduce bugs before changing them, use meaningful positive and negative tests, and validate framework behavior against installed versions. Documentation claims must be verified against source. Code comments should explain non-obvious constraints in Indonesian, not repeat identifiers.
+Read relevant code and tests first; keep changes focused and preserve other work. Reproduce bugs first, add positive/negative tests, verify docs against source, and write Indonesian comments only for non-obvious constraints.
 
 Follow the workspace rules in `../../WORKFLOW.md` when available. For linked worktrees, resolve the workspace from the main checkout using `git rev-parse --path-format=absolute --git-common-dir`. A standalone clone needs only this repository.
 
@@ -72,14 +61,14 @@ Follow the workspace rules in `../../WORKFLOW.md` when available. For linked wor
 | Core, use case or policy | Relevant focused unit tests |
 | Route/auth/cron | Focused boundary and API tests |
 | Repository/schema | Generate client where needed; isolated test setup and relevant integration tests |
-| Menara/upload/mobile/notifications | Relevant contract, security and integration tests; no real push without opt-in |
+| Menara/upload/mobile/notifications/extension | Relevant contract, security and integration tests; `bun run extension:package` when touching `extension/`; no real push without opt-in |
 | Broad changes | `bun run check`, integration, coverage and applicable headless E2E |
 
 See [testing](docs/testing.md) for current thresholds and test lanes. New/changed code targets 80%; coverage includes the measured global floor and a server/Menara gate. Report skipped checks honestly.
 
 ## Definition of Done
 
-Requirements are met without unrelated changes; touched business, authorization, transactional, cache and integration invariants remain intact; relevant tests pass or skips are explained; changed schema has a reviewed migration; documentation matches source; no secrets or whitespace errors appear in the reviewed diff.
+Requirements met without unrelated changes; business, auth, transaction, cache, and integration invariants intact; relevant tests pass or skips explained; schema changes have a reviewed migration; docs match source; clean diff with no secrets.
 
 ## References
 

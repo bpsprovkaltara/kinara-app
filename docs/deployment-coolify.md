@@ -4,6 +4,7 @@ This is an operator checklist. None of these steps runs automatically from a lap
 
 ## Application resource
 
+- **Provisioning status:** Kinara is not yet provisioned as an application/service in the BPS Kaltara Coolify team. When creating the resource, record its Coolify resource name/UUID here so future automation can target it directly without scanning all team apps.
 - Select **Dockerfile** as the build pack; deploy only commits that pass all quality gates.
 - Application port: `3000`; readiness path: `GET /api/health`.
 - Mount persistent storage at `/app/data/uploads`. Confirm container UID `1001` can write before upload smoke tests.
@@ -26,6 +27,11 @@ CRON_SECRET=<random-secret>
 FIREBASE_SERVICE_ACCOUNT=<base64-service-account-json>
 UPLOAD_DIR=/app/data/uploads
 UPLOAD_QUOTA_BYTES=104857600
+# KIPAPP Chromium extension (public build-time + runtime client config)
+NEXT_PUBLIC_KIPAPP_EXTENSION_ID=<32-char-chrome-web-store-extension-id>
+NEXT_PUBLIC_KIPAPP_EXTENSION_INSTALL_URL=https://chromewebstore.google.com/detail/<extension-id>
+NEXT_PUBLIC_KIPAPP_MIN_EXTENSION_VERSION=0.1.0
+NEXT_PUBLIC_KIPAPP_URL=https://kipapp.bps.go.id
 ```
 
 ## Scheduled tasks
