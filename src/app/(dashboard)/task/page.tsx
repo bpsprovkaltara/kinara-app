@@ -45,6 +45,15 @@ import { TaskEditSheet } from "@/presentation/components/task/task-edit-sheet";
 import { TaskDeleteDialog } from "@/presentation/components/task/task-delete-dialog";
 import { Card } from "@/presentation/components/registry-ui/card";
 import { EmptyState } from "@/presentation/components/patterns/empty-state";
+import { useKipappIdentityGuard } from "@/presentation/hooks/use-kipapp-identity-guard";
+import { useKipappKirimSingle } from "@/presentation/hooks/use-kipapp-kirim";
+import {
+  selectKipappReadyToSendItems,
+  useKipappKirimBulk,
+} from "@/presentation/hooks/use-kipapp-kirim-bulk";
+import { KipappConnectionCard } from "@/presentation/components/kipapp/kipapp-connection-card";
+import { KipappIdentityGuardGate } from "@/presentation/components/kipapp/kipapp-identity-guard-gate";
+import { TaskKipappBulkDialog } from "@/presentation/components/task/task-kipapp-bulk-dialog";
 
 type ViewMode = "table" | "kanban" | "calendar";
 /** Skop pelaksana: semua / tugas saya / tugas anggota */
@@ -216,6 +225,9 @@ export default function TaskPage() {
   const updateMutation = useUpdateAktivitas();
   const deleteMutation = useDeleteAktivitas();
   const tautkanMutation = useTautkanAktivitas();
+  const kipappGuard = useKipappIdentityGuard();
+  const kipappKirim = useKipappKirimSingle(kipappGuard);
+  const kipappBulk = useKipappKirimBulk(kipappGuard);
   const { data: rkMilikRes } = useRKAnggotaList(
     isKetuaTim ? { limit: "100" } : { pegawaiId, limit: "100" },
     { enabled: !!pegawaiId },
@@ -267,6 +279,12 @@ export default function TaskPage() {
 
     return result;
   }, [aktivitasList, isKetuaTim, assigneeScope, pegawaiId]);
+
+  // Hitung aktivitas layak milik sendiri yang siap dikirim (belum_dikirim / perlu_kirim_ulang) sesuai filter aktif.
+  const readyToSendKipappItems = useMemo(
+    () => selectKipappReadyToSendItems(filteredList),
+    [filteredList],
+  );
 
   useEffect(() => {
     setPage(1);
@@ -542,7 +560,26 @@ export default function TaskPage() {
           kegiatanOptions={kegiatanOptions}
           timOptions={timOptions}
           siklusOptions={siklusOptions}
+          kipappReadyCount={readyToSendKipappItems.length}
+          onBulkKirimKipapp={
+            readOnly ? undefined : () => void kipappBulk.startBulk(readyToSendKipappItems)
+          }
+          isBulkKirimRunning={kipappBulk.isRunning}
         />
+
+        {/* Kartu status koneksi ekstensi KIPAPP bila belum terhubung (pasang / perbarui / non-Chromium) */}
+        {kipappGuard.connection.status !== "connected" && (
+          <KipappConnectionCard guard={kipappGuard} />
+        )}
+
+        {/* Peringatan Identity Guard KIPAPP bila akun sesi belum login atau tidak cocok */}
+        {kipappGuard.connection.status === "connected" &&
+          (kipappGuard.status === "unauthenticated" ||
+            kipappGuard.status === "mismatch" ||
+            kipappKirim.guardBlocked ||
+            kipappBulk.guardBlocked) && (
+            <KipappIdentityGuardGate guard={kipappGuard} />
+          )}
 
         {/* Views — galat muat ditampilkan terpisah agar tidak terbaca sebagai daftar kosong */}
         {isError && (
@@ -573,6 +610,12 @@ export default function TaskPage() {
             onLinkRk={readOnly ? undefined : handleLinkRk}
             linkingTaskId={tautkanMutation.isPending ? tautkanMutation.variables?.id : null}
             allowMemberLink={isKetuaTim}
+            onKirimKipapp={
+              readOnly || kipappBulk.isRunning
+                ? undefined
+                : (id) => void kipappKirim.kirimSingle(id)
+            }
+            sendingKipappTaskId={kipappKirim.sendingAktivitasId ?? kipappBulk.currentAktivitasId}
           />
         )}
         {!isError && activeView === "kanban" && (
@@ -663,6 +706,18 @@ export default function TaskPage() {
           onConfirm={submitDelete}
           isPending={isSubmitting}
           namaAktivitas={selectedAktivitas?.name}
+        />
+
+        {/* Dialog progres & ringkasan kirim massal KIPAPP */}
+        <TaskKipappBulkDialog
+          open={kipappBulk.isOpen}
+          phase={kipappBulk.phase}
+          isCancelling={kipappBulk.isCancelling}
+          progress={kipappBulk.progress}
+          result={kipappBulk.result}
+          onCancel={kipappBulk.cancelBulk}
+          onRetryFailed={() => void kipappBulk.retryFailed()}
+          onClose={kipappBulk.closeDialog}
         />
       </div>
     </>

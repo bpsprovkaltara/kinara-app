@@ -36,4 +36,25 @@ describe('GET /api/v1/integrations/kipapp/batches', () => {
     await GET(get('?scope=proyek&status=PARTIAL&limit=999'));
     expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { scope: 'proyek', status: 'PARTIAL' }, take: 100 }));
   });
+
+  it('menyertakan metadata raw payloads (id, processStatus, errorMessage) untuk aksi reprocess tanpa menarik JSON payload mentah', async () => {
+    const { GET } = await import('@/app/api/v1/integrations/kipapp/batches/route');
+    await GET(get());
+    expect(mocks.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          _count: { select: { payloads: true } },
+          payloads: expect.objectContaining({
+            select: expect.objectContaining({
+              id: true,
+              processStatus: true,
+              processedAt: true,
+              errorMessage: true,
+              externalKey: true,
+            }),
+          }),
+        }),
+      }),
+    );
+  });
 });

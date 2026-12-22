@@ -1,0 +1,30 @@
+[
+  {
+    "rkproyekid": "901001",
+    "rktimid": "282082",
+    "anggotaid": "3122293",
+    "pegawaiid": "78301",
+    "proyekid": "398951",
+    "rkketuaid": "282082",
+    "timkerjaid": "61270",
+    "timkerjaidlevel2": null,
+    "rencanakinerja": "Terlaksananya pengolahan data statistik kependudukan dan ketenagakerjaan",
+    "nipbaru": "199703162019121001",
+    "periodeid": 8,
+    "tahun": 2026
+  },
+  {
+    "rkproyekid": "901002",
+    "rktimid": null,
+    "anggotaid": "3122294",
+    "pegawaiid": "1439",
+    "proyekid": "398951",
+    "rkketuaid": "282082",
+    "timkerjaid": "61270",
+    "timkerjaidlevel2": "61271",
+    "rencanakinerja": "Tersusunnya naskah publikasi statistik kependudukan",
+    "nipbaru": "199301252016021001",
+    "periodeid": 8,
+    "tahun": 2026
+  }
+]

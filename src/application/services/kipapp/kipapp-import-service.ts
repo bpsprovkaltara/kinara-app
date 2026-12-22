@@ -25,6 +25,7 @@ import {
   type RawLease,
 } from '@/application/services/kipapp/kipapp-raw-lease';
 import { runScope } from '@/application/services/kipapp/kipapp-scopes';
+import { filterKipappPayloadByAuthorizedTeams } from '@/application/services/kipapp/kipapp-import-scope-policy';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 
 export type { ImportCounters } from '@/application/services/kipapp/kipapp-entry';
@@ -53,6 +54,8 @@ export type KipappImportInput = {
   payload: unknown[];
   externalKey?: string;
   createdById?: string;
+  /** Pembatasan cakupan tim KIPAPP (defense-in-depth untuk impor oleh Ketua Tim). */
+  allowedKipappTimIds?: ReadonlySet<string>;
 };
 
 function toResult(lease: RawLease, run: EntryRunResult): ImportResult {
@@ -101,19 +104,41 @@ export function createKipappImportService(deps: KipappImportDeps) {
 
   return {
     async importPayload(input: KipappImportInput): Promise<ImportResult> {
+      let effectivePayload = input.payload;
+      let filteredOutCount = 0;
+
+      if (input.allowedKipappTimIds) {
+        const filtered = filterKipappPayloadByAuthorizedTeams(
+          input.payload,
+          input.allowedKipappTimIds,
+        );
+        effectivePayload = filtered.allowedPayload;
+        filteredOutCount = filtered.filteredOutCount;
+      }
+
       const lease = await acquireForImport(
         deps.prisma,
         {
           scope: input.scope,
           source: input.source,
           externalKey: input.externalKey ?? null,
-          payloadHash: hashKipappPayload(input.payload),
-          payload: input.payload,
+          payloadHash: hashKipappPayload(effectivePayload),
+          payload: effectivePayload,
           createdById: input.createdById,
         },
         ttlMs,
       );
-      return processLease(lease);
+      const result = await processLease(lease);
+      if (filteredOutCount > 0) {
+        return {
+          ...result,
+          warnings: [
+            ...result.warnings,
+            `${filteredOutCount} entri di luar cakupan tim Anda diabaikan.`,
+          ],
+        };
+      }
+      return result;
     },
 
     async reprocess(rawPayloadId: string): Promise<ImportResult> {

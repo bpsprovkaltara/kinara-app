@@ -14,7 +14,9 @@ import {
   Pencil,
   Trash2,
   UserPlus,
+  Download,
 } from "lucide-react";
+import { canUserImportKipappForTim } from "@/presentation/components/kipapp/kipapp-team-import-eligibility";
 import { AvatarGroup } from "@/presentation/components/shared/avatar-group";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
@@ -46,6 +48,8 @@ interface TimListCardProps {
   hasSearch: boolean;
   /** True jika user adalah PPK/ADMIN_HR (menentukan visibilitas tombol edit/hapus). */
   isAdminUser: boolean;
+  /** ID pegawai sesi aktif (menentukan visibilitas tombol Impor KIPAPP bagi Ketua Tim). */
+  currentPegawaiId?: string | null;
   /** Halaman aktif untuk pagination. */
   page: number;
   /** Total seluruh tim (dipakai pagination). */
@@ -64,6 +68,8 @@ interface TimListCardProps {
   onManageMembers: (tim: Tim) => void;
   /** Callback buka dialog create (dipakai di empty state). */
   onOpenCreate: () => void;
+  /** Callback buka dialog impor KIPAPP kontekstual untuk satu tim. */
+  onImportKipapp?: (tim: Tim) => void;
 }
 
 /** Card tabel daftar tim — termasuk loading skeleton dan empty state. */
@@ -72,6 +78,7 @@ export function TimListCard({
   isLoading,
   hasSearch,
   isAdminUser,
+  currentPegawaiId,
   page,
   totalTim,
   totalPages,
@@ -81,6 +88,7 @@ export function TimListCard({
   onAddMember,
   onManageMembers,
   onOpenCreate,
+  onImportKipapp,
 }: TimListCardProps) {
   if (isLoading) {
     return (
@@ -204,6 +212,24 @@ export function TimListCard({
                   <TableCell className="px-6 py-3.5">
                     <TooltipProvider delayDuration={300}>
                       <div className="flex items-center gap-1">
+                        {onImportKipapp &&
+                          canUserImportKipappForTim(tim, currentPegawaiId, isAdminUser) && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-8 gap-1.5 px-2.5 text-xs whitespace-nowrap"
+                                  aria-label={`Impor dari KIPAPP untuk tim ${tim.name}`}
+                                  onClick={() => onImportKipapp(tim)}
+                                >
+                                  <Download className="h-3.5 w-3.5" />
+                                  <span className="hidden lg:inline">Impor dari KIPAPP</span>
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>Impor dari KIPAPP</TooltipContent>
+                            </Tooltip>
+                          )}
                         {/* Edit dan hapus hanya untuk PPK/ADMIN_HR */}
                         {isAdminUser && (
                           <Tooltip>

@@ -47,6 +47,7 @@ const PAGE_TITLES: Array<{ prefix: string; title: string; description: string; d
   },
   { prefix: "/bahan", title: "Bahan", description: "Materi referensi unit kerja" },
   { prefix: "/capaian", title: "Capaian Kinerja", description: "Pantau dan evaluasi capaian kinerja organisasi dan pegawai" },
+  { prefix: "/integrasi/kipapp", title: "Integrasi KIPAPP", description: "Kelola jembatan ekstensi dan sinkronisasi data KIPAPP" },
 ];
 
 function pageTitle(pathname: string): { title: string; description: string } {

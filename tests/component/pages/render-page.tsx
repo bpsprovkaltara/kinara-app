@@ -8,6 +8,17 @@ export function renderPage(page: ReactElement) {
   return render(<QueryClientProvider client={client}>{page}</QueryClientProvider>);
 }
 
+class MockApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public details?: unknown,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 export function mockPageApi({
   apiGet,
   apiPost = unexpectedRequest,
@@ -17,7 +28,13 @@ export function mockPageApi({
   apiPost?: (path: string, data: unknown) => Promise<unknown>;
   apiPatch?: (path: string, data: unknown) => Promise<unknown>;
 }) {
-  mock.module('@/shared/lib/api-client', () => ({ apiGet, apiPost, apiPatch, apiDelete: unexpectedRequest }));
+  mock.module('@/shared/lib/api-client', () => ({
+    ApiError: MockApiError,
+    apiGet,
+    apiPost,
+    apiPatch,
+    apiDelete: unexpectedRequest,
+  }));
 }
 
 async function unexpectedRequest(path: string): Promise<never> {

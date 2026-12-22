@@ -1,7 +1,8 @@
 /**
  * Modul: API: /api/v1/integrations/kipapp/import
- * Tanggung jawab: Route handler REST; auth + validasi envelope + service impor KIPAPP.
- * Hanya PPK/ADMIN_HR. Entri divalidasi per entri oleh pipeline sehingga hasil bisa PARTIAL;
+ * Tanggung jawab: Route handler REST; auth + policy PPK/ADMIN_HR/Ketua Tim aktif +
+ * pembatasan ketat payload per `timkerjaid` untuk Ketua Tim + service impor KIPAPP.
+ * Entri divalidasi per entri oleh pipeline sehingga hasil bisa PARTIAL;
  * invalidasi cache dilakukan service setelah write commit.
  */
 
@@ -9,13 +10,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { kipappImportSchema } from '@/shared/validations/kipapp.validation';
-import { resolveKipappImportService } from '@/application/composition/kipapp';
-import { isAdminOrHR } from '@/application/policies/role-policy';
-import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import {
+  resolveKipappImportAccessForSession,
+  resolveKipappImportService,
+} from '@/application/composition/kipapp';
+import { narrowKipappImportAccessForTim } from '@/application/services/kipapp/kipapp-import-scope-policy';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 
-/** POST — Mengimpor payload KIPAPP. */
+/** POST — Mengimpor payload KIPAPP (PPK/ADMIN_HR penuh; Ketua Tim aktif terbatas pada timnya). */
 export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth();
@@ -24,9 +27,9 @@ export async function POST(request: NextRequest) {
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    if (!isAdminOrHR(session)) {
-      throw new AuthorizationError('Forbidden');
-    }
+
+    // Tolak sejak awal bila bukan PPK/ADMIN_HR maupun Ketua Tim aktif bertaut KIPAPP.
+    const access = await resolveKipappImportAccessForSession(session);
 
     // Body bukan JSON diperlakukan sama dengan envelope invalid (400), bukan 500.
     const body: unknown = await request.json().catch(() => null);
@@ -35,9 +38,14 @@ export async function POST(request: NextRequest) {
       throw new ValidationError('Validation failed', parsed.error.errors);
     }
 
+    const { timId, ...importFields } = parsed.data;
+    const allowedKipappTimIds =
+      access.mode === 'scoped' ? narrowKipappImportAccessForTim(access, timId) : undefined;
+
     const result = await resolveKipappImportService().importPayload({
-      ...parsed.data,
+      ...importFields,
       createdById: session.user?.id,
+      ...(allowedKipappTimIds ? { allowedKipappTimIds } : {}),
     });
 
     // Shape dipertahankan: success bisa false bila pipeline mengembalikan status ERROR.

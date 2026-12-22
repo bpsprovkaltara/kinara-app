@@ -602,8 +602,9 @@ model Aktivitas {
   approvedBy           Pegawai?               @relation("AktivitasApprovedBy", fields: [approvedById], references: [id])
   dinilaiBy            Pegawai?               @relation("AktivitasDinilaiBy", fields: [dinilaiById], references: [id])
   carryOverFrom        Aktivitas?             @relation("AktivitasCarryOver", fields: [carryOverFromId], references: [id])
-  carryOverChildren    Aktivitas[]            @relation("AktivitasCarryOver")
+  carryOverChildren    Aktivitas[]                @relation("AktivitasCarryOver")
   lampiran             AktivitasLampiran[]
+  kipappReceipts       KipappPelaksanaanReceipt[]
 
   // Uniqueness baris aktif: partial unique aktivitas_rk_kegiatan_code_active_key (migration)
   // Aktivitas belum tertaut: partial unique aktivitas_pegawai_code_unlinked_active_key + 3 CHECK (migration M2)
@@ -1179,4 +1180,27 @@ model SyncTimMembershipChange {
 
   @@index([anggotaTimId])
   @@map("sync_tim_membership_change")
+}
+
+/// Resi pengiriman Pelaksanaan ke KIPAPP per segmen tanggal kalender (Spec #143, ADR 0008).
+/// Identitas triwulan KIPAPP tidak disimpan di database Kinara; pemotongan terjadi saat Kirim.
+model KipappPelaksanaanReceipt {
+  id           String    @id @default(uuid())
+  aktivitasId  String    @map("aktivitas_id")
+  segmentStart DateTime  @map("segment_start") @db.Date
+  segmentEnd   DateTime  @map("segment_end") @db.Date
+  externalId   String?   @map("external_id") @db.VarChar(100)
+  payloadHash  String    @map("payload_hash") @db.VarChar(64)
+  sentAt       DateTime? @map("sent_at")
+  lastError    String?   @map("last_error")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  aktivitas Aktivitas @relation(fields: [aktivitasId], references: [id], onDelete: Cascade)
+
+  // Uniqueness baris aktif: partial unique kipapp_pelaksanaan_receipt_aktivitas_segment_active_key (migration)
+  @@index([aktivitasId, segmentStart, segmentEnd, deletedAt])
+  @@index([aktivitasId, deletedAt])
+  @@map("kipapp_pelaksanaan_receipt")
 }

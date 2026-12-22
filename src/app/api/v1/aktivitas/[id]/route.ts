@@ -10,6 +10,7 @@ import {
   resolveUpdateAktivitasUseCase,
   resolveDeleteAktivitasUseCase,
 } from '@/application/composition/aktivitas';
+import { resolveKipappKirimService } from '@/application/composition/kipapp';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { NotFoundError } from '@/application/errors/NotFoundError';
@@ -43,8 +44,15 @@ export async function GET(_request: NextRequest, { params }: Params) {
     const repo = resolveAktivitasRepository();
     const aktivitas = await repo.findByIdInScope(id, scope);
     if (!aktivitas) throw new NotFoundError('Aktivitas tidak ditemukan');
+    const kipappSummary = pegawai?.id
+      ? (await resolveKipappKirimService().summarizeForAktivitasList([id], pegawai.id)).get(id)
+      : undefined;
     // `statusTautan` aditif (M2): turunan, sehingga tidak ada di props entity.
-    return ok({ ...aktivitas.toJSON(), statusTautan: aktivitas.statusTautan });
+    return ok({
+      ...aktivitas.toJSON(),
+      statusTautan: aktivitas.statusTautan,
+      ...(kipappSummary ? { kipappDelivery: kipappSummary } : {}),
+    });
   });
 }
 

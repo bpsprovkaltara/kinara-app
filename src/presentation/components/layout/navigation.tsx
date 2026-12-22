@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   ListTodo,
   Paperclip,
+  Plug,
   Target,
   TrendingUp,
   UserCog,
@@ -72,7 +73,12 @@ export function buildNavGroups(role: string | undefined, isKetuaTim: boolean): A
   }
 
   if (isPPK || isAdminHR) {
-    groups.push(toGroup("Admin", [{ href: "/pegawai", label: "Pegawai", icon: UserCog }]));
+    groups.push(
+      toGroup("Admin", [
+        { href: "/pegawai", label: "Pegawai", icon: UserCog },
+        { href: "/integrasi/kipapp", label: "Integrasi KIPAPP", icon: Plug },
+      ]),
+    );
   }
 
   return groups;
