@@ -35,9 +35,23 @@ _Avoid_: sinkron ulang, impor ulang
 Satu aktivitas Kinara yang disampaikan ke KIPAPP. Boleh mencakup rentang tanggal.
 _Avoid_: entri harian, baris triwulan
 
+**Impor**:
+Masuknya susunan tim, proyek, dan RK dari KIPAPP ke Kinara.
+_Avoid_: sinkron, tarik
+
 **Kirim**:
 Saat pelaksanaan disampaikan ke KIPAPP. Identitas triwulan KIPAPP dihitung pada saat itu dan tidak disimpan di Kinara.
 _Avoid_: impor, sinkron
+
+**Belum dikirim**:
+Pelaksanaan dari aktivitas selesai yang belum pernah disampaikan ke KIPAPP.
+
+**Terkirim**:
+Pelaksanaan yang seluruh rentang tanggalnya sudah disampaikan ke KIPAPP dan belum berubah sejak pengiriman terakhir.
+_Avoid_: tersinkron
+
+**Perlu kirim ulang**:
+Pelaksanaan yang pernah dikirim ke KIPAPP, tetapi aktivitasnya berubah sesudah pengiriman atau baru sebagian rentang tanggalnya yang masuk.
 
 **Usulan**:
 Aktivitas bottom-up yang menunggu persetujuan ketua sebelum menjadi pekerjaan.
