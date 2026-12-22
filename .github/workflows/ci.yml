@@ -350,6 +350,9 @@ jobs:
       - name: Lint
         run: bun run lint
 
+      - name: Package KIPAPP Chromium extension
+        run: bun run extension:package
+
       # Registry bisa maju sendiri; hanya PR yang menyentuh registry-ui atau
       # patterns yang wajib identik dengan registry saat ini.
       - name: Registry copies are unedited

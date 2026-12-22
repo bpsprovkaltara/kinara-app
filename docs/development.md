@@ -85,9 +85,12 @@ Generate a real secret: `openssl rand -base64 32`
 | `bun run dev` | Dev server using Webpack with HMR, port 3000 |
 | `bun run build` | Production build |
 | `bun run start` | Start production server |
+| `bun run check` | Lint + typecheck + unit + component tests |
 | `bun run lint` | ESLint |
 | `bun run typecheck` | `tsc --noEmit` |
-| `bun run test` | Unit and integration lanes on `bun test` (single run) |
+| `bun run test` | Unit, component, and integration lanes on `bun test` (single run) |
+| `bun run test:component` | Happy-DOM component tests (`tests/component`) |
+| `bun run extension:package` | Bundle and zip `extension/` for Chrome Web Store (`Unlisted`) |
 | `bun run db:generate` | Regenerate Prisma client — **required after every schema change** |
 | `bun run db:migrate` | Create + apply migration (interactive) |
 | `bun run db:push` | Push schema without migration file (local prototype only) |
@@ -252,6 +255,21 @@ Investigate the migration history and target database. Resetting or pushing a da
 ### Module not found with `@/...` alias
 
 Path aliases only work inside Next.js and Bun. For standalone `tsx` scripts, ensure the script's `tsconfig` includes the alias or use relative imports.
+
+---
+
+## Parallel git worktrees with Bun
+
+When working on an isolated feature branch alongside another dirty checkout:
+
+```bash
+git worktree add -b feat/<name> .claude/worktrees/<name> origin/main
+cd .claude/worktrees/<name>
+bun install --frozen-lockfile && bun run db:generate
+```
+
+- For short-lived sibling worktrees (e.g. parallel ticket branches), symlink `node_modules` from the integration worktree instead of running repeated offline installs.
+- Always point subagents/explorers at the target worktree path (or `git show origin/main:...`) rather than a main checkout sitting on another branch.
 
 ---
 

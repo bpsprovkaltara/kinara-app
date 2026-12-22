@@ -23,6 +23,95 @@ export default defineConfig([
       'react-hooks/set-state-in-render': 'off',
     },
   },
+  // ---- Batas arsitektur layer & ekstensi (ADR 0008, retro #143) ----------
+  {
+    name: 'arch/core-boundaries',
+    files: ['src/core/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['next', 'next/*', '@prisma/*', 'node:*', '@/app/*', '@/presentation/*'],
+              message:
+                'src/core/ harus murni domain: jangan impor Next.js, Prisma, node:*, atau layer app/presentation.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: 'arch/core-no-infrastructure',
+    files: ['src/core/**/*.ts'],
+    ignores: [
+      // Pengecualian legacy yang sudah ada sebelum aturan ini; jangan tambah baru.
+      'src/core/services/LaporanBulananBuilder.ts',
+      'src/core/use-cases/auth/AuthenticateCredentials.ts',
+      'src/core/use-cases/laporan-bulanan/GenerateLaporanBulanan.ts',
+      'src/core/use-cases/penugasan-target/AjukanRevisiPenugasanTarget.ts',
+      'src/core/use-cases/penugasan-target/ApprovePenugasanTarget.ts',
+      'src/core/use-cases/penugasan-target/CreatePenugasanTarget.ts',
+      'src/core/use-cases/penugasan-target/RejectPenugasanTarget.ts',
+      'src/core/use-cases/penugasan-target/TerimaPenugasanTarget.ts',
+      'src/core/use-cases/siklus-penugasan/CloseSiklusPenugasan.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/infrastructure/*'],
+              message:
+                'src/core/ tidak boleh mengimpor @/infrastructure/*; definisikan port/interface di core dan injeksikan dari composition.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: 'arch/extension-boundaries',
+    files: ['extension/src/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/*', 'next', 'next/*', '@prisma/*', 'node:*'],
+              message:
+                'extension/src/ berjalan di service worker Chromium MV3 dan harus terisolasi dari kode Next.js/server Kinara.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: 'arch/kipapp-thin-routes',
+    files: ['src/app/api/v1/integrations/kipapp/**/*.ts'],
+    ignores: [
+      // Route legacy sebelum refaktor composition; jangan tambah baru.
+      'src/app/api/v1/integrations/kipapp/batches/route.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/infrastructure/database/prisma*'],
+              message:
+                'Route KIPAPP harus tipis: delegasikan akses DB ke composition/service, bukan impor prisma langsung.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   // ---- Aturan test (TESTING.md §5b) --------------------------------------
   // Test tanpa assertion, test fokus/skip, dan tunggu tetap adalah test palsu;
   // aturan ini error, bukan warning.
