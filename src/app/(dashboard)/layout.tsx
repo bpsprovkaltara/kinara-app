@@ -8,6 +8,8 @@
 import { getSafeSession } from "@/infrastructure/auth/safe-session";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/presentation/components/layout/app-shell";
+import { prisma } from "@/infrastructure/database/prisma/client";
+import { isKetuaOfAnyActiveTim } from "@/application/policies/team-membership";
 
 /**
  * Layout halaman terautentikasi.
@@ -24,5 +26,10 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
-  return <AppShell>{children}</AppShell>;
+  // Status ketua tim dihitung di server agar sidebar langsung lengkap pada render
+  // pertama, tanpa menunggu fetch /anggota-tim/check-ketua setelah hidrasi.
+  const pegawaiId = session.user?.pegawai?.id;
+  const isKetuaTim = pegawaiId ? await isKetuaOfAnyActiveTim(prisma, pegawaiId) : false;
+
+  return <AppShell initialIsKetuaTim={isKetuaTim}>{children}</AppShell>;
 }
