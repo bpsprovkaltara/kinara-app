@@ -10,6 +10,7 @@
  * hanya mengizinkan mutasi cookie di Server Action / Route Handler / middleware.
  */
 
+import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { getToken } from "next-auth/jwt";
 import type { Session } from "next-auth";
@@ -27,8 +28,14 @@ import {
  * 1. Tanpa cookie session → panggil `auth()` (cepat, tanpa dekripsi gagal).
  * 2. Ada cookie tapi `getToken` gagal → `null` (cookie dibersihkan middleware).
  * 3. Token valid → `auth()` untuk bentuk session lengkap + callbacks.
+ *
+ * Dibungkus `cache()` React: root layout, layout dashboard, dan halaman memanggil
+ * fungsi ini pada request yang sama; tanpa memo, setiap panggilan menjalankan
+ * ulang callback session (3 query SQL).
  */
-export async function getSafeSession(): Promise<Session | null> {
+export const getSafeSession = cache(resolveSafeSession);
+
+async function resolveSafeSession(): Promise<Session | null> {
   const cookieList = (await cookies()).getAll();
 
   if (!hasAuthSessionCookie(cookieList)) {
