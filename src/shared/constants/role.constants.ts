@@ -5,9 +5,10 @@
  * Kode role berbasis fungsi dan sama di semua satker. Label yang tampil
  * mengikuti jenis satker, karena jabatan yang setara bernama berbeda:
  * Bagian Umum di BPS Provinsi, Subbagian Umum di BPS Kabupaten/Kota.
+ * Ketua Tim bukan role: statusnya dibaca dari `AnggotaTim.isKetua` (ADR 0009).
  */
 
-export const ORGANIZATION_ROLES = ["KEPALA", "UMUM", "ATASAN", "PEGAWAI", "AUDITOR"] as const;
+export const ORGANIZATION_ROLES = ["KEPALA", "UMUM", "PEGAWAI", "AUDITOR"] as const;
 
 export type OrganizationRoleCode = (typeof ORGANIZATION_ROLES)[number];
 
@@ -24,7 +25,6 @@ const ROLE_LABELS: Record<OrganizationRoleCode, Record<JenisSatkerCode | "NETRAL
     KABKOTA: "Subbagian Umum",
     NETRAL: "Bagian/Subbagian Umum",
   },
-  ATASAN: { PROVINSI: "Atasan", KABKOTA: "Atasan", NETRAL: "Atasan" },
   PEGAWAI: { PROVINSI: "Pegawai", KABKOTA: "Pegawai", NETRAL: "Pegawai" },
   AUDITOR: { PROVINSI: "Auditor", KABKOTA: "Auditor", NETRAL: "Auditor" },
 };

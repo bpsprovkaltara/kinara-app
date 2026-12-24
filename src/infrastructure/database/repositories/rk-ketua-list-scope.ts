@@ -15,23 +15,15 @@ export interface RKKetuaListScope {
 }
 
 const ADMIN_ROLES = new Set(['KEPALA', 'UMUM']);
-const ATASAN_ROLE = 'ATASAN';
 
 /**
  * Membangun klausa WHERE Prisma untuk membatasi daftar RK Ketua
- * sesuai scope aktor (admin: semua; ATASAN: unit; pegawai: anggota tim terkait).
+ * sesuai scope aktor (admin: semua; pegawai: anggota tim terkait).
  */
 export function buildRKKetuaScopeWhere(
   scope: RKKetuaListScope,
 ): Prisma.RKKetuaWhereInput {
   if (ADMIN_ROLES.has(scope.role)) return {};
-
-  if (scope.role === ATASAN_ROLE) {
-    const unitKerjaId = scope.unitKerjaId ?? '__no_unit_kerja__';
-    return {
-      tim: { unitKerjaId },
-    };
-  }
 
   // Pegawai biasa: hanya RK Ketua di tim yang ia ikuti
   return {

@@ -40,17 +40,8 @@ describe('buildNavGroups', () => {
         'Admin: Pegawai, Integrasi KIPAPP',
       ],
     ],
-    [
-      'ATASAN',
-      false,
-      [
-        'Overview: Dashboard',
-        'Perencanaan: Tim, RK Ketua, Proyek, Rencana Kinerja',
-        'Pelaksanaan: RK Anggota, Kegiatan, Bahan',
-        'Aktivitas Saya: Aktivitas Saya',
-        'Monitoring: Capaian, Laporan Bulanan',
-      ],
-    ],
+    // Role lama ATASAN tidak dikenali lagi: menu sama dengan pegawai biasa.
+    ['ATASAN', false, PEGAWAI_BIASA],
     ['PEGAWAI', false, PEGAWAI_BIASA],
     ['AUDITOR', false, PEGAWAI_BIASA],
     [undefined, false, PEGAWAI_BIASA],
@@ -59,10 +50,10 @@ describe('buildNavGroups', () => {
       true,
       [
         'Overview: Dashboard',
-        'Perencanaan: Tim, RK Ketua, Proyek, Rencana Kinerja',
+        'Perencanaan: IKU, Tim, RK Ketua, Proyek, Rencana Kinerja',
         'Pelaksanaan: RK Anggota, Kegiatan, Bahan',
         'Aktivitas Saya: Delegasi Tugas, Aktivitas Saya',
-        'Monitoring: Laporan Bulanan',
+        'Monitoring: Capaian, Laporan Bulanan',
       ],
     ],
     [

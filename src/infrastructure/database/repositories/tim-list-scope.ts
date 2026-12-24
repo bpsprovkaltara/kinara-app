@@ -15,18 +15,13 @@ export interface TimListScope {
 }
 
 const ADMIN_ROLES = new Set(['KEPALA', 'UMUM']);
-const ATASAN_ROLE = 'ATASAN';
 
 /**
  * Membangun klausa WHERE Prisma untuk membatasi daftar Tim
- * sesuai scope aktor (admin: semua; ATASAN: unit; pegawai: anggota tim).
+ * sesuai scope aktor (admin: semua; pegawai: anggota tim).
  */
 export function buildTimScopeWhere(scope: TimListScope): Prisma.TimWhereInput {
   if (ADMIN_ROLES.has(scope.role)) return {};
-
-  if (scope.role === ATASAN_ROLE) {
-    return { unitKerjaId: scope.unitKerjaId ?? '__no_unit_kerja__' };
-  }
 
   // Pegawai biasa: hanya tim yang ia ikuti sebagai anggota
   return { anggota: { some: { pegawaiId: scope.pegawaiId, deletedAt: null } } };

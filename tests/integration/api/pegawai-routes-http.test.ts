@@ -116,9 +116,11 @@ describe('GET/PATCH/DELETE /api/v1/pegawai/[id]', () => {
     const profil = await invoke(r.patch, { method: 'PATCH', params, body: { namaLengkap: 'Tidak Boleh' } });
     expect(profil.status).toBe(400);
     expect((await invoke(r.patch, { method: 'PATCH', params, body: {} })).status).toBe(400);
-    const lokal = await invoke(r.patch, { method: 'PATCH', params, body: { role: 'ATASAN', atasanId: fx.atasan.id } });
+    const lokal = await invoke(r.patch, { method: 'PATCH', params, body: { role: 'UMUM', atasanId: fx.atasan.id } });
     expect(lokal.status).toBe(200);
-    expect(lokal.json.data).toMatchObject({ role: 'ATASAN', atasanId: fx.atasan.id });
+    expect(lokal.json.data).toMatchObject({ role: 'UMUM', atasanId: fx.atasan.id });
+    // ATASAN bukan role lagi (ketua tim dibaca dari keanggotaan tim).
+    expect((await invoke(r.patch, { method: 'PATCH', params, body: { role: 'ATASAN' } })).status).toBe(400);
   });
 
   it('delete: soft delete di mode normal, ditolak di mode read-only', async () => {

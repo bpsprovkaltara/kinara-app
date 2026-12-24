@@ -16,7 +16,7 @@ notifications.
   and automatic scoring via cron.
 - **Monthly reports** per employee, print-ready.
 - **Activity evidence attachments** with submit, review, and verification flows.
-- **Five-role RBAC**: Kepala (Kepala BPS), Umum (Bagian/Subbagian Umum), Atasan, Pegawai, Auditor. Authorization is
+- **Four-role RBAC**: Kepala (Kepala BPS), Umum (Bagian/Subbagian Umum), Pegawai, Auditor; Ketua Tim comes from team membership. Authorization is
   enforced per request via policy, not only UI hiding.
 - **Dual authentication**: NextAuth session cookie for web, bearer JWT for the
   Kinara Mobile client.

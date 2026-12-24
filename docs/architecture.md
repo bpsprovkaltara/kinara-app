@@ -390,7 +390,7 @@ session.user = {
   id: string,
   email: string,
   name: string,
-  role: 'KEPALA' | 'UMUM' | 'ATASAN' | 'PEGAWAI' | 'AUDITOR',
+  role: 'KEPALA' | 'UMUM' | 'PEGAWAI' | 'AUDITOR',
   pegawai?: {
     id: string,
     nip: string,
@@ -614,7 +614,7 @@ PeriodeKinerja
 
 | Enum | Nilai |
 |------|-------|
-| `OrganizationRole` | KEPALA, UMUM, ATASAN, PEGAWAI, AUDITOR |
+| `OrganizationRole` | KEPALA, UMUM, PEGAWAI, AUDITOR (Ketua Tim dari `AnggotaTim.isKetua`, ADR 0009) |
 | `JenisJabatan` | JPT, ADMINISTRATOR, PENGAWAS, PELAKSANA, FUNGSIONAL |
 | `StatusPegawai` | AKTIF, CUTI, PENSIUN, PINDAH, NON_AKTIF |
 | `RKStatus` | DRAFT, DIAJUKAN, DISETUJUI, REVISI, FINAL |

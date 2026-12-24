@@ -13,7 +13,7 @@ import { buildPegawaiScopeWhere } from '@/infrastructure/database/repositories/p
 import { buildKegiatanScopeWhere } from '@/infrastructure/database/repositories/kegiatan-list-scope';
 
 const adminScope = { pegawaiId: 'pegawai-admin', role: 'KEPALA', unitKerjaId: 'unit-1' };
-const atasanScope = { pegawaiId: 'pegawai-atasan', role: 'ATASAN', unitKerjaId: 'unit-1' };
+const legacyAtasanScope = { pegawaiId: 'pegawai-1', role: 'ATASAN', unitKerjaId: 'unit-1' };
 const pegawaiScope = { pegawaiId: 'pegawai-1', role: 'PEGAWAI', unitKerjaId: 'unit-1' };
 
 describe('api list scopes', () => {
@@ -21,21 +21,10 @@ describe('api list scopes', () => {
     expect(buildProyekScopeWhere(adminScope)).toEqual({});
   });
 
-  it('scopes atasan project lists to their unit involvement', () => {
-    expect(buildProyekScopeWhere(atasanScope)).toEqual({
-      OR: [
-        { pics: { some: { pegawai: { unitKerjaId: 'unit-1' } } } },
-        {
-          rkKetua: {
-            tim: {
-              anggota: {
-                some: { pegawai: { unitKerjaId: 'unit-1' }, deletedAt: null },
-              },
-            },
-          },
-        },
-      ],
-    });
+  it('treats the removed ATASAN role like a regular pegawai (no unit-wide scope)', () => {
+    expect(buildProyekScopeWhere(legacyAtasanScope)).toEqual(buildProyekScopeWhere(pegawaiScope));
+    expect(buildKegiatanScopeWhere(legacyAtasanScope)).toEqual(buildKegiatanScopeWhere(pegawaiScope));
+    expect(buildRKAnggotaScopeWhere(legacyAtasanScope)).toEqual(buildRKAnggotaScopeWhere(pegawaiScope));
   });
 
   it('scopes pegawai project lists to direct involvement', () => {
@@ -108,10 +97,10 @@ describe('api list scopes', () => {
     });
   });
 
-  it('scopes atasan pegawai lists to their unit', () => {
-    expect(buildPegawaiScopeWhere(atasanScope)).toEqual({ unitKerjaId: 'unit-1' });
-    expect(buildRKKetuaScopeWhere(atasanScope)).toEqual({ tim: { unitKerjaId: 'unit-1' } });
-    expect(buildTimScopeWhere(atasanScope)).toEqual({ unitKerjaId: 'unit-1' });
+  it('gives the removed ATASAN role no unit-wide pegawai, RK Ketua or tim scope', () => {
+    expect(buildPegawaiScopeWhere(legacyAtasanScope)).toEqual({ id: 'pegawai-1' });
+    expect(buildRKKetuaScopeWhere(legacyAtasanScope)).toEqual(buildRKKetuaScopeWhere(pegawaiScope));
+    expect(buildTimScopeWhere(legacyAtasanScope)).toEqual(buildTimScopeWhere(pegawaiScope));
     expect(buildPegawaiScopeWhere(adminScope)).toEqual({});
   });
 

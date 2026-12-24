@@ -31,7 +31,7 @@ export class AddAnggotaTimUseCase {
         return err(domainErrorFromMessage('Pegawai is already a member of this tim'));
       }
 
-      // `isKetua: true` (turunkan ketua lama + role ATASAN, hanya satu ketua) dijalankan
+      // `isKetua: true` (turunkan ketua lama, hanya satu ketua) dijalankan
       // repository DI TRANSAKSI YANG SAMA dengan penulisan keanggotaan (issue #58): bila tim
       // terhapus atau penulisan ditolak, tidak ada role/ketua lama yang sudah terlanjur berubah.
       const anggotaTim = await this.anggotaTimRepository.create(request);

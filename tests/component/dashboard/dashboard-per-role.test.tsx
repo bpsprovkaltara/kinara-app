@@ -20,7 +20,6 @@ const { AnggotaDashboard } = await import('@/presentation/components/dashboard/A
 const { KetuaTimDashboard } = await import('@/presentation/components/dashboard/KetuaTimDashboard');
 const { AuditorDashboard } = await import('@/presentation/components/dashboard/AuditorDashboard');
 const { UmumDashboard } = await import('@/presentation/components/dashboard/UmumDashboard');
-const { AtasanDashboard } = await import('@/presentation/components/dashboard/AtasanDashboard');
 
 const session = { user: { pegawai: { role } }, expires: '' } as never;
 const has = (text: string) => screen.queryAllByText(text).length > 0;
@@ -70,14 +69,5 @@ describe('komposisi dasbor per role', () => {
     expect(has('Tim Saya')).toBe(true);
     expect(has('Proyek Aktif')).toBe(false);
     expect(has('Task Terbaru')).toBe(false);
-  });
-
-  it('Atasan melihat ringkasan, capaian IKI, tim, task, dan proyek aktif', () => {
-    role = 'ATASAN';
-    render(<AtasanDashboard session={session} />);
-    expect(has('Ringkasan Capaian')).toBe(true);
-    expect(has('Tim Saya')).toBe(true);
-    expect(has('Task Terbaru')).toBe(true);
-    expect(has('Proyek Aktif')).toBe(true);
   });
 });

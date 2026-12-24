@@ -15,7 +15,7 @@ export interface DemoAccountFixture {
     jabatan: string;
     jenisJabatan: "JPT" | "ADMINISTRATOR" | "PENGAWAS" | "PELAKSANA" | "FUNGSIONAL";
     golongan: string;
-    role: "KEPALA" | "UMUM" | "ATASAN" | "PEGAWAI" | "AUDITOR";
+    role: "KEPALA" | "UMUM" | "PEGAWAI" | "AUDITOR";
     tanggalMasuk: string;
   };
 }
@@ -102,7 +102,7 @@ export const DEMO_ACCOUNTS: DemoAccountFixture[] = [
         jabatan: ordinal % 2 === 0 ? "Statistisi Ahli Muda" : "Statistisi Ahli Madya",
         jenisJabatan: "FUNGSIONAL",
         golongan: ordinal % 2 === 0 ? "III/c" : "IV/a",
-        role: "ATASAN",
+        role: "PEGAWAI",
         tanggalMasuk: `201${ordinal}-01-15`,
       },
     };

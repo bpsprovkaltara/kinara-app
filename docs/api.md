@@ -34,7 +34,7 @@ AUDITOR can read records within the same visibility rules as before. Domain muta
 
 ## IKU
 
-`GET /api/v1/iku` requires a session and the `canAccessIKU` policy (KEPALA, UMUM or ATASAN). It accepts optional UUID `periodeId` and `timId`, trimmed `search` (1–100 characters), `page` (integer ≥1, default 1) and `limit` (integer 1–100, default 20). Results are scoped to readable organizational units and returned with root `total` and `pagination` metadata. `POST /api/v1/iku` requires KEPALA; IKU belongs to the actor’s own unit when `unitKerjaId` is omitted. An explicitly supplied unit must be within the actor’s writable units. Create validation requires UUID `periodeId`, nonempty `name` up to 500 characters and numeric `target` 0–100. Optional `code`, when present, matches `IKU-` plus at least two digits; optional `timId` and `unitKerjaId` are UUIDs.
+`GET /api/v1/iku` requires a session and the `canAccessIKU` policy (KEPALA or UMUM) or an active team lead (`AnggotaTim.isKetua` on an active team). It accepts optional UUID `periodeId` and `timId`, trimmed `search` (1–100 characters), `page` (integer ≥1, default 1) and `limit` (integer 1–100, default 20). Results are scoped to readable organizational units and returned with root `total` and `pagination` metadata. `POST /api/v1/iku` requires KEPALA; IKU belongs to the actor’s own unit when `unitKerjaId` is omitted. An explicitly supplied unit must be within the actor’s writable units. Create validation requires UUID `periodeId`, nonempty `name` up to 500 characters and numeric `target` 0–100. Optional `code`, when present, matches `IKU-` plus at least two digits; optional `timId` and `unitKerjaId` are UUIDs.
 
 An unauthenticated request to either method returns status 401 with:
 

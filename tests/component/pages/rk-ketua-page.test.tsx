@@ -12,7 +12,7 @@ const rk: RKKetua = {
   status: 'DIAJUKAN', ikuId: iku.id, timId: tim.id, iku, tim, sortOrder: 1,
   createdAt: '2026-01-01', updatedAt: '2026-01-01', _count: { proyek: 2 },
 };
-let role: 'ATASAN' | 'KEPALA' | 'PEGAWAI';
+let role: 'KEPALA' | 'PEGAWAI';
 
 const apiGet = mock(async (path: string, params?: Record<string, string>) => {
   if (path === '/rk-ketua') return params?.timId === timLain.id ? { data: [], total: 0 } : { data: [rk], total: 1 };
@@ -30,7 +30,8 @@ mock.module('next-auth/react', () => ({ useSession: () => ({ data: { user: { peg
 const { default: RKKetuaPage } = await import('@/app/(dashboard)/rk-ketua/page');
 
 beforeEach(() => {
-  role = 'ATASAN';
+  // Ketua tim ber-role PEGAWAI; status ketua berasal dari keanggotaan tim.
+  role = 'PEGAWAI';
   apiGet.mockClear();
   apiPost.mockClear();
   apiPatch.mockClear();
@@ -76,7 +77,7 @@ describe('halaman RK Ketua', () => {
     await waitFor(() => expect(screen.queryByText('Tambah RK Ketua Baru')).toBeNull());
   });
 
-  it('membatasi status edit untuk pengguna dengan role Atasan', async () => {
+  it('membatasi status edit untuk ketua tim (bukan Kepala)', async () => {
     renderPage(<RKKetuaPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Edit RK Ketua' }));
     const form = within(screen.getByRole('dialog', { name: 'Edit RK Ketua' }));

@@ -83,7 +83,7 @@ Run tests with `bun test` (via these scripts): `BunPasswordHasher` calls `Bun.pa
 |---|---|---|---|
 | KEPALA | `kepala@test.local` | Unit Uji A | KEPALA dashboard; manage employees, IKU, teams and integrations |
 | UMUM | `umum@test.local` | Unit Uji A | Manage employees and integration mappings; general dashboard |
-| ATASAN | `atasan@test.local` | Unit Uji A | Supervisor dashboard; read IKU/employees; direct supervisor of `pegawai` |
+| PEGAWAI | `atasan@test.local` | Unit Uji A | Direct supervisor (`atasanId`) of `pegawai`; not a team member |
 | PEGAWAI | `pegawai@test.local` | Unit Uji A | Employee dashboard and own activity; denied employee management |
 | AUDITOR | `auditor@test.local` | Unit Uji A | Read access in all modules, within the applicable data scope |
 | — | `nonaktif@test.local` | Unit Uji A | Login denied for inactive user/employee |

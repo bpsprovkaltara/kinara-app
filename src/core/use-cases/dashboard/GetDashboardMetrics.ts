@@ -263,7 +263,7 @@ export class GetDashboardMetricsUseCase {
       const totalTimCount = hr.totalTim;
       const involvedPegawaiCount = hr.involvedPegawai;
 
-      // 10. Unit Kerja specific metrics (for Atasan / Unit Managers)
+      // 10. Unit Kerja specific metrics (untuk pimpinan unit)
       const unitPegawaiCount = unit?.unitPegawaiCount ?? 0;
       const unitProyekCount = unit?.unitProyekCount ?? 0;
       const unitProyekBerjalan = unit?.unitProyekBerjalan ?? 0;

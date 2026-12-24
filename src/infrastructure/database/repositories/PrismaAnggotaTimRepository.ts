@@ -54,11 +54,11 @@ export class PegawaiTidakTersediaError extends ConflictError {
  * Kunci baris pegawai (`FOR NO KEY UPDATE`) lalu periksa ULANG status dan
  * `deletedAt` keadaan TERKINI — dipanggil SESUDAH `lockActiveTim` dan SEBELUM
  * baris keanggotaan ditulis (urutan lock: tim → pegawai → anggota_tim →
- * kursor, sama dengan impor KIPAPP dan `promoteToKetua`). Mode `NO KEY UPDATE`
+ * kursor, sama dengan impor KIPAPP). Mode `NO KEY UPDATE`
  * bentrok dengan UPDATE status/`deleted_at` (deaktivasi, soft-delete, sync
  * Menara) tetapi tidak dengan FOR KEY SHARE dari FK INSERT anggota_tim; dan
  * dipilih ketimbang `FOR SHARE` agar tidak ada kunci-naik (deadlock dua
- * transaksi yang sama-sama memegang SHARE lalu `promoteToKetua` meng-UPDATE
+ * transaksi yang sama-sama memegang SHARE lalu salah satunya meng-UPDATE
  * baris pegawai). Tanpa kunci ini, deaktivasi yang commit di antara
  * pemeriksaan pemanggil dan INSERT tetap menghasilkan keanggotaan + entri
  * TAMBAH untuk pegawai tidak aktif.
@@ -77,7 +77,7 @@ async function lockActivePegawai(tx: Prisma.TransactionClient, pegawaiId: string
  * `timId` sebuah keanggotaan tidak pernah berubah (tidak ada jalur tulis yang
  * memindahkan keanggotaan antar-tim), jadi dibaca SEBELUM kunci tim aman.
  * Mengembalikan baris yang dibaca agar pemanggil tidak membaca ulang di luar
- * kunci tim: `pegawaiId` (promosi ketua) dan `deletedAt` (keanggotaan sudah
+ * kunci tim: `pegawaiId` dan `deletedAt` (keanggotaan sudah
  * berakhir). Tim terhapus SELALU ditolak lebih dulu dari keadaan keanggotaan.
  */
 async function lockActiveTimOfMembership(
@@ -93,14 +93,12 @@ async function lockActiveTimOfMembership(
 }
 
 /**
- * Efek samping menjadikan `pegawaiId` ketua tim (peran ATASAN + ketua lama
- * diturunkan), dijalankan DI DALAM transaksi penulis keanggotaan SETELAH
- * `lockActiveTim` (issue #58, review independen): bila penulisan keanggotaan
- * ditolak (tim terhapus/sedang dihapus) atau gagal, perubahan role dan
- * penurunan ketua lama ikut rollback — tidak ada ATASAN "bocor" dari
- * permintaan yang ditolak. Urutan lock: tim → pegawai → anggota_tim → kursor;
- * baris pegawai diambil lebih dulu dari kursor supaya dua promosi pegawai yang
- * sama tidak saling menunggu kursor dan baris pegawai.
+ * Efek samping menjadikan `pegawaiId` ketua tim: ketua lama diturunkan agar
+ * tim hanya punya satu ketua. Dijalankan DI DALAM transaksi penulis keanggotaan
+ * SETELAH `lockActiveTim` (issue #58): bila penulisan keanggotaan ditolak (tim
+ * terhapus/sedang dihapus) atau gagal, penurunan ketua lama ikut rollback.
+ * `Pegawai.role` tidak disentuh: status ketua hanya berasal dari
+ * `AnggotaTim.isKetua` (ADR 0009). Urutan lock: tim → anggota_tim → kursor.
  *
  * Mengembalikan keanggotaan ketua lama yang diturunkan; PEMANGGIL mencatat
  * UBAH_PERAN-nya (`recordTimMembershipChange`) SESUDAH semua tulisan baris
@@ -109,10 +107,8 @@ async function lockActiveTimOfMembership(
 async function promoteToKetua(
   tx: Prisma.TransactionClient,
   timId: string,
-  pegawaiId: string,
   exceptAnggotaId?: string,
 ) {
-  await tx.pegawai.update({ where: { id: pegawaiId }, data: { role: 'ATASAN' } });
   const ketuaLama = await tx.anggotaTim.findMany({
     where: { timId, isKetua: true, deletedAt: null, ...(exceptAnggotaId ? { id: { not: exceptAnggotaId } } : {}) },
     select: { id: true },
@@ -165,9 +161,9 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
    * dan TIM_DIHAPUS-nya ikut mencakup anggota baru itu.
    *
    * `isKetua: true` juga menjalankan efek sampingnya DI TRANSAKSI YANG SAMA
-   * (`promoteToKetua`): role pegawai → ATASAN dan ketua lama turun (satu entri
-   * UBAH_PERAN per ketua lama), sehingga penolakan karena tim terhapus tidak
-   * meninggalkan role ATASAN atau ketua lama yang sudah diturunkan.
+   * (`promoteToKetua`): ketua lama turun (satu entri UBAH_PERAN per ketua lama),
+   * sehingga penolakan karena tim terhapus tidak meninggalkan ketua lama yang
+   * sudah diturunkan.
    *
    * `options.requireActivePegawai` (opt-in; BUKAN bagian kontrak core, dipakai skrip
    * ops rejoin) mengunci baris pegawai dan memeriksa ulang AKTIF + belum dihapus
@@ -179,7 +175,7 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
     const result = await this.prisma.$transaction(async (tx) => {
       await lockActiveTim(tx, data.timId);
       if (options.requireActivePegawai) await lockActivePegawai(tx, data.pegawaiId);
-      const diturunkan = data.isKetua ? await promoteToKetua(tx, data.timId, data.pegawaiId) : [];
+      const diturunkan = data.isKetua ? await promoteToKetua(tx, data.timId) : [];
       const created = await addTeamMembership(tx, data);
       for (const membership of diturunkan) {
         await recordTimMembershipChange(tx, { changeType: 'UBAH_PERAN', membership });
@@ -259,13 +255,13 @@ export class PrismaAnggotaTimRepository implements IAnggotaTimRepository {
    * tim sudah/sedang dihapus (`lockActiveTim`, issue #58).
    *
    * `isKetua: true` juga menjalankan efek sampingnya DI TRANSAKSI YANG SAMA
-   * (`promoteToKetua`): role pegawai → ATASAN dan ketua lama turun (satu entri
-   * UBAH_PERAN per ketua lama) — rollback bersama bila penulisan ditolak.
+   * (`promoteToKetua`): ketua lama turun (satu entri UBAH_PERAN per ketua lama)
+   * — rollback bersama bila penulisan ditolak.
    */
   async update(id: string, data: UpdateAnggotaTimDTO): Promise<AnggotaTim> {
     const result = await this.prisma.$transaction(async (tx) => {
-      const { timId, pegawaiId } = await lockActiveTimOfMembership(tx, id);
-      const diturunkan = data.isKetua ? await promoteToKetua(tx, timId, pegawaiId, id) : [];
+      const { timId } = await lockActiveTimOfMembership(tx, id);
+      const diturunkan = data.isKetua ? await promoteToKetua(tx, timId, id) : [];
       const updated = await changeTeamMembershipRole(tx, id, data.isKetua ?? false);
       for (const membership of diturunkan) {
         await recordTimMembershipChange(tx, { changeType: 'UBAH_PERAN', membership });

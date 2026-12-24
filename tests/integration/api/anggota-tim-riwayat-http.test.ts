@@ -102,8 +102,8 @@ describe('GET /api/v1/tim/:id/anggota?riwayat=true — riwayat (issue #52)', () 
     }
   });
 
-  it('riwayat terlihat oleh pihak yang boleh melihat tim: anggota tim, ATASAN unit tim, KEPALA', async () => {
-    for (const actor of [fx.ketua, fx.atasan, fx.kepala]) {
+  it('riwayat terlihat oleh pihak yang boleh melihat tim: ketua dan anggota tim, KEPALA', async () => {
+    for (const actor of [fx.ketua, fx.anggota, fx.kepala]) {
       as(actor);
       const res = await invoke(listAnggota, {
         path: `/api/v1/tim/${fx.tim.id}/anggota?riwayat=true`,

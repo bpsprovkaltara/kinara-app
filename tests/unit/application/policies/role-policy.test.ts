@@ -21,18 +21,6 @@ function makeSession(role: string) {
   return { user: { pegawai: { role } } };
 }
 
-/** Buat session ATASAN dengan unitKerja. */
-function makeAtasanSession(unitKerjaId?: string) {
-  return {
-    user: {
-      pegawai: {
-        role: 'ATASAN',
-        unitKerja: unitKerjaId !== undefined ? { id: unitKerjaId } : undefined,
-      },
-    },
-  };
-}
-
 /** Buat session PEGAWAI dengan pegawaiId. */
 function makePegawaiSession(id?: string | null) {
   return {
@@ -120,8 +108,8 @@ describe('canAccessIKU', () => {
     expect(canAccessIKU(makeSession('UMUM'))).toBe(true);
   });
 
-  it('mengembalikan true untuk role ATASAN', () => {
-    expect(canAccessIKU(makeSession('ATASAN'))).toBe(true);
+  it('role lama ATASAN tidak lagi memberi akses (ketua tim dicek lewat keanggotaan)', () => {
+    expect(canAccessIKU(makeSession('ATASAN'))).toBe(false);
   });
 
   it('mengembalikan false untuk role PEGAWAI', () => {
@@ -148,8 +136,8 @@ describe('canAccessPegawai', () => {
     expect(canAccessPegawai(makeSession('UMUM'))).toBe(true);
   });
 
-  it('mengembalikan true untuk role ATASAN', () => {
-    expect(canAccessPegawai(makeSession('ATASAN'))).toBe(true);
+  it('role lama ATASAN tidak lagi memberi akses (ketua tim dicek lewat keanggotaan)', () => {
+    expect(canAccessPegawai(makeSession('ATASAN'))).toBe(false);
   });
 
   it('mengembalikan false untuk role PEGAWAI', () => {
@@ -177,28 +165,10 @@ describe('getScopedTimFilters', () => {
     expect(getScopedTimFilters(makeSession('UMUM'))).toEqual({});
   });
 
-  // ATASAN: filter berdasarkan unitKerjaId
-  it('mengembalikan { unitKerjaId } untuk ATASAN yang punya unitKerja.id', () => {
-    const session = makeAtasanSession('unit-kerja-abc');
-    expect(getScopedTimFilters(session)).toEqual({ unitKerjaId: 'unit-kerja-abc' });
-  });
-
-  it('mengembalikan sentinel __no_unit_kerja__ untuk ATASAN tanpa unitKerja.id', () => {
-    // ATASAN tanpa unitKerja sama sekali
-    const session = makeAtasanSession(undefined);
-    expect(getScopedTimFilters(session)).toEqual({ unitKerjaId: '__no_unit_kerja__' });
-  });
-
-  it('mengembalikan sentinel __no_unit_kerja__ untuk ATASAN dengan unitKerja.id null', () => {
-    const session = {
-      user: {
-        pegawai: {
-          role: 'ATASAN',
-          unitKerja: { id: null },
-        },
-      },
-    };
-    expect(getScopedTimFilters(session)).toEqual({ unitKerjaId: '__no_unit_kerja__' });
+  // Role lama ATASAN tidak lagi memberi scope unit: diperlakukan seperti pegawai biasa
+  it('memperlakukan role lama ATASAN seperti pegawai (filter anggota tim)', () => {
+    const session = { user: { pegawai: { role: 'ATASAN', id: 'pegawai-lama', unitKerja: { id: 'unit-kerja-abc' } } } };
+    expect(getScopedTimFilters(session)).toEqual({ anggotaPegawaiId: 'pegawai-lama' });
   });
 
   // PEGAWAI: filter berdasarkan anggotaPegawaiId

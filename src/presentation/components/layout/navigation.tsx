@@ -21,7 +21,7 @@ import {
   UserPlus,
   Users2,
 } from "lucide-react";
-import { canAccessIKU, isAuditor } from "@/application/policies/role-policy";
+import { isAuditor } from "@/application/policies/role-policy";
 import type { AppSidebarNavGroup } from "@/presentation/components/registry-ui/app-sidebar";
 
 type Entry = { href: string; label: string; icon: typeof LayoutDashboard };
@@ -35,14 +35,13 @@ const toGroup = (title: string, entries: Entry[]): AppSidebarNavGroup => ({
 export function buildNavGroups(role: string | undefined, isKetuaTim: boolean): AppSidebarNavGroup[] {
   const isKepala = role === "KEPALA";
   const readOnly = isAuditor({ user: { pegawai: { role } } });
-  const isAtasan = role === "ATASAN";
   const isUmum = role === "UMUM";
   const groups = [toGroup("Overview", [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }])];
 
-  if (isKepala || isAtasan || isUmum || isKetuaTim) {
+  if (isKepala || isUmum || isKetuaTim) {
     groups.push(
       toGroup("Perencanaan", [
-        ...(canAccessIKU({ user: { pegawai: { role } } }) && (isKepala || isKetuaTim) ? [{ href: "/iku", label: "IKU", icon: Target }] : []),
+        ...(isKepala || isKetuaTim ? [{ href: "/iku", label: "IKU", icon: Target }] : []),
         { href: "/tim", label: "Tim", icon: Users2 },
         { href: "/rk-ketua", label: "RK Ketua", icon: FileText },
         { href: "/proyek", label: "Proyek", icon: FolderKanban },
@@ -63,10 +62,10 @@ export function buildNavGroups(role: string | undefined, isKetuaTim: boolean): A
     ]),
   );
 
-  if (isKepala || isAtasan || isUmum || isKetuaTim) {
+  if (isKepala || isUmum || isKetuaTim) {
     groups.push(
       toGroup("Monitoring", [
-        ...(isKepala || isAtasan || isUmum ? [{ href: "/capaian", label: "Capaian", icon: TrendingUp }] : []),
+        ...(isKepala || isUmum || isKetuaTim ? [{ href: "/capaian", label: "Capaian", icon: TrendingUp }] : []),
         { href: "/laporan-bulanan", label: "Laporan Bulanan", icon: BarChart3 },
       ]),
     );

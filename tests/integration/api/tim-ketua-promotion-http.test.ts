@@ -2,11 +2,11 @@
  * Promosi ketua tim (POST/PATCH keanggotaan dengan `isKetua: true`) dan ubah
  * status pada tim yang dihapus (issue #58, review independen).
  *
- * Menjadikan seseorang ketua punya efek samping di luar baris keanggotaan:
- * `Pegawai.role` → ATASAN dan ketua lama diturunkan. Semuanya harus atomik
- * dengan penulisan keanggotaannya — tim yang terhapus (atau terhapus di tengah
- * jalan) tidak boleh meninggalkan role ATASAN atau ketua lama yang sudah
- * diturunkan. Auth di-mock, PostgreSQL asli, dua koneksi dengan gerbang
+ * Menjadikan seseorang ketua punya efek samping di luar barisnya sendiri:
+ * ketua lama diturunkan. Efek itu harus atomik dengan penulisan keanggotaannya
+ * — tim yang terhapus (atau terhapus di tengah jalan) tidak boleh meninggalkan
+ * ketua lama yang sudah diturunkan. `Pegawai.role` tidak pernah berubah karena
+ * status ketua hanya dibaca dari keanggotaan tim (ADR 0009). Auth di-mock, PostgreSQL asli, dua koneksi dengan gerbang
  * eksplisit untuk balapan (tanpa `sleep`, TESTING.md §0.4).
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
@@ -53,14 +53,14 @@ const changeCount = (timId: string) => prisma.syncTimMembershipChange.count({ wh
 const changeTypes = async (anggotaTimId: string) =>
   (await prisma.syncTimMembershipChange.findMany({ where: { anggotaTimId }, orderBy: { cursor: 'asc' } })).map((e) => e.changeType);
 
-/** Tim baru; `denganKetua` menambah ketua lama (role ATASAN, sebagaimana hasil promosi normal). */
+/** Tim baru; `denganKetua` menambah ketua lama (role PEGAWAI; ketua dibaca dari keanggotaan). */
 async function setupTim(denganKetua: boolean) {
   const tim = await createTestTim(prisma, { unitKerjaId: fx.unit.id });
   const calon = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
   const calonRow = await addTeamMembership(prisma, { timId: tim.id, pegawaiId: calon.id });
   let ketuaLama: { actor: Actor; anggotaId: string } | null = null;
   if (denganKetua) {
-    const actor = await createActor(prisma, fx.unitKerja, 'ATASAN');
+    const actor = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
     ketuaLama = { actor, anggotaId: (await addTeamMembership(prisma, { timId: tim.id, pegawaiId: actor.id, isKetua: true })).id };
   }
   return { tim, calon, calonAnggotaId: calonRow.id, ketuaLama };
@@ -92,7 +92,7 @@ async function tahanHapusTim(timId: string) {
 }
 
 describe('promosi ketua lewat route — kasus normal (perilaku yang dipertahankan)', () => {
-  it('POST isKetua: ketua lama turun (UBAH_PERAN), anggota baru jadi ketua + ATASAN (TAMBAH)', async () => {
+  it('POST isKetua: ketua lama turun (UBAH_PERAN), anggota baru jadi ketua (TAMBAH), role keduanya tetap PEGAWAI', async () => {
     const { tim, ketuaLama } = await setupTim(true);
     const baru = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
     as(fx.kepala);
@@ -101,14 +101,15 @@ describe('promosi ketua lewat route — kasus normal (perilaku yang dipertahanka
 
     expect(res.status).toBe(201);
     expect(await isKetuaOf(ketuaLama!.anggotaId)).toBe(false);
-    expect(await roleOf(baru.id)).toBe('ATASAN');
+    expect(await roleOf(baru.id)).toBe('PEGAWAI');
+    expect(await roleOf(ketuaLama!.actor.id)).toBe('PEGAWAI');
     expect(await changeTypes(ketuaLama!.anggotaId)).toEqual(['UBAH_PERAN']);
     const baruRow = await prisma.anggotaTim.findFirstOrThrow({ where: { timId: tim.id, pegawaiId: baru.id } });
     expect(baruRow.isKetua).toBe(true);
     expect(await changeTypes(baruRow.id)).toEqual(['TAMBAH']);
   });
 
-  it('PATCH isKetua: ketua lama turun (UBAH_PERAN), anggota terpilih jadi ketua + ATASAN (UBAH_PERAN)', async () => {
+  it('PATCH isKetua: ketua lama turun (UBAH_PERAN), anggota terpilih jadi ketua (UBAH_PERAN), role tetap PEGAWAI', async () => {
     const { tim, calon, calonAnggotaId, ketuaLama } = await setupTim(true);
     as(fx.kepala);
 
@@ -117,7 +118,7 @@ describe('promosi ketua lewat route — kasus normal (perilaku yang dipertahanka
     expect(res.status).toBe(200);
     expect(await isKetuaOf(ketuaLama!.anggotaId)).toBe(false);
     expect(await isKetuaOf(calonAnggotaId)).toBe(true);
-    expect(await roleOf(calon.id)).toBe('ATASAN');
+    expect(await roleOf(calon.id)).toBe('PEGAWAI');
     expect(await changeTypes(ketuaLama!.anggotaId)).toEqual(['UBAH_PERAN']);
     expect(await changeTypes(calonAnggotaId)).toEqual(['UBAH_PERAN']);
   });
@@ -147,7 +148,7 @@ describe('balapan: hapus tim belum commit saat promosi ketua sudah lolos pra-cek
   it.each([
     ['tanpa ketua lain', false],
     ['dengan ketua lain', true],
-  ])('POST isKetua (%s) → 404, role pegawai baru TIDAK menjadi ATASAN, ketua lama tetap, tanpa keanggotaan/entri changes', async (_label, denganKetua) => {
+  ])('POST isKetua (%s) → 404, role pegawai baru tetap, ketua lama tetap, tanpa keanggotaan/entri changes', async (_label, denganKetua) => {
     const { tim, ketuaLama } = await setupTim(denganKetua);
     const baru = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
     const changesSebelum = await changeCount(tim.id);
@@ -172,7 +173,7 @@ describe('balapan: hapus tim belum commit saat promosi ketua sudah lolos pra-cek
   it.each([
     ['tanpa ketua lain', false],
     ['dengan ketua lain', true],
-  ])('PATCH isKetua (%s) → 404, role pegawai TIDAK menjadi ATASAN, ketua lama tetap', async (_label, denganKetua) => {
+  ])('PATCH isKetua (%s) → 404, role pegawai tetap, ketua lama tetap', async (_label, denganKetua) => {
     const { tim, calon, calonAnggotaId, ketuaLama } = await setupTim(denganKetua);
     const changesSebelum = await changeCount(tim.id);
     const hapus = await tahanHapusTim(tim.id);

@@ -898,7 +898,7 @@ enum OrganizationRole {
   KEPALA
   /// Bagian Umum (provinsi) atau Subbagian Umum (kabupaten/kota)
   UMUM
-  ATASAN
+  /// Ketua Tim bukan role: dibaca dari `AnggotaTim.isKetua` pada tim aktif.
   PEGAWAI
   AUDITOR
 }

@@ -36,20 +36,21 @@ export function isKepalaOrUmum(session: SessionWithRole): boolean {
 
 /**
  * Memeriksa apakah aktor boleh melihat daftar/detail IKU.
- * KEPALA, UMUM, dan ATASAN dapat membaca IKU.
+ * KEPALA dan UMUM dapat membaca IKU. Ketua tim aktif juga boleh, dicek terpisah
+ * lewat `isKetuaOfAnyActiveTim` karena status ketua berasal dari keanggotaan tim.
  */
 export function canAccessIKU(session: SessionWithRole): boolean {
   const role = session?.user?.pegawai?.role;
-  return ['KEPALA', 'UMUM', 'ATASAN'].includes(role ?? '');
+  return ['KEPALA', 'UMUM'].includes(role ?? '');
 }
 
 /**
  * Memeriksa apakah aktor boleh melihat daftar/detail Pegawai.
- * KEPALA, UMUM, dan ATASAN dapat membaca data pegawai.
+ * KEPALA dan UMUM dapat membaca data pegawai.
  */
 export function canAccessPegawai(session: SessionWithRole): boolean {
   const role = session?.user?.pegawai?.role;
-  return ['KEPALA', 'UMUM', 'ATASAN'].includes(role ?? '');
+  return ['KEPALA', 'UMUM'].includes(role ?? '');
 }
 
 /** Shape minimal session untuk getScopedTimFilters. */
@@ -66,15 +67,11 @@ type SessionForTimScope = {
 /**
  * Mengembalikan filter query Tim berdasarkan peran aktor.
  * - Kepala/Bagian Umum: tidak ada filter (melihat semua tim).
- * - ATASAN: filter berdasarkan unit kerja.
  * - Lainnya: filter berdasarkan pegawai yang menjadi anggota tim.
  */
 export function getScopedTimFilters(session: SessionForTimScope): Record<string, string> {
   const role = session?.user?.pegawai?.role;
   if (role === 'KEPALA' || role === 'UMUM') return {};
-  if (role === 'ATASAN') {
-    return { unitKerjaId: session?.user?.pegawai?.unitKerja?.id ?? '__no_unit_kerja__' };
-  }
   const pegawaiId = session?.user?.pegawai?.id;
   return { anggotaPegawaiId: (typeof pegawaiId === 'string' && pegawaiId.length > 0 ? pegawaiId : null) ?? '__no_pegawai__' };
 }

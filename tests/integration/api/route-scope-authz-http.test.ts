@@ -73,8 +73,8 @@ describe('POST /api/v1/unit-kerja (temuan 4)', () => {
 describe('Scope baca tim (temuan 5–6)', () => {
   const routes = ['getTim', 'listAnggota', 'listTimBahan'] as const;
 
-  it('di luar scope → 404: pegawai bukan anggota dan ATASAN unit lain', async () => {
-    for (const actor of [fx.outsider, other.atasan, other.ketua]) {
+  it('di luar scope → 404: pegawai bukan anggota (termasuk atasan langsung) dan ketua unit lain', async () => {
+    for (const actor of [fx.outsider, fx.atasan, other.atasan, other.ketua]) {
       as(actor);
       for (const name of routes) {
         expect((await invoke(r[name], { params: { id: fx.tim.id } })).status, `${name} ${actor.role}`).toBe(404);
@@ -82,8 +82,8 @@ describe('Scope baca tim (temuan 5–6)', () => {
     }
   });
 
-  it('dalam scope → 200: anggota tim, ATASAN unit tim, dan KEPALA', async () => {
-    for (const actor of [fx.anggota, fx.atasan, fx.kepala]) {
+  it('dalam scope → 200: anggota tim, ketua tim, dan KEPALA', async () => {
+    for (const actor of [fx.anggota, fx.ketua, fx.kepala]) {
       as(actor);
       for (const name of routes) {
         expect((await invoke(r[name], { params: { id: fx.tim.id } })).status, `${name} ${actor.role}`).toBe(200);

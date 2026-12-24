@@ -16,7 +16,7 @@ let auth: ReturnType<typeof vi.fn>;
 const r: Record<string, RouteHandler> = {};
 let fx: OrgFixture;
 let other: OrgFixture;
-let atasanLain: Actor;
+let ketuaLain: Actor;
 
 const as = (actor: Actor | null) => auth.mockResolvedValue(actor ? sessionFor(actor) : null);
 const ids = (json: { data?: Array<{ id: string }> }) => (json.data ?? []).map((t) => t.id);
@@ -37,7 +37,7 @@ beforeAll(async () => {
   });
   fx = await createOrgFixture(prisma, 'Tim A');
   other = await createOrgFixture(prisma, 'Tim B');
-  atasanLain = other.atasan;
+  ketuaLain = other.ketua;
 });
 
 afterAll(async () => {
@@ -53,13 +53,17 @@ describe('GET /api/v1/tim', () => {
     expect((await invoke(r.list, { path: '/api/v1/tim?ketuaPegawaiId=bukan-uuid' })).status).toBe(400);
   });
 
-  it('membatasi daftar: KEPALA semua, ATASAN unitnya, PEGAWAI tim yang diikuti', async () => {
+  it('membatasi daftar: KEPALA semua, ketua dan anggota hanya tim yang diikuti, atasan langsung tanpa tim kosong', async () => {
     as(fx.kepala);
     const all = ids((await invoke(r.list, { path: '/api/v1/tim?search=HTTP&limit=100' })).json);
     expect(all).toEqual(expect.arrayContaining([fx.tim.id, other.tim.id]));
 
-    as(atasanLain);
+    as(ketuaLain);
     expect(ids((await invoke(r.list, { path: '/api/v1/tim?limit=100' })).json)).toEqual([other.tim.id]);
+
+    // Atasan langsung bukan anggota tim: tidak lagi melihat seluruh tim di unitnya.
+    as(fx.atasan);
+    expect((await invoke(r.list, { path: '/api/v1/tim?limit=100' })).json.data).toEqual([]);
 
     as(fx.anggota);
     expect(ids((await invoke(r.list)).json)).toEqual([fx.tim.id]);
@@ -101,14 +105,17 @@ describe('POST/PATCH/DELETE /api/v1/tim', () => {
     expect((await invoke(r.patch, { method: 'PATCH', params, body: {} })).status).toBe(401);
     expect((await invoke(r.delete, { method: 'DELETE', params })).status).toBe(401);
 
-    // ATASAN unit tim: dalam scope baca (lihat access-tim-policy) tetapi bukan admin.
+    // Pegawai di unit yang sama tetapi bukan anggota tim: di luar scope baca, bukan admin.
     as(fx.atasan);
+    expect((await invoke(r.get, { params })).status).toBe(404);
+    expect((await invoke(r.patch, { method: 'PATCH', params, body: { name: 'X' } })).status).toBe(403);
+    expect((await invoke(r.delete, { method: 'DELETE', params })).status).toBe(403);
+
+    as(fx.umum);
     expect((await invoke(r.get, { params: { id: randomUUID() } })).status).toBe(404);
     const detail = await invoke(r.get, { params });
     expect(detail.status).toBe(200);
     expect(detail.json.data.id).toBe(tim.id);
-    expect((await invoke(r.patch, { method: 'PATCH', params, body: { name: 'X' } })).status).toBe(403);
-    expect((await invoke(r.delete, { method: 'DELETE', params })).status).toBe(403);
 
     as(fx.kepala);
     expect((await invoke(r.patch, { method: 'PATCH', params, body: { name: '' } })).status).toBe(400);

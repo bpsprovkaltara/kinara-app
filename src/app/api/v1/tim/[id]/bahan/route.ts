@@ -1,7 +1,7 @@
 /**
  * Modul: API: /api/v1/tim/[id]/bahan
  * Tanggung jawab: Route handler REST; auth + otorisasi keanggotaan tim + validasi Zod.
- *   - GET: daftar bahan yang terlampir ke tim (scope baca tim: anggota, ATASAN unit, admin).
+ *   - GET: daftar bahan yang terlampir ke tim (scope baca tim: anggota dan admin).
  *   - POST: lampirkan bahan ke tim (semua anggota aktif dapat melampirkan).
  */
 
@@ -28,7 +28,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id: timId } = await params;
-    // Baca mengikuti scope tim (lebih luas dari hak lampir: ATASAN unit dan admin ikut boleh).
+    // Baca mengikuti scope tim (lebih luas dari hak lampir: admin ikut boleh).
     const pegawaiId = getPegawaiIdFromSession(session);
     if (!pegawaiId || !(await canReadTim(prisma, pegawaiId, timId))) {
       throw new NotFoundError('Tim not found');

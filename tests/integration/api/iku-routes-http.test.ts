@@ -7,7 +7,8 @@ import { randomUUID } from 'crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createActor, invoke, sessionFor, type Actor, type RouteHandler } from '../../utils/route-harness';
-import { createTestPeriode } from '../../utils/test-helpers';
+import { createTestPeriode, createTestTim } from '../../utils/test-helpers';
+import { addTeamMembership } from '@/application/services/team-membership-writer';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
 
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: vi.fn() }));
@@ -18,8 +19,9 @@ const routes: Record<string, RouteHandler> = {};
 
 let kepalaProv: Actor;
 let kepalaKab: Actor;
-let atasanProv: Actor;
+let umumProv: Actor;
 let pegawaiProv: Actor;
+let ketuaProv: Actor;
 let periodeId: string;
 let provUnitId: string;
 let kabUnitId: string;
@@ -61,9 +63,13 @@ beforeAll(async () => {
   const kabRef = { id: kab.id, code: kab.code, name: kab.name };
   kepalaProv = await createActor(prisma, provRef, 'KEPALA');
   kepalaKab = await createActor(prisma, kabRef, 'KEPALA');
-  atasanProv = await createActor(prisma, provRef, 'ATASAN');
+  umumProv = await createActor(prisma, provRef, 'UMUM');
   pegawaiProv = await createActor(prisma, provRef, 'PEGAWAI');
   periodeId = (await createTestPeriode(prisma, { name: 'Periode HTTP IKU' })).id;
+  // Ketua tim ber-role PEGAWAI: akses baca IKU berasal dari keanggotaan tim aktif.
+  ketuaProv = await createActor(prisma, provRef, 'PEGAWAI');
+  const timKetua = await createTestTim(prisma, { name: 'Tim HTTP IKU Ketua', unitKerjaId: prov.id, periodeId });
+  await addTeamMembership(prisma, { timId: timKetua.id, pegawaiId: ketuaProv.id, isKetua: true });
 });
 
 afterAll(async () => {
@@ -80,7 +86,11 @@ describe('GET/POST /api/v1/iku', () => {
     as(pegawaiProv);
     expect((await invoke(routes.list)).status).toBe(403);
 
-    as(atasanProv);
+    // Ketua tim aktif boleh membaca daftar IKU walau role-nya PEGAWAI.
+    as(ketuaProv);
+    expect((await invoke(routes.list)).status).toBe(200);
+
+    as(umumProv);
     const invalid = await invoke(routes.list, { path: '/api/v1/iku?limit=0' });
     expect(invalid.status).toBe(400);
     expect(invalid.json.code).toBe('VALIDATION_ERROR');
@@ -89,7 +99,7 @@ describe('GET/POST /api/v1/iku', () => {
   it('KEPALA membuat IKU untuk unitnya sendiri; non-KEPALA, payload invalid, dan unit lain ditolak', async () => {
     const payload = { periodeId, code: 'IKU-07', name: 'IKU HTTP Dibuat', target: 75, unitKerjaId: provUnitId };
 
-    as(atasanProv);
+    as(umumProv);
     expect((await invoke(routes.create, { method: 'POST', body: payload })).status).toBe(403);
 
     as(kepalaProv);
@@ -165,7 +175,7 @@ describe('GET/PATCH/DELETE /api/v1/iku/[id]', () => {
 
     as(null);
     expect((await invoke(routes.patch, { method: 'PATCH', params, body: {} })).status).toBe(401);
-    as(atasanProv);
+    as(umumProv);
     expect((await invoke(routes.patch, { method: 'PATCH', params, body: { name: 'X' } })).status).toBe(403);
 
     as(kepalaProv);
@@ -188,7 +198,7 @@ describe('GET/PATCH/DELETE /api/v1/iku/[id]', () => {
 
     as(null);
     expect((await invoke(routes.delete, { method: 'DELETE', params })).status).toBe(401);
-    as(atasanProv);
+    as(umumProv);
     expect((await invoke(routes.delete, { method: 'DELETE', params })).status).toBe(403);
     as(kepalaKab);
     expect((await invoke(routes.delete, { method: 'DELETE', params })).status).toBe(403);
@@ -210,7 +220,7 @@ describe('Kaskade IKU via HTTP', () => {
 
     as(null);
     expect((await post(routes.turunkan, induk.id)).status).toBe(401);
-    as(atasanProv);
+    as(umumProv);
     expect((await post(routes.turunkan, induk.id)).status).toBe(403);
     as(kepalaKab);
     expect((await post(routes.turunkan, induk.id)).status).toBe(403);
@@ -233,7 +243,7 @@ describe('Kaskade IKU via HTTP', () => {
     const anakId: string = (await post(routes.turunkan, induk.id)).json.data.created[0].id;
 
     // terima oleh KEPALA Kab
-    as(atasanProv);
+    as(umumProv);
     expect((await post(routes.terima, anakId)).status).toBe(403);
     as(kepalaKab);
     expect((await post(routes.terima, 'x')).status).toBe(400);
@@ -246,7 +256,7 @@ describe('Kaskade IKU via HTTP', () => {
     expect((await post(routes.revisi, 'x', { targetUsulan: 50 })).status).toBe(400);
     as(kepalaProv);
     expect((await post(routes.revisi, anakId, { targetUsulan: 50 })).status).toBe(403);
-    as(atasanProv);
+    as(umumProv);
     expect((await post(routes.revisi, anakId, { targetUsulan: 50 })).status).toBe(403);
     as(kepalaKab);
     const diajukan = await post(routes.revisi, anakId, { targetUsulan: 70 });
@@ -268,7 +278,7 @@ describe('Kaskade IKU via HTTP', () => {
     const anakLainId: string = (await post(routes.turunkan, indukLain.id)).json.data.created[0].id;
     as(kepalaKab);
     expect((await post(routes.revisi, anakLainId, { targetUsulan: 40 })).status).toBe(200);
-    as(atasanProv);
+    as(umumProv);
     expect((await post(routes.reject, anakLainId)).status).toBe(403);
     as(kepalaProv);
     expect((await post(routes.reject, 'x')).status).toBe(400);
