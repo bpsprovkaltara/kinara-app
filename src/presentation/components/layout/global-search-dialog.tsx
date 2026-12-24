@@ -20,6 +20,7 @@ import {
 } from "@/presentation/components/registry-ui/command";
 import { apiGet } from "@/shared/lib/api-client";
 import type { AppSidebarNavGroup } from "@/presentation/components/registry-ui/app-sidebar";
+import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { bahanTarget, matchMenuItems } from "./global-search-helpers";
 
 interface GlobalSearchDialogProps {
@@ -262,7 +263,7 @@ export function GlobalSearchDialog({ navGroups = [] }: GlobalSearchDialogProps) 
                     <ClipboardList className="h-4 w-4 text-feedback-danger" />
                     <span className="font-semibold text-xs text-content-primary bg-feedback-danger-bg px-1.5 py-0.5 rounded border border-destructive/30">{a.code}</span>
                     <span className="text-foreground">{a.name}</span>
-                    <span className="text-[10px] bg-muted text-content-secondary px-1 rounded ml-auto">{a.status}</span>
+                    <StatusBadge status={a.status} className="ml-auto" />
                   </CommandItem>
                 ))}
               </CommandGroup>
