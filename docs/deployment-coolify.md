@@ -22,6 +22,11 @@ AUTH_SECRET=<random-minimum-32-bytes>
 NEXTAUTH_SECRET=<same-value-as-AUTH_SECRET>
 AUTH_URL=https://<domain>
 NEXTAUTH_URL=https://<domain>
+# Google sign-in (optional; the button appears only when both are set)
+AUTH_GOOGLE_ID=<oauth-web-client-id>
+AUTH_GOOGLE_SECRET=<oauth-web-client-secret>
+# Optional: require this Google Workspace domain (hd claim)
+ALLOWED_GOOGLE_HD=bps.go.id
 NEXT_PUBLIC_APP_URL=https://<domain>
 CRON_SECRET=<random-secret>
 FIREBASE_SERVICE_ACCOUNT=<base64-service-account-json>
@@ -33,6 +38,10 @@ NEXT_PUBLIC_KIPAPP_EXTENSION_INSTALL_URL=https://chromewebstore.google.com/detai
 NEXT_PUBLIC_KIPAPP_MIN_EXTENSION_VERSION=0.1.0
 NEXT_PUBLIC_KIPAPP_URL=https://kipapp.bps.go.id
 ```
+
+### Google sign-in
+
+Google sign-in only signs in pegawai who already exist in Kinara with an active user and an `AKTIF` pegawai; it never creates accounts, and roles still come from `Pegawai.role`. Password login stays. Add `https://<domain>/api/auth/callback/google` as an authorised redirect URI on the OAuth Web client, with scopes `openid`, `email` and `profile`. Set `ALLOWED_GOOGLE_HD` only after confirming that bps.go.id addresses are Google Workspace accounts; otherwise leave it empty and pegawai whose Kinara email is a Google account can use the button.
 
 ## Scheduled tasks
 

@@ -6,8 +6,8 @@
  * Catatan: Tidak ada perubahan pada logika auth (signIn, NextAuth, Zod).
  */
 
-import { useState } from "react";
-import { signIn } from "next-auth/react";
+import { useEffect, useState } from "react";
+import { getProviders, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import {
   Eye,
@@ -32,12 +32,22 @@ import {
   type LoginFormValues,
 } from "@/shared/validations/auth.validation";
 import { FormError } from "@/presentation/components/ui/form-error";
+import { googleSignInErrorMessage } from "@/presentation/components/auth/google-sign-in-message";
 
 export default function LoginPage() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+
+  useEffect(() => {
+    // Tombol Google hanya tampil bila server mendaftarkan provider (AUTH_GOOGLE_ID/SECRET terisi).
+    getProviders()
+      .then((providers) => setGoogleEnabled(!!providers?.google))
+      .catch(() => setGoogleEnabled(false));
+    setError(googleSignInErrorMessage(new URLSearchParams(window.location.search).get("error")));
+  }, []);
 
   const {
     register,
@@ -375,6 +385,31 @@ export default function LoginPage() {
               )}
             </Button>
           </form>
+
+          {googleEnabled && (
+            <div className="mt-5 space-y-3">
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-border" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-background px-2 text-content-secondary">atau</span>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isLoading}
+                className="w-full py-3 h-auto rounded-xl text-sm font-semibold"
+                onClick={() => {
+                  setIsLoading(true);
+                  void signIn("google", { redirectTo: "/dashboard" });
+                }}
+              >
+                Masuk dengan Google
+              </Button>
+            </div>
+          )}
 
           {/* Footer ketentuan */}
           <p className="text-center text-xs text-content-secondary mt-8">
