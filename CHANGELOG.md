@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ## [Unreleased]
 
 ### Added
+- Installable mobile PWA under `/m` (phase 1): Hari ini with Catat aktivitas, Tugas saya, manifest, icons, service worker and offline page
 - Multi-view task UI: table, Kanban, Gantt, calendar views
 - Inline task creation on task page with enhanced dropdown
 - Pegawai detail page (`/pegawai/[id]`)

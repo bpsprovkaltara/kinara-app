@@ -1,0 +1,76 @@
+"use client";
+
+/**
+ * Modul: Komponen: mobile-shell.tsx
+ * Tanggung jawab: Kerangka aplikasi mobile `/m` — header ringkas, konten, dan
+ * tab bawah (Hari ini, Tugas saya). Sengaja tidak memuat AppShell dasbor
+ * (sidebar, pencarian global, jembatan KIPAPP) agar unduhan pertama di ponsel kecil.
+ */
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { CalendarCheck, ExternalLink, ListTodo } from "lucide-react";
+import { cn } from "@/shared/utils/cn";
+import { MOBILE_BASE_PATH } from "@/shared/utils/pwa";
+import { ServiceWorkerRegistrar } from "./service-worker-registrar";
+
+const TABS = [
+  { href: MOBILE_BASE_PATH, label: "Hari ini", icon: CalendarCheck },
+  { href: `${MOBILE_BASE_PATH}/tugas`, label: "Tugas saya", icon: ListTodo },
+] as const;
+
+/** Tab aktif: `/m` hanya cocok persis; tab lain cocok untuk sub-path-nya juga. */
+export function isTabActive(pathname: string | null, href: string): boolean {
+  if (!pathname) return false;
+  if (href === MOBILE_BASE_PATH) return pathname === MOBILE_BASE_PATH;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function MobileShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-surface-canvas">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border-subtle bg-surface-raised/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur">
+        <span className="font-display text-lg font-semibold text-content-brand">Kinara</span>
+        <a
+          href="/dashboard"
+          className="inline-flex items-center gap-1 text-body-sm text-content-secondary hover:text-content-primary"
+        >
+          Versi web
+          <ExternalLink className="size-3.5" aria-hidden="true" />
+        </a>
+      </header>
+
+      <main className="flex-1 px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-4">{children}</main>
+
+      <nav
+        aria-label="Navigasi utama"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-border-subtle bg-surface-raised pb-[env(safe-area-inset-bottom)]"
+      >
+        <ul className="grid grid-cols-2">
+          {TABS.map(({ href, label, icon: Icon }) => {
+            const active = isTabActive(pathname, href);
+            return (
+              <li key={href}>
+                <Link
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium",
+                    active ? "text-content-brand" : "text-content-secondary",
+                  )}
+                >
+                  <Icon className="size-5" aria-hidden="true" />
+                  {label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <ServiceWorkerRegistrar />
+    </div>
+  );
+}
