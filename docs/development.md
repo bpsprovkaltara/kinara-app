@@ -82,7 +82,7 @@ Generate a real secret: `openssl rand -base64 32`
 
 | Script | Description |
 |---|---|
-| `bun run dev` | Dev server using Webpack with HMR, port 3000 |
+| `bun run dev` | Dev server using Turbopack with HMR, port 3000 (the production build still uses Webpack) |
 | `bun run build` | Production build |
 | `bun run start` | Start production server |
 | `bun run check` | Lint + typecheck + unit + component tests |
