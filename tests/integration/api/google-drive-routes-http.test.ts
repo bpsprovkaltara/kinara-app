@@ -204,7 +204,7 @@ describe('Google Drive hidup', () => {
     expect(row.refreshTokenEncrypted).not.toContain('refresh-google-sub-1');
     expect((await invoke(r.status)).json.data.connection).toMatchObject({ connected: true, googleEmail: 'pegawai@bps.go.id' });
 
-    // Unggah ke Drive: folder periode/tim, berkas dibagikan lihat saja, salinan lokal dihapus.
+    // Unggah ke Drive: folder tahun/bulan/proyek/kegiatan, berkas dibagikan lihat saja, salinan lokal dihapus.
     const staged = await upload();
     const created = await invoke(r.addLampiran, {
       method: 'POST', params: { id: fx.aktivitas.id },
@@ -214,11 +214,15 @@ describe('Google Drive hidup', () => {
     expect(created.json.data).toMatchObject({ storage: 'GDRIVE', filePath: null, driveOwnerPegawaiId: fx.anggota.id });
     expect(created.json.data.url).toStartWith('https://drive.google.com/file/d/drive-file-');
     expect(await prisma.stagedUpload.findUnique({ where: { storedPath: staged.filePath } })).toBeNull();
-    const folderQueries = google.calls.filter((c) => c.url.includes('/drive/v3/files?q=')).map((c) => new URL(c.url).searchParams.get('q'));
-    expect(folderQueries.some((q) => q?.includes(fx.periode.name))).toBe(true);
-    expect(folderQueries.some((q) => q?.includes(fx.tim.name))).toBe(true);
+    const created_at = fx.aktivitas.dueDate ?? fx.aktivitas.createdAt;
+    const yyyy = String(created_at.getUTCFullYear());
+    const mm = String(created_at.getUTCMonth() + 1).padStart(2, '0');
+    const folderNames = google.calls
+      .filter((c) => c.method === 'POST' && c.url.startsWith('https://www.googleapis.com/drive/v3/files?fields=id'))
+      .map((c) => JSON.parse(c.body).name);
+    expect(folderNames).toEqual(['Kinara - Bukti Dukung', yyyy, expect.stringMatching(new RegExp(`^${mm} - `)), fx.proyek.name, fx.kegiatan.name]);
     const uploadMeta = google.calls.find((c) => c.method === 'POST' && c.url.includes('uploadType=resumable'))!;
-    expect(JSON.parse(uploadMeta.body).name).toBe(`${fx.aktivitas.code} - Foto kegiatan.png`);
+    expect(JSON.parse(uploadMeta.body).name).toBe(`${yyyy}-${mm} - ${fx.aktivitas.name} - Foto kegiatan.png`);
     expect(google.calls.find((c) => c.url.includes('/permissions'))!.body).toContain('"allowFileDiscovery":false');
     expect(await stat(join(uploadDir, staged.filePath)).then(() => 'ada', () => 'hilang')).toBe('hilang');
 

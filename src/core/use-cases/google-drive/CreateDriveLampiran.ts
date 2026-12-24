@@ -28,14 +28,14 @@ const FAILURE_MESSAGE: Record<EvidenceStorageError['reason'], string> = {
   UPSTREAM_ERROR: 'Google Drive sedang tidak dapat dipakai.',
 };
 
-/** `<kode aktivitas> - <judul>.<ext>`; ekstensi diambil dari nama berkas asli. */
+/** `<awalan> - <judul>.<ext>` (awalan: `YYYY-MM - <nama aktivitas>`); ekstensi dari nama berkas asli. */
 export function buildEvidenceFileName(prefix: string | null, judul: string, originalFileName: string): string {
   const dot = originalFileName.lastIndexOf('.');
   const ext = dot > 0 ? originalFileName.slice(dot).toLowerCase() : '';
   const title = judul.trim() || originalFileName.slice(0, dot > 0 ? dot : undefined) || 'Bukti dukung';
   const base = prefix?.trim() ? `${prefix.trim()} - ${title}` : title;
   // Garis miring tidak dilarang Drive, tetapi membingungkan saat berkas diunduh.
-  const safe = base.replace(/[\\/]+/g, '-').replace(/\s+/g, ' ').slice(0, 200).trim();
+  const safe = base.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/[\\/]+/g, '-').replace(/\s+/g, ' ').slice(0, 200).trim();
   return `${safe}${ext}`;
 }
 

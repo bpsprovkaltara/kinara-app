@@ -28,7 +28,7 @@ export interface CreateExternalLampiranInput {
 export interface IDriveLampiranStore {
   /** Staged upload milik pegawai yang belum diklaim, beserta isinya; `null` bila tidak tersedia. */
   loadStagedFile(storedPath: string, pegawaiId: string): Promise<StagedEvidenceFile | null>;
-  /** Folder bertingkat (periode, tim) dan awalan nama berkas (kode aktivitas). */
+  /** Folder `Tahun / Bulan / Proyek / Kegiatan` dan awalan nama berkas; lihat drive-location.ts. */
   resolveLocation(aktivitasId: string): Promise<{ folderPath: string[]; fileNamePrefix: string | null }>;
   /**
    * Membuat lampiran GDRIVE dan menghabiskan staged upload dalam satu transaksi DB.

@@ -1,7 +1,8 @@
 /**
  * Modul: Adapter EvidenceStorage untuk Google Drive milik pegawai (Opsi A rencana).
  * Tanggung jawab: Ambil access token dari refresh token terenkripsi, siapkan folder
- *   `Kinara - Bukti Dukung/<periode>/<tim>`, unggah, lalu bagikan sebagai lihat saja.
+ *   `Kinara - Bukti Dukung/<tahun>/<bulan>/<proyek>/<kegiatan>`, unggah dengan nama unik,
+ *   lalu bagikan sebagai lihat saja.
  *   Pindah ke Shared Drive kantor cukup dengan adapter lain untuk port yang sama.
  */
 
@@ -49,10 +50,19 @@ export class AccessTokenCache {
 
 export const sharedAccessTokenCache = new AccessTokenCache();
 
-/** Nama folder dari data domain: tanpa garis miring dan dibatasi panjangnya. */
+/** Nama folder dari data domain: tanpa karakter kontrol atau garis miring, dibatasi panjangnya. */
 export function sanitizeFolderName(name: string): string {
-  const clean = name.replace(/[\\/]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 100);
+  const clean = name.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/[\\/]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 100);
   return clean || 'Tanpa nama';
+}
+
+/** Batas percobaan `nama (2)`, `nama (3)`, ... sebelum memakai penanda waktu. */
+const MAX_NAME_ATTEMPTS = 20;
+
+/** `Laporan.pdf` -> `Laporan (2).pdf`; ekstensi dipertahankan. */
+export function numberedFileName(name: string, n: number): string {
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? `${name.slice(0, dot)} (${n})${name.slice(dot)}` : `${name} (${n})`;
 }
 
 export interface GoogleDriveEvidenceStorageDeps {
@@ -127,8 +137,9 @@ export class GoogleDriveEvidenceStorage implements EvidenceStorage {
         const name = sanitizeFolderName(rawName);
         parentId = (await drive.findFolder(accessToken, name, parentId)) ?? (await drive.createFolder(accessToken, name, parentId));
       }
+      const name = await this.availableName(accessToken, input.file.fileName, parentId);
       const file = await drive.uploadFile(accessToken, {
-        name: input.file.fileName,
+        name,
         mimeType: input.file.mimeType,
         parentId,
         bytes: input.file.bytes,
@@ -146,6 +157,16 @@ export class GoogleDriveEvidenceStorage implements EvidenceStorage {
       this.tokenCache.delete(connection.id);
       throw new EvidenceStorageError('UPSTREAM_ERROR', 'Google Drive menolak unggahan');
     }
+  }
+
+  /** Drive mengizinkan nama kembar; Kinara memberi nomor agar bukti mudah dibedakan. */
+  private async availableName(accessToken: string, fileName: string, parentId: string): Promise<string> {
+    if (!(await this.deps.drive.fileNameTaken(accessToken, fileName, parentId))) return fileName;
+    for (let n = 2; n <= MAX_NAME_ATTEMPTS; n += 1) {
+      const candidate = numberedFileName(fileName, n);
+      if (!(await this.deps.drive.fileNameTaken(accessToken, candidate, parentId))) return candidate;
+    }
+    return numberedFileName(fileName, this.now());
   }
 
   async remove(input: { pegawaiId: string; fileId: string }): Promise<void> {

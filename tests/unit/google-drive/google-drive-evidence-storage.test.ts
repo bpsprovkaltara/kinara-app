@@ -5,6 +5,7 @@ import {
   AccessTokenCache,
   DRIVE_ROOT_FOLDER_NAME,
   GoogleDriveEvidenceStorage,
+  numberedFileName,
   sanitizeFolderName,
 } from '@/infrastructure/google/google-drive-evidence-storage';
 import { GoogleOAuthError } from '@/infrastructure/google/google-oauth-client';
@@ -32,6 +33,7 @@ function setup(conn: GoogleDriveConnectionRecord | null = connection()) {
   const drive = {
     folderExists: vi.fn().mockResolvedValue(true),
     findFolder: vi.fn().mockResolvedValue(null),
+    fileNameTaken: vi.fn().mockResolvedValue(false),
     createFolder: vi.fn().mockImplementation(async (_t: string, name: string) => `id:${name}`),
     uploadFile: vi.fn().mockResolvedValue({ id: 'file-1', webViewLink: 'https://drive.google.com/file/d/file-1/view' }),
     shareAnyoneReader: vi.fn().mockResolvedValue(undefined),
@@ -46,7 +48,7 @@ function setup(conn: GoogleDriveConnectionRecord | null = connection()) {
 const file = { bytes: new Uint8Array([1]), mimeType: 'application/pdf', fileName: 'A1 - Laporan.pdf' };
 
 describe('GoogleDriveEvidenceStorage', () => {
-  it('membuat folder induk dan folder periode/tim, mengunggah, lalu membagikan lihat saja', async () => {
+  it('membuat folder induk dan folder bertingkat, mengunggah, lalu membagikan lihat saja', async () => {
     const { storage, connections, drive, oauth } = setup();
     const stored = await storage.store({ pegawaiId: 'p1', file, folderPath: ['Periode 2026', 'Tim/IPDS'] });
     expect(stored).toEqual({ fileId: 'file-1', webViewLink: 'https://drive.google.com/file/d/file-1/view' });
@@ -103,6 +105,19 @@ describe('GoogleDriveEvidenceStorage', () => {
     expect(drive.deleteFile).toHaveBeenCalledWith('at', 'file-1');
   });
 
+  it('memberi nomor bila nama berkas sudah ada di folder yang sama', async () => {
+    const { storage, drive } = setup(connection({ rootFolderId: 'root-ok' }));
+    drive.fileNameTaken.mockImplementation(async (_t: string, name: string) => name !== 'A1 - Laporan (3).pdf');
+    await storage.store({ pegawaiId: 'p1', file, folderPath: [] });
+    expect(drive.fileNameTaken).toHaveBeenCalledWith('at', 'A1 - Laporan.pdf', 'root-ok');
+    expect(drive.uploadFile).toHaveBeenCalledWith('at', expect.objectContaining({ name: 'A1 - Laporan (3).pdf' }));
+
+    drive.fileNameTaken.mockResolvedValue(true);
+    await storage.store({ pegawaiId: 'p1', file, folderPath: [] });
+    expect(drive.uploadFile).toHaveBeenLastCalledWith('at', expect.objectContaining({ name: 'A1 - Laporan (1000000).pdf' }));
+    expect(numberedFileName('tanpa-ekstensi', 2)).toBe('tanpa-ekstensi (2)');
+  });
+
   it('menghapus berkas lewat remove', async () => {
     const { storage, drive } = setup();
     await storage.remove({ pegawaiId: 'p1', fileId: 'file-9' });
@@ -111,6 +126,7 @@ describe('GoogleDriveEvidenceStorage', () => {
 
   it('membersihkan nama folder', () => {
     expect(sanitizeFolderName('  a / b \\ c  ')).toBe('a - b - c');
+    expect(sanitizeFolderName('baris\nbaru\ttab')).toBe('baris baru tab');
     expect(sanitizeFolderName('   ')).toBe('Tanpa nama');
     expect(sanitizeFolderName('x'.repeat(150))).toHaveLength(100);
   });

@@ -1,12 +1,13 @@
 /**
  * Modul: Store Prisma + berkas lokal untuk lampiran yang dipindah ke Google Drive.
- * Tanggung jawab: Baca staged upload, tentukan folder periode/tim, dan buat lampiran GDRIVE
+ * Tanggung jawab: Baca staged upload, tentukan folder tahun/bulan/proyek/kegiatan, dan buat lampiran GDRIVE
  *   sambil menghabiskan staged upload dalam satu transaksi (tanpa panggilan jaringan).
  */
 
 import { readFile, unlink } from 'node:fs/promises';
 import { AktivitasLampiran } from '@/core/entities/AktivitasLampiran';
-import { AuthorizationError } from '@/core/errors/domain-error';
+import { AuthorizationError, NotFoundError } from '@/core/errors/domain-error';
+import { buildDriveLocation } from '@/core/use-cases/google-drive/drive-location';
 import type {
   CreateExternalLampiranInput,
   IDriveLampiranStore,
@@ -16,8 +17,6 @@ import { JenisBahan, PrismaClient } from '@/infrastructure/database/prisma/gener
 import { resolveContainedUploadPath } from './upload-security';
 
 type Db = Pick<PrismaClient, 'stagedUpload' | 'aktivitas' | 'aktivitasLampiran' | '$transaction'>;
-
-export const UNLINKED_FOLDER_NAME = 'Tanpa tim';
 
 export class PrismaDriveLampiranStore implements IDriveLampiranStore {
   constructor(
@@ -47,28 +46,21 @@ export class PrismaDriveLampiranStore implements IDriveLampiranStore {
     const row = await this.prisma.aktivitas.findUnique({
       where: { id: aktivitasId },
       select: {
-        code: true,
-        rkAnggota: {
-          select: {
-            proyek: {
-              select: {
-                rkKetua: {
-                  select: {
-                    iku: { select: { periode: { select: { name: true } } } },
-                    tim: { select: { name: true } },
-                  },
-                },
-              },
-            },
-          },
-        },
+        name: true,
+        dueDate: true,
+        createdAt: true,
+        kegiatan: { select: { name: true } },
+        rkAnggota: { select: { proyek: { select: { name: true } } } },
       },
     });
-    const rkKetua = row?.rkAnggota?.proyek?.rkKetua;
-    const folderPath = rkKetua
-      ? [rkKetua.iku.periode.name, rkKetua.tim.name]
-      : [UNLINKED_FOLDER_NAME];
-    return { folderPath, fileNamePrefix: row?.code ?? null };
+    if (!row) throw new NotFoundError('Aktivitas tidak ditemukan');
+    return buildDriveLocation({
+      dueDate: row.dueDate,
+      createdAt: row.createdAt,
+      proyekName: row.rkAnggota?.proyek.name ?? null,
+      kegiatanName: row.kegiatan?.name ?? null,
+      aktivitasName: row.name,
+    });
   }
 
   async createConsumingStaged(input: CreateExternalLampiranInput): Promise<AktivitasLampiran> {

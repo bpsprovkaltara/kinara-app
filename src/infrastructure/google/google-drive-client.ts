@@ -68,6 +68,21 @@ export class GoogleDriveClient {
     return json.files?.[0]?.id ?? null;
   }
 
+  /** `true` bila folder sudah memuat berkas (bukan folder) dengan nama persis ini. */
+  async fileNameTaken(accessToken: string, name: string, parentId: string): Promise<boolean> {
+    const clauses = [
+      `name = '${escapeDriveQueryValue(name)}'`,
+      `mimeType != '${DRIVE_FOLDER_MIME}'`,
+      'trashed = false',
+      `'${escapeDriveQueryValue(parentId)}' in parents`,
+    ];
+    const params = new URLSearchParams({ q: clauses.join(' and '), fields: 'files(id)', pageSize: '1', spaces: 'drive' });
+    const response = await this.request(`${DRIVE_API}/files?${params.toString()}`, accessToken);
+    if (response.status === 404) return false;
+    const json = (await response.json()) as { files?: Array<{ id?: string }> };
+    return (json.files?.length ?? 0) > 0;
+  }
+
   async createFolder(accessToken: string, name: string, parentId: string | null): Promise<string> {
     const response = await this.request(`${DRIVE_API}/files?fields=id&supportsAllDrives=true`, accessToken, {
       method: 'POST',

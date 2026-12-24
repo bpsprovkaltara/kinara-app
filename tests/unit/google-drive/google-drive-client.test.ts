@@ -22,6 +22,18 @@ describe('GoogleDriveClient', () => {
     expect(calls[0].headers.get('Authorization')).toBe('Bearer at');
   });
 
+  it('memeriksa nama berkas yang sudah dipakai di folder, bukan folder bernama sama', async () => {
+    const { fetchImpl, calls } = queueFetch([jsonResponse({ files: [{ id: 'f' }] }), jsonResponse({ files: [] }), jsonResponse({}, 404)]);
+    const client = new GoogleDriveClient(fetchImpl);
+    expect(await client.fileNameTaken('at', "Lap'an.pdf", 'p1')).toBe(true);
+    expect(await client.fileNameTaken('at', 'x.pdf', 'p1')).toBe(false);
+    expect(await client.fileNameTaken('at', 'x.pdf', 'p1')).toBe(false);
+    const q = new URL(calls[0].url).searchParams.get('q')!;
+    expect(q).toContain("name = 'Lap\\'an.pdf'");
+    expect(q).toContain("mimeType != 'application/vnd.google-apps.folder'");
+    expect(q).toContain("'p1' in parents");
+  });
+
   it('membuat folder dan memeriksa folder induk', async () => {
     const { fetchImpl, calls } = queueFetch([
       jsonResponse({ id: 'new' }),

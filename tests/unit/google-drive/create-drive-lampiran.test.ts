@@ -7,6 +7,7 @@ import {
   CreateDriveLampiranUseCase,
   DRIVE_UPLOAD_FAILED,
 } from '@/core/use-cases/google-drive/CreateDriveLampiran';
+import { buildDriveLocation, TANPA_KEGIATAN, TANPA_PROYEK } from '@/core/use-cases/google-drive/drive-location';
 import { createLampiranSchema } from '@/shared/validations/aktivitas-lampiran.validation';
 
 const staged = {
@@ -103,6 +104,7 @@ describe('CreateDriveLampiranUseCase', () => {
     expect(buildEvidenceFileName(null, '  ', 'Notulen rapat.docx')).toBe('Notulen rapat.docx');
     expect(buildEvidenceFileName(' ', 'a/b\\c', 'tanpa-ekstensi')).toBe('a-b-c');
     expect(buildEvidenceFileName(null, '', '')).toBe('Bukti dukung');
+    expect(buildEvidenceFileName('2026-12 - Rapat', 'Notulen\n\tfinal', 'a.pdf')).toBe('2026-12 - Rapat - Notulen final.pdf');
   });
 });
 
@@ -112,5 +114,27 @@ describe('createLampiranSchema storage', () => {
     expect(createLampiranSchema.safeParse({ ...base, filePath: 'staged/a.pdf', storage: 'GDRIVE' }).success).toBe(true);
     expect(createLampiranSchema.safeParse({ ...base, url: 'https://a.test', storage: 'GDRIVE' }).success).toBe(false);
     expect(createLampiranSchema.safeParse({ ...base, filePath: 'staged/a.pdf', storage: 'S3' }).success).toBe(false);
+  });
+});
+
+describe('buildDriveLocation', () => {
+  it('memakai bulan tenggat aktivitas, seperti laporan bulanan', () => {
+    expect(buildDriveLocation({
+      dueDate: new Date('2026-03-31T00:00:00Z'), createdAt: new Date('2026-01-05T00:00:00Z'),
+      proyekName: ' Sakernas Agustus ', kegiatanName: 'Pencacahan', aktivitasName: ' Entri dokumen ',
+    })).toEqual({
+      folderPath: ['2026', '03 - Maret', 'Sakernas Agustus', 'Pencacahan'],
+      fileNamePrefix: '2026-03 - Entri dokumen',
+    });
+  });
+
+  it('jatuh ke tanggal dibuat dan folder pengganti bila aktivitas belum tertaut', () => {
+    expect(buildDriveLocation({
+      dueDate: null, createdAt: new Date('2026-12-24T10:00:00Z'),
+      proyekName: null, kegiatanName: '  ', aktivitasName: 'Rapat',
+    })).toEqual({
+      folderPath: ['2026', '12 - Desember', TANPA_PROYEK, TANPA_KEGIATAN],
+      fileNamePrefix: '2026-12 - Rapat',
+    });
   });
 });
