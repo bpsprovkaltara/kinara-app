@@ -50,6 +50,10 @@ Example request body for an existing performance period:
 
 The create response is status 201 with the created entity in the `data` envelope. See `src/app/api/v1/iku/route.ts`, `src/shared/validations/iku.validation.ts`, and `tests/api/iku-cascade.test.ts`.
 
+## Google Drive bukti dukung
+
+Off unless the Google variables in `.env.example` are set. `GET /api/v1/google-drive` returns `{ enabled, connection }`; `GET /api/v1/google-drive/connect?returnTo=/task` redirects to Google with `drive.file`, PKCE and an encrypted state cookie; the callback redirects back with `?drive=terhubung|dibatalkan|izin-kurang|gagal`; `DELETE` revokes the token and returns 204. `POST /api/v1/aktivitas/[id]/lampiran` accepts `storage: "GDRIVE"` with a staged `filePath`: the file moves to the pegawai's Drive, the lampiran stores the Drive link in `url` with `storage: "GDRIVE"`, and the staged copy is removed. When Drive fails the route returns 409 with `details.reason = "GOOGLE_DRIVE_UPLOAD_FAILED"` and the staged upload stays claimable for a normal local lampiran. AUDITOR receives 403 on connect, callback and disconnect. See `src/app/api/v1/google-drive/` and `tests/integration/api/google-drive-routes-http.test.ts`.
+
 ## Route inventory
 
 The following paths and exported methods are derived from the route files in this revision. Access rules, request validation and response shapes differ by method; inspect the linked source and tests before integration. This inventory does not assert that every route follows the standard helper envelope.
@@ -85,6 +89,9 @@ The following paths and exported methods are derived from the route files in thi
 | `/api/v1/cron/penugasan/release-scheduled` | `POST` |
 | `/api/v1/cron/uploads/cleanup` | `POST` |
 | `/api/v1/dashboard/metrics` | `GET` |
+| `/api/v1/google-drive` | `GET`, `DELETE` |
+| `/api/v1/google-drive/callback` | `GET` |
+| `/api/v1/google-drive/connect` | `GET` |
 | `/api/v1/device-tokens` | `POST`, `DELETE` |
 | `/api/v1/iku/[id]/revisi/approve` | `POST` |
 | `/api/v1/iku/[id]/revisi/reject` | `POST` |

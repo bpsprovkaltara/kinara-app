@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ## [Unreleased]
 
 ### Added
+- Optional Google Drive storage for bukti dukung: pegawai connect their own Drive (`drive.file`), files upload into `Kinara - Bukti Dukung/<periode>/<tim>`, are shared view-only, and the Drive link is saved on the lampiran (off until Google env vars are set; ADR 0009)
 - Multi-view task UI: table, Kanban, Gantt, calendar views
 - Inline task creation on task page with enhanced dropdown
 - Pegawai detail page (`/pegawai/[id]`)

@@ -29,6 +29,9 @@ export class PrismaAktivitasLampiranRepository implements IAktivitasLampiranRepo
       verifiedById: row.verifiedById,
       verifiedAt: row.verifiedAt,
       uploadedById: row.uploadedById,
+      storage: row.storage,
+      driveFileId: row.driveFileId,
+      driveOwnerPegawaiId: row.driveOwnerPegawaiId,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       deletedAt: row.deletedAt,
@@ -47,6 +50,7 @@ export class PrismaAktivitasLampiranRepository implements IAktivitasLampiranRepo
         mimeType: data.mimeType ?? null,
         sizeBytes: data.sizeBytes ?? null,
         uploadedById: data.uploadedById ?? null,
+        storage: data.filePath ? 'LOCAL' : 'LINK',
         status: 'PENDING',
       },
     });

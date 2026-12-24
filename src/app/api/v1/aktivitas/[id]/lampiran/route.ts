@@ -12,6 +12,7 @@ import {
   resolveCreateAktivitasLampiranUseCase,
   resolveListAktivitasLampiranUseCase,
 } from '@/application/composition/aktivitas-lampiran';
+import { resolveCreateDriveLampiranUseCase } from '@/application/composition/google-drive';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
@@ -66,7 +67,17 @@ export async function POST(
     if (!v.success) throw new ValidationError('Validation failed', v.error.errors);
 
     let lampiran: AktivitasLampiran | undefined;
-    if (v.data.filePath) {
+    if (v.data.storage === 'GDRIVE' && v.data.filePath) {
+      const driveUseCase = resolveCreateDriveLampiranUseCase();
+      if (!driveUseCase) throw new ValidationError('Integrasi Google Drive belum diaktifkan');
+      lampiran = unwrap(await driveUseCase.execute({
+        aktivitasId,
+        pegawaiId,
+        jenis: v.data.jenis,
+        judul: v.data.judul,
+        filePath: v.data.filePath,
+      }));
+    } else if (v.data.filePath) {
       const row = await prisma.$transaction(async (tx) => {
         const staged = await tx.stagedUpload.findUnique({ where: { storedPath: v.data.filePath } });
         if (!staged || staged.pegawaiId !== pegawaiId || staged.claimedAt) {
@@ -82,6 +93,7 @@ export async function POST(
             mimeType: staged.mimeType,
             sizeBytes: staged.sizeBytes,
             uploadedById: pegawaiId,
+            storage: 'LOCAL',
             status: 'PENDING',
           },
         });
