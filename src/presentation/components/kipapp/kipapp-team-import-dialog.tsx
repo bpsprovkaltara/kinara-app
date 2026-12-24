@@ -2,7 +2,7 @@
 
 /**
  * Modul: Dialog Impor KIPAPP 1-Klik Kontekstual per Tim.
- * Tanggung jawab: Dipakai oleh Ketua Tim aktif (dan PPK/ADMIN_HR) dari halaman `/tim`
+ * Tanggung jawab: Dipakai oleh Ketua Tim aktif (dan Kepala/Bagian Umum) dari halaman `/tim`
  * maupun `/proyek` untuk menjalankan `tim_matriks` → `proyek` → `rk_proyek` secara
  * terbatas pada satu tim bertaut `kipappTimId`, setelah lolos Identity Guard.
  */

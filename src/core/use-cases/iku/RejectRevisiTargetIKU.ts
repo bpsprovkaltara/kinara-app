@@ -1,6 +1,6 @@
 /**
  * Modul: Use case: RejectRevisiTargetIKU
- * Tanggung jawab: PPK Prov menolak revisi target IKU anak.
+ * Tanggung jawab: KEPALA Prov menolak revisi target IKU anak.
  *
  * Efek: target tetap, targetUsulan dibersihkan, status DITOLAK.
  * Guard: IKU harus anak + aktor dari unit induk (Prov) + status USULAN_REVISI.
@@ -50,7 +50,7 @@ export class RejectRevisiTargetIKUUseCase {
           return err(new NotFoundError('Unit kerja IKU tidak ditemukan'));
         }
         if (kabkota.indukId !== request.actorUnitKerjaId) {
-          return err(new AuthorizationError('Hanya PPK Provinsi pembina yang dapat menolak revisi'));
+          return err(new AuthorizationError('Hanya Kepala Provinsi pembina yang dapat menolak revisi'));
         }
       }
 

@@ -14,7 +14,7 @@ const anggota = {
   nip: '190001012000011013', status: 'AKTIF', jabatan: 'Pranata Komputer',
 };
 const inactive = { ...anggota, id: 'pegawai-nonaktif', namaLengkap: 'Pegawai Nonaktif', status: 'NON_AKTIF' };
-let role: 'PPK' | 'PEGAWAI';
+let role: 'KEPALA' | 'PEGAWAI';
 
 const apiGet = mock(async (path: string) => {
   if (path === '/tim') return { data: [tim], total: 1 };
@@ -34,7 +34,7 @@ mock.module('next-auth/react', () => ({ useSession: () => ({ data: { user: { peg
 const { default: TimPage } = await import('@/app/(dashboard)/tim/page');
 
 beforeEach(() => {
-  role = 'PPK';
+  role = 'KEPALA';
   apiPost.mockClear();
 });
 

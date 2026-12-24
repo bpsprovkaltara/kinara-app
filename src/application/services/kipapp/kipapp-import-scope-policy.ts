@@ -1,7 +1,7 @@
 /**
  * Modul: Policy otorisasi & pembatasan cakupan tim untuk impor KIPAPP.
  * Tanggung jawab:
- * - Mengizinkan PPK dan ADMIN_HR mengakses impor penuh seluruh tim.
+ * - Mengizinkan KEPALA dan UMUM mengakses impor penuh seluruh tim.
  * - Mengizinkan Ketua Tim aktif mengimpor hanya tim aktif bertaut KIPAPP yang diketuainya.
  * - Menyaring payload `tim_matriks`, `proyek`, dan `rk_proyek` secara ketat berdasarkan
  *   `timkerjaid` yang terotorisasi sebelum menyentuh pipeline DB agar nol mutasi lintas tim.
@@ -9,7 +9,7 @@
 
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
-import { isAdminOrHR } from '@/application/policies/role-policy';
+import { isKepalaOrUmum } from '@/application/policies/role-policy';
 import { getActiveKetuaKipappTims, type ActiveKetuaKipappTim } from '@/application/policies/team-membership';
 
 type SessionForKipappImport = {
@@ -58,7 +58,7 @@ function extractEntryTimKerjaId(entry: unknown): string | null {
 
 /**
  * Menentukan cakupan akses impor KIPAPP berdasarkan peran sesi dan `timId` opsional.
- * - `PPK` / `ADMIN_HR`: akses penuh (`mode: 'full'`).
+ * - `KEPALA` / `UMUM`: akses penuh (`mode: 'full'`).
  * - Ketua Tim aktif (memiliki minimal satu tim aktif dengan `kipappTimId`): `mode: 'scoped'`.
  *   Jika `requestedTimId` disertakan, wajib termasuk dalam daftar tim aktif yang diketuainya.
  * - Pegawai biasa / mantan Ketua Tim / tim nonaktif: melempar `AuthorizationError` (403).
@@ -68,7 +68,7 @@ export async function resolveKipappImportAccess(
   session: SessionForKipappImport,
   requestedTimId?: string,
 ): Promise<KipappImportAccess> {
-  if (isAdminOrHR(session)) {
+  if (isKepalaOrUmum(session)) {
     return { mode: 'full' };
   }
 
@@ -80,7 +80,7 @@ export async function resolveKipappImportAccess(
   const chairedTims = await getActiveKetuaKipappTims(prisma, pegawaiId);
   if (chairedTims.length === 0) {
     throw new AuthorizationError(
-      'Hanya PPK, Admin HR, atau Ketua Tim aktif yang dapat mengimpor data KIPAPP.',
+      'Hanya Kepala, Bagian Umum, atau Ketua Tim aktif yang dapat mengimpor data KIPAPP.',
     );
   }
 

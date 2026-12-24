@@ -12,7 +12,7 @@ import { buildAktivitasScopeWhere, buildStatusTautanWhere } from '@/infrastructu
 import { buildPegawaiScopeWhere } from '@/infrastructure/database/repositories/pegawai-list-scope';
 import { buildKegiatanScopeWhere } from '@/infrastructure/database/repositories/kegiatan-list-scope';
 
-const adminScope = { pegawaiId: 'pegawai-admin', role: 'PPK', unitKerjaId: 'unit-1' };
+const adminScope = { pegawaiId: 'pegawai-admin', role: 'KEPALA', unitKerjaId: 'unit-1' };
 const atasanScope = { pegawaiId: 'pegawai-atasan', role: 'ATASAN', unitKerjaId: 'unit-1' };
 const pegawaiScope = { pegawaiId: 'pegawai-1', role: 'PEGAWAI', unitKerjaId: 'unit-1' };
 

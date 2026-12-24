@@ -14,8 +14,8 @@ async function mockEmployeeList(page: Page) {
   await page.route('**/api/v1/pegawai?**', (route) => route.fulfill({ json: { success: true, data: [employee], total: 1 } }));
 }
 
-test.describe('UI pegawai bersumber Menara (PPK)', () => {
-  test.use({ storageState: storageStatePath('ppk') });
+test.describe('UI pegawai bersumber Menara (KEPALA)', () => {
+  test.use({ storageState: storageStatePath('kepala') });
 
   test('admin sees stale/source state, read-only actions, and sync loading/result/error', async ({ page }) => {
     await mockEmployeeList(page);

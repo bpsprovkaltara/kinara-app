@@ -25,8 +25,8 @@ export class GetDashboardMetricsUseCase {
     try {
       const { role, pegawaiId, unitKerjaId } = scope;
 
-      // Filter scope by user role (All roles except PPK are scoped to their own data)
-      const isPegawaiOnly = role !== 'PPK';
+      // Filter scope by user role (All roles except KEPALA are scoped to their own data)
+      const isPegawaiOnly = role !== 'KEPALA';
 
       // Query yang hanya bergantung pada scope dijalankan paralel; sebelumnya
       // sekitar 10 await berurutan sehingga latensi DB terakumulasi.

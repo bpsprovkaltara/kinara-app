@@ -11,7 +11,7 @@ const KINARA_PEGAWAI = {
   kipappPegawaiId: '119403',
   namaLengkap: 'Dr. Mustaqim SST., SE., M.Si.',
   jabatan: 'Kepala BPS Provinsi',
-  role: 'PPK',
+  role: 'KEPALA',
 };
 
 let currentSessionPegawai: typeof KINARA_PEGAWAI | undefined = KINARA_PEGAWAI;

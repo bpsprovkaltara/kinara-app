@@ -44,19 +44,13 @@ import {
   JENIS_JABATAN_OPTIONS,
 } from "@/shared/constants/pegawai.constants";
 import { cn } from "@/shared/utils/cn";
+import { getRoleOptions } from "@/shared/constants/role.constants";
 
 interface CreatePegawaiModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-const ROLE_OPTIONS = [
-  { value: "PPK", label: "PPK" },
-  { value: "ADMIN_HR", label: "ADMIN HR" },
-  { value: "ATASAN", label: "Atasan" },
-  { value: "PEGAWAI", label: "Pegawai" },
-  { value: "AUDITOR", label: "Auditor" },
-];
 
 /** Komponen: CreatePegawaiModal. */
 export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps) {
@@ -96,6 +90,9 @@ export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps)
   });
 
   const watchJenisJabatan = watch("jenisJabatan");
+  const watchUnitKerjaId = watch("unitKerjaId");
+  // Label role mengikuti satker terpilih: Bagian Umum (provinsi) vs Subbagian Umum (kab/kota).
+  const roleOptions = getRoleOptions(unitKerjaList.find((u: UnitKerjaData) => u.id === watchUnitKerjaId)?.jenisSatker);
 
   const onSubmit: SubmitHandler<PegawaiFormInput> = (values) => {
     setFormError("");
@@ -239,7 +236,7 @@ export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps)
                       <SelectValue placeholder="Pilih role" />
                     </SelectTrigger>
                     <SelectContent>
-                      {ROLE_OPTIONS.map((r) => (
+                      {roleOptions.map((r) => (
                         <SelectItem key={r.value} value={r.value}>
                           {r.label}
                         </SelectItem>

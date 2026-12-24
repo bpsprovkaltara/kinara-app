@@ -9,7 +9,7 @@ import { auth } from '@/infrastructure/auth/auth';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
-import { isAdminOrHR } from '@/application/policies/role-policy';
+import { isKepalaOrUmum } from '@/application/policies/role-policy';
 import type { AuthSession } from '@/interface-adapters/http/session';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ValidationError } from '@/core/errors/domain-error';
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
         tasks: v.data.tasks,
         requester: {
           pegawaiId,
-          isAdmin: isAdminOrHR(session as AuthSession),
+          isAdmin: isKepalaOrUmum(session as AuthSession),
         },
       }),
     );

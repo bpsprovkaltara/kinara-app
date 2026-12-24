@@ -1,6 +1,6 @@
 /**
  * Modul: Use case: AjukanRevisiTargetIKU
- * Tanggung jawab: PPK Kab/Kota mengajukan revisi target IKU anak.
+ * Tanggung jawab: KEPALA Kab/Kota mengajukan revisi target IKU anak.
  *
  * Efek: statusPenurunan → USULAN_REVISI, targetUsulan terisi.
  * Guard: IKU harus anak + aktor dari unit IKU + status boleh revisi.

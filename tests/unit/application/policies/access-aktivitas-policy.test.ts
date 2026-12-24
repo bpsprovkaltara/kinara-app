@@ -10,7 +10,7 @@ import {
 describe("evaluateAktivitasAccessPolicy", () => {
   it("allows admin without hierarchy check", async () => {
     const prisma = {
-      pegawai: { findUnique: async () => ({ role: "PPK" }) },
+      pegawai: { findUnique: async () => ({ role: "KEPALA" }) },
       aktivitas: { findUnique: async () => null },
     } as any;
 
@@ -277,7 +277,7 @@ describe("resolveCreateAktivitasOwner", () => {
   });
 
   it("admin menyebut pegawai AKTIF → target", async () => {
-    const prisma = prismaFor("ADMIN_HR", { id: "t-1" });
+    const prisma = prismaFor("UMUM", { id: "t-1" });
     expect(await resolveCreateAktivitasOwner(prisma, "admin-1", "t-1")).toBe("t-1");
     expect(prisma.pegawai.findFirst).toHaveBeenCalledWith({
       where: { id: "t-1", deletedAt: null, status: "AKTIF" },
@@ -286,7 +286,7 @@ describe("resolveCreateAktivitasOwner", () => {
   });
 
   it("admin menyebut pegawai tidak ada/tidak aktif → NotFoundError", async () => {
-    await expect(resolveCreateAktivitasOwner(prismaFor("PPK", null), "admin-1", "t-x")).rejects.toMatchObject({
+    await expect(resolveCreateAktivitasOwner(prismaFor("KEPALA", null), "admin-1", "t-x")).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
   });
@@ -343,7 +343,7 @@ describe("evaluateCreateAktivitasAccess", () => {
   });
 
   it("admin lolos tanpa membaca RK", async () => {
-    expect(await evaluateCreateAktivitasAccess(prismaWith("PPK", null), "a", "rk1")).toMatchObject({ allowed: true, context: { isAdmin: true } });
+    expect(await evaluateCreateAktivitasAccess(prismaWith("KEPALA", null), "a", "rk1")).toMatchObject({ allowed: true, context: { isAdmin: true } });
   });
 
   it("RK tidak ditemukan", async () => {

@@ -3,7 +3,7 @@
  * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
  *
  * Aturan otorisasi POST:
- * - PPK: boleh membuat untuk tim mana pun, status otomatis DISETUJUI
+ * - KEPALA: boleh membuat untuk tim mana pun, status otomatis DISETUJUI
  * - Ketua Tim yang bersangkutan: boleh membuat untuk timnya sendiri, status DRAFT
  * - Selain itu: 403 Forbidden
  */
@@ -24,7 +24,7 @@ import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-deni
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { isPPK } from '@/application/policies/role-policy';
+import { isKepala } from '@/application/policies/role-policy';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import type { AuthSession } from '@/interface-adapters/http/session';
 import { isKetuaTim } from '@/application/policies/team-membership';
@@ -93,22 +93,22 @@ export async function POST(request: NextRequest) {
       throw new ValidationError('Validation failed', validation.error.errors);
     }
 
-    const userIsPPK = isPPK(session);
+    const userIsKepala = isKepala(session);
     const pegawaiId = getPegawaiIdFromSession(session);
 
     // Cek apakah user adalah ketua dari tim yang dituju
-    const isKetuaOfTim = !userIsPPK && pegawaiId
+    const isKetuaOfTim = !userIsKepala && pegawaiId
       ? await isKetuaTim(prisma, pegawaiId, validation.data.timId)
       : false;
 
-    if (!userIsPPK && !isKetuaOfTim) {
+    if (!userIsKepala && !isKetuaOfTim) {
       throw new AuthorizationError(
-        'Forbidden: Hanya PPK atau Ketua Tim yang dapat membuat Rencana Kinerja Ketua',
+        'Forbidden: Hanya Kepala atau Ketua Tim yang dapat membuat Rencana Kinerja Ketua',
       );
     }
 
-    // PPK langsung DISETUJUI; ketua tim mulai dari DRAFT
-    const statusOverride = userIsPPK ? 'DISETUJUI' : 'DRAFT';
+    // KEPALA langsung DISETUJUI; ketua tim mulai dari DRAFT
+    const statusOverride = userIsKepala ? 'DISETUJUI' : 'DRAFT';
     const dataWithStatus = { ...validation.data, status: statusOverride };
 
     const useCase = resolveCreateRKKetuaUseCase();

@@ -1,9 +1,9 @@
 /**
  * Modul: Use case: TurunkanIKU
- * Tanggung jawab: PPK Prov menurunkan IKU ke semua satker Kab/Kota turunan.
+ * Tanggung jawab: KEPALA Prov menurunkan IKU ke semua satker Kab/Kota turunan.
  *
  * Logika:
- * 1. Validasi aktor = PPK Prov, IKU adalah milik unit Prov (indukIkuId = null).
+ * 1. Validasi aktor = KEPALA Prov, IKU adalah milik unit Prov (indukIkuId = null).
  * 2. Ambil semua UnitKerja dengan indukId == iku.unitKerjaId.
  * 3. Untuk tiap Kab/Kota yang belum punya IKU anak dari IKU ini (idempoten):
  *    buat IKU anak dengan target seed identik, status DITUGASKAN.
@@ -18,7 +18,7 @@ import { AppError, AuthorizationError, NotFoundError } from '@/core/errors/domai
 
 export interface TurunkanIKURequest {
   ikuId: string;
-  /** pegawaiId aktor (PPK Prov) */
+  /** pegawaiId aktor (KEPALA Prov) */
   actorPegawaiId: string;
   /** unitKerjaId aktor (harus sama dengan IKU.unitKerjaId) */
   actorUnitKerjaId: string;

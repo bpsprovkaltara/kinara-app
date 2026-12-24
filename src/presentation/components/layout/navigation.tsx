@@ -33,16 +33,16 @@ const toGroup = (title: string, entries: Entry[]): AppSidebarNavGroup => ({
 
 /** Grup navigasi menurut `Pegawai.role` dan status ketua tim. */
 export function buildNavGroups(role: string | undefined, isKetuaTim: boolean): AppSidebarNavGroup[] {
-  const isPPK = role === "PPK";
+  const isKepala = role === "KEPALA";
   const readOnly = isAuditor({ user: { pegawai: { role } } });
   const isAtasan = role === "ATASAN";
-  const isAdminHR = role === "ADMIN_HR";
+  const isUmum = role === "UMUM";
   const groups = [toGroup("Overview", [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }])];
 
-  if (isPPK || isAtasan || isAdminHR || isKetuaTim) {
+  if (isKepala || isAtasan || isUmum || isKetuaTim) {
     groups.push(
       toGroup("Perencanaan", [
-        ...(canAccessIKU({ user: { pegawai: { role } } }) && (isPPK || isKetuaTim) ? [{ href: "/iku", label: "IKU", icon: Target }] : []),
+        ...(canAccessIKU({ user: { pegawai: { role } } }) && (isKepala || isKetuaTim) ? [{ href: "/iku", label: "IKU", icon: Target }] : []),
         { href: "/tim", label: "Tim", icon: Users2 },
         { href: "/rk-ketua", label: "RK Ketua", icon: FileText },
         { href: "/proyek", label: "Proyek", icon: FolderKanban },
@@ -63,16 +63,16 @@ export function buildNavGroups(role: string | undefined, isKetuaTim: boolean): A
     ]),
   );
 
-  if (isPPK || isAtasan || isAdminHR || isKetuaTim) {
+  if (isKepala || isAtasan || isUmum || isKetuaTim) {
     groups.push(
       toGroup("Monitoring", [
-        ...(isPPK || isAtasan || isAdminHR ? [{ href: "/capaian", label: "Capaian", icon: TrendingUp }] : []),
+        ...(isKepala || isAtasan || isUmum ? [{ href: "/capaian", label: "Capaian", icon: TrendingUp }] : []),
         { href: "/laporan-bulanan", label: "Laporan Bulanan", icon: BarChart3 },
       ]),
     );
   }
 
-  if (isPPK || isAdminHR) {
+  if (isKepala || isUmum) {
     groups.push(
       toGroup("Admin", [
         { href: "/pegawai", label: "Pegawai", icon: UserCog },

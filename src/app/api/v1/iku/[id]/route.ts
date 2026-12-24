@@ -4,8 +4,8 @@
  * Handles get, update, and delete operations for a single IKU.
  *
  * Aturan otorisasi unit (Fase 0 — Multi-Unit Cascade):
- * - GET: PPK/ADMIN_HR/ATASAN dapat membaca. PPK Prov dapat melihat IKU turunan.
- * - PATCH/DELETE: Hanya PPK. Hanya boleh mengubah IKU milik unit sendiri (writeUnitIds).
+ * - GET: Kepala/Bagian Umum/ATASAN dapat membaca. KEPALA Prov dapat melihat IKU turunan.
+ * - PATCH/DELETE: Hanya KEPALA. Hanya boleh mengubah IKU milik unit sendiri (writeUnitIds).
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -19,12 +19,12 @@ import { ok } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { unitScopeOf, getUnitKerjaIdFromSession } from '@/application/policies/unit-scope-policy';
-import { isPPK, canAccessIKU } from '@/application/policies/role-policy';
+import { isKepala, canAccessIKU } from '@/application/policies/role-policy';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 
 // GET /api/v1/iku/[id] - Get single IKU
-/** GET — Detail satu resource. PPK Prov dapat membaca IKU turunan. */
+/** GET — Detail satu resource. KEPALA Prov dapat membaca IKU turunan. */
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -49,7 +49,7 @@ export async function GET(
     const result = unwrap(await useCase.execute({ id }));
 
 
-    // PPK Prov boleh membaca IKU turunan — verifikasi readUnitIds
+    // KEPALA Prov boleh membaca IKU turunan — verifikasi readUnitIds
     const actorUnitKerjaId = getUnitKerjaIdFromSession(session);
     const scope = await unitScopeOf(prisma, actorUnitKerjaId);
     const ikuUnitKerjaId = result.iku.unitKerjaId;
@@ -80,7 +80,7 @@ export async function PATCH(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!isPPK(session)) {
+    if (!isKepala(session)) {
       throw new AuthorizationError('Forbidden');
     }
 
@@ -101,7 +101,7 @@ export async function PATCH(
     const getUseCase = resolveGetIKUUseCase();
     const getResult = unwrap(await getUseCase.execute({ id }));
 
-    // PPK Kab/Kota hanya boleh mengubah IKU unit sendiri
+    // KEPALA Kab/Kota hanya boleh mengubah IKU unit sendiri
     const actorUnitKerjaId = getUnitKerjaIdFromSession(session);
     const scope = await unitScopeOf(prisma, actorUnitKerjaId);
     const ikuUnitKerjaId = getResult.iku.unitKerjaId;
@@ -138,7 +138,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!isPPK(session)) {
+    if (!isKepala(session)) {
       throw new AuthorizationError('Forbidden');
     }
 
@@ -152,7 +152,7 @@ export async function DELETE(
     const getUseCase = resolveGetIKUUseCase();
     const getResult = unwrap(await getUseCase.execute({ id }));
 
-    // PPK Kab/Kota hanya boleh menghapus IKU unit sendiri
+    // KEPALA Kab/Kota hanya boleh menghapus IKU unit sendiri
     const actorUnitKerjaId = getUnitKerjaIdFromSession(session);
     const scope = await unitScopeOf(prisma, actorUnitKerjaId);
     const ikuUnitKerjaId = getResult.iku.unitKerjaId;

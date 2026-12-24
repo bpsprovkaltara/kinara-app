@@ -5,7 +5,7 @@
  * Tanggung jawab: Menjalankan `tim_matriks` → `proyek` → `rk_proyek` secara berurutan
  * setelah lolos Identity Guard (`assertCanProceed()`), mencatat progres & ringkasan
  * per scope, berhenti seketika saat `ERROR`, melaporkan `PARTIAL` secara transparan,
- * serta menyegarkan daftar riwayat batch. Dirancang reusable untuk halaman PPK/Admin HR
+ * serta menyegarkan daftar riwayat batch. Dirancang reusable untuk halaman KEPALA/Bagian Umum
  * maupun impor kontekstual Ketua Tim.
  */
 

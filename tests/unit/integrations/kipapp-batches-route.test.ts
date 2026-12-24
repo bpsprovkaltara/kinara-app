@@ -10,7 +10,7 @@ const get = (query = '') => new NextRequest(`http://test/api/v1/integrations/kip
 describe('GET /api/v1/integrations/kipapp/batches', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.auth.mockResolvedValue({ user: { pegawai: { role: 'PPK' } } });
+    mocks.auth.mockResolvedValue({ user: { pegawai: { role: 'KEPALA' } } });
     mocks.findMany.mockResolvedValue([{ id: 'b1' }]);
   });
 

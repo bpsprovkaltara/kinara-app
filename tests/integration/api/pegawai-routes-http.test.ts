@@ -58,7 +58,7 @@ afterAll(async () => {
 });
 
 describe('POST /api/v1/pegawai', () => {
-  it('hanya PPK/ADMIN_HR; payload divalidasi termasuk kecocokan jabatan-golongan', async () => {
+  it('hanya Kepala/Bagian Umum; payload divalidasi termasuk kecocokan jabatan-golongan', async () => {
     const body = formPayload({ email: `test-${uniq()}@example.com`, password: 'Rahasia123!' });
 
     as(null);
@@ -66,7 +66,7 @@ describe('POST /api/v1/pegawai', () => {
     as(fx.atasan);
     expect((await invoke(r.create, { method: 'POST', body })).status).toBe(403);
 
-    as(fx.adminHr);
+    as(fx.umum);
     const mismatch = await invoke(r.create, { method: 'POST', body: { ...body, golongan: 'II/a' } });
     expect(mismatch.status).toBe(400);
     expect((await invoke(r.create, { method: 'POST', body: { ...body, email: 'bukan-email' } })).status).toBe(400);
@@ -78,19 +78,19 @@ describe('POST /api/v1/pegawai', () => {
 
   it('ditolak saat MENARA_READ_ONLY aktif', async () => {
     process.env.MENARA_READ_ONLY = 'true';
-    as(fx.ppk);
+    as(fx.kepala);
     const res = await invoke(r.create, { method: 'POST', body: formPayload({ email: `test-${uniq()}@example.com`, password: 'Rahasia123!' }) });
     expect(res.status).toBe(403);
   });
 });
 
 describe('GET/PATCH/DELETE /api/v1/pegawai/[id]', () => {
-  it('detail hanya untuk PPK/ADMIN_HR', async () => {
+  it('detail hanya untuk Kepala/Bagian Umum', async () => {
     as(null);
     expect((await invoke(r.get, { params: { id: fx.anggota.id } })).status).toBe(401);
     as(fx.atasan);
     expect((await invoke(r.get, { params: { id: fx.anggota.id } })).status).toBe(403);
-    as(fx.ppk);
+    as(fx.kepala);
     expect((await invoke(r.get, { params: { id: randomUUID() } })).status).toBe(404);
     const res = await invoke(r.get, { params: { id: fx.anggota.id } });
     expect(res.status).toBe(200);
@@ -106,7 +106,7 @@ describe('GET/PATCH/DELETE /api/v1/pegawai/[id]', () => {
     as(fx.anggota);
     expect((await invoke(r.patch, { method: 'PATCH', params, body: {} })).status).toBe(403);
 
-    as(fx.adminHr);
+    as(fx.umum);
     expect((await invoke(r.patch, { method: 'PATCH', params, body: { namaLengkap: 'X' } })).status).toBe(400);
     const full = await invoke(r.patch, { method: 'PATCH', params, body: formPayload({ nip: target.nip, namaLengkap: 'Pegawai HTTP Diubah' }) });
     expect(full.status).toBe(200);
@@ -130,7 +130,7 @@ describe('GET/PATCH/DELETE /api/v1/pegawai/[id]', () => {
     as(fx.anggota);
     expect((await invoke(r.delete, { method: 'DELETE', params })).status).toBe(403);
 
-    as(fx.ppk);
+    as(fx.kepala);
     process.env.MENARA_READ_ONLY = 'true';
     expect((await invoke(r.delete, { method: 'DELETE', params })).status).toBe(403);
     delete process.env.MENARA_READ_ONLY;
@@ -152,7 +152,7 @@ describe('Reset password dan toggle aktif', () => {
     as(fx.atasan);
     expect((await invoke(r.resetPassword, { method: 'PATCH', params, body: { newPassword: 'Baru1234!' } })).status).toBe(403);
 
-    as(fx.adminHr);
+    as(fx.umum);
     expect((await invoke(r.resetPassword, { method: 'PATCH', params, body: { newPassword: 'lemah' } })).status).toBe(400);
     expect((await invoke(r.resetPassword, { method: 'PATCH', params: { id: randomUUID() }, body: { newPassword: 'Baru1234!' } })).status).toBe(404);
 
@@ -175,7 +175,7 @@ describe('Reset password dan toggle aktif', () => {
     as(fx.anggota);
     expect((await invoke(r.toggleActive, { method: 'PATCH', params, body: { isActive: false } })).status).toBe(403);
 
-    as(fx.ppk);
+    as(fx.kepala);
     expect((await invoke(r.toggleActive, { method: 'PATCH', params, body: { isActive: 'tidak' } })).status).toBe(400);
     expect((await invoke(r.toggleActive, { method: 'PATCH', params: { id: randomUUID() }, body: { isActive: false } })).status).toBe(404);
 

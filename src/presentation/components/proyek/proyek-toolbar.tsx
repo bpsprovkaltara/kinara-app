@@ -51,7 +51,7 @@ interface ProyekToolbarProps {
   onViewTabKeyDown: (e: React.KeyboardEvent) => void;
   /** Callback saat tombol "Tambah Proyek" diklik. */
   onCreate?: () => void;
-  /** Callback saat tombol kontekstual "Impor dari KIPAPP" diklik (Ketua Tim aktif / PPK / ADMIN_HR). */
+  /** Callback saat tombol kontekstual "Impor dari KIPAPP" diklik (Ketua Tim aktif / KEPALA / UMUM). */
   onImportKipapp?: () => void;
 }
 

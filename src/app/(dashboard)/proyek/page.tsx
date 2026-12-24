@@ -28,7 +28,7 @@ import {
 } from "@/presentation/hooks/use-proyek";
 import { useRKKetuaList } from "@/presentation/hooks/use-rk-ketua";
 import { useSession } from "next-auth/react";
-import { canAccessPegawai, isAdminOrHR, isAuditor } from "@/application/policies/role-policy";
+import { canAccessPegawai, isKepalaOrUmum, isAuditor } from "@/application/policies/role-policy";
 import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
 import { useAnggotaTimList, useTimList } from "@/presentation/hooks/use-tim";
 import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
@@ -111,7 +111,7 @@ export default function ProyekPage() {
       filterEligibleKipappTims(
         activeTimRes?.data ?? EMPTY_LIST,
         session?.user?.pegawai?.id,
-        isAdminOrHR(session),
+        isKepalaOrUmum(session),
       ),
     [activeTimRes?.data, session],
   );

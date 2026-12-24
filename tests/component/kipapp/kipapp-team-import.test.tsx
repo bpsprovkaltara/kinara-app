@@ -247,7 +247,7 @@ describe('Impor KIPAPP kontekstual Ketua Tim', () => {
     expect(screen.queryByRole('button', { name: /Impor dari KIPAPP/i })).toBeNull();
   });
 
-  it('PPK/ADMIN_HR melihat tombol Impor dari KIPAPP pada tim bertaut kipappTimId, bukan tim lokal', () => {
+  it('Kepala/Bagian Umum melihat tombol Impor dari KIPAPP pada tim bertaut kipappTimId, bukan tim lokal', () => {
     const bridge = new FakeKipappBridge({ state: 'connected', activeProfile: MATCHING_PROFILE });
 
     renderWithProviders(

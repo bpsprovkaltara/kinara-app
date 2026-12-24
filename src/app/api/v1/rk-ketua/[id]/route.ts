@@ -3,12 +3,12 @@
  * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
  *
  * Aturan otorisasi PATCH:
- * - PPK/ADMIN_HR (isAdmin): boleh mengedit semua field termasuk status DISETUJUI/REVISI.
+ * - Kepala/Bagian Umum (isAdmin): boleh mengedit semua field termasuk status DISETUJUI/REVISI.
  * - Ketua Tim pemilik (isOwner): boleh mengedit, status otomatis jadi DIAJUKAN.
  * - Selain itu: 403 Forbidden.
  *
  * Aturan otorisasi DELETE:
- * - PPK/ADMIN_HR (isAdminOrHR): boleh menghapus.
+ * - Kepala/Bagian Umum (isKepalaOrUmum): boleh menghapus.
  * - Ketua Tim pemilik: boleh menghapus timnya sendiri.
  * - Selain itu: 403 Forbidden.
  */
@@ -31,7 +31,7 @@ import { auth } from '@/infrastructure/auth/auth';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { isPPK, isAdminOrHR } from '@/application/policies/role-policy';
+import { isKepala, isKepalaOrUmum } from '@/application/policies/role-policy';
 import { getPegawaiIdFromSession, requirePegawaiId } from '@/interface-adapters/http/session';
 import type { AuthSession } from '@/interface-adapters/http/session';
 import { isKetuaTim } from '@/application/policies/team-membership';
@@ -80,9 +80,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const { id } = await params;
     const pegawaiId = requirePegawaiId(session);
 
-    // isPPK: satu-satunya role yang boleh menyetujui atau meminta revisi RK Ketua
-    const userIsPPK = isPPK(session);
-    const userIsAdmin = isAdminOrHR(session);
+    // isKepala: satu-satunya role yang boleh menyetujui atau meminta revisi RK Ketua
+    const userIsKepala = isKepala(session);
+    const userIsAdmin = isKepalaOrUmum(session);
 
     const body = await request.json();
     const validation = UpdateRKKetuaSchema.safeParse(body);
@@ -107,10 +107,10 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const requestedStatus = updateData.status;
 
     if (requestedStatus === 'DISETUJUI' || requestedStatus === 'REVISI') {
-      // Hanya PPK yang boleh menyetujui atau meminta revisi
-      if (!userIsPPK) {
+      // Hanya Kepala yang boleh menyetujui atau meminta revisi
+      if (!userIsKepala) {
         throw new AuthorizationError(
-          'Hanya PPK yang dapat menyetujui atau meminta revisi rencana kinerja ketua',
+          'Hanya Kepala yang dapat menyetujui atau meminta revisi rencana kinerja ketua',
         );
       }
     } else if (isOwner && !userIsAdmin) {
@@ -165,8 +165,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     const getResult = unwrap(await resolveGetRKKetuaUseCase().execute({ id }));
     const rkKetua = getResult.rkKetua;
 
-    // Izinkan bila admin (PPK/ADMIN_HR) atau ketua tim dari tim yang bersangkutan
-    const userIsAdmin = isAdminOrHR(session);
+    // Izinkan bila admin (Kepala/Bagian Umum) atau ketua tim dari tim yang bersangkutan
+    const userIsAdmin = isKepalaOrUmum(session);
     const isOwner = pegawaiId
       ? await isKetuaTim(prisma, pegawaiId, rkKetua.timId)
       : false;

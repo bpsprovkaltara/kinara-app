@@ -6,7 +6,7 @@
 import { expect, test } from '@playwright/test';
 import { storageStatePath } from './roles';
 
-test.use({ storageState: storageStatePath('ppk') });
+test.use({ storageState: storageStatePath('kepala') });
 
 test('tautan lompat menjadi fokus pertama dan memindahkan fokus ke konten utama', async ({ page }) => {
   await page.goto('/dashboard');

@@ -74,7 +74,7 @@ describe('POST /api/v1/laporan-bulanan', () => {
     as(fx.ketua);
     expect((await generate({ scope: 'PEGAWAI', pegawaiId: fx.anggota.id, tahun: 2026, bulan: 4 })).status).toBe(201);
 
-    as(fx.adminHr);
+    as(fx.umum);
     expect((await generate({ scope: 'PEGAWAI', pegawaiId: fx.outsider.id, tahun: 2026, bulan: 3 })).status).toBe(201);
   });
 });
@@ -83,7 +83,7 @@ describe('GET /api/v1/laporan-bulanan', () => {
   it('menolak tanpa session dan query tidak valid', async () => {
     as(null);
     expect((await invoke(r.list)).status).toBe(401);
-    as(fx.ppk);
+    as(fx.kepala);
     expect((await invoke(r.list, { path: '/api/v1/laporan-bulanan?bulan=13' })).status).toBe(400);
   });
 
@@ -94,7 +94,7 @@ describe('GET /api/v1/laporan-bulanan', () => {
     expect(own.json.data.every((l: { pegawaiId: string }) => l.pegawaiId === fx.outsider.id)).toBe(true);
     expect(own.json.total).toBe(1);
 
-    as(fx.ppk);
+    as(fx.kepala);
     const all = await invoke(r.list, { path: '/api/v1/laporan-bulanan?tahun=2026&limit=100' });
     expect(all.json.total).toBeGreaterThanOrEqual(4);
     const tim = await invoke(r.list, { path: `/api/v1/laporan-bulanan?scope=TIM&timId=${fx.tim.id}` });
@@ -164,7 +164,7 @@ describe('GET/DELETE /api/v1/laporan-bulanan/[id]', () => {
     expect((await invoke(r.get, { params: { id: timLaporan.id } })).status).toBe(401);
     expect((await invoke(r.delete, { method: 'DELETE', params: { id: timLaporan.id } })).status).toBe(401);
 
-    as(fx.ppk);
+    as(fx.kepala);
     expect((await invoke(r.get, { params: { id: randomUUID() } })).status).toBe(404);
 
     // anggota bukan ketua: tidak boleh lihat laporan tim, boleh lihat miliknya
@@ -184,7 +184,7 @@ describe('GET/DELETE /api/v1/laporan-bulanan/[id]', () => {
     expect((await invoke(r.get, { params: { id: pegawaiLaporan.id } })).status).toBe(200);
     expect((await invoke(r.delete, { method: 'DELETE', params: { id: pegawaiLaporan.id } })).status).toBe(204);
 
-    as(fx.adminHr);
+    as(fx.umum);
     expect((await invoke(r.delete, { method: 'DELETE', params: { id: timLaporan.id } })).status).toBe(204);
     expect((await invoke(r.get, { params: { id: timLaporan.id } })).status).toBe(404);
   });

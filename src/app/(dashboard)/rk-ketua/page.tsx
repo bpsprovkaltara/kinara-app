@@ -8,7 +8,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { useSession } from "next-auth/react";
-import { canAccessIKU, isAuditor, isPPK } from "@/application/policies/role-policy";
+import { canAccessIKU, isAuditor, isKepala } from "@/application/policies/role-policy";
 import type { Tim } from "@/presentation/hooks/use-tim";
 import {
   Plus,
@@ -277,10 +277,10 @@ function EditRKKetuaDialog({
   const updateMutation = useUpdateRKKetua();
   const { data: session } = useSession();
 
-  // Hanya PPK yang berwenang menyetujui atau meminta revisi RK Ketua
+  // Hanya Kepala yang berwenang menyetujui atau meminta revisi RK Ketua
   const canApprove = useMemo(() => {
     const role = (session?.user as any)?.pegawai?.role;
-    return role === "PPK";
+    return role === "KEPALA";
   }, [session]);
 
   const filteredStatusOptions = useMemo(() => {
@@ -470,7 +470,7 @@ function DeleteRKKetuaDialog({
 export default function RKKetuaPage() {
   const { data: session, status: sessionStatus } = useSession();
   const readOnly = sessionStatus === "loading" || isAuditor(session);
-  const userIsPPK = isPPK(session);
+  const userIsKepala = isKepala(session);
   const pegawaiId = session?.user?.pegawai?.id;
   const canListIku = canAccessIKU(session);
   const [createOpen, setCreateOpen] = useState(false);
@@ -494,7 +494,7 @@ export default function RKKetuaPage() {
   const { data: timRes } = useTimList();
   const { data: ledTeamsRes } = useTimList(
     { ketuaPegawaiId: pegawaiId, isActive: true, limit: 100 },
-    { enabled: !!pegawaiId && !userIsPPK && !readOnly },
+    { enabled: !!pegawaiId && !userIsKepala && !readOnly },
   );
 
   const rkKetuaList = useMemo(() => rkRes?.data ?? [], [rkRes?.data]);
@@ -504,7 +504,7 @@ export default function RKKetuaPage() {
     ledTeams.flatMap((team) => (team.iku ?? []).map((iku) => [iku.id, iku] as const)),
   ).values()), [ledTeams]);
   const ikuList = canListIku ? ikuRes?.data ?? [] : teamIku;
-  const canCreate = !readOnly && (userIsPPK || ledTeams.length > 0);
+  const canCreate = !readOnly && (userIsKepala || ledTeams.length > 0);
   const total = rkRes?.total ?? 0;
 
   // Client-side search filter
@@ -782,9 +782,9 @@ export default function RKKetuaPage() {
         {canCreate && <CreateRKKetuaDialog
           open={createOpen}
           onOpenChange={setCreateOpen}
-          ikuList={userIsPPK ? ikuList : teamIku}
-          timList={userIsPPK ? timList : ledTeams}
-          useTeamIku={!userIsPPK}
+          ikuList={userIsKepala ? ikuList : teamIku}
+          timList={userIsKepala ? timList : ledTeams}
+          useTeamIku={!userIsKepala}
         />}
         <EditRKKetuaDialog
           item={editItem}

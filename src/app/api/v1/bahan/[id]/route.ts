@@ -3,7 +3,7 @@
  * Tanggung jawab: Route handler REST; auth + policy bahan + validasi Zod + use case.
  *   - Bahan PERSONAL milik orang lain diperlakukan seperti tidak ada (404) di
  *     semua method, sama dengan filter daftar bahan.
- *   - PATCH/DELETE bahan UNIT: pembuat, PPK/ADMIN_HR, atau ketua tim aktif di
+ *   - PATCH/DELETE bahan UNIT: pembuat, Kepala/Bagian Umum, atau ketua tim aktif di
  *     unit kerja bahan; selain itu 403 (lihat access-bahan-policy).
  */
 
@@ -39,7 +39,7 @@ async function loadVisibleBahan(id: string, pegawaiId: string | null) {
 async function loadEditableBahan(id: string, pegawaiId: string | null) {
   const bahan = await loadVisibleBahan(id, pegawaiId);
   if (!(await canEditBahan(prisma, pegawaiId, bahan))) {
-    throw new AuthorizationError('Hanya pembuat, PPK/ADMIN_HR, atau ketua tim di unit ini yang dapat mengubah bahan');
+    throw new AuthorizationError('Hanya pembuat, Kepala/Bagian Umum, atau ketua tim di unit ini yang dapat mengubah bahan');
   }
   return bahan;
 }

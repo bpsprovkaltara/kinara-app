@@ -1,12 +1,12 @@
 /**
  * Regresi temuan otorisasi PR #15 (4–7): route yang hanya memeriksa session
  * tanpa policy/scope. Aturan yang dikunci di sini:
- * - POST /unit-kerja hanya PPK/ADMIN_HR.
+ * - POST /unit-kerja hanya Kepala/Bagian Umum.
  * - Detail tim, anggota tim, dan bahan tim/proyek/kegiatan mengikuti scope baca
  *   yang sama dengan daftar; di luar scope → 404 agar keberadaan tidak bocor.
  * - Ubah/hapus anggota tim harus memakai anggota milik tim di URL.
  * - Bahan PERSONAL hanya untuk pembuatnya; bahan UNIT boleh diubah pembuat,
- *   PPK/ADMIN_HR, atau ketua tim aktif di unit kerja bahan.
+ *   Kepala/Bagian Umum, atau ketua tim aktif di unit kerja bahan.
  * - createdById bahan menyimpan ID Pegawai, bukan ID User.
  */
 import { randomUUID } from 'crypto';
@@ -59,13 +59,13 @@ afterAll(async () => {
 });
 
 describe('POST /api/v1/unit-kerja (temuan 4)', () => {
-  it('menolak pegawai dan atasan; PPK boleh membuat', async () => {
+  it('menolak pegawai dan atasan; KEPALA boleh membuat', async () => {
     const body = () => ({ name: 'Unit HTTP Scope', code: `UK-SCOPE-${uniq()}` });
     for (const actor of [fx.anggota, fx.atasan]) {
       as(actor);
       expect((await invoke(r.createUnit, { method: 'POST', body: body() })).status, actor.role).toBe(403);
     }
-    as(fx.ppk);
+    as(fx.kepala);
     expect((await invoke(r.createUnit, { method: 'POST', body: body() })).status).toBe(201);
   });
 });
@@ -82,8 +82,8 @@ describe('Scope baca tim (temuan 5–6)', () => {
     }
   });
 
-  it('dalam scope → 200: anggota tim, ATASAN unit tim, dan PPK', async () => {
-    for (const actor of [fx.anggota, fx.atasan, fx.ppk]) {
+  it('dalam scope → 200: anggota tim, ATASAN unit tim, dan KEPALA', async () => {
+    for (const actor of [fx.anggota, fx.atasan, fx.kepala]) {
       as(actor);
       for (const name of routes) {
         expect((await invoke(r[name], { params: { id: fx.tim.id } })).status, `${name} ${actor.role}`).toBe(200);
@@ -103,7 +103,7 @@ describe('Ubah/hapus anggota tim lintas tim (temuan 6)', () => {
     const target = await prisma.anggotaTim.findFirstOrThrow({ where: { timId: other.tim.id, pegawaiId: other.anggota.id } });
     const params = { id: fx.tim.id, anggotaId: target.id };
 
-    as(fx.ppk);
+    as(fx.kepala);
     expect((await invoke(r.patchAnggota, { method: 'PATCH', params, body: { isKetua: true } })).status).toBe(404);
     expect((await invoke(r.removeAnggota, { method: 'DELETE', params })).status).toBe(404);
 
@@ -145,9 +145,9 @@ describe('Kepemilikan bahan (temuan 5 dan 7)', () => {
     expect((await invoke(r.getBahan, { params: { id } })).status).toBe(200);
   });
 
-  it('bahan PERSONAL milik orang lain tidak terlihat dan tidak bisa diubah/dihapus, termasuk oleh PPK', async () => {
+  it('bahan PERSONAL milik orang lain tidak terlihat dan tidak bisa diubah/dihapus, termasuk oleh KEPALA', async () => {
     const id = await create(fx.anggota, 'PERSONAL');
-    for (const actor of [fx.outsider, fx.ketua, fx.ppk]) {
+    for (const actor of [fx.outsider, fx.ketua, fx.kepala]) {
       as(actor);
       expect((await invoke(r.getBahan, { params: { id } })).status, actor.role).toBe(404);
       expect((await invoke(r.patchBahan, { method: 'PATCH', params: { id }, body: { judul: 'X' } })).status, actor.role).toBe(404);
@@ -166,8 +166,8 @@ describe('Kepemilikan bahan (temuan 5 dan 7)', () => {
     expect((await prisma.bahan.findUniqueOrThrow({ where: { id } })).deletedAt).toBeNull();
   });
 
-  it('bahan UNIT: pembuat, ADMIN_HR, dan ketua tim di unit yang sama boleh mengubah dan menghapus', async () => {
-    for (const actor of [fx.anggota, fx.adminHr, fx.ketua]) {
+  it('bahan UNIT: pembuat, UMUM, dan ketua tim di unit yang sama boleh mengubah dan menghapus', async () => {
+    for (const actor of [fx.anggota, fx.umum, fx.ketua]) {
       const id = await create(fx.anggota, 'UNIT');
       as(actor);
       const patched = await invoke(r.patchBahan, { method: 'PATCH', params: { id }, body: { judul: `Diubah ${actor.id}` } });
@@ -177,7 +177,7 @@ describe('Kepemilikan bahan (temuan 5 dan 7)', () => {
   });
 
   it('bahan yang tidak ada → 404', async () => {
-    as(fx.ppk);
+    as(fx.kepala);
     expect((await invoke(r.patchBahan, { method: 'PATCH', params: { id: randomUUID() }, body: { judul: 'X' } })).status).toBe(404);
     expect((await invoke(r.deleteBahan, { method: 'DELETE', params: { id: randomUUID() } })).status).toBe(404);
   });

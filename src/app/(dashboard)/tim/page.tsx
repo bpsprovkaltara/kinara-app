@@ -98,10 +98,10 @@ export default function TimManagementPage() {
   const { data: session } = useSession();
   const currentPegawaiId = (session?.user as any)?.pegawai?.id as string | undefined;
   const isAuditorUser = isAuditor(session);
-  // Hanya PPK dan ADMIN_HR yang boleh membuat, mengubah, atau menghapus tim
+  // Hanya Kepala dan UMUM yang boleh membuat, mengubah, atau menghapus tim
   const isAdminUser = useMemo(() => {
     const role = (session?.user as any)?.pegawai?.role;
-    return role === "PPK" || role === "ADMIN_HR";
+    return role === "KEPALA" || role === "UMUM";
   }, [session]);
 
   // Queries
@@ -459,7 +459,7 @@ export default function TimManagementPage() {
             </button>
           )}
         </div>
-        {/* Hanya PPK dan ADMIN_HR yang dapat membuat tim */}
+        {/* Hanya Kepala dan UMUM yang dapat membuat tim */}
         {isAdminUser && (
           <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
             <Plus className="h-4 w-4" />

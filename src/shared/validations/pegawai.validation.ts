@@ -8,8 +8,9 @@
 import { z } from "zod";
 import { phoneSchema } from "./phone.validation";
 import { isValidJabatan, isValidGolongan } from "../constants/pegawai.constants";
+import { ORGANIZATION_ROLES } from "@/shared/constants/role.constants";
 
-export const RoleEnum = z.enum(["PPK", "ADMIN_HR", "ATASAN", "PEGAWAI", "AUDITOR"]);
+export const RoleEnum = z.enum(ORGANIZATION_ROLES);
 export const StatusEnum = z.enum(["AKTIF", "CUTI", "PENSIUN", "PINDAH", "NON_AKTIF"]);
 export const JenisJabatanEnum = z.enum(["JPT", "ADMINISTRATOR", "PENGAWAS", "PELAKSANA", "FUNGSIONAL"]);
 

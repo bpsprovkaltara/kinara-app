@@ -12,7 +12,7 @@ const passwordHasher = new BunPasswordHasher();
 /** Bukan rahasia: sandi bersama semua akun uji. */
 export const TEST_PASSWORD = process.env.TEST_PASSWORD || 'Test1234!';
 
-type Role = 'PPK' | 'ADMIN_HR' | 'ATASAN' | 'PEGAWAI' | 'AUDITOR';
+type Role = 'KEPALA' | 'UMUM' | 'ATASAN' | 'PEGAWAI' | 'AUDITOR';
 
 export interface TestAccountFixture {
   key: string;
@@ -31,8 +31,8 @@ export const TEST_UNITS = {
 } as const;
 
 const ROLE_ACCOUNTS: Array<[key: string, role: Role, name: string]> = [
-  ['ppk', 'PPK', 'Uji PPK'],
-  ['admin_hr', 'ADMIN_HR', 'Uji Admin HR'],
+  ['kepala', 'KEPALA', 'Uji Kepala'],
+  ['umum', 'UMUM', 'Uji Bagian Umum'],
   ['atasan', 'ATASAN', 'Uji Atasan'],
   ['pegawai', 'PEGAWAI', 'Uji Pegawai'],
   ['auditor', 'AUDITOR', 'Uji Auditor'],

@@ -1,7 +1,7 @@
 /**
  * API Route: POST /api/v1/iku/[id]/turunkan
  *
- * PPK Prov menurunkan IKU ke semua satker Kab/Kota turunan.
+ * KEPALA Prov menurunkan IKU ke semua satker Kab/Kota turunan.
  * Idempoten: Kab/Kota yang sudah punya IKU anak di-skip.
  */
 
@@ -30,10 +30,10 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Hanya PPK yang boleh menurunkan IKU
+    // Hanya Kepala yang boleh menurunkan IKU
     const role = session.user?.pegawai?.role;
-    if (role !== "PPK") {
-      throw new AuthorizationError("Hanya PPK yang dapat menurunkan IKU");
+    if (role !== "KEPALA") {
+      throw new AuthorizationError("Hanya Kepala yang dapat menurunkan IKU");
     }
 
     const pegawaiId = session.user?.pegawai?.id;

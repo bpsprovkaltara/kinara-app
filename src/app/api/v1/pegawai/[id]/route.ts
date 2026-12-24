@@ -2,7 +2,7 @@
  * API Route: Pegawai [id]
  *
  * Handles GET, PATCH, DELETE for a specific Pegawai.
- * Authorization: PPK or ADMIN_HR role required.
+ * Authorization: KEPALA or UMUM role required.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -21,7 +21,7 @@ import { auth } from '@/infrastructure/auth/auth';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { invalidateDashboardAndSearch } from '@/infrastructure/cache/api-cache-invalidation';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { isAdminOrHR } from '@/application/policies/role-policy';
+import { isKepalaOrUmum } from '@/application/policies/role-policy';
 import { isMenaraReadOnly } from '@/shared/config/menara-feature';
 
 type Params = { params: Promise<{ id: string }> };
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!isAdminOrHR(session)) {
+    if (!isKepalaOrUmum(session)) {
       throw new AuthorizationError('Forbidden');
     }
 
@@ -59,7 +59,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!isAdminOrHR(session)) {
+    if (!isKepalaOrUmum(session)) {
       throw new AuthorizationError('Forbidden');
     }
 
@@ -93,7 +93,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!isAdminOrHR(session)) {
+    if (!isKepalaOrUmum(session)) {
       throw new AuthorizationError('Forbidden');
     }
 

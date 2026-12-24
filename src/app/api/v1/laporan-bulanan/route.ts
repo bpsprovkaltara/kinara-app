@@ -21,7 +21,7 @@ import {
   resolveListLaporanBulananUseCase,
   resolveGenerateLaporanBulananUseCase,
 } from '@/application/composition/laporan-bulanan';
-import { isAdminOrHR } from '@/application/policies/role-policy';
+import { isKepalaOrUmum } from '@/application/policies/role-policy';
 import { isKetuaTim, isKetuaOfPegawai } from '@/application/policies/team-membership';
 import { getLaporanBulananVisibility } from '@/application/policies/access-laporan-bulanan-policy';
 import type { LaporanBulananFilters } from '@/core/repositories/ILaporanBulananRepository';
@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
     // Non-admin dibatasi ke laporan yang lolos policy detail; filter timId/
     // pegawaiId dari query hanya mempersempit di dalam batas ini, sehingga
     // target yang tidak berhak menghasilkan daftar kosong.
-    if (!isAdminOrHR(session)) {
+    if (!isKepalaOrUmum(session)) {
       filters.visibleTo = await getLaporanBulananVisibility(prisma, pegawaiId);
     }
 
@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
     const input = v.data;
 
     // Otorisasi: admin atau ketua tim ybs
-    if (!isAdminOrHR(session)) {
+    if (!isKepalaOrUmum(session)) {
       if (input.scope === 'TIM' && input.timId) {
         const isKetua = await isKetuaTim(prisma, pegawaiId, input.timId);
         if (!isKetua) {

@@ -18,7 +18,7 @@ async function expectNoHorizontalOverflow(page: Page) {
 }
 
 test.describe('modul tim (issue #72)', () => {
-  test.use({ storageState: storageStatePath('ppk') });
+  test.use({ storageState: storageStatePath('kepala') });
 
   for (const viewport of VIEWPORTS) {
     test(`daftar tim, kelola anggota, riwayat, dan dialog status — ${viewport.name}`, async ({ page }) => {

@@ -7,8 +7,8 @@ import { getSafeSession } from "@/infrastructure/auth/safe-session";
 import { redirect } from "next/navigation";
 import { prisma } from "@/infrastructure/database/prisma/client";
 
-import { PPKDashboard } from "@/presentation/components/dashboard/PPKDashboard";
-import { AdminHRDashboard } from "@/presentation/components/dashboard/AdminHRDashboard";
+import { KepalaDashboard } from "@/presentation/components/dashboard/KepalaDashboard";
+import { UmumDashboard } from "@/presentation/components/dashboard/UmumDashboard";
 import { AtasanDashboard } from "@/presentation/components/dashboard/AtasanDashboard";
 import { AnggotaDashboard } from "@/presentation/components/dashboard/AnggotaDashboard";
 import { AuditorDashboard } from "@/presentation/components/dashboard/AuditorDashboard";
@@ -35,8 +35,8 @@ export default async function DashboardPage() {
     : null;
 
   function renderDashboard() {
-    if (role === "PPK") return <PPKDashboard session={session!} />;
-    if (role === "ADMIN_HR") return <AdminHRDashboard session={session!} />;
+    if (role === "KEPALA") return <KepalaDashboard session={session!} />;
+    if (role === "UMUM") return <UmumDashboard session={session!} />;
     if (role === "ATASAN") return <AtasanDashboard session={session!} />;
     if (role === "AUDITOR") return <AuditorDashboard session={session!} />;
     if (isKetuaTim) return <KetuaTimDashboard session={session!} />;

@@ -14,7 +14,7 @@ export interface RKKetuaListScope {
   unitKerjaId: string | null;
 }
 
-const ADMIN_ROLES = new Set(['PPK', 'ADMIN_HR']);
+const ADMIN_ROLES = new Set(['KEPALA', 'UMUM']);
 const ATASAN_ROLE = 'ATASAN';
 
 /**

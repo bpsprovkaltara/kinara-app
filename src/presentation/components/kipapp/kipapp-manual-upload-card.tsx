@@ -2,7 +2,7 @@
 
 /**
  * Modul: Panel Lanjutan Unggah JSON Manual KIPAPP.
- * Tanggung jawab: Jalur cadangan bagi PPK/Admin HR untuk mengunggah berkas JSON
+ * Tanggung jawab: Jalur cadangan bagi KEPALA/Bagian Umum untuk mengunggah berkas JSON
  * per scope langsung ke `POST /api/v1/integrations/kipapp/import` tanpa memerlukan
  * ekstensi aktif (tetap bekerja pada peramban non-Chromium).
  */

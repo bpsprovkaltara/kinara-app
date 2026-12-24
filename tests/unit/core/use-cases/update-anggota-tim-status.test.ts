@@ -1,6 +1,6 @@
 /**
  * Unit: UpdateAnggotaTimStatusUseCase (issue #54) — Result contract murni
- * domain, tanpa DB. Otorisasi (self/ketua/PPK/ADMIN_HR) diuji di tier
+ * domain, tanpa DB. Otorisasi (self/ketua/Kepala/Bagian Umum) diuji di tier
  * integration (route), use case ini hanya menjaga invariant: baris harus ada
  * (belum-berakhir dijaga repository, lihat tes integrasi).
  */

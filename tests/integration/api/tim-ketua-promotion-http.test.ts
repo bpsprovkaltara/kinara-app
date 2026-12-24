@@ -67,7 +67,7 @@ async function setupTim(denganKetua: boolean) {
 }
 
 async function hapusTimLewatRoute(timId: string) {
-  as(fx.ppk);
+  as(fx.kepala);
   expect((await invoke(r.deleteTim, { method: 'DELETE', params: { id: timId } })).status).toBe(200);
 }
 
@@ -95,7 +95,7 @@ describe('promosi ketua lewat route — kasus normal (perilaku yang dipertahanka
   it('POST isKetua: ketua lama turun (UBAH_PERAN), anggota baru jadi ketua + ATASAN (TAMBAH)', async () => {
     const { tim, ketuaLama } = await setupTim(true);
     const baru = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
-    as(fx.ppk);
+    as(fx.kepala);
 
     const res = await invoke(r.addAnggota, { method: 'POST', params: { id: tim.id }, body: { pegawaiId: baru.id, isKetua: true } });
 
@@ -110,7 +110,7 @@ describe('promosi ketua lewat route — kasus normal (perilaku yang dipertahanka
 
   it('PATCH isKetua: ketua lama turun (UBAH_PERAN), anggota terpilih jadi ketua + ATASAN (UBAH_PERAN)', async () => {
     const { tim, calon, calonAnggotaId, ketuaLama } = await setupTim(true);
-    as(fx.ppk);
+    as(fx.kepala);
 
     const res = await invoke(r.patchAnggota, { method: 'PATCH', params: { id: tim.id, anggotaId: calonAnggotaId }, body: { isKetua: true } });
 
@@ -131,7 +131,7 @@ describe.each([
     const { tim, calon, calonAnggotaId, ketuaLama } = await setupTim(denganKetua);
     await hapusTimLewatRoute(tim.id);
     const changesSebelum = await changeCount(tim.id);
-    as(fx.ppk);
+    as(fx.kepala);
 
     const res = await invoke(r.patchAnggota, { method: 'PATCH', params: { id: tim.id, anggotaId: calonAnggotaId }, body: { isKetua: true } });
 
@@ -153,7 +153,7 @@ describe('balapan: hapus tim belum commit saat promosi ketua sudah lolos pra-cek
     const changesSebelum = await changeCount(tim.id);
     const hapus = await tahanHapusTim(tim.id);
     try {
-      as(fx.ppk);
+      as(fx.kepala);
       const post = invoke(r.addAnggota, { method: 'POST', params: { id: tim.id }, body: { pegawaiId: baru.id, isKetua: true } });
       expect(await settledOrBlocked(prisma, post)).toBe('blocked');
       await hapus.lepas();
@@ -177,7 +177,7 @@ describe('balapan: hapus tim belum commit saat promosi ketua sudah lolos pra-cek
     const changesSebelum = await changeCount(tim.id);
     const hapus = await tahanHapusTim(tim.id);
     try {
-      as(fx.ppk);
+      as(fx.kepala);
       const patch = invoke(r.patchAnggota, { method: 'PATCH', params: { id: tim.id, anggotaId: calonAnggotaId }, body: { isKetua: true } });
       expect(await settledOrBlocked(prisma, patch)).toBe('blocked');
       await hapus.lepas();
@@ -199,7 +199,7 @@ describe('PATCH .../status pada tim yang sudah dihapus: tim terhapus → 404 leb
     const { tim, calonAnggotaId } = await setupTim(false);
     await removeTeamMembership(prisma, calonAnggotaId);
     await hapusTimLewatRoute(tim.id);
-    as(fx.ppk);
+    as(fx.kepala);
 
     const res = await invoke(r.patchStatus, { method: 'PATCH', params: { id: tim.id, anggotaId: calonAnggotaId }, body: { status: 'TIDAK_AKTIF' } });
 
@@ -210,7 +210,7 @@ describe('PATCH .../status pada tim yang sudah dihapus: tim terhapus → 404 leb
   it('keanggotaan aktif pada tim terhapus → 404', async () => {
     const { tim, calonAnggotaId } = await setupTim(false);
     await hapusTimLewatRoute(tim.id);
-    as(fx.ppk);
+    as(fx.kepala);
 
     const res = await invoke(r.patchStatus, { method: 'PATCH', params: { id: tim.id, anggotaId: calonAnggotaId }, body: { status: 'TIDAK_AKTIF' } });
 
@@ -220,7 +220,7 @@ describe('PATCH .../status pada tim yang sudah dihapus: tim terhapus → 404 leb
   it('keanggotaan berakhir pada tim yang MASIH aktif tetap → 409', async () => {
     const { tim, calonAnggotaId } = await setupTim(false);
     await removeTeamMembership(prisma, calonAnggotaId);
-    as(fx.ppk);
+    as(fx.kepala);
 
     const res = await invoke(r.patchStatus, { method: 'PATCH', params: { id: tim.id, anggotaId: calonAnggotaId }, body: { status: 'TIDAK_AKTIF' } });
 
@@ -232,7 +232,7 @@ describe('PATCH .../status pada tim yang sudah dihapus: tim terhapus → 404 leb
     await removeTeamMembership(prisma, calonAnggotaId);
     const hapus = await tahanHapusTim(tim.id);
     try {
-      as(fx.ppk);
+      as(fx.kepala);
       const patch = invoke(r.patchStatus, { method: 'PATCH', params: { id: tim.id, anggotaId: calonAnggotaId }, body: { status: 'TIDAK_AKTIF' } });
       expect(await settledOrBlocked(prisma, patch)).toBe('blocked');
       await hapus.lepas();

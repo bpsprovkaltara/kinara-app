@@ -49,12 +49,12 @@ describe('GET /api/v1/tim', () => {
   it('menolak tanpa session dan filter tidak valid', async () => {
     as(null);
     expect((await invoke(r.list)).status).toBe(401);
-    as(fx.ppk);
+    as(fx.kepala);
     expect((await invoke(r.list, { path: '/api/v1/tim?ketuaPegawaiId=bukan-uuid' })).status).toBe(400);
   });
 
-  it('membatasi daftar: PPK semua, ATASAN unitnya, PEGAWAI tim yang diikuti', async () => {
-    as(fx.ppk);
+  it('membatasi daftar: KEPALA semua, ATASAN unitnya, PEGAWAI tim yang diikuti', async () => {
+    as(fx.kepala);
     const all = ids((await invoke(r.list, { path: '/api/v1/tim?search=HTTP&limit=100' })).json);
     expect(all).toEqual(expect.arrayContaining([fx.tim.id, other.tim.id]));
 
@@ -72,7 +72,7 @@ describe('GET /api/v1/tim', () => {
 });
 
 describe('POST/PATCH/DELETE /api/v1/tim', () => {
-  it('hanya PPK/ADMIN_HR yang membuat tim; IKU dan ketua harus ada', async () => {
+  it('hanya Kepala/Bagian Umum yang membuat tim; IKU dan ketua harus ada', async () => {
     const payload = { name: 'Tim HTTP Baru', ikuIds: [fx.iku.id], ketuaPegawaiId: fx.ketua.id };
 
     as(null);
@@ -80,7 +80,7 @@ describe('POST/PATCH/DELETE /api/v1/tim', () => {
     as(fx.atasan);
     expect((await invoke(r.create, { method: 'POST', body: payload })).status).toBe(403);
 
-    as(fx.adminHr);
+    as(fx.umum);
     expect((await invoke(r.create, { method: 'POST', body: { ...payload, ikuIds: [] } })).status).toBe(400);
     expect((await invoke(r.create, { method: 'POST', body: { ...payload, ikuIds: [randomUUID()] } })).status).toBe(404);
     expect((await invoke(r.create, { method: 'POST', body: { ...payload, ketuaPegawaiId: randomUUID() } })).status).toBe(404);
@@ -110,7 +110,7 @@ describe('POST/PATCH/DELETE /api/v1/tim', () => {
     expect((await invoke(r.patch, { method: 'PATCH', params, body: { name: 'X' } })).status).toBe(403);
     expect((await invoke(r.delete, { method: 'DELETE', params })).status).toBe(403);
 
-    as(fx.ppk);
+    as(fx.kepala);
     expect((await invoke(r.patch, { method: 'PATCH', params, body: { name: '' } })).status).toBe(400);
     const updated = await invoke(r.patch, { method: 'PATCH', params, body: { name: 'Tim HTTP Diubah', isActive: false } });
     expect(updated.status).toBe(200);
@@ -123,7 +123,7 @@ describe('POST/PATCH/DELETE /api/v1/tim', () => {
 });
 
 describe('Anggota tim', () => {
-  it('daftar anggota memuat data pegawai; tambah/ubah/hapus hanya PPK/ADMIN_HR', async () => {
+  it('daftar anggota memuat data pegawai; tambah/ubah/hapus hanya Kepala/Bagian Umum', async () => {
     const timParams = { id: fx.tim.id };
 
     as(null);
@@ -139,7 +139,7 @@ describe('Anggota tim', () => {
     const baru = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
     expect((await invoke(r.addAnggota, { method: 'POST', params: timParams, body: { pegawaiId: baru.id } })).status).toBe(403);
 
-    as(fx.ppk);
+    as(fx.kepala);
     expect((await invoke(r.addAnggota, { method: 'POST', params: timParams, body: { pegawaiId: 'x' } })).status).toBe(400);
     const added = await invoke(r.addAnggota, { method: 'POST', params: timParams, body: { pegawaiId: baru.id } });
     expect(added.status).toBe(201);
@@ -150,7 +150,7 @@ describe('Anggota tim', () => {
     expect((await invoke(r.patchAnggota, { method: 'PATCH', params: anggotaParams, body: { isKetua: true } })).status).toBe(403);
     expect((await invoke(r.removeAnggota, { method: 'DELETE', params: anggotaParams })).status).toBe(403);
 
-    as(fx.adminHr);
+    as(fx.umum);
     expect((await invoke(r.patchAnggota, { method: 'PATCH', params: anggotaParams, body: {} })).status).toBe(400);
     const promoted = await invoke(r.patchAnggota, { method: 'PATCH', params: anggotaParams, body: { isKetua: true } });
     expect(promoted.status).toBe(200);
@@ -190,7 +190,7 @@ describe('Bahan tim', () => {
     expect(list.json.total).toBe(1);
     expect(JSON.stringify(list.json.data)).toContain('Bahan HTTP Tim');
 
-    as(fx.ppk);
+    as(fx.kepala);
     const otherTim = await invoke(r.attachBahan, { method: 'POST', params: { id: other.tim.id }, body: { bahanId: bahan.id } });
     expect(otherTim.status).toBe(201);
   });
@@ -201,7 +201,7 @@ describe('POST /api/v1/tim/[id]/anggota pada tim yang sudah dihapus (issue #58)'
     const baru = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
     const tim = await prisma.tim.create({ data: { name: 'Tim HTTP Akan Dihapus', isActive: true } });
     const params = { id: tim.id };
-    as(fx.ppk);
+    as(fx.kepala);
     expect((await invoke(r.delete, { method: 'DELETE', params })).status).toBe(200);
 
     const res = await invoke(r.addAnggota, { method: 'POST', params, body: { pegawaiId: baru.id } });
@@ -213,7 +213,7 @@ describe('POST /api/v1/tim/[id]/anggota pada tim yang sudah dihapus (issue #58)'
 
   it('menolak 404 untuk tim yang tidak ada (bukan 500 akibat pelanggaran FK)', async () => {
     const baru = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
-    as(fx.ppk);
+    as(fx.kepala);
 
     const res = await invoke(r.addAnggota, { method: 'POST', params: { id: randomUUID() }, body: { pegawaiId: baru.id } });
 
@@ -235,7 +235,7 @@ describe('POST /api/v1/tim/[id]/anggota pada tim yang sudah dihapus (issue #58)'
       await deleteWrote.opened;
 
       // Pra-cek route membaca tim aktif (hapus belum commit), lalu repository menunggu lock tim.
-      as(fx.ppk);
+      as(fx.kepala);
       const post = invoke(r.addAnggota, { method: 'POST', params: { id: tim.id }, body: { pegawaiId: baru.id } });
       expect(await settledOrBlocked(prisma, post)).toBe('blocked');
       releaseDelete.open();

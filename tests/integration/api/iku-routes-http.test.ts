@@ -16,8 +16,8 @@ const prisma = new PrismaClient();
 let auth: ReturnType<typeof vi.fn>;
 const routes: Record<string, RouteHandler> = {};
 
-let ppkProv: Actor;
-let ppkKab: Actor;
+let kepalaProv: Actor;
+let kepalaKab: Actor;
 let atasanProv: Actor;
 let pegawaiProv: Actor;
 let periodeId: string;
@@ -59,8 +59,8 @@ beforeAll(async () => {
   kabUnitId = kab.id;
   const provRef = { id: prov.id, code: prov.code, name: prov.name };
   const kabRef = { id: kab.id, code: kab.code, name: kab.name };
-  ppkProv = await createActor(prisma, provRef, 'PPK');
-  ppkKab = await createActor(prisma, kabRef, 'PPK');
+  kepalaProv = await createActor(prisma, provRef, 'KEPALA');
+  kepalaKab = await createActor(prisma, kabRef, 'KEPALA');
   atasanProv = await createActor(prisma, provRef, 'ATASAN');
   pegawaiProv = await createActor(prisma, provRef, 'PEGAWAI');
   periodeId = (await createTestPeriode(prisma, { name: 'Periode HTTP IKU' })).id;
@@ -86,28 +86,28 @@ describe('GET/POST /api/v1/iku', () => {
     expect(invalid.json.code).toBe('VALIDATION_ERROR');
   });
 
-  it('PPK membuat IKU untuk unitnya sendiri; non-PPK, payload invalid, dan unit lain ditolak', async () => {
+  it('KEPALA membuat IKU untuk unitnya sendiri; non-KEPALA, payload invalid, dan unit lain ditolak', async () => {
     const payload = { periodeId, code: 'IKU-07', name: 'IKU HTTP Dibuat', target: 75, unitKerjaId: provUnitId };
 
     as(atasanProv);
     expect((await invoke(routes.create, { method: 'POST', body: payload })).status).toBe(403);
 
-    as(ppkProv);
+    as(kepalaProv);
     expect((await invoke(routes.create, { method: 'POST', body: { ...payload, target: 101 } })).status).toBe(400);
     expect((await invoke(routes.create, { method: 'POST', body: { ...payload, code: 'X-1' } })).status).toBe(400);
 
-    as(ppkKab);
+    as(kepalaKab);
     const otherUnit = await invoke(routes.create, { method: 'POST', body: payload });
     expect(otherUnit.status).toBe(403);
 
-    as(ppkProv);
+    as(kepalaProv);
     const res = await invoke(routes.create, { method: 'POST', body: payload });
     expect(res.status).toBe(201);
     expect(res.json.data).toMatchObject({ name: 'IKU HTTP Dibuat', target: 75, unitKerjaId: provUnitId });
   });
 
   it('mengisi unit aktor jika unit tidak dikirim, sehingga IKU tanpa tim muncul dalam daftar', async () => {
-    as(ppkKab);
+    as(kepalaKab);
     const created = await invoke(routes.create, {
       method: 'POST',
       body: { periodeId, name: 'IKU audit tanpa tim', target: 84 },
@@ -127,13 +127,13 @@ describe('GET/POST /api/v1/iku', () => {
     });
     const path = `/api/v1/iku?periodeId=${periodeId}&search=Scope`;
 
-    as(ppkProv);
+    as(kepalaProv);
     const prov = await invoke(routes.list, { path });
     expect(prov.status).toBe(200);
     expect(prov.json.data.map((i: { id: string }) => i.id).sort()).toEqual([induk.id, anak.id].sort());
     expect(prov.json.total).toBe(2);
 
-    as(ppkKab);
+    as(kepalaKab);
     const kab = await invoke(routes.list, { path });
     expect(kab.json.data.map((i: { id: string }) => i.id)).toEqual([anak.id]);
   });
@@ -143,14 +143,14 @@ describe('GET/PATCH/DELETE /api/v1/iku/[id]', () => {
   it('detail: validasi id, 404, dan penolakan lintas unit', async () => {
     const iku = await createProvIku();
 
-    as(ppkProv);
+    as(kepalaProv);
     expect((await invoke(routes.get, { params: { id: 'bukan-uuid' } })).status).toBe(400);
     expect((await invoke(routes.get, { params: { id: randomUUID() } })).status).toBe(404);
     const ok = await invoke(routes.get, { params: { id: iku.id } });
     expect(ok.status).toBe(200);
     expect(ok.json.data.id).toBe(iku.id);
 
-    as(ppkKab);
+    as(kepalaKab);
     expect((await invoke(routes.get, { params: { id: iku.id } })).status).toBe(403);
 
     as(null);
@@ -159,7 +159,7 @@ describe('GET/PATCH/DELETE /api/v1/iku/[id]', () => {
     expect((await invoke(routes.get, { params: { id: iku.id } })).status).toBe(403);
   });
 
-  it('update hanya oleh PPK unit pemilik dengan payload valid', async () => {
+  it('update hanya oleh KEPALA unit pemilik dengan payload valid', async () => {
     const iku = await createProvIku();
     const params = { id: iku.id };
 
@@ -168,21 +168,21 @@ describe('GET/PATCH/DELETE /api/v1/iku/[id]', () => {
     as(atasanProv);
     expect((await invoke(routes.patch, { method: 'PATCH', params, body: { name: 'X' } })).status).toBe(403);
 
-    as(ppkProv);
+    as(kepalaProv);
     expect((await invoke(routes.patch, { method: 'PATCH', params: { id: 'x' }, body: {} })).status).toBe(400);
     expect((await invoke(routes.patch, { method: 'PATCH', params, body: { target: -1 } })).status).toBe(400);
     expect((await invoke(routes.patch, { method: 'PATCH', params: { id: randomUUID() }, body: { name: 'X' } })).status).toBe(404);
 
-    as(ppkKab);
+    as(kepalaKab);
     expect((await invoke(routes.patch, { method: 'PATCH', params, body: { name: 'X' } })).status).toBe(403);
 
-    as(ppkProv);
+    as(kepalaProv);
     const res = await invoke(routes.patch, { method: 'PATCH', params, body: { name: 'IKU HTTP Diubah', target: 60 } });
     expect(res.status).toBe(200);
     expect(res.json.data).toMatchObject({ name: 'IKU HTTP Diubah', target: 60 });
   });
 
-  it('delete melakukan soft delete dan hanya oleh PPK unit pemilik', async () => {
+  it('delete melakukan soft delete dan hanya oleh KEPALA unit pemilik', async () => {
     const iku = await createProvIku();
     const params = { id: iku.id };
 
@@ -190,10 +190,10 @@ describe('GET/PATCH/DELETE /api/v1/iku/[id]', () => {
     expect((await invoke(routes.delete, { method: 'DELETE', params })).status).toBe(401);
     as(atasanProv);
     expect((await invoke(routes.delete, { method: 'DELETE', params })).status).toBe(403);
-    as(ppkKab);
+    as(kepalaKab);
     expect((await invoke(routes.delete, { method: 'DELETE', params })).status).toBe(403);
 
-    as(ppkProv);
+    as(kepalaProv);
     expect((await invoke(routes.delete, { method: 'DELETE', params: { id: 'x' } })).status).toBe(400);
     const res = await invoke(routes.delete, { method: 'DELETE', params });
     expect(res.status).toBe(200);
@@ -205,17 +205,17 @@ describe('GET/PATCH/DELETE /api/v1/iku/[id]', () => {
 describe('Kaskade IKU via HTTP', () => {
   const post = (route: RouteHandler, id: string, body?: unknown) => invoke(route, { method: 'POST', params: { id }, body });
 
-  it('turunkan: hanya PPK unit induk, idempoten pada pemanggilan ulang', async () => {
+  it('turunkan: hanya KEPALA unit induk, idempoten pada pemanggilan ulang', async () => {
     const induk = await createProvIku('IKU HTTP Turunkan');
 
     as(null);
     expect((await post(routes.turunkan, induk.id)).status).toBe(401);
     as(atasanProv);
     expect((await post(routes.turunkan, induk.id)).status).toBe(403);
-    as(ppkKab);
+    as(kepalaKab);
     expect((await post(routes.turunkan, induk.id)).status).toBe(403);
 
-    as(ppkProv);
+    as(kepalaProv);
     expect((await post(routes.turunkan, 'x')).status).toBe(400);
     const first = await post(routes.turunkan, induk.id);
     expect(first.status).toBe(200);
@@ -229,13 +229,13 @@ describe('Kaskade IKU via HTTP', () => {
 
   it('terima → ajukan revisi → setujui mengubah target; tolak mempertahankan target', async () => {
     const induk = await createProvIku('IKU HTTP Revisi');
-    as(ppkProv);
+    as(kepalaProv);
     const anakId: string = (await post(routes.turunkan, induk.id)).json.data.created[0].id;
 
-    // terima oleh PPK Kab
+    // terima oleh KEPALA Kab
     as(atasanProv);
     expect((await post(routes.terima, anakId)).status).toBe(403);
-    as(ppkKab);
+    as(kepalaKab);
     expect((await post(routes.terima, 'x')).status).toBe(400);
     const diterima = await post(routes.terima, anakId);
     expect(diterima.status).toBe(200);
@@ -244,33 +244,33 @@ describe('Kaskade IKU via HTTP', () => {
     // ajukan revisi: validasi body dan aktor
     expect((await post(routes.revisi, anakId, { targetUsulan: 150 })).status).toBe(400);
     expect((await post(routes.revisi, 'x', { targetUsulan: 50 })).status).toBe(400);
-    as(ppkProv);
+    as(kepalaProv);
     expect((await post(routes.revisi, anakId, { targetUsulan: 50 })).status).toBe(403);
     as(atasanProv);
     expect((await post(routes.revisi, anakId, { targetUsulan: 50 })).status).toBe(403);
-    as(ppkKab);
+    as(kepalaKab);
     const diajukan = await post(routes.revisi, anakId, { targetUsulan: 70 });
     expect(diajukan.status).toBe(200);
     expect(diajukan.json.data).toMatchObject({ targetUsulan: 70 });
 
-    // setujui: hanya PPK induk
-    as(ppkKab);
+    // setujui: hanya KEPALA induk
+    as(kepalaKab);
     expect((await post(routes.approve, anakId)).status).toBe(403);
-    as(ppkProv);
+    as(kepalaProv);
     expect((await post(routes.approve, 'x')).status).toBe(400);
     const disetujui = await post(routes.approve, anakId);
     expect(disetujui.status).toBe(200);
     expect(disetujui.json.data).toMatchObject({ target: 70, statusPenurunan: 'DISETUJUI' });
 
     // tolak: IKU anak lain (DISETUJUI adalah status akhir alur revisi)
-    as(ppkProv);
+    as(kepalaProv);
     const indukLain = await createProvIku('IKU HTTP Tolak');
     const anakLainId: string = (await post(routes.turunkan, indukLain.id)).json.data.created[0].id;
-    as(ppkKab);
+    as(kepalaKab);
     expect((await post(routes.revisi, anakLainId, { targetUsulan: 40 })).status).toBe(200);
     as(atasanProv);
     expect((await post(routes.reject, anakLainId)).status).toBe(403);
-    as(ppkProv);
+    as(kepalaProv);
     expect((await post(routes.reject, 'x')).status).toBe(400);
     const ditolak = await post(routes.reject, anakLainId);
     expect(ditolak.status).toBe(200);
@@ -284,10 +284,10 @@ describe('Kaskade IKU via HTTP', () => {
 
   it('transisi status yang tidak sah → 409 CONFLICT, bukan 500', async () => {
     const induk = await createProvIku('IKU HTTP Transisi');
-    as(ppkProv);
+    as(kepalaProv);
     const anakId: string = (await post(routes.turunkan, induk.id)).json.data.created[0].id;
 
-    as(ppkKab);
+    as(kepalaKab);
     expect((await post(routes.terima, anakId)).status).toBe(200);
     // Menerima ulang dari DITERIMA.
     const terimaUlang = await post(routes.terima, anakId);
@@ -295,16 +295,16 @@ describe('Kaskade IKU via HTTP', () => {
     expect(terimaUlang.json.code).toBe('CONFLICT');
 
     expect((await post(routes.revisi, anakId, { targetUsulan: 60 })).status).toBe(200);
-    as(ppkProv);
+    as(kepalaProv);
     expect((await post(routes.approve, anakId)).status).toBe(200);
     // Mengajukan revisi dari DISETUJUI (status akhir alur revisi).
-    as(ppkKab);
+    as(kepalaKab);
     const revisiUlang = await post(routes.revisi, anakId, { targetUsulan: 50 });
     expect(revisiUlang.status).toBe(409);
     expect(revisiUlang.json.code).toBe('CONFLICT');
 
     // Menyetujui/menolak revisi yang tidak sedang diajukan (status DISETUJUI).
-    as(ppkProv);
+    as(kepalaProv);
     for (const route of [routes.approve, routes.reject]) {
       const res = await post(route, anakId);
       expect(res.status).toBe(409);

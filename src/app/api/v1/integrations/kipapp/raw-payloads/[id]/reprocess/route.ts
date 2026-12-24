@@ -9,7 +9,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { resolveKipappImportService } from '@/application/composition/kipapp';
-import { isAdminOrHR } from '@/application/policies/role-policy';
+import { isKepalaOrUmum } from '@/application/policies/role-policy';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 
@@ -22,7 +22,7 @@ export async function POST(_request: NextRequest, { params }: Params) {
     const auditorDenial = auditorWriteDenial(session);
     if (auditorDenial) return auditorDenial;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (!isAdminOrHR(session)) throw new AuthorizationError('Forbidden');
+    if (!isKepalaOrUmum(session)) throw new AuthorizationError('Forbidden');
 
     const { id } = await params;
     const result = await resolveKipappImportService().reprocess(id);

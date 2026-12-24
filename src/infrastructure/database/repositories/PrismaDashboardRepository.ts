@@ -23,10 +23,10 @@ export class PrismaDashboardRepository implements IDashboardRepository {
 
   /**
    * Ambil proyek berdasarkan scope role.
-   * PPK: semua proyek aktif. Pegawai: proyek yang melibatkan dirinya.
+   * KEPALA: semua proyek aktif. Pegawai: proyek yang melibatkan dirinya.
    */
   async findScopedProjects(scope: DashboardScope): Promise<DashboardProjectRow[]> {
-    const isPegawaiOnly = scope.role !== 'PPK';
+    const isPegawaiOnly = scope.role !== 'KEPALA';
     const pegawaiId = scope.pegawaiId;
 
     const rows = await this.prisma.proyek.findMany({
@@ -92,10 +92,10 @@ export class PrismaDashboardRepository implements IDashboardRepository {
 
   /**
    * Ambil IKU berdasarkan scope role.
-   * PPK: semua IKU. Pegawai: IKU di tim yang diikuti.
+   * KEPALA: semua IKU. Pegawai: IKU di tim yang diikuti.
    */
   async findScopedIkus(scope: DashboardScope): Promise<DashboardIkuRow[]> {
-    const isPegawaiOnly = scope.role !== 'PPK';
+    const isPegawaiOnly = scope.role !== 'KEPALA';
     const pegawaiId = scope.pegawaiId;
 
     const rows = await this.prisma.iKU.findMany({
@@ -120,10 +120,10 @@ export class PrismaDashboardRepository implements IDashboardRepository {
 
   /**
    * Ambil tim beserta anggota berdasarkan scope role.
-   * PPK: semua tim. Pegawai: tim yang diikuti.
+   * KEPALA: semua tim. Pegawai: tim yang diikuti.
    */
   async findScopedTeams(scope: DashboardScope): Promise<DashboardTeamRow[]> {
-    const isPegawaiOnly = scope.role !== 'PPK';
+    const isPegawaiOnly = scope.role !== 'KEPALA';
     const pegawaiId = scope.pegawaiId;
 
     const rows = await this.prisma.tim.findMany({
@@ -152,7 +152,7 @@ export class PrismaDashboardRepository implements IDashboardRepository {
    * Ambil 4 aktivitas terbaru berdasarkan scope role, urut updatedAt desc.
    */
   async findRecentActivities(scope: DashboardScope): Promise<DashboardRecentActivityRow[]> {
-    const isPegawaiOnly = scope.role !== 'PPK';
+    const isPegawaiOnly = scope.role !== 'KEPALA';
     const pegawaiId = scope.pegawaiId;
 
     const rows = await this.prisma.aktivitas.findMany({

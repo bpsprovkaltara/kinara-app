@@ -71,7 +71,7 @@ describe('route /api/v1/rk-anggota', () => {
 
   it('POST: admin diteruskan ke policy; push hanya bila ada anggota baru', async () => {
     const { POST } = await import('@/app/api/v1/rk-anggota/route');
-    mocks.auth.mockResolvedValueOnce(pegawai('ADMIN_HR'));
+    mocks.auth.mockResolvedValueOnce(pegawai('UMUM'));
     expect((await POST(req('POST', '', body))).status).toBe(201);
     expect(mocks.access).toHaveBeenCalledWith(expect.anything(), { pegawaiId: 'p1', proyekId: PROYEK, pegawaiIds: [ANGGOTA], isAdmin: true });
     expect(mocks.notify).toHaveBeenCalledWith([{ rkAnggotaId: 'r1', pegawaiIds: [ANGGOTA] }]);

@@ -11,7 +11,7 @@ export type AccessDecision = {
   context?: { isMember: boolean; isAdmin: boolean };
 };
 
-const ADMIN_ROLES = ["PPK", "ADMIN_HR"];
+const ADMIN_ROLES = ["KEPALA", "UMUM"];
 
 export async function evaluateKegiatanAccessPolicy(
   prisma: PrismaClient,

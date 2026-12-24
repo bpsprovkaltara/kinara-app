@@ -76,11 +76,11 @@ describe('notification-service', () => {
     });
   });
 
-  it('notifyRKKetuaSubmitted hanya ke PPK yang punya userId; error ditelan', async () => {
+  it('notifyRKKetuaSubmitted hanya ke KEPALA yang punya userId; error ditelan', async () => {
     db.pegawai.findMany.mockResolvedValueOnce([{ userId: 'ppk1' }, { userId: null }]);
     await notifyRKKetuaSubmitted({ rkKetuaName: 'RK', rkKetuaCode: 'RKK-01' });
     expect(recipients()).toEqual(['ppk1']);
-    expect(db.pegawai.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { role: 'PPK', deletedAt: null } }));
+    expect(db.pegawai.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { role: 'KEPALA', deletedAt: null } }));
     db.pegawai.findMany.mockRejectedValueOnce(new Error('db'));
     await expect(notifyRKKetuaSubmitted({ rkKetuaName: 'RK', rkKetuaCode: 'RKK-01' })).resolves.toBeUndefined();
   });

@@ -26,7 +26,7 @@ beforeAll(async () => {
   const { unitKerja, periode } = await createM2Base(prisma);
   [owner, ketua, ketuaLain, ketuaTimDihapus, ketuaKeanggotaanPemilikDihapus, ketuaDicopot, pegawaiLain] =
     await Promise.all(Array.from({ length: 7 }, () => createM2Pegawai(prisma, unitKerja)));
-  admin = await createM2Pegawai(prisma, unitKerja, 'PPK');
+  admin = await createM2Pegawai(prisma, unitKerja, 'KEPALA');
 
   // Tim aktif: pemilik anggota, ketua aktif.
   await createM2Tim(prisma, unitKerja.id, periode.id, [{ pegawaiId: owner.id }, { pegawaiId: ketua.id, isKetua: true }]);

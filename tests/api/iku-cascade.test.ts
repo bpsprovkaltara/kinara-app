@@ -102,8 +102,8 @@ describe('IKU Multi-Unit Cascade', () => {
     // Buat pegawai dummy untuk actorPegawaiId (hanya id yang dibutuhkan use case)
     const user = await prisma.user.create({
       data: {
-        email: `test-cascade-ppk-${Date.now()}@test.kinara`,
-        name: 'Test PPK Prov Cascade',
+        email: `test-cascade-kepala-${Date.now()}@test.kinara`,
+        name: 'Test KEPALA Prov Cascade',
         password: 'hash',
         isActive: true,
       },
@@ -112,9 +112,9 @@ describe('IKU Multi-Unit Cascade', () => {
       data: {
         userId: user.id,
         unitKerjaId: provUnitKerja.id,
-        role: 'PPK',
+        role: 'KEPALA',
         nip: `99${Date.now()}`.slice(0, 18),
-        namaLengkap: 'Test PPK Prov Cascade',
+        namaLengkap: 'Test KEPALA Prov Cascade',
         email: user.email,
         jabatan: 'Kepala BPS',
         jenisJabatan: 'JPT',

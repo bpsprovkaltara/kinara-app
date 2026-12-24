@@ -2,7 +2,7 @@
  * API Route: Pegawai [id] Toggle Active
  *
  * Handles activating/deactivating a pegawai's user account.
- * Authorization: PPK or ADMIN_HR role required.
+ * Authorization: KEPALA or UMUM role required.
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -15,7 +15,7 @@ import { ok } from "@/interface-adapters/http/api-response";
 import { ToggleActiveSchema } from "@/shared/validations/pegawai.validation";
 import { auth } from "@/infrastructure/auth/auth";
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
-import { isAdminOrHR } from "@/application/policies/role-policy";
+import { isKepalaOrUmum } from "@/application/policies/role-policy";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -29,7 +29,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (!isAdminOrHR(session)) {
+    if (!isKepalaOrUmum(session)) {
       throw new AuthorizationError("Forbidden");
     }
 

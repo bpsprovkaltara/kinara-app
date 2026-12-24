@@ -25,8 +25,8 @@ vi.mock('@/application/composition/kipapp', () => ({
     ),
 }));
 
-const admin = { user: { id: 'u1', pegawai: { id: 'peg-admin', role: 'ADMIN_HR' } } };
-const ppk = { user: { id: 'u-ppk', pegawai: { id: 'peg-ppk', role: 'PPK' } } };
+const admin = { user: { id: 'u1', pegawai: { id: 'peg-admin', role: 'UMUM' } } };
+const kepala = { user: { id: 'u-kepala', pegawai: { id: 'peg-kepala', role: 'KEPALA' } } };
 const ketuaTimA = { user: { id: 'u-ketua-a', pegawai: { id: 'peg-ketua-a', role: 'PEGAWAI' } } };
 const regularEmployee = { user: { id: 'u-emp', pegawai: { id: 'peg-emp', role: 'PEGAWAI' } } };
 const result = (status: string) => ({ batchId: 'b', rawPayloadId: 'r', status, counters: { inserted: 0, updated: 0, skipped: 0, failed: 0 }, errorDetails: [], reused: false, warnings: [] });
@@ -58,7 +58,7 @@ describe('route impor KIPAPP', () => {
     expect(mocks.importPayload).not.toHaveBeenCalled();
   });
 
-  it('201 dengan success mengikuti status, termasuk ERROR pipeline (PPK & ADMIN_HR tetap akses penuh)', async () => {
+  it('201 dengan success mengikuti status, termasuk ERROR pipeline (KEPALA & UMUM tetap akses penuh)', async () => {
     const route = await import('@/app/api/v1/integrations/kipapp/import/route');
     mocks.importPayload.mockResolvedValueOnce(result('PARTIAL'));
     const ok = await route.POST(post('{"scope":"rk_proyek","payload":[{"timkerjaid":"61088"},{"timkerjaid":"99999"}]}'));
@@ -71,7 +71,7 @@ describe('route impor KIPAPP', () => {
       payload: [{ timkerjaid: '61088' }, { timkerjaid: '99999' }],
     }));
 
-    mocks.auth.mockResolvedValueOnce(ppk);
+    mocks.auth.mockResolvedValueOnce(kepala);
     mocks.importPayload.mockResolvedValueOnce(result('ERROR'));
     const failed = await route.POST(post('{"scope":"proyek","payload":[{}]}'));
     expect(failed.status).toBe(201);

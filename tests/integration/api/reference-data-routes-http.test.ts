@@ -40,7 +40,7 @@ beforeAll(async () => {
   });
   const unit = await createTestUnitKerja(prisma, { name: 'Unit HTTP Referensi' });
   const unitRef = { id: unit.id, code: unit.code, name: unit.name };
-  admin = await createActor(prisma, unitRef, 'ADMIN_HR');
+  admin = await createActor(prisma, unitRef, 'UMUM');
   pegawai = await createActor(prisma, unitRef, 'PEGAWAI');
 });
 
@@ -50,7 +50,7 @@ afterAll(async () => {
 });
 
 describe('Jabatan', () => {
-  it('CRUD oleh ADMIN_HR; pegawai hanya membaca; validasi dan 404', async () => {
+  it('CRUD oleh UMUM; pegawai hanya membaca; validasi dan 404', async () => {
     as(null);
     expect((await invoke(r.listJabatan)).status).toBe(401);
     expect((await invoke(r.createJabatan, { method: 'POST', body: {} })).status).toBe(401);
@@ -89,7 +89,7 @@ describe('Jabatan', () => {
 });
 
 describe('Wilayah', () => {
-  it('CRUD hierarki provinsi → kabupaten oleh ADMIN_HR', async () => {
+  it('CRUD hierarki provinsi → kabupaten oleh UMUM', async () => {
     as(null);
     expect((await invoke(r.listWilayah)).status).toBe(401);
     expect((await invoke(r.createWilayah, { method: 'POST', body: {} })).status).toBe(401);

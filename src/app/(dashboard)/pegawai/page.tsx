@@ -87,7 +87,7 @@ function StatusBadge({ status }: { status: string }) {
 export default function PegawaiPage() {
   const router = useRouter();
   const { data: session } = useSession();
-  const canSyncMenara = ["PPK", "ADMIN_HR"].includes(session?.user?.pegawai?.role ?? "");
+  const canSyncMenara = ["KEPALA", "UMUM"].includes(session?.user?.pegawai?.role ?? "");
 
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("");

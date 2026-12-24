@@ -14,6 +14,7 @@ export interface UnitKerjaData {
   name: string;
   code: string;
   kepalaId?: string | null;
+  jenisSatker?: "PROVINSI" | "KABKOTA" | null;
   level: number;
   sortOrder: number;
   createdAt: string;

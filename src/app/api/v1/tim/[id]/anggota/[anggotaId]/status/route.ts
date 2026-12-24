@@ -3,11 +3,11 @@
  *
  * Mengubah status lapangan (SESUAI/TIDAK_AKTIF) + catatan satu baris
  * AnggotaTim. Terpisah dari PATCH .../anggota/[anggotaId] (yang hanya untuk
- * ubah peran isKetua, khusus PPK/ADMIN_HR) agar blast radius otorisasi yang
- * lebih luas di sini (self/ketua/PPK/ADMIN_HR) tidak memperluas gate isKetua.
+ * ubah peran isKetua, khusus Kepala/Bagian Umum) agar blast radius otorisasi yang
+ * lebih luas di sini (self/ketua/Kepala/Bagian Umum) tidak memperluas gate isKetua.
  *
  * Policy: pegawai boleh mengubah statusnya sendiri, ketua tim boleh mengubah
- * status anggota TIM ITU, PPK/ADMIN_HR boleh mengubah siapa pun. Selainnya 403.
+ * status anggota TIM ITU, Kepala/Bagian Umum boleh mengubah siapa pun. Selainnya 403.
  * Tim/anggota di luar scope URL → 404 (tidak membocorkan keberadaan, sama
  * seperti route tim lain). Keanggotaan yang sudah berakhir → 409 (use case).
  */
@@ -22,7 +22,7 @@ import { UpdateAnggotaTimStatusSchema } from "@/shared/validations/tim.validatio
 import { auth } from "@/infrastructure/auth/auth";
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { NotFoundError } from "@/application/errors/NotFoundError";
-import { isPPK, isAdminOrHR } from '@/application/policies/role-policy';
+import { isKepala, isKepalaOrUmum } from '@/application/policies/role-policy';
 import { findAnggotaTimInTim } from '@/application/policies/access-tim-policy';
 import { isKetuaTim } from '@/application/policies/team-membership';
 import { prisma } from '@/infrastructure/database/prisma/client';
@@ -34,7 +34,7 @@ type Params = { params: Promise<{ id: string; anggotaId: string }> };
 // PATCH /api/v1/tim/:id/anggota/:anggotaId/status
 /**
  * PATCH — Ubah status lapangan + catatan. Pegawai boleh mengubah miliknya
- * sendiri, ketua tim boleh mengubah anggota tim itu, PPK/ADMIN_HR boleh
+ * sendiri, ketua tim boleh mengubah anggota tim itu, Kepala/Bagian Umum boleh
  * mengubah siapa pun. Selainnya ditolak 403.
  */
 export async function PATCH(request: NextRequest, { params }: Params) {
@@ -60,13 +60,13 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       throw new NotFoundError("Anggota tim not found");
     }
 
-    // Gate: diri sendiri, ketua tim ini, atau PPK/ADMIN_HR. Selainnya 403.
+    // Gate: diri sendiri, ketua tim ini, atau Kepala/Bagian Umum. Selainnya 403.
     const isSelf = anggotaRow.pegawaiId === pegawaiId;
     const isKetuaOfThisTim = isSelf ? false : await isKetuaTim(prisma, pegawaiId, timId);
-    const isPrivileged = isPPK(session) || isAdminOrHR(session);
+    const isPrivileged = isKepala(session) || isKepalaOrUmum(session);
     if (!isSelf && !isKetuaOfThisTim && !isPrivileged) {
       throw new AuthorizationError(
-        "Forbidden: hanya pegawai yang bersangkutan, ketua tim, atau PPK/ADMIN_HR yang dapat mengubah status keanggotaan",
+        "Forbidden: hanya pegawai yang bersangkutan, ketua tim, atau Kepala/Bagian Umum yang dapat mengubah status keanggotaan",
       );
     }
 

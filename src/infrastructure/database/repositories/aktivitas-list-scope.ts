@@ -16,7 +16,7 @@ export interface AktivitasListScope {
   unitKerjaId: string | null;
 }
 
-const ADMIN_ROLES = new Set(['PPK', 'ADMIN_HR']);
+const ADMIN_ROLES = new Set(['KEPALA', 'UMUM']);
 
 /**
  * Baris belum tertaut yang boleh dilihat aktor non-admin (M2 §4.4): milik
@@ -48,7 +48,7 @@ function buildUnlinkedVisibleWhere(pegawaiId: string): Prisma.AktivitasWhereInpu
 /**
  * Membangun klausa WHERE Prisma untuk membatasi daftar Aktivitas
  * sesuai scope aktor:
- * - Admin (PPK/ADMIN_HR): tidak ada pembatasan.
+ * - Admin (Kepala/Bagian Umum): tidak ada pembatasan.
  * - Selain admin: aktivitas tertaut lewat scope RK Anggota, ditambah aktivitas
  *   belum tertaut yang terlihat menurut aturan M2.
  */

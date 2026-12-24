@@ -2,7 +2,7 @@
 
 
 /**
- * Modul: Komponen: PPKDashboard.tsx
+ * Modul: Komponen: KepalaDashboard.tsx
  * Tanggung jawab: Komponen UI reusable presentasi.
  */
 
@@ -33,8 +33,8 @@ interface Props {
   session: Session;
 }
 
-/** Komponen: PPKDashboard. */
-export function PPKDashboard({ session: _ }: Props) {
+/** Komponen: KepalaDashboard. */
+export function KepalaDashboard({ session: _ }: Props) {
   const { data } = useDashboardMetrics();
   const stats = data?.data?.stats;
 

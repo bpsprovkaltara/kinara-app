@@ -17,7 +17,7 @@ const PEGAWAI_BIASA = [
 describe('buildNavGroups', () => {
   it.each([
     [
-      'PPK',
+      'KEPALA',
       false,
       [
         'Overview: Dashboard',
@@ -29,7 +29,7 @@ describe('buildNavGroups', () => {
       ],
     ],
     [
-      'ADMIN_HR',
+      'UMUM',
       false,
       [
         'Overview: Dashboard',
@@ -85,7 +85,7 @@ describe('buildNavGroups', () => {
   });
 
   it('memakai href sebagai id item dan memberi ikon pada tiap item', () => {
-    for (const item of buildNavGroups('PPK', true).flatMap((group) => group.items)) {
+    for (const item of buildNavGroups('KEPALA', true).flatMap((group) => group.items)) {
       expect(item.id).toBe(item.href);
       expect(item.icon).toBeTruthy();
     }
@@ -93,7 +93,7 @@ describe('buildNavGroups', () => {
 });
 
 describe('findActiveNavId', () => {
-  const groups = buildNavGroups('PPK', true);
+  const groups = buildNavGroups('KEPALA', true);
 
   it.each([
     ['/dashboard', '/dashboard'],

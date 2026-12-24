@@ -1,7 +1,7 @@
 /**
  * Modul: Use case: UpdateAnggotaTimStatus (issue #54)
  * Tanggung jawab: Ubah status lapangan (SESUAI/TIDAK_AKTIF) + catatan pada
- *   satu baris AnggotaTim. Otorisasi (self/ketua/PPK/ADMIN_HR) adalah
+ *   satu baris AnggotaTim. Otorisasi (self/ketua/Kepala/Bagian Umum) adalah
  *   tanggung jawab route (lihat access policy di sana) — use case ini hanya
  *   menjaga invariant domain: baris harus ada (belum-berakhir dijaga repository).
  */

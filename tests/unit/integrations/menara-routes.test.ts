@@ -12,7 +12,7 @@ vi.mock('@/application/composition/menara-sync', () => ({
   saveMenaraUnitMappings: mocks.saveMappings,
 }));
 
-const admin = { user: { pegawai: { role: 'ADMIN_HR' } } };
+const admin = { user: { pegawai: { role: 'UMUM' } } };
 
 describe('route integrasi Menara', () => {
   beforeEach(() => { vi.clearAllMocks(); mocks.auth.mockResolvedValue(admin); mocks.cronValid.mockReturnValue(true); });

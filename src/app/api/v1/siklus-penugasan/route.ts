@@ -15,7 +15,7 @@ import {
   resolveListSiklusPenugasanUseCase,
 } from '@/application/composition/siklus-penugasan';
 import { prisma } from '@/infrastructure/database/prisma/client';
-import { isAdminOrHR } from '@/application/policies/role-policy';
+import { isKepalaOrUmum } from '@/application/policies/role-policy';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { unwrap } from '@/interface-adapters/http/unwrap';
@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
     const filters = { ...query.data };
 
     // Untuk non-admin/HR: batasi tampilan hanya ke tim yang diikuti pegawai.
-    if (!isAdminOrHR(session)) {
+    if (!isKepalaOrUmum(session)) {
       const requestedTimIds = [
         ...(filters.timId ? [filters.timId] : []),
         ...(filters.timIds ?? []),

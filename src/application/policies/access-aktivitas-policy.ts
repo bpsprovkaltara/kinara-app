@@ -16,7 +16,7 @@ export type AccessDecision = {
   context?: { isOwner: boolean; isKetua: boolean; isAdmin: boolean };
 };
 
-const ADMIN_ROLES = ["PPK", "ADMIN_HR"];
+const ADMIN_ROLES = ["KEPALA", "UMUM"];
 
 const rkAnggotaAccessSelect = {
   anggota: {
@@ -245,7 +245,7 @@ export async function evaluateCreateAktivitasAccess(
 
 /**
  * Menentukan pemilik (`pegawaiId`) aktivitas yang dibuat (M2 §3.3/§5.1):
- * default aktor sendiri; menyebut pegawai lain hanya boleh PPK/ADMIN_HR dan
+ * default aktor sendiri; menyebut pegawai lain hanya boleh Kepala/Bagian Umum dan
  * target harus Pegawai AKTIF yang belum dihapus. Melempar AuthorizationError (403)
  * atau NotFoundError (404) seperti helper policy lain di file ini.
  */
@@ -261,7 +261,7 @@ export async function resolveCreateAktivitasOwner(
     select: { role: true },
   });
   if (!ADMIN_ROLES.includes(actor?.role ?? '')) {
-    throw new AuthorizationError('Hanya PPK/ADMIN_HR yang dapat mencatat aktivitas untuk pegawai lain');
+    throw new AuthorizationError('Hanya Kepala/Bagian Umum yang dapat mencatat aktivitas untuk pegawai lain');
   }
 
   const target = await prisma.pegawai.findFirst({

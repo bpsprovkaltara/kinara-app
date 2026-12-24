@@ -202,7 +202,7 @@ async function setupFixture(): Promise<ScopeFixture> {
   });
   const unitASession = { id: unitA.id, code: unitA.code, name: unitA.name };
   const unitBSession = { id: unitB.id, code: unitB.code, name: unitB.name };
-  const admin = await createPegawaiFixture('01', unitA.id, unitASession, 'PPK');
+  const admin = await createPegawaiFixture('01', unitA.id, unitASession, 'KEPALA');
   const atasanA = await createPegawaiFixture('02', unitA.id, unitASession, 'ATASAN');
   const pegawaiA = await createPegawaiFixture('03', unitA.id, unitASession, 'PEGAWAI');
   const pegawaiB = await createPegawaiFixture('04', unitB.id, unitBSession, 'PEGAWAI');
@@ -323,7 +323,7 @@ describe('Role-based list API scoping (HTTP)', () => {
     expect(rkAnggota.res.status).toBe(400);
   });
 
-  it('allows PPK to list records from all units', async () => {
+  it('allows KEPALA to list records from all units', async () => {
     const session = sessionFor(fx.admin);
 
     expectOnlyIds(idsFrom((await getJson(getProyek, '/api/v1/proyek', session)).json), [

@@ -7,7 +7,7 @@ import {
 describe("evaluateProyekAccessPolicy", () => {
   it("allows admin", async () => {
     const prisma = {
-      pegawai: { findUnique: async () => ({ role: "ADMIN_HR" }) },
+      pegawai: { findUnique: async () => ({ role: "UMUM" }) },
     } as any;
     const decision = await evaluateProyekAccessPolicy(prisma, "a1", "rk-1");
     expect(decision.allowed).toBe(true);

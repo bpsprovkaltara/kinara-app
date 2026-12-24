@@ -38,7 +38,7 @@ beforeAll(async () => {
   ketuaLain = await createM2Pegawai(prisma, unitKerja);
   ketuaTimDihapus = await createM2Pegawai(prisma, unitKerja);
   pegawaiLain = await createM2Pegawai(prisma, unitKerja);
-  admin = await createM2Pegawai(prisma, unitKerja, 'PPK');
+  admin = await createM2Pegawai(prisma, unitKerja, 'KEPALA');
 
   timId = (
     await createM2Tim(prisma, unitKerja.id, periode.id, [{ pegawaiId: owner.id }, { pegawaiId: ketua.id, isKetua: true }])
@@ -123,9 +123,9 @@ describe('Alur existing mengabaikan aktivitas belum tertaut', () => {
     }
   });
 
-  it('aktivitas terbaru dashboard (PPK)', async () => {
+  it('aktivitas terbaru dashboard (KEPALA)', async () => {
     const dashboard = new PrismaDashboardRepository(prisma);
-    const rows = await dashboard.findRecentActivities({ role: 'PPK', pegawaiId: admin.id, unitKerjaId: admin.unitKerja.id });
+    const rows = await dashboard.findRecentActivities({ role: 'KEPALA', pegawaiId: admin.id, unitKerjaId: admin.unitKerja.id });
     // Row dashboard tidak membawa id; bedakan lewat nama.
     const names = rows.map((r) => r.name);
     expect(names).toContain(NAMA_TERTAUT);

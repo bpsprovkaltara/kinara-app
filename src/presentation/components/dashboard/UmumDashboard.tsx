@@ -2,7 +2,7 @@
 
 
 /**
- * Modul: Komponen: AdminHRDashboard.tsx
+ * Modul: Komponen: UmumDashboard.tsx
  * Tanggung jawab: Komponen UI reusable presentasi.
  */
 
@@ -16,8 +16,8 @@ interface Props {
   session: Session;
 }
 
-/** Komponen: AdminHRDashboard. */
-export function AdminHRDashboard({ session: _ }: Props) {
+/** Komponen: UmumDashboard. */
+export function UmumDashboard({ session: _ }: Props) {
   const { data } = useDashboardMetrics();
   const stats = data?.data?.stats;
 

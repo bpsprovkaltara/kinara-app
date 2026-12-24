@@ -1,7 +1,7 @@
 /**
  * API Route: POST /api/v1/iku/[id]/revisi/reject
  *
- * PPK Prov menolak usulan revisi target IKU anak.
+ * KEPALA Prov menolak usulan revisi target IKU anak.
  * Efek: target tetap, targetUsulan dibersihkan, status DITOLAK.
  */
 
@@ -17,7 +17,7 @@ import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { getUnitKerjaIdFromSession } from "@/application/policies/unit-scope-policy";
 import { unwrap } from '@/interface-adapters/http/unwrap';
 
-/** POST /api/v1/iku/[id]/revisi/reject — PPK Prov tolak revisi target IKU */
+/** POST /api/v1/iku/[id]/revisi/reject — KEPALA Prov tolak revisi target IKU */
 export async function POST(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -30,10 +30,10 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Hanya PPK yang boleh menolak revisi
+    // Hanya Kepala yang boleh menolak revisi
     const role = session.user?.pegawai?.role;
-    if (role !== "PPK") {
-      throw new AuthorizationError("Hanya PPK yang dapat menolak revisi target IKU");
+    if (role !== "KEPALA") {
+      throw new AuthorizationError("Hanya Kepala yang dapat menolak revisi target IKU");
     }
 
     const unitKerjaId = getUnitKerjaIdFromSession(session);

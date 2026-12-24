@@ -14,7 +14,7 @@ import { AddAnggotaTimSchema, AnggotaTimListQuerySchema } from '@/shared/validat
 import { auth } from '@/infrastructure/auth/auth';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { NotFoundError } from '@/application/errors/NotFoundError';
-import { isAdminOrHR } from '@/application/policies/role-policy';
+import { isKepalaOrUmum } from '@/application/policies/role-policy';
 import { canReadTim } from '@/application/policies/access-tim-policy';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
@@ -58,7 +58,7 @@ export async function GET(request: NextRequest, { params }: Params) {
 }
 
 // POST /api/v1/tim/:id/anggota - Add anggota to tim
-/** POST — Membuat resource. Hanya PPK dan ADMIN_HR yang diizinkan menambah anggota tim. */
+/** POST — Membuat resource. Hanya Kepala dan UMUM yang diizinkan menambah anggota tim. */
 export async function POST(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
@@ -70,10 +70,10 @@ export async function POST(request: NextRequest, { params }: Params) {
 
     const { id: timId } = await params;
 
-    // Gate: hanya PPK dan ADMIN_HR yang boleh mengelola komposisi tim
-    if (!isAdminOrHR(session)) {
+    // Gate: hanya KEPALA dan UMUM yang boleh mengelola komposisi tim
+    if (!isKepalaOrUmum(session)) {
       throw new AuthorizationError(
-        'Forbidden: Hanya PPK atau ADMIN_HR yang dapat menambah anggota tim',
+        'Forbidden: Hanya Kepala atau Bagian Umum yang dapat menambah anggota tim',
       );
     }
     // Tim terhapus/tidak ada → 404 (sama dengan GET); penulisan di repository

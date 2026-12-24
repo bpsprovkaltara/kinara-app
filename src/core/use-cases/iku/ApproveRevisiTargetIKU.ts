@@ -1,6 +1,6 @@
 /**
  * Modul: Use case: ApproveRevisiTargetIKU
- * Tanggung jawab: PPK Prov menyetujui revisi target IKU anak.
+ * Tanggung jawab: KEPALA Prov menyetujui revisi target IKU anak.
  *
  * Efek: target := targetUsulan, targetUsulan dibersihkan, status DISETUJUI.
  * Guard: IKU harus anak + aktor dari unit induk (Prov) + status USULAN_REVISI.
@@ -14,9 +14,9 @@ import { AppError, AuthorizationError, ConflictError, NotFoundError } from '@/co
 
 export interface ApproveRevisiTargetIKURequest {
   ikuId: string;
-  /** pegawaiId PPK Prov yang menyetujui */
+  /** pegawaiId KEPALA Prov yang menyetujui */
   actorPegawaiId: string;
-  /** unitKerjaId PPK Prov */
+  /** unitKerjaId KEPALA Prov */
   actorUnitKerjaId: string;
 }
 
@@ -54,7 +54,7 @@ export class ApproveRevisiTargetIKUUseCase {
         }
         // Unit induk dari Kab/Kota harus sama dengan unit aktor
         if (kabkota.indukId !== request.actorUnitKerjaId) {
-          return err(new AuthorizationError('Hanya PPK Provinsi pembina yang dapat menyetujui revisi'));
+          return err(new AuthorizationError('Hanya Kepala Provinsi pembina yang dapat menyetujui revisi'));
         }
       }
 

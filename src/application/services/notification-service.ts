@@ -99,7 +99,7 @@ export async function notifyProyekStatusChanged({
 }
 
 /**
- * Mengirim notifikasi ke semua PPK saat RK Ketua diajukan.
+ * Mengirim notifikasi ke semua KEPALA saat RK Ketua diajukan.
  * Best-effort — kegagalan dicatat di console, tidak dilempar.
  */
 export async function notifyRKKetuaSubmitted({
@@ -110,9 +110,9 @@ export async function notifyRKKetuaSubmitted({
   rkKetuaCode: string;
 }): Promise<void> {
   try {
-    // Notifikasi pengajuan hanya dikirim ke PPK — approver satu-satunya
+    // Notifikasi pengajuan hanya dikirim ke KEPALA — approver satu-satunya
     const admins = await prisma.pegawai.findMany({
-      where: { role: 'PPK', deletedAt: null },
+      where: { role: 'KEPALA', deletedAt: null },
       select: { userId: true },
     });
 
