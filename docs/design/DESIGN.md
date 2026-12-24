@@ -15,7 +15,7 @@ Do not create a marketing landing page when implementing an app screen. The firs
 - Primitives (registry copies, do not edit): `src/presentation/components/registry-ui/`
 - Patterns (registry copies, do not edit): `src/presentation/components/patterns/`
 - Kinara components: `src/presentation/components/shared/`, `layout/`, `ui/` and the module folders
-- Class merger: `src/shared/utils/cn.ts`
+- Class merger: `src/shared/utils/cn.ts` (re-exports the registry copy in `src/shared/lib/utils.ts`)
 - Icons: `lucide-react`
 - Fonts: Geist Sans (`geist/font/sans`) for UI, Fraunces (`next/font/google`, `font-serif`) for display headings on the login page
 
@@ -26,7 +26,7 @@ There is no `tailwind.config.ts`. Tailwind 4 reads the theme from `@theme` block
 - Never edit the registry copies. Override styles at the call site through `className`; `cn` (tailwind-merge) resolves conflicting utilities.
 - A gap in a registry item (missing variant, failing contrast, wrong behavior) is fixed in the design-system repository and pulled again. Workarounds stay at the call site with a comment explaining the gap.
 - Kinara-specific components are written outside the registry folders.
-- `bun run registry:check` pulls every item again and fails if any copy differs from git. See [registry-ui](../registry-ui.md).
+- `bun run registry:check` fails if any copy differs from the hash recorded in `bps-ui.lock.json`. See [registry-ui](../registry-ui.md).
 
 ## Tokens
 
