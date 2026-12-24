@@ -15,6 +15,7 @@ import { AppShell as RegistryAppShell } from "@/presentation/components/registry
 import type { AppSidebarNavItem } from "@/presentation/components/registry-ui/app-sidebar";
 import { SidebarAccount } from "@/presentation/components/registry-ui/sidebar-account";
 import { Button } from "@/presentation/components/registry-ui/button";
+import { KinaraMark } from "@/presentation/components/shared/kinara-mark";
 import { useIsKetuaTim } from "@/presentation/hooks/use-anggota-tim";
 import { buildNavGroups, findActiveNavId } from "./navigation";
 import { isAuditor } from "@/application/policies/role-policy";
@@ -66,11 +67,7 @@ function renderNavLink(item: AppSidebarNavItem, children: React.ReactNode) {
 function KinaraLogo({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <div className="w-9 h-9 shrink-0 rounded-lg bg-warning flex items-center justify-center">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <path d="M3 4h14M3 8h10M3 12h14M3 16h8" stroke="white" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-      </div>
+      <KinaraMark className="h-9 w-9 text-white" />
       {compact ? (
         <span className="sr-only">Kinara</span>
       ) : (
