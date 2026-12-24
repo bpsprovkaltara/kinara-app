@@ -191,8 +191,8 @@ export default function LoginPage() {
           >
             Kelola kinerja
             <br />
-            {/* Aksen amber via gradient teks untuk kesan premium */}
-            <span className="bg-gradient-to-r from-brand-accent to-warning bg-clip-text text-transparent">
+            {/* Aksen amber dengan warna merek */}
+            <span className="text-brand-accent">
               lebih terukur
             </span>{" "}
             dan
