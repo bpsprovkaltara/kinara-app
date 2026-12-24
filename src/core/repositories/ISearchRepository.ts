@@ -41,6 +41,15 @@ export interface SearchTimItem {
   name: string;
 }
 
+/** Item pencarian Bahan: tautan atau berkas yang bisa langsung dibuka. */
+export interface SearchBahanItem {
+  id: string;
+  judul: string;
+  url: string | null;
+  filePath: string | null;
+  tags: string[];
+}
+
 /** Hasil pencarian global lintas domain. */
 export interface GlobalSearchResult {
   proyek: SearchItemCodeName[];
@@ -49,6 +58,7 @@ export interface GlobalSearchResult {
   tim: SearchTimItem[];
   pegawai: SearchPegawaiItem[];
   aktivitas: SearchAktivitasItem[];
+  bahan: SearchBahanItem[];
 }
 
 /** Parameter input pencarian global. */
