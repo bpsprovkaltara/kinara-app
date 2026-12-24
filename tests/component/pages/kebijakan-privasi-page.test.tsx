@@ -13,6 +13,7 @@ describe('Halaman kebijakan privasi', () => {
     expect(text).toContain('drive.file');
     expect(text).toContain('lihat saja');
     expect(text).toContain('terenkripsi');
+    expect(text).toContain('per tahun, bulan, proyek, dan kegiatan');
     expect(text).not.toContain('drive.readonly');
     expect(metadata.title).toBe('Kebijakan Privasi — Kinara');
   });
