@@ -67,7 +67,7 @@ export default function KebijakanPrivasiPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li>
             Bukti dukung yang Anda pilih disimpan di folder <strong>Kinara - Bukti Dukung</strong> di Drive Anda sendiri,
-            dikelompokkan per tahun, bulan, proyek, dan kegiatan. Berkas tetap milik Anda.
+            dikelompokkan per tahun, bulan, proyek, dan kegiatan. Nama berkas memuat bulan, nama aktivitas, dan judul bukti. Berkas tetap milik Anda.
           </li>
           <li>
             Setiap berkas dibagikan sebagai <strong>lihat saja</strong> kepada siapa pun yang memegang tautannya, agar
