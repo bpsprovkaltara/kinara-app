@@ -138,13 +138,15 @@ function AccountFooter({ collapsed }: { collapsed: boolean }) {
 
 interface AppShellProps {
   children: React.ReactNode;
+  /** Status ketua tim dari server; mengisi cache React Query sejak render pertama. */
+  initialIsKetuaTim?: boolean;
 }
 
 /** Komponen: AppShell. */
-export function AppShell({ children }: AppShellProps) {
+export function AppShell({ children, initialIsKetuaTim }: AppShellProps) {
   const pathname = usePathname() || "";
   const { data: session } = useSession();
-  const { isKetuaTim, isKetuaTimPending } = useIsKetuaTim();
+  const { isKetuaTim, isKetuaTimPending } = useIsKetuaTim(initialIsKetuaTim);
   const role = session?.user?.pegawai?.role;
 
   // Grup baru dirender setelah status ketua tim diketahui, supaya menu tidak berkedip.
