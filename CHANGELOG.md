@@ -13,6 +13,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Inline task creation on task page with enhanced dropdown
 - Pegawai detail page (`/pegawai/[id]`)
 - IKU, RK Anggota, RK Ketua, and Tim dashboard pages
+- Public privacy policy page at `/kebijakan-privasi` for the Google OAuth consent screen, linked from the login footer
 - Optional "Masuk dengan Google" for existing active pegawai (no account creation, roles unchanged, password login kept; off until `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set)
 
 ### Changed

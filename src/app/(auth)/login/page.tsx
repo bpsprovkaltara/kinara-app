@@ -393,7 +393,7 @@ export default function LoginPage() {
             </a>{" "}
             dan{" "}
             <a
-              href="#"
+              href="/kebijakan-privasi"
               className="text-content-secondary hover:text-content-primary underline underline-offset-2"
             >
               Kebijakan Privasi

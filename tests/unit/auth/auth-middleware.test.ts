@@ -55,6 +55,7 @@ describe('authMiddleware', () => {
     expect(await run(request('/api/v1/aktivitas'))).toMatchObject({ kind: 'json', status: 401 });
     expect(await run(request('/dashboard/task'))).toMatchObject({ kind: 'redirect', location: '/login' });
     expect((await run(request('/login'))).kind).toBe('next');
+    expect((await run(request('/kebijakan-privasi'))).kind).toBe('next');
     // GET ke endpoint login mobile tetap dilindungi
     expect(await run(request('/api/v1/auth/login'))).toMatchObject({ kind: 'json', status: 401 });
   });
