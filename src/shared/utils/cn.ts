@@ -2,12 +2,7 @@
  * Utility: cn (className)
  *
  * Merges Tailwind CSS classes safely using clsx and tailwind-merge.
+ * Implementasinya salinan registry @bps (src/shared/lib/utils.ts); jangan diubah di sini.
  */
 
-import { type ClassValue, clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
-
-/** Util: cn. */
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
+export { cn } from '@/shared/lib/utils';

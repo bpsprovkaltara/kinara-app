@@ -21,6 +21,7 @@ function makeSearchResult(): GlobalSearchResult {
     tim: [{ id: 't-1', name: 'Tim Alpha' }],
     pegawai: [{ id: 'pg-1', namaLengkap: 'Budi Santoso', nip: '123456', jabatan: 'Staff' }],
     aktivitas: [{ id: 'ak-1', name: 'Aktivitas 1', code: 'AKT-001', status: 'TODO' }],
+    bahan: [{ id: 'bh-1', judul: 'Pedoman Alpha', url: 'https://contoh.test/pedoman', filePath: null, tags: ['pedoman'] }],
   };
 }
 
@@ -73,6 +74,7 @@ describe('GlobalSearchUseCase', () => {
       tim: [],
       pegawai: [],
       aktivitas: [],
+      bahan: [],
     }));
     const repo = { globalSearch } as unknown as ISearchRepository;
 

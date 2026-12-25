@@ -3,9 +3,9 @@ import { expect, test } from '@playwright/test';
 import { submitLogin as submit, TEST_PASSWORD } from './roles';
 
 test.describe('form login', () => {
-  test('akun aktif masuk ke dashboard', async ({ page }) => {
+  test('akun pegawai aktif langsung masuk ke Aktivitas Saya', async ({ page }) => {
     await submit(page, 'pegawai@test.local', TEST_PASSWORD);
-    await page.waitForURL(/\/dashboard/);
+    await page.waitForURL((url) => url.pathname === '/task');
     await expect(page.getByRole('navigation').first()).toBeVisible();
   });
 

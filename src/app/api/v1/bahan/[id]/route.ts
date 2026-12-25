@@ -9,6 +9,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
+import { invalidateSearch } from '@/infrastructure/cache/api-cache-invalidation';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { UpdateBahanSchema } from '@/shared/validations/bahan.validation';
@@ -69,6 +70,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
     await loadEditableBahan(id, getPegawaiIdFromSession(session));
     const result = unwrap(await resolveUpdateBahanUseCase().execute(id, v.data));
+    await invalidateSearch();
     return ok(result.bahan?.toJSON());
   });
 }
@@ -83,6 +85,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
     const { id } = await params;
     await loadEditableBahan(id, getPegawaiIdFromSession(session));
     unwrap(await resolveDeleteBahanUseCase().execute(id));
+    await invalidateSearch();
     return noContent();
   });
 }
