@@ -28,8 +28,14 @@ export const createLampiranSchema = z
     originalFileName: z.string().max(255).optional(),
     mimeType: z.string().max(100).optional(),
     sizeBytes: z.coerce.number().int().positive().optional(),
+    /** GDRIVE: staged upload dipindah ke Google Drive pegawai; default disimpan di Kinara. */
+    storage: z.enum(['LOCAL', 'GDRIVE']).optional(),
   })
-  .refine((d) => !!(d.url || d.filePath), 'Lampiran harus berupa file atau URL');
+  .refine((d) => !!(d.url || d.filePath), 'Lampiran harus berupa file atau URL')
+  .refine((d) => d.storage !== 'GDRIVE' || !!d.filePath, {
+    message: 'Penyimpanan Google Drive hanya untuk berkas yang diunggah',
+    path: ['storage'],
+  });
 
 export const rejectLampiranSchema = z.object({
   catatanRevisi: z.string().min(1).max(2000),
