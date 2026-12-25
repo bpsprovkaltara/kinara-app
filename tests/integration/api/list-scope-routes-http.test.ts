@@ -203,7 +203,9 @@ async function setupFixture(): Promise<ScopeFixture> {
   const unitASession = { id: unitA.id, code: unitA.code, name: unitA.name };
   const unitBSession = { id: unitB.id, code: unitB.code, name: unitB.name };
   const admin = await createPegawaiFixture('01', unitA.id, unitASession, 'KEPALA');
-  const atasanA = await createPegawaiFixture('02', unitA.id, unitASession, 'ATASAN');
+  // Atasan langsung di unit A tanpa keterlibatan tim/proyek. Sejak ATASAN dihapus
+  // (ADR 0010) ia tidak lagi mendapat scope seluruh unit.
+  const atasanA = await createPegawaiFixture('02', unitA.id, unitASession, 'PEGAWAI');
   const pegawaiA = await createPegawaiFixture('03', unitA.id, unitASession, 'PEGAWAI');
   const pegawaiB = await createPegawaiFixture('04', unitB.id, unitBSession, 'PEGAWAI');
   const periode = await createTestPeriode(prisma, {
@@ -351,27 +353,17 @@ describe('Role-based list API scoping (HTTP)', () => {
     expectOnlyIds(pegawaiIds, [fx.admin.id, fx.atasanA.id, fx.pegawaiA.id, fx.pegawaiB.id]);
   });
 
-  it('scopes ATASAN lists to their unit kerja', async () => {
+  it('gives a pegawai outside any tim no unit-wide lists (ATASAN removed)', async () => {
     const session = sessionFor(fx.atasanA);
 
-    expectOnlyIds(idsFrom((await getJson(getProyek, '/api/v1/proyek', session)).json), [
-      fx.proyekAId,
-    ]);
-    expectOnlyIds(idsFrom((await getJson(getRKAnggota, '/api/v1/rk-anggota', session)).json), [
-      fx.rkAnggotaAId,
-    ]);
-    expectOnlyIds(idsFrom((await getJson(getKegiatan, '/api/v1/kegiatan', session)).json), [
-      fx.kegiatanAId,
-    ]);
-    expectOnlyIds(idsFrom((await getJson(getAktivitas, '/api/v1/aktivitas', session)).json), [
-      fx.aktivitasAId,
-    ]);
-    expectOnlyIds(idsFrom((await getJson(getRKKetua, '/api/v1/rk-ketua', session)).json), [
-      fx.rkKetuaAId,
-    ]);
+    expectOnlyIds(idsFrom((await getJson(getProyek, '/api/v1/proyek', session)).json), []);
+    expectOnlyIds(idsFrom((await getJson(getRKAnggota, '/api/v1/rk-anggota', session)).json), []);
+    expectOnlyIds(idsFrom((await getJson(getKegiatan, '/api/v1/kegiatan', session)).json), []);
+    expectOnlyIds(idsFrom((await getJson(getAktivitas, '/api/v1/aktivitas', session)).json), []);
+    expectOnlyIds(idsFrom((await getJson(getRKKetua, '/api/v1/rk-ketua', session)).json), []);
 
-    const pegawaiIds = idsFrom((await getJson(getPegawai, '/api/v1/pegawai', session)).json);
-    expectOnlyIds(pegawaiIds, [fx.admin.id, fx.atasanA.id, fx.pegawaiA.id]);
+    const pegawai = await getJson(getPegawai, '/api/v1/pegawai', session);
+    expect(pegawai.res.status).toBe(403);
   });
 
   it('filters aktivitas lists by assigned pegawai within the caller scope', async () => {
@@ -484,7 +476,7 @@ describe('Role-based list API scoping (HTTP)', () => {
     );
 
     expect(adminOtherUnit.res.status).toBe(200);
-    expect(atasanOwnUnit.res.status).toBe(200);
+    expect(atasanOwnUnit.res.status).toBe(404);
     expect(pegawaiOwn.res.status).toBe(200);
     expect(pegawaiOtherUnit.res.status).toBe(404);
   });
@@ -520,7 +512,7 @@ describe('Role-based list API scoping (HTTP)', () => {
     );
 
     expect(adminOtherUnit.res.status).toBe(200);
-    expect(atasanOwnUnit.res.status).toBe(200);
+    expect(atasanOwnUnit.res.status).toBe(404);
     expect(pegawaiOwn.res.status).toBe(200);
     expect(pegawaiOtherUnit.res.status).toBe(404);
   });
@@ -556,7 +548,7 @@ describe('Role-based list API scoping (HTTP)', () => {
     );
 
     expect(adminOtherUnit.res.status).toBe(200);
-    expect(atasanOwnUnit.res.status).toBe(200);
+    expect(atasanOwnUnit.res.status).toBe(404);
     expect(pegawaiOwn.res.status).toBe(200);
     expect(pegawaiOtherUnit.res.status).toBe(404);
   });
@@ -592,7 +584,7 @@ describe('Role-based list API scoping (HTTP)', () => {
     );
 
     expect(adminOtherUnit.res.status).toBe(200);
-    expect(atasanOwnUnit.res.status).toBe(200);
+    expect(atasanOwnUnit.res.status).toBe(404);
     expect(pegawaiOwn.res.status).toBe(200);
     expect(pegawaiOtherUnit.res.status).toBe(404);
   });

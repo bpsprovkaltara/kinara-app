@@ -9,21 +9,16 @@ import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
 import type { PegawaiListScope } from '@/core/repositories/IPegawaiRepository';
 
 const ADMIN_ROLES = new Set(['KEPALA', 'UMUM']);
-const ATASAN_ROLE = 'ATASAN';
 
 /**
  * Membangun klausa WHERE Prisma untuk membatasi daftar Pegawai
- * sesuai scope aktor (admin: semua; ATASAN: unit; pegawai: diri sendiri).
+ * sesuai scope aktor (admin: semua; pegawai: diri sendiri).
  */
 export function buildPegawaiScopeWhere(
   scope: PegawaiListScope,
 ): Prisma.PegawaiWhereInput {
   if (ADMIN_ROLES.has(scope.role)) return {};
 
-  if (scope.role === ATASAN_ROLE) {
-    return { unitKerjaId: scope.unitKerjaId ?? '__no_unit_kerja__' };
-  }
-
-  // Pegawai biasa: hanya data dirinya sendiri
+  // Pegawai biasa (termasuk ketua tim): hanya data dirinya sendiri
   return { id: scope.pegawaiId };
 }

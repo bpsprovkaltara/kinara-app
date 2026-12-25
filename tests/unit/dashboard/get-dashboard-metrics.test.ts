@@ -252,7 +252,7 @@ describe('GetDashboardMetricsUseCase', () => {
   describe('scope role diteruskan ke repo', () => {
     it('findScopedProjects dipanggil dengan scope yang sama dengan input', async () => {
       const repo = makeRepo();
-      const scope: DashboardScope = { role: 'ATASAN', pegawaiId: 'pg-5', unitKerjaId: 'uk-3' };
+      const scope: DashboardScope = { role: 'UMUM', pegawaiId: 'pg-5', unitKerjaId: 'uk-3' };
 
       await new GetDashboardMetricsUseCase(repo).execute(scope);
 
@@ -292,7 +292,7 @@ describe('GetDashboardMetricsUseCase', () => {
       const repo = makeRepo({
         unitMetrics: { unitPegawaiCount: 5, unitProyekCount: 2, unitProyekBerjalan: 1, unitActivityRows: [] },
       });
-      const scope: DashboardScope = { role: 'ATASAN', pegawaiId: 'pg-1', unitKerjaId: 'uk-99' };
+      const scope: DashboardScope = { role: 'UMUM', pegawaiId: 'pg-1', unitKerjaId: 'uk-99' };
 
       await new GetDashboardMetricsUseCase(repo).execute(scope);
 
@@ -303,7 +303,7 @@ describe('GetDashboardMetricsUseCase', () => {
       const repo = makeRepo({
         unitMetrics: { unitPegawaiCount: 8, unitProyekCount: 3, unitProyekBerjalan: 2, unitActivityRows: [] },
       });
-      const scope: DashboardScope = { role: 'ATASAN', pegawaiId: 'pg-1', unitKerjaId: 'uk-99' };
+      const scope: DashboardScope = { role: 'UMUM', pegawaiId: 'pg-1', unitKerjaId: 'uk-99' };
 
       const result = await new GetDashboardMetricsUseCase(repo).execute(scope);
       expect(result.ok).toBe(true);

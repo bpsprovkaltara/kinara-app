@@ -5,7 +5,6 @@
  * Cakupan sengaja sama dengan daftar tim (`getScopedTimFilters`) agar detail tidak
  * membuka tim yang tidak muncul di daftar:
  * - Kepala/Bagian Umum: semua tim.
- * - ATASAN: tim di unit kerjanya sendiri.
  * - Siapa pun: tim tempat ia menjadi anggota aktif.
  * Role dibaca dari database (bukan session) seperti policy access-* lainnya.
  */
@@ -30,7 +29,6 @@ export async function canReadTim(
   ]);
   if (!pegawai || !tim) return false;
   if (ADMIN_ROLES.includes(pegawai.role)) return true;
-  if (pegawai.role === 'ATASAN' && tim.unitKerjaId === pegawai.unitKerjaId) return true;
 
   const membership = await prisma.anggotaTim.findFirst({
     where: { timId, pegawaiId, deletedAt: null },

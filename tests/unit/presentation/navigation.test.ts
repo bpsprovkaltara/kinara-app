@@ -43,16 +43,8 @@ describe('buildNavGroups', () => {
         'Admin: Pegawai, Integrasi KIPAPP',
       ],
     ],
-    [
-      'ATASAN',
-      false,
-      [
-        'Kerja Saya: Ringkasan, Aktivitas Saya, Bahan',
-        'Rencana Kerja: Proyek, Kegiatan, RK Anggota',
-        'Perencanaan: Tim, RK Ketua, Rencana Kinerja',
-        'Monitoring: Capaian, Laporan Bulanan',
-      ],
-    ],
+    // Role lama ATASAN tidak dikenali lagi: mendarat di Ringkasan tanpa menu perencanaan.
+    ['ATASAN', false, TANPA_PERENCANAAN],
     ['PEGAWAI', false, PEGAWAI_BIASA],
     ['AUDITOR', false, TANPA_PERENCANAAN],
     [undefined, false, TANPA_PERENCANAAN],
@@ -62,8 +54,8 @@ describe('buildNavGroups', () => {
       [
         'Kerja Saya: Aktivitas Saya, Delegasi Tugas, Bahan, Ringkasan',
         'Rencana Kerja: Proyek, Kegiatan, RK Anggota',
-        'Perencanaan: Tim, RK Ketua, Rencana Kinerja',
-        'Monitoring: Laporan Bulanan',
+        'Perencanaan: IKU, Tim, RK Ketua, Rencana Kinerja',
+        'Monitoring: Capaian, Laporan Bulanan',
       ],
     ],
     [

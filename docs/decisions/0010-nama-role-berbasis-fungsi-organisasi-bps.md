@@ -14,10 +14,12 @@ Jabatan yang setara bernama berbeda antar level: Kepala Bagian Umum provinsi set
 - Kode role memakai fungsi yang sama di semua satker: `PPK` menjadi `KEPALA`, `ADMIN_HR` menjadi `UMUM`. Hak akses tidak berubah.
 - Label tampilan diturunkan dari `UnitKerja.jenisSatker` lewat `roleLabel()` di `src/shared/constants/role.constants.ts`: Kepala BPS Provinsi / Kepala BPS Kabupaten/Kota, Bagian Umum / Subbagian Umum, dengan label netral bila satker tidak diketahui.
 - Migrasi memakai `ALTER TYPE ... RENAME VALUE` sehingga baris pegawai yang ada ikut berubah tanpa backfill.
-- Ketua Tim tidak disimpan sebagai role. Status ketua dibaca dari keanggotaan tim aktif (`AnggotaTim.isKetua`), dan `ATASAN` dihapus pada perubahan lanjutan.
+- Ketua Tim tidak disimpan sebagai role. Status ketua dibaca dari keanggotaan tim aktif (`AnggotaTim.isKetua`); `ATASAN` dihapus dan pegawai ber-role ATASAN menjadi PEGAWAI. Ketua tim membaca tim, RK, proyek, dan aktivitas timnya sendiri serta daftar IKU, tetapi tidak lagi seluruh tim dan pegawai di satkernya.
 
 ## Consequences
 
 - Klien yang membaca string role (Kinara Mobile, token bearer) harus mengikuti nama baru.
 - Nama fungsi policy ikut berubah: `isKepala`, `isKepalaOrUmum`.
+- Mengganti ketua tidak lagi meninggalkan hak akses di pegawai lama, karena tidak ada role yang perlu dikembalikan.
+- Atasan langsung (`Pegawai.atasanId`) tetap ada sebagai data hierarki dan tidak memberi hak akses.
 - ADR dan CHANGELOG lama tetap memakai nama lama sebagai catatan sejarah.

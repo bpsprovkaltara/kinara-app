@@ -12,7 +12,7 @@ const passwordHasher = new BunPasswordHasher();
 /** Bukan rahasia: sandi bersama semua akun uji. */
 export const TEST_PASSWORD = process.env.TEST_PASSWORD || 'Test1234!';
 
-type Role = 'KEPALA' | 'UMUM' | 'ATASAN' | 'PEGAWAI' | 'AUDITOR';
+type Role = 'KEPALA' | 'UMUM' | 'PEGAWAI' | 'AUDITOR';
 
 export interface TestAccountFixture {
   key: string;
@@ -33,7 +33,8 @@ export const TEST_UNITS = {
 const ROLE_ACCOUNTS: Array<[key: string, role: Role, name: string]> = [
   ['kepala', 'KEPALA', 'Uji Kepala'],
   ['umum', 'UMUM', 'Uji Bagian Umum'],
-  ['atasan', 'ATASAN', 'Uji Atasan'],
+  // Atasan langsung (Pegawai.atasanId) pegawai lain; bukan role tersendiri.
+  ['atasan', 'PEGAWAI', 'Uji Atasan'],
   ['pegawai', 'PEGAWAI', 'Uji Pegawai'],
   ['auditor', 'AUDITOR', 'Uji Auditor'],
 ];
@@ -96,7 +97,7 @@ export async function seedTestAccounts(prisma: PrismaClient) {
       golongan: 'III/a',
       tanggalMasuk: new Date('2020-01-01T00:00:00.000Z'),
       status: account.active ? ('AKTIF' as const) : ('NON_AKTIF' as const),
-      atasanId: account.role === 'PEGAWAI' && account.unit === 'A' ? atasanPegawaiId : null,
+      atasanId: account.role === 'PEGAWAI' && account.unit === 'A' && account.email !== atasanEmail ? atasanPegawaiId : null,
       deletedAt: null,
     };
     const pegawai: { id: string } = await prisma.pegawai.upsert({

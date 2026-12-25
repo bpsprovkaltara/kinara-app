@@ -4,7 +4,7 @@
  * - Self boleh mengubah status miliknya sendiri.
  * - Ketua tim boleh mengubah status anggota TIM ITU.
  * - Kepala/Bagian Umum boleh mengubah status siapa pun.
- * - Selainnya (outsider, ATASAN yang bukan ketua tim ini) -> 403.
+ * - Selainnya (outsider, atasan langsung, ketua tim lain) -> 403.
  * - Baris di luar scope tim (IDOR) -> 404.
  * - Keanggotaan yang sudah berakhir (tanggalSelesai/deletedAt terisi) -> 409.
  * - Body tidak valid -> 400.
@@ -92,7 +92,7 @@ describe('PATCH /api/v1/tim/:id/anggota/:anggotaId/status (issue #54) — matrik
     }
   });
 
-  it('outsider dan ATASAN yang bukan ketua tim ini -> 403', async () => {
+  it('outsider, atasan langsung, dan ketua tim lain -> 403', async () => {
     const anggotaId = await anggotaRowId(fx.tim.id, fx.anggota.id);
     for (const actor of [fx.outsider, fx.atasan, other.ketua]) {
       as(actor);

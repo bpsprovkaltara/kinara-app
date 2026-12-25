@@ -66,7 +66,7 @@ describe('resolveKipappImportAccess', () => {
 
     const access = await resolveKipappImportAccess(
       prisma,
-      { user: { id: 'u-ketua', pegawai: { id: 'peg-ketua-a', role: 'ATASAN' } } },
+      { user: { id: 'u-ketua', pegawai: { id: 'peg-ketua-a', role: 'PEGAWAI' } } },
       'tim-a',
     );
 

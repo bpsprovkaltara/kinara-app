@@ -4,7 +4,7 @@
  * Handles get, update, and delete operations for a single IKU.
  *
  * Aturan otorisasi unit (Fase 0 — Multi-Unit Cascade):
- * - GET: Kepala/Bagian Umum/ATASAN dapat membaca. KEPALA Prov dapat melihat IKU turunan.
+ * - GET: Kepala, Bagian Umum, dan ketua tim aktif dapat membaca. KEPALA Prov dapat melihat IKU turunan.
  * - PATCH/DELETE: Hanya KEPALA. Hanya boleh mengubah IKU milik unit sendiri (writeUnitIds).
  */
 
@@ -21,6 +21,7 @@ import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invali
 import { unitScopeOf, getUnitKerjaIdFromSession } from '@/application/policies/unit-scope-policy';
 import { isKepala, canAccessIKU } from '@/application/policies/role-policy';
 import { prisma } from '@/infrastructure/database/prisma/client';
+import { isKetuaOfAnyActiveTim } from '@/application/policies/team-membership';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 
 // GET /api/v1/iku/[id] - Get single IKU
@@ -35,7 +36,9 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!canAccessIKU(session)) {
+    // Ketua tim aktif boleh membaca IKU untuk menyusun RK Ketua; statusnya dari keanggotaan tim.
+    const actorPegawaiId = session.user?.pegawai?.id;
+    if (!canAccessIKU(session) && !(actorPegawaiId && (await isKetuaOfAnyActiveTim(prisma, actorPegawaiId)))) {
       throw new AuthorizationError('Forbidden');
     }
 

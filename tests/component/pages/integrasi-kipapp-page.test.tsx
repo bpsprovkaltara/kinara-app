@@ -134,7 +134,7 @@ describe('halaman Integrasi KIPAPP (/integrasi/kipapp)', () => {
     expect(await screen.findByText('Belum terpasang')).toBeTruthy();
   });
 
-  it('menolak akses untuk peran PEGAWAI dan ATASAN serta tidak menampilkan kartu jembatan', () => {
+  it('menolak akses untuk peran PEGAWAI dan role lama ATASAN serta tidak menampilkan kartu jembatan', () => {
     activeRole = 'PEGAWAI';
     const bridge = new FakeKipappBridge({ state: 'connected', version: '0.1.0' });
     const { unmount } = renderIntegrasiPage(bridge);

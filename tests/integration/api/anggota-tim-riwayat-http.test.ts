@@ -92,7 +92,7 @@ describe('GET /api/v1/tim/:id/anggota?riwayat=true — riwayat (issue #52)', () 
   });
 
   it('riwayat tunduk pada scope baca tim yang sama dengan anggota aktif: di luar scope → 404', async () => {
-    for (const actor of [fx.outsider, other.atasan, other.ketua]) {
+    for (const actor of [fx.outsider, fx.atasan, other.atasan, other.ketua]) {
       as(actor);
       const res = await invoke(listAnggota, {
         path: `/api/v1/tim/${fx.tim.id}/anggota?riwayat=true`,
@@ -102,8 +102,9 @@ describe('GET /api/v1/tim/:id/anggota?riwayat=true — riwayat (issue #52)', () 
     }
   });
 
-  it('riwayat terlihat oleh pihak yang boleh melihat tim: anggota tim, ATASAN unit tim, KEPALA', async () => {
-    for (const actor of [fx.ketua, fx.atasan, fx.kepala]) {
+  it('riwayat terlihat oleh pihak yang boleh melihat tim: ketua tim, Kepala, dan Bagian Umum', async () => {
+    // fx.anggota sudah dikeluarkan di tes sebelumnya, jadi tidak dipakai di sini.
+    for (const actor of [fx.ketua, fx.kepala, fx.umum]) {
       as(actor);
       const res = await invoke(listAnggota, {
         path: `/api/v1/tim/${fx.tim.id}/anggota?riwayat=true`,

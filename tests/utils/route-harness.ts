@@ -93,15 +93,15 @@ export async function createActor(
 export type OrgFixture = Awaited<ReturnType<typeof createOrgFixture>>;
 
 /**
- * Satu unit kerja dengan aktor KEPALA, UMUM, ATASAN, ketua tim, anggota, dan
- * pegawai luar tim, plus pohon perencanaan milik tim tersebut.
+ * Satu unit kerja dengan aktor KEPALA, UMUM, atasan langsung (role PEGAWAI,
+ * bukan anggota tim), ketua tim, anggota, dan pegawai luar tim, plus pohon perencanaan milik tim tersebut.
  */
 export async function createOrgFixture(prisma: PrismaClient, label = 'A') {
   const unit = await createTestUnitKerja(prisma, { name: `Unit HTTP ${label}` });
   const unitKerja = { id: unit.id, code: unit.code, name: unit.name };
   const kepala = await createActor(prisma, unitKerja, 'KEPALA');
   const umum = await createActor(prisma, unitKerja, 'UMUM');
-  const atasan = await createActor(prisma, unitKerja, 'ATASAN');
+  const atasan = await createActor(prisma, unitKerja, 'PEGAWAI');
   const ketua = await createActor(prisma, unitKerja, 'PEGAWAI', { atasanId: atasan.id });
   const anggota = await createActor(prisma, unitKerja, 'PEGAWAI', { atasanId: atasan.id });
   const outsider = await createActor(prisma, unitKerja, 'PEGAWAI');

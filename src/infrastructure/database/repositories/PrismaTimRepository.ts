@@ -57,11 +57,6 @@ export class PrismaTimRepository implements ITimRepository {
         isKetua: true,
       });
 
-      await tx.pegawai.update({
-        where: { id: data.ketuaPegawaiId },
-        data: { role: 'ATASAN' },
-      });
-
       return tx.tim.findUniqueOrThrow({
         where: { id: tim.id },
         include: {

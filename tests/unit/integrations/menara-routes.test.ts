@@ -52,7 +52,7 @@ describe('route crosswalk unit Menara dan kegagalan cron', () => {
     const route = await import('@/app/api/v1/integrations/menara/unit-mappings/route');
     mocks.auth.mockResolvedValueOnce(null);
     expect((await route.PUT(put(valid))).status).toBe(401);
-    mocks.auth.mockResolvedValueOnce({ user: { pegawai: { role: 'ATASAN' } } });
+    mocks.auth.mockResolvedValueOnce({ user: { pegawai: { role: 'PEGAWAI' } } });
     expect((await route.PUT(put(valid))).status).toBe(403);
     expect((await route.PUT(put('bukan-json'))).status).toBe(400);
     const invalid = await route.PUT(put('{"mappings":[]}'));

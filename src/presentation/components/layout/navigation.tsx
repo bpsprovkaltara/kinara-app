@@ -21,7 +21,7 @@ import {
   UserPlus,
   Users2,
 } from "lucide-react";
-import { canAccessIKU, isAuditor } from "@/application/policies/role-policy";
+import { isAuditor } from "@/application/policies/role-policy";
 import type { AppSidebarNavGroup } from "@/presentation/components/registry-ui/app-sidebar";
 import { AKTIVITAS_SAYA_PATH, landingPathForRole, RINGKASAN_PATH } from "@/shared/utils/landing-path";
 
@@ -40,9 +40,9 @@ const toGroup = (title: string, entries: Entry[]): AppSidebarNavGroup => ({
 export function buildNavGroups(role: string | undefined, isKetuaTim: boolean): AppSidebarNavGroup[] {
   const isKepala = role === "KEPALA";
   const readOnly = isAuditor({ user: { pegawai: { role } } });
-  const isAtasan = role === "ATASAN";
   const isUmum = role === "UMUM";
-  const isPerencana = isKepala || isAtasan || isUmum || isKetuaTim;
+  // Ketua Tim dibaca dari keanggotaan tim aktif (ADR 0010), bukan dari role.
+  const isPerencana = isKepala || isUmum || isKetuaTim;
 
   const ringkasan: Entry = { href: RINGKASAN_PATH, label: "Ringkasan", icon: LayoutDashboard };
   const aktivitasSaya: Entry = { href: AKTIVITAS_SAYA_PATH, label: "Aktivitas Saya", icon: ListTodo };
@@ -69,13 +69,13 @@ export function buildNavGroups(role: string | undefined, isKetuaTim: boolean): A
   if (isPerencana) {
     groups.push(
       toGroup("Perencanaan", [
-        ...(canAccessIKU({ user: { pegawai: { role } } }) && (isKepala || isKetuaTim) ? [{ href: "/iku", label: "IKU", icon: Target }] : []),
+        ...(isKepala || isKetuaTim ? [{ href: "/iku", label: "IKU", icon: Target }] : []),
         { href: "/tim", label: "Tim", icon: Users2 },
         { href: "/rk-ketua", label: "RK Ketua", icon: FileText },
         { href: "/rencana-kinerja", label: "Rencana Kinerja", icon: CheckCircle2 },
       ]),
       toGroup("Monitoring", [
-        ...(isKepala || isAtasan || isUmum ? [{ href: "/capaian", label: "Capaian", icon: TrendingUp }] : []),
+        ...(isKepala || isUmum || isKetuaTim ? [{ href: "/capaian", label: "Capaian", icon: TrendingUp }] : []),
         { href: "/laporan-bulanan", label: "Laporan Bulanan", icon: BarChart3 },
       ]),
     );

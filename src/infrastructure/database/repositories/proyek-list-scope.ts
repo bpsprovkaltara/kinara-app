@@ -15,34 +15,15 @@ export interface ProyekListScope {
 }
 
 const ADMIN_ROLES = new Set(['KEPALA', 'UMUM']);
-const ATASAN_ROLE = 'ATASAN';
 
 /**
  * Membangun klausa WHERE Prisma untuk membatasi daftar Proyek
- * sesuai scope aktor (admin: semua; ATASAN: unit; pegawai: terlibat langsung).
+ * sesuai scope aktor (admin: semua; pegawai: terlibat langsung).
  */
 export function buildProyekScopeWhere(
   scope: ProyekListScope,
 ): Prisma.ProyekWhereInput {
   if (ADMIN_ROLES.has(scope.role)) return {};
-
-  if (scope.role === ATASAN_ROLE) {
-    const unitKerjaId = scope.unitKerjaId ?? '__no_unit_kerja__';
-    return {
-      OR: [
-        { pics: { some: { pegawai: { unitKerjaId } } } },
-        {
-          rkKetua: {
-            tim: {
-              anggota: {
-                some: { pegawai: { unitKerjaId }, deletedAt: null },
-              },
-            },
-          },
-        },
-      ],
-    };
-  }
 
   // Pegawai biasa: hanya proyek yang ia terlibat sebagai PIC, anggota RK, atau anggota tim ketua
   const pegawaiId = scope.pegawaiId;
