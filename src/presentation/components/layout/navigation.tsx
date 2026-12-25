@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { canAccessIKU, isAuditor } from "@/application/policies/role-policy";
 import type { AppSidebarNavGroup } from "@/presentation/components/registry-ui/app-sidebar";
+import { AKTIVITAS_SAYA_PATH, landingPathForRole, RINGKASAN_PATH } from "@/shared/utils/landing-path";
 
 type Entry = { href: string; label: string; icon: typeof LayoutDashboard };
 
@@ -31,40 +32,48 @@ const toGroup = (title: string, entries: Entry[]): AppSidebarNavGroup => ({
   items: entries.map(({ href, label, icon: Icon }) => ({ id: href, href, label, icon: <Icon /> })),
 });
 
-/** Grup navigasi menurut `Pegawai.role` dan status ketua tim. */
+/**
+ * Grup navigasi menurut `Pegawai.role` dan status ketua tim.
+ * Urutan mengikuti frekuensi pakai: kerja harian dulu, perencanaan periode,
+ * lalu pemantauan dan admin. Halaman pertama setelah login berada paling atas.
+ */
 export function buildNavGroups(role: string | undefined, isKetuaTim: boolean): AppSidebarNavGroup[] {
   const isKepala = role === "KEPALA";
   const readOnly = isAuditor({ user: { pegawai: { role } } });
   const isAtasan = role === "ATASAN";
   const isUmum = role === "UMUM";
-  const groups = [toGroup("Overview", [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }])];
+  const isPerencana = isKepala || isAtasan || isUmum || isKetuaTim;
 
-  if (isKepala || isAtasan || isUmum || isKetuaTim) {
+  const ringkasan: Entry = { href: RINGKASAN_PATH, label: "Ringkasan", icon: LayoutDashboard };
+  const aktivitasSaya: Entry = { href: AKTIVITAS_SAYA_PATH, label: "Aktivitas Saya", icon: ListTodo };
+  const kerjaHarian: Entry[] = [
+    ...(isKetuaTim && !readOnly ? [{ href: "/delegasi-tugas", label: "Delegasi Tugas", icon: UserPlus }] : []),
+    { href: "/bahan", label: "Bahan", icon: Paperclip },
+  ];
+  const mulaiDiAktivitas = landingPathForRole(role) === AKTIVITAS_SAYA_PATH;
+
+  const groups = [
+    toGroup(
+      "Kerja Saya",
+      mulaiDiAktivitas
+        ? [aktivitasSaya, ...kerjaHarian, ringkasan]
+        : [ringkasan, aktivitasSaya, ...kerjaHarian],
+    ),
+    toGroup("Rencana Kerja", [
+      ...(isPerencana ? [{ href: "/proyek", label: "Proyek", icon: FolderKanban }] : []),
+      { href: "/kegiatan", label: "Kegiatan", icon: ClipboardList },
+      { href: "/rk-anggota", label: "RK Anggota", icon: FileEdit },
+    ]),
+  ];
+
+  if (isPerencana) {
     groups.push(
       toGroup("Perencanaan", [
         ...(canAccessIKU({ user: { pegawai: { role } } }) && (isKepala || isKetuaTim) ? [{ href: "/iku", label: "IKU", icon: Target }] : []),
         { href: "/tim", label: "Tim", icon: Users2 },
         { href: "/rk-ketua", label: "RK Ketua", icon: FileText },
-        { href: "/proyek", label: "Proyek", icon: FolderKanban },
         { href: "/rencana-kinerja", label: "Rencana Kinerja", icon: CheckCircle2 },
       ]),
-    );
-  }
-
-  groups.push(
-    toGroup("Pelaksanaan", [
-      { href: "/rk-anggota", label: "RK Anggota", icon: FileEdit },
-      { href: "/kegiatan", label: "Kegiatan", icon: ClipboardList },
-      { href: "/bahan", label: "Bahan", icon: Paperclip },
-    ]),
-    toGroup("Aktivitas Saya", [
-      ...(isKetuaTim && !readOnly ? [{ href: "/delegasi-tugas", label: "Delegasi Tugas", icon: UserPlus }] : []),
-      { href: "/task", label: "Aktivitas Saya", icon: ListTodo },
-    ]),
-  );
-
-  if (isKepala || isAtasan || isUmum || isKetuaTim) {
-    groups.push(
       toGroup("Monitoring", [
         ...(isKepala || isAtasan || isUmum ? [{ href: "/capaian", label: "Capaian", icon: TrendingUp }] : []),
         { href: "/laporan-bulanan", label: "Laporan Bulanan", icon: BarChart3 },

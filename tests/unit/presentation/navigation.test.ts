@@ -1,6 +1,6 @@
 /**
- * Matriks peran navigasi AppShell (#66): entri tiap peran sama dengan sidebar
- * sebelum migrasi, dan rail desktop serta sheet mobile memakai sumber yang sama.
+ * Matriks peran navigasi AppShell (#66): urutan menu per peran (kerja harian dulu,
+ * lalu perencanaan, pemantauan, admin); rail desktop dan sheet mobile memakai sumber yang sama.
  */
 import { describe, expect, it } from 'bun:test';
 import { buildNavGroups, findActiveNavId } from '@/presentation/components/layout/navigation';
@@ -8,10 +8,15 @@ import { buildNavGroups, findActiveNavId } from '@/presentation/components/layou
 const labels = (role: string | undefined, isKetuaTim: boolean) =>
   buildNavGroups(role, isKetuaTim).map((group) => `${group.title}: ${group.items.map((item) => item.label).join(', ')}`);
 
+// Pegawai mendarat di Aktivitas Saya, jadi item itu paling atas dan Ringkasan di akhir grup.
 const PEGAWAI_BIASA = [
-  'Overview: Dashboard',
-  'Pelaksanaan: RK Anggota, Kegiatan, Bahan',
-  'Aktivitas Saya: Aktivitas Saya',
+  'Kerja Saya: Aktivitas Saya, Bahan, Ringkasan',
+  'Rencana Kerja: Kegiatan, RK Anggota',
+];
+// Peran yang mendarat di Ringkasan (Auditor, peran tak dikenal) tanpa menu perencanaan.
+const TANPA_PERENCANAAN = [
+  'Kerja Saya: Ringkasan, Aktivitas Saya, Bahan',
+  'Rencana Kerja: Kegiatan, RK Anggota',
 ];
 
 describe('buildNavGroups', () => {
@@ -20,10 +25,9 @@ describe('buildNavGroups', () => {
       'KEPALA',
       false,
       [
-        'Overview: Dashboard',
-        'Perencanaan: IKU, Tim, RK Ketua, Proyek, Rencana Kinerja',
-        'Pelaksanaan: RK Anggota, Kegiatan, Bahan',
-        'Aktivitas Saya: Aktivitas Saya',
+        'Kerja Saya: Ringkasan, Aktivitas Saya, Bahan',
+        'Rencana Kerja: Proyek, Kegiatan, RK Anggota',
+        'Perencanaan: IKU, Tim, RK Ketua, Rencana Kinerja',
         'Monitoring: Capaian, Laporan Bulanan',
         'Admin: Pegawai, Integrasi KIPAPP',
       ],
@@ -32,10 +36,9 @@ describe('buildNavGroups', () => {
       'UMUM',
       false,
       [
-        'Overview: Dashboard',
-        'Perencanaan: Tim, RK Ketua, Proyek, Rencana Kinerja',
-        'Pelaksanaan: RK Anggota, Kegiatan, Bahan',
-        'Aktivitas Saya: Aktivitas Saya',
+        'Kerja Saya: Ringkasan, Aktivitas Saya, Bahan',
+        'Rencana Kerja: Proyek, Kegiatan, RK Anggota',
+        'Perencanaan: Tim, RK Ketua, Rencana Kinerja',
         'Monitoring: Capaian, Laporan Bulanan',
         'Admin: Pegawai, Integrasi KIPAPP',
       ],
@@ -44,24 +47,22 @@ describe('buildNavGroups', () => {
       'ATASAN',
       false,
       [
-        'Overview: Dashboard',
-        'Perencanaan: Tim, RK Ketua, Proyek, Rencana Kinerja',
-        'Pelaksanaan: RK Anggota, Kegiatan, Bahan',
-        'Aktivitas Saya: Aktivitas Saya',
+        'Kerja Saya: Ringkasan, Aktivitas Saya, Bahan',
+        'Rencana Kerja: Proyek, Kegiatan, RK Anggota',
+        'Perencanaan: Tim, RK Ketua, Rencana Kinerja',
         'Monitoring: Capaian, Laporan Bulanan',
       ],
     ],
     ['PEGAWAI', false, PEGAWAI_BIASA],
-    ['AUDITOR', false, PEGAWAI_BIASA],
-    [undefined, false, PEGAWAI_BIASA],
+    ['AUDITOR', false, TANPA_PERENCANAAN],
+    [undefined, false, TANPA_PERENCANAAN],
     [
       'PEGAWAI',
       true,
       [
-        'Overview: Dashboard',
-        'Perencanaan: Tim, RK Ketua, Proyek, Rencana Kinerja',
-        'Pelaksanaan: RK Anggota, Kegiatan, Bahan',
-        'Aktivitas Saya: Delegasi Tugas, Aktivitas Saya',
+        'Kerja Saya: Aktivitas Saya, Delegasi Tugas, Bahan, Ringkasan',
+        'Rencana Kerja: Proyek, Kegiatan, RK Anggota',
+        'Perencanaan: Tim, RK Ketua, Rencana Kinerja',
         'Monitoring: Laporan Bulanan',
       ],
     ],
@@ -69,10 +70,9 @@ describe('buildNavGroups', () => {
       'ATASAN',
       true,
       [
-        'Overview: Dashboard',
-        'Perencanaan: IKU, Tim, RK Ketua, Proyek, Rencana Kinerja',
-        'Pelaksanaan: RK Anggota, Kegiatan, Bahan',
-        'Aktivitas Saya: Delegasi Tugas, Aktivitas Saya',
+        'Kerja Saya: Ringkasan, Aktivitas Saya, Delegasi Tugas, Bahan',
+        'Rencana Kerja: Proyek, Kegiatan, RK Anggota',
+        'Perencanaan: IKU, Tim, RK Ketua, Rencana Kinerja',
         'Monitoring: Capaian, Laporan Bulanan',
       ],
     ],
@@ -82,6 +82,12 @@ describe('buildNavGroups', () => {
 
   it('tidak menawarkan aksi delegasi kepada AUDITOR yang memimpin tim', () => {
     expect(labels('AUDITOR', true).some((group) => group.includes('Delegasi Tugas'))).toBe(false);
+  });
+
+  it('menaruh Bahan di grup pertama untuk setiap peran', () => {
+    for (const role of ['KEPALA', 'UMUM', 'ATASAN', 'PEGAWAI', 'AUDITOR', undefined]) {
+      expect(buildNavGroups(role, false)[0].items.map((item) => item.label)).toContain('Bahan');
+    }
   });
 
   it('memakai href sebagai id item dan memberi ikon pada tiap item', () => {

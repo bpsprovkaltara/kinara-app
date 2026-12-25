@@ -1,0 +1,90 @@
+/**
+ * Modul: Repository: PrismaGoogleDriveConnectionRepository
+ * Tanggung jawab: Implementasi Prisma koneksi Google Drive; filter soft delete.
+ */
+
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import type {
+  GoogleDriveConnectionRecord,
+  IGoogleDriveConnectionRepository,
+  SaveGoogleDriveConnectionInput,
+} from '@/core/repositories/IGoogleDriveConnectionRepository';
+
+type Db = Pick<PrismaClient, 'googleDriveConnection' | '$transaction'>;
+
+const SELECT = {
+  id: true,
+  pegawaiId: true,
+  googleSub: true,
+  googleEmail: true,
+  refreshTokenEncrypted: true,
+  scope: true,
+  rootFolderId: true,
+  status: true,
+  lastErrorCode: true,
+  connectedAt: true,
+} as const;
+
+export class PrismaGoogleDriveConnectionRepository implements IGoogleDriveConnectionRepository {
+  constructor(private readonly prisma: Db) {}
+
+  async findActiveByPegawai(pegawaiId: string): Promise<GoogleDriveConnectionRecord | null> {
+    return this.prisma.googleDriveConnection.findFirst({
+      where: { pegawaiId, deletedAt: null },
+      select: SELECT,
+    });
+  }
+
+  async replaceActive(input: SaveGoogleDriveConnectionInput) {
+    return this.prisma.$transaction(async (tx) => {
+      const previous = await tx.googleDriveConnection.findFirst({
+        where: { pegawaiId: input.pegawaiId, deletedAt: null },
+        select: { id: true, googleSub: true, refreshTokenEncrypted: true },
+      });
+      if (previous) {
+        const now = new Date();
+        await tx.googleDriveConnection.update({
+          where: { id: previous.id },
+          data: { deletedAt: now, revokedAt: now, refreshTokenEncrypted: null },
+        });
+      }
+      const connection = await tx.googleDriveConnection.create({
+        data: {
+          pegawaiId: input.pegawaiId,
+          googleSub: input.googleSub,
+          googleEmail: input.googleEmail,
+          refreshTokenEncrypted: input.refreshTokenEncrypted,
+          scope: input.scope,
+          status: 'ACTIVE',
+        },
+        select: SELECT,
+      });
+      return {
+        connection,
+        previous: previous ? { googleSub: previous.googleSub, refreshTokenEncrypted: previous.refreshTokenEncrypted } : null,
+      };
+    });
+  }
+
+  async markError(id: string, code: string): Promise<void> {
+    await this.prisma.googleDriveConnection.updateMany({
+      where: { id, deletedAt: null },
+      data: { status: 'ERROR', lastErrorCode: code.slice(0, 100) },
+    });
+  }
+
+  async setRootFolder(id: string, rootFolderId: string): Promise<void> {
+    await this.prisma.googleDriveConnection.updateMany({
+      where: { id, deletedAt: null },
+      data: { rootFolderId },
+    });
+  }
+
+  async revoke(id: string): Promise<void> {
+    const now = new Date();
+    await this.prisma.googleDriveConnection.updateMany({
+      where: { id, deletedAt: null },
+      data: { deletedAt: now, revokedAt: now, refreshTokenEncrypted: null },
+    });
+  }
+}

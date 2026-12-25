@@ -21,6 +21,18 @@ export class NextRequest {
     return new URL(this.url);
   }
 
+  /** Subset `RequestCookies`: baca dari header `cookie`. */
+  get cookies() {
+    const header = this.headers.get('cookie') ?? '';
+    const entries = new Map(
+      header.split(';').map((part) => part.trim()).filter(Boolean).map((part) => {
+        const eq = part.indexOf('=');
+        return [part.slice(0, eq), decodeURIComponent(part.slice(eq + 1))] as const;
+      }),
+    );
+    return { get: (name: string) => (entries.has(name) ? { name, value: entries.get(name)! } : undefined) };
+  }
+
   async json() {
     return JSON.parse(this.bodyText ?? '{}');
   }
@@ -40,6 +52,30 @@ export class NextResponse {
 
   static json(body: unknown, init?: { status?: number; headers?: HeadersInit }) {
     return new NextResponse(body, init);
+  }
+
+  static redirect(url: string | URL, status = 307) {
+    return new NextResponse(null, { status, headers: { Location: String(url) } });
+  }
+
+  /** Subset `ResponseCookies`: tulis header `Set-Cookie` dengan atribut yang dipakai route. */
+  get cookies() {
+    const headers = this.headers;
+    return {
+      set(
+        name: string,
+        value: string,
+        options: { path?: string; maxAge?: number; httpOnly?: boolean; secure?: boolean; sameSite?: string } = {},
+      ) {
+        const parts = [`${name}=${encodeURIComponent(value)}`];
+        if (options.path) parts.push(`Path=${options.path}`);
+        if (options.maxAge !== undefined) parts.push(`Max-Age=${options.maxAge}`);
+        if (options.httpOnly) parts.push('HttpOnly');
+        if (options.secure) parts.push('Secure');
+        if (options.sameSite) parts.push(`SameSite=${options.sameSite}`);
+        headers.append('Set-Cookie', parts.join('; '));
+      },
+    };
   }
 
   async json() {

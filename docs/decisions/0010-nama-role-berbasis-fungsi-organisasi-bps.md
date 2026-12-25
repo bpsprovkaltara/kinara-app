@@ -1,4 +1,4 @@
-# ADR 0009: Nama role berbasis fungsi organisasi BPS
+# ADR 0010: Nama role berbasis fungsi organisasi BPS
 
 Date: 2026-12-24
 Status: Accepted

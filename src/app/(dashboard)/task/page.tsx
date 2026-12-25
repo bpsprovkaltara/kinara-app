@@ -35,6 +35,7 @@ import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
 import { useTimList } from "@/presentation/hooks/use-tim";
 import { useSiklusPenugasan } from "@/presentation/hooks/use-siklus-penugasan";
 import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
+import { useGoogleDriveOutcomeToast } from "@/presentation/hooks/use-google-drive";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import type { AktivitasPelaksanaanRow } from "@/presentation/components/task/aktivitas-pelaksanaan-sheet";
 import { TaskStatsCards } from "@/presentation/components/task/task-stats-cards";
@@ -158,6 +159,7 @@ export default function TaskPage() {
   const pegawaiId = session?.user?.pegawai?.id;
   const readOnly = sessionStatus === "loading" || isAuditor(session);
   const { data: timRes } = useTimList({ limit: 100 }, { enabled: !!pegawaiId });
+  useGoogleDriveOutcomeToast();
 
   const isKetuaTim = useMemo(() => {
     const all = timRes?.data ?? [];
