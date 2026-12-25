@@ -10,9 +10,10 @@ import { authConfig } from './auth.config';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { headers } from 'next/headers';
 import { resolveAuthSession } from './bearer-auth';
+import { guardAdapter } from './google-sign-in';
 
 const nextAuth = NextAuth({
-  adapter: PrismaAdapter(prisma as any),
+  adapter: guardAdapter(PrismaAdapter(prisma as any), prisma),
   ...authConfig,
 });
 
