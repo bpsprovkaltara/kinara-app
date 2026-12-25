@@ -12,7 +12,7 @@ const rk: RKKetua = {
   status: 'DIAJUKAN', ikuId: iku.id, timId: tim.id, iku, tim, sortOrder: 1,
   createdAt: '2026-01-01', updatedAt: '2026-01-01', _count: { proyek: 2 },
 };
-let role: 'ATASAN' | 'PPK' | 'PEGAWAI';
+let role: 'ATASAN' | 'KEPALA' | 'PEGAWAI';
 
 const apiGet = mock(async (path: string, params?: Record<string, string>) => {
   if (path === '/rk-ketua') return params?.timId === timLain.id ? { data: [], total: 0 } : { data: [rk], total: 1 };
@@ -90,8 +90,8 @@ describe('halaman RK Ketua', () => {
     expect(apiPatch).not.toHaveBeenCalled();
   });
 
-  it('meneruskan persetujuan PPK untuk RK yang dipilih', async () => {
-    role = 'PPK';
+  it('meneruskan persetujuan KEPALA untuk RK yang dipilih', async () => {
+    role = 'KEPALA';
     renderPage(<RKKetuaPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Edit RK Ketua' }));
     const form = within(screen.getByRole('dialog', { name: 'Edit RK Ketua' }));

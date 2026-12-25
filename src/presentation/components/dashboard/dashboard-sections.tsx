@@ -142,7 +142,7 @@ export function IkiJptProgressSection() {
   const { data: session } = useSession();
 
   const role = session?.user?.pegawai?.role;
-  const canSeeAll = role === "PPK" || role === "ADMIN_HR";
+  const canSeeAll = role === "KEPALA" || role === "UMUM";
 
   if (isLoading) {
     return (

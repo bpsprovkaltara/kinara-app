@@ -31,7 +31,7 @@ import { assertErr } from '../../utils/result-assertions';
 
 // ─── Scope fixture ────────────────────────────────────────────────────────────
 
-const SCOPE_PPK: DashboardScope = { role: 'PPK', pegawaiId: 'pegawai-1', unitKerjaId: null };
+const SCOPE_KEPALA: DashboardScope = { role: 'KEPALA', pegawaiId: 'pegawai-1', unitKerjaId: null };
 const SCOPE_PEGAWAI: DashboardScope = { role: 'PEGAWAI', pegawaiId: 'pegawai-2', unitKerjaId: null };
 
 // ─── Factory helpers fixture repo ─────────────────────────────────────────────
@@ -161,7 +161,7 @@ describe('GetDashboardMetricsUseCase', () => {
         hrCounts: { totalPegawai: 5, activePegawai: 4, totalTim: 2, involvedPegawai: 3 },
       });
 
-      const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_PPK);
+      const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_KEPALA);
 
       expect(result.ok).toBe(true);
       if (!result.ok) return;
@@ -200,7 +200,7 @@ describe('GetDashboardMetricsUseCase', () => {
         hrCounts: { totalPegawai: 0, activePegawai: 0, totalTim: 0, involvedPegawai: 0 },
       });
 
-      const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_PPK);
+      const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_KEPALA);
       expect(result.ok).toBe(true);
       if (!result.ok) return;
 
@@ -216,7 +216,7 @@ describe('GetDashboardMetricsUseCase', () => {
     it('proyekPercentage fallback = 85 saat tidak ada proyek', async () => {
       const repo = makeRepo(); // semua return []
 
-      const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_PPK);
+      const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_KEPALA);
       expect(result.ok).toBe(true);
       if (!result.ok) return;
 
@@ -228,7 +228,7 @@ describe('GetDashboardMetricsUseCase', () => {
     it('avgIkuProgress fallback = 78 saat tidak ada IKU', async () => {
       const repo = makeRepo(); // ikus = []
 
-      const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_PPK);
+      const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_KEPALA);
       expect(result.ok).toBe(true);
       if (!result.ok) return;
 
@@ -239,7 +239,7 @@ describe('GetDashboardMetricsUseCase', () => {
     it('taskPercentage = 0% saat tidak ada aktivitas', async () => {
       const repo = makeRepo();
 
-      const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_PPK);
+      const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_KEPALA);
       expect(result.ok).toBe(true);
       if (!result.ok) return;
 
@@ -262,17 +262,17 @@ describe('GetDashboardMetricsUseCase', () => {
     it('findScopedIkus dipanggil dengan scope yang sama', async () => {
       const repo = makeRepo();
 
-      await new GetDashboardMetricsUseCase(repo).execute(SCOPE_PPK);
+      await new GetDashboardMetricsUseCase(repo).execute(SCOPE_KEPALA);
 
-      expect(repo.findScopedIkus).toHaveBeenCalledWith(SCOPE_PPK);
+      expect(repo.findScopedIkus).toHaveBeenCalledWith(SCOPE_KEPALA);
     });
 
     it('findScopedTeams dipanggil dengan scope yang sama', async () => {
       const repo = makeRepo();
 
-      await new GetDashboardMetricsUseCase(repo).execute(SCOPE_PPK);
+      await new GetDashboardMetricsUseCase(repo).execute(SCOPE_KEPALA);
 
-      expect(repo.findScopedTeams).toHaveBeenCalledWith(SCOPE_PPK);
+      expect(repo.findScopedTeams).toHaveBeenCalledWith(SCOPE_KEPALA);
     });
   });
 
@@ -330,7 +330,7 @@ describe('GetDashboardMetricsUseCase', () => {
       countRkAnggotaForProjects: vi.fn(),
     } as unknown as IDashboardRepository;
 
-    const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_PPK);
+    const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_KEPALA);
 
     expect(result.ok).toBe(false);
     assertErr(result);
@@ -341,7 +341,7 @@ describe('GetDashboardMetricsUseCase', () => {
 
   it('output memiliki semua kunci level atas yang dibutuhkan UI', async () => {
     const repo = makeRepo();
-    const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_PPK);
+    const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_KEPALA);
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -363,7 +363,7 @@ describe('GetDashboardMetricsUseCase', () => {
       hrCounts: { totalPegawai: 20, activePegawai: 18, totalTim: 4, involvedPegawai: 15 },
     });
 
-    const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_PPK);
+    const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_KEPALA);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 

@@ -44,7 +44,7 @@ const apiPost = mock<(path: string, data: unknown) => Promise<{ data: Record<str
 mockPageApi({ apiGet, apiPost });
 mock.module('next/navigation', () => ({ useRouter: () => ({ push }) }));
 mock.module('next-auth/react', () => ({
-  useSession: () => ({ data: { user: { pegawai: { role: 'ADMIN_HR' } } } }),
+  useSession: () => ({ data: { user: { pegawai: { role: 'UMUM' } } } }),
 }));
 const { default: PegawaiPage } = await import('@/app/(dashboard)/pegawai/page');
 

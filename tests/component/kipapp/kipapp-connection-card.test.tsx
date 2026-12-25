@@ -18,7 +18,7 @@ mock.module('next-auth/react', () => ({
           kipappPegawaiId: '119403',
           namaLengkap: 'Dr. Mustaqim',
           jabatan: 'Kepala BPS Provinsi',
-          role: 'PPK',
+          role: 'KEPALA',
         },
       },
     },

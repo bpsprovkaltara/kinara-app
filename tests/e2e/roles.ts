@@ -35,25 +35,25 @@ const email = (key: string) => {
 
 export const storageStatePath = (key: string) => `.auth/${key}.json`;
 
-const ikuPage: DeniedCase = { label: 'halaman IKU (PPK/ADMIN_HR/ATASAN)', method: 'GET', path: '/api/v1/iku', page: '/iku' };
+const ikuPage: DeniedCase = { label: 'halaman IKU (Kepala/Bagian Umum/ATASAN)', method: 'GET', path: '/api/v1/iku', page: '/iku' };
 
 export const ROLE_CASES: RoleCase[] = [
   {
-    key: 'ppk',
-    email: email('ppk'),
+    key: 'kepala',
+    email: email('kepala'),
     landingPath: '/dashboard',
     dashboardText: 'Indikator Kinerja Individu JPT',
     nav: { visible: ['IKU', 'Pegawai'], hidden: [] },
-    // PPK role tertinggi: tidak ada halaman role lain yang tertutup baginya.
+    // KEPALA role tertinggi: tidak ada halaman role lain yang tertutup baginya.
     denied: null,
   },
   {
-    key: 'admin_hr',
-    email: email('admin_hr'),
+    key: 'umum',
+    email: email('umum'),
     landingPath: '/dashboard',
     dashboardText: 'Total Pegawai',
     nav: { visible: ['Pegawai'], hidden: ['IKU'] },
-    denied: { label: 'membuat IKU (khusus PPK)', method: 'POST', path: '/api/v1/iku' },
+    denied: { label: 'membuat IKU (khusus KEPALA)', method: 'POST', path: '/api/v1/iku' },
   },
   {
     key: 'atasan',
@@ -61,7 +61,7 @@ export const ROLE_CASES: RoleCase[] = [
     landingPath: '/dashboard',
     dashboardText: 'Pegawai di Unit',
     nav: { visible: ['Capaian'], hidden: ['Pegawai'] },
-    denied: { label: 'mengubah mapping unit Menara (PPK/ADMIN_HR)', method: 'PUT', path: '/api/v1/integrations/menara/unit-mappings' },
+    denied: { label: 'mengubah mapping unit Menara (Kepala/Bagian Umum)', method: 'PUT', path: '/api/v1/integrations/menara/unit-mappings' },
   },
   {
     key: 'pegawai',

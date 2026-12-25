@@ -48,11 +48,11 @@ describe('RK Ketua /api/v1/rk-ketua/[id]', () => {
     expect((await invoke(r.getRKK, { params })).json.data.id).toBe(fx.rkKetua.id);
     as(other.anggota);
     expect((await invoke(r.getRKK, { params })).status).toBe(404);
-    as(fx.ppk);
+    as(fx.kepala);
     expect((await invoke(r.getRKK, { params })).status).toBe(200);
   });
 
-  it('ketua mengubah → otomatis DIAJUKAN dan PPK diberi tahu; hanya PPK yang menyetujui', async () => {
+  it('ketua mengubah → otomatis DIAJUKAN dan KEPALA diberi tahu; hanya KEPALA yang menyetujui', async () => {
     const params = { id: fx.rkKetua.id };
 
     as(null);
@@ -65,20 +65,20 @@ describe('RK Ketua /api/v1/rk-ketua/[id]', () => {
     expect((await invoke(r.patchRKK, { method: 'PATCH', params: { id: randomUUID() }, body: { name: 'X' } })).status).toBe(404);
     expect((await invoke(r.patchRKK, { method: 'PATCH', params, body: { status: 'DISETUJUI' } })).status).toBe(403);
 
-    const ppkBefore = await notifCount(fx.ppk);
+    const kepalaBefore = await notifCount(fx.kepala);
     const submitted = await invoke(r.patchRKK, { method: 'PATCH', params, body: { name: 'RK Ketua HTTP Diubah', status: 'DRAFT' } });
     expect(submitted.status).toBe(200);
     expect(submitted.json.data).toMatchObject({ name: 'RK Ketua HTTP Diubah', status: 'DIAJUKAN' });
-    expect(await notifCount(fx.ppk)).toBeGreaterThan(ppkBefore);
+    expect(await notifCount(fx.kepala)).toBeGreaterThan(kepalaBefore);
 
     const ketuaBefore = await notifCount(fx.ketua);
-    as(fx.ppk);
+    as(fx.kepala);
     const approved = await invoke(r.patchRKK, { method: 'PATCH', params, body: { status: 'DISETUJUI' } });
     expect(approved.status).toBe(200);
     expect(approved.json.data.status).toBe('DISETUJUI');
     expect(await notifCount(fx.ketua)).toBeGreaterThan(ketuaBefore);
 
-    as(fx.adminHr);
+    as(fx.umum);
     expect((await invoke(r.patchRKK, { method: 'PATCH', params, body: { status: 'REVISI' } })).status).toBe(403);
   });
 

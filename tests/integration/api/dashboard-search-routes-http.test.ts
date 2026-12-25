@@ -23,7 +23,7 @@ beforeAll(async () => {
   r.metrics = (await import('@/app/api/v1/dashboard/metrics/route')).GET;
   r.search = (await import('@/app/api/v1/search/route')).GET;
   r.rencana = (await import('@/app/api/v1/rencana-kinerja/route')).GET;
-  // Statistik PPK menghitung seluruh data; mulai dari DB kosong agar sisa file lain tidak ikut terhitung.
+  // Statistik KEPALA menghitung seluruh data; mulai dari DB kosong agar sisa file lain tidak ikut terhitung.
   await deleteAllTestData(prisma);
   fx = await createOrgFixture(prisma, 'Dash A');
   other = await createOrgFixture(prisma, 'Dash B');
@@ -69,11 +69,11 @@ describe('GET /api/v1/dashboard/metrics', () => {
     expect(stats.ketuaAnggota).toBeGreaterThanOrEqual(1);
   });
 
-  it('PPK melihat seluruh proyek; pegawai luar tim tidak melihat apa pun', async () => {
-    as(fx.ppk);
-    const ppk = (await invoke(r.metrics)).json.data.stats;
-    expect(ppk.totalProyek).toBe(2);
-    expect(ppk.totalIku).toBe(2);
+  it('KEPALA melihat seluruh proyek; pegawai luar tim tidak melihat apa pun', async () => {
+    as(fx.kepala);
+    const kepala = (await invoke(r.metrics)).json.data.stats;
+    expect(kepala.totalProyek).toBe(2);
+    expect(kepala.totalIku).toBe(2);
 
     as(other.outsider);
     const outsider = (await invoke(r.metrics)).json.data;
@@ -82,8 +82,8 @@ describe('GET /api/v1/dashboard/metrics', () => {
     expect(outsider.recentTasks).toEqual([]);
   });
 
-  it('ADMIN_HR mendapat hitungan pegawai unit', async () => {
-    as(fx.adminHr);
+  it('UMUM mendapat hitungan pegawai unit', async () => {
+    as(fx.umum);
     const { stats } = (await invoke(r.metrics)).json.data;
     expect(stats.unitPegawai).toBeGreaterThanOrEqual(6);
     expect(stats.totalPegawai).toBeGreaterThanOrEqual(12);
@@ -95,7 +95,7 @@ describe('GET /api/v1/search', () => {
     as(null);
     expect((await invoke(r.search, { path: '/api/v1/search?q=HTTP' })).status).toBe(401);
 
-    as(fx.ppk);
+    as(fx.kepala);
     const short = await invoke(r.search, { path: '/api/v1/search?q=H' });
     expect(short.status).toBe(200);
     expect(short.json.data).toEqual({ proyek: [], rkAnggota: [], rkKetua: [], tim: [], pegawai: [], aktivitas: [], bahan: [] });
@@ -109,7 +109,7 @@ describe('GET /api/v1/search', () => {
     expect(ownText).not.toContain('Proyek HTTP Dash B');
     expect(own.aktivitas.length).toBeGreaterThanOrEqual(1);
 
-    as(fx.ppk);
+    as(fx.kepala);
     const all = JSON.stringify((await invoke(r.search, { path: '/api/v1/search?q=Proyek HTTP Dash&limit=50' })).json.data);
     expect(all).toContain('Proyek HTTP Dash A');
     expect(all).toContain('Proyek HTTP Dash B');
@@ -151,7 +151,7 @@ describe('GET /api/v1/rencana-kinerja', () => {
     as(null);
     expect((await invoke(r.rencana, { path: `/api/v1/rencana-kinerja?periodeId=${fx.periode.id}` })).status).toBe(401);
 
-    as(fx.ppk);
+    as(fx.kepala);
     expect((await invoke(r.rencana)).status).toBe(400);
 
     const res = await invoke(r.rencana, { path: `/api/v1/rencana-kinerja?periodeId=${fx.periode.id}` });

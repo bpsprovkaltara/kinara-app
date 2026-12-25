@@ -13,7 +13,7 @@ import { ValidationError } from '@/application/errors/ValidationError';
 import { ok } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
-import { isAdminOrHR } from '@/application/policies/role-policy';
+import { isKepalaOrUmum } from '@/application/policies/role-policy';
 import { canReadTim } from '@/application/policies/access-tim-policy';
 import { NotFoundError } from '@/application/errors/NotFoundError';
 import { prisma } from '@/infrastructure/database/prisma/client';
@@ -47,7 +47,7 @@ export async function GET(request: NextRequest, { params }: Params) {
 }
 
 // PATCH /api/v1/tim/:id
-/** PATCH — Memperbarui resource. Hanya PPK dan ADMIN_HR yang diizinkan mengubah tim. */
+/** PATCH — Memperbarui resource. Hanya Kepala dan UMUM yang diizinkan mengubah tim. */
 export async function PATCH(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
@@ -57,8 +57,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Gate: hanya PPK dan ADMIN_HR yang boleh mengubah tim
-    if (!isAdminOrHR(session)) {
+    // Gate: hanya KEPALA dan UMUM yang boleh mengubah tim
+    if (!isKepalaOrUmum(session)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -79,7 +79,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 }
 
 // DELETE /api/v1/tim/:id
-/** DELETE — Menghapus resource (soft delete bila berlaku). Hanya PPK dan ADMIN_HR yang diizinkan menghapus tim. */
+/** DELETE — Menghapus resource (soft delete bila berlaku). Hanya Kepala dan UMUM yang diizinkan menghapus tim. */
 export async function DELETE(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
@@ -89,8 +89,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Gate: hanya PPK dan ADMIN_HR yang boleh menghapus tim
-    if (!isAdminOrHR(session)) {
+    // Gate: hanya KEPALA dan UMUM yang boleh menghapus tim
+    if (!isKepalaOrUmum(session)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

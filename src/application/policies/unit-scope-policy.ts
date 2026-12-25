@@ -3,8 +3,8 @@
  * Tanggung jawab: Menghitung lingkup unit yang boleh diakses-tulis/baca oleh aktor.
  *
  * Aturan:
- * - Pegawai biasa / PPK Kab/Kota: write & read = [unit sendiri]
- * - PPK / Kepala Prov (jenisSatker = PROVINSI atau memiliki turunan):
+ * - Pegawai biasa / KEPALA Kab/Kota: write & read = [unit sendiri]
+ * - KEPALA / Kepala Prov (jenisSatker = PROVINSI atau memiliki turunan):
  *   write = [unit sendiri], read = [unit sendiri, ...semua turunan langsung]
  *
  * Digunakan di route IKU untuk memfilter akses lintas satker.
@@ -58,7 +58,7 @@ export async function unitScopeOf(
     (unitKerja.turunan && unitKerja.turunan.length > 0);
 
   if (isProvinsi) {
-    // PPK Prov dapat membaca semua satker turunan untuk oversight
+    // KEPALA Prov dapat membaca semua satker turunan untuk oversight
     const turunanIds = unitKerja.turunan.map((t: { id: string }) => t.id);
     const readUnitIds = [pegawaiUnitKerjaId, ...turunanIds];
     return { writeUnitIds, readUnitIds, isProvinsi: true };

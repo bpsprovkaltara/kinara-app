@@ -7,8 +7,8 @@
 
 import { describe, expect, it } from 'bun:test';
 import {
-  isPPK,
-  isAdminOrHR,
+  isKepala,
+  isKepalaOrUmum,
   canAccessIKU,
   canAccessPegawai,
   getScopedTimFilters,
@@ -45,79 +45,79 @@ function makePegawaiSession(id?: string | null) {
   };
 }
 
-// ─── isPPK ────────────────────────────────────────────────────────────────────
+// ─── isKepala ────────────────────────────────────────────────────────────────────
 
-describe('isPPK', () => {
-  it('mengembalikan true untuk role PPK', () => {
-    expect(isPPK(makeSession('PPK'))).toBe(true);
+describe('isKepala', () => {
+  it('mengembalikan true untuk role KEPALA', () => {
+    expect(isKepala(makeSession('KEPALA'))).toBe(true);
   });
 
-  it('mengembalikan false untuk role ADMIN_HR', () => {
-    expect(isPPK(makeSession('ADMIN_HR'))).toBe(false);
+  it('mengembalikan false untuk role UMUM', () => {
+    expect(isKepala(makeSession('UMUM'))).toBe(false);
   });
 
   it('mengembalikan false untuk role ATASAN', () => {
-    expect(isPPK(makeSession('ATASAN'))).toBe(false);
+    expect(isKepala(makeSession('ATASAN'))).toBe(false);
   });
 
   it('mengembalikan false untuk role PEGAWAI', () => {
-    expect(isPPK(makeSession('PEGAWAI'))).toBe(false);
+    expect(isKepala(makeSession('PEGAWAI'))).toBe(false);
   });
 
   it('mengembalikan false bila session null', () => {
-    expect(isPPK(null)).toBe(false);
+    expect(isKepala(null)).toBe(false);
   });
 
   it('mengembalikan false bila session undefined', () => {
-    expect(isPPK(undefined)).toBe(false);
+    expect(isKepala(undefined)).toBe(false);
   });
 
   it('mengembalikan false bila user.pegawai null', () => {
-    expect(isPPK({ user: { pegawai: null } })).toBe(false);
+    expect(isKepala({ user: { pegawai: null } })).toBe(false);
   });
 
   it('mengembalikan false bila user null', () => {
-    expect(isPPK({ user: null })).toBe(false);
+    expect(isKepala({ user: null })).toBe(false);
   });
 });
 
-// ─── isAdminOrHR ──────────────────────────────────────────────────────────────
+// ─── isKepalaOrUmum ──────────────────────────────────────────────────────────────
 
-describe('isAdminOrHR', () => {
-  it('mengembalikan true untuk role PPK', () => {
-    expect(isAdminOrHR(makeSession('PPK'))).toBe(true);
+describe('isKepalaOrUmum', () => {
+  it('mengembalikan true untuk role KEPALA', () => {
+    expect(isKepalaOrUmum(makeSession('KEPALA'))).toBe(true);
   });
 
-  it('mengembalikan true untuk role ADMIN_HR', () => {
-    expect(isAdminOrHR(makeSession('ADMIN_HR'))).toBe(true);
+  it('mengembalikan true untuk role UMUM', () => {
+    expect(isKepalaOrUmum(makeSession('UMUM'))).toBe(true);
   });
 
   it('mengembalikan false untuk role ATASAN', () => {
-    expect(isAdminOrHR(makeSession('ATASAN'))).toBe(false);
+    expect(isKepalaOrUmum(makeSession('ATASAN'))).toBe(false);
   });
 
   it('mengembalikan false untuk role PEGAWAI', () => {
-    expect(isAdminOrHR(makeSession('PEGAWAI'))).toBe(false);
+    expect(isKepalaOrUmum(makeSession('PEGAWAI'))).toBe(false);
   });
 
   it('mengembalikan false bila session null', () => {
-    expect(isAdminOrHR(null)).toBe(false);
+    expect(isKepalaOrUmum(null)).toBe(false);
   });
 
   it('mengembalikan false bila pegawai undefined', () => {
-    expect(isAdminOrHR({ user: {} })).toBe(false);
+    expect(isKepalaOrUmum({ user: {} })).toBe(false);
   });
 });
 
 // ─── canAccessIKU ─────────────────────────────────────────────────────────────
 
 describe('canAccessIKU', () => {
-  it('mengembalikan true untuk role PPK', () => {
-    expect(canAccessIKU(makeSession('PPK'))).toBe(true);
+  it('mengembalikan true untuk role KEPALA', () => {
+    expect(canAccessIKU(makeSession('KEPALA'))).toBe(true);
   });
 
-  it('mengembalikan true untuk role ADMIN_HR', () => {
-    expect(canAccessIKU(makeSession('ADMIN_HR'))).toBe(true);
+  it('mengembalikan true untuk role UMUM', () => {
+    expect(canAccessIKU(makeSession('UMUM'))).toBe(true);
   });
 
   it('mengembalikan true untuk role ATASAN', () => {
@@ -140,12 +140,12 @@ describe('canAccessIKU', () => {
 // ─── canAccessPegawai ─────────────────────────────────────────────────────────
 
 describe('canAccessPegawai', () => {
-  it('mengembalikan true untuk role PPK', () => {
-    expect(canAccessPegawai(makeSession('PPK'))).toBe(true);
+  it('mengembalikan true untuk role KEPALA', () => {
+    expect(canAccessPegawai(makeSession('KEPALA'))).toBe(true);
   });
 
-  it('mengembalikan true untuk role ADMIN_HR', () => {
-    expect(canAccessPegawai(makeSession('ADMIN_HR'))).toBe(true);
+  it('mengembalikan true untuk role UMUM', () => {
+    expect(canAccessPegawai(makeSession('UMUM'))).toBe(true);
   });
 
   it('mengembalikan true untuk role ATASAN', () => {
@@ -168,13 +168,13 @@ describe('canAccessPegawai', () => {
 // ─── getScopedTimFilters ──────────────────────────────────────────────────────
 
 describe('getScopedTimFilters', () => {
-  // PPK dan ADMIN_HR melihat semua tim tanpa filter
-  it('mengembalikan {} untuk role PPK', () => {
-    expect(getScopedTimFilters(makeSession('PPK'))).toEqual({});
+  // KEPALA dan UMUM melihat semua tim tanpa filter
+  it('mengembalikan {} untuk role KEPALA', () => {
+    expect(getScopedTimFilters(makeSession('KEPALA'))).toEqual({});
   });
 
-  it('mengembalikan {} untuk role ADMIN_HR', () => {
-    expect(getScopedTimFilters(makeSession('ADMIN_HR'))).toEqual({});
+  it('mengembalikan {} untuk role UMUM', () => {
+    expect(getScopedTimFilters(makeSession('UMUM'))).toEqual({});
   });
 
   // ATASAN: filter berdasarkan unitKerjaId

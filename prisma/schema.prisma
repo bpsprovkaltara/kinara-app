@@ -387,12 +387,12 @@ model IKU {
   indukIkuId      String?           @map("induk_iku_id")
   /// Status workflow penurunan: null = IKU induk Prov, non-null = IKU anak Kab/Kota
   statusPenurunan StatusPenurunan?  @map("status_penurunan")
-  /// Target usulan Kab/Kota saat mengajukan revisi, menunggu approval PPK Prov
+  /// Target usulan Kab/Kota saat mengajukan revisi, menunggu approval KEPALA Prov
   targetUsulan    Decimal?          @map("target_usulan") @db.Decimal(5, 2)
-  /// PPK Prov yang menurunkan IKU ini ke Kab/Kota
+  /// KEPALA Prov yang menurunkan IKU ini ke Kab/Kota
   assignedById    String?           @map("assigned_by_id")
   assignedAt      DateTime?         @map("assigned_at")
-  /// PPK Prov yang menyetujui revisi target Kab/Kota
+  /// KEPALA Prov yang menyetujui revisi target Kab/Kota
   approvedById    String?           @map("approved_by_id")
   approvedAt      DateTime?         @map("approved_at")
   periode         PeriodeKinerja    @relation(fields: [periodeId], references: [id], onDelete: Cascade)
@@ -932,9 +932,13 @@ model ActivityLog {
   @@map("activity_logs")
 }
 
+/// Peran aplikasi berbasis fungsi. Label jabatan yang tampil mengikuti
+/// `UnitKerja.jenisSatker` (lihat `src/shared/constants/role.constants.ts`).
 enum OrganizationRole {
-  PPK
-  ADMIN_HR
+  /// Pimpinan satker: Kepala BPS Provinsi atau Kepala BPS Kabupaten/Kota
+  KEPALA
+  /// Bagian Umum (provinsi) atau Subbagian Umum (kabupaten/kota)
+  UMUM
   ATASAN
   PEGAWAI
   AUDITOR
@@ -1088,13 +1092,13 @@ enum JenisSatker {
 enum StatusPenurunan {
   /// Baru diturunkan Prov — target = seed induk
   DITUGASKAN
-  /// PPK / Ketua Kab/Kota terima target apa adanya
+  /// KEPALA / Ketua Kab/Kota terima target apa adanya
   DITERIMA
-  /// PPK / Ketua Kab/Kota ajukan target baru (targetUsulan terisi), tunggu approval Prov
+  /// KEPALA / Ketua Kab/Kota ajukan target baru (targetUsulan terisi), tunggu approval Prov
   USULAN_REVISI
-  /// PPK / Ketua Prov setujui revisi — target := targetUsulan
+  /// KEPALA / Ketua Prov setujui revisi — target := targetUsulan
   DISETUJUI
-  /// PPK / Ketua Prov tolak revisi — target tetap, targetUsulan dibersihkan
+  /// KEPALA / Ketua Prov tolak revisi — target tetap, targetUsulan dibersihkan
   DITOLAK
 }
 

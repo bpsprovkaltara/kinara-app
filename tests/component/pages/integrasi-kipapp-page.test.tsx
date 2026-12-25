@@ -5,7 +5,7 @@ import { FakeKipappBridge } from '@/shared/kipapp-bridge/fake-bridge';
 import type { BrowserSupportResult } from '@/shared/kipapp-bridge/browser';
 import { KipappBridgeProvider } from '@/presentation/providers/kipapp-bridge-provider';
 
-let activeRole: string | undefined = 'PPK';
+let activeRole: string | undefined = 'KEPALA';
 
 const MATCHING_PROFILE = {
   kipappPegawaiId: '119403',
@@ -103,7 +103,7 @@ function createDefaultFetchMock(batches: unknown[] = []) {
 }
 
 beforeEach(() => {
-  activeRole = 'PPK';
+  activeRole = 'KEPALA';
   globalThis.fetch = createDefaultFetchMock() as unknown as typeof fetch;
 });
 
@@ -112,8 +112,8 @@ afterEach(() => {
 });
 
 describe('halaman Integrasi KIPAPP (/integrasi/kipapp)', () => {
-  it('menampilkan kartu status koneksi KIPAPP untuk peran PPK', async () => {
-    activeRole = 'PPK';
+  it('menampilkan kartu status koneksi KIPAPP untuk peran KEPALA', async () => {
+    activeRole = 'KEPALA';
     const bridge = new FakeKipappBridge({
       state: 'connected',
       version: '0.1.0',
@@ -125,8 +125,8 @@ describe('halaman Integrasi KIPAPP (/integrasi/kipapp)', () => {
     expect(await screen.findByText('Terhubung')).toBeTruthy();
   });
 
-  it('menampilkan kartu status koneksi KIPAPP untuk peran ADMIN_HR', async () => {
-    activeRole = 'ADMIN_HR';
+  it('menampilkan kartu status koneksi KIPAPP untuk peran UMUM', async () => {
+    activeRole = 'UMUM';
     const bridge = new FakeKipappBridge({ state: 'unavailable' });
     renderIntegrasiPage(bridge);
 

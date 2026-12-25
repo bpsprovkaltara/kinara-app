@@ -151,7 +151,7 @@ export default function RKAnggotaPage() {
   });
 
   const userRole = session?.user?.pegawai?.role || "";
-  const isAdmin = ["PPK", "ADMIN_HR", "ATASAN"].includes(userRole);
+  const isAdmin = ["KEPALA", "UMUM", "ATASAN"].includes(userRole);
 
   const createProyekId = createForm.watch("proyekId");
   const createProyek = useMemo(() => proyekList.find((p: any) => p.id === createProyekId), [proyekList, createProyekId]);

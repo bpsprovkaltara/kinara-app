@@ -24,7 +24,7 @@ import { auth } from '@/infrastructure/auth/auth';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
-import { isAdminOrHR } from '@/application/policies/role-policy';
+import { isKepalaOrUmum } from '@/application/policies/role-policy';
 import { evaluateRKAnggotaCreateAccess } from '@/application/policies/access-rk-anggota-policy';
 import { toRKAnggotaListItemDto } from './rk-anggota-list.dto';
 import type { AuthSession } from '@/interface-adapters/http/session';
@@ -136,7 +136,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Role dari session — tidak perlu raw prisma.pegawai.findUnique
-    const isAdmin = isAdminOrHR(session as AuthSession);
+    const isAdmin = isKepalaOrUmum(session as AuthSession);
 
     const body = await request.json();
     const validation = CreateRKAnggotaSchema.safeParse(body);

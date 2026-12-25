@@ -34,7 +34,7 @@ export function AuditorDashboard({ session: _ }: Props) {
       tabIndex={0}
       className="space-y-8 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
     >
-      {/* KPI Cards — org-wide (read-only, same as PPK) */}
+      {/* KPI Cards — org-wide (read-only, same as KEPALA) */}
       <section aria-label="Ringkasan indikator kinerja">
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <StatCard

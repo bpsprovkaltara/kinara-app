@@ -5,7 +5,7 @@
 
 /** Halaman kerja harian pegawai dan ketua tim. */
 export const AKTIVITAS_SAYA_PATH = '/task';
-/** Ringkasan untuk peran pemantau (PPK, Atasan, Admin HR, Auditor). */
+/** Ringkasan untuk peran pemantau (KEPALA, Atasan, Bagian Umum, Auditor). */
 export const RINGKASAN_PATH = '/dashboard';
 
 /**

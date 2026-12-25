@@ -1,18 +1,18 @@
 /**
  * Modul: status dan pemicu manual sinkronisasi Menara.
- * Hanya PPK/ADMIN_HR; snapshot live membutuhkan confirm eksplisit.
+ * Hanya Kepala/Bagian Umum; snapshot live membutuhkan confirm eksplisit.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
-import { isAdminOrHR } from '@/application/policies/role-policy';
+import { isKepalaOrUmum } from '@/application/policies/role-policy';
 import { getMenaraSyncStatus, resolveMenaraSyncService } from '@/application/composition/menara-sync';
 import { menaraSyncRequestSchema } from '@/shared/validations/menara-sync.validation';
 import { ok } from '@/interface-adapters/http/api-response';
 
 function forbidden(session: Awaited<ReturnType<typeof auth>>) {
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (!isAdminOrHR(session)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!isKepalaOrUmum(session)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   return null;
 }
 

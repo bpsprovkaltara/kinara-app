@@ -1,6 +1,6 @@
 /**
  * Modul: Use case: TerimaIKUTurunan
- * Tanggung jawab: PPK Kab/Kota menerima IKU anak yang diturunkan apa adanya.
+ * Tanggung jawab: KEPALA Kab/Kota menerima IKU anak yang diturunkan apa adanya.
  *
  * Guard: IKU harus anak (statusPenurunan terisi) + aktor dari unit Kab/Kota IKU tersebut.
  */

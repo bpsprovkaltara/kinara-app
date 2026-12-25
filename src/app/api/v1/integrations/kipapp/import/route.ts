@@ -1,6 +1,6 @@
 /**
  * Modul: API: /api/v1/integrations/kipapp/import
- * Tanggung jawab: Route handler REST; auth + policy PPK/ADMIN_HR/Ketua Tim aktif +
+ * Tanggung jawab: Route handler REST; auth + policy Kepala/Bagian Umum/Ketua Tim aktif +
  * pembatasan ketat payload per `timkerjaid` untuk Ketua Tim + service impor KIPAPP.
  * Entri divalidasi per entri oleh pipeline sehingga hasil bisa PARTIAL;
  * invalidasi cache dilakukan service setelah write commit.
@@ -18,7 +18,7 @@ import { narrowKipappImportAccessForTim } from '@/application/services/kipapp/ki
 import { ValidationError } from '@/application/errors/ValidationError';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 
-/** POST — Mengimpor payload KIPAPP (PPK/ADMIN_HR penuh; Ketua Tim aktif terbatas pada timnya). */
+/** POST — Mengimpor payload KIPAPP (Kepala/Bagian Umum penuh; Ketua Tim aktif terbatas pada timnya). */
 export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth();
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Tolak sejak awal bila bukan PPK/ADMIN_HR maupun Ketua Tim aktif bertaut KIPAPP.
+    // Tolak sejak awal bila bukan Kepala/Bagian Umum maupun Ketua Tim aktif bertaut KIPAPP.
     const access = await resolveKipappImportAccessForSession(session);
 
     // Body bukan JSON diperlakukan sama dengan envelope invalid (400), bukan 500.

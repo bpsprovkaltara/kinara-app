@@ -17,7 +17,7 @@ import { UpdateAnggotaTimSchema } from "@/shared/validations/tim.validation";
 import { auth } from "@/infrastructure/auth/auth";
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { NotFoundError } from "@/application/errors/NotFoundError";
-import { isAdminOrHR } from '@/application/policies/role-policy';
+import { isKepalaOrUmum } from '@/application/policies/role-policy';
 import { isAnggotaOfTim } from '@/application/policies/access-tim-policy';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { unwrap } from '@/interface-adapters/http/unwrap';
@@ -25,7 +25,7 @@ import { unwrap } from '@/interface-adapters/http/unwrap';
 type Params = { params: Promise<{ id: string; anggotaId: string }> };
 
 // PATCH /api/v1/tim/:id/anggota/:anggotaId
-/** PATCH — Memperbarui resource. Hanya PPK dan ADMIN_HR yang diizinkan mengubah keanggotaan tim. */
+/** PATCH — Memperbarui resource. Hanya Kepala dan UMUM yang diizinkan mengubah keanggotaan tim. */
 export async function PATCH(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
@@ -37,10 +37,10 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     const { id, anggotaId } = await params;
 
-    // Gate: hanya PPK dan ADMIN_HR yang boleh mengubah komposisi tim
-    if (!isAdminOrHR(session)) {
+    // Gate: hanya KEPALA dan UMUM yang boleh mengubah komposisi tim
+    if (!isKepalaOrUmum(session)) {
       throw new AuthorizationError(
-        "Forbidden: Hanya PPK atau ADMIN_HR yang dapat mengelola anggota tim",
+        "Forbidden: Hanya Kepala atau Bagian Umum yang dapat mengelola anggota tim",
       );
     }
     // Use case hanya mengenal anggotaId; pastikan record itu milik tim di URL.
@@ -66,7 +66,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 }
 
 // DELETE /api/v1/tim/:id/anggota/:anggotaId
-/** DELETE — Menghapus resource (soft delete bila berlaku). Hanya PPK dan ADMIN_HR yang diizinkan menghapus anggota tim. */
+/** DELETE — Menghapus resource (soft delete bila berlaku). Hanya Kepala dan UMUM yang diizinkan menghapus anggota tim. */
 export async function DELETE(request: NextRequest, { params }: Params) {
   return withErrorMapping(async () => {
     const session = await auth();
@@ -78,10 +78,10 @@ export async function DELETE(request: NextRequest, { params }: Params) {
 
     const { id, anggotaId } = await params;
 
-    // Gate: hanya PPK dan ADMIN_HR yang boleh menghapus anggota tim
-    if (!isAdminOrHR(session)) {
+    // Gate: hanya KEPALA dan UMUM yang boleh menghapus anggota tim
+    if (!isKepalaOrUmum(session)) {
       throw new AuthorizationError(
-        "Forbidden: Hanya PPK atau ADMIN_HR yang dapat menghapus anggota tim",
+        "Forbidden: Hanya Kepala atau Bagian Umum yang dapat menghapus anggota tim",
       );
     }
     if (!(await isAnggotaOfTim(prisma, anggotaId, id))) {

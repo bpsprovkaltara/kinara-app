@@ -93,14 +93,14 @@ export async function createActor(
 export type OrgFixture = Awaited<ReturnType<typeof createOrgFixture>>;
 
 /**
- * Satu unit kerja dengan aktor PPK, ADMIN_HR, ATASAN, ketua tim, anggota, dan
+ * Satu unit kerja dengan aktor KEPALA, UMUM, ATASAN, ketua tim, anggota, dan
  * pegawai luar tim, plus pohon perencanaan milik tim tersebut.
  */
 export async function createOrgFixture(prisma: PrismaClient, label = 'A') {
   const unit = await createTestUnitKerja(prisma, { name: `Unit HTTP ${label}` });
   const unitKerja = { id: unit.id, code: unit.code, name: unit.name };
-  const ppk = await createActor(prisma, unitKerja, 'PPK');
-  const adminHr = await createActor(prisma, unitKerja, 'ADMIN_HR');
+  const kepala = await createActor(prisma, unitKerja, 'KEPALA');
+  const umum = await createActor(prisma, unitKerja, 'UMUM');
   const atasan = await createActor(prisma, unitKerja, 'ATASAN');
   const ketua = await createActor(prisma, unitKerja, 'PEGAWAI', { atasanId: atasan.id });
   const anggota = await createActor(prisma, unitKerja, 'PEGAWAI', { atasanId: atasan.id });
@@ -157,7 +157,7 @@ export async function createOrgFixture(prisma: PrismaClient, label = 'A') {
     },
   });
 
-  return { unit, unitKerja, ppk, adminHr, atasan, ketua, anggota, outsider, periode, tim, iku, rkKetua, proyek, rkAnggota, kegiatan, aktivitas };
+  return { unit, unitKerja, kepala, umum, atasan, ketua, anggota, outsider, periode, tim, iku, rkKetua, proyek, rkAnggota, kegiatan, aktivitas };
 }
 
 export { uniq };

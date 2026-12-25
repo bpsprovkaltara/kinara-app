@@ -23,7 +23,7 @@ C4Context
 
     Person(pegawai, "Pegawai / ASN", "Plans and tracks own performance tasks.")
     Person(ketua, "Ketua Tim", "Manages team performance plans and member tasks.")
-    Person(ppk, "PPK / Admin HR", "Manages periods, KPIs, and employee records.")
+    Person(kepala, "KEPALA / Bagian Umum", "Manages periods, KPIs, and employee records.")
 
     System(kinara, "Kinara", "Next.js 16 web application. Performance planning and tracking for ASN.")
 
@@ -32,7 +32,7 @@ C4Context
 
     Rel(pegawai, kinara, "HTTPS")
     Rel(ketua, kinara, "HTTPS")
-    Rel(ppk, kinara, "HTTPS")
+    Rel(kepala, kinara, "HTTPS")
     Rel(kinara, postgres, "Prisma ORM / TCP 5432")
     Rel(kinara, redis, "Cache / TCP 6379")
 ```
@@ -242,7 +242,7 @@ kinara-app/
 │   │   │   ├── AuthorizationError.ts
 │   │   │   └── ConflictError.ts
 │   │   └── policies/          # Authorization policies
-│   │       ├── role-policy.ts         # isPPK, isAdminOrHR, canAccessIKU/Pegawai, getScopedTimFilters
+│   │       ├── role-policy.ts         # isKepala, isKepalaOrUmum, canAccessIKU/Pegawai, getScopedTimFilters
 │   │       ├── access-rk-anggota-policy.ts
 │   │       ├── access-aktivitas-policy.ts
 │   │       ├── access-kegiatan-policy.ts
@@ -390,7 +390,7 @@ session.user = {
   id: string,
   email: string,
   name: string,
-  role: 'PPK' | 'ADMIN_HR' | 'ATASAN' | 'PEGAWAI' | 'AUDITOR',
+  role: 'KEPALA' | 'UMUM' | 'ATASAN' | 'PEGAWAI' | 'AUDITOR',
   pegawai?: {
     id: string,
     nip: string,
@@ -418,7 +418,7 @@ sequenceDiagram
     MW->>MW: Verify JWT, attach session
     MW->>Route: Forward
     Route->>Route: auth() — 401 if missing session
-    Route->>Route: isPPK()/isAdminOrHR() (role-policy) — 403 if insufficient
+    Route->>Route: isKepala()/isKepalaOrUmum() (role-policy) — 403 if insufficient
     Route->>Route: CreateIKUSchema.safeParse(body) — 400 if invalid
     Route->>UC: unwrap(await resolveCreateIKUUseCase().execute(data))
     UC->>Repo: codeExists(periodeId, code)
@@ -450,7 +450,7 @@ Client Browser
   ├─ 4. API Route Handler (src/app/api/v1/iku/route.ts)
   │       ├─ a. const session = await auth()  [auth check]
   │       ├─ b. Zod validation: CreateIKUSchema.safeParse(body)
-  │       ├─ c. Role check: isPPK(session) (IKU) / isAdminOrHR(session) — role-policy.ts  [authorization]
+  │       ├─ c. Role check: isKepala(session) (IKU) / isKepalaOrUmum(session) — role-policy.ts  [authorization]
   │       ├─ d. resolveCreateIKUUseCase()  [composition root — V2 pilot]
   │       └─ e. unwrap(await useCase.execute(validatedData))
   │
@@ -503,7 +503,7 @@ Request masuk ke resource (mis. RK Anggota)
   │       └── Tidak ada → 401 Unauthorized
   │
   ├─ 2. Role check (untuk resource organisasi) — src/application/policies/role-policy.ts:
-  │       └── isPPK(session) (IKU only) / isAdminOrHR(session) (PPK + ADMIN_HR)
+  │       └── isKepala(session) (IKU only) / isKepalaOrUmum(session) (KEPALA + UMUM)
   │
   └─ 3. Ownership/Team check (untuk resource hierarki):
           ├── evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, rkAnggotaId)
@@ -517,7 +517,7 @@ Request masuk ke resource (mis. RK Anggota)
 
 **Matrix Akses:**
 
-| Resource | PPK / ADMIN_HR | Ketua Tim | Anggota Tim |
+| Resource | KEPALA / UMUM | Ketua Tim | Anggota Tim |
 |----------|---------------|-----------|-------------|
 | IKU | CRUD | — | — |
 | RK Ketua | CRUD | CRUD | READ |
@@ -614,7 +614,7 @@ PeriodeKinerja
 
 | Enum | Nilai |
 |------|-------|
-| `OrganizationRole` | PPK, ADMIN_HR, ATASAN, PEGAWAI, AUDITOR |
+| `OrganizationRole` | KEPALA, UMUM, ATASAN, PEGAWAI, AUDITOR |
 | `JenisJabatan` | JPT, ADMINISTRATOR, PENGAWAS, PELAKSANA, FUNGSIONAL |
 | `StatusPegawai` | AKTIF, CUTI, PENSIUN, PINDAH, NON_AKTIF |
 | `RKStatus` | DRAFT, DIAJUKAN, DISETUJUI, REVISI, FINAL |
@@ -646,7 +646,7 @@ PeriodeKinerja
 | `Jabatan` | Referensi jabatan KIPAPP + `Pegawai.jabatanId` | CRUD `/api/v1/jabatan` |
 | `Bahan` | Library materi per `UnitKerja` | CRUD `/api/v1/bahan` |
 
-Mutasi Wilayah/Jabatan dibatasi **PPK** dan **ADMIN_HR**. Seed awal: Kaltara + mapping jabatan KIPAPP.
+Mutasi Wilayah/Jabatan dibatasi **KEPALA** dan **UMUM**. Seed awal: Kaltara + mapping jabatan KIPAPP.
 
 #### Bahan library
 
@@ -773,7 +773,7 @@ Evolusi arsitektur V2 sudah berjalan bertahap. Status saat ini:
 | Domain `siklus-penugasan`, `penugasan-target`, `laporan-bulanan` | ✅ Done | composition root + `withErrorMapping`; cron open/close inject repo (laporan masih terima PrismaClient opsional untuk builder) |
 | Domain `notification` (full stack) | ✅ Done | entity + repo + use-case (List / MarkAll / MarkOne) + `INotificationPort` |
 | Read-model use-cases | ✅ Done | `GetDashboardMetrics`, `GlobalSearch`, `GetRencanaKinerjaHierarchy` + `withApiTelemetry` + `cacheAside` + `mapErrorToHttp` |
-| Policy `role-policy` (`isPPK`, `isAdminOrHR`, …) | ✅ Done | `src/application/policies/role-policy.ts` (gantikan `hasAdminRole`) |
+| Policy `role-policy` (`isKepala`, `isKepalaOrUmum`, …) | ✅ Done | `src/application/policies/role-policy.ts` (gantikan `hasAdminRole`) |
 | Policy `access-kegiatan`, `access-siklus`, `unit-scope` | ✅ Done | `src/application/policies/` |
 | Infra list-scope builders | ✅ Done | `*-list-scope.ts` (proyek/rk-anggota/rk-ketua/aktivitas/pegawai/kegiatan/tim) |
 | Cron auth timing-safe `cron-auth` | ✅ Done | `isValidCronSecret` / `crypto.timingSafeEqual`; middleware **mengecualikan** `/api/v1/cron` dari session gate |
@@ -831,7 +831,7 @@ tests/
 │   └── iku-cascade.test.ts    # IKU multi-unit cascade (Turunkan/Terima/Revisi)
 └── unit/
     ├── application/policies/
-    │   ├── role-policy.test.ts            # isPPK, isAdminOrHR, getScopedTimFilters (36 case)
+    │   ├── role-policy.test.ts            # isKepala, isKepalaOrUmum, getScopedTimFilters (36 case)
     │   └── access-rk-anggota-policy.test.ts
     ├── penugasan-target/                  # 6 use-case (Create/List/Approve/Reject/Terima/AjukanRevisi)
     ├── notification/                      # List / MarkAll / MarkOne (urutan guard 404→403)

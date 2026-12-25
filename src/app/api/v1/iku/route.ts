@@ -4,9 +4,9 @@
  * Handles list and create operations for IKU.
  *
  * Aturan otorisasi unit (Fase 0 — Multi-Unit Cascade):
- * - GET: PPK/ADMIN_HR/ATASAN dapat membaca. PPK Prov melihat unit sendiri + turunan;
- *   PPK Kab/Kota hanya unit sendiri.
- * - POST: Hanya PPK. Hanya boleh membuat IKU untuk unit sendiri (writeUnitIds).
+ * - GET: Kepala/Bagian Umum/ATASAN dapat membaca. KEPALA Prov melihat unit sendiri + turunan;
+ *   KEPALA Kab/Kota hanya unit sendiri.
+ * - POST: Hanya KEPALA. Hanya boleh membuat IKU untuk unit sendiri (writeUnitIds).
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -26,7 +26,7 @@ import { created, ok } from "@/interface-adapters/http/api-response";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { invalidatePlanningViews } from "@/infrastructure/cache/api-cache-invalidation";
 import { unitScopeOf, getUnitKerjaIdFromSession } from "@/application/policies/unit-scope-policy";
-import { isPPK, canAccessIKU } from "@/application/policies/role-policy";
+import { isKepala, canAccessIKU } from "@/application/policies/role-policy";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { buildPaginationMeta } from "@/shared/utils/pagination";
 import { unwrap } from '@/interface-adapters/http/unwrap';
@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
     const result = unwrap(await useCase.execute({
       filters: {
         ...validation.data,
-        // PPK Prov melihat semua unit di bawahnya; Kab/Kota hanya unit sendiri
+        // KEPALA Prov melihat semua unit di bawahnya; Kab/Kota hanya unit sendiri
         unitKerjaIds: scope.readUnitIds.length > 0 ? scope.readUnitIds : undefined,
       },
     }));
@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/v1/iku - Create new IKU
-/** POST — Membuat resource. PPK hanya dapat membuat IKU untuk unit sendiri. */
+/** POST — Membuat resource. KEPALA hanya dapat membuat IKU untuk unit sendiri. */
 export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth();
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (!isPPK(session)) {
+    if (!isKepala(session)) {
       throw new AuthorizationError("Forbidden");
     }
 

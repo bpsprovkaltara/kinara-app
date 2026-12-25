@@ -54,7 +54,7 @@ export const StatusTautanEnum = z.enum(['TERTAUT', 'BELUM_TERTAUT', 'PERLU_TAUTA
 export const createAktivitasBaseSchema = z.object({
   // Kosong = aktivitas belum tertaut (catatan draf, M2).
   rkAnggotaId: z.string().uuid('Invalid RK Anggota ID').optional().nullable(),
-  // Pemilik; default aktor. Pegawai lain hanya PPK/ADMIN_HR (ditegakkan policy, bukan Zod).
+  // Pemilik; default aktor. Pegawai lain hanya Kepala/Bagian Umum (ditegakkan policy, bukan Zod).
   pegawaiId: z.string().uuid('Invalid Pegawai ID').optional().nullable(),
   kegiatanId: z.string().uuid('Invalid Kegiatan ID').optional().nullable(),
   siklusId: z.string().uuid('Invalid Siklus ID').optional().nullable(),

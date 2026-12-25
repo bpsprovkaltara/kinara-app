@@ -2,7 +2,7 @@
  * Modul: Policy: access-tim-bahan-policy.ts
  * Tanggung jawab: Kebijakan otorisasi akses bahan Tim.
  *   - Lampir/lepas bahan diizinkan untuk semua anggota aktif Tim (bukan hanya ketua).
- *   - Admin (PPK/ADMIN_HR) selalu diizinkan.
+ *   - Admin (Kepala/Bagian Umum) selalu diizinkan.
  */
 
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
@@ -12,7 +12,7 @@ export type TimBahanAccessDecision = {
   reason?: string;
 };
 
-const ADMIN_ROLES = ['PPK', 'ADMIN_HR'];
+const ADMIN_ROLES = ['KEPALA', 'UMUM'];
 
 /**
  * Mengevaluasi apakah pegawai boleh mengelola bahan pada tim tertentu.

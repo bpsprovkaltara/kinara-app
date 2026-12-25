@@ -20,7 +20,7 @@ describe('matchMenuItems', () => {
   });
 
   it('mencocokkan nama grup', () => {
-    expect(hrefs('PPK', 'admin')).toEqual(['/pegawai', '/integrasi/kipapp']);
+    expect(hrefs('KEPALA', 'admin')).toEqual(['/pegawai', '/integrasi/kipapp']);
   });
 
   it('tidak menampilkan menu yang tidak dimiliki peran', () => {

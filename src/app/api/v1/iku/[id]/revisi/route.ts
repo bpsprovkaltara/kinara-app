@@ -1,7 +1,7 @@
 /**
  * API Route: POST /api/v1/iku/[id]/revisi
  *
- * PPK Kab/Kota mengajukan revisi target IKU anak.
+ * KEPALA Kab/Kota mengajukan revisi target IKU anak.
  * Status berubah ke USULAN_REVISI, targetUsulan diisi.
  */
 
@@ -38,10 +38,10 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Hanya PPK yang boleh mengajukan revisi
+    // Hanya Kepala yang boleh mengajukan revisi
     const role = session.user?.pegawai?.role;
-    if (role !== "PPK") {
-      throw new AuthorizationError("Hanya PPK yang dapat mengajukan revisi target IKU");
+    if (role !== "KEPALA") {
+      throw new AuthorizationError("Hanya Kepala yang dapat mengajukan revisi target IKU");
     }
 
     const unitKerjaId = getUnitKerjaIdFromSession(session);

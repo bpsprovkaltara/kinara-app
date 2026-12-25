@@ -3,7 +3,7 @@
  * Tanggung jawab: Kebijakan otorisasi akses laporan bulanan.
  *
  * Aturan otorisasi:
- *   - Admin (PPK/ADMIN_HR): akses penuh ke semua laporan.
+ *   - Admin (Kepala/Bagian Umum): akses penuh ke semua laporan.
  *   - scope TIM: ketua tim ybs atau atasan unit dapat mengakses.
  *   - scope PEGAWAI: pegawai pemilik laporan, ketua tim mereka, atau atasan unit.
  */
@@ -13,7 +13,7 @@ import type { LaporanScope } from '@/core/entities/LaporanBulanan';
 import { AccessDecision } from './access-rk-anggota-policy';
 
 /** Role yang memiliki akses admin penuh. */
-const ADMIN_ROLES = ['PPK', 'ADMIN_HR'];
+const ADMIN_ROLES = ['KEPALA', 'UMUM'];
 
 /**
  * Evaluasi kebijakan akses laporan bulanan.
@@ -102,7 +102,7 @@ export async function evaluateLaporanBulananAccessPolicy(
  * Batas visibilitas daftar laporan untuk non-admin, setara dengan
  * `evaluateLaporanBulananAccessPolicy` per laporan: laporan TIM dari tim yang
  * diketuai, serta laporan PEGAWAI milik sendiri atau milik anggota tim yang
- * diketuai. Admin (PPK/ADMIN_HR) tidak memakai fungsi ini.
+ * diketuai. Admin (Kepala/Bagian Umum) tidak memakai fungsi ini.
  */
 export async function getLaporanBulananVisibility(
   prisma: PrismaClient,

@@ -13,7 +13,7 @@ import { resolveCreateTimUseCase, resolveListTimUseCase } from '@/application/co
 import { created, ok } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
-import { isAdminOrHR, getScopedTimFilters } from '@/application/policies/role-policy';
+import { isKepalaOrUmum, getScopedTimFilters } from '@/application/policies/role-policy';
 import { buildPaginationMeta } from '@/shared/utils/pagination';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/v1/tim - Create new tim
-/** POST — Membuat resource. Hanya PPK dan ADMIN_HR yang diizinkan membuat tim. */
+/** POST — Membuat resource. Hanya Kepala dan UMUM yang diizinkan membuat tim. */
 export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth();
@@ -69,8 +69,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Gate: hanya PPK dan ADMIN_HR yang boleh membuat tim
-    if (!isAdminOrHR(session)) {
+    // Gate: hanya KEPALA dan UMUM yang boleh membuat tim
+    if (!isKepalaOrUmum(session)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

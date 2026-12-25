@@ -1,7 +1,7 @@
 /**
  * API Route: POST /api/v1/iku/[id]/terima
  *
- * PPK Kab/Kota menerima IKU anak yang diturunkan apa adanya.
+ * KEPALA Kab/Kota menerima IKU anak yang diturunkan apa adanya.
  * Status berubah dari DITUGASKAN → DITERIMA.
  */
 
@@ -30,10 +30,10 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Hanya PPK yang boleh menerima IKU
+    // Hanya Kepala yang boleh menerima IKU
     const role = session.user?.pegawai?.role;
-    if (role !== "PPK") {
-      throw new AuthorizationError("Hanya PPK yang dapat menerima IKU turunan");
+    if (role !== "KEPALA") {
+      throw new AuthorizationError("Hanya Kepala yang dapat menerima IKU turunan");
     }
 
     const unitKerjaId = getUnitKerjaIdFromSession(session);

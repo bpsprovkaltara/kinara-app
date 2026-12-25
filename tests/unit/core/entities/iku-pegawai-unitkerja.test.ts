@@ -42,8 +42,8 @@ describe('IKU', () => {
   });
 
   it('setujui mengganti target; tolak mempertahankan target; keduanya hanya dari USULAN_REVISI', () => {
-    const setuju = anak('USULAN_REVISI').setujuiRevisi('ppk-1');
-    expect(setuju).toMatchObject({ target: 60, targetUsulan: undefined, statusPenurunan: 'DISETUJUI', approvedById: 'ppk-1' });
+    const setuju = anak('USULAN_REVISI').setujuiRevisi('kepala-1');
+    expect(setuju).toMatchObject({ target: 60, targetUsulan: undefined, statusPenurunan: 'DISETUJUI', approvedById: 'kepala-1' });
     expect(setuju.approvedAt).toBeInstanceOf(Date);
     const tolak = anak('USULAN_REVISI').tolakRevisi();
     expect(tolak).toMatchObject({ target: 80, targetUsulan: undefined, statusPenurunan: 'DITOLAK' });

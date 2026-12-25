@@ -12,14 +12,14 @@ export type AccessDecision = {
 };
 
 /** Role yang memiliki akses penuh (bypass ownership check) */
-const ADMIN_ROLES = ["PPK", "ADMIN_HR"];
+const ADMIN_ROLES = ["KEPALA", "UMUM"];
 
 export async function evaluateRKAnggotaAccessPolicy(
   prisma: PrismaClient,
   pegawaiId: string,
   rkAnggotaId: string,
 ): Promise<AccessDecision> {
-  // Cek apakah user adalah admin (PPK / ADMIN_HR)
+  // Cek apakah user adalah admin (KEPALA / UMUM)
   const pegawai = await prisma.pegawai.findUnique({
     where: { id: pegawaiId },
     select: { role: true },

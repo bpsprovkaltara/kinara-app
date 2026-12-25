@@ -186,7 +186,7 @@ export async function POST(request: NextRequest) {
       throw new ValidationError('Validation failed', v.error.errors);
     }
 
-    // Pemilik eksplisit (M2 §5.1): default aktor; pegawai lain hanya PPK/ADMIN_HR.
+    // Pemilik eksplisit (M2 §5.1): default aktor; pegawai lain hanya Kepala/Bagian Umum.
     const ownerPegawaiId = await resolveCreateAktivitasOwner(prisma, pegawaiId, v.data.pegawaiId);
 
     if (v.data.rkAnggotaId) {

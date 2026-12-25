@@ -15,13 +15,13 @@ export interface RKAnggotaListScope {
   unitKerjaId: string | null;
 }
 
-const ADMIN_ROLES = new Set(['PPK', 'ADMIN_HR']);
+const ADMIN_ROLES = new Set(['KEPALA', 'UMUM']);
 const ATASAN_ROLE = 'ATASAN';
 
 /**
  * Membangun klausa WHERE Prisma untuk membatasi daftar RK Anggota
  * sesuai scope aktor:
- * - Admin (PPK/ADMIN_HR): tidak ada pembatasan.
+ * - Admin (Kepala/Bagian Umum): tidak ada pembatasan.
  * - ATASAN: delegasi ke scope Proyek via `buildProyekScopeWhere` agar konsisten.
  * - Pegawai biasa: hanya RK Anggota yang mencantumkan dirinya sebagai anggota,
  *   atau yang dimiliki oleh tim di mana ia menjadi Ketua.

@@ -8,7 +8,7 @@ import {
 describe("evaluateKegiatanAccessPolicy", () => {
   it("allows admin", async () => {
     const prisma = {
-      pegawai: { findUnique: async () => ({ role: "PPK" }) },
+      pegawai: { findUnique: async () => ({ role: "KEPALA" }) },
     } as any;
     const decision = await evaluateKegiatanAccessPolicy(prisma, "a", "proy-1");
     expect(decision.allowed).toBe(true);
@@ -81,7 +81,7 @@ describe("evaluateKegiatanEditAccessPolicy", () => {
   }) as any;
 
   it("admin lolos tanpa membaca kegiatan", async () => {
-    expect(await evaluateKegiatanEditAccessPolicy(prismaWith("ADMIN_HR", null), "a", "k1")).toMatchObject({ allowed: true, context: { isAdmin: true } });
+    expect(await evaluateKegiatanEditAccessPolicy(prismaWith("UMUM", null), "a", "k1")).toMatchObject({ allowed: true, context: { isAdmin: true } });
   });
 
   it("kegiatan tidak ditemukan", async () => {

@@ -97,10 +97,10 @@ describe("evaluateRKAnggotaAccessPolicy", () => {
 });
 
 describe("evaluateRKAnggotaAccessPolicy — admin dan relasi kosong", () => {
-  it("PPK/ADMIN_HR lolos tanpa membaca RK Anggota", async () => {
+  it("Kepala/Bagian Umum lolos tanpa membaca RK Anggota", async () => {
     let rkRead = false;
     const prisma = {
-      pegawai: { findUnique: async () => ({ role: "ADMIN_HR" }) },
+      pegawai: { findUnique: async () => ({ role: "UMUM" }) },
       rKAnggota: { findUnique: async () => { rkRead = true; return null; } },
     } as any;
     const decision = await evaluateRKAnggotaAccessPolicy(prisma, "admin", "rk-1");

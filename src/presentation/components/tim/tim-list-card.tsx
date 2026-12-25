@@ -46,7 +46,7 @@ interface TimListCardProps {
   isLoading: boolean;
   /** True jika kata kunci pencarian aktif (menentukan teks empty state). */
   hasSearch: boolean;
-  /** True jika user adalah PPK/ADMIN_HR (menentukan visibilitas tombol edit/hapus). */
+  /** True jika user adalah Kepala/Bagian Umum (menentukan visibilitas tombol edit/hapus). */
   isAdminUser: boolean;
   /** ID pegawai sesi aktif (menentukan visibilitas tombol Impor KIPAPP bagi Ketua Tim). */
   currentPegawaiId?: string | null;
@@ -230,7 +230,7 @@ export function TimListCard({
                               <TooltipContent>Impor dari KIPAPP</TooltipContent>
                             </Tooltip>
                           )}
-                        {/* Edit dan hapus hanya untuk PPK/ADMIN_HR */}
+                        {/* Edit dan hapus hanya untuk Kepala/Bagian Umum */}
                         {isAdminUser && (
                           <Tooltip>
                             <TooltipTrigger asChild>

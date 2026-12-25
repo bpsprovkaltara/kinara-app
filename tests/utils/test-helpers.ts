@@ -252,7 +252,7 @@ export const createTestHierarchy = async (prisma: PrismaClient) => {
 
   const pegawai = await createTestPegawai(prisma, user.id, {
     unitKerjaId: unitKerja.id,
-    role: "PPK",
+    role: "KEPALA",
   });
 
   const tim = await createTestTim(prisma);

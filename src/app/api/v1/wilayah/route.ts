@@ -7,7 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { CreateWilayahSchema, WilayahListQuerySchema } from '@/shared/validations/wilayah.validation';
-import { isAdminOrHR } from '@/application/policies/role-policy';
+import { isKepalaOrUmum } from '@/application/policies/role-policy';
 import {
   resolveCreateWilayahUseCase,
   resolveListWilayahUseCase,
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   return withErrorMapping(async () => {
-    if (!isAdminOrHR(session)) throw new AuthorizationError('Forbidden');
+    if (!isKepalaOrUmum(session)) throw new AuthorizationError('Forbidden');
 
     const v = CreateWilayahSchema.safeParse(await request.json());
     if (!v.success) {

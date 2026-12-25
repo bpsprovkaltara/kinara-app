@@ -157,7 +157,7 @@ describe('GET/POST /api/v1/siklus-penugasan', () => {
     const none = await invoke(r.list);
     expect(none.json).toMatchObject({ data: [], total: 0 });
 
-    as(fx.ppk);
+    as(fx.kepala);
     const all = (await invoke(r.list)).json.data.map((x: { id: string }) => x.id);
     expect(all).toEqual(expect.arrayContaining([own.id, foreign.id]));
   });

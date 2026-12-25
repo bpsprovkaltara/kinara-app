@@ -6,7 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { prisma } from '@/infrastructure/database/prisma/client';
-import { isAdminOrHR } from '@/application/policies/role-policy';
+import { isKepalaOrUmum } from '@/application/policies/role-policy';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { ok } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   return withErrorMapping(async () => {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (!isAdminOrHR(session)) throw new AuthorizationError('Forbidden');
+    if (!isKepalaOrUmum(session)) throw new AuthorizationError('Forbidden');
 
     const sp = request.nextUrl.searchParams;
     const scope = sp.get('scope') || undefined;

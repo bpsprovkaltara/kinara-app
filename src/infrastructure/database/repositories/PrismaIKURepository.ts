@@ -97,7 +97,7 @@ export class PrismaIKURepository implements IIKURepository {
     if (filters?.unitKerjaId) {
       where.unitKerjaId = filters.unitKerjaId;
     }
-    // Filter by multiple unitKerjaId (untuk PPK Prov melihat semua turunan)
+    // Filter by multiple unitKerjaId (untuk KEPALA Prov melihat semua turunan)
     if (filters?.unitKerjaIds && filters.unitKerjaIds.length > 0) {
       where.unitKerjaId = { in: filters.unitKerjaIds };
     }

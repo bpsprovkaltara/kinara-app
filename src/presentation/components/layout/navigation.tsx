@@ -38,11 +38,11 @@ const toGroup = (title: string, entries: Entry[]): AppSidebarNavGroup => ({
  * lalu pemantauan dan admin. Halaman pertama setelah login berada paling atas.
  */
 export function buildNavGroups(role: string | undefined, isKetuaTim: boolean): AppSidebarNavGroup[] {
-  const isPPK = role === "PPK";
+  const isKepala = role === "KEPALA";
   const readOnly = isAuditor({ user: { pegawai: { role } } });
   const isAtasan = role === "ATASAN";
-  const isAdminHR = role === "ADMIN_HR";
-  const isPerencana = isPPK || isAtasan || isAdminHR || isKetuaTim;
+  const isUmum = role === "UMUM";
+  const isPerencana = isKepala || isAtasan || isUmum || isKetuaTim;
 
   const ringkasan: Entry = { href: RINGKASAN_PATH, label: "Ringkasan", icon: LayoutDashboard };
   const aktivitasSaya: Entry = { href: AKTIVITAS_SAYA_PATH, label: "Aktivitas Saya", icon: ListTodo };
@@ -69,19 +69,19 @@ export function buildNavGroups(role: string | undefined, isKetuaTim: boolean): A
   if (isPerencana) {
     groups.push(
       toGroup("Perencanaan", [
-        ...(canAccessIKU({ user: { pegawai: { role } } }) && (isPPK || isKetuaTim) ? [{ href: "/iku", label: "IKU", icon: Target }] : []),
+        ...(canAccessIKU({ user: { pegawai: { role } } }) && (isKepala || isKetuaTim) ? [{ href: "/iku", label: "IKU", icon: Target }] : []),
         { href: "/tim", label: "Tim", icon: Users2 },
         { href: "/rk-ketua", label: "RK Ketua", icon: FileText },
         { href: "/rencana-kinerja", label: "Rencana Kinerja", icon: CheckCircle2 },
       ]),
       toGroup("Monitoring", [
-        ...(isPPK || isAtasan || isAdminHR ? [{ href: "/capaian", label: "Capaian", icon: TrendingUp }] : []),
+        ...(isKepala || isAtasan || isUmum ? [{ href: "/capaian", label: "Capaian", icon: TrendingUp }] : []),
         { href: "/laporan-bulanan", label: "Laporan Bulanan", icon: BarChart3 },
       ]),
     );
   }
 
-  if (isPPK || isAdminHR) {
+  if (isKepala || isUmum) {
     groups.push(
       toGroup("Admin", [
         { href: "/pegawai", label: "Pegawai", icon: UserCog },

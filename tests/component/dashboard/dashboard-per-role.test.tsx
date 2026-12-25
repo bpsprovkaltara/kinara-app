@@ -12,22 +12,22 @@ const stats = {
 };
 const metrics = { data: { stats, overviewScores: [], ikiJptProgress: [], teams: [], tasks: [], leaderboard: [], proyek: [], heatmap: [] } };
 mock.module('@/presentation/hooks/use-dashboard', () => ({ useDashboardMetrics: () => ({ data: metrics, isLoading: false }) }));
-let role = 'PPK';
+let role = 'KEPALA';
 mock.module('next-auth/react', () => ({ useSession: () => ({ data: { user: { pegawai: { role } } } }) }));
 
-const { PPKDashboard } = await import('@/presentation/components/dashboard/PPKDashboard');
+const { KepalaDashboard } = await import('@/presentation/components/dashboard/KepalaDashboard');
 const { AnggotaDashboard } = await import('@/presentation/components/dashboard/AnggotaDashboard');
 const { KetuaTimDashboard } = await import('@/presentation/components/dashboard/KetuaTimDashboard');
 const { AuditorDashboard } = await import('@/presentation/components/dashboard/AuditorDashboard');
-const { AdminHRDashboard } = await import('@/presentation/components/dashboard/AdminHRDashboard');
+const { UmumDashboard } = await import('@/presentation/components/dashboard/UmumDashboard');
 const { AtasanDashboard } = await import('@/presentation/components/dashboard/AtasanDashboard');
 
 const session = { user: { pegawai: { role } }, expires: '' } as never;
 const has = (text: string) => screen.queryAllByText(text).length > 0;
 
 describe('komposisi dasbor per role', () => {
-  it('PPK melihat ringkasan organisasi, capaian IKI, leaderboard, dan proyek aktif', () => {
-    render(<PPKDashboard session={session} />);
+  it('KEPALA melihat ringkasan organisasi, capaian IKI, leaderboard, dan proyek aktif', () => {
+    render(<KepalaDashboard session={session} />);
     expect(has('Ringkasan Capaian')).toBe(true);
     expect(has('Capaian IKI JPT')).toBe(true);
     expect(has('Proyek Aktif')).toBe(true);
@@ -64,9 +64,9 @@ describe('komposisi dasbor per role', () => {
     expect(has('Task Terbaru')).toBe(false);
   });
 
-  it('Admin HR melihat Tim Saya tetapi tidak Proyek Aktif atau Task Terbaru', () => {
-    role = 'ADMIN_HR';
-    render(<AdminHRDashboard session={session} />);
+  it('Bagian Umum melihat Tim Saya tetapi tidak Proyek Aktif atau Task Terbaru', () => {
+    role = 'UMUM';
+    render(<UmumDashboard session={session} />);
     expect(has('Tim Saya')).toBe(true);
     expect(has('Proyek Aktif')).toBe(false);
     expect(has('Task Terbaru')).toBe(false);

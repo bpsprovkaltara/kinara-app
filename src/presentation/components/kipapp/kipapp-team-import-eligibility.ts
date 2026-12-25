@@ -2,7 +2,7 @@
  * Modul: Helper kelayakan UI impor KIPAPP kontekstual per tim.
  * Tanggung jawab: Menentukan apakah tombol "Impor dari KIPAPP" boleh tampil untuk sebuah tim:
  * - Tim harus aktif dan bertaut KIPAPP (`kipappTimId` terisi).
- * - User adalah PPK/ADMIN_HR, ATAU Ketua Tim aktif pada tim tersebut.
+ * - User adalah Kepala/Bagian Umum, ATAU Ketua Tim aktif pada tim tersebut.
  * - Anggota biasa (`isKetua = false`) dan tim lokal tanpa `kipappTimId` disembunyikan.
  */
 

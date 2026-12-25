@@ -22,7 +22,7 @@ const get = (query = '') => new NextRequest(`http://test/api/v1/rk-ketua${query}
 describe('route /api/v1/rk-ketua', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.auth.mockResolvedValue(pegawai('PPK'));
+    mocks.auth.mockResolvedValue(pegawai('KEPALA'));
     mocks.findAll.mockResolvedValue([{ toJSON: () => ({ id: 'r1' }) }]);
     mocks.count.mockResolvedValue(1);
     mocks.create.mockImplementation(async (data) => ok({ rkKetua: { toJSON: () => data } }));
@@ -51,7 +51,7 @@ describe('route /api/v1/rk-ketua', () => {
     expect((await POST(post({ ...body, ikuId: 'x' }))).status).toBe(400);
   });
 
-  it('POST oleh PPK langsung DISETUJUI tanpa cek ketua', async () => {
+  it('POST oleh KEPALA langsung DISETUJUI tanpa cek ketua', async () => {
     const { POST } = await import('@/app/api/v1/rk-ketua/route');
     const res = await POST(post(body));
     expect(res.status).toBe(201);

@@ -3,7 +3,7 @@
  * PATCH /api/v1/tim/:id/anggota/:anggotaId/status
  * - Self boleh mengubah status miliknya sendiri.
  * - Ketua tim boleh mengubah status anggota TIM ITU.
- * - PPK/ADMIN_HR boleh mengubah status siapa pun.
+ * - Kepala/Bagian Umum boleh mengubah status siapa pun.
  * - Selainnya (outsider, ATASAN yang bukan ketua tim ini) -> 403.
  * - Baris di luar scope tim (IDOR) -> 404.
  * - Keanggotaan yang sudah berakhir (tanggalSelesai/deletedAt terisi) -> 409.
@@ -78,9 +78,9 @@ describe('PATCH /api/v1/tim/:id/anggota/:anggotaId/status (issue #54) — matrik
     expect(res.json.data.status).toBe('SESUAI');
   });
 
-  it('PPK dan ADMIN_HR boleh mengubah status siapa pun', async () => {
+  it('KEPALA dan UMUM boleh mengubah status siapa pun', async () => {
     const anggotaId = await anggotaRowId(fx.tim.id, fx.anggota.id);
-    for (const actor of [fx.ppk, fx.adminHr]) {
+    for (const actor of [fx.kepala, fx.umum]) {
       as(actor);
       const res = await invoke(patchStatus, {
         method: 'PATCH',
@@ -121,7 +121,7 @@ describe('PATCH /api/v1/tim/:id/anggota/:anggotaId/status (issue #54) — matrik
 
   it('baris anggota dari tim lain (IDOR) -> 404, bukan 403 (tidak membocorkan keberadaan)', async () => {
     const otherAnggotaId = await anggotaRowId(other.tim.id, other.anggota.id);
-    as(fx.ppk);
+    as(fx.kepala);
     const res = await invoke(patchStatus, {
       method: 'PATCH',
       path: `/api/v1/tim/${fx.tim.id}/anggota/${otherAnggotaId}/status`,
@@ -135,7 +135,7 @@ describe('PATCH /api/v1/tim/:id/anggota/:anggotaId/status (issue #54) — matrik
     const target = await prisma.anggotaTim.findFirstOrThrow({ where: { timId: other.tim.id, pegawaiId: other.anggota.id } });
     await removeTeamMembership(prisma, target.id);
 
-    as(other.ppk);
+    as(other.kepala);
     const res = await invoke(patchStatus, {
       method: 'PATCH',
       path: `/api/v1/tim/${other.tim.id}/anggota/${target.id}/status`,
@@ -147,7 +147,7 @@ describe('PATCH /api/v1/tim/:id/anggota/:anggotaId/status (issue #54) — matrik
 
   it('status tidak valid -> 400', async () => {
     const anggotaId = await anggotaRowId(fx.tim.id, fx.anggota.id);
-    as(fx.ppk);
+    as(fx.kepala);
     const res = await invoke(patchStatus, {
       method: 'PATCH',
       path: `/api/v1/tim/${fx.tim.id}/anggota/${anggotaId}/status`,
@@ -175,7 +175,7 @@ describe('Jejak audit perubahan status (issue #54)', () => {
     const anggotaId = await anggotaRowId(fx.tim.id, fx.anggota.id);
     const before = await prisma.activityLog.count({ where: { entityType: 'anggota_tim', entityId: anggotaId } });
 
-    as(fx.ppk);
+    as(fx.kepala);
     const res = await invoke(patchStatus, {
       method: 'PATCH',
       path: `/api/v1/tim/${fx.tim.id}/anggota/${anggotaId}/status`,
@@ -185,7 +185,7 @@ describe('Jejak audit perubahan status (issue #54)', () => {
     expect(res.status).toBe(200);
 
     const row = await prisma.anggotaTim.findUniqueOrThrow({ where: { id: anggotaId } });
-    expect(row.statusDiubahOlehId).toBe(fx.ppk.id);
+    expect(row.statusDiubahOlehId).toBe(fx.kepala.id);
     expect(row.statusDiubahPada).not.toBeNull();
 
     const after = await prisma.activityLog.count({ where: { entityType: 'anggota_tim', entityId: anggotaId } });
@@ -195,7 +195,7 @@ describe('Jejak audit perubahan status (issue #54)', () => {
       where: { entityType: 'anggota_tim', entityId: anggotaId },
       orderBy: { createdAt: 'desc' },
     });
-    expect(log.actorId).toBe(fx.ppk.userId);
+    expect(log.actorId).toBe(fx.kepala.userId);
     expect(log.newValue).toBe('TIDAK_AKTIF');
     expect(log.verb).toBe('update_status');
   });
@@ -218,7 +218,7 @@ describe('TIDAK_AKTIF tidak mengubah akses data tim (issue #54)', () => {
   });
 
   it('daftar anggota aktif tetap menyertakan anggota TIDAK_AKTIF (bukan disembunyikan)', async () => {
-    as(fx.ppk);
+    as(fx.kepala);
     const res = await invoke(listAnggota, { params: { id: fx.tim.id } });
     expect(res.status).toBe(200);
     const row = res.json.data.find((a: { pegawaiId: string }) => a.pegawaiId === fx.anggota.id);

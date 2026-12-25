@@ -2,7 +2,7 @@
  * API Route: Pegawai
  *
  * Handles list and create operations for Pegawai.
- * Authorization: canAccessPegawai (semua role) untuk GET; PPK/ADMIN_HR untuk POST.
+ * Authorization: canAccessPegawai (semua role) untuk GET; Kepala/Bagian Umum untuk POST.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -17,7 +17,7 @@ import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-deni
 import { buildPaginationMeta } from '@/shared/utils/pagination';
 import { toPegawaiListItemDto } from './pegawai-list.dto';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { isAdminOrHR, canAccessPegawai } from '@/application/policies/role-policy';
+import { isKepalaOrUmum, canAccessPegawai } from '@/application/policies/role-policy';
 import { isMenaraReadOnly } from '@/shared/config/menara-feature';
 import { resolveCreatePegawaiUseCase } from '@/application/composition/pegawai';
 import { created } from '@/interface-adapters/http/api-response';
@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!isAdminOrHR(session)) {
+    if (!isKepalaOrUmum(session)) {
       throw new AuthorizationError('Forbidden');
     }
 

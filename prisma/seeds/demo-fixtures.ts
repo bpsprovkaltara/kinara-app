@@ -15,7 +15,7 @@ export interface DemoAccountFixture {
     jabatan: string;
     jenisJabatan: "JPT" | "ADMINISTRATOR" | "PENGAWAS" | "PELAKSANA" | "FUNGSIONAL";
     golongan: string;
-    role: "PPK" | "ADMIN_HR" | "ATASAN" | "PEGAWAI" | "AUDITOR";
+    role: "KEPALA" | "UMUM" | "ATASAN" | "PEGAWAI" | "AUDITOR";
     tanggalMasuk: string;
   };
 }
@@ -69,7 +69,7 @@ export const DEMO_ACCOUNTS: DemoAccountFixture[] = [
   {
     key: "admin",
     kind: "admin",
-    roleLabel: "Admin (PPK)",
+    roleLabel: "Admin (KEPALA)",
     email: "admin@kinara.dev",
     password: "admin123",
     name: "Administrator Kinara",
@@ -81,7 +81,7 @@ export const DEMO_ACCOUNTS: DemoAccountFixture[] = [
       jabatan: "Kepala BPS Provinsi Kalimantan Utara",
       jenisJabatan: "JPT",
       golongan: "IV/c",
-      role: "PPK",
+      role: "KEPALA",
       tanggalMasuk: "2001-12-01",
     },
   },

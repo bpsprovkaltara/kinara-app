@@ -22,7 +22,7 @@ const TANPA_PERENCANAAN = [
 describe('buildNavGroups', () => {
   it.each([
     [
-      'PPK',
+      'KEPALA',
       false,
       [
         'Kerja Saya: Ringkasan, Aktivitas Saya, Bahan',
@@ -33,7 +33,7 @@ describe('buildNavGroups', () => {
       ],
     ],
     [
-      'ADMIN_HR',
+      'UMUM',
       false,
       [
         'Kerja Saya: Ringkasan, Aktivitas Saya, Bahan',
@@ -85,13 +85,13 @@ describe('buildNavGroups', () => {
   });
 
   it('menaruh Bahan di grup pertama untuk setiap peran', () => {
-    for (const role of ['PPK', 'ADMIN_HR', 'ATASAN', 'PEGAWAI', 'AUDITOR', undefined]) {
+    for (const role of ['KEPALA', 'UMUM', 'ATASAN', 'PEGAWAI', 'AUDITOR', undefined]) {
       expect(buildNavGroups(role, false)[0].items.map((item) => item.label)).toContain('Bahan');
     }
   });
 
   it('memakai href sebagai id item dan memberi ikon pada tiap item', () => {
-    for (const item of buildNavGroups('PPK', true).flatMap((group) => group.items)) {
+    for (const item of buildNavGroups('KEPALA', true).flatMap((group) => group.items)) {
       expect(item.id).toBe(item.href);
       expect(item.icon).toBeTruthy();
     }
@@ -99,7 +99,7 @@ describe('buildNavGroups', () => {
 });
 
 describe('findActiveNavId', () => {
-  const groups = buildNavGroups('PPK', true);
+  const groups = buildNavGroups('KEPALA', true);
 
   it.each([
     ['/dashboard', '/dashboard'],

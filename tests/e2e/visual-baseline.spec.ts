@@ -10,7 +10,7 @@
  *     bun run test:e2e:baseline
  *
  * Determinisme (menjalankan dua kali pada kode yang sama => 0 diff):
- * - Akun uji fiktif `ppk@test.local` (TESTING.md §4, project `setup` yang
+ * - Akun uji fiktif `kepala@test.local` (TESTING.md §4, project `setup` yang
  *   login lewat form dan menyimpan storageState — lihat tests/e2e/roles.ts).
  * - Data seed tetap: `scripts/e2e-server.sh` menjalankan ulang `db:seed`
  *   (idempoten) di DB E2E setiap run sebelum Playwright membuka browser.
@@ -36,7 +36,7 @@
  * Delapan halaman acuan (acceptance criteria #60, rute nyata dari
  * src/app/(dashboard)/ dan src/presentation/components/):
  *   1. login            -> /login (form, tanpa sesi)
- *   2. dashboard        -> /dashboard (ppk)
+ *   2. dashboard        -> /dashboard (kepala)
  *   3. daftar tim       -> /tim
  *   4. detail tim       -> /tim, dialog "Kelola Anggota Tim"
  *      (tim-manage-members-dialog.tsx; kinara tidak punya rute /tim/[id]
@@ -101,8 +101,8 @@ for (const viewport of [
       await expect(page).toHaveScreenshot(`login-${viewport.key}.png`, SNAPSHOT_OPTIONS);
     });
 
-    test.describe('terautentikasi (ppk)', () => {
-      test.use({ storageState: storageStatePath('ppk') });
+    test.describe('terautentikasi (kepala)', () => {
+      test.use({ storageState: storageStatePath('kepala') });
 
       test('2. dashboard', async ({ page }) => {
         await freezeClock(page);

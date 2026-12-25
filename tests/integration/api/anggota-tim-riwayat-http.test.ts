@@ -36,7 +36,7 @@ afterAll(async () => {
 
 describe('GET /api/v1/tim/:id/anggota — daftar aktif (issue #52)', () => {
   it('menampilkan tanggalMulai dan sumber tiap anggota aktif', async () => {
-    as(fx.ppk);
+    as(fx.kepala);
     const res = await invoke(listAnggota, { params: { id: fx.tim.id } });
 
     expect(res.status).toBe(200);
@@ -54,7 +54,7 @@ describe('GET /api/v1/tim/:id/anggota — daftar aktif (issue #52)', () => {
     });
     await removeTeamMembership(prisma, target.id);
 
-    as(fx.ppk);
+    as(fx.kepala);
     const res = await invoke(listAnggota, { params: { id: fx.tim.id } });
 
     expect(res.status).toBe(200);
@@ -72,7 +72,7 @@ describe('GET /api/v1/tim/:id/anggota?riwayat=true — riwayat (issue #52)', () 
       await removeTeamMembership(prisma, target.id);
     }
 
-    as(fx.ppk);
+    as(fx.kepala);
     const res = await invoke(listAnggota, {
       path: `/api/v1/tim/${fx.tim.id}/anggota?riwayat=true`,
       params: { id: fx.tim.id },
@@ -102,8 +102,8 @@ describe('GET /api/v1/tim/:id/anggota?riwayat=true — riwayat (issue #52)', () 
     }
   });
 
-  it('riwayat terlihat oleh pihak yang boleh melihat tim: anggota tim, ATASAN unit tim, PPK', async () => {
-    for (const actor of [fx.ketua, fx.atasan, fx.ppk]) {
+  it('riwayat terlihat oleh pihak yang boleh melihat tim: anggota tim, ATASAN unit tim, KEPALA', async () => {
+    for (const actor of [fx.ketua, fx.atasan, fx.kepala]) {
       as(actor);
       const res = await invoke(listAnggota, {
         path: `/api/v1/tim/${fx.tim.id}/anggota?riwayat=true`,

@@ -16,7 +16,7 @@ notifications.
   and automatic scoring via cron.
 - **Monthly reports** per employee, print-ready.
 - **Activity evidence attachments** with submit, review, and verification flows.
-- **Five-role RBAC**: PPK, Admin HR, Atasan, Pegawai, Auditor. Authorization is
+- **Five-role RBAC**: Kepala (Kepala BPS), Umum (Bagian/Subbagian Umum), Atasan, Pegawai, Auditor. Authorization is
   enforced per request via policy, not only UI hiding.
 - **Dual authentication**: NextAuth session cookie for web, bearer JWT for the
   Kinara Mobile client.
@@ -158,10 +158,10 @@ Open [http://localhost:3000](http://localhost:3000).
 
 | Peran | Email | Password |
 |---|---|---|
-| PPK (admin) | `admin@kinara.dev` | `admin123` |
+| KEPALA (admin) | `admin@kinara.dev` | `admin123` |
 | Ketua tim ke-N | `ketua<N>@kinara.dev` | `ketua<N>` |
 | Anggota ke-N | `anggota<N>@kinara.dev` | `anggota<N>` |
-| Akun uji per role | `<role>@test.local` (mis. `ppk@test.local`) | `Test1234!` |
+| Akun uji per role | `<role>@test.local` (mis. `kepala@test.local`) | `Test1234!` |
 
 Test accounts and access are listed in [docs/testing.md](docs/testing.md#test-accounts).
 

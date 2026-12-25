@@ -123,7 +123,7 @@ export class IKU {
   }
 
   /**
-   * PPK Kab/Kota mengajukan revisi target.
+   * KEPALA Kab/Kota mengajukan revisi target.
    * Guard: hanya bisa dari DITUGASKAN, DITERIMA, atau DITOLAK.
    */
   ajukanRevisi(targetUsulan: number): IKU {
@@ -146,7 +146,7 @@ export class IKU {
   }
 
   /**
-   * PPK Prov menyetujui revisi target.
+   * KEPALA Prov menyetujui revisi target.
    * Guard: hanya bisa dari USULAN_REVISI.
    * Efek: target := targetUsulan, targetUsulan dibersihkan, status DISETUJUI.
    */
@@ -169,7 +169,7 @@ export class IKU {
   }
 
   /**
-   * PPK Prov menolak revisi target.
+   * KEPALA Prov menolak revisi target.
    * Guard: hanya bisa dari USULAN_REVISI.
    * Efek: target tetap, targetUsulan dibersihkan, status DITOLAK.
    */

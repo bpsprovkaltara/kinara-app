@@ -101,7 +101,7 @@ export interface DashboardActivityStatusRow {
  * dari route ke lapisan infrastruktur.
  */
 export interface IDashboardRepository {
-  /** Ambil daftar proyek berdasarkan scope role (PPK vs pegawai). */
+  /** Ambil daftar proyek berdasarkan scope role (KEPALA vs pegawai). */
   findScopedProjects(scope: DashboardScope): Promise<DashboardProjectRow[]>;
 
   /**

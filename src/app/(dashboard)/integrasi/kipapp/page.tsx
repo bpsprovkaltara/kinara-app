@@ -2,14 +2,14 @@
 
 /**
  * Modul: Halaman: /integrasi/kipapp
- * Tanggung jawab: Halaman khusus PPK dan Admin HR untuk memantau koneksi ekstensi
+ * Tanggung jawab: Halaman khusus KEPALA dan Bagian Umum untuk memantau koneksi ekstensi
  * jembatan KIPAPP, menjalankan impor satker 1-klik 3 scope berurutan, memantau
  * riwayat batch + reprocess, dan mengunggah JSON manual sebagai jalur cadangan.
  */
 
 import { useSession } from 'next-auth/react';
 import { ShieldAlert } from 'lucide-react';
-import { isAdminOrHR } from '@/application/policies/role-policy';
+import { isKepalaOrUmum } from '@/application/policies/role-policy';
 import { PageHeader } from '@/presentation/components/shared/page-header';
 import { EmptyState } from '@/presentation/components/shared/empty-state';
 import { useKipappIdentityGuard } from '@/presentation/hooks/use-kipapp-identity-guard';
@@ -48,12 +48,12 @@ export default function IntegrasiKipappPage() {
     );
   }
 
-  if (!isAdminOrHR(session)) {
+  if (!isKepalaOrUmum(session)) {
     return (
       <EmptyState
         icon={ShieldAlert}
         title="Akses Terbatas"
-        description="Halaman Integrasi KIPAPP hanya tersedia untuk peran PPK dan Admin HR."
+        description="Halaman Integrasi KIPAPP hanya tersedia untuk peran Kepala dan Bagian Umum."
       />
     );
   }

@@ -7,7 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { UpdateWilayahSchema } from '@/shared/validations/wilayah.validation';
-import { isAdminOrHR } from '@/application/policies/role-policy';
+import { isKepalaOrUmum } from '@/application/policies/role-policy';
 import {
   resolveGetWilayahUseCase,
   resolveUpdateWilayahUseCase,
@@ -41,7 +41,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   return withErrorMapping(async () => {
-    if (!isAdminOrHR(session)) throw new AuthorizationError('Forbidden');
+    if (!isKepalaOrUmum(session)) throw new AuthorizationError('Forbidden');
 
     const { id } = await params;
     const v = UpdateWilayahSchema.safeParse(await request.json());
@@ -61,7 +61,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   return withErrorMapping(async () => {
-    if (!isAdminOrHR(session)) throw new AuthorizationError('Forbidden');
+    if (!isKepalaOrUmum(session)) throw new AuthorizationError('Forbidden');
 
     const { id } = await params;
     unwrap(await resolveDeleteWilayahUseCase().execute(id));

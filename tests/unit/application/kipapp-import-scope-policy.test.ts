@@ -14,20 +14,20 @@ function createMockPrisma(rows: Array<{ timId: string; tim: { kipappTimId: strin
 }
 
 describe('resolveKipappImportAccess', () => {
-  it('memberi akses penuh bagi PPK dan ADMIN_HR tanpa query keanggotaan', async () => {
+  it('memberi akses penuh bagi KEPALA dan UMUM tanpa query keanggotaan', async () => {
     const { prisma, findMany } = createMockPrisma([]);
 
-    const ppk = await resolveKipappImportAccess(prisma, {
-      user: { id: 'u-ppk', pegawai: { id: 'peg-ppk', role: 'PPK' } },
+    const kepala = await resolveKipappImportAccess(prisma, {
+      user: { id: 'u-kepala', pegawai: { id: 'peg-kepala', role: 'KEPALA' } },
     });
-    const adminHr = await resolveKipappImportAccess(
+    const umum = await resolveKipappImportAccess(
       prisma,
-      { user: { id: 'u-hr', pegawai: { id: 'peg-hr', role: 'ADMIN_HR' } } },
+      { user: { id: 'u-hr', pegawai: { id: 'peg-hr', role: 'UMUM' } } },
       'tim-any',
     );
 
-    expect(ppk).toEqual({ mode: 'full' });
-    expect(adminHr).toEqual({ mode: 'full' });
+    expect(kepala).toEqual({ mode: 'full' });
+    expect(umum).toEqual({ mode: 'full' });
     expect(findMany).not.toHaveBeenCalled();
   });
 

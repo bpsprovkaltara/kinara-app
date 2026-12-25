@@ -10,7 +10,7 @@ describe('landingPathForRole', () => {
     expect(landingPathForRole('PEGAWAI')).toBe('/task');
   });
 
-  it.each(['PPK', 'ADMIN_HR', 'ATASAN', 'AUDITOR'])('%s ke Ringkasan', (role) => {
+  it.each(['KEPALA', 'UMUM', 'ATASAN', 'AUDITOR'])('%s ke Ringkasan', (role) => {
     expect(landingPathForRole(role)).toBe('/dashboard');
   });
 

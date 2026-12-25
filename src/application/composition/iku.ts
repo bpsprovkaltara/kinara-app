@@ -62,12 +62,12 @@ export function resolveAjukanRevisiTargetIKUUseCase() {
   return new AjukanRevisiTargetIKUUseCase(buildRepository());
 }
 
-/** Resolver use case persetujuan revisi target IKU oleh PPK Prov */
+/** Resolver use case persetujuan revisi target IKU oleh KEPALA Prov */
 export function resolveApproveRevisiTargetIKUUseCase() {
   return new ApproveRevisiTargetIKUUseCase(buildRepository(), buildUnitKerjaRepository());
 }
 
-/** Resolver use case penolakan revisi target IKU oleh PPK Prov */
+/** Resolver use case penolakan revisi target IKU oleh KEPALA Prov */
 export function resolveRejectRevisiTargetIKUUseCase() {
   return new RejectRevisiTargetIKUUseCase(buildRepository(), buildUnitKerjaRepository());
 }

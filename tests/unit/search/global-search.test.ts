@@ -56,7 +56,7 @@ describe('GlobalSearchUseCase', () => {
     const params: GlobalSearchParams = {
       q: 'kinerja',
       limit: 10,
-      scope: { pegawaiId: 'pg-2', role: 'PPK', unitKerjaId: 'uk-1' },
+      scope: { pegawaiId: 'pg-2', role: 'KEPALA', unitKerjaId: 'uk-1' },
     };
 
     await new GlobalSearchUseCase(repo).execute(params);

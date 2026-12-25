@@ -22,9 +22,9 @@ async function saveStatus(page: Page, dialog: Locator, option: 'Tidak Aktif' | '
 }
 
 test.describe('dialog status lapangan keanggotaan (issue 54)', () => {
-  test.use({ storageState: storageStatePath('ppk') });
+  test.use({ storageState: storageStatePath('kepala') });
 
-  test('PPK mengubah status anggota ke Tidak Aktif tanpa catatan lalu kembali ke Sesuai', async ({ page }) => {
+  test('KEPALA mengubah status anggota ke Tidak Aktif tanpa catatan lalu kembali ke Sesuai', async ({ page }) => {
     await page.goto('/tim');
     await page.locator('button[title="Kelola Anggota"]').first().click();
 

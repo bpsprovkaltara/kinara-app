@@ -35,7 +35,7 @@ const apiPost = mock<(path: string, data: unknown) => Promise<{ data: Proyek }>>
 const apiPatch = mock<(path: string, data: unknown) => Promise<{ data: Proyek }>>(async () => ({ data: proyek }));
 
 mockPageApi({ apiGet, apiPost, apiPatch });
-mock.module('next-auth/react', () => ({ useSession: () => ({ data: { user: { pegawai: { role: 'PPK' } } } }) }));
+mock.module('next-auth/react', () => ({ useSession: () => ({ data: { user: { pegawai: { role: 'KEPALA' } } } }) }));
 const { default: ProyekPage } = await import('@/app/(dashboard)/proyek/page');
 
 beforeEach(() => {

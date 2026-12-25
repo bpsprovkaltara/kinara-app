@@ -5,14 +5,14 @@
  * Aturan:
  * - PERSONAL: hanya pembuatnya yang boleh melihat dan mengubah — admin pun tidak,
  *   konsisten dengan filter daftar bahan. Route memetakan "tidak boleh melihat" ke 404.
- * - UNIT: semua yang login boleh melihat; ubah/hapus oleh pembuat, PPK/ADMIN_HR,
+ * - UNIT: semua yang login boleh melihat; ubah/hapus oleh pembuat, Kepala/Bagian Umum,
  *   atau ketua tim aktif di unit kerja bahan tersebut.
  * `createdById` adalah ID Pegawai (bukan ID User).
  */
 
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 
-const ADMIN_ROLES = ['PPK', 'ADMIN_HR'];
+const ADMIN_ROLES = ['KEPALA', 'UMUM'];
 
 /** Bagian Bahan yang dibutuhkan policy. */
 export type BahanAccessTarget = {

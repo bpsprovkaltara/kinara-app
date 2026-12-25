@@ -4,7 +4,7 @@
  *
  * Cakupan sengaja sama dengan daftar tim (`getScopedTimFilters`) agar detail tidak
  * membuka tim yang tidak muncul di daftar:
- * - PPK/ADMIN_HR: semua tim.
+ * - Kepala/Bagian Umum: semua tim.
  * - ATASAN: tim di unit kerjanya sendiri.
  * - Siapa pun: tim tempat ia menjadi anggota aktif.
  * Role dibaca dari database (bukan session) seperti policy access-* lainnya.
@@ -12,7 +12,7 @@
 
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 
-const ADMIN_ROLES = ['PPK', 'ADMIN_HR'];
+const ADMIN_ROLES = ['KEPALA', 'UMUM'];
 
 /**
  * True bila pegawai boleh membaca tim `timId`. Tim yang tidak ada atau sudah
