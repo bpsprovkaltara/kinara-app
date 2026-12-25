@@ -1,5 +1,5 @@
 /**
- * Modul: Enkripsi token Google (AES-256-GCM).
+ * Modul: Enkripsi token Google dan kata sandi Kotak Masuk (AES-256-GCM).
  * Tanggung jawab: Enkripsi refresh token dan cookie state OAuth. `purpose` dipakai sebagai
  *   AAD sehingga ciphertext untuk satu keperluan tidak bisa dipakai ulang untuk keperluan lain.
  */
@@ -8,7 +8,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 const VERSION = 'v1';
 
-export type TokenPurpose = 'gdrive-refresh-token' | 'gdrive-oauth-state';
+export type TokenPurpose = 'gdrive-refresh-token' | 'gdrive-oauth-state' | 'mail-inbox-password';
 
 export class TokenCipher {
   constructor(private readonly key: Buffer) {

@@ -58,6 +58,10 @@ The create response is status 201 with the created entity in the `data` envelope
 
 Off unless the Google variables in `.env.example` are set. `GET /api/v1/google-drive` returns `{ enabled, connection }`; `GET /api/v1/google-drive/connect?returnTo=/task` redirects to Google with `drive.file`, PKCE and an encrypted state cookie; the callback redirects back with `?drive=terhubung|dibatalkan|izin-kurang|gagal`; `DELETE` revokes the token and returns 204. `POST /api/v1/aktivitas/[id]/lampiran` accepts `storage: "GDRIVE"` with a staged `filePath`: the file moves to the pegawai's Drive, the lampiran stores the Drive link in `url` with `storage: "GDRIVE"`, and the staged copy is removed. When Drive fails the route returns 409 with `details.reason = "GOOGLE_DRIVE_UPLOAD_FAILED"` and the staged upload stays claimable for a normal local lampiran. AUDITOR receives 403 on connect, callback and disconnect. See `src/app/api/v1/google-drive/` and `tests/integration/api/google-drive-routes-http.test.ts`.
 
+## Kotak Masuk (IMAP, read-only)
+
+Off unless `MAIL_IMAP_HOST` and `MAIL_CRED_ENC_KEY` in `.env.example` are set. `GET /api/v1/kotak-masuk` returns `{ enabled, allowedDomain, webmailUrl, connection }`; `POST` with `{ username, password }` logs in to the configured IMAP host (TLS) and, only when the server accepts it, stores the password encrypted (AES-256-GCM, never returned); a rejected login is 400 and an unreachable server 500. `DELETE` removes the stored password and returns 204. `GET /api/v1/kotak-masuk/pesan?page&limit&unread=1&q=` lists INBOX newest first with `total`, `unreadCount` and `pagination`; `GET /api/v1/kotak-masuk/pesan/[uid]` returns one message (raw sender HTML with small `cid:` images inlined; the client sanitizes it with DOMPurify and renders it in a sandboxed iframe) and marks it read on the mail server; `GET /api/v1/kotak-masuk/pesan/[uid]/lampiran/[index]` always downloads as `application/octet-stream` with `nosniff`. Every response is `private, no-store`; message content is never stored in Kinara. When the server later rejects the stored password the routes return 409 and the connection shows `status: "ERROR"` until the pegawai reconnects. AUDITOR receives 403 on connect and disconnect. See `src/app/api/v1/kotak-masuk/` and `tests/integration/api/kotak-masuk-routes-http.test.ts`.
+
 ## Route inventory
 
 The following paths and exported methods are derived from the route files in this revision. Access rules, request validation and response shapes differ by method; inspect the linked source and tests before integration. This inventory does not assert that every route follows the standard helper envelope.
@@ -97,6 +101,10 @@ The following paths and exported methods are derived from the route files in thi
 | `/api/v1/google-drive/callback` | `GET` |
 | `/api/v1/google-drive/connect` | `GET` |
 | `/api/v1/device-tokens` | `POST`, `DELETE` |
+| `/api/v1/kotak-masuk` | `GET`, `POST`, `DELETE` |
+| `/api/v1/kotak-masuk/pesan` | `GET` |
+| `/api/v1/kotak-masuk/pesan/[uid]` | `GET` |
+| `/api/v1/kotak-masuk/pesan/[uid]/lampiran/[index]` | `GET` |
 | `/api/v1/iku/[id]/revisi/approve` | `POST` |
 | `/api/v1/iku/[id]/revisi/reject` | `POST` |
 | `/api/v1/iku/[id]/revisi` | `POST` |

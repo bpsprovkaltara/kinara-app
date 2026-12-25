@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
 
 /** Port bebas dari OS, dipilih sekali di proses utama; worker mewarisi env. */
@@ -84,6 +85,9 @@ export default defineConfig({
       MENARA_BASE_URL: '',
       MENARA_API_KEY: '',
       MENARA_READ_ONLY: 'true',
+      // Kotak Masuk hidup agar menu tampil; host .invalid tidak pernah dihubungi (API ditiru di spec).
+      MAIL_IMAP_HOST: 'imap.e2e.invalid',
+      MAIL_CRED_ENC_KEY: randomBytes(32).toString('base64'),
     },
   },
 });

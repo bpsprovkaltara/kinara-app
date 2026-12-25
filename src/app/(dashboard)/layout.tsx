@@ -10,6 +10,7 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/presentation/components/layout/app-shell";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { isKetuaOfAnyActiveTim } from "@/application/policies/team-membership";
+import { isMailInboxEnabled } from "@/shared/config/mail-inbox";
 
 /**
  * Layout halaman terautentikasi.
@@ -31,5 +32,9 @@ export default async function DashboardLayout({
   const pegawaiId = session.user?.pegawai?.id;
   const isKetuaTim = pegawaiId ? await isKetuaOfAnyActiveTim(prisma, pegawaiId) : false;
 
-  return <AppShell initialIsKetuaTim={isKetuaTim}>{children}</AppShell>;
+  return (
+    <AppShell initialIsKetuaTim={isKetuaTim} kotakMasukEnabled={isMailInboxEnabled()}>
+      {children}
+    </AppShell>
+  );
 }

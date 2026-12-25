@@ -185,6 +185,7 @@ model Pegawai {
   deadlineDeliveries        DeadlineNotificationDelivery[]
   stagedUploads             StagedUpload[]
   googleDriveConnections    GoogleDriveConnection[]
+  mailInboxConnections      MailInboxConnection[]
   user                      User                           @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([unitKerjaId, deletedAt])
@@ -732,6 +733,34 @@ model GoogleDriveConnection {
 }
 
 enum GoogleDriveConnectionStatus {
+  ACTIVE
+  ERROR
+}
+
+/// Kotak surat kantor (IMAP, mis. Zimbra BPS) yang dibaca Kinara untuk pegawai; hanya baca.
+/// Host IMAP tetap di konfigurasi server, bukan isian pegawai. Isi surel tidak disimpan di Kinara.
+/// Satu koneksi aktif per pegawai: partial unique mail_inbox_connection_pegawai_active_key (migration).
+model MailInboxConnection {
+  id                String                    @id @default(uuid())
+  pegawaiId         String                    @map("pegawai_id")
+  /// Alamat/username login IMAP (mis. nama@bps.go.id).
+  username          String                    @db.VarChar(320)
+  /// Kata sandi terenkripsi AES-256-GCM (MAIL_CRED_ENC_KEY); null setelah diputus.
+  passwordEncrypted String?                   @map("password_encrypted")
+  status            MailInboxConnectionStatus @default(ACTIVE)
+  lastErrorCode     String?                   @map("last_error_code") @db.VarChar(100)
+  connectedAt       DateTime                  @default(now()) @map("connected_at")
+  revokedAt         DateTime?                 @map("revoked_at")
+  createdAt         DateTime                  @default(now()) @map("created_at")
+  updatedAt         DateTime                  @updatedAt @map("updated_at")
+  deletedAt         DateTime?                 @map("deleted_at")
+  pegawai           Pegawai                   @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+
+  @@index([pegawaiId, deletedAt])
+  @@map("mail_inbox_connection")
+}
+
+enum MailInboxConnectionStatus {
   ACTIVE
   ERROR
 }
