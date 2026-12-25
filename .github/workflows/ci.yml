@@ -673,7 +673,6 @@ jobs:
 
       # SEMENTARA (PR Kotak Masuk): cetak tangkapan layar ke log untuk ditinjau; dihapus sebelum merge.
       - name: Print Kotak Masuk screenshots (temporary)
-        if: ${{ always() }}
         run: |
           for f in test-results/kotak-masuk/*.png; do
             [ -f "$f" ] || continue
