@@ -24,6 +24,7 @@ import { Button } from "@/presentation/components/registry-ui/button";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
 import { Checkbox } from "@/presentation/components/registry-ui/checkbox";
+import { KinaraMark } from "@/presentation/components/shared/kinara-mark";
 import { cn } from "@/shared/utils/cn";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -156,23 +157,7 @@ export default function LoginPage() {
           style={{ animationDelay: "0ms" }}
         >
           <div className="flex items-center gap-3 mb-2">
-            {/* Kotak logo amber dengan cincin halus untuk kedalaman */}
-            <div className="w-10 h-10 rounded-lg bg-brand-accent flex items-center justify-center ring-1 ring-brand-accent/20 shadow-lg shadow-brand-accent/20">
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 20 20"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M3 4h14M3 8h10M3 12h14M3 16h8"
-                  stroke="white"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
+            <KinaraMark className="h-11 w-11 text-white" />
             {/* Wordmark serif dengan tracking sedikit lebih lebar */}
             <span className="text-white font-bold text-2xl tracking-wide font-serif">
               Kinara
@@ -227,22 +212,7 @@ export default function LoginPage() {
           {/* Logo mobile (hanya tampil di layar kecil) */}
           <div className="lg:hidden mb-10">
             <div className="flex items-center gap-3 mb-1">
-              <div className="w-9 h-9 rounded-lg bg-brand-accent flex items-center justify-center ring-1 ring-brand-accent/20">
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M3 4h14M3 8h10M3 12h14M3 16h8"
-                    stroke="white"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
+              <KinaraMark className="h-9 w-9 text-content-brand" />
               <span className="text-content-primary font-bold text-lg tracking-wide font-serif">
                 Kinara
               </span>
