@@ -21,6 +21,11 @@ export async function invalidateDashboardAndSearch(): Promise<void> {
   ]);
 }
 
+/** Hanya pencarian global, mis. setelah Bahan berubah. */
+export async function invalidateSearch(): Promise<void> {
+  await bumpCacheVersions([API_CACHE_NAMESPACES.SEARCH]);
+}
+
 export async function invalidatePlanningViews(): Promise<void> {
   await bumpCacheVersions([
     API_CACHE_NAMESPACES.DASHBOARD,

@@ -3,12 +3,13 @@
 
 /**
  * Modul: Komponen: global-search-dialog.tsx
- * Tanggung jawab: Komponen UI reusable presentasi.
+ * Tanggung jawab: Kotak cari global (tombol "Cari..." atau tombol `/`): menu yang
+ *   bisa dibuka peran ini, Bahan (dibuka langsung), dan data kinerja.
  */
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Search, Loader2, Folder, FileText, Users, User, ClipboardList } from "lucide-react";
+import { Loader2, Folder, FileText, Users, User, ClipboardList, Paperclip, ExternalLink } from "lucide-react";
 import {
   CommandDialog,
   CommandInput,
@@ -18,9 +19,17 @@ import {
   CommandItem,
 } from "@/presentation/components/registry-ui/command";
 import { apiGet } from "@/shared/lib/api-client";
+import type { AppSidebarNavGroup } from "@/presentation/components/registry-ui/app-sidebar";
+import { StatusBadge } from "@/presentation/components/shared/status-badge";
+import { bahanTarget, matchMenuItems } from "./global-search-helpers";
+
+interface GlobalSearchDialogProps {
+  /** Menu sidebar peran ini; ditawarkan sebagai pintasan di atas hasil pencarian. */
+  navGroups?: AppSidebarNavGroup[];
+}
 
 /** Komponen: GlobalSearchDialog. */
-export function GlobalSearchDialog() {
+export function GlobalSearchDialog({ navGroups = [] }: GlobalSearchDialogProps) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const [results, setResults] = React.useState<any>(null);
@@ -81,10 +90,22 @@ export function GlobalSearchDialog() {
     router.push(url);
   };
 
+  const handleSelectBahan = (bahan: { judul: string; url: string | null; filePath: string | null }) => {
+    const target = bahanTarget(bahan);
+    if (target.kind === "external") {
+      setOpen(false);
+      window.open(target.href, "_blank", "noopener,noreferrer");
+      return;
+    }
+    handleSelect(target.href);
+  };
+
+  const menuMatches = React.useMemo(() => matchMenuItems(navGroups, query), [navGroups, query]);
+
   return (
     <CommandDialog open={open} onOpenChange={setOpen} commandProps={{ shouldFilter: false }}>
       <CommandInput
-        placeholder="Cari proyek, pegawai, rencana kinerja, atau aktivitas..."
+        placeholder="Cari menu, bahan, proyek, pegawai, atau aktivitas..."
         value={query}
         onValueChange={setQuery}
       />
@@ -96,19 +117,61 @@ export function GlobalSearchDialog() {
           </div>
         )}
 
-        {!loading && query.trim().length >= 2 && !results && (
+        {!loading && query.trim().length >= 2 && (
           <CommandEmpty className="py-6 text-content-secondary text-sm">Tidak ada hasil ditemukan.</CommandEmpty>
+        )}
+
+        {menuMatches.length > 0 && (
+          <CommandGroup heading="Menu">
+            {menuMatches.map(({ item, groupTitle }) => (
+              <CommandItem
+                key={item.href}
+                value={`menu ${item.label}`}
+                onSelect={() => handleSelect(item.href)}
+                className="flex items-center gap-2 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-content-secondary"
+              >
+                {item.icon}
+                <span className="text-foreground">{item.label}</span>
+                {groupTitle && <span className="ml-auto text-[10px] text-content-secondary">{groupTitle}</span>}
+              </CommandItem>
+            ))}
+          </CommandGroup>
         )}
 
         {results && (
           <>
+            {results.bahan && results.bahan.length > 0 && (
+              <CommandGroup heading="Bahan">
+                {results.bahan.map((b: any) => {
+                  const target = bahanTarget(b);
+                  return (
+                    <CommandItem
+                      key={b.id}
+                      value={`bahan ${b.judul}`}
+                      onSelect={() => handleSelectBahan(b)}
+                      className="flex items-center gap-2"
+                    >
+                      <Paperclip className="h-4 w-4 text-content-secondary" />
+                      <span className="text-foreground truncate">{b.judul}</span>
+                      {target.kind === "external" && (
+                        <span className="ml-auto flex shrink-0 items-center gap-1 text-[10px] text-content-secondary">
+                          <ExternalLink className="h-3 w-3" aria-hidden />
+                          {b.url ? "Buka tautan" : "Buka berkas"}
+                        </span>
+                      )}
+                    </CommandItem>
+                  );
+                })}
+              </CommandGroup>
+            )}
+
             {results.proyek && results.proyek.length > 0 && (
               <CommandGroup heading="Proyek">
                 {results.proyek.map((p: any) => (
                   <CommandItem
                     key={p.id}
                     value={`${p.code} ${p.name}`}
-                    onSelect={() => handleSelect("/proyek")}
+                    onSelect={() => handleSelect(`/proyek/${p.id}`)}
                     className="flex items-center gap-2"
                   >
                     <Folder className="h-4 w-4 text-content-secondary" />
@@ -189,7 +252,7 @@ export function GlobalSearchDialog() {
             )}
 
             {results.aktivitas && results.aktivitas.length > 0 && (
-              <CommandGroup heading="Aktivitas (Task)">
+              <CommandGroup heading="Aktivitas">
                 {results.aktivitas.map((a: any) => (
                   <CommandItem
                     key={a.id}
@@ -200,7 +263,7 @@ export function GlobalSearchDialog() {
                     <ClipboardList className="h-4 w-4 text-feedback-danger" />
                     <span className="font-semibold text-xs text-content-primary bg-feedback-danger-bg px-1.5 py-0.5 rounded border border-destructive/30">{a.code}</span>
                     <span className="text-foreground">{a.name}</span>
-                    <span className="text-[10px] bg-muted text-content-secondary px-1 rounded ml-auto">{a.status}</span>
+                    <StatusBadge status={a.status} className="ml-auto" />
                   </CommandItem>
                 ))}
               </CommandGroup>

@@ -17,6 +17,7 @@ import {
   invalidateDashboardAndSearch,
   invalidatePlanningViews,
   invalidateReferenceData,
+  invalidateSearch,
 } from '@/infrastructure/cache/api-cache-invalidation';
 
 describe('API cache invalidation', () => {
@@ -57,5 +58,11 @@ describe('API cache invalidation', () => {
       'search',
       'rencana-kinerja',
     ]);
+  });
+
+  it('hanya menginvalidasi namespace search setelah Bahan berubah', async () => {
+    await invalidateSearch();
+
+    expect(mocks.bumpCacheVersions).toHaveBeenCalledWith(['search']);
   });
 });
