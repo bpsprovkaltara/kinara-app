@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ## [Unreleased]
 
 ### Added
+- Weekly assignment cycles run themselves: `open-cycles` opens each tim's Sunday–Saturday week (WITA calendar) already released, and the delegation forms prepare the chosen week through `POST /api/v1/siklus-penugasan/ensure-weekly` when no cycle exists yet, so ketua tim no longer create or release weekly cycles
 - Installable mobile PWA under `/m` (phase 1): Hari ini with Catat aktivitas, Tugas saya, manifest, icons, service worker and offline page
 - Optional Google Drive storage for bukti dukung: pegawai connect their own Drive (`drive.file`), files upload into `Kinara - Bukti Dukung/<tahun>/<bulan>/<proyek>/<kegiatan>` with a `YYYY-MM - <aktivitas> - <judul>` name, are shared view-only, and the Drive link is saved on the lampiran (off until Google env vars are set; ADR 0009)
 - Multi-view task UI: table, Kanban, Gantt, calendar views
@@ -17,11 +18,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Optional "Masuk dengan Google" for existing active pegawai (no account creation, roles unchanged, password login kept; off until `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set)
 
 ### Changed
+- Delegation forms ask one question, "Untuk kapan?" (Minggu ini, Minggu depan, Bulan ini, Tanpa siklus), instead of mode, period type and a cycle list; the choice and RK/Kegiatan mode are remembered, and Output, Kategori and target sit under "Detail lain"
+- Delegasi Tugas shows one status line per tim; manual cycle controls moved under "Atur siklus"
+- `close-cycles` also closes ended DRAFT cycles and reads "today" in WITA
 - Task page revamped with inline creation and enhanced dropdown UI
 - Pegawai page: extracted modals into standalone components, simplified page logic
 - Pegawai types strengthened to prevent runtime data mismatches
 
 ### Fixed
+- Creating a weekly cycle in a UTC+8 browser saved Saturday–Friday instead of Sunday–Saturday
+- Delegation forms could not offer a week that started in the previous month (for example 27 Dec–2 Jan on 1 Jan)
 - DatePicker string–Date conversion bridge in task UI
 - Duplicate imports on task UI removed
 - `handleDateChange` type errors resolved

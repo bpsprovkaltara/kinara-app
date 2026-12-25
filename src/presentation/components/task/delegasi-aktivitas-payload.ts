@@ -3,6 +3,7 @@
  * Tanggung jawab: Menyusun payload bulk delegasi tugas dari state form sheet.
  */
 
+import { format } from "date-fns";
 import type { BulkDelegasiTask } from "@/presentation/hooks/use-aktivitas";
 
 export type DelegasiTargetMode = "rk" | "kegiatan";
@@ -43,7 +44,8 @@ export function buildDelegasiAktivitasTasks({
       kategoriPekerjaanId: row.kategoriPekerjaanId || undefined,
       name: row.name.trim(),
       output: row.output || undefined,
-      dueDate: row.dueDate ? row.dueDate.toISOString().slice(0, 10) : undefined,
+      // DatePicker memberi tengah malam lokal; toISOString() menggeser ke hari sebelumnya di WITA.
+      dueDate: row.dueDate ? format(row.dueDate, "yyyy-MM-dd") : undefined,
       jumlahTarget: row.jumlahTarget ? Number(row.jumlahTarget) : undefined,
       satuanTarget: row.satuanTarget || undefined,
     }));

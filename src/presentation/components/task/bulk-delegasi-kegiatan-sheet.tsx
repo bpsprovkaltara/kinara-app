@@ -15,15 +15,13 @@
  */
 
 import { useState, useMemo, useEffect, useRef } from "react";
+import { format } from "date-fns";
 import {
-  AlertCircle,
-  Calendar,
   ChevronDown,
   ChevronRight,
   Loader2,
   Plus,
   Trash2,
-  Zap,
 } from "lucide-react";
 import { FormSheet } from "@/presentation/components/shared/form-sheet";
 import { Button } from "@/presentation/components/registry-ui/button";
@@ -50,11 +48,7 @@ import { useProyekList } from "@/presentation/hooks/use-proyek";
 import { useKegiatanList, useKegiatanRKAnggotaList } from "@/presentation/hooks/use-kegiatan";
 import { useKategoriPekerjaan } from "@/presentation/hooks/use-kategori-pekerjaan";
 import { useAnggotaTimList } from "@/presentation/hooks/use-tim";
-import {
-  useSiklusPenugasan,
-  type SiklusPenugasanDTO,
-} from "@/presentation/hooks/use-siklus-penugasan";
-import { getWeekBounds, isCrossMonth } from "@/shared/utils/siklus-dates";
+import { PeriodeTugasPicker, usePeriodeTugas } from "./periode-tugas-picker";
 
 /** Tipe baris tugas yang sedang disusun di form sebelum submit. */
 interface TugasRow {
@@ -73,40 +67,9 @@ const JENIS_OPTIONS = [
   { value: "PENGAWASAN_LAPANGAN", label: "Pengawasan Lapangan" },
 ];
 
-const SIKLUS_STATUS_LABEL: Record<string, string> = {
-  DRAFT: "Draft",
-  DIRILIS: "Dirilis",
-  BERJALAN: "Berjalan",
-  DITUTUP: "Ditutup",
-};
-
-const SIKLUS_STATUS_CLASS: Record<string, string> = {
-  DRAFT: "bg-muted text-content-secondary",
-  DIRILIS: "bg-info/15 text-info",
-  BERJALAN: "bg-success/15 text-success",
-  DITUTUP: "bg-muted text-content-secondary",
-};
-
 /** Buat baris tugas kosong dengan nilai default. */
 function rowDefault(): TugasRow {
   return { name: "", output: "", dueDate: undefined, kategoriPekerjaanId: "" };
-}
-
-/**
- * Hitung label "Minggu ke-N (D Mon – D Mon)" dari startDate siklus.
- * Sama persis dengan helper di delegasi-aktivitas-sheet — perlu konsisten.
- */
-function weekLabel(siklus: SiklusPenugasanDTO): string {
-  const start = new Date(siklus.startDate);
-  const end = new Date(siklus.endDate);
-  const firstOfMonth = new Date(start.getFullYear(), start.getMonth(), 1);
-  const firstWeekStart = getWeekBounds(firstOfMonth).start;
-  const weekNum =
-    Math.floor((start.getTime() - firstWeekStart.getTime()) / (7 * 24 * 60 * 60 * 1000)) + 1;
-
-  const fmt = (d: Date) => d.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
-  const base = `Minggu ke-${weekNum} (${fmt(start)} – ${fmt(end)})`;
-  return isCrossMonth(start, end) ? `${base} ⚠ Lintas bulan` : base;
 }
 
 /** Render satu baris tugas (name, output, dueDate, kategori). */
@@ -217,7 +180,7 @@ interface BulkDelegasiKegiatanSheetProps {
  * via satu kegiatan.
  *
  * Alur:
- *   1. Toggle mode siklus/langsung + jenisPeriode + pilih siklus (baca saja).
+ *   1. Untuk kapan: minggu ini/depan (siklus disiapkan otomatis), bulan ini, atau tanpa siklus.
  *   2. Pilih kegiatan dari proyek yang berada di bawah RK Ketua tim aktif.
  *   3. Pilih anggota (multi-select) dari RKAnggota proyek dan anggota tim tanpa RK.
  *   4. Definisi Tugas Bersama (diterapkan ke SEMUA anggota terpilih).
@@ -230,10 +193,8 @@ export function BulkDelegasiKegiatanSheet({
   timId,
   periodeId: _periodeId,
 }: BulkDelegasiKegiatanSheetProps) {
-  // --- State mode & siklus ---
-  const [mode, setMode] = useState<"siklus" | "langsung">("siklus");
-  const [jenisPeriode, setJenisPeriode] = useState<"MINGGUAN" | "BULANAN">("MINGGUAN");
-  const [selectedSiklusId, setSelectedSiklusId] = useState("");
+  // --- State periode (siklus mingguan disiapkan otomatis di server) ---
+  const periodeState = usePeriodeTugas(timId);
 
   // --- State pemilihan kegiatan ---
   const [kegiatanId, setKegiatanId] = useState("");
@@ -249,43 +210,6 @@ export function BulkDelegasiKegiatanSheet({
 
   // --- State accordion: Set of targetKey yang sedang dibuka ---
   const [openAccordions, setOpenAccordions] = useState<Set<string>>(new Set());
-
-  // --- Data siklus ---
-  const now = useMemo(() => new Date(), []);
-  const { data: siklusRes, isLoading: siklusLoading } = useSiklusPenugasan(timId, jenisPeriode);
-
-  // Filter siklus bulan berjalan (untuk MINGGUAN)
-  const siklusBulanIni = useMemo(() => {
-    const list = siklusRes?.data ?? [];
-    if (jenisPeriode !== "MINGGUAN") return list;
-    return list.filter((s) => {
-      const start = new Date(s.startDate);
-      return start.getMonth() === now.getMonth() && start.getFullYear() === now.getFullYear();
-    });
-  }, [siklusRes?.data, jenisPeriode, now]);
-
-  // Siklus aktif (BULANAN: dirilis/berjalan; MINGGUAN: yang dipilih atau default)
-  const activeSiklus = useMemo(() => {
-    const list = siklusRes?.data ?? [];
-    if (jenisPeriode === "BULANAN") {
-      return (
-        list.find((s) => s.status === "DIRILIS" || s.status === "BERJALAN") ??
-        list.find((s) => s.status === "DRAFT")
-      );
-    }
-    if (selectedSiklusId) return list.find((s) => s.id === selectedSiklusId) ?? null;
-    return (
-      list.find((s) => s.status === "DIRILIS" || s.status === "BERJALAN") ??
-      list.find((s) => s.status === "DRAFT")
-    );
-  }, [siklusRes?.data, jenisPeriode, selectedSiklusId]);
-
-  // Pilih default siklus otomatis saat data pertama kali dimuat
-  useEffect(() => {
-    if (activeSiklus && !selectedSiklusId) {
-      setSelectedSiklusId(activeSiklus.id);
-    }
-  }, [activeSiklus, selectedSiklusId]);
 
   // --- Data RK Ketua dan Proyek tim aktif untuk memfilter kegiatan di belakang layar ---
   const { data: rkKetuaRes, isLoading: rkKetuaLoading } = useRKKetuaList({ timId });
@@ -448,10 +372,8 @@ export function BulkDelegasiKegiatanSheet({
   const bulkCreate = useBulkCreateAktivitas();
   const [submitError, setSubmitError] = useState("");
   const errorRef = useRef<HTMLParagraphElement>(null);
-  const canChooseKegiatan =
-    mode === "langsung" ||
-    (mode === "siklus" &&
-      (jenisPeriode === "MINGGUAN" ? !!selectedSiklusId : !!activeSiklus));
+  const canChooseKegiatan = periodeState.isReady;
+  const isSubmitting = bulkCreate.isPending || periodeState.isResolving;
 
   useEffect(() => {
     if (submitError && errorRef.current) {
@@ -467,12 +389,6 @@ export function BulkDelegasiKegiatanSheet({
       setSubmitError("Pilih minimal satu anggota terlebih dahulu.");
       return;
     }
-
-    // Hitung effectiveSiklusId — sama dengan pola di delegasi-aktivitas-sheet
-    const effectiveSiklusId =
-      mode === "siklus"
-        ? (jenisPeriode === "MINGGUAN" ? selectedSiklusId : activeSiklus?.id) ?? undefined
-        : undefined;
 
     // Bangun array tasks (fan-out per anggota)
     const tasks: {
@@ -495,11 +411,11 @@ export function BulkDelegasiKegiatanSheet({
         tasks.push({
           ...(targetType === "rk" ? { rkAnggotaId: targetId } : { pegawaiId: targetId }),
           kegiatanId: kegiatanId || undefined,
-          siklusId: effectiveSiklusId,
           kategoriPekerjaanId: t.kategoriPekerjaanId || undefined,
           name: t.name.trim(),
           output: t.output || undefined,
-          dueDate: t.dueDate ? t.dueDate.toISOString().slice(0, 10) : undefined,
+          // Tanggal lokal dari DatePicker; toISOString() menggeser satu hari di WITA.
+          dueDate: t.dueDate ? format(t.dueDate, "yyyy-MM-dd") : undefined,
         });
       }
     }
@@ -518,7 +434,9 @@ export function BulkDelegasiKegiatanSheet({
     }
 
     try {
-      await bulkCreate.mutateAsync(tasks);
+      // Siklus mingguan dibuat/dirilis di server bila belum ada.
+      const siklusId = await periodeState.resolveSiklusId();
+      await bulkCreate.mutateAsync(tasks.map((t) => ({ ...t, siklusId })));
       resetForm();
       onOpenChange(false);
     } catch (err) {
@@ -530,9 +448,7 @@ export function BulkDelegasiKegiatanSheet({
   }
 
   function resetForm() {
-    setMode("siklus");
-    setJenisPeriode("MINGGUAN");
-    setSelectedSiklusId("");
+    periodeState.reset();
     setKegiatanId("");
     setSelectedMembers([]);
     setTugasBersama([rowDefault()]);
@@ -561,144 +477,18 @@ export function BulkDelegasiKegiatanSheet({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Batal
           </Button>
-          <Button onClick={handleSubmit} disabled={bulkCreate.isPending}>
-            {bulkCreate.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+          <Button onClick={handleSubmit} disabled={isSubmitting || !periodeState.isReady}>
+            {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
             Delegasikan Tugas
           </Button>
         </>
       }
     >
       <div className="space-y-5">
-        {/* 0. Toggle mode penugasan */}
-        <div className="space-y-2">
-          <Label>Mode Penugasan</Label>
-          <div className="flex rounded-md overflow-hidden border border-border w-fit">
-            <Button
-              type="button"
-              size="sm"
-              variant={mode === "siklus" ? "default" : "outline"}
-              className="rounded-none border-0 gap-1.5"
-              onClick={() => setMode("siklus")}
-            >
-              <Calendar className="h-3.5 w-3.5" />
-              Dalam siklus
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={mode === "langsung" ? "default" : "outline"}
-              className="rounded-none border-0 border-l border-border gap-1.5"
-              onClick={() => setMode("langsung")}
-            >
-              <Zap className="h-3.5 w-3.5" />
-              Penugasan langsung
-            </Button>
-          </div>
-        </div>
+        {/* 1. Untuk kapan — siklus mingguan disiapkan otomatis */}
+        <PeriodeTugasPicker state={periodeState} />
 
-        {/* 1 & 2. Jenis periode + pilih siklus — disembunyikan di mode langsung */}
-        {mode === "siklus" && (
-          <>
-            {/* 1. Pilih jenis periode */}
-            <div className="space-y-2">
-              <Label>Jenis Periode</Label>
-              <Select
-                value={jenisPeriode}
-                onValueChange={(v) => {
-                  setJenisPeriode(v as "MINGGUAN" | "BULANAN");
-                  setSelectedSiklusId("");
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="MINGGUAN">Mingguan</SelectItem>
-                  <SelectItem value="BULANAN">Bulanan</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* 2. Pilih siklus — hanya baca; buat siklus di halaman Delegasi Tugas */}
-            <div className="space-y-2">
-              <Label>
-                {jenisPeriode === "MINGGUAN" ? "Pilih siklus minggu" : "Siklus Aktif"}
-              </Label>
-
-              {siklusLoading ? (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground h-9 px-3 border rounded-md">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Memuat siklus...
-                </div>
-              ) : jenisPeriode === "MINGGUAN" ? (
-                siklusBulanIni.length > 0 ? (
-                  <div className="max-h-64 space-y-1 overflow-y-auto pr-1">
-                    {siklusBulanIni.map((s) => {
-                      const isSelected = selectedSiklusId === s.id;
-                      return (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => setSelectedSiklusId(s.id)}
-                          className={`w-full flex items-center justify-between text-sm px-3 py-2 rounded-lg border transition-colors ${
-                            isSelected
-                              ? "border-border-strong bg-primary/5"
-                              : "border-border bg-card hover:bg-muted/40"
-                          }`}
-                        >
-                          <span className="text-content-secondary font-medium">{weekLabel(s)}</span>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                              SIKLUS_STATUS_CLASS[s.status] ?? ""
-                            }`}
-                          >
-                            {SIKLUS_STATUS_LABEL[s.status] ?? s.status}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="flex items-start gap-2 text-sm text-content-accent bg-warning-bg border border-warning/30 px-3 py-2.5 rounded-lg">
-                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                    <span>
-                      Belum ada siklus minggu ini. Buat siklus terlebih dahulu di halaman{" "}
-                      <strong>Delegasi Tugas</strong>.
-                    </span>
-                  </div>
-                )
-              ) : (
-                /* BULANAN */
-                activeSiklus ? (
-                  <div className="flex items-center gap-2 text-sm px-3 py-2 border rounded-md bg-muted/40">
-                    <span className="text-content-secondary">
-                      {activeSiklus.startDate.slice(0, 10)} — {activeSiklus.endDate.slice(0, 10)}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full bg-muted text-content-secondary text-xs font-medium">
-                      {SIKLUS_STATUS_LABEL[activeSiklus.status] ?? activeSiklus.status}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="flex items-start gap-2 text-sm text-content-accent bg-warning-bg border border-warning/30 px-3 py-2.5 rounded-lg">
-                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                    <span>
-                      Belum ada siklus bulanan aktif. Buat siklus terlebih dahulu di halaman{" "}
-                      <strong>Delegasi Tugas</strong>.
-                    </span>
-                  </div>
-                )
-              )}
-            </div>
-          </>
-        )}
-
-        {/* Hint mode langsung */}
-        {mode === "langsung" && (
-          <p className="text-sm text-muted-foreground bg-muted/40 border border-border px-3 py-2 rounded-md">
-            Tugas akan dibuat tanpa siklus dan langsung aktif.
-          </p>
-        )}
-
-        {/* 3. Pilih Kegiatan */}
+        {/* 2. Pilih Kegiatan */}
         {canChooseKegiatan && (
           <div className="space-y-2">
             <Label>

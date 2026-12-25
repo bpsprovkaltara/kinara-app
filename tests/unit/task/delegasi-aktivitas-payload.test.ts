@@ -121,4 +121,17 @@ describe("buildDelegasiAktivitasTasks", () => {
 
     expect(tasks).toEqual([]);
   });
+
+  it("tenggat memakai tanggal lokal dari DatePicker, bukan tanggal UTC", () => {
+    // Tengah malam lokal 26 Des (di WITA = 25 Des 16.00 UTC)
+    const [task] = buildDelegasiAktivitasTasks({
+      targetMode: "kegiatan",
+      rows: [
+        { name: "Rekap", output: "", dueDate: new Date(2026, 11, 26), kategoriPekerjaanId: "", jumlahTarget: "", satuanTarget: "" },
+      ],
+      pegawaiId: "p1",
+      kegiatanId: "k1",
+    });
+    expect(task.dueDate).toBe("2026-12-26");
+  });
 });

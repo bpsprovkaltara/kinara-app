@@ -12,13 +12,11 @@
 
 import { useState, useMemo, useEffect, useRef } from "react";
 import {
-  AlertCircle,
   BookOpen,
+  ChevronDown,
   Plus,
   Trash2,
   Loader2,
-  Calendar,
-  Zap,
   FileText,
   ClipboardList,
 } from "lucide-react";
@@ -39,12 +37,8 @@ import { useBulkCreateAktivitas } from "@/presentation/hooks/use-aktivitas";
 import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
 import { useKegiatanList } from "@/presentation/hooks/use-kegiatan";
 import { useKategoriPekerjaan } from "@/presentation/hooks/use-kategori-pekerjaan";
-import {
-  useSiklusPenugasan,
-  type SiklusPenugasanDTO,
-} from "@/presentation/hooks/use-siklus-penugasan";
 import { useKegiatanBahanList } from "@/presentation/hooks/use-bahan";
-import { getWeekBounds, isCrossMonth } from "@/shared/utils/siklus-dates";
+import { PeriodeTugasPicker, usePeriodeTugas } from "./periode-tugas-picker";
 import {
   buildDelegasiAktivitasTasks,
   type DelegasiTargetMode,
@@ -62,41 +56,24 @@ const JENIS_OPTIONS = [
   { value: "PENGAWASAN_LAPANGAN", label: "Pengawasan Lapangan" },
 ];
 
-const SIKLUS_STATUS_LABEL: Record<string, string> = {
-  DRAFT: "Draft",
-  DIRILIS: "Dirilis",
-  BERJALAN: "Berjalan",
-  DITUTUP: "Ditutup",
-};
-
-const SIKLUS_STATUS_CLASS: Record<string, string> = {
-  DRAFT: "bg-muted text-content-secondary",
-  DIRILIS: "bg-info/15 text-info",
-  BERJALAN: "bg-success/15 text-success",
-  DITUTUP: "bg-muted text-content-secondary",
-};
-
 function rowDefault(): TugasRow {
   return { name: "", output: "", dueDate: undefined, kategoriPekerjaanId: "", jumlahTarget: "", satuanTarget: "" };
 }
 
-/**
- * Hitung label "Minggu ke-N (D Mon – D Mon)" dari startDate siklus.
- * Minggu ke-N dihitung dari awal bulan startDate.
- * Jika siklus lintas bulan (mis. 29 Jun – 5 Jul), nama bulan ditampilkan
- * pada kedua tanggal dan label diberi sufiks "⚠ Lintas bulan".
- */
-function weekLabel(siklus: SiklusPenugasanDTO): string {
-  const start = new Date(siklus.startDate);
-  const end = new Date(siklus.endDate);
-  const firstOfMonth = new Date(start.getFullYear(), start.getMonth(), 1);
-  const firstWeekStart = getWeekBounds(firstOfMonth).start;
-  const weekNum =
-    Math.floor((start.getTime() - firstWeekStart.getTime()) / (7 * 24 * 60 * 60 * 1000)) + 1;
+/** Baris punya isian di "Detail lain" sehingga bagian itu perlu tampil terbuka. */
+function hasDetail(row: TugasRow): boolean {
+  return !!(row.output || row.kategoriPekerjaanId || row.jumlahTarget || row.satuanTarget);
+}
 
-  const fmt = (d: Date) => d.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
-  const base = `Minggu ke-${weekNum} (${fmt(start)} – ${fmt(end)})`;
-  return isCrossMonth(start, end) ? `${base} ⚠ Lintas bulan` : base;
+const TARGET_STORAGE_KEY = "kinara.delegasi.target";
+
+function readStoredTarget(): DelegasiTargetMode {
+  if (typeof window === "undefined") return "rk";
+  try {
+    return window.localStorage.getItem(TARGET_STORAGE_KEY) === "kegiatan" ? "kegiatan" : "rk";
+  } catch {
+    return "rk";
+  }
 }
 
 interface DelegasiAktivitasSheetProps {
@@ -110,8 +87,8 @@ interface DelegasiAktivitasSheetProps {
 /**
  * Komponen: DelegasiAktivitasSheet.
  * Sheet form untuk ketua tim membuat banyak aktivitas sekaligus ke anggota.
- * Alur: pilih mode → pilih siklus (hanya baca; buat siklus di halaman Delegasi Tugas)
- *       → pilih target RK/kegiatan → daftar tugas → delegasikan.
+ * Alur: untuk kapan (minggu ini/depan, bulan ini, tanpa siklus) → target RK/kegiatan
+ *       → daftar tugas → delegasikan. Siklus mingguan disiapkan otomatis di server.
  */
 export function DelegasiAktivitasSheet({
   open,
@@ -120,50 +97,18 @@ export function DelegasiAktivitasSheet({
   pegawai,
 }: DelegasiAktivitasSheetProps) {
   // --- State form utama ---
-  const [mode, setMode] = useState<"siklus" | "langsung">("siklus");
+  const periodeState = usePeriodeTugas(timId);
   const [targetMode, setTargetMode] = useState<DelegasiTargetMode>("rk");
-  const [jenisPeriode, setJenisPeriode] = useState<"MINGGUAN" | "BULANAN">("MINGGUAN");
-  const [selectedSiklusId, setSelectedSiklusId] = useState("");
   const [rkAnggotaId, setRkAnggotaId] = useState("");
   const [kegiatanId, setKegiatanId] = useState("");
   const [rows, setRows] = useState<TugasRow[]>([rowDefault()]);
+  /** Indeks baris yang bagian "Detail lain"-nya dibuka manual. */
+  const [openDetails, setOpenDetails] = useState<Set<number>>(new Set());
 
-  // --- Data siklus bulan berjalan ---
-  const now = useMemo(() => new Date(), []);
-  const { data: siklusRes, isLoading: siklusLoading } = useSiklusPenugasan(timId, jenisPeriode);
-
-  // Filter siklus bulan berjalan (untuk MINGGUAN): siklus yang startDate di bulan ini
-  const siklusBulanIni = useMemo(() => {
-    const list = siklusRes?.data ?? [];
-    if (jenisPeriode !== "MINGGUAN") return list;
-    return list.filter((s) => {
-      const start = new Date(s.startDate);
-      return start.getMonth() === now.getMonth() && start.getFullYear() === now.getFullYear();
-    });
-  }, [siklusRes?.data, jenisPeriode, now]);
-
-  // Siklus aktif untuk BULANAN, atau siklus yang dipilih user untuk MINGGUAN
-  const activeSiklus = useMemo(() => {
-    const list = siklusRes?.data ?? [];
-    if (jenisPeriode === "BULANAN") {
-      return (
-        list.find((s) => s.status === "DIRILIS" || s.status === "BERJALAN") ??
-        list.find((s) => s.status === "DRAFT")
-      );
-    }
-    if (selectedSiklusId) return list.find((s) => s.id === selectedSiklusId) ?? null;
-    return (
-      list.find((s) => s.status === "DIRILIS" || s.status === "BERJALAN") ??
-      list.find((s) => s.status === "DRAFT")
-    );
-  }, [siklusRes?.data, jenisPeriode, selectedSiklusId]);
-
-  // Pilih default siklus otomatis saat data pertama kali dimuat
+  // Ingat cara delegasi terakhir (RK Anggota / Kegiatan) per peramban.
   useEffect(() => {
-    if (activeSiklus && !selectedSiklusId) {
-      setSelectedSiklusId(activeSiklus.id);
-    }
-  }, [activeSiklus, selectedSiklusId]);
+    setTargetMode(readStoredTarget());
+  }, []);
 
   // --- Data RK Anggota milik pegawai tujuan ---
   const { data: rkRes } = useRKAnggotaList(
@@ -224,12 +169,34 @@ export function DelegasiAktivitasSheet({
 
   function removeRow(index: number) {
     setRows((prev) => prev.filter((_, i) => i !== index));
+    setOpenDetails((prev) => {
+      const next = new Set<number>();
+      for (const i of prev) {
+        if (i < index) next.add(i);
+        else if (i > index) next.add(i - 1);
+      }
+      return next;
+    });
+  }
+
+  function toggleDetail(index: number) {
+    setOpenDetails((prev) => {
+      const next = new Set(prev);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
   }
 
   function handleTargetModeChange(nextMode: DelegasiTargetMode) {
     setTargetMode(nextMode);
     setRkAnggotaId("");
     setKegiatanId("");
+    try {
+      window.localStorage.setItem(TARGET_STORAGE_KEY, nextMode);
+    } catch {
+      // Penyimpanan peramban bisa diblokir; pilihan cukup berlaku untuk form ini.
+    }
   }
 
   // --- Submit ---
@@ -260,22 +227,17 @@ export function DelegasiAktivitasSheet({
       return;
     }
 
-    // Gunakan siklus yang dipilih user (MINGGUAN) atau siklus aktif (BULANAN/langsung)
-    const effectiveSiklusId =
-      mode === "siklus"
-        ? (jenisPeriode === "MINGGUAN" ? selectedSiklusId : activeSiklus?.id) ?? undefined
-        : undefined;
-
-    const tasks = buildDelegasiAktivitasTasks({
-      targetMode,
-      rows: validRows,
-      rkAnggotaId,
-      pegawaiId: pegawai.id,
-      kegiatanId: kegiatanId || undefined,
-      siklusId: effectiveSiklusId,
-    });
-
     try {
+      // Siklus mingguan dibuat/dirilis di server bila belum ada.
+      const siklusId = await periodeState.resolveSiklusId();
+      const tasks = buildDelegasiAktivitasTasks({
+        targetMode,
+        rows: validRows,
+        rkAnggotaId,
+        pegawaiId: pegawai.id,
+        kegiatanId: kegiatanId || undefined,
+        siklusId,
+      });
       await bulkCreate.mutateAsync(tasks);
       resetForm();
       onOpenChange(false);
@@ -288,15 +250,16 @@ export function DelegasiAktivitasSheet({
   }
 
   function resetForm() {
-    setMode("siklus");
-    setTargetMode("rk");
-    setJenisPeriode("MINGGUAN");
-    setSelectedSiklusId("");
+    periodeState.reset();
+    setTargetMode(readStoredTarget());
     setRkAnggotaId("");
     setKegiatanId("");
     setRows([rowDefault()]);
+    setOpenDetails(new Set());
     setSubmitError("");
   }
+
+  const isSubmitting = bulkCreate.isPending || periodeState.isResolving;
 
   return (
     <FormSheet
@@ -306,150 +269,22 @@ export function DelegasiAktivitasSheet({
         onOpenChange(v);
       }}
       title={`Delegasi Tugas — ${pegawai.namaLengkap}`}
-      description="Buat satu atau beberapa tugas untuk anggota ini, terikat pada siklus periodik."
+      description="Buat satu atau beberapa tugas untuk anggota ini."
       footer={
         <>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Batal
           </Button>
-          <Button onClick={handleSubmit} disabled={bulkCreate.isPending}>
-            {bulkCreate.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+          <Button onClick={handleSubmit} disabled={isSubmitting || !periodeState.isReady}>
+            {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
             Delegasikan Tugas
           </Button>
         </>
       }
     >
       <div className="space-y-5">
-        {/* 0. Toggle mode */}
-        <div className="space-y-2">
-          <Label>Mode Penugasan</Label>
-          <div className="flex rounded-md overflow-hidden border border-border w-fit">
-            <Button
-              type="button"
-              size="sm"
-              variant={mode === "siklus" ? "default" : "outline"}
-              className="rounded-none border-0 gap-1.5"
-              onClick={() => setMode("siklus")}
-            >
-              <Calendar className="h-3.5 w-3.5" />
-              Dalam siklus
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={mode === "langsung" ? "default" : "outline"}
-              className="rounded-none border-0 border-l border-border gap-1.5"
-              onClick={() => setMode("langsung")}
-            >
-              <Zap className="h-3.5 w-3.5" />
-              Penugasan langsung
-            </Button>
-          </div>
-        </div>
-
-        {/* 1 & 2. Jenis periode + pilih siklus — disembunyikan di mode langsung */}
-        {mode === "siklus" && (
-          <>
-            {/* 1. Pilih jenis periode */}
-            <div className="space-y-2">
-              <Label>Jenis Periode</Label>
-              <Select
-                value={jenisPeriode}
-                onValueChange={(v) => {
-                  setJenisPeriode(v as "MINGGUAN" | "BULANAN");
-                  setSelectedSiklusId("");
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="MINGGUAN">Mingguan</SelectItem>
-                  <SelectItem value="BULANAN">Bulanan</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* 2. Pilih siklus — hanya baca, tidak bisa membuat siklus baru dari sini */}
-            <div className="space-y-2">
-              <Label>
-                {jenisPeriode === "MINGGUAN" ? "Pilih siklus minggu" : "Siklus Aktif"}
-              </Label>
-
-              {siklusLoading ? (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground h-9 px-3 border rounded-md">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Memuat siklus...
-                </div>
-              ) : jenisPeriode === "MINGGUAN" ? (
-                siklusBulanIni.length > 0 ? (
-                  /* Daftar siklus mingguan bulan berjalan */
-                  <div className="space-y-1">
-                    {siklusBulanIni.map((s) => {
-                      const isSelected = selectedSiklusId === s.id;
-                      return (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => setSelectedSiklusId(s.id)}
-                          className={`w-full flex items-center justify-between text-sm px-3 py-2 rounded-lg border transition-colors ${
-                            isSelected
-                              ? "border-border-strong bg-primary/5"
-                              : "border-border bg-card hover:bg-muted/40"
-                          }`}
-                        >
-                          <span className="text-content-secondary font-medium">{weekLabel(s)}</span>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                              SIKLUS_STATUS_CLASS[s.status] ?? ""
-                            }`}
-                          >
-                            {SIKLUS_STATUS_LABEL[s.status] ?? s.status}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  /* Belum ada siklus — arahkan ke halaman utama */
-                  <div className="flex items-start gap-2 text-sm text-content-accent bg-warning-bg border border-warning/30 px-3 py-2.5 rounded-lg">
-                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                    <span>
-                      Belum ada siklus minggu ini. Buat siklus terlebih dahulu di halaman{" "}
-                      <strong>Delegasi Tugas</strong>.
-                    </span>
-                  </div>
-                )
-              ) : (
-                /* BULANAN */
-                activeSiklus ? (
-                  <div className="flex items-center gap-2 text-sm px-3 py-2 border rounded-md bg-muted/40">
-                    <span className="text-content-secondary">
-                      {activeSiklus.startDate.slice(0, 10)} — {activeSiklus.endDate.slice(0, 10)}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full bg-muted text-content-secondary text-xs font-medium">
-                      {SIKLUS_STATUS_LABEL[activeSiklus.status] ?? activeSiklus.status}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="flex items-start gap-2 text-sm text-content-accent bg-warning-bg border border-warning/30 px-3 py-2.5 rounded-lg">
-                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                    <span>
-                      Belum ada siklus bulanan aktif. Buat siklus terlebih dahulu di halaman{" "}
-                      <strong>Delegasi Tugas</strong>.
-                    </span>
-                  </div>
-                )
-              )}
-            </div>
-          </>
-        )}
-
-        {/* Hint mode langsung */}
-        {mode === "langsung" && (
-          <p className="text-sm text-muted-foreground bg-muted/40 border border-border px-3 py-2 rounded-md">
-            Tugas akan dibuat tanpa siklus dan langsung aktif.
-          </p>
-        )}
+        {/* 1. Untuk kapan — siklus mingguan disiapkan otomatis */}
+        <PeriodeTugasPicker state={periodeState} />
 
         {/* 3. Pilih cara delegasi */}
         <div className="space-y-2">
@@ -564,7 +399,7 @@ export function DelegasiAktivitasSheet({
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2 items-end">
                 <div className="space-y-1">
                   <Label className="text-xs text-muted-foreground">Tenggat</Label>
                   <DatePicker
@@ -574,82 +409,103 @@ export function DelegasiAktivitasSheet({
                     placeholder="Pilih tanggal"
                   />
                 </div>
-                <div className="space-y-1">
-                  <Label className="text-xs text-muted-foreground">Output</Label>
-                  <Select
-                    value={row.output || "none"}
-                    onValueChange={(v) => updateRow(idx, { output: v === "none" ? "" : v })}
-                  >
-                    <SelectTrigger className="h-9">
-                      <SelectValue placeholder="— Pilih —" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">— Tidak ada —</SelectItem>
-                      {JENIS_OPTIONS.map((o) => (
-                        <SelectItem key={o.value} value={o.value}>
-                          {o.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="justify-start gap-1 text-muted-foreground"
+                  aria-expanded={openDetails.has(idx) || hasDetail(row)}
+                  onClick={() => toggleDetail(idx)}
+                >
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform ${
+                      openDetails.has(idx) || hasDetail(row) ? "rotate-180" : ""
+                    }`}
+                  />
+                  Detail lain
+                </Button>
               </div>
 
-              {(kategoriList ?? []).length > 0 && (
-                <div className="space-y-1">
-                  <Label className="text-xs text-muted-foreground">Kategori Pekerjaan</Label>
-                  <Select
-                    value={row.kategoriPekerjaanId || "none"}
-                    onValueChange={(v) =>
-                      updateRow(idx, { kategoriPekerjaanId: v === "none" ? "" : v })
-                    }
-                  >
-                    <SelectTrigger className="h-9">
-                      <SelectValue placeholder="— Pilih —" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">— Tidak ada —</SelectItem>
-                      {(kategoriList ?? []).map((k) => (
-                        <SelectItem key={k.id} value={k.id}>
-                          {k.nama}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+              {/* Output, kategori, dan target jarang dipakai: disembunyikan sampai dibuka */}
+              {(openDetails.has(idx) || hasDetail(row)) && (
+                <div className="space-y-3 border-t border-border pt-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Output</Label>
+                    <Select
+                      value={row.output || "none"}
+                      onValueChange={(v) => updateRow(idx, { output: v === "none" ? "" : v })}
+                    >
+                      <SelectTrigger className="h-9">
+                        <SelectValue placeholder="— Pilih —" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">— Tidak ada —</SelectItem>
+                        {JENIS_OPTIONS.map((o) => (
+                          <SelectItem key={o.value} value={o.value}>
+                            {o.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {(kategoriList ?? []).length > 0 && (
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Kategori Pekerjaan</Label>
+                      <Select
+                        value={row.kategoriPekerjaanId || "none"}
+                        onValueChange={(v) =>
+                          updateRow(idx, { kategoriPekerjaanId: v === "none" ? "" : v })
+                        }
+                      >
+                        <SelectTrigger className="h-9">
+                          <SelectValue placeholder="— Pilih —" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">— Tidak ada —</SelectItem>
+                          {(kategoriList ?? []).map((k) => (
+                            <SelectItem key={k.id} value={k.id}>
+                              {k.nama}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Jumlah Target</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={row.jumlahTarget}
+                        onChange={(e) => updateRow(idx, { jumlahTarget: e.target.value })}
+                        placeholder="Contoh: 2"
+                        className="h-9"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Satuan Target</Label>
+                      <Select
+                        value={row.satuanTarget || "none"}
+                        onValueChange={(v) => updateRow(idx, { satuanTarget: v === "none" ? "" : v })}
+                      >
+                        <SelectTrigger className="h-9">
+                          <SelectValue placeholder="— Pilih —" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">— Tidak ada —</SelectItem>
+                          <SelectItem value="DOKUMEN">Dokumen</SelectItem>
+                          <SelectItem value="KEGIATAN">Kegiatan</SelectItem>
+                          <SelectItem value="LAPORAN">Laporan</SelectItem>
+                          <SelectItem value="ORANG">Orang</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
                 </div>
               )}
-
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <Label className="text-xs text-muted-foreground">Jumlah Target</Label>
-                  <Input
-                    type="number"
-                    min={0}
-                    value={row.jumlahTarget}
-                    onChange={(e) => updateRow(idx, { jumlahTarget: e.target.value })}
-                    placeholder="Contoh: 2"
-                    className="h-9"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs text-muted-foreground">Satuan Target</Label>
-                  <Select
-                    value={row.satuanTarget || "none"}
-                    onValueChange={(v) => updateRow(idx, { satuanTarget: v === "none" ? "" : v })}
-                  >
-                    <SelectTrigger className="h-9">
-                      <SelectValue placeholder="— Pilih —" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">— Tidak ada —</SelectItem>
-                      <SelectItem value="DOKUMEN">Dokumen</SelectItem>
-                      <SelectItem value="KEGIATAN">Kegiatan</SelectItem>
-                      <SelectItem value="LAPORAN">Laporan</SelectItem>
-                      <SelectItem value="ORANG">Orang</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
             </div>
           ))}
 
