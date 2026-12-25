@@ -22,6 +22,11 @@ AUTH_SECRET=<random-minimum-32-bytes>
 NEXTAUTH_SECRET=<same-value-as-AUTH_SECRET>
 AUTH_URL=https://<domain>
 NEXTAUTH_URL=https://<domain>
+# Google sign-in (optional; the button appears only when both are set)
+AUTH_GOOGLE_ID=<oauth-web-client-id>
+AUTH_GOOGLE_SECRET=<oauth-web-client-secret>
+# Optional: require this Google Workspace domain (hd claim)
+ALLOWED_GOOGLE_HD=bps.go.id
 NEXT_PUBLIC_APP_URL=https://<domain>
 CRON_SECRET=<random-secret>
 FIREBASE_SERVICE_ACCOUNT=<base64-service-account-json>
@@ -32,7 +37,28 @@ NEXT_PUBLIC_KIPAPP_EXTENSION_ID=<32-char-chrome-web-store-extension-id>
 NEXT_PUBLIC_KIPAPP_EXTENSION_INSTALL_URL=https://chromewebstore.google.com/detail/<extension-id>
 NEXT_PUBLIC_KIPAPP_MIN_EXTENSION_VERSION=0.1.0
 NEXT_PUBLIC_KIPAPP_URL=https://kipapp.bps.go.id
+# Google Drive for bukti dukung (optional; feature stays off unless all three are set)
+GOOGLE_DRIVE_CLIENT_ID=<oauth-web-client-id>
+GOOGLE_DRIVE_CLIENT_SECRET=<oauth-web-client-secret>
+GOOGLE_TOKEN_ENC_KEY=<openssl rand -base64 32>
+# Optional override; defaults to ${AUTH_URL}/api/v1/google-drive/callback
+GOOGLE_DRIVE_REDIRECT_URI=https://<domain>/api/v1/google-drive/callback
 ```
+
+### Google sign-in
+
+Google sign-in only signs in pegawai who already exist in Kinara with an active user and an `AKTIF` pegawai; it never creates accounts, and roles still come from `Pegawai.role`. Password login stays. Add `https://<domain>/api/auth/callback/google` as an authorised redirect URI on the OAuth Web client, with scopes `openid`, `email` and `profile`. Set `ALLOWED_GOOGLE_HD` only after confirming that bps.go.id addresses are Google Workspace accounts; otherwise leave it empty and pegawai whose Kinara email is a Google account can use the button.
+
+### Google Drive for bukti dukung
+
+The Drive upload is off until `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET` and a valid 32-byte `GOOGLE_TOKEN_ENC_KEY` are set and the redirect URI is HTTPS. Before enabling it in production:
+
+- In Google Cloud, enable the Google Drive API and create an OAuth **Web application** client whose authorised redirect URI is exactly `https://<domain>/api/v1/google-drive/callback`.
+- Configure the consent screen with the `openid`, `email` and `https://www.googleapis.com/auth/drive.file` scopes only, and **publish it to production**. In Testing status Google limits the app to listed test users and expires Drive refresh tokens after 7 days.
+- Keep `GOOGLE_TOKEN_ENC_KEY` stable. Rotating it makes stored Drive connections unreadable; affected pegawai see "Sambungkan ulang" and reconnect.
+- Smoke test: connect Drive from the bukti dukung drawer on `/task`, upload one file with "Simpan berkas ke Google Drive saya", open the saved link in a private window (it must open as view-only), then press **Putuskan**.
+
+See [ADR 0009](decisions/0009-bukti-dukung-di-google-drive-pegawai.md).
 
 ## Scheduled tasks
 

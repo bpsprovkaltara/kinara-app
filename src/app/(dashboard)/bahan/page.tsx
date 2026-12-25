@@ -111,6 +111,12 @@ export default function BahanPage() {
   const [form, setForm] = useState(emptyForm);
   const [uploadedFile, setUploadedFile] = useState<UploadedFileInfo | null>(null);
 
+  // Tautan `/bahan?q=...` (mis. dari pencarian global) langsung mengisi kotak cari.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) setSearch(q);
+  }, []);
+
   useEffect(() => {
     setPage(1);
   }, [debouncedSearch, activeTag, activeScope]);

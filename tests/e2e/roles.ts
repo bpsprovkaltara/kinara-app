@@ -20,6 +20,8 @@ export interface RoleCase {
   email: string;
   /** Teks khas dashboard role ini. */
   dashboardText: string;
+  /** Halaman pertama setelah login (lihat landingPathForRole). */
+  landingPath: '/task' | '/dashboard';
   /** Menu sidebar yang wajib tampil / tidak tampil. */
   nav: { visible: string[]; hidden: string[] };
   denied: DeniedCase | null;
@@ -39,6 +41,7 @@ export const ROLE_CASES: RoleCase[] = [
   {
     key: 'ppk',
     email: email('ppk'),
+    landingPath: '/dashboard',
     dashboardText: 'Indikator Kinerja Individu JPT',
     nav: { visible: ['IKU', 'Pegawai'], hidden: [] },
     // PPK role tertinggi: tidak ada halaman role lain yang tertutup baginya.
@@ -47,6 +50,7 @@ export const ROLE_CASES: RoleCase[] = [
   {
     key: 'admin_hr',
     email: email('admin_hr'),
+    landingPath: '/dashboard',
     dashboardText: 'Total Pegawai',
     nav: { visible: ['Pegawai'], hidden: ['IKU'] },
     denied: { label: 'membuat IKU (khusus PPK)', method: 'POST', path: '/api/v1/iku' },
@@ -54,6 +58,7 @@ export const ROLE_CASES: RoleCase[] = [
   {
     key: 'atasan',
     email: email('atasan'),
+    landingPath: '/dashboard',
     dashboardText: 'Pegawai di Unit',
     nav: { visible: ['Capaian'], hidden: ['Pegawai'] },
     denied: { label: 'mengubah mapping unit Menara (PPK/ADMIN_HR)', method: 'PUT', path: '/api/v1/integrations/menara/unit-mappings' },
@@ -61,6 +66,7 @@ export const ROLE_CASES: RoleCase[] = [
   {
     key: 'pegawai',
     email: email('pegawai'),
+    landingPath: '/task',
     dashboardText: 'RK Anggota Saya',
     nav: { visible: ['Aktivitas Saya'], hidden: ['IKU', 'Pegawai', 'Capaian'] },
     denied: ikuPage,
@@ -68,6 +74,7 @@ export const ROLE_CASES: RoleCase[] = [
   {
     key: 'auditor',
     email: email('auditor'),
+    landingPath: '/dashboard',
     dashboardText: 'Indikator Kinerja Individu JPT',
     nav: { visible: ['Aktivitas Saya'], hidden: ['IKU', 'Pegawai'] },
     denied: ikuPage,

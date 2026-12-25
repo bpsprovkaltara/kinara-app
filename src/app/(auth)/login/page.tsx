@@ -6,8 +6,8 @@
  * Catatan: Tidak ada perubahan pada logika auth (signIn, NextAuth, Zod).
  */
 
-import { useState } from "react";
-import { signIn } from "next-auth/react";
+import { useEffect, useState } from "react";
+import { getProviders, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import {
   Eye,
@@ -24,6 +24,7 @@ import { Button } from "@/presentation/components/registry-ui/button";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
 import { Checkbox } from "@/presentation/components/registry-ui/checkbox";
+import { KinaraMark } from "@/presentation/components/shared/kinara-mark";
 import { cn } from "@/shared/utils/cn";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -32,12 +33,22 @@ import {
   type LoginFormValues,
 } from "@/shared/validations/auth.validation";
 import { FormError } from "@/presentation/components/ui/form-error";
+import { googleSignInErrorMessage } from "@/presentation/components/auth/google-sign-in-message";
 
 export default function LoginPage() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+
+  useEffect(() => {
+    // Tombol Google hanya tampil bila server mendaftarkan provider (AUTH_GOOGLE_ID/SECRET terisi).
+    getProviders()
+      .then((providers) => setGoogleEnabled(!!providers?.google))
+      .catch(() => setGoogleEnabled(false));
+    setError(googleSignInErrorMessage(new URLSearchParams(window.location.search).get("error")));
+  }, []);
 
   const {
     register,
@@ -74,7 +85,8 @@ export default function LoginPage() {
           setError("Email atau password salah. Silakan coba lagi.");
         }
       } else {
-        router.push("/dashboard");
+        // `/` mengarahkan ke Aktivitas Saya atau Ringkasan sesuai peran.
+        router.push("/");
         router.refresh();
       }
     } catch {
@@ -155,23 +167,7 @@ export default function LoginPage() {
           style={{ animationDelay: "0ms" }}
         >
           <div className="flex items-center gap-3 mb-2">
-            {/* Kotak logo amber dengan cincin halus untuk kedalaman */}
-            <div className="w-10 h-10 rounded-lg bg-warning flex items-center justify-center ring-1 ring-brand-accent/20 shadow-lg shadow-warning/20">
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 20 20"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M3 4h14M3 8h10M3 12h14M3 16h8"
-                  stroke="white"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
+            <KinaraMark className="h-11 w-11 text-white" />
             {/* Wordmark serif dengan tracking sedikit lebih lebar */}
             <span className="text-white font-bold text-2xl tracking-wide font-serif">
               Kinara
@@ -191,8 +187,8 @@ export default function LoginPage() {
           >
             Kelola kinerja
             <br />
-            {/* Aksen amber via gradient teks untuk kesan premium */}
-            <span className="bg-gradient-to-r from-brand-accent to-warning bg-clip-text text-transparent">
+            {/* Aksen amber dengan warna merek */}
+            <span className="text-brand-accent">
               lebih terukur
             </span>{" "}
             dan
@@ -226,22 +222,7 @@ export default function LoginPage() {
           {/* Logo mobile (hanya tampil di layar kecil) */}
           <div className="lg:hidden mb-10">
             <div className="flex items-center gap-3 mb-1">
-              <div className="w-9 h-9 rounded-lg bg-warning flex items-center justify-center ring-1 ring-brand-accent/20">
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M3 4h14M3 8h10M3 12h14M3 16h8"
-                    stroke="white"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
+              <KinaraMark className="h-9 w-9 text-content-brand" />
               <span className="text-content-primary font-bold text-lg tracking-wide font-serif">
                 Kinara
               </span>
@@ -375,6 +356,31 @@ export default function LoginPage() {
               )}
             </Button>
           </form>
+
+          {googleEnabled && (
+            <div className="mt-5 space-y-3">
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-border" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-background px-2 text-content-secondary">atau</span>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isLoading}
+                className="w-full py-3 h-auto rounded-xl text-sm font-semibold"
+                onClick={() => {
+                  setIsLoading(true);
+                  void signIn("google", { redirectTo: "/dashboard" });
+                }}
+              >
+                Masuk dengan Google
+              </Button>
+            </div>
+          )}
 
           {/* Footer ketentuan */}
           <p className="text-center text-xs text-content-secondary mt-8">

@@ -1,0 +1,263 @@
+{
+  "items": {
+    "app-shell": {
+      "hash": "de4ad88d5d571181",
+      "files": {
+        "src/presentation/components/registry-ui/app-shell.tsx": "df489132bddd8897"
+      }
+    },
+    "app-sidebar": {
+      "hash": "20d26d2b7a543156",
+      "files": {
+        "src/presentation/components/registry-ui/app-sidebar.tsx": "21ca00d466903352"
+      }
+    },
+    "app-topbar": {
+      "hash": "ae476b25869d8949",
+      "files": {
+        "src/presentation/components/registry-ui/app-topbar.tsx": "c7fc89b6bd02f5d4"
+      }
+    },
+    "avatar": {
+      "hash": "cf595b8029060dfa",
+      "files": {
+        "src/presentation/components/registry-ui/avatar.tsx": "05afb33f7aaa55d0"
+      }
+    },
+    "badge": {
+      "hash": "ce0755e3860fbb43",
+      "files": {
+        "src/presentation/components/registry-ui/badge.tsx": "bbb3328d76018e2c"
+      }
+    },
+    "bps-tokens": {
+      "hash": "485abb345ae71174",
+      "files": {
+        "src/styles/bps-tokens.css": "485abb345ae71174"
+      }
+    },
+    "bps-ui-sync": {
+      "hash": "7b032dc68397b8c0",
+      "files": {
+        "scripts/bps-ui.mjs": "7b032dc68397b8c0"
+      }
+    },
+    "breadcrumb": {
+      "hash": "6cfd77c8283bda28",
+      "files": {
+        "src/presentation/components/registry-ui/breadcrumb.tsx": "13dd07b8201beecf"
+      }
+    },
+    "button": {
+      "hash": "c39ef640a6e5044f",
+      "files": {
+        "src/presentation/components/registry-ui/button.tsx": "8a36bd68df02a6e7"
+      }
+    },
+    "button-variants": {
+      "hash": "cb5b4a0d00aa4f71",
+      "files": {
+        "src/presentation/components/registry-ui/button-variants.ts": "cb5b4a0d00aa4f71"
+      }
+    },
+    "calendar": {
+      "hash": "b19db273eb047581",
+      "files": {
+        "src/presentation/components/registry-ui/calendar.tsx": "32c50633a45b231d"
+      }
+    },
+    "card": {
+      "hash": "da38a207c2fa2fa3",
+      "files": {
+        "src/presentation/components/registry-ui/card.tsx": "c5b8aa6852d8fdf4"
+      }
+    },
+    "checkbox": {
+      "hash": "a6be3380ad37fef4",
+      "files": {
+        "src/presentation/components/registry-ui/checkbox.tsx": "dea6a2fcf55926da"
+      }
+    },
+    "combobox": {
+      "hash": "b005ab3bc5432321",
+      "files": {
+        "src/presentation/components/registry-ui/combobox.tsx": "7fa154fe39ec34c8"
+      }
+    },
+    "command": {
+      "hash": "0b5be42298a714ad",
+      "files": {
+        "src/presentation/components/registry-ui/command.tsx": "8672db3d03bf88c0"
+      }
+    },
+    "confirm-action-dialog": {
+      "hash": "74a081278ace09ad",
+      "files": {
+        "src/presentation/components/registry-ui/confirm-action-dialog.tsx": "f03f86badb495ee9"
+      }
+    },
+    "data-table-card": {
+      "hash": "f80ed82f1d6b4bcb",
+      "files": {
+        "src/presentation/components/patterns/data-table-card.tsx": "9046b656c7ac2fb0"
+      }
+    },
+    "date-picker": {
+      "hash": "f54a2c3b4d506d07",
+      "files": {
+        "src/presentation/components/registry-ui/date-picker.tsx": "57e256c26ddf4391"
+      }
+    },
+    "date-range-picker": {
+      "hash": "366c4deb05217b36",
+      "files": {
+        "src/presentation/components/registry-ui/date-range-picker.tsx": "6674a160b1b7c423"
+      }
+    },
+    "dialog": {
+      "hash": "964ed2826fdc4615",
+      "files": {
+        "src/presentation/components/registry-ui/dialog.tsx": "0e8e9d937b90622a"
+      }
+    },
+    "dropdown-menu": {
+      "hash": "8ecaaa83d4364864",
+      "files": {
+        "src/presentation/components/registry-ui/dropdown-menu.tsx": "c1b04e126c1172d7"
+      }
+    },
+    "empty-state": {
+      "hash": "34b8d08cd2bae31f",
+      "files": {
+        "src/presentation/components/patterns/empty-state.tsx": "f0809bdccb509e0e"
+      }
+    },
+    "filter-chips": {
+      "hash": "ddc44276a0b10290",
+      "files": {
+        "src/presentation/components/patterns/filter-chips.tsx": "3da75e265a1ab35f"
+      }
+    },
+    "input": {
+      "hash": "5c1c7d974f0aca6d",
+      "files": {
+        "src/presentation/components/registry-ui/input.tsx": "245a72c89b55a492"
+      }
+    },
+    "label": {
+      "hash": "4e376b31f9830603",
+      "files": {
+        "src/presentation/components/registry-ui/label.tsx": "963b5fd5e3d274cf"
+      }
+    },
+    "link-button": {
+      "hash": "3fbecb7689e39482",
+      "files": {
+        "src/presentation/components/registry-ui/link-button.tsx": "25452a83729a6ca4"
+      }
+    },
+    "page-skeleton": {
+      "hash": "fcd9a90f20174600",
+      "files": {
+        "src/presentation/components/patterns/page-skeleton.tsx": "b6acfa42cd021753"
+      }
+    },
+    "popover": {
+      "hash": "1e9798f004f0b1b7",
+      "files": {
+        "src/presentation/components/registry-ui/popover.tsx": "980a662a1f21c21e"
+      }
+    },
+    "progress": {
+      "hash": "7d6a1b112c7d2108",
+      "files": {
+        "src/presentation/components/registry-ui/progress.tsx": "912341f27358c32f"
+      }
+    },
+    "scroll-area": {
+      "hash": "69cdab7dd1717d93",
+      "files": {
+        "src/presentation/components/registry-ui/scroll-area.tsx": "b05c41e27fe695ab"
+      }
+    },
+    "section-card": {
+      "hash": "d012086470c87705",
+      "files": {
+        "src/presentation/components/patterns/section-card.tsx": "44b8fbdb33c0c000"
+      }
+    },
+    "section-tabs": {
+      "hash": "a40beb4c5cf83778",
+      "files": {
+        "src/presentation/components/patterns/section-tabs.tsx": "0ff451e5b60fc05d"
+      }
+    },
+    "select": {
+      "hash": "049dd8f925435452",
+      "files": {
+        "src/presentation/components/registry-ui/select.tsx": "3a5da9ebd6472d9a"
+      }
+    },
+    "separator": {
+      "hash": "9d24b5dde28d933f",
+      "files": {
+        "src/presentation/components/registry-ui/separator.tsx": "ebb172a7663e741c"
+      }
+    },
+    "sheet": {
+      "hash": "0c51911c6e51c7d2",
+      "files": {
+        "src/presentation/components/registry-ui/sheet.tsx": "fda2c0158c555c5a"
+      }
+    },
+    "sidebar-account": {
+      "hash": "99038e58f1dfaf0f",
+      "files": {
+        "src/presentation/components/registry-ui/sidebar-account.tsx": "c39a9ca839d631a3"
+      }
+    },
+    "skeleton": {
+      "hash": "ff3236adec875129",
+      "files": {
+        "src/presentation/components/registry-ui/skeleton.tsx": "01f56dee01a3c7dc"
+      }
+    },
+    "skip-link": {
+      "hash": "40283b49bfddba68",
+      "files": {
+        "src/presentation/components/registry-ui/skip-link.tsx": "5a31a0649af11cd2"
+      }
+    },
+    "table": {
+      "hash": "972dd315cc57825d",
+      "files": {
+        "src/presentation/components/registry-ui/table.tsx": "c66295a5559d3473"
+      }
+    },
+    "tabs": {
+      "hash": "7ce20b25d63143c0",
+      "files": {
+        "src/presentation/components/registry-ui/tabs.tsx": "42953b74aaa44874"
+      }
+    },
+    "textarea": {
+      "hash": "3f0f97cfa3e6f293",
+      "files": {
+        "src/presentation/components/registry-ui/textarea.tsx": "86c640ba5d7983c5"
+      }
+    },
+    "tooltip": {
+      "hash": "64ad03b95c1c5636",
+      "files": {
+        "src/presentation/components/registry-ui/tooltip.tsx": "e976148c2bc6f6cf"
+      }
+    },
+    "utils": {
+      "hash": "b9d59fc6d20dff4c",
+      "files": {
+        "src/shared/lib/utils.ts": "b9d59fc6d20dff4c"
+      }
+    }
+  },
+  "forked": {}
+}
