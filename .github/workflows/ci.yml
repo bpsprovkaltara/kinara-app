@@ -668,7 +668,6 @@ jobs:
 
       # SEMENTARA (PR siklus otomatis): cetak tangkapan layar ke log untuk ditinjau; dihapus sebelum merge.
       - name: Print delegasi screenshots (temporary)
-        if: ${{ always() }}
         run: |
           for f in test-results/delegasi-siklus/*.png; do
             [ -f "$f" ] || continue
