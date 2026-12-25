@@ -666,17 +666,6 @@ jobs:
       - name: E2E (Chromium headless against production image)
         run: bun run test:e2e
 
-      # SEMENTARA (PR siklus otomatis): cetak tangkapan layar ke log untuk ditinjau; dihapus sebelum merge.
-      - name: Print delegasi screenshots (temporary)
-        run: |
-          for f in test-results/delegasi-siklus/*.png; do
-            [ -f "$f" ] || continue
-            echo "SHOT-BEGIN $(basename "$f")"
-            base64 -w 0 "$f" | fold -w 60000
-            echo
-            echo "SHOT-END $(basename "$f")"
-          done
-
       - name: Dump E2E container logs on failure
         if: ${{ failure() && env.CI_OWNS_RESOURCES == '1' }}
         run: |
