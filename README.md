@@ -299,6 +299,7 @@ Report vulnerabilities to the project maintainers (BPS Provinsi Kalimantan Utara
 | [docs/runbook.md](./docs/runbook.md) | Incident playbooks, monitoring, escalation |
 | [docs/code-documentation.md](./docs/code-documentation.md) | In-code documentation standards |
 | [docs/testing.md](./docs/testing.md) | Test commands, accounts, scenarios |
+| [docs/pwa.md](./docs/pwa.md) | Mobile PWA under `/m`: screens, manifest, service worker, install |
 | [docs/decisions/](./docs/decisions/) | ADRs — architecture decisions |
 | [docs/design/](./docs/design/) | Design reference |
 | [CHANGELOG.md](./CHANGELOG.md) | Release history |
