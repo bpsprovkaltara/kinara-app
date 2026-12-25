@@ -42,6 +42,18 @@ import {
 } from "@/shared/constants/task.constants";
 import { LampiranPreview } from "@/presentation/components/task/lampiran-preview";
 import { AktivitasBahanContext } from "@/presentation/components/task/aktivitas-bahan-context";
+import { GoogleDriveEvidenceOption } from "@/presentation/components/task/google-drive-evidence-option";
+import { GOOGLE_DRIVE_STATUS_KEY, useGoogleDriveStatus } from "@/presentation/hooks/use-google-drive";
+import { ApiError } from "@/shared/lib/api-client";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+
+/** Kode `details.reason` dari server saat unggahan ke Drive gagal; bukti lalu disimpan di Kinara. */
+const DRIVE_UPLOAD_FAILED = "GOOGLE_DRIVE_UPLOAD_FAILED";
+
+function isDriveUploadFailure(e: unknown): e is ApiError {
+  return e instanceof ApiError && (e.details as { reason?: string } | undefined)?.reason === DRIVE_UPLOAD_FAILED;
+}
 
 export type AktivitasPelaksanaanRow = {
   id: string;
@@ -133,6 +145,10 @@ export function AktivitasPelaksanaanSheet({
   const approveLampiran = useApproveAktivitasLampiran(id);
   const rejectLampiran = useRejectAktivitasLampiran(id);
   const submitReview = useSubmitAktivitasReview();
+  const queryClient = useQueryClient();
+  const { data: driveStatus } = useGoogleDriveStatus(open && !readOnly && !isKetua);
+  const [saveToDrive, setSaveToDrive] = useState(true);
+  const driveReady = !!driveStatus?.enabled && !!driveStatus.connection?.connected;
   const verify = useVerifyAktivitas();
 
   const [judul, setJudul] = useState("");
@@ -215,16 +231,29 @@ export function AktivitasPelaksanaanSheet({
       jenis = inferJenisFromExtension(ext);
     }
 
+    const input = {
+      jenis,
+      judul: title,
+      url: hasLink ? linkUrl.trim() : undefined,
+      filePath: hasFile ? uploaded!.filePath : undefined,
+      originalFileName: hasFile ? uploaded!.fileName : undefined,
+      mimeType: hasFile ? uploaded!.mimeType : undefined,
+      sizeBytes: hasFile ? uploaded!.sizeBytes : undefined,
+    };
     try {
-      await createLampiran.mutateAsync({
-        jenis,
-        judul: title,
-        url: hasLink ? linkUrl.trim() : undefined,
-        filePath: hasFile ? uploaded!.filePath : undefined,
-        originalFileName: hasFile ? uploaded!.fileName : undefined,
-        mimeType: hasFile ? uploaded!.mimeType : undefined,
-        sizeBytes: hasFile ? uploaded!.sizeBytes : undefined,
-      });
+      if (hasFile && driveReady && saveToDrive) {
+        try {
+          await createLampiran.mutateAsync({ ...input, storage: "GDRIVE" });
+        } catch (e) {
+          if (!isDriveUploadFailure(e)) throw e;
+          // Drive gagal tetapi staged upload belum terpakai: simpan di Kinara agar pegawai tidak terhambat.
+          await createLampiran.mutateAsync(input);
+          toast.warning(`${e.message} Bukti disimpan di Kinara.`);
+          void queryClient.invalidateQueries({ queryKey: GOOGLE_DRIVE_STATUS_KEY });
+        }
+      } else {
+        await createLampiran.mutateAsync(input);
+      }
       resetForm();
     } catch (e) {
       setFormError(e instanceof Error ? e.message : "Gagal menyimpan bukti");
@@ -457,6 +486,12 @@ export function AktivitasPelaksanaanSheet({
                 onUpload={handleUpload}
                 onClear={() => setUploaded(null)}
                 disabled={createLampiran.isPending || !!linkUrl.trim()}
+              />
+              <GoogleDriveEvidenceOption
+                status={driveStatus}
+                saveToDrive={saveToDrive}
+                onSaveToDriveChange={setSaveToDrive}
+                disabled={createLampiran.isPending}
               />
             </div>
             <div className="relative">

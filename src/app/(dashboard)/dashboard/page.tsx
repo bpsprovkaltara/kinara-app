@@ -24,7 +24,7 @@ export default async function DashboardPage() {
   const role = session.user?.pegawai?.role;
   const pegawaiId = session.user?.pegawai?.id;
 
-  // Ketua Tim bukan role: dibaca dari keanggotaan tim aktif (ADR 0009).
+  // Ketua Tim bukan role: dibaca dari keanggotaan tim aktif (ADR 0010).
   const isKetuaTim = role === "PEGAWAI" && pegawaiId
     ? await isKetuaOfAnyActiveTim(prisma, pegawaiId)
     : false;

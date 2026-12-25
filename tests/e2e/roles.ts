@@ -20,6 +20,8 @@ export interface RoleCase {
   email: string;
   /** Teks khas dashboard role ini. */
   dashboardText: string;
+  /** Halaman pertama setelah login (lihat landingPathForRole). */
+  landingPath: '/task' | '/dashboard';
   /** Menu sidebar yang wajib tampil / tidak tampil. */
   nav: { visible: string[]; hidden: string[] };
   denied: DeniedCase | null;
@@ -39,6 +41,7 @@ export const ROLE_CASES: RoleCase[] = [
   {
     key: 'kepala',
     email: email('kepala'),
+    landingPath: '/dashboard',
     dashboardText: 'Indikator Kinerja Individu JPT',
     nav: { visible: ['IKU', 'Pegawai'], hidden: [] },
     // KEPALA role tertinggi: tidak ada halaman role lain yang tertutup baginya.
@@ -47,6 +50,7 @@ export const ROLE_CASES: RoleCase[] = [
   {
     key: 'umum',
     email: email('umum'),
+    landingPath: '/dashboard',
     dashboardText: 'Total Pegawai',
     nav: { visible: ['Pegawai'], hidden: ['IKU'] },
     denied: { label: 'membuat IKU (khusus KEPALA)', method: 'POST', path: '/api/v1/iku' },
@@ -54,6 +58,7 @@ export const ROLE_CASES: RoleCase[] = [
   {
     key: 'pegawai',
     email: email('pegawai'),
+    landingPath: '/task',
     dashboardText: 'RK Anggota Saya',
     nav: { visible: ['Aktivitas Saya'], hidden: ['IKU', 'Pegawai', 'Capaian'] },
     denied: ikuPage,
@@ -61,6 +66,7 @@ export const ROLE_CASES: RoleCase[] = [
   {
     key: 'auditor',
     email: email('auditor'),
+    landingPath: '/dashboard',
     dashboardText: 'Indikator Kinerja Individu JPT',
     nav: { visible: ['Aktivitas Saya'], hidden: ['IKU', 'Pegawai'] },
     denied: ikuPage,

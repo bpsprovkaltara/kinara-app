@@ -1,8 +1,8 @@
 /**
  * Modul: Infrastructure: PrismaSearchRepository
  * Tanggung jawab: Implementasi ISearchRepository menggunakan Prisma —
- *   menjalankan 6 query paralel (proyek, rkAnggota, rkKetua, tim, pegawai,
- *   aktivitas) dengan scope otorisasi domain.
+ *   menjalankan 7 query paralel (proyek, rkAnggota, rkKetua, tim, pegawai,
+ *   aktivitas, bahan) dengan scope otorisasi domain.
  */
 
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
@@ -23,12 +23,12 @@ export class PrismaSearchRepository implements ISearchRepository {
   constructor(private prisma: PrismaClient) {}
 
   /**
-   * Menjalankan 6 query pencarian paralel sesuai scope otorisasi domain.
+   * Menjalankan 7 query pencarian paralel sesuai scope otorisasi domain.
    * Query dan where-clause identik dengan route lama; hanya scope builder
    * diganti dari api-list-scope (berbasis session) ke builder infra domain.
    */
   async globalSearch({ q, limit, scope }: GlobalSearchParams): Promise<GlobalSearchResult> {
-    const [proyek, rkAnggota, rkKetua, tim, pegawai, aktivitas] = await Promise.all([
+    const [proyek, rkAnggota, rkKetua, tim, pegawai, aktivitas, bahan] = await Promise.all([
       this.prisma.proyek.findMany({
         where: {
           AND: [
@@ -121,6 +121,32 @@ export class PrismaSearchRepository implements ISearchRepository {
         take: limit,
         select: { id: true, name: true, code: true, status: true },
       }),
+      this.prisma.bahan.findMany({
+        where: {
+          deletedAt: null,
+          // Sama dengan halaman /bahan: hanya bahan unit kerja pengguna (fail-closed tanpa unit).
+          unitKerjaId: scope.unitKerjaId ?? '__no_unit_kerja__',
+          AND: [
+            {
+              OR: [
+                { judul: { contains: q, mode: 'insensitive' } },
+                { deskripsi: { contains: q, mode: 'insensitive' } },
+                { tags: { has: q.toLowerCase() } },
+              ],
+            },
+            // UNIT terlihat semua anggota unit; PERSONAL hanya oleh pembuatnya.
+            {
+              OR: [
+                { scope: 'UNIT' },
+                { scope: 'PERSONAL', createdById: scope.pegawaiId },
+              ],
+            },
+          ],
+        },
+        orderBy: { updatedAt: 'desc' },
+        take: limit,
+        select: { id: true, judul: true, url: true, filePath: true, tags: true },
+      }),
     ]);
 
     return {
@@ -137,6 +163,7 @@ export class PrismaSearchRepository implements ISearchRepository {
         ...a,
         status: a.status as string,
       })),
+      bahan,
     };
   }
 }

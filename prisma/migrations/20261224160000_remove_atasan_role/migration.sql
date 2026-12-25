@@ -1,4 +1,4 @@
--- Ketua Tim tidak lagi disimpan sebagai role (ADR 0009). Status ketua dibaca dari
+-- Ketua Tim tidak lagi disimpan sebagai role (ADR 0010). Status ketua dibaca dari
 -- "anggota_tim"."is_ketua", jadi pegawai ber-role ATASAN kembali menjadi PEGAWAI.
 UPDATE "pegawai" SET "role" = 'PEGAWAI' WHERE "role" = 'ATASAN';
 

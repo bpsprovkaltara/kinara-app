@@ -6,7 +6,7 @@
  * ketua lama diturunkan. Efek itu harus atomik dengan penulisan keanggotaannya
  * — tim yang terhapus (atau terhapus di tengah jalan) tidak boleh meninggalkan
  * ketua lama yang sudah diturunkan. `Pegawai.role` tidak pernah berubah karena
- * status ketua hanya dibaca dari keanggotaan tim (ADR 0009). Auth di-mock, PostgreSQL asli, dua koneksi dengan gerbang
+ * status ketua hanya dibaca dari keanggotaan tim (ADR 0010). Auth di-mock, PostgreSQL asli, dua koneksi dengan gerbang
  * eksplisit untuk balapan (tanpa `sleep`, TESTING.md §0.4).
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';

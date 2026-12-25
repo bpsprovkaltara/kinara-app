@@ -15,6 +15,7 @@ import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { ValidationError } from '@/application/errors/ValidationError';
+import { invalidateSearch } from '@/infrastructure/cache/api-cache-invalidation';
 
 /** GET — Daftar/filter resource. */
 export async function GET(request: NextRequest) {
@@ -69,6 +70,7 @@ export async function POST(request: NextRequest) {
     const useCase = resolveCreateBahanUseCase();
     // createdById = ID Pegawai (bukan session.user.id): filter PERSONAL dan policy bahan membandingkan dengan pegawaiId.
     const result = unwrap(await useCase.execute({ ...v.data, createdById: getPegawaiIdFromSession(session) ?? undefined }));
+    await invalidateSearch();
 
     return created(result.bahan?.toJSON());
   });

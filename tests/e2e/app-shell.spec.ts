@@ -10,7 +10,7 @@ test.use({ storageState: storageStatePath('kepala') });
 
 test('tautan lompat menjadi fokus pertama dan memindahkan fokus ke konten utama', async ({ page }) => {
   await page.goto('/dashboard');
-  await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Ringkasan', exact: true })).toHaveAttribute('aria-current', 'page');
 
   await page.keyboard.press('Tab');
   const skip = page.getByRole('link', { name: 'Lewati ke konten utama' });

@@ -98,7 +98,7 @@ describe('GET /api/v1/search', () => {
     as(fx.kepala);
     const short = await invoke(r.search, { path: '/api/v1/search?q=H' });
     expect(short.status).toBe(200);
-    expect(short.json.data).toEqual({ proyek: [], rkAnggota: [], rkKetua: [], tim: [], pegawai: [], aktivitas: [] });
+    expect(short.json.data).toEqual({ proyek: [], rkAnggota: [], rkKetua: [], tim: [], pegawai: [], aktivitas: [], bahan: [] });
   });
 
   it('hasil dibatasi scope aktor dan limit', async () => {
@@ -118,6 +118,31 @@ describe('GET /api/v1/search', () => {
     for (const group of Object.values(limited) as unknown[][]) expect(group.length).toBeLessThanOrEqual(1);
     const invalidLimit = await invoke(r.search, { path: '/api/v1/search?q=HTTP&limit=abc' });
     expect(invalidLimit.status).toBe(200);
+  });
+});
+
+describe('GET /api/v1/search — bahan', () => {
+  it('bahan UNIT terlihat di unit kerjanya saja; bahan PERSONAL hanya oleh pembuatnya; yang dihapus tidak muncul', async () => {
+    await prisma.bahan.createMany({
+      data: [
+        { unitKerjaId: fx.unitKerja.id, judul: 'Bahan HTTP Cari Unit', url: 'https://contoh.test/unit', tags: ['pedoman'], scope: 'UNIT', createdById: fx.ketua.id },
+        { unitKerjaId: fx.unitKerja.id, judul: 'Bahan HTTP Cari Pribadi', tags: [], scope: 'PERSONAL', createdById: fx.anggota.id },
+        { unitKerjaId: fx.unitKerja.id, judul: 'Bahan HTTP Cari Terhapus', tags: [], scope: 'UNIT', createdById: fx.ketua.id, deletedAt: new Date() },
+        { unitKerjaId: other.unitKerja.id, judul: 'Bahan HTTP Cari Unit Lain', tags: [], scope: 'UNIT', createdById: other.ketua.id },
+      ],
+    });
+
+    as(fx.anggota);
+    const own = (await invoke(r.search, { path: '/api/v1/search?q=Bahan HTTP Cari&limit=10' })).json.data;
+    expect(own.bahan.map((b: { judul: string }) => b.judul).sort()).toEqual(['Bahan HTTP Cari Pribadi', 'Bahan HTTP Cari Unit']);
+    expect(own.bahan.find((b: { judul: string }) => b.judul === 'Bahan HTTP Cari Unit').url).toBe('https://contoh.test/unit');
+
+    as(fx.ketua);
+    const lain = (await invoke(r.search, { path: '/api/v1/search?q=Bahan HTTP Cari&limit=10' })).json.data;
+    expect(lain.bahan.map((b: { judul: string }) => b.judul)).toEqual(['Bahan HTTP Cari Unit']);
+
+    const byTag = (await invoke(r.search, { path: '/api/v1/search?q=PEDOMAN' })).json.data;
+    expect(byTag.bahan.map((b: { judul: string }) => b.judul)).toContain('Bahan HTTP Cari Unit');
   });
 });
 

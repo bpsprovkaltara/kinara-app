@@ -98,7 +98,7 @@ async function lockActiveTimOfMembership(
  * SETELAH `lockActiveTim` (issue #58): bila penulisan keanggotaan ditolak (tim
  * terhapus/sedang dihapus) atau gagal, penurunan ketua lama ikut rollback.
  * `Pegawai.role` tidak disentuh: status ketua hanya berasal dari
- * `AnggotaTim.isKetua` (ADR 0009). Urutan lock: tim → anggota_tim → kursor.
+ * `AnggotaTim.isKetua` (ADR 0010). Urutan lock: tim → anggota_tim → kursor.
  *
  * Mengembalikan keanggotaan ketua lama yang diturunkan; PEMANGGIL mencatat
  * UBAH_PERAN-nya (`recordTimMembershipChange`) SESUDAH semua tulisan baris

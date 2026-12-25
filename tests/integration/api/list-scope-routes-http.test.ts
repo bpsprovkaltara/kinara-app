@@ -204,7 +204,7 @@ async function setupFixture(): Promise<ScopeFixture> {
   const unitBSession = { id: unitB.id, code: unitB.code, name: unitB.name };
   const admin = await createPegawaiFixture('01', unitA.id, unitASession, 'KEPALA');
   // Atasan langsung di unit A tanpa keterlibatan tim/proyek. Sejak ATASAN dihapus
-  // (ADR 0009) ia tidak lagi mendapat scope seluruh unit.
+  // (ADR 0010) ia tidak lagi mendapat scope seluruh unit.
   const atasanA = await createPegawaiFixture('02', unitA.id, unitASession, 'PEGAWAI');
   const pegawaiA = await createPegawaiFixture('03', unitA.id, unitASession, 'PEGAWAI');
   const pegawaiB = await createPegawaiFixture('04', unitB.id, unitBSession, 'PEGAWAI');
