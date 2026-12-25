@@ -74,7 +74,8 @@ export default function LoginPage() {
           setError("Email atau password salah. Silakan coba lagi.");
         }
       } else {
-        router.push("/dashboard");
+        // `/` mengarahkan ke Aktivitas Saya atau Ringkasan sesuai peran.
+        router.push("/");
         router.refresh();
       }
     } catch {
