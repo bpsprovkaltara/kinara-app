@@ -69,8 +69,8 @@ describe('guardAdapter dengan PrismaAdapter', () => {
   });
 
   it('loadSessionPegawai memberi shape pegawai yang sama dengan login password', async () => {
-    const pegawai = await loadSessionPegawai(prisma, fx.ppk.userId);
-    expect(pegawai).toMatchObject({ id: fx.ppk.id, role: 'PPK', unitKerja: { id: fx.unit.id } });
+    const pegawai = await loadSessionPegawai(prisma, fx.kepala.userId);
+    expect(pegawai).toMatchObject({ id: fx.kepala.id, role: 'KEPALA', unitKerja: { id: fx.unit.id } });
     expect(await loadSessionPegawai(prisma, '00000000-0000-0000-0000-000000000000')).toBeNull();
   });
 });
