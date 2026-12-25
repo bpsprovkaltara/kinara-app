@@ -84,7 +84,8 @@ export default function LoginPage() {
           setError("Email atau password salah. Silakan coba lagi.");
         }
       } else {
-        router.push("/dashboard");
+        // `/` mengarahkan ke Aktivitas Saya atau Ringkasan sesuai peran.
+        router.push("/");
         router.refresh();
       }
     } catch {
@@ -166,7 +167,7 @@ export default function LoginPage() {
         >
           <div className="flex items-center gap-3 mb-2">
             {/* Kotak logo amber dengan cincin halus untuk kedalaman */}
-            <div className="w-10 h-10 rounded-lg bg-warning flex items-center justify-center ring-1 ring-brand-accent/20 shadow-lg shadow-warning/20">
+            <div className="w-10 h-10 rounded-lg bg-brand-accent flex items-center justify-center ring-1 ring-brand-accent/20 shadow-lg shadow-brand-accent/20">
               <svg
                 width="22"
                 height="22"
@@ -201,8 +202,8 @@ export default function LoginPage() {
           >
             Kelola kinerja
             <br />
-            {/* Aksen amber via gradient teks untuk kesan premium */}
-            <span className="bg-gradient-to-r from-brand-accent to-warning bg-clip-text text-transparent">
+            {/* Aksen amber dengan warna merek */}
+            <span className="text-brand-accent">
               lebih terukur
             </span>{" "}
             dan
@@ -236,7 +237,7 @@ export default function LoginPage() {
           {/* Logo mobile (hanya tampil di layar kecil) */}
           <div className="lg:hidden mb-10">
             <div className="flex items-center gap-3 mb-1">
-              <div className="w-9 h-9 rounded-lg bg-warning flex items-center justify-center ring-1 ring-brand-accent/20">
+              <div className="w-9 h-9 rounded-lg bg-brand-accent flex items-center justify-center ring-1 ring-brand-accent/20">
                 <svg
                   width="20"
                   height="20"

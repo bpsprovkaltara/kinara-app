@@ -32,6 +32,10 @@ AUDITOR can read records within the same visibility rules as before. Domain muta
 
 `GET /api/v1/bahan/tags` requires the authenticated employee’s own `unitKerjaId`. It returns up to 50 distinct lowercase tags from active unit Bahan and the viewer’s personal Bahan. Use the optional `search` parameter to filter by a case-insensitive substring. Requests for another unit return HTTP 403.
 
+## Global search
+
+`GET /api/v1/search` requires a session and searches with `q` (at least 2 characters after trimming; shorter queries return empty groups) and optional `limit` (1–10, default 5). The response data has the groups `proyek`, `rkAnggota`, `rkKetua`, `tim`, `pegawai`, `aktivitas` and `bahan`, each limited by the actor's list scope. `bahan` matches `judul`, `deskripsi` or an exact lowercase tag, returns `id`, `judul`, `url`, `filePath` and `tags`, and contains only active Bahan from the actor's own `unitKerjaId` that are `UNIT` or the actor's own `PERSONAL`. Bahan writes invalidate the search cache.
+
 ## IKU
 
 `GET /api/v1/iku` requires a session and the `canAccessIKU` policy (PPK, ADMIN_HR or ATASAN). It accepts optional UUID `periodeId` and `timId`, trimmed `search` (1–100 characters), `page` (integer ≥1, default 1) and `limit` (integer 1–100, default 20). Results are scoped to readable organizational units and returned with root `total` and `pagination` metadata. `POST /api/v1/iku` requires PPK; IKU belongs to the actor’s own unit when `unitKerjaId` is omitted. An explicitly supplied unit must be within the actor’s writable units. Create validation requires UUID `periodeId`, nonempty `name` up to 500 characters and numeric `target` 0–100. Optional `code`, when present, matches `IKU-` plus at least two digits; optional `timId` and `unitKerjaId` are UUIDs.
@@ -49,6 +53,10 @@ Example request body for an existing performance period:
 ```
 
 The create response is status 201 with the created entity in the `data` envelope. See `src/app/api/v1/iku/route.ts`, `src/shared/validations/iku.validation.ts`, and `tests/api/iku-cascade.test.ts`.
+
+## Google Drive bukti dukung
+
+Off unless the Google variables in `.env.example` are set. `GET /api/v1/google-drive` returns `{ enabled, connection }`; `GET /api/v1/google-drive/connect?returnTo=/task` redirects to Google with `drive.file`, PKCE and an encrypted state cookie; the callback redirects back with `?drive=terhubung|dibatalkan|izin-kurang|gagal`; `DELETE` revokes the token and returns 204. `POST /api/v1/aktivitas/[id]/lampiran` accepts `storage: "GDRIVE"` with a staged `filePath`: the file moves to the pegawai's Drive, the lampiran stores the Drive link in `url` with `storage: "GDRIVE"`, and the staged copy is removed. When Drive fails the route returns 409 with `details.reason = "GOOGLE_DRIVE_UPLOAD_FAILED"` and the staged upload stays claimable for a normal local lampiran. AUDITOR receives 403 on connect, callback and disconnect. See `src/app/api/v1/google-drive/` and `tests/integration/api/google-drive-routes-http.test.ts`.
 
 ## Route inventory
 
@@ -85,6 +93,9 @@ The following paths and exported methods are derived from the route files in thi
 | `/api/v1/cron/penugasan/release-scheduled` | `POST` |
 | `/api/v1/cron/uploads/cleanup` | `POST` |
 | `/api/v1/dashboard/metrics` | `GET` |
+| `/api/v1/google-drive` | `GET`, `DELETE` |
+| `/api/v1/google-drive/callback` | `GET` |
+| `/api/v1/google-drive/connect` | `GET` |
 | `/api/v1/device-tokens` | `POST`, `DELETE` |
 | `/api/v1/iku/[id]/revisi/approve` | `POST` |
 | `/api/v1/iku/[id]/revisi/reject` | `POST` |

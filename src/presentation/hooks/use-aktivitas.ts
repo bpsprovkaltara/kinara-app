@@ -51,6 +51,7 @@ export interface AktivitasLampiran {
   originalFileName?: string | null;
   mimeType?: string | null;
   sizeBytes?: number | null;
+  storage?: "LOCAL" | "LINK" | "GDRIVE";
   status: LampiranStatus;
   catatanRevisi?: string | null;
   verifiedAt?: string | null;
@@ -66,6 +67,8 @@ export interface CreateAktivitasLampiranInput {
   originalFileName?: string;
   mimeType?: string;
   sizeBytes?: number;
+  /** GDRIVE memindah berkas ke Google Drive pegawai; tanpa nilai disimpan di Kinara. */
+  storage?: "LOCAL" | "GDRIVE";
 }
 
 interface AktivitasFilters {

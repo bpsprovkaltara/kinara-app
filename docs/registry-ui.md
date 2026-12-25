@@ -5,15 +5,19 @@ Primitif UI Kinara (`src/presentation/components/registry-ui/`) adalah salinan r
 ## Menambah atau memperbarui primitif
 
 ```bash
-bunx shadcn@4.22.1 add @bps/<nama> [@bps/<nama> ...] --yes --overwrite
-rm -f src/shared/lib/utils.ts   # artefak shadcn, tidak dipakai (utils ada di src/shared/utils/cn.ts)
-bun run registry:check          # harus lolos sebelum commit
+node scripts/bps-ui.mjs status   # salinan yang tertinggal, disunting, atau fork (butuh jaringan)
+node scripts/bps-ui.mjs update   # tarik semua item yang tertinggal
+bun run registry:check           # harus lolos sebelum commit
 ```
 
+- Item baru: `node scripts/bps-ui.mjs update <nama>`; perintah ini juga berlaku untuk item yang belum tercatat di lock, termasuk dependensi registry-nya.
+- `update` tidak menimpa salinan yang disunting. Untuk membuang suntingan dan kembali ke versi registry: `node scripts/bps-ui.mjs update <nama> --overwrite`.
+- Paket npm tidak dipasang otomatis. Baris `dependensi belum ada` atau `versi mayor berbeda` harus ditindaklanjuti sebelum commit.
 - Alias `ui` di `components.json` mengarah ke `registry-ui`. Komponen khusus Kinara ditaruh di luar folder itu (mis. `components/ui/`, `components/shared/`).
 - `button-variants.ts` ikut item `button`; nama item = nama berkas.
 - Pemanggil memakai impor `@/presentation/components/registry-ui/<nama>`.
 - Item bertipe pola (`registry:component`: `section-card`, `data-table-card`, `filter-chips`, `section-tabs`, `empty-state`, `page-skeleton`) mendarat di `src/presentation/components/patterns/`. Aturannya sama dengan `registry-ui`: tidak disunting, diperiksa `registry:check`.
+- Implementasi `cn` adalah item `utils` (`src/shared/lib/utils.ts`); `src/shared/utils/cn.ts` hanya mengekspor ulang.
 - Pembungkus khas Kinara di `components/shared/` boleh menyusun pola registry, mis. `shared/empty-state.tsx` mempertahankan prop `icon` dan `action` (ReactNode) di atas `patterns/empty-state`.
 
 ## Sebelum memigrasi primitif lokal
@@ -22,8 +26,10 @@ Bandingkan props dan nilai default primitif lama dengan versi registry (`curl -s
 
 ## Primitif yang tidak ada di registry
 
-Satu item gagal membuat seluruh `add` multi-item gagal (`Unexpected token '<'`: registry mengembalikan HTML). Primitif seperti itu tetap lokal di `components/ui/`, dan dilaporkan sebagai issue di design-system (contoh: `form-error`, bpsprovkaltara/design-system#47).
+Nama yang tidak ada di registry ditolak dengan pesan `item "<nama>" tidak ada di registry`, tanpa mengubah berkas apa pun. Primitif seperti itu tetap lokal di `components/ui/`, dan dilaporkan sebagai issue di design-system.
 
-## registry:check
+## bps-ui.lock.json dan registry:check
 
-`bun run registry:check` (`scripts/registry-check.sh`) menarik ulang semua item di `registry-ui` dan `patterns`, membandingkannya dengan git, lalu memulihkan pohon kerja. Keluar 0 bila identik, 1 bila ada selisih, 2 bila `registry-ui`/`patterns`/`package.json`/`bun.lock` punya perubahan yang belum di-commit. CI menjalankannya hanya pada PR yang mengubah `registry-ui` atau `patterns`, karena registry bisa maju sendiri; butuh akses jaringan ke design.kaltarastats.id.
+`bps-ui.lock.json` mencatat hash setiap item yang disalin dan di-commit bersama salinannya. `bun run registry:check` (`node scripts/bps-ui.mjs check`) membandingkan berkas dengan catatan itu: keluar 0 bila utuh, 1 bila ada salinan yang disunting atau hilang, 2 bila lock belum ada. Tidak butuh jaringan; CI menjalankannya di setiap run. Registry yang maju sendiri tidak menggagalkan `check`; lihat dengan `status`.
+
+Entri `forked` di lock (`"<nama>": "<alasan dan tautan issue>"`) menandai item yang sengaja berbeda dari registry: `check` tidak memeriksanya dan `update` melewatinya.
