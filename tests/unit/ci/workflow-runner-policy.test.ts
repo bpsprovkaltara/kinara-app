@@ -138,7 +138,6 @@ describe('ci.yml pada runner bersama bps6500', () => {
     const kondisi = [...workflow.matchAll(/^ {8}if: (.*)$/gm)].map((m) => m[1]);
     expect([...kondisi].sort()).toEqual(
       [
-        "${{ github.event_name == 'pull_request' }}", // langkah registry:check
         "${{ !cancelled() && github.event_name == 'pull_request' }}", // gitleaks tetap jalan walau audit gagal
         "${{ !cancelled() && github.event_name == 'push' }}",
         '${{ !cancelled() }}', // zizmor

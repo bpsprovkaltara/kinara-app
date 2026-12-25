@@ -82,9 +82,10 @@ export async function authMiddleware(request: NextRequest) {
   const isAuthPage = request.nextUrl.pathname.startsWith('/login');
   const isProtectedRoute = isSessionProtectedPath(request.nextUrl.pathname);
 
-  // Redirect authenticated users away from login page
+  // Pengguna yang sudah login dialihkan ke `/`; halaman itu memilih tujuan sesuai peran
+  // dari session server, karena token di middleware tidak membawa peran.
   if (isAuthPage && session) {
-    return NextResponse.redirect(new URL('/dashboard', request.url));
+    return NextResponse.redirect(new URL('/', request.url));
   }
 
   // Redirect unauthenticated users to login

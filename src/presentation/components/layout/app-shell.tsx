@@ -26,7 +26,7 @@ import { GlobalSearchDialog } from "./global-search-dialog";
 const SIDEBAR_STORAGE_KEY = "sidebarExpanded";
 
 const PAGE_TITLES: Array<{ prefix: string; title: string; description: string; detail?: [string, string] }> = [
-  { prefix: "/dashboard", title: "Dashboard", description: "Ringkasan kinerja dan aktivitas Anda" },
+  { prefix: "/dashboard", title: "Ringkasan", description: "Ringkasan kinerja dan aktivitas Anda" },
   { prefix: "/kegiatan", title: "Kegiatan", description: "Daftar kegiatan proyek" },
   { prefix: "/iku", title: "IKU", description: "Indikator Kinerja Utama" },
   {
@@ -38,7 +38,7 @@ const PAGE_TITLES: Array<{ prefix: string; title: string; description: string; d
   { prefix: "/rencana-kinerja", title: "Rencana Kinerja", description: "Kelola target sasaran dan rencana kerja tahunan" },
   { prefix: "/rk-anggota", title: "RK Anggota", description: "Kelola Rencana Kinerja Anggota" },
   { prefix: "/rk-ketua", title: "RK Ketua", description: "Rencana Kinerja Ketua Tim" },
-  { prefix: "/task", title: "Aktivitas", description: "Kelola aktivitas kerja Anda" },
+  { prefix: "/task", title: "Aktivitas Saya", description: "Kelola aktivitas kerja Anda" },
   { prefix: "/tim", title: "Manajemen Tim", description: "Kelola tim kerja dan anggota tim" },
   {
     prefix: "/pegawai",
@@ -46,7 +46,7 @@ const PAGE_TITLES: Array<{ prefix: string; title: string; description: string; d
     description: "Database pegawai organisasi",
     detail: ["Detail Pegawai", "Informasi detail profil dan kinerja pegawai"],
   },
-  { prefix: "/bahan", title: "Bahan", description: "Materi referensi unit kerja" },
+  { prefix: "/bahan", title: "Bahan", description: "Tautan, dokumen, dan informasi penting unit kerja" },
   { prefix: "/capaian", title: "Capaian Kinerja", description: "Pantau dan evaluasi capaian kinerja organisasi dan pegawai" },
   { prefix: "/integrasi/kipapp", title: "Integrasi KIPAPP", description: "Kelola jembatan ekstensi dan sinkronisasi data KIPAPP" },
 ];
@@ -165,7 +165,7 @@ export function AppShell({ children, initialIsKetuaTim }: AppShellProps) {
 
   return (
     <>
-      <GlobalSearchDialog />
+      <GlobalSearchDialog navGroups={groups} />
       <RegistryAppShell
         groups={groups}
         activeId={findActiveNavId(pathname, groups)}

@@ -18,6 +18,10 @@ export interface AktivitasLampiranProps {
   verifiedById?: string | null;
   verifiedAt?: Date | null;
   uploadedById?: string | null;
+  /** LOCAL, LINK, atau GDRIVE. */
+  storage?: string;
+  driveFileId?: string | null;
+  driveOwnerPegawaiId?: string | null;
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date | null;
