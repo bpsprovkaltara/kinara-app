@@ -4,6 +4,7 @@
 /* Token BPS: salinan registry @bps, jangan disunting (docs/registry-ui.md).
    Sumber tunggal warna, radius, bayangan, dan varian dark untuk seluruh UI. */
 @import "../styles/bps-tokens.css";
+@import "../styles/landing.css";
 
 /* Font Kinara (Geist + Fraunces, dimuat next/font di layout.tsx) menggantikan
    IBM Plex bawaan token BPS. @theme inline menang untuk utility (.font-sans);
