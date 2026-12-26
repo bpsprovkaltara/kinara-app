@@ -666,17 +666,6 @@ jobs:
       - name: E2E (Chromium headless against production image)
         run: bun run test:e2e
 
-      # SEMENTARA (PR notifikasi PWA): cetak tangkapan layar ke log untuk ditinjau; dihapus sebelum merge.
-      - name: Print PWA screenshots (temporary)
-        run: |
-          for f in test-results/pwa-notifikasi/*.png; do
-            [ -f "$f" ] || continue
-            echo "SHOT-BEGIN $(basename "$f")"
-            base64 -w 0 "$f" | fold -w 60000
-            echo
-            echo "SHOT-END $(basename "$f")"
-          done
-
       - name: Dump E2E container logs on failure
         if: ${{ failure() && env.CI_OWNS_RESOURCES == '1' }}
         run: |
