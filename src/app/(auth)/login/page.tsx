@@ -374,7 +374,8 @@ export default function LoginPage() {
                 className="w-full py-3 h-auto rounded-xl text-sm font-semibold"
                 onClick={() => {
                   setIsLoading(true);
-                  void signIn("google", { redirectTo: "/dashboard" });
+                  // `/` mengarahkan ke halaman pertama sesuai peran, sama dengan login password.
+                  void signIn("google", { redirectTo: "/" });
                 }}
               >
                 Masuk dengan Google
