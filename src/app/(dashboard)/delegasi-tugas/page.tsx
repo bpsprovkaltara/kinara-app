@@ -8,6 +8,7 @@
 
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { isAuditor } from "@/application/policies/role-policy";
 import { Send, Users2 } from "lucide-react";
 import { PageHeader } from "@/presentation/components/shared/page-header";
@@ -82,6 +83,18 @@ export default function DelegasiTugasPage() {
     }
     return grouped;
   }, [siklusBatchRes?.data]);
+
+  const queryClient = useQueryClient();
+
+  /**
+   * Setelah tugas tersimpan: muat siklus dulu (bisa baru dibuat server), baru
+   * daftar aktivitas, agar jumlah tugas minggu ini tidak tertinggal oleh
+   * permintaan yang terkirim sebelum tugas tersimpan.
+   */
+  async function muatUlangSetelahBagikan() {
+    await queryClient.refetchQueries({ queryKey: ["siklus-penugasan"], type: "active" });
+    await queryClient.refetchQueries({ queryKey: ["aktivitas", "list"], type: "active" });
+  }
 
   // Form "Bagikan tugas": tim dan anggota yang langsung terpilih
   const [sheet, setSheet] = useState<{
@@ -191,6 +204,7 @@ export default function DelegasiTugasPage() {
           timName={sheet.timName}
           members={sheet.members}
           initialSelected={sheet.initialSelected}
+          onSaved={() => void muatUlangSetelahBagikan()}
         />
       )}
     </div>

@@ -90,6 +90,8 @@ export interface BagikanTugasSheetProps {
   members: BagikanTugasMember[];
   /** Anggota yang langsung terpilih saat form dibuka dari baris anggota. */
   initialSelected?: string[];
+  /** Dipanggil setelah tugas tersimpan, mis. untuk memuat ulang jumlah tugas. */
+  onSaved?: () => void;
 }
 
 /** Komponen: BagikanTugasSheet. */
@@ -100,6 +102,7 @@ export function BagikanTugasSheet({
   timName,
   members,
   initialSelected,
+  onSaved,
 }: BagikanTugasSheetProps) {
   const periodeState = usePeriodeTugas(timId);
   const [selected, setSelected] = useState<Set<string>>(new Set(initialSelected ?? []));
@@ -300,6 +303,7 @@ export function BagikanTugasSheet({
       await bulkCreate.mutateAsync(tasks);
       resetForm();
       onOpenChange(false);
+      onSaved?.();
     } catch (err) {
       console.error("[bagikan-tugas] gagal menyimpan:", err);
       setSubmitError(
