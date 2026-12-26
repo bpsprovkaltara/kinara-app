@@ -30,7 +30,10 @@ const apiGet = mock(async (path: string, params?: Record<string, string>) => {
   if (params?.status === 'REVISI') return { data: [] };
   if (params?.status === 'DONE') return { data: [], pagination: pagination(0) };
   return {
-    data: [aktivitas('a2', 'Laporan bulanan', 'TODO', { dueDate: isoDay(-2) })],
+    data: [
+      aktivitas('a2', 'Laporan bulanan', 'TODO', { dueDate: isoDay(-2) }),
+      aktivitas('a3', 'Rekap selesai', 'DONE', { dueDate: isoDay(-5) }),
+    ],
     pagination: pagination(21, Number(params?.page ?? 1), 2),
   };
 });
@@ -108,6 +111,9 @@ describe('halaman mobile Tugas saya', () => {
 
     expect(await screen.findByText('Laporan bulanan')).toBeTruthy();
     expect(screen.getByText('Lewat tenggat 2 hari')).toBeTruthy();
+    // Aktivitas selesai tidak diberi label lewat tenggat.
+    expect(screen.getByText('Rekap selesai')).toBeTruthy();
+    expect(screen.queryByText('Lewat tenggat 5 hari')).toBeNull();
     expect(screen.getByText('Halaman 1 dari 2')).toBeTruthy();
     expect(apiGet).toHaveBeenLastCalledWith('/aktivitas', expect.objectContaining({ pegawaiId: PEGAWAI_ID, page: 1, limit: 20 }));
 

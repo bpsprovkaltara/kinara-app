@@ -79,7 +79,7 @@ export default function MobileNotifikasiPage() {
       ) : items.length === 0 ? (
         <p className="py-2 text-sm text-content-secondary">Belum ada notifikasi.</p>
       ) : (
-        <ul className="flex list-none flex-col gap-2 ps-0">
+        <ul className="flex list-none flex-col gap-2 ps-0 *:mt-0">
           {items.map((notification) => (
             <li key={notification.id}>
               <button

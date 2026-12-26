@@ -21,6 +21,9 @@ export interface MobileAktivitasItem {
   kegiatan?: { name: string } | null;
 }
 
+/** Aktivitas yang sudah selesai atau sudah direview tidak lagi punya tenggat yang relevan. */
+const STATUS_TANPA_TENGGAT = new Set(["DONE", "REVIEWED"]);
+
 const DUE_TONE_CLASS: Record<DueTone, string> = {
   neutral: "text-content-secondary",
   warning: "text-content-accent",
@@ -28,7 +31,7 @@ const DUE_TONE_CLASS: Record<DueTone, string> = {
 };
 
 export function MobileAktivitasCard({ item, today }: { item: MobileAktivitasItem; today: Date | null }) {
-  const due = today ? dueLabel(item.dueDate, today) : null;
+  const due = today && !STATUS_TANPA_TENGGAT.has(item.status) ? dueLabel(item.dueDate, today) : null;
   const konteks =
     item.statusTautan === "BELUM_TERTAUT"
       ? "Belum tertaut ke RK"
