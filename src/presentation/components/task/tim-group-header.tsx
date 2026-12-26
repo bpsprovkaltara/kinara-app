@@ -8,10 +8,14 @@
  * Catatan implementasi: Radix CollapsibleContent menghasilkan <div> yang tidak valid di dalam
  * <tbody>. Oleh karena itu komponen ini mengontrol collapsed state secara mandiri melalui prop
  * open/onOpenChange dan merender children langsung bila open === true.
+ * Karena tinggi baris tabel tidak bisa dianimasikan, baris anak hanya memudar masuk
+ * (200ms, tanpa geser) setelah pengguna membuka grup; muat awal tidak beranimasi.
  */
 
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { Children, cloneElement, isValidElement, useState, type ReactElement } from "react";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { FADE_IN } from "@/presentation/components/shared/motion";
 import { getTeamColor } from "@/shared/utils/team-color";
 
 interface TimGroupHeaderProps {
@@ -45,6 +49,21 @@ export function TimGroupHeader({
   colSpan,
 }: TimGroupHeaderProps) {
   const color = getTeamColor(colorKey);
+  // Animasi baris hanya setelah interaksi pengguna, bukan saat tabel pertama dirender.
+  const [toggled, setToggled] = useState(false);
+  const toggle = () => {
+    setToggled(true);
+    onOpenChange(!open);
+  };
+  const rows = toggled
+    ? Children.map(children, (child) =>
+        isValidElement<{ className?: string }>(child)
+          ? cloneElement(child as ReactElement<{ className?: string }>, {
+              className: cn(child.props.className, FADE_IN),
+            })
+          : child,
+      )
+    : children;
 
   return (
     <>
@@ -53,26 +72,28 @@ export function TimGroupHeader({
         role="button"
         tabIndex={0}
         aria-expanded={open}
-        onClick={() => onOpenChange(!open)}
+        onClick={toggle}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
-            onOpenChange(!open);
+            toggle();
           }
         }}
         className={cn(
           "cursor-pointer select-none border-b border-border",
-          "hover:bg-muted/30 transition-colors focus-visible:outline-none focus-visible:bg-muted/40",
+          "hover:bg-muted/30 transition-colors duration-fast ease-out focus-visible:outline-none focus-visible:bg-muted/40",
         )}
       >
         <td colSpan={colSpan} className="px-6 py-2">
           <div className="flex items-center gap-2">
             {/* Indikator buka/tutup */}
-            {open ? (
-              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-            ) : (
-              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-            )}
+            <ChevronRight
+              className={cn(
+                "h-3.5 w-3.5 text-muted-foreground shrink-0 transition-transform duration-200 ease-in-out",
+                open && "rotate-90",
+              )}
+              aria-hidden="true"
+            />
             {/* Dot warna tim */}
             <span className={cn("h-2.5 w-2.5 rounded-full shrink-0", color.dot)} />
             {/* Nama tim */}
@@ -86,7 +107,7 @@ export function TimGroupHeader({
       </tr>
 
       {/* Baris aktivitas ditampilkan hanya bila grup terbuka */}
-      {open && children}
+      {open && rows}
     </>
   );
 }

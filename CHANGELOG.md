@@ -17,6 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Optional "Masuk dengan Google" for existing active pegawai (no account creation, roles unchanged, password login kept; off until `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set)
 
 ### Changed
+- Motion pass (BPS Kaltara motion standard T1–T7): page content fades and rises on every dashboard and `/m` route change, collapsibles and expandable rows animate with rotating chevrons, view switches, calendar months, loaded sections, empty states, new list items, filter chips and the notification badge/list fade in, kanban drag no longer moves the source card twice, transitions use explicit properties and DS durations, and `tests/e2e/motion-recording.spec.ts` records review videos uploaded by CI
 - Task page revamped with inline creation and enhanced dropdown UI
 - Pegawai page: extracted modals into standalone components, simplified page logic
 - Pegawai types strengthened to prevent runtime data mismatches

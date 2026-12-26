@@ -69,14 +69,14 @@ export function TagsInput({
             <Badge
               key={tag}
               variant="secondary"
-              className="gap-1 rounded-lg bg-muted text-content-primary hover:bg-muted/70"
+              className="gap-1 rounded-lg bg-muted text-content-primary hover:bg-muted/70 animate-in fade-in-0 zoom-in-95 duration-150 ease-out"
             >
               {tag}
               {!disabled && (
                 <button
                   type="button"
                   onClick={() => removeTag(tag)}
-                  className="rounded-sm hover:text-content-primary"
+                  className="rounded-sm hover:text-content-primary transition-colors duration-fast ease-out"
                   aria-label={`Hapus tag ${tag}`}
                 >
                   <X className="h-3 w-3" />

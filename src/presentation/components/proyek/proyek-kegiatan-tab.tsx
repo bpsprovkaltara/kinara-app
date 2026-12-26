@@ -8,7 +8,8 @@
  */
 
 import React from "react";
-import { FileText, ClipboardList, ChevronDown, ChevronRight, Pencil, Trash2 } from "lucide-react";
+import { FileText, ClipboardList, ChevronRight, Pencil, Trash2 } from "lucide-react";
+import { cn } from "@/shared/utils/cn";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { Button } from "@/presentation/components/registry-ui/button";
 import {
@@ -85,9 +86,13 @@ export function ProyekKegiatanTab({
                         aria-expanded={expandedKegiatanId === keg.id}
                         onClick={() => onToggleExpand(keg.id)}
                       >
-                        {expandedKegiatanId === keg.id
-                          ? <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                          : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
+                        <ChevronRight
+                          className={cn(
+                            "h-4 w-4 text-muted-foreground transition-transform duration-200 ease-in-out",
+                            expandedKegiatanId === keg.id && "rotate-90",
+                          )}
+                          aria-hidden="true"
+                        />
                       </Button>
                     </TableCell>
                     <TableCell className="px-6 py-3.5">
@@ -121,7 +126,10 @@ export function ProyekKegiatanTab({
                   {expandedKegiatanId === keg.id && (
                     <TableRow>
                       <TableCell colSpan={4} className="p-0 border-b border-border-subtle">
-                        <KegiatanExpandedRow kegiatan={keg} rkAnggotaList={rkAnggotaList} readOnly={readOnly} />
+                        {/* Tinggi baris tabel tidak bisa dianimasikan: isi rincian memudar dan turun 4px saja. */}
+                        <div className="animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
+                          <KegiatanExpandedRow kegiatan={keg} rkAnggotaList={rkAnggotaList} readOnly={readOnly} />
+                        </div>
                       </TableCell>
                     </TableRow>
                   )}
