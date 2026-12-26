@@ -22,11 +22,11 @@ describe('Halaman login: Google', () => {
     expect(screen.queryByRole('button', { name: 'Masuk dengan Google' })).toBeNull();
   });
 
-  it('menampilkan tombol Google dan memulai login Google ke dasbor', async () => {
+  it('menampilkan tombol Google dan memulai login Google ke halaman pertama sesuai peran', async () => {
     providers = { credentials: { id: 'credentials' }, google: { id: 'google' } };
     render(<LoginPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Masuk dengan Google' }));
-    expect(signIn).toHaveBeenCalledWith('google', { redirectTo: '/dashboard' });
+    expect(signIn).toHaveBeenCalledWith('google', { redirectTo: '/' });
   });
 
   it('menjelaskan akun Google yang belum terdaftar', async () => {

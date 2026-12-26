@@ -301,7 +301,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-content-secondary hover:text-content-primary p-1"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-content-secondary hover:text-content-primary p-1 transition-colors duration-fast ease-out"
                   aria-label={
                     showPassword ? "Sembunyikan password" : "Tampilkan password"
                   }
@@ -374,7 +374,8 @@ export default function LoginPage() {
                 className="w-full py-3 h-auto rounded-xl text-sm font-semibold"
                 onClick={() => {
                   setIsLoading(true);
-                  void signIn("google", { redirectTo: "/dashboard" });
+                  // `/` mengarahkan ke halaman pertama sesuai peran, sama dengan login password.
+                  void signIn("google", { redirectTo: "/" });
                 }}
               >
                 Masuk dengan Google

@@ -22,6 +22,7 @@ import {
 } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { cn } from "@/shared/utils/cn";
+import { FADE_IN } from "@/presentation/components/shared/motion";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import { Card } from "@/presentation/components/registry-ui/card";
@@ -364,7 +365,7 @@ export function TaskGanttView({
   const todayIdx = days.findIndex((d) => isToday(d));
 
   return (
-    <div className="bg-card rounded-xl border border-border overflow-hidden">
+    <div className={cn("bg-card rounded-xl border border-border overflow-hidden", FADE_IN)}>
       <div className="flex">
         <div className="w-[240px] shrink-0 border-r border-border bg-muted/20">
           <div className="h-[52px] flex items-center px-4 border-b border-border">
@@ -388,7 +389,7 @@ export function TaskGanttView({
                   className="min-w-0 flex-1 text-left group"
                   onClick={() => onEdit(task)}
                 >
-                  <p className="text-sm text-foreground font-medium truncate group-hover:text-content-secondary">
+                  <p className="text-sm text-foreground font-medium truncate group-hover:text-content-secondary transition-colors duration-fast ease-out">
                     {task.name}
                   </p>
                   <div className="flex items-center gap-1.5 mt-0.5">
@@ -419,7 +420,7 @@ export function TaskGanttView({
                 className="min-w-0 flex-1 text-left group"
                 onClick={() => onEdit(task)}
               >
-                <p className="text-sm text-foreground font-medium truncate group-hover:text-content-secondary">
+                <p className="text-sm text-foreground font-medium truncate group-hover:text-content-secondary transition-colors duration-fast ease-out">
                   {task.name}
                 </p>
                 <div className="flex items-center gap-1.5 mt-0.5">

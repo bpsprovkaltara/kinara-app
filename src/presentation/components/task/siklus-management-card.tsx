@@ -191,7 +191,7 @@ export function SiklusManagementCard({
           <Button size="sm" variant="ghost" className="gap-1 text-muted-foreground">
             Atur siklus
             <ChevronDown
-              className={`h-3.5 w-3.5 transition-transform ${manageOpen ? "rotate-180" : ""}`}
+              className={`h-3.5 w-3.5 transition-transform duration-200 ${manageOpen ? "rotate-180" : ""}`}
             />
           </Button>
         </CollapsibleTrigger>

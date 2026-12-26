@@ -60,7 +60,7 @@ export function ProyekKegiatanEditDialog({
           </div>
           <div>
             <Label>Deskripsi</Label>
-            <textarea rows={2} className="w-full px-4 py-2.5 mt-1 rounded-xl border border-border text-sm text-foreground placeholder:text-content-tertiary outline-none resize-none focus:border-ring focus:ring-1 focus:ring-ring transition-all" value={kegiatanForm.description} onChange={(e) => setKegiatanForm((f) => ({ ...f, description: e.target.value }))} />
+            <textarea rows={2} className="w-full px-4 py-2.5 mt-1 rounded-xl border border-border text-sm text-foreground placeholder:text-content-tertiary outline-none resize-none focus:border-ring focus:ring-1 focus:ring-ring transition-[color,border-color,box-shadow] duration-fast ease-out" value={kegiatanForm.description} onChange={(e) => setKegiatanForm((f) => ({ ...f, description: e.target.value }))} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>

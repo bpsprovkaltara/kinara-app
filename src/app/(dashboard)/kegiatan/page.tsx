@@ -556,7 +556,7 @@ export default function KegiatanPage() {
               <Label>Deskripsi</Label>
               <textarea
                 rows={2}
-                className="w-full px-4 py-2.5 mt-1 rounded-xl border border-border-subtle text-sm text-content-primary placeholder:text-content-tertiary outline-none resize-none focus:border-ring focus:ring-1 focus:ring-ring transition-all"
+                className="w-full px-4 py-2.5 mt-1 rounded-xl border border-border-subtle text-sm text-content-primary placeholder:text-content-tertiary outline-none resize-none focus:border-ring focus:ring-1 focus:ring-ring transition-[color,border-color,box-shadow] duration-fast ease-out"
                 value={form.description}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 placeholder="Deskripsi singkat"
@@ -644,7 +644,7 @@ export default function KegiatanPage() {
               <Label>Deskripsi</Label>
               <textarea
                 rows={2}
-                className="w-full px-4 py-2.5 mt-1 rounded-xl border border-border-subtle text-sm text-content-primary placeholder:text-content-tertiary outline-none resize-none focus:border-ring focus:ring-1 focus:ring-ring transition-all"
+                className="w-full px-4 py-2.5 mt-1 rounded-xl border border-border-subtle text-sm text-content-primary placeholder:text-content-tertiary outline-none resize-none focus:border-ring focus:ring-1 focus:ring-ring transition-[color,border-color,box-shadow] duration-fast ease-out"
                 value={form.description}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
               />

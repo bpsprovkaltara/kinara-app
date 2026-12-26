@@ -339,7 +339,7 @@ export function BagikanTugasSheet({
                     aria-checked={checked}
                     aria-label={m.namaLengkap}
                     onClick={() => toggleMember(m.id)}
-                    className={`flex min-h-12 items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    className={`flex min-h-12 items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors duration-fast ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       checked
                         ? "border-primary bg-primary/10 ring-1 ring-primary"
                         : "border-border bg-card hover:bg-muted/40"
@@ -426,7 +426,7 @@ export function BagikanTugasSheet({
                             aria-checked={active}
                             disabled={hari.past}
                             onClick={() => updateRow(idx, { dueDate: hari.iso })}
-                            className={`min-h-10 rounded-md border px-3 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                            className={`min-h-10 rounded-md border px-3 text-sm transition-colors duration-fast ease-out disabled:cursor-not-allowed disabled:opacity-40 ${
                               active
                                 ? "border-primary bg-primary text-primary-foreground"
                                 : "border-border bg-card hover:bg-muted/40"
@@ -441,7 +441,7 @@ export function BagikanTugasSheet({
                         role="radio"
                         aria-checked={due === null}
                         onClick={() => updateRow(idx, { dueDate: null })}
-                        className={`min-h-10 rounded-md border px-3 text-sm transition-colors ${
+                        className={`min-h-10 rounded-md border px-3 text-sm transition-colors duration-fast ease-out ${
                           due === null
                             ? "border-primary bg-primary text-primary-foreground"
                             : "border-border bg-card hover:bg-muted/40"
@@ -469,7 +469,7 @@ export function BagikanTugasSheet({
                   aria-expanded={detailOpen}
                   onClick={() => toggleDetail(idx)}
                 >
-                  <ChevronDown className={`h-4 w-4 transition-transform ${detailOpen ? "rotate-180" : ""}`} />
+                  <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${detailOpen ? "rotate-180" : ""}`} />
                   Detail lain (tidak wajib)
                 </Button>
 

@@ -35,7 +35,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
         <span className="font-display text-lg font-semibold text-content-brand">Kinara</span>
         <a
           href="/dashboard"
-          className="inline-flex items-center gap-1 text-body-sm text-content-secondary hover:text-content-primary"
+          className="inline-flex items-center gap-1 text-body-sm text-content-secondary transition-colors duration-fast ease-out hover:text-content-primary"
         >
           Versi web
           <ExternalLink className="size-3.5" aria-hidden="true" />
@@ -57,7 +57,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
                   href={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium",
+                    "flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium transition-[color,transform] duration-fast ease-out active:scale-[0.98]",
                     active ? "text-content-brand" : "text-content-secondary",
                   )}
                 >

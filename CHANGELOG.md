@@ -21,6 +21,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Delegasi Tugas has one "Bagikan tugas" form instead of the per-member and "Delegasi Massal" forms: Untuk kapan (Minggu ini, Minggu depan, Bulan ini, Tanpa siklus), Untuk siapa (tap one or more anggota), Kegiatan apa (searchable by name; the server reuses or creates the RK Anggota), and the tasks with the tenggat picked as a day of the chosen week (Friday by default). Period and last kegiatan are remembered, Output, Kategori and target sit under "Detail lain", and text and buttons are larger
 - Delegasi Tugas shows one status line per tim and each anggota's task count for this week; manual cycle controls moved under "Atur siklus"
 - `close-cycles` also closes ended DRAFT cycles and reads "today" in WITA
+- Motion pass (BPS Kaltara motion standard T1–T7): page content fades and rises on every dashboard and `/m` route change, collapsibles and expandable rows animate with rotating chevrons, view switches, calendar months, loaded sections, empty states, new list items, filter chips and the notification badge/list fade in, kanban drag no longer moves the source card twice, transitions use explicit properties and DS durations, and `tests/e2e/motion-recording.spec.ts` records review videos uploaded by CI
 - Task page revamped with inline creation and enhanced dropdown UI
 - Pegawai page: extracted modals into standalone components, simplified page logic
 - Pegawai types strengthened to prevent runtime data mismatches

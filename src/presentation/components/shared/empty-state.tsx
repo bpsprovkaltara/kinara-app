@@ -6,6 +6,7 @@
 import { type LucideIcon, Inbox } from "lucide-react";
 import { EmptyState as RegistryEmptyState } from "@/presentation/components/patterns/empty-state";
 import { cn } from "@/shared/utils/cn";
+import { FADE_IN } from "@/presentation/components/shared/motion";
 
 interface EmptyStateProps {
   icon?: LucideIcon;
@@ -28,7 +29,7 @@ export function EmptyState({
   className,
 }: EmptyStateProps) {
   return (
-    <div className={className}>
+    <div className={cn(FADE_IN, className)}>
       <RegistryEmptyState
         compact
         illustration={

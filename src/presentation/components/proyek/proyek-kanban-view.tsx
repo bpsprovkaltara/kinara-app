@@ -12,6 +12,7 @@ import {
   DndContext,
   DragEndEvent,
   DragOverlay,
+  type DropAnimation,
   DragStartEvent,
   PointerSensor,
   useSensor,
@@ -19,7 +20,6 @@ import {
   useDraggable,
   useDroppable,
 } from "@dnd-kit/core";
-import { CSS } from "@dnd-kit/utilities";
 import {
   Calendar,
   FolderKanban,
@@ -30,6 +30,8 @@ import {
   UserPlus,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { FADE_IN } from "@/presentation/components/shared/motion";
+import { usePrefersReducedMotion } from "@/presentation/hooks/use-prefers-reduced-motion";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Card } from "@/presentation/components/registry-ui/card";
 import { Badge } from "@/presentation/components/registry-ui/badge";
@@ -40,6 +42,9 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/presentation/components/registry-ui/tooltip";
+
+/** Animasi jatuh DragOverlay memakai token gerak DS (base 200ms, ease-out). */
+const KANBAN_DROP_ANIMATION: DropAnimation = { duration: 200, easing: "cubic-bezier(0.16, 1, 0.3, 1)" };
 
 type StatusProyek = "DRAFT" | "BERJALAN" | "SELESAI" | "DIBATALKAN";
 
@@ -115,12 +120,10 @@ function ProyekKanbanCard({
   onEdit?: (proyek: any) => void;
   onDelete?: (proyek: any) => void;
 }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } =
+  // Kartu sumber tidak ikut digeser: DragOverlay sudah menampilkan bayangan yang
+  // mengikuti kursor, jadi kartu asal cukup jadi placeholder redup (tanpa gerak ganda).
+  const { attributes, listeners, setNodeRef, isDragging } =
     useDraggable({ id: proyek.id, data: { proyek }, disabled: !onEdit });
-
-  const style = transform
-    ? { transform: CSS.Translate.toString(transform) }
-    : undefined;
 
   const picName = proyek.pic?.namaLengkap ?? "—";
   const timName = proyek.rkKetua?.tim?.name ?? "—";
@@ -132,9 +135,8 @@ function ProyekKanbanCard({
   return (
     <div
       ref={setNodeRef}
-      style={style}
       className={cn(
-        "group select-none rounded-xl border-l-[3px] bg-card p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing",
+        "group select-none rounded-xl border-l-[3px] bg-card p-4 shadow-sm transition-[box-shadow,transform,opacity] duration-fast ease-out hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing",
         col.color,
         (isComplete || isCancelled) && "opacity-75",
         isDragging && "opacity-40 shadow-lg",
@@ -276,7 +278,7 @@ function ProyekKanbanColumn({
       <div
         ref={setNodeRef}
         className={cn(
-          "-m-1 min-h-[80px] space-y-3 rounded-xl p-1 transition-colors",
+          "-m-1 min-h-[80px] space-y-3 rounded-xl p-1 transition-[background-color,box-shadow] duration-fast ease-out",
           col.bg,
           isOver && "ring-2 ring-inset ring-border-strong",
         )}
@@ -346,6 +348,7 @@ export function ProyekKanbanView({
 }: ProyekKanbanViewProps) {
   const [activeProyek, setActiveProyek] = useState<any>(null);
   const dndContextId = useId();
+  const reducedMotion = usePrefersReducedMotion();
 
   const grouped = useMemo(() => {
     const map: Record<StatusProyek, any[]> = {
@@ -398,7 +401,7 @@ export function ProyekKanbanView({
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
-      <div className="overflow-x-auto pb-4">
+      <div className={cn("overflow-x-auto pb-4", FADE_IN)}>
         <div className="flex min-w-max gap-4">
           {COLUMNS.map((col) => (
             <ProyekKanbanColumn
@@ -412,7 +415,7 @@ export function ProyekKanbanView({
         </div>
       </div>
 
-      <DragOverlay>
+      <DragOverlay dropAnimation={reducedMotion ? null : KANBAN_DROP_ANIMATION}>
         {activeProyek ? <GhostCard proyek={activeProyek} /> : null}
       </DragOverlay>
     </DndContext>

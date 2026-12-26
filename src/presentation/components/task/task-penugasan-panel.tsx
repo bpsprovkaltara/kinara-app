@@ -323,7 +323,7 @@ export function TaskPenugasanPanel({
               <button
                 key={a.id}
                 type="button"
-                className="w-full text-left text-sm bg-warning-bg rounded-lg px-3 py-2 hover:bg-warning/15"
+                className="w-full text-left text-sm bg-warning-bg rounded-lg px-3 py-2 hover:bg-warning/15 transition-colors duration-fast ease-out"
                 onClick={() => {
                   const row = aktivitasList.find((x) => x.id === a.id);
                   setPelaksanaanAktivitas({

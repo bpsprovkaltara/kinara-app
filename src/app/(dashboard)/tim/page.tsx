@@ -641,13 +641,13 @@ export default function TimManagementPage() {
 
       {/* Success Toast Notification */}
       {successToast.visible && (
-        <div className="fixed top-4 right-4 z-[100] animate-in fade-in slide-in-from-top-4 duration-300">
+        <div className="fixed top-4 right-4 z-[100] animate-in fade-in-0 slide-in-from-top-2 duration-200 ease-out">
           <div className="bg-success text-success-foreground px-4 py-3 rounded-lg shadow-lg flex items-center gap-3">
             <CheckCircle2 className="w-5 h-5" />
             <p className="text-sm font-medium">{successToast.message}</p>
             <button
               onClick={() => setSuccessToast(prev => ({ ...prev, visible: false }))}
-              className="ml-2 text-success-foreground/80 hover:text-success-foreground transition-colors"
+              className="ml-2 text-success-foreground/80 hover:text-success-foreground transition-colors duration-fast ease-out"
             >
               <X className="w-4 h-4" />
             </button>

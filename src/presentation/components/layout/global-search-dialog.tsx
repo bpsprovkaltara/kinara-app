@@ -22,6 +22,7 @@ import { apiGet } from "@/shared/lib/api-client";
 import type { AppSidebarNavGroup } from "@/presentation/components/registry-ui/app-sidebar";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { bahanTarget, matchMenuItems } from "./global-search-helpers";
+import { FADE_IN } from "@/presentation/components/shared/motion";
 
 interface GlobalSearchDialogProps {
   /** Menu sidebar peran ini; ditawarkan sebagai pintasan di atas hasil pencarian. */
@@ -122,7 +123,7 @@ export function GlobalSearchDialog({ navGroups = [] }: GlobalSearchDialogProps) 
         )}
 
         {menuMatches.length > 0 && (
-          <CommandGroup heading="Menu">
+          <CommandGroup heading="Menu" className={FADE_IN}>
             {menuMatches.map(({ item, groupTitle }) => (
               <CommandItem
                 key={item.href}
@@ -141,7 +142,7 @@ export function GlobalSearchDialog({ navGroups = [] }: GlobalSearchDialogProps) 
         {results && (
           <>
             {results.bahan && results.bahan.length > 0 && (
-              <CommandGroup heading="Bahan">
+              <CommandGroup heading="Bahan" className={FADE_IN}>
                 {results.bahan.map((b: any) => {
                   const target = bahanTarget(b);
                   return (
@@ -166,7 +167,7 @@ export function GlobalSearchDialog({ navGroups = [] }: GlobalSearchDialogProps) 
             )}
 
             {results.proyek && results.proyek.length > 0 && (
-              <CommandGroup heading="Proyek">
+              <CommandGroup heading="Proyek" className={FADE_IN}>
                 {results.proyek.map((p: any) => (
                   <CommandItem
                     key={p.id}
@@ -183,7 +184,7 @@ export function GlobalSearchDialog({ navGroups = [] }: GlobalSearchDialogProps) 
             )}
 
             {results.rkAnggota && results.rkAnggota.length > 0 && (
-              <CommandGroup heading="RK Anggota">
+              <CommandGroup heading="RK Anggota" className={FADE_IN}>
                 {results.rkAnggota.map((rk: any) => (
                   <CommandItem
                     key={rk.id}
@@ -200,7 +201,7 @@ export function GlobalSearchDialog({ navGroups = [] }: GlobalSearchDialogProps) 
             )}
 
             {results.rkKetua && results.rkKetua.length > 0 && (
-              <CommandGroup heading="RK Ketua">
+              <CommandGroup heading="RK Ketua" className={FADE_IN}>
                 {results.rkKetua.map((rk: any) => (
                   <CommandItem
                     key={rk.id}
@@ -217,7 +218,7 @@ export function GlobalSearchDialog({ navGroups = [] }: GlobalSearchDialogProps) 
             )}
 
             {results.tim && results.tim.length > 0 && (
-              <CommandGroup heading="Tim">
+              <CommandGroup heading="Tim" className={FADE_IN}>
                 {results.tim.map((t: any) => (
                   <CommandItem
                     key={t.id}
@@ -233,7 +234,7 @@ export function GlobalSearchDialog({ navGroups = [] }: GlobalSearchDialogProps) 
             )}
 
             {results.pegawai && results.pegawai.length > 0 && (
-              <CommandGroup heading="Pegawai">
+              <CommandGroup heading="Pegawai" className={FADE_IN}>
                 {results.pegawai.map((peg: any) => (
                   <CommandItem
                     key={peg.id}
@@ -252,7 +253,7 @@ export function GlobalSearchDialog({ navGroups = [] }: GlobalSearchDialogProps) 
             )}
 
             {results.aktivitas && results.aktivitas.length > 0 && (
-              <CommandGroup heading="Aktivitas">
+              <CommandGroup heading="Aktivitas" className={FADE_IN}>
                 {results.aktivitas.map((a: any) => (
                   <CommandItem
                     key={a.id}

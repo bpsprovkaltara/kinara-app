@@ -161,7 +161,7 @@ export function PeriodeTugasPicker({ state, now }: PeriodeTugasPickerProps) {
               role="radio"
               aria-checked={selected}
               onClick={() => state.setPeriode(option.value)}
-              className={`rounded-lg border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`rounded-lg border px-3 py-2.5 text-left transition-colors duration-fast ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 selected
                   ? "border-primary bg-primary/10 ring-1 ring-primary"
                   : "border-border bg-card hover:bg-muted/40"
