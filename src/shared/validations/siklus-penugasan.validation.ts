@@ -47,3 +47,9 @@ export const listSiklusSchema = z.object({
   status: StatusSiklusEnum.optional(),
   periodeKinerjaId: z.string().uuid().optional(),
 });
+
+/** Schema validasi untuk memastikan siklus mingguan minggu ini/depan ada dan dirilis. */
+export const ensureWeeklySiklusSchema = z.object({
+  timId: z.string().uuid(),
+  minggu: z.enum(['INI', 'DEPAN']).default('INI'),
+});

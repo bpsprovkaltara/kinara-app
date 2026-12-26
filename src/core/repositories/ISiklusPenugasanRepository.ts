@@ -46,8 +46,12 @@ export interface ISiklusPenugasanRepository {
   findNextSiklus(timId: string, jenis: string, afterEndDate: Date): Promise<SiklusPenugasan | null>;
   /** Cari siklus DRAFT yang jadwal rilisnya sudah lewat (scheduledReleaseAt <= now). */
   findDueScheduled(now: Date): Promise<SiklusPenugasan[]>;
-  /** Cari siklus DIRILIS/BERJALAN yang endDate-nya sudah lewat (endDate < today). */
-  findEndedOpenCycles(today: Date): Promise<SiklusPenugasan[]>;
+  /**
+   * Cari siklus yang belum ditutup (DRAFT/DIRILIS/BERJALAN) dan endDate-nya sudah
+   * lewat (endDate < today). DRAFT ikut agar siklus yang tak pernah dirilis tidak
+   * tertinggal terbuka. `timId` opsional membatasi ke satu tim.
+   */
+  findEndedOpenCycles(today: Date, timId?: string): Promise<SiklusPenugasan[]>;
   /** Tutup siklus dan carry-over aktivitas incomplete dalam satu transaksi database. */
   closeWithCarryOver?(
     siklusId: string,
