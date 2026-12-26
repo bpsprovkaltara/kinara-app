@@ -12,7 +12,9 @@ import { usePathname } from "next/navigation";
 import { CalendarCheck, ExternalLink, ListTodo } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { MOBILE_BASE_PATH } from "@/shared/utils/pwa";
+import { NotificationBell } from "./notification-bell";
 import { ServiceWorkerRegistrar } from "./service-worker-registrar";
+import { useRefreshOnForeground } from "./use-refresh-on-foreground";
 
 const TABS = [
   { href: MOBILE_BASE_PATH, label: "Hari ini", icon: CalendarCheck },
@@ -28,18 +30,22 @@ export function isTabActive(pathname: string | null, href: string): boolean {
 
 export function MobileShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  useRefreshOnForeground();
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface-canvas">
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border-subtle bg-surface-raised/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur">
         <span className="font-display text-lg font-semibold text-content-brand">Kinara</span>
-        <a
-          href="/dashboard"
-          className="inline-flex items-center gap-1 text-body-sm text-content-secondary transition-colors duration-fast ease-out hover:text-content-primary"
-        >
-          Versi web
-          <ExternalLink className="size-3.5" aria-hidden="true" />
-        </a>
+        <div className="flex items-center gap-2">
+          <a
+            href="/dashboard"
+            className="inline-flex items-center gap-1 text-body-sm text-content-secondary transition-colors duration-fast ease-out hover:text-content-primary"
+          >
+            Versi web
+            <ExternalLink className="size-3.5" aria-hidden="true" />
+          </a>
+          <NotificationBell />
+        </div>
       </header>
 
       <main className="flex-1 px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-4">{children}</main>

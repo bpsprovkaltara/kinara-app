@@ -77,3 +77,16 @@ describe('validasi Catat aktivitas', () => {
     expect(catatAktivitasSchema.safeParse({ name: 'Rapat', tanggal: '24/12/2026' }).success).toBe(false);
   });
 });
+
+describe('tujuan notifikasi di mobile', () => {
+  it('membuka delegasi di Tugas saya, tautan /m di dalam aplikasi, dan halaman lain sebagai versi web', async () => {
+    const { mobileNotificationHref } = await import('@/shared/utils/pwa');
+    expect(mobileNotificationHref('/task')).toEqual({ href: '/m/tugas', inApp: true });
+    expect(mobileNotificationHref('/task?view=kanban')).toEqual({ href: '/m/tugas', inApp: true });
+    expect(mobileNotificationHref('/m/tugas')).toEqual({ href: '/m/tugas', inApp: true });
+    expect(mobileNotificationHref('/proyek')).toEqual({ href: '/proyek', inApp: false });
+    expect(mobileNotificationHref(null)).toBeNull();
+    expect(mobileNotificationHref('https://lain.test')).toBeNull();
+    expect(mobileNotificationHref('//lain.test/x')).toBeNull();
+  });
+});

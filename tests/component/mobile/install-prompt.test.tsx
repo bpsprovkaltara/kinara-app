@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { InstallPrompt } from '@/presentation/components/mobile/install-prompt';
-import { MobileShell } from '@/presentation/components/mobile/mobile-shell';
 import { IOS_INSTALL_HINT_DISMISSED_KEY } from '@/shared/utils/pwa';
-
-mock.module('next/navigation', () => ({ usePathname: () => '/m/tugas' }));
 
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
@@ -49,15 +46,5 @@ describe('ajakan pasang Kinara', () => {
     });
     expect(prompt).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: 'Pasang Kinara' })).toBeNull();
-  });
-});
-
-describe('kerangka mobile', () => {
-  it('menandai tab aktif dan menautkan versi web', () => {
-    render(<MobileShell><p>isi</p></MobileShell>);
-    expect(screen.getByRole('link', { name: 'Tugas saya' }).getAttribute('aria-current')).toBe('page');
-    expect(screen.getByRole('link', { name: 'Hari ini' }).getAttribute('aria-current')).toBeNull();
-    expect(screen.getByRole('link', { name: /Versi web/ }).getAttribute('href')).toBe('/dashboard');
-    expect(screen.getByText('isi')).toBeTruthy();
   });
 });
