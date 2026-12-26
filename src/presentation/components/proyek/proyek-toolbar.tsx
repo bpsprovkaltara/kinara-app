@@ -90,16 +90,18 @@ export function ProyekToolbar({
                     aria-label={mode.label}
                     tabIndex={isActive ? 0 : -1}
                     onClick={() => onViewChange(mode.value)}
-                    className={`relative flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 rounded-t-md ${isActive
+                    className={`relative flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium transition-colors duration-fast ease-out motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 rounded-t-md ${isActive
                       ? "text-foreground"
                       : "text-muted-foreground hover:text-foreground"
                       }`}
                   >
                     <Icon className="h-4 w-4" aria-hidden="true" />
                     <span className="hidden sm:inline">{mode.label}</span>
-                    {isActive && (
-                      <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-primary rounded-full" />
-                    )}
+                    {/* Garis aktif selalu dirender agar bisa memudar/melebar, bukan muncul tiba-tiba. */}
+                    <span
+                      aria-hidden="true"
+                      className={`absolute bottom-0 left-2 right-2 h-0.5 bg-primary rounded-full transition-[opacity,transform] duration-200 ease-out ${isActive ? "opacity-100 scale-x-100" : "opacity-0 scale-x-50"}`}
+                    />
                   </button>
                 </TooltipTrigger>
                 <TooltipContent className="sm:hidden">

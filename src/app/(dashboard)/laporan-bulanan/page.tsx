@@ -209,7 +209,7 @@ export default function LaporanBulananPage() {
                   {/* Progress bar */}
                   <div className="mt-2 h-1.5 w-full max-w-xs bg-muted rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-feedback-success rounded-full transition-all"
+                      className="h-full bg-feedback-success rounded-full transition-[width] duration-slow ease-out"
                       style={{ width: `${Math.min(laporan.persenPenyelesaian, 100)}%` }}
                     />
                   </div>

@@ -10,6 +10,8 @@ import {
   MobileAktivitasCard,
   type MobileAktivitasItem,
 } from "./mobile-aktivitas-card";
+import { cn } from "@/shared/utils/cn";
+import { FADE_IN_DOWN, staggerStyle } from "@/presentation/components/shared/motion";
 
 interface MobileAktivitasSectionProps {
   title: string;
@@ -55,8 +57,9 @@ export function MobileAktivitasSection({
         <p className="py-2 text-sm text-content-secondary">{emptyText}</p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {items.map((item) => (
-            <li key={item.id}>
+          {items.map((item, index) => (
+            // Kartu memudar + turun 4px bertahap (40ms per item, maksimal 6 item).
+            <li key={item.id} className={cn(FADE_IN_DOWN, "fill-mode-backwards")} style={staggerStyle(index)}>
               <MobileAktivitasCard item={item} today={today} />
             </li>
           ))}

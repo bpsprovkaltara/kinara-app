@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { FADE_IN } from "@/presentation/components/shared/motion";
 import { Card, CardContent } from "@/presentation/components/registry-ui/card";
 import { ProgressBar } from "@/presentation/components/shared/progress-bar";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
@@ -90,7 +91,7 @@ export function CircularProgress({
             fill="none"
             strokeWidth="7"
             strokeLinecap="round"
-            className={color}
+            className={cn(color, "transition-[stroke-dashoffset] duration-slower ease-out")}
             strokeDasharray={circumference}
             strokeDashoffset={offset}
           />
@@ -119,7 +120,7 @@ export function RingkasanCapaianSection() {
   const scores = data?.data?.overviewScores || [];
 
   return (
-    <Card variant="surface">
+    <Card variant="surface" className={FADE_IN}>
       <CardContent className="p-6">
         <h3 className="text-base font-semibold text-content-primary mb-6 text-center">
           Ringkasan Capaian
@@ -153,7 +154,7 @@ export function IkiJptProgressSection() {
   const ikiProgress = data?.data?.ikiJptProgress || [];
 
   return (
-    <Card variant="surface">
+    <Card variant="surface" className={FADE_IN}>
       <div className="flex items-center justify-between px-6 py-4 border-b border-border-subtle">
         <div>
           <h2 className="text-base font-semibold text-content-primary">Capaian IKI JPT</h2>
@@ -220,7 +221,7 @@ export function TimSayaSection({ count }: { count?: number }) {
   const displayCount = count !== undefined ? count : teams.length;
 
   return (
-    <Card variant="surface">
+    <Card variant="surface" className={FADE_IN}>
       <div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle">
         <h2 className="text-base font-semibold text-content-primary">Tim Saya</h2>
         <span className="text-xs text-content-secondary font-medium">{displayCount} tim</span>
@@ -277,7 +278,7 @@ export function TaskTerbaruSection() {
   const recentTasks = data?.data?.recentTasks || [];
 
   return (
-    <Card variant="surface">
+    <Card variant="surface" className={FADE_IN}>
       <div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle">
         <h2 className="text-base font-semibold text-content-primary">Task Terbaru</h2>
         <Link
@@ -356,7 +357,7 @@ export function CapaianIkiBarSection() {
   const achievements = data?.data?.ikuAchievements || [];
 
   return (
-    <Card variant="surface">
+    <Card variant="surface" className={FADE_IN}>
       <CardContent className="p-6">
         <h3 className="text-base font-semibold text-content-primary mb-4">Capaian per IKI JPT</h3>
         <div className="space-y-3">
@@ -385,7 +386,7 @@ export function CapaianIkiBarSection() {
               <div className="h-6 rounded-md bg-surface-sunken overflow-hidden">
                 <div
                   className={cn(
-                    "h-full rounded-md transition-all duration-700",
+                    "h-full rounded-md transition-[width] duration-slow ease-out",
                     iku.percentage >= 80
                       ? "bg-feedback-success"
                       : iku.percentage >= 50
@@ -418,7 +419,7 @@ export function TargetAspekHeatmapSection() {
   const heatmap = data?.data?.heatmapData || [];
 
   return (
-    <Card variant="surface">
+    <Card variant="surface" className={FADE_IN}>
       <CardContent className="p-6">
         <h3 className="text-base font-semibold text-content-primary mb-4">Target Aspek per IKI JPT</h3>
         <TableScrollRegion label="Heatmap target aspek per IKI JPT">
@@ -496,7 +497,7 @@ export function LeaderboardSection() {
   }
 
   return (
-    <Card variant="surface">
+    <Card variant="surface" className={FADE_IN}>
       <div className="px-6 py-4 border-b border-border-subtle flex items-center justify-between">
         <div>
           <h3 className="text-base font-semibold text-content-primary">Peringkat Pegawai</h3>
@@ -599,7 +600,7 @@ export function ProyekAktifSection({ showAddButton = false }: { showAddButton?: 
   const activeProjects = data?.data?.projects || [];
 
   return (
-    <Card variant="surface">
+    <Card variant="surface" className={FADE_IN}>
       <div className="flex items-center justify-between px-6 py-4 border-b border-border-subtle">
         <div>
           <h2 className="text-base font-semibold text-content-primary">Proyek Aktif</h2>

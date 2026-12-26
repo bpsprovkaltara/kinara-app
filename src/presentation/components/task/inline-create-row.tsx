@@ -10,6 +10,7 @@ import { useMemo, useRef, useState } from "react";
 import { format } from "date-fns";
 import { Loader2, Plus } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { FADE_IN } from "@/presentation/components/shared/motion";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { DateRangePicker } from "@/presentation/components/registry-ui/date-range-picker";
@@ -121,7 +122,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
     <TableRow
       ref={rowRef}
       onBlur={handleRowBlur}
-      className="bg-primary/5 hover:bg-primary/5 border-b-2 border-border"
+      className={cn("bg-primary/5 hover:bg-primary/5 border-b-2 border-border", FADE_IN)}
     >
       <TableCell className="px-6 py-2.5 align-top">
         <Input

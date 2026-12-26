@@ -18,13 +18,13 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import {
   AlertCircle,
   Calendar,
-  ChevronDown,
   ChevronRight,
   Loader2,
   Plus,
   Trash2,
   Zap,
 } from "lucide-react";
+import { cn } from "@/shared/utils/cn";
 import { FormSheet } from "@/presentation/components/shared/form-sheet";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Input } from "@/presentation/components/registry-ui/input";
@@ -798,7 +798,7 @@ export function BulkDelegasiKegiatanSheet({
                   <CollapsibleTrigger asChild>
                     <button
                       type="button"
-                      className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-border bg-muted/40 hover:bg-muted text-sm transition-colors"
+                      className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-border bg-muted/40 hover:bg-muted text-sm transition-colors duration-fast ease-out"
                     >
                       <span className="text-content-secondary font-medium truncate text-left">
                         {labelAnggota(targetKey)}
@@ -809,16 +809,19 @@ export function BulkDelegasiKegiatanSheet({
                             {khususRows.length} tugas
                           </span>
                         )}
-                        {isOpen ? (
-                          <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                        ) : (
-                          <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                        )}
+                        <ChevronRight
+                          className={cn(
+                            "h-4 w-4 text-muted-foreground transition-transform duration-200 ease-in-out",
+                            isOpen && "rotate-90",
+                          )}
+                          aria-hidden="true"
+                        />
                       </div>
                     </button>
                   </CollapsibleTrigger>
 
-                  <CollapsibleContent>
+                  {/* -mx-1/px-1 dan -mb-1/pb-1 memberi ruang cincin fokus input di dalam konten yang overflow-hidden saat beranimasi. */}
+                  <CollapsibleContent className="-mx-1 px-1 -mb-1 pb-1">
                     <div className="mt-2 pl-2 space-y-2 border-l-2 border-border">
                       {khususRows.length === 0 ? (
                         <p className="text-xs text-muted-foreground italic px-2">

@@ -124,12 +124,12 @@ export function TimCreateDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          "rounded-2xl transition-all duration-300",
+          "rounded-2xl",
           createStep === 2 ? "sm:max-w-3xl p-0" : "sm:max-w-lg",
         )}
       >
         {createStep === 1 ? (
-          <>
+          <div key="langkah-1" className="grid gap-4">
             <DialogHeader>
               <DialogTitle>Buat Tim Baru</DialogTitle>
               <DialogDescription>
@@ -276,9 +276,10 @@ export function TimCreateDialog({
                 <Button type="submit">Selanjutnya</Button>
               </DialogFooter>
             </form>
-          </>
+          </div>
         ) : (
-          <>
+          // Langkah 2 masuk dari kanan (fade + geser 8px, 200ms); pembungkus grid gap-4 meniru grid DialogContent.
+          <div key="langkah-2" className="grid gap-4 animate-in fade-in-0 slide-in-from-right-2 duration-200 ease-out">
             <DialogHeader className="px-6 pt-6 pb-4 border-b border-border-subtle">
               <DialogTitle className="flex items-center gap-2">
                 <UserPlus className="h-5 w-5 text-content-secondary" />
@@ -301,7 +302,7 @@ export function TimCreateDialog({
                 {memberSearchQuery && (
                   <button
                     onClick={() => onMemberSearchChange("")}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-content-secondary"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-content-secondary transition-colors duration-fast ease-out"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -348,7 +349,7 @@ export function TimCreateDialog({
                             type="button"
                             onClick={() => onToggleMember(pegawai)}
                             className={cn(
-                              "w-full flex items-center gap-3 p-3 rounded-lg transition-all text-left",
+                              "w-full flex items-center gap-3 p-3 rounded-lg transition-[color,background-color,border-color,box-shadow] duration-fast ease-out text-left",
                               selected
                                 ? "bg-success-bg border-2 border-success/30"
                                 : "bg-card hover:bg-muted border-2 border-transparent",
@@ -422,7 +423,7 @@ export function TimCreateDialog({
                 </Button>
               </div>
             </DialogFooter>
-          </>
+          </div>
         )}
       </DialogContent>
     </Dialog>

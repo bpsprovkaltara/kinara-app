@@ -18,6 +18,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { FADE_IN } from "@/presentation/components/shared/motion";
 import { getStatusTautanBadge } from "@/presentation/components/task/task-status-tautan";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
@@ -169,7 +170,7 @@ function StatusCell({
           title="Ubah status"
         >
           <StatusBadge status={current} />
-          <ChevronDown className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity -ml-0.5" />
+          <ChevronDown className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-[opacity,transform] duration-200 ease-out group-data-[state=open]:rotate-180 group-data-[state=open]:opacity-100 -ml-0.5" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-40">
@@ -503,7 +504,7 @@ export function TaskTableView({
   }
 
   return (
-    <Card className="border-border overflow-hidden">
+    <Card className={cn("border-border overflow-hidden", FADE_IN)}>
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>

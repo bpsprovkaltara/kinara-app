@@ -101,7 +101,9 @@ export function FilterChip({
             disabled={isDisabled}
             className={cn(
               "rounded-full h-8 pl-3 pr-1 text-sm inline-flex items-center gap-1.5",
-              "border border-primary/30 bg-primary/10 text-content-primary transition-colors",
+              "border border-primary/30 bg-primary/10 text-content-primary transition-colors duration-fast ease-out",
+              // Chip aktif baru dipasang saat filter dipilih: masuk dengan pudar + zoom 95%.
+              "animate-in fade-in-0 zoom-in-95 duration-150 ease-out",
               isDisabled && "opacity-50 cursor-not-allowed",
             )}
           >
@@ -114,7 +116,7 @@ export function FilterChip({
               role="button"
               tabIndex={0}
               aria-label={`Hapus filter ${label}`}
-              className="ml-0.5 p-0.5 rounded-full hover:bg-primary/15"
+              className="ml-0.5 p-0.5 rounded-full transition-colors duration-fast ease-out hover:bg-primary/15"
               onClick={handleClear}
               onKeyDown={handleKeyDownClear}
             >
@@ -128,7 +130,7 @@ export function FilterChip({
             disabled={isDisabled}
             className={cn(
               "rounded-full h-8 px-3 text-sm inline-flex items-center gap-1",
-              "border border-dashed border-border-strong text-content-secondary bg-card transition-colors",
+              "border border-dashed border-border-strong text-content-secondary bg-card transition-colors duration-fast ease-out",
               "hover:border-primary/50 hover:text-content-primary",
               isDisabled && "opacity-50 cursor-not-allowed",
             )}
