@@ -62,7 +62,7 @@ export default function MobileTugasSayaPage() {
               aria-pressed={active}
               onClick={() => selectStatus(option.value)}
               className={cn(
-                "shrink-0 rounded-full border px-3 py-1.5 text-sm",
+                "shrink-0 rounded-full border px-3 py-1.5 text-sm transition-[color,background-color,border-color,transform] duration-fast ease-out active:scale-[0.98]",
                 active
                   ? "border-brand-primary bg-brand-primary text-brand-primary-fg"
                   : "border-border-default bg-surface-raised text-content-secondary",

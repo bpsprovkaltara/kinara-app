@@ -22,6 +22,7 @@ import {
 } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { cn } from "@/shared/utils/cn";
+import { FADE_IN } from "@/presentation/components/shared/motion";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
@@ -314,7 +315,7 @@ export function ProyekGanttView({
   const todayIdx = days.findIndex((d) => isToday(d));
 
   return (
-    <div className="bg-card rounded-xl border border-border overflow-hidden">
+    <div className={cn("bg-card rounded-xl border border-border overflow-hidden", FADE_IN)}>
       <div className="flex">
         {/* Left: project names (fixed 240px) */}
         <div className="w-[240px] shrink-0 border-r border-border bg-muted/30">

@@ -64,6 +64,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { FADE_IN } from "@/presentation/components/shared/motion";
 import { format } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
 import { useAnggotaTimRiwayat } from "@/presentation/hooks/use-tim";
@@ -428,7 +429,7 @@ export function MemberManagementPanel({
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-content-secondary"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-content-secondary transition-colors duration-fast ease-out"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -458,7 +459,7 @@ export function MemberManagementPanel({
               </Badge>
               <button
                 onClick={clearSelection}
-                className="text-xs text-info hover:text-info font-medium"
+                className="text-xs text-info hover:text-info font-medium transition-colors duration-fast ease-out"
               >
                 Bersihkan
               </button>
@@ -541,7 +542,7 @@ export function MemberManagementPanel({
               <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 <button
                   onClick={() => handleSort("name")}
-                  className="flex items-center gap-2 hover:text-foreground"
+                  className="flex items-center gap-2 hover:text-foreground transition-colors duration-fast ease-out"
                 >
                   Anggota
                   {getSortIcon("name")}
@@ -550,7 +551,7 @@ export function MemberManagementPanel({
               <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 <button
                   onClick={() => handleSort("nip")}
-                  className="flex items-center gap-2 hover:text-foreground"
+                  className="flex items-center gap-2 hover:text-foreground transition-colors duration-fast ease-out"
                 >
                   NIP
                   {getSortIcon("nip")}
@@ -568,7 +569,7 @@ export function MemberManagementPanel({
               <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 <button
                   onClick={() => handleSort("role")}
-                  className="flex items-center gap-2 hover:text-foreground"
+                  className="flex items-center gap-2 hover:text-foreground transition-colors duration-fast ease-out"
                 >
                   Role
                   {getSortIcon("role")}
@@ -577,7 +578,7 @@ export function MemberManagementPanel({
               <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 <button
                   onClick={() => handleSort("date")}
-                  className="flex items-center gap-2 hover:text-foreground"
+                  className="flex items-center gap-2 hover:text-foreground transition-colors duration-fast ease-out"
                 >
                   Mulai
                   {getSortIcon("date")}
@@ -591,7 +592,9 @@ export function MemberManagementPanel({
               <TableRow
                 key={member.id}
                 className={cn(
-                  "hover:bg-muted/50 transition-colors",
+                  "hover:bg-muted/50 transition-colors duration-fast ease-out",
+                  // Baris baru (anggota ditambahkan / hasil cari) memudar masuk; tanpa geser di dalam tabel.
+                  FADE_IN,
                   selectedIds.has(member.id) && "bg-info-bg/50"
                 )}
               >

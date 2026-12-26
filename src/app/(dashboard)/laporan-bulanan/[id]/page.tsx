@@ -179,7 +179,7 @@ export default function LaporanBulananDetailPage({
           </div>
           <div className="h-3 w-full bg-muted rounded-full overflow-hidden">
             <div
-              className="h-full bg-feedback-success rounded-full transition-all"
+              className="h-full bg-feedback-success rounded-full transition-[width] duration-slow ease-out"
               style={{ width: `${Math.min(laporan.persenPenyelesaian, 100)}%` }}
             />
           </div>

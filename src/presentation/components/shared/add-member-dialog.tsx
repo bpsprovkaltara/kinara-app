@@ -294,7 +294,7 @@ export function AddMemberDialog({
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-content-secondary"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-content-secondary transition-colors duration-fast ease-out"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -342,7 +342,7 @@ export function AddMemberDialog({
                         onClick={() => !alreadyJoined && togglePegawai(pegawai)}
                         disabled={alreadyJoined}
                         className={cn(
-                          "w-full flex items-center gap-3 p-3 rounded-lg transition-all text-left",
+                          "w-full flex items-center gap-3 p-3 rounded-lg transition-[color,background-color,border-color,box-shadow] duration-fast ease-out text-left",
                           selected
                             ? "bg-success-bg border-2 border-success/30"
                             : "bg-card hover:bg-muted border-2 border-transparent",

@@ -25,6 +25,7 @@ import {
   Activity,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { FADE_IN } from "@/presentation/components/shared/motion";
 import { Card } from "@/presentation/components/registry-ui/card";
 import { Button } from "@/presentation/components/registry-ui/button";
 
@@ -147,7 +148,7 @@ export function TaskCalendarView({
   }
 
   return (
-    <Card className="overflow-hidden">
+    <Card className={cn("overflow-hidden", FADE_IN)}>
       <div className="flex items-center justify-between border-b px-6 py-4">
         <div className="flex items-center gap-2">
           <Activity className="h-5 w-5 text-muted-foreground" />
@@ -193,7 +194,11 @@ export function TaskCalendarView({
         ))}
       </div>
 
-      <div className="grid grid-cols-7">
+      {/* Kunci bulan: grid hari memudar masuk saat berpindah bulan (150ms, tanpa geser). */}
+      <div
+        key={`${currentMonth.getFullYear()}-${currentMonth.getMonth()}`}
+        className="grid grid-cols-7 animate-in fade-in-0 duration-150 ease-out"
+      >
         {calendarDays.map((day, idx) => {
           const dateStr = format(day, "yyyy-MM-dd");
           const dayTasks = tasksByDate[dateStr] || [];
