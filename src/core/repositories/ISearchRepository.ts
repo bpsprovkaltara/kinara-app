@@ -33,6 +33,12 @@ export interface SearchAktivitasItem {
   name: string;
   code: string;
   status: string;
+  /** Pemilik aktivitas; aktivitas milik sendiri dibuka di Aktivitas Saya. */
+  pegawaiId: string | null;
+  /** Nama pemilik, untuk membedakan aktivitas anggota tim. */
+  pegawaiNama: string | null;
+  /** Kode RK Anggota tertaut; aktivitas anggota lain dibuka lewat RK ini. */
+  rkAnggotaCode: string | null;
 }
 
 /** Item pencarian Tim (hanya id dan name, tanpa code). */
@@ -53,6 +59,7 @@ export interface SearchBahanItem {
 /** Hasil pencarian global lintas domain. */
 export interface GlobalSearchResult {
   proyek: SearchItemCodeName[];
+  kegiatan: SearchItemCodeName[];
   rkAnggota: SearchItemCodeName[];
   rkKetua: SearchItemCodeName[];
   tim: SearchTimItem[];

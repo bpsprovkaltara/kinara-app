@@ -75,6 +75,7 @@ import { isAuditor } from "@/application/policies/role-policy";
 import { useProyekList } from "@/presentation/hooks/use-proyek";
 import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
 import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
+import { useSearchQueryParam } from "@/presentation/hooks/use-search-query-param";
 
 const PAGE_LIMIT = 20;
 
@@ -90,6 +91,8 @@ export default function KegiatanPage() {
   const { data: session, status: sessionStatus } = useSession();
   const readOnly = sessionStatus === "loading" || isAuditor(session);
   const [searchQuery, setSearchQuery] = useState("");
+  // `?q=` dari pencarian global topbar langsung mengisi kotak cari.
+  useSearchQueryParam(setSearchQuery);
   const debouncedSearch = useDebouncedValue(searchQuery.trim(), 300);
   const [page, setPage] = useState(1);
   const [proyekFilter, setProyekFilter] = useState<string>("all");

@@ -80,6 +80,8 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CreateRKAnggotaSchema, UpdateRKAnggotaSchema, type CreateRKAnggotaInput, type UpdateRKAnggotaInput } from "@/shared/validations/rk-anggota.validation";
 import { FormError } from "@/presentation/components/ui/form-error";
+import { useSearchQueryParam } from "@/presentation/hooks/use-search-query-param";
+
 const statusOptions = [
   { value: "DRAFT", label: "Draft" },
   { value: "DIAJUKAN", label: "Diajukan" },
@@ -96,6 +98,8 @@ export default function RKAnggotaPage() {
   const readOnly = sessionStatus === "loading" || isAuditor(session);
 
   const [searchQuery, setSearchQuery] = useState("");
+  // `?q=` dari pencarian global topbar langsung mengisi kotak cari.
+  useSearchQueryParam(setSearchQuery);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [proyekFilter, setProyekFilter] = useState<string>("all");
   const [page, setPage] = useState(1);

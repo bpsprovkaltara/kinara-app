@@ -55,6 +55,7 @@ import {
 import { KipappConnectionCard } from "@/presentation/components/kipapp/kipapp-connection-card";
 import { KipappIdentityGuardGate } from "@/presentation/components/kipapp/kipapp-identity-guard-gate";
 import { TaskKipappBulkDialog } from "@/presentation/components/task/task-kipapp-bulk-dialog";
+import { useSearchQueryParam } from "@/presentation/hooks/use-search-query-param";
 
 type ViewMode = "table" | "kanban" | "calendar";
 /** Skop pelaksana: semua / tugas saya / tugas anggota */
@@ -171,6 +172,8 @@ export default function TaskPage() {
 
   const [activeView, setActiveView] = useState<ViewMode>("table");
   const [searchQuery, setSearchQuery] = useState("");
+  // `?q=` dari pencarian global topbar langsung mengisi kotak cari.
+  useSearchQueryParam(setSearchQuery);
   const debouncedSearch = useDebouncedValue(searchQuery.trim(), 300);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [kegiatanFilter, setKegiatanFilter] = useState<string>("all");

@@ -56,6 +56,7 @@ import { TimEditDialog } from "@/presentation/components/tim/tim-edit-dialog";
 import { TimDeleteDialog } from "@/presentation/components/tim/tim-delete-dialog";
 import { TimManageMembersDialog } from "@/presentation/components/tim/tim-manage-members-dialog";
 import { KipappTeamImportDialog } from "@/presentation/components/kipapp/kipapp-team-import-dialog";
+import { useSearchQueryParam } from "@/presentation/hooks/use-search-query-param";
 
 type CreateFormValues = CreateTimInput;
 type UpdateFormValues = UpdateTimInput;
@@ -74,6 +75,8 @@ const StatusKeanggotaanDialog = dynamic(() =>
 // --- Main Page Component ---
 export default function TimManagementPage() {
   const [search, setSearch] = useState("");
+  // `?q=` dari pencarian global topbar langsung mengisi kotak cari.
+  useSearchQueryParam(setSearch);
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [page, setPage] = useState(1);

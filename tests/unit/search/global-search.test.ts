@@ -16,11 +16,15 @@ import { assertErr, assertOk } from '../../utils/result-assertions';
 function makeSearchResult(): GlobalSearchResult {
   return {
     proyek: [{ id: 'p-1', name: 'Proyek Alpha', code: 'PRY-001' }],
+    kegiatan: [{ id: 'k-1', name: 'Kegiatan Alpha', code: 'KEG-001' }],
     rkAnggota: [{ id: 'rka-1', name: 'RKA Anggota 1', code: 'RKA-001' }],
     rkKetua: [{ id: 'rkk-1', name: 'RKK Ketua 1', code: 'RKK-001' }],
     tim: [{ id: 't-1', name: 'Tim Alpha' }],
     pegawai: [{ id: 'pg-1', namaLengkap: 'Budi Santoso', nip: '123456', jabatan: 'Staff' }],
-    aktivitas: [{ id: 'ak-1', name: 'Aktivitas 1', code: 'AKT-001', status: 'TODO' }],
+    aktivitas: [{
+      id: 'ak-1', name: 'Aktivitas 1', code: 'AKT-001', status: 'TODO',
+      pegawaiId: 'pegawai-1', pegawaiNama: 'Budi Santoso', rkAnggotaCode: 'RKA-001',
+    }],
     bahan: [{ id: 'bh-1', judul: 'Pedoman Alpha', url: 'https://contoh.test/pedoman', filePath: null, tags: ['pedoman'] }],
   };
 }
@@ -69,6 +73,7 @@ describe('GlobalSearchUseCase', () => {
   it('pencarian kosong (q kosong) masih diteruskan ke repo', async () => {
     const globalSearch = vi.fn(async () => ({
       proyek: [],
+      kegiatan: [],
       rkAnggota: [],
       rkKetua: [],
       tim: [],

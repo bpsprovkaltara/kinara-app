@@ -98,7 +98,7 @@ describe('GET /api/v1/search', () => {
     as(fx.kepala);
     const short = await invoke(r.search, { path: '/api/v1/search?q=H' });
     expect(short.status).toBe(200);
-    expect(short.json.data).toEqual({ proyek: [], rkAnggota: [], rkKetua: [], tim: [], pegawai: [], aktivitas: [], bahan: [] });
+    expect(short.json.data).toEqual({ proyek: [], kegiatan: [], rkAnggota: [], rkKetua: [], tim: [], pegawai: [], aktivitas: [], bahan: [] });
   });
 
   it('hasil dibatasi scope aktor dan limit', async () => {
@@ -118,6 +118,24 @@ describe('GET /api/v1/search', () => {
     for (const group of Object.values(limited) as unknown[][]) expect(group.length).toBeLessThanOrEqual(1);
     const invalidLimit = await invoke(r.search, { path: '/api/v1/search?q=HTTP&limit=abc' });
     expect(invalidLimit.status).toBe(200);
+  });
+
+  it('kegiatan dibatasi scope proyek aktor; aktivitas membawa RK Anggota-nya', async () => {
+    as(fx.anggota);
+    const own = (await invoke(r.search, { path: '/api/v1/search?q=Kegiatan HTTP Dash' })).json.data;
+    expect(own.kegiatan.map((k: { name: string }) => k.name)).toEqual(['Kegiatan HTTP Dash A']);
+    expect(own.kegiatan[0]).toEqual({ id: fx.kegiatan.id, name: 'Kegiatan HTTP Dash A', code: fx.kegiatan.code });
+
+    const aktivitas = (await invoke(r.search, { path: '/api/v1/search?q=Aktivitas HTTP Dash A' })).json.data.aktivitas;
+    expect(aktivitas).toContainEqual(expect.objectContaining({ id: fx.aktivitas.id, rkAnggotaCode: fx.rkAnggota.code, pegawaiId: null }));
+
+    as(other.outsider);
+    const outsider = (await invoke(r.search, { path: '/api/v1/search?q=Kegiatan HTTP Dash' })).json.data;
+    expect(outsider.kegiatan).toEqual([]);
+
+    as(fx.kepala);
+    const all = (await invoke(r.search, { path: '/api/v1/search?q=Kegiatan HTTP Dash&limit=10' })).json.data;
+    expect(all.kegiatan.map((k: { name: string }) => k.name).sort()).toEqual(['Kegiatan HTTP Dash A', 'Kegiatan HTTP Dash B']);
   });
 });
 

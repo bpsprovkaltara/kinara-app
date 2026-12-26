@@ -1,7 +1,7 @@
 /**
  * Modul: Use case: GlobalSearch
- * Tanggung jawab: Pencarian global lintas domain (proyek, rkAnggota, rkKetua,
- *   tim, pegawai, aktivitas, bahan). Read-only; scope otorisasi ditentukan oleh route.
+ * Tanggung jawab: Pencarian global lintas domain (proyek, kegiatan, rkAnggota,
+ *   rkKetua, tim, pegawai, aktivitas, bahan). Read-only; scope otorisasi ditentukan oleh route.
  */
 
 import type { ISearchRepository, GlobalSearchParams } from '@/core/repositories/ISearchRepository';
