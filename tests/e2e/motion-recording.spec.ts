@@ -24,10 +24,13 @@ async function navigateViaSidebar(page: Page, label: string, heading: string) {
 
 test.use({ storageState: storageStatePath('kepala') });
 
+// Playwright menolak `video` di dalam describe (memaksa worker baru), jadi diatur sekali per berkas.
+// Rekaman ponsel ikut 1280x720; halaman 390px diperkecil agar muat.
+test.use({ video: { mode: 'on', size: { width: 1280, height: 720 } } });
+
 test.describe('rekaman gerak desktop', () => {
   test.use({
     viewport: { width: 1280, height: 720 },
-    video: { mode: 'on', size: { width: 1280, height: 720 } },
   });
 
   test('navigasi, sidebar, dialog, sheet, popover, dan tab', async ({ page }) => {
@@ -123,7 +126,6 @@ test.describe('rekaman gerak desktop', () => {
 test.describe('rekaman gerak ponsel 390px', () => {
   test.use({
     viewport: { width: 390, height: 844 },
-    video: { mode: 'on', size: { width: 390, height: 844 } },
   });
 
   test('menu mobile dibuka, ditutup, lalu dipakai berpindah halaman', async ({ page }) => {
