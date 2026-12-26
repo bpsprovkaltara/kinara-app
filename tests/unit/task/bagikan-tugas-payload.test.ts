@@ -4,6 +4,8 @@ import {
   defaultTenggat,
   emptyBagikanTugasRow,
   hariTenggatMinggu,
+  rekanRk,
+  rkMilik,
   rowHasDetail,
 } from "@/presentation/components/task/bagikan-tugas-payload";
 
@@ -70,5 +72,36 @@ describe("hariTenggatMinggu dan defaultTenggat", () => {
     expect(defaultTenggat(hariTenggatMinggu(minggu20Des, new Date("2026-12-21T00:00:00Z")))).toBe("2026-12-25");
     expect(defaultTenggat(hariTenggatMinggu(minggu20Des, new Date("2026-12-26T00:00:00Z")))).toBe("2026-12-26");
     expect(defaultTenggat(hariTenggatMinggu(minggu20Des, new Date("2026-12-27T00:00:00Z")))).toBeNull();
+  });
+});
+
+describe("pilihan RK Anggota", () => {
+  const rkList = [
+    { id: "rk-bersama", name: "Koordinasi", anggota: [{ pegawaiId: "p1", namaLengkap: "Maya" }, { pegawaiId: "p2", namaLengkap: "Fajar" }] },
+    { id: "rk-sendiri", name: "Pengolahan", anggota: [{ pegawaiId: "p1", namaLengkap: "Maya" }] },
+    { id: "rk-lain", name: "Diseminasi", anggota: [{ pegawaiId: "p3", namaLengkap: "Budi" }] },
+  ];
+
+  it("RK milik pegawai, yang hanya berisi dirinya didahulukan", () => {
+    expect(rkMilik("p1", rkList).map((rk) => rk.id)).toEqual(["rk-sendiri", "rk-bersama"]);
+    expect(rkMilik("p2", rkList).map((rk) => rk.id)).toEqual(["rk-bersama"]);
+    expect(rkMilik("p9", rkList)).toEqual([]);
+  });
+
+  it("rekan RK tanpa pegawai itu sendiri", () => {
+    expect(rekanRk("p1", rkList[0])).toEqual(["Fajar"]);
+    expect(rekanRk("p1", rkList[1])).toEqual([]);
+  });
+
+  it("RK pilihan ketua ikut terkirim hanya untuk anggota yang dipilihkan", () => {
+    const tasks = buildBagikanTugasTasks({
+      pegawaiIds: ["p1", "p2"],
+      rkByPegawai: { p1: "rk-sendiri" },
+      kegiatanId: "k1",
+      rows: [row({ name: "Rekap" })],
+    });
+    expect(tasks[0]).toMatchObject({ rkAnggotaId: "rk-sendiri", pegawaiId: "p1" });
+    expect(tasks[1].rkAnggotaId).toBeUndefined();
+    expect(tasks[1].pegawaiId).toBe("p2");
   });
 });

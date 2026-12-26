@@ -36,6 +36,11 @@ export function rowHasDetail(row: BagikanTugasRow): boolean {
 
 interface BuildParams {
   pegawaiIds: string[];
+  /**
+   * RK Anggota yang dipilih ketua untuk anggota yang punya lebih dari satu RK di
+   * proyek kegiatan. Anggota lain dikirim tanpa RK dan server yang menentukan.
+   */
+  rkByPegawai?: Record<string, string>;
   kegiatanId: string;
   siklusId?: string;
   rows: BagikanTugasRow[];
@@ -46,6 +51,7 @@ interface BuildParams {
 /** Fan-out: setiap anggota terpilih mendapat setiap tugas yang bernama. */
 export function buildBagikanTugasTasks({
   pegawaiIds,
+  rkByPegawai = {},
   kegiatanId,
   siklusId,
   rows,
@@ -56,7 +62,9 @@ export function buildBagikanTugasTasks({
   for (const pegawaiId of pegawaiIds) {
     for (const row of validRows) {
       const dueDate = row.dueDate === undefined ? defaultDueDate : row.dueDate;
+      const rkAnggotaId = rkByPegawai[pegawaiId];
       tasks.push({
+        ...(rkAnggotaId ? { rkAnggotaId } : {}),
         pegawaiId,
         kegiatanId,
         siklusId,
@@ -108,4 +116,27 @@ export function defaultTenggat(days: HariTenggat[]): string | null {
   if (jumat && !jumat.past) return jumat.iso;
   const open = days.filter((d) => !d.past);
   return open.length > 0 ? open[open.length - 1].iso : null;
+}
+
+/** RK Anggota ringkas untuk memilih RK anggota yang punya lebih dari satu. */
+export interface RkPilihan {
+  id: string;
+  name: string;
+  anggota: { pegawaiId: string; namaLengkap?: string }[];
+}
+
+/**
+ * RK Anggota milik `pegawaiId` di antara `rkList`, yang berisi pegawai itu
+ * sendiri didahulukan, lalu urutan semula.
+ */
+export function rkMilik(pegawaiId: string, rkList: RkPilihan[]): RkPilihan[] {
+  const milik = rkList.filter((rk) => rk.anggota.some((a) => a.pegawaiId === pegawaiId));
+  return [...milik].sort((a, b) => Number(a.anggota.length !== 1) - Number(b.anggota.length !== 1));
+}
+
+/** Nama anggota lain pada RK, untuk penjelasan "RK bersama ...". */
+export function rekanRk(pegawaiId: string, rk: RkPilihan): string[] {
+  return rk.anggota
+    .filter((a) => a.pegawaiId !== pegawaiId)
+    .map((a) => a.namaLengkap ?? "anggota lain");
 }

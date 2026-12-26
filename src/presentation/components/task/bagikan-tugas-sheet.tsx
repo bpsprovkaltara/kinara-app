@@ -32,6 +32,7 @@ import { DatePicker } from "@/presentation/components/registry-ui/date-picker";
 import { useBulkCreateAktivitas } from "@/presentation/hooks/use-aktivitas";
 import { useKegiatanList } from "@/presentation/hooks/use-kegiatan";
 import { useKategoriPekerjaan } from "@/presentation/hooks/use-kategori-pekerjaan";
+import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
 import { getWitaWeekBounds, witaCalendarDate } from "@/shared/utils/siklus-dates";
 import { PeriodeTugasPicker, usePeriodeTugas } from "./periode-tugas-picker";
 import {
@@ -39,8 +40,11 @@ import {
   defaultTenggat,
   emptyBagikanTugasRow,
   hariTenggatMinggu,
+  rekanRk,
+  rkMilik,
   rowHasDetail,
   type BagikanTugasRow,
+  type RkPilihan,
 } from "./bagikan-tugas-payload";
 
 const OUTPUT_OPTIONS = [
@@ -152,6 +156,36 @@ export function BagikanTugasSheet({
 
   const { data: kategoriList } = useKategoriPekerjaan();
 
+  // --- RK Anggota di proyek kegiatan terpilih ---
+  // Server memakai RK anggota yang ada atau membuatnya; ketua hanya ditanya bila
+  // anggota punya lebih dari satu RK di proyek itu.
+  const proyekId = kegiatanList.find((k) => k.id === kegiatanId)?.proyekId ?? "";
+  const { data: rkRes } = useRKAnggotaList(
+    { proyekId, limit: "100" },
+    { enabled: open && !!proyekId },
+  );
+  const rkList: RkPilihan[] = useMemo(
+    () =>
+      (rkRes?.data ?? []).map((rk) => ({
+        id: rk.id,
+        name: rk.name,
+        anggota: (rk.anggota ?? []).map((a) => ({
+          pegawaiId: a.pegawaiId,
+          namaLengkap: a.pegawai?.namaLengkap,
+        })),
+      })),
+    [rkRes?.data],
+  );
+  const [rkChoice, setRkChoice] = useState<Record<string, string>>({});
+  const selectedMembers = members.filter((m) => selected.has(m.id));
+  const rkInfo = selectedMembers.map((m) => {
+    const milik = rkMilik(m.id, rkList);
+    const chosenId = rkChoice[m.id] && milik.some((rk) => rk.id === rkChoice[m.id]) ? rkChoice[m.id] : milik[0]?.id;
+    return { member: m, milik, chosenId };
+  });
+  const perluPilihRk = rkInfo.filter((x) => x.milik.length > 1);
+  const rkBersama = rkInfo.filter((x) => x.milik.length === 1 && x.milik[0].anggota.length > 1);
+
   // --- Tenggat: hari dalam minggu terpilih ---
   const weekly = periodeState.periode === "MINGGU_INI" || periodeState.periode === "MINGGU_DEPAN";
   const hariMinggu = useMemo(() => {
@@ -221,6 +255,7 @@ export function BagikanTugasSheet({
     periodeState.reset();
     setSelected(new Set(initialSelected ?? []));
     setKegiatanId("");
+    setRkChoice({});
     setRows([emptyBagikanTugasRow()]);
     setOpenDetails(new Set());
     setSubmitError("");
@@ -250,8 +285,13 @@ export function BagikanTugasSheet({
     try {
       // Siklus mingguan dibuat/dirilis di server bila belum ada.
       const siklusId = await periodeState.resolveSiklusId();
+      const rkByPegawai: Record<string, string> = {};
+      for (const x of perluPilihRk) {
+        if (x.chosenId) rkByPegawai[x.member.id] = x.chosenId;
+      }
       const tasks = buildBagikanTugasTasks({
-        pegawaiIds: members.filter((m) => selected.has(m.id)).map((m) => m.id),
+        pegawaiIds: selectedMembers.map((m) => m.id),
+        rkByPegawai,
         kegiatanId,
         siklusId,
         rows,
@@ -380,6 +420,38 @@ export function BagikanTugasSheet({
               Tim ini belum punya kegiatan. Tambahkan dulu di menu Kegiatan.
             </p>
           )}
+
+          {/* Hanya muncul bila anggota punya lebih dari satu RK di proyek kegiatan ini */}
+          {perluPilihRk.map(({ member, milik, chosenId }) => (
+            <div key={member.id} className="space-y-1 rounded-lg border border-border bg-muted/25 p-3">
+              <Label className="text-sm">Masuk ke rencana kerja {member.namaLengkap} yang mana?</Label>
+              <Select
+                value={chosenId}
+                onValueChange={(v) => setRkChoice((prev) => ({ ...prev, [member.id]: v }))}
+              >
+                <SelectTrigger className="h-11" aria-label={`Rencana kerja ${member.namaLengkap}`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {milik.map((rk) => {
+                    const rekan = rekanRk(member.id, rk);
+                    return (
+                      <SelectItem key={rk.id} value={rk.id}>
+                        {rk.name}
+                        {rekan.length > 0 ? ` (bersama ${rekan.join(", ")})` : ""}
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+            </div>
+          ))}
+          {rkBersama.map(({ member, milik }) => (
+            <p key={member.id} className="text-sm text-muted-foreground">
+              Rencana kerja {member.namaLengkap} di kegiatan ini dipakai bersama{" "}
+              {rekanRk(member.id, milik[0]).join(", ")}, jadi tugasnya juga terlihat oleh mereka.
+            </p>
+          ))}
         </section>
 
         {/* 4. Daftar tugas */}
