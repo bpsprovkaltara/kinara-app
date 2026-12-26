@@ -668,7 +668,6 @@ jobs:
 
       # SEMENTARA (PR notifikasi PWA): cetak tangkapan layar ke log untuk ditinjau; dihapus sebelum merge.
       - name: Print PWA screenshots (temporary)
-        if: ${{ always() }}
         run: |
           for f in test-results/pwa-notifikasi/*.png; do
             [ -f "$f" ] || continue
