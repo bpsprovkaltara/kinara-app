@@ -11,6 +11,19 @@ import { submitLogin } from './roles';
 const SHOTS = 'test-results/pwa-notifikasi';
 const NAMA_TUGAS = 'Rekap pencacahan minggu ini (demo PWA)';
 
+/** Tunggu data selesai dimuat dan animasi berhingga selesai agar tangkapan layar tidak setengah jalan. */
+async function tenang(page: Page) {
+  await expect(page.getByText('Memuat…')).toHaveCount(0);
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+}
+
 async function masuk(page: Page, email: string, password: string) {
   await submitLogin(page, email, password);
   await page.waitForURL((url) => url.pathname !== '/login');
@@ -44,18 +57,23 @@ test('anggota melihat penugasan baru dari ketua di PWA mobile', async ({ browser
     await anggota.goto('/m');
     await expect(anggota.getByRole('link', { name: /^Notifikasi, \d+ belum dibaca$/ })).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
+  const lonceng = anggota.getByRole('link', { name: /^Notifikasi, \d+ belum dibaca$/ });
+  await expect(lonceng.getByText(/^\d+$/)).toBeVisible();
+  await tenang(anggota);
   await anggota.screenshot({ path: `${SHOTS}/01-hari-ini-lonceng.png` });
 
-  await anggota.getByRole('link', { name: /^Notifikasi, \d+ belum dibaca$/ }).click();
+  await lonceng.click();
   await anggota.waitForURL('**/m/notifikasi');
   const item = anggota.getByRole('button', { name: 'Belum dibaca: Penugasan baru' }).first();
   await expect(item).toBeVisible();
   await expect(item).toContainText('Ketua tim mendelegasikan aktivitas baru kepada Anda');
+  await tenang(anggota);
   await anggota.screenshot({ path: `${SHOTS}/02-notifikasi.png` });
 
   await item.click();
   await anggota.waitForURL('**/m/tugas');
   await expect(anggota.getByText(NAMA_TUGAS).first()).toBeVisible();
+  await tenang(anggota);
   await anggota.screenshot({ path: `${SHOTS}/03-tugas-saya.png` });
 
   await anggotaContext.close();

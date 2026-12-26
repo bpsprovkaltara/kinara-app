@@ -54,7 +54,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
         aria-label="Navigasi utama"
         className="fixed inset-x-0 bottom-0 z-20 border-t border-border-subtle bg-surface-raised pb-[env(safe-area-inset-bottom)]"
       >
-        <ul className="grid grid-cols-2">
+        <ul className="grid list-none grid-cols-2 ps-0">
           {TABS.map(({ href, label, icon: Icon }) => {
             const active = isTabActive(pathname, href);
             return (
