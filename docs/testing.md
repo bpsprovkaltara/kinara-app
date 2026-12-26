@@ -102,6 +102,7 @@ A team lead is not a role; Kinara records `AnggotaTim.isKetua`. Development seed
 - `tests/e2e/login.spec.ts` alone exercises login forms: active users enter, bad passwords and inactive/unassigned accounts are rejected, and anonymous dashboard requests redirect.
 - `tests/e2e/role-matrix.spec.ts` checks each role dashboard/menu, axe scan and a 403 for another role's page/API; see `tests/e2e/roles.ts`. KEPALA has no denied case because it is the highest role.
 - Axe tests WCAG 2.0/2.1/2.2 A and AA; serious/critical violations fail.
+- `tests/e2e/ui-screenshots.spec.ts` saves manual-review screenshots of the top-bar global search (desktop and 390px, empty, with results, and the Tim list opened from a result) to `test-results/ui-screenshots/`. CI uploads them as the `ui-screenshots` artifact and, on pull requests, also prints them base64-encoded between `BEGIN/END UI SCREENSHOT` markers in the e2e job log.
 - `tests/e2e/walkthrough-regressions.spec.ts` checks that AUDITOR can read the execution modules without access to write actions, and that RK Anggota does not fetch the employee directory.
 - CI sets `forbidOnly` and `failOnFlakyTests` with one trace retry; a pass after retry still fails. Local retry is zero.
 - Locally and in CI, Playwright runs one worker. Scenarios use a shared test database and some update seeded team membership.

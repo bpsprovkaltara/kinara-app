@@ -683,6 +683,26 @@ jobs:
           path: test-results/artifacts/motion-recording-*/**/*.webm
           if-no-files-found: warn
           retention-days: 7
+      # Tangkapan layar UI (tests/e2e/ui-screenshots.spec.ts) untuk ditinjau manual.
+      - name: Upload UI screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-screenshots
+          path: test-results/ui-screenshots/*.png
+          if-no-files-found: warn
+          retention-days: 7
+      # Salinan base64 di log job, hanya di PR: peninjau yang tidak bisa mengunduh
+      # artefak tetap bisa memulihkan gambar dari log (penanda BEGIN/END per berkas).
+      - name: Print UI screenshots (base64)
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        run: |
+          shopt -s nullglob
+          for f in test-results/ui-screenshots/*.png; do
+            echo "----- BEGIN UI SCREENSHOT $(basename "$f") -----"
+            base64 -w 76 "$f"
+            echo "----- END UI SCREENSHOT $(basename "$f") -----"
+          done
       - name: Upload Playwright artifacts
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
