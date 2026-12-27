@@ -113,6 +113,7 @@ export type KipappBridgeRequest =
 
 export const DEFAULT_ALLOWED_KINARA_ORIGINS: readonly string[] = [
   'http://localhost:3000',
+  'https://kinara.kaltarastats.id',
   'https://kinara.bps.go.id',
   'https://*.kinara.bps.go.id',
 ];

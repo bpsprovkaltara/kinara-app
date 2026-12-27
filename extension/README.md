@@ -31,6 +31,8 @@ bun run extension:package
 
 Hasil paket siap unggah tersedia di `extension/dist/kinara-kipapp-bridge-v0.2.0.zip`.
 
-Terbitkan versi baru di Chrome Web Store **sebelum** menaikkan `NEXT_PUBLIC_KIPAPP_MIN_EXTENSION_VERSION` atau men-deploy web yang mensyaratkannya. Izin baru membuat Chrome menonaktifkan ekstensi sampai pengguna menyetujuinya.
+Urutan penerbitan pertama, teks isian, dan tangkapan layar ada di [STORE.md](STORE.md). Ekstensi hanya menerima Kinara dari origin di `externally_connectable`; bila domain Kinara berubah, ubah manifest dan `DEFAULT_ALLOWED_KINARA_ORIGINS` bersamaan.
+
+Setelah ekstensi pertama terbit, terbitkan tiap versi baru di Chrome Web Store **sebelum** menaikkan `NEXT_PUBLIC_KIPAPP_MIN_EXTENSION_VERSION` atau men-deploy web yang mensyaratkannya. Izin baru membuat Chrome menonaktifkan ekstensi sampai pengguna menyetujuinya.
 
 Untuk uji lokal, muat `extension/dist/unpacked` lewat `chrome://extensions` → *Load unpacked*, lalu isi ID-nya ke `NEXT_PUBLIC_KIPAPP_EXTENSION_ID`.
