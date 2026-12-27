@@ -15,6 +15,7 @@ import { proyekHandler } from '@/application/services/kipapp/kipapp-scope-proyek
 import { PrismaTimRepository } from '@/infrastructure/database/repositories/PrismaTimRepository';
 import { PrismaAnggotaTimRepository } from '@/infrastructure/database/repositories/PrismaAnggotaTimRepository';
 import { buildM1Graph, seedM1Graph, releaseM1Periodes } from './m1-graph';
+import { seedMenaraEmployees } from './seed-menara-employees';
 
 const prisma = new PrismaClient();
 
@@ -123,18 +124,22 @@ describe('TIM_DIUBAH lewat handler proyek', () => {
     expect(await timChanges(tim.id, 'TIM_DIUBAH')).toHaveLength(changesBefore.length);
   });
 
-  it('rollback: langkah sesudah upsertTim gagal (PIC tak terselesaikan) → nama tim dan entri changes tidak berubah', async () => {
+  it('rollback: langkah sesudah upsertTim gagal (PIC sudah dihapus di Kinara) → nama tim dan entri changes tidak berubah', async () => {
     const tim = await prisma.tim.findUniqueOrThrow({ where: { kipappTimId: graph.ids.tim2 } });
     const changesBefore = await prisma.syncTimMembershipChange.count({ where: { timId: tim.id } });
+    const terhapus = { pegawaiid: `${graph.prefix}98`, nipbaru: graph.pegawai[0].nipbaru.replace(/.{4}$/, '9998'), nama: 'Pegawai Terhapus' };
+    await seedMenaraEmployees(prisma, [terhapus]);
+    await prisma.pegawai.update({ where: { nip: terhapus.nipbaru }, data: { kipappPegawaiId: terhapus.pegawaiid, deletedAt: new Date() } });
     const broken = {
       ...graph.proyek[1],
       namatim: 'Tim Tidak Boleh Tersimpan',
-      anggota: [{ anggotaid: `${graph.prefix}599`, pegawaiid: `${graph.prefix}98`, nipbaru: '123', nama: 'Tanpa Menara', isadmin: 0 }],
+      anggota: [{ anggotaid: `${graph.prefix}599`, ...terhapus, isadmin: 0 }],
     };
 
     const run = await runEntries(prisma, proyekHandler, [broken], noFence);
 
     expect(run.status).toBe('ERROR');
+    expect(run.errorDetails[0].code).toBe('KIPAPP_ID_SOFT_DELETED');
     expect((await prisma.tim.findUniqueOrThrow({ where: { id: tim.id } })).name).not.toBe('Tim Tidak Boleh Tersimpan');
     expect(await prisma.syncTimMembershipChange.count({ where: { timId: tim.id } })).toBe(changesBefore);
   });

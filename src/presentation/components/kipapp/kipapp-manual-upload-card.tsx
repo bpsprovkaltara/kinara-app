@@ -29,6 +29,10 @@ import {
   type KipappImportScope,
 } from '@/shared/kipapp-bridge/protocol';
 import { KIPAPP_SCOPE_LABELS } from '@/presentation/hooks/use-kipapp-import-orchestrator';
+import {
+  KipappUnregisteredPegawai,
+  splitKipappErrorDetails,
+} from '@/presentation/components/kipapp/kipapp-unregistered-pegawai';
 
 function extractPayloadArray(parsed: unknown): unknown[] | null {
   if (Array.isArray(parsed)) return parsed;
@@ -97,6 +101,8 @@ export function KipappManualUploadCard() {
       toast.error(message);
     }
   };
+
+  const lastDetails = splitKipappErrorDetails(lastResult?.errorDetails ?? []);
 
   return (
     <Card>
@@ -182,9 +188,10 @@ export function KipappManualUploadCard() {
             {lastResult.errorMessage && (
               <p className="text-red-700 dark:text-red-300">{lastResult.errorMessage}</p>
             )}
-            {lastResult.errorDetails.length > 0 && (
+            <KipappUnregisteredPegawai messages={lastDetails.unregistered} />
+            {lastDetails.others.length > 0 && (
               <ul className="space-y-0.5 text-amber-800 dark:text-amber-200">
-                {lastResult.errorDetails.map((detail, idx) => (
+                {lastDetails.others.map((detail, idx) => (
                   <li key={idx}>
                     #{detail.entryIndex + 1} [{detail.code}]: {detail.message}
                   </li>

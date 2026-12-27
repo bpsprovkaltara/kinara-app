@@ -373,7 +373,9 @@ function renderTaskRow(
           disabled={Boolean(sendingKipappTaskId && sendingKipappTaskId !== task.id)}
         />
       </TableCell>
-      <TableCell className="px-6 py-3.5">
+      {/* Menempel di kanan: di layar laptop kolom ini jatuh di luar area gulir tabel.
+          Garisnya shadow, karena border sel sticky menyisakan celah 1px pada border-collapse. */}
+      <TableCell className="sticky right-0 bg-card shadow-[inset_1px_0_0_var(--color-border)] px-3 py-3.5">
         <TooltipProvider delayDuration={300}>
           <div className="flex items-center gap-1">
             {onPelaksanaan && (
@@ -382,11 +384,11 @@ function renderTaskRow(
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-primary/5"
+                    className="h-8 w-8 hover:bg-primary/5"
                     aria-label="Pelaksanaan dan bukti dukung"
                     onClick={() => onPelaksanaan(task)}
                   >
-                    <Paperclip className="h-3.5 w-3.5 text-muted-foreground" />
+                    <Paperclip className="h-4 w-4 text-content-secondary" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>Pelaksanaan / bukti dukung</TooltipContent>
@@ -398,11 +400,11 @@ function renderTaskRow(
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-primary/5"
+                    className="h-8 w-8 hover:bg-primary/5"
                     aria-label="Edit aktivitas"
                     onClick={() => onEdit(task)}
                   >
-                    <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                    <Pencil className="h-4 w-4 text-content-secondary" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>Edit</TooltipContent>
@@ -414,11 +416,11 @@ function renderTaskRow(
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-destructive/10"
+                    className="h-8 w-8 hover:bg-destructive/10"
                     aria-label="Hapus aktivitas"
                     onClick={() => onDelete(task)}
                   >
-                    <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                    <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>Hapus</TooltipContent>
@@ -535,7 +537,9 @@ export function TaskTableView({
               <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
                 KIPAPP
               </TableHead>
-              <TableHead className="px-6 w-12" />
+              <TableHead className="sticky right-0 w-12 bg-card shadow-[inset_1px_0_0_var(--color-border)] text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
+                Aksi
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

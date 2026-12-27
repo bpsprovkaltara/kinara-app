@@ -22,6 +22,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Changed
 - Aktivitas Saya drops the four count cards. The status filter in the toolbar now shows all six statuses as buttons with their counts; tapping one filters the table, board and calendar. Counts cover the whole list under the other filters instead of the 20 rows on screen (`GET /api/v1/aktivitas?includeStatusCounts=true`). The toolbar takes three rows instead of four, and on phones Kirim semua and Tambah are no longer cut off
 - Aktivitas Saya shows the KIPAPP extension and session status as one small button beside the Tertaut/Belum tertaut toggle instead of a full-width card, so the activity list starts higher. The explanation and actions (install, update, login, recheck) open from that button, and it is hidden when the extension is ready
+- `docs/design/DESIGN.md` now says when a form opens in a modal, a drawer or its own page, and at which size, following the design system standard; existing forms are unchanged
 - Global search moved from a dialog behind the top-right button to an inline box on the left of the top bar (registry `command-search`, same as Menara). The page title now sits above the content. Results now include Kegiatan, open the specific item (project or employee detail, or the list page filtered with `?q=`), and only point to pages in the actor's menu; `/` and Ctrl/⌘+K focus the box
 - Halaman login serasi dengan halaman depan: warna, huruf, tombol, posisi logo, dan kain tenun yang sama. "Ingat saya", "Lupa password?", dan "Ketentuan Penggunaan" dihapus karena belum berfungsi.
 - Delegasi Tugas has one "Bagikan tugas" form instead of the per-member and "Delegasi Massal" forms: Untuk kapan (Minggu ini, Minggu depan, Bulan ini, Tanpa siklus), Untuk siapa (tap one or more anggota), Kegiatan apa (searchable by name; the server reuses or creates the RK Anggota), and the tasks with the tenggat picked as a day of the chosen week (Friday by default). Period and last kegiatan are remembered, Output, Kategori and target sit under "Detail lain", and text and buttons are larger
@@ -33,6 +34,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Pegawai types strengthened to prevent runtime data mismatches
 
 ### Fixed
+- Action buttons on the Aktivitas Saya table (bukti dukung, edit, delete) stay pinned to the right edge under an "Aksi" heading with full-contrast icons; on laptop screens they were cut off outside the scroll area
 - Blue accents on the sidebar toggle, the active menu bar, the account avatar ring and the selected rows of "Kelola Anggota Tim" now use the orange accent token
 - Creating a weekly cycle in a UTC+8 browser saved Saturday–Friday instead of Sunday–Saturday
 - Delegation forms could not offer a week that started in the previous month (for example 27 Dec–2 Jan on 1 Jan)

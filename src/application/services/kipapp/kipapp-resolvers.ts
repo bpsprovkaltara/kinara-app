@@ -31,6 +31,8 @@ import {
 import { lockTimRowByKipappId } from '@/application/services/sync-api/tim-row-lock';
 
 const NAME_MAX = 500;
+const DEFAULT_KIPAPP_UNIT_KERJA_ID = '100';
+const DEFAULT_UNIT_KERJA_CODE = 'BPS-KALTARA';
 
 /**
  * Event perubahan level TIM yang DIBUFFER (belum dicatat ke feed changes),
@@ -125,18 +127,22 @@ export async function resolveOrganisasi(
     record(c, 'skipped');
   }
 
-  const kipappUnitKerjaId = entry.unitkerjaid ?? '100';
+  const kipappUnitKerjaId = entry.unitkerjaid ?? DEFAULT_KIPAPP_UNIT_KERJA_ID;
   const existing = await tx.unitKerja.findUnique({ where: { kipappUnitKerjaId } });
   if (existing?.deletedAt) throw tombstoneError('UnitKerja', kipappUnitKerjaId);
 
-  // Crosswalk lewat kode hanya bila kode diberikan eksplisit (bukan default); hanya mengisi anchor kosong.
-  if (!existing && entry.kodeunitkerja) {
-    const byCode = await tx.unitKerja.findFirst({ where: { code: entry.kodeunitkerja, deletedAt: null } });
+  // Satker provinsi di Kinara berkode `BPS-KALTARA`, sedangkan KIPAPP menyebutnya `92000`: tanpa
+  // mencoba kode lokal, satker yang sama dibuat dua kali atau menabrak kode unik. Hanya mengisi anchor kosong.
+  if (!existing) {
+    const localCode = kipappUnitKerjaId === DEFAULT_KIPAPP_UNIT_KERJA_ID ? DEFAULT_UNIT_KERJA_CODE : undefined;
+    const findByCode = (code?: string) =>
+      code ? tx.unitKerja.findFirst({ where: { code, deletedAt: null } }) : null;
+    const byCode = (await findByCode(entry.kodeunitkerja)) ?? (await findByCode(localCode));
     if (byCode) {
       if (byCode.kipappUnitKerjaId !== null) {
         throw new KipappEntryError(
           'OWNERSHIP_CONFLICT',
-          `UnitKerja kode ${entry.kodeunitkerja} sudah tertaut ke ID KIPAPP ${byCode.kipappUnitKerjaId}, bukan ${kipappUnitKerjaId}`,
+          `UnitKerja kode ${byCode.code} sudah tertaut ke ID KIPAPP ${byCode.kipappUnitKerjaId}, bukan ${kipappUnitKerjaId}`,
         );
       }
       const linked = await tx.unitKerja.update({
@@ -149,7 +155,7 @@ export async function resolveOrganisasi(
   }
 
   if (!existing) {
-    const code = entry.kodeunitkerja ?? 'BPS-KALTARA';
+    const code = entry.kodeunitkerja ?? DEFAULT_UNIT_KERJA_CODE;
     const unitKerja = await tx.unitKerja.create({
       data: {
         name: entry.namaunitkerja ?? 'BPS Provinsi Kalimantan Utara',
@@ -181,10 +187,15 @@ export async function resolveOrganisasi(
 export type PegawaiRef = {
   kipappPegawaiId: string;
   nip: string;
+  nama?: string;
   jabatanId?: string | null;
   gelarDepan?: string | null;
   gelarBelakang?: string | null;
 };
+
+export function isNip18(nip: string): boolean {
+  return /^\d{18}$/.test(nip);
+}
 
 /**
  * Pegawai tidak pernah dibuat oleh KIPAPP: harus sudah ada dari Menara.
@@ -198,24 +209,16 @@ export async function resolvePegawai(tx: Tx, ref: PegawaiRef, c: EntityCounters)
     return anchored;
   }
 
-  if (!/^\d{18}$/.test(ref.nip)) {
-    throw new KipappEntryError(
-      'PEGAWAI_UNRESOLVED',
-      `Pegawai KIPAPP ${ref.kipappPegawaiId} belum memiliki NIP Menara yang valid. Jalankan sync Menara lebih dahulu.`,
-    );
-  }
-  const byNip = await tx.pegawai.findFirst({ where: { nip: ref.nip, deletedAt: null } });
+  const byNip = isNip18(ref.nip) ? await tx.pegawai.findFirst({ where: { nip: ref.nip, deletedAt: null } }) : null;
   if (!byNip) {
-    throw new KipappEntryError(
-      'PEGAWAI_UNRESOLVED',
-      `NIP ${ref.nip} belum tersedia dari Menara. Jalankan sync Menara lebih dahulu sebelum import KIPAPP.`,
-    );
+    const identitas = isNip18(ref.nip) ? `NIP ${ref.nip}` : `ID KIPAPP ${ref.kipappPegawaiId}, tanpa NIP valid`;
+    throw new KipappEntryError('PEGAWAI_UNRESOLVED', `${ref.nama?.trim() || 'Pegawai'} (${identitas}) belum terdaftar di Kinara`);
   }
+  // KIPAPP memberi satu orang lebih dari satu `pegawaiid`; NIP 18 digit yang menentukan orangnya.
+  // Tautan pertama dipertahankan supaya tidak bolak-balik antar-impor.
   if (byNip.kipappPegawaiId !== null) {
-    throw new KipappEntryError(
-      'OWNERSHIP_CONFLICT',
-      `Pegawai NIP ${ref.nip} sudah tertaut ke ID KIPAPP ${byNip.kipappPegawaiId}, bukan ${ref.kipappPegawaiId}`,
-    );
+    record(c, 'skipped');
+    return byNip;
   }
   // NIP, role, atasan, dan identitas utama Menara sengaja tidak disentuh.
   const linked = await tx.pegawai.update({
@@ -229,6 +232,21 @@ export async function resolvePegawai(tx: Tx, ref: PegawaiRef, c: EntityCounters)
   });
   record(c, 'updated');
   return linked;
+}
+
+/**
+ * Untuk anggota tim/proyek: pegawai belum terdaftar dicatat ke `unregistered` dan dilewati (`null`),
+ * supaya satu orang tidak menggagalkan seluruh entri. Aman ditangkap di dalam transaksi karena
+ * galatnya dilempar sebelum ada write; galat lain tetap menggagalkan entri.
+ */
+export async function resolveRegisteredPegawai(tx: Tx, ref: PegawaiRef, c: EntityCounters, unregistered: Set<string>) {
+  try {
+    return await resolvePegawai(tx, ref, c);
+  } catch (error) {
+    if (!(error instanceof KipappEntryError) || error.code !== 'PEGAWAI_UNRESOLVED') throw error;
+    unregistered.add(error.message);
+    return null;
+  }
 }
 
 /** Nama non-kosong dari payload. String kosong tidak menimpa dan tidak dipakai saat buat. */

@@ -667,13 +667,15 @@ Staging ringan: `kipapp_raw_payload` + `kipapp_import_batch`. Pipeline:
    Scope `rk_proyek` juga didukung.
 4. `POST .../raw-payloads/[id]/reprocess` — replay transform tanpa duplikasi entity (idempotensi hash).
 
+Anggota tim/proyek yang belum terdaftar di Kinara dilewati dan dilaporkan (`PEGAWAI_UNRESOLVED`, status `PARTIAL`); tim, proyek, dan anggota lain tetap masuk. RK milik orang itu gagal sampai ia terdaftar dan impor diulang. Bila tidak ada anggota yang dikenali atau ada baris tanpa NIP valid, impor tidak mengakhiri keanggotaan siapa pun di tim itu. Pegawai terhapus yang ID KIPAPP-nya masih tertaut tetap menggagalkan entri.
+
 #### Aktivitas dual-path (M3)
 
 `Aktivitas` biasanya punya `rkAnggotaId`; sejak M2 boleh null (belum tertaut, dimiliki `pegawaiId`, tanpa `kegiatanId`/`siklusId`). `kegiatanId` opsional. Jika `kegiatanId` terisi, use case memvalidasi `Kegiatan.proyekId === RKAnggota.proyekId` (gagal → error validasi). Tabel `kegiatan_rk_anggota` dihapus; relasi Kegiatan↔RKAnggota **derived** dari baris `aktivitas`.
 
 #### Proyek multi-PIC
 
-`Proyek.picId` diganti `proyek_pic` (many-to-many + flag `isPrimary`). API proyek memetakan field `pic` dari PIC primary untuk kompatibilitas UI lama.
+`Proyek.picId` diganti `proyek_pic` (many-to-many + flag `isPrimary`). API proyek memetakan field `pic` dari PIC primary untuk kompatibilitas UI lama. Bila KIPAPP punya beberapa admin per proyek, impor mempertahankan PIC utama yang masih admin; selain itu admin pertama menurut urutan KIPAPP. Bila KIPAPP tidak menunjuk admin, PIC utama di Kinara tidak diubah.
 
 ### 5.7 Future work
 

@@ -34,7 +34,7 @@ describe('KIPAPP import tim_matriks', () => {
     await prisma.$disconnect();
   });
 
-  it('imports contoh_tim2.json and binds existing Menara pegawai into tim + rk ketua', async () => {
+  it('imports contoh_tim2.json and binds existing Menara pegawai into tim, tanpa RK Ketua palsu dari tim level 1', async () => {
     const payload = JSON.parse(readFileSync(fixturePath, 'utf-8'));
     const result = await service.importPayload({
       scope: 'tim_matriks',
@@ -54,10 +54,7 @@ describe('KIPAPP import tim_matriks', () => {
     expect(tim).toBeTruthy();
     expect(tim!.anggota.length).toBeGreaterThanOrEqual(1);
 
-    const rkCount = await prisma.rKKetua.count({
-      where: { deletedAt: null, kipappRkKetuaId: { not: null } },
-    });
-    expect(rkCount).toBeGreaterThan(0);
+    expect(await prisma.rKKetua.count({ where: { timId: tim!.id } })).toBe(0);
     const bound = await prisma.pegawai.findFirst({ where: { kipappPegawaiId: '119403' } });
     expect(bound).toMatchObject({ nip: '197712082000121002', menaraPegawaiId: 'test-menara-197712082000121002' });
 

@@ -1,4 +1,5 @@
 import { describe, expect, it, mock } from 'bun:test';
+import { renderToString } from 'react-dom/server';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { FakeKipappBridge } from '@/shared/kipapp-bridge/fake-bridge';
 import type { KipappExtensionConfig } from '@/shared/config/kipapp-extension';
@@ -54,6 +55,15 @@ function renderConnectionCard(options: {
 }
 
 describe('KipappConnectionCard', () => {
+  it('render awal server (peramban tak dikenal) sama dengan render awal peramban, agar hidrasi cocok', () => {
+    const html = (browserSupport: BrowserSupportResult) => renderToString(
+      <KipappBridgeProvider bridge={new FakeKipappBridge({ state: 'connected' })} config={TEST_CONFIG} browserSupport={browserSupport}>
+        <KipappConnectionCard />
+      </KipappBridgeProvider>,
+    );
+    expect(html({ supported: false, reason: 'NON_CHROMIUM_BROWSER' })).toBe(html({ supported: true }));
+  });
+
   it('menampilkan status Terhubung beserta versi ekstensi ketika versi memenuhi minimum', async () => {
     const bridge = new FakeKipappBridge({ state: 'connected', version: '0.1.0' });
     renderConnectionCard({ bridge });

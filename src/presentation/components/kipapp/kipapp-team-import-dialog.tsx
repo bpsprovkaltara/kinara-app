@@ -37,6 +37,10 @@ import {
 import { KipappConnectionCard } from '@/presentation/components/kipapp/kipapp-connection-card';
 import { KipappIdentityGuardGate } from '@/presentation/components/kipapp/kipapp-identity-guard-gate';
 import type { EligibleKipappTim } from '@/presentation/components/kipapp/kipapp-team-import-eligibility';
+import {
+  KipappUnregisteredPegawai,
+  splitKipappErrorDetails,
+} from '@/presentation/components/kipapp/kipapp-unregistered-pegawai';
 
 const STEP_STATUS_LABEL: Record<KipappImportStepStatus, string> = {
   idle: 'Menunggu',
@@ -101,6 +105,8 @@ function StepSummaryRow({ step }: { step: KipappImportStepState }) {
           {step.errorMessage}
         </p>
       )}
+
+      <KipappUnregisteredPegawai messages={splitKipappErrorDetails(step.errorDetails).unregistered} />
     </div>
   );
 }

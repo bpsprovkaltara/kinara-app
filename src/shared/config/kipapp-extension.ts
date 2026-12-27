@@ -14,7 +14,7 @@ export interface KipappExtensionConfig {
   devFixtureMode: boolean;
 }
 
-export const DEFAULT_KIPAPP_MIN_EXTENSION_VERSION = '0.1.0';
+export const DEFAULT_KIPAPP_MIN_EXTENSION_VERSION = '0.2.0';
 export const DEFAULT_KIPAPP_INSTALL_URL = 'https://chromewebstore.google.com/';
 export const DEFAULT_KIPAPP_URL = DEFAULT_KIPAPP_BASE_URL;
 
