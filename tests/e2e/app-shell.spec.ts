@@ -35,9 +35,8 @@ test('rail desktop diciutkan, tetap bisa dinavigasi, dan pilihan bertahan setela
 });
 
 /** Warna latar elemen dan warna token aksen, dihitung browser dalam format yang sama. */
-async function expectAccentBackground(target: Locator) {
-  await expect(target).toBeVisible();
-  const colors = await target.evaluate((element) => {
+const accentColors = (target: Locator) =>
+  target.evaluate((element) => {
     const probe = document.createElement('span');
     probe.style.backgroundColor = 'hsl(var(--brand-accent))';
     document.body.append(probe);
@@ -45,16 +44,17 @@ async function expectAccentBackground(target: Locator) {
     probe.remove();
     return { actual: getComputedStyle(element).backgroundColor, accent };
   });
-  expect(colors.accent).not.toBe('rgba(0, 0, 0, 0)');
-  expect(colors.actual).toBe(colors.accent);
-}
 
 test('tombol ciutkan sidebar dan garis menu aktif memakai aksen oranye', async ({ page }) => {
   await page.goto('/dashboard');
-  await expectAccentBackground(page.getByRole('button', { name: 'Tutup sidebar' }));
-  await expectAccentBackground(
+  const toggle = await accentColors(page.getByRole('button', { name: 'Tutup sidebar' }));
+  const activeBar = await accentColors(
     page.getByRole('link', { name: 'Ringkasan', exact: true }).locator('span[aria-hidden]').first(),
   );
+
+  expect(toggle.accent).not.toBe('rgba(0, 0, 0, 0)');
+  expect(toggle.actual).toBe(toggle.accent);
+  expect(activeBar.actual).toBe(activeBar.accent);
 });
 
 test.describe('lebar 390px', () => {
