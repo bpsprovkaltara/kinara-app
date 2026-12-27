@@ -25,6 +25,11 @@ interface Kegiatan {
   rkAnggotaCount?: number;
 }
 
+/** null menghapus isian di server; undefined membiarkannya. */
+type UpdateKegiatanPayload = { id: string } & {
+  [K in keyof Omit<Kegiatan, "id">]?: Kegiatan[K] | null;
+};
+
 interface KegiatanFilters {
   proyekId?: string;
   timId?: string;
@@ -81,7 +86,7 @@ export function useCreateKegiatan() {
 export function useUpdateKegiatan() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...data }: Partial<Kegiatan> & { id: string }) =>
+    mutationFn: ({ id, ...data }: UpdateKegiatanPayload) =>
       apiPatch<Kegiatan>(`/kegiatan/${id}`, data),
     onSuccess: (_, v) => {
       queryClient.invalidateQueries({ queryKey: keys.lists() });

@@ -20,6 +20,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Optional "Masuk dengan Google" for existing active pegawai (no account creation, roles unchanged, password login kept; off until `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set)
 
 ### Changed
+- The four Kegiatan forms (add and edit, on `/kegiatan` and in project detail) are now one 576px drawer that asks before unsaved input is discarded. Lokasi, Output, Metode and Catatan typed in project detail are now saved, and a cleared description or date is cleared on the server
 - `docs/design/DESIGN.md` now says when a form opens in a modal, a drawer or its own page, and at which size, following the design system standard; existing forms are unchanged
 - Global search moved from a dialog behind the top-right button to an inline box on the left of the top bar (registry `command-search`, same as Menara). The page title now sits above the content. Results now include Kegiatan, open the specific item (project or employee detail, or the list page filtered with `?q=`), and only point to pages in the actor's menu; `/` and Ctrl/⌘+K focus the box
 - Halaman login serasi dengan halaman depan: warna, huruf, tombol, posisi logo, dan kain tenun yang sama. "Ingat saya", "Lupa password?", dan "Ketentuan Penggunaan" dihapus karena belum berfungsi.

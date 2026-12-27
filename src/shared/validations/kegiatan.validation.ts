@@ -37,6 +37,23 @@ export const UpdateKegiatanSchema = z.object({
   sortOrder: z.number().optional(),
 });
 
+/** Isian form Kegiatan di UI: semua teks, tanggal `yyyy-MM-dd`, "" = kosong. */
+export const KegiatanFormSchema = z.object({
+  proyekId: z.string().min(1, 'Proyek wajib dipilih'),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Nama kegiatan wajib diisi')
+    .max(500, 'Nama kegiatan maksimal 500 karakter'),
+  description: z.string().max(2000, 'Deskripsi maksimal 2000 karakter'),
+  lokasi: z.string().max(500, 'Lokasi maksimal 500 karakter'),
+  output: z.string().max(500, 'Output maksimal 500 karakter'),
+  metode: z.string().max(500, 'Metode maksimal 500 karakter'),
+  catatan: z.string().max(2000, 'Catatan maksimal 2000 karakter'),
+  startDate: z.string(),
+  endDate: z.string(),
+});
+
 export const AssignRKAnggotaSchema = z.object({
   rkAnggotaIds: z.array(z.string().uuid()).min(1, 'Minimal 1 RK Anggota'),
 });
@@ -66,5 +83,6 @@ export const KegiatanListQuerySchema = z.object({
 
 export type CreateKegiatanInput = z.infer<typeof CreateKegiatanSchema>;
 export type UpdateKegiatanInput = z.infer<typeof UpdateKegiatanSchema>;
+export type KegiatanFormInput = z.infer<typeof KegiatanFormSchema>;
 export type AssignRKAnggotaInput = z.infer<typeof AssignRKAnggotaSchema>;
 export type KegiatanListQueryInput = z.infer<typeof KegiatanListQuerySchema>;

@@ -4,7 +4,7 @@
  * sangat panjang lewat respons yang dicegat, tanpa mengubah database.
  * Tangkapan layar disimpan di `test-results/ui-screenshots/` (artefak CI `ui-screenshots`).
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { storageStatePath } from './roles';
 
 const OUT_DIR = 'test-results/ui-screenshots';
@@ -109,3 +109,87 @@ for (const { nama, viewport } of layar) {
     });
   });
 }
+
+/** Lebar drawer, setelah animasi masuknya selesai. */
+async function lebar(page: Page, dialog: Locator) {
+  await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  return Math.round((await dialog.boundingBox())!.width);
+}
+
+/** Tidak ada isian yang keluar dari sisi drawer. */
+async function expectTanpaLuapan(dialog: Locator) {
+  const keluar = await dialog.evaluate((el) => {
+    const batas = el.getBoundingClientRect();
+    return [...el.querySelectorAll('*')]
+      .filter((n) => {
+        const r = n.getBoundingClientRect();
+        return r.width > 1 && (r.right > batas.right + 1 || r.left < batas.left - 1);
+      })
+      .map((n) => n.outerHTML.slice(0, 120));
+  });
+  expect(keluar).toEqual([]);
+}
+
+for (const { nama, viewport, drawer } of [
+  { ...layar[0], drawer: 576 },
+  { ...layar[1], drawer: 390 },
+]) {
+  test.describe(`drawer form Kegiatan, ${nama}`, () => {
+    test.use({ viewport });
+
+    test('keempat form selebar standar dan nama RK panjang tetap di dalam', async ({ page }) => {
+      for (const buka of [bukaTambah, bukaEdit, bukaTambahProyek, bukaEditProyek]) {
+        const dialog = await buka(page);
+        expect(await lebar(page, dialog)).toBe(drawer);
+        await expectTanpaLuapan(dialog);
+      }
+    });
+
+    test('klik di luar dan Esc bertanya sebelum isian dibuang', async ({ page }) => {
+      const dialog = await bukaTambahProyek(page);
+      const tanya = page.getByRole('dialog', { name: 'Buang isian?' });
+      await page.keyboard.press('Escape');
+      await expect(tanya).toBeVisible();
+      await shot(page, `${nama}-6-buang-isian`);
+      await tanya.getByRole('button', { name: 'Lanjut mengisi' }).click();
+      await expect(tanya).toBeHidden();
+      await expect(dialog.getByPlaceholder('Nama kegiatan')).toHaveValue('Supervisi Lapangan (demo)');
+
+      await dialog.getByRole('button', { name: 'Batal' }).click();
+      await tanya.getByRole('button', { name: 'Buang' }).click();
+      await expect(tanya).toBeHidden();
+      await expect(dialog).toBeHidden();
+    });
+  });
+}
+
+test('klik di luar drawer bertanya bila ada isian, langsung menutup bila tidak', async ({ page }) => {
+  await page.setViewportSize(layar[0].viewport);
+  await bukaTambahProyek(page);
+  await page.mouse.click(100, 400);
+  const tanya = page.getByRole('dialog', { name: 'Buang isian?' });
+  await tanya.getByRole('button', { name: 'Buang' }).click();
+  await expect(form(page, 'Tambah Kegiatan')).toBeHidden();
+
+  await page.getByRole('button', { name: /^Edit kegiatan / }).first().click();
+  await expect(form(page, 'Edit Kegiatan')).toBeVisible();
+  await page.mouse.click(100, 400);
+  await expect(form(page, 'Edit Kegiatan')).toBeHidden();
+  await expect(tanya).toBeHidden();
+});
+
+test('Metode yang diedit di detail proyek tersimpan di server', async ({ page }) => {
+  const dialog = await bukaEditProyek(page);
+  const metode = dialog.getByLabel('Metode');
+  const semula = await metode.inputValue();
+  const simpan = page.waitForResponse((r) => r.request().method() === 'PATCH' && /\/api\/v1\/kegiatan\//.test(r.url()));
+  await metode.fill('Wawancara tatap muka (uji)');
+  await dialog.getByRole('button', { name: 'Simpan' }).click();
+  const url = (await simpan).url();
+  await expect(dialog).toBeHidden();
+
+  const lagi = await bukaEditProyek(page);
+  await expect(lagi.getByLabel('Metode')).toHaveValue('Wawancara tatap muka (uji)');
+  // Kembalikan data demo untuk spec lain.
+  expect((await page.request.patch(url, { data: { metode: semula } })).status()).toBe(200);
+});

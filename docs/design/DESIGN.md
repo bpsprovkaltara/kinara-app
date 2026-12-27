@@ -113,8 +113,8 @@ Form containers and sizes follow the design system's [form containers](https://g
 - Every input counts, optional ones too; a date range is two.
 - The same record uses one form component, one container and one size everywhere, for create and edit.
 - Always pass the drawer size: the local `FormSheet` defaults to 512px, narrower than the standard. Always write the `sm:` prefix: `max-w-2xl` alone leaves a modal at 512px.
-- Ask before closing a form with unsaved input; a click outside closes modals and drawers alike.
-- Older forms do not all follow this yet. Do not copy the container of a neighboring form: count the fields. Not yet moved: Kegiatan, Proyek, Pegawai, Aktivitas inside a project, Buat Tim, and Kelola Anggota Tim.
+- Ask before closing a form with unsaved input; a click outside closes modals and drawers alike. Copy the pattern in `kegiatan/kegiatan-form-sheet.tsx`.
+- Older forms do not all follow this yet. Do not copy the container of a neighboring form: count the fields. Not yet moved: Proyek, Pegawai, Aktivitas inside a project, Buat Tim, and Kelola Anggota Tim.
 
 Task views:
 
