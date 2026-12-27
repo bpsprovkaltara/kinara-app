@@ -16,12 +16,17 @@ import { resolveCreateDriveLampiranUseCase } from '@/application/composition/goo
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
-import { evaluateAktivitasAccessPolicy } from '@/application/policies/access-aktivitas-policy';
+import {
+  evaluateAktivitasAccessPolicy,
+  evaluateAktivitasQuickStatusAccess,
+} from '@/application/policies/access-aktivitas-policy';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
+import { ConflictError } from '@/application/errors/ConflictError';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { ok, created } from '@/interface-adapters/http/api-response';
 import { AktivitasLampiran } from '@/core/entities/AktivitasLampiran';
+import { isGoogleDriveEnabled } from '@/shared/config/google-drive';
 
 /** GET — Daftar/filter resource. */
 export async function GET(
@@ -38,10 +43,12 @@ export async function GET(
     const access = await evaluateAktivitasAccessPolicy(prisma, pegawaiId, id);
     if (!access.allowed) throw new AuthorizationError('Forbidden');
 
-    const useCase = resolveListAktivitasLampiranUseCase();
-    const result = unwrap(await useCase.execute(id));
+    const anggota = await evaluateAktivitasQuickStatusAccess(prisma, pegawaiId, id);
 
-    return ok(result.data.map((l) => l.toJSON()));
+    const useCase = resolveListAktivitasLampiranUseCase();
+    const result = unwrap(await useCase.execute(id, { pegawaiId, isAnggota: anggota.allowed }));
+
+    return ok(result.data.map(({ lampiran, canDelete }) => ({ ...lampiran.toJSON(), canDelete })));
   });
 }
 
@@ -78,6 +85,13 @@ export async function POST(
         filePath: v.data.filePath,
       }));
     } else if (v.data.filePath) {
+      // Drive hidup: berkas wajib ke Drive. Tidak dialihkan otomatis karena tautannya bisa dibuka siapa pun,
+      // sedangkan klien lama belum menampilkan peringatannya.
+      if (isGoogleDriveEnabled()) {
+        throw new ConflictError('Berkas bukti dukung harus disimpan ke Google Drive. Muat ulang halaman lalu coba lagi', {
+          reason: 'GOOGLE_DRIVE_REQUIRED',
+        });
+      }
       const row = await prisma.$transaction(async (tx) => {
         const staged = await tx.stagedUpload.findUnique({ where: { storedPath: v.data.filePath } });
         if (!staged || staged.pegawaiId !== pegawaiId || staged.claimedAt) {

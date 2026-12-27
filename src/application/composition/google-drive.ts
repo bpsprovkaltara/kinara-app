@@ -30,9 +30,12 @@ export function resolveGoogleDriveConnectionService(): GoogleDriveConnectionServ
   return deps ? new GoogleDriveConnectionService(deps) : null;
 }
 
-export function resolveCreateDriveLampiranUseCase(): CreateDriveLampiranUseCase | null {
+export function resolveDriveEvidenceStorage(): GoogleDriveEvidenceStorage | null {
   const deps = googleDeps();
-  if (!deps) return null;
-  const storage = new GoogleDriveEvidenceStorage({ ...deps, drive: new GoogleDriveClient() });
-  return new CreateDriveLampiranUseCase(new PrismaDriveLampiranStore(prisma), storage);
+  return deps ? new GoogleDriveEvidenceStorage({ ...deps, drive: new GoogleDriveClient() }) : null;
+}
+
+export function resolveCreateDriveLampiranUseCase(): CreateDriveLampiranUseCase | null {
+  const storage = resolveDriveEvidenceStorage();
+  return storage ? new CreateDriveLampiranUseCase(new PrismaDriveLampiranStore(prisma), storage) : null;
 }

@@ -42,6 +42,7 @@ export class AktivitasLampiran {
   get aktivitasId() { return this.props.aktivitasId; }
   get status() { return this.props.status; }
   get jenis() { return this.props.jenis; }
+  get uploadedById() { return this.props.uploadedById ?? null; }
 
   approve(verifiedById: string): AktivitasLampiran {
     return new AktivitasLampiran({

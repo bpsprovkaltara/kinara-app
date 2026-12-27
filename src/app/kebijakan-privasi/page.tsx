@@ -61,7 +61,7 @@ export default function KebijakanPrivasiPage() {
 
       <Bagian judul="Google Drive untuk bukti dukung">
         <p>
-          Bila Anda menghubungkan Google Drive, Kinara hanya meminta izin <code>drive.file</code>. Dengan izin ini Kinara
+          Google Drive perlu dihubungkan untuk mengunggah berkas bukti dukung; menempel tautan tidak memerlukannya. Kinara hanya meminta izin <code>drive.file</code>. Dengan izin ini Kinara
           hanya dapat melihat dan mengelola berkas yang dibuat Kinara di Drive Anda, bukan berkas Drive Anda yang lain.
         </p>
         <ul className="list-disc space-y-1 pl-5">
@@ -75,6 +75,10 @@ export default function KebijakanPrivasiPage() {
             unggah data pribadi responden atau pegawai lain.
           </li>
           <li>Tautan berkas disimpan di Kinara sebagai bukti dukung aktivitas Anda.</li>
+          <li>
+            Bila bukti dukung dihapus di Kinara, berkasnya dihapus permanen dari Drive Anda. Bukti yang ditolak juga bisa
+            dihapus anggota lain pada rencana kinerja yang sama. Kinara tetap menyimpan catatan penghapusannya.
+          </li>
           <li>
             Kinara menyimpan token pembaruan (refresh token) Google dalam bentuk terenkripsi untuk mengunggah atas nama
             Anda. Token akses jangka pendek hanya disimpan di memori server.

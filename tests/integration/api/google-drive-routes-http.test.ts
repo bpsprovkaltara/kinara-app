@@ -1,6 +1,6 @@
 /**
  * HTTP Google Drive: feature switch, koneksi OAuth (state + PKCE), unggah bukti dukung
- * ke Drive pegawai, jatuh ke unggahan lokal saat Drive gagal, dan pemutusan koneksi.
+ * ke Drive pegawai tanpa cadangan lokal, hapus bukti beserta berkasnya, dan pemutusan koneksi.
  * Semua panggilan Google memakai fetch palsu — tidak ada request jaringan nyata.
  */
 import { mkdtemp, rm, stat } from 'fs/promises';
@@ -36,12 +36,14 @@ const google = {
   calls: [] as Array<{ method: string; url: string; body: string }>,
   refresh: 'ok' as 'ok' | 'invalid_grant',
   permission: 'ok' as 'ok' | 'fail',
+  remove: 'ok' as 'ok' | 'missing',
   sub: 'google-sub-1',
   seq: 0,
   reset() {
     this.calls = [];
     this.refresh = 'ok';
     this.permission = 'ok';
+    this.remove = 'ok';
     this.sub = 'google-sub-1';
   },
 };
@@ -80,7 +82,8 @@ async function fakeGoogleFetch(input: string | URL | Request, init: RequestInit 
   if (url.startsWith('https://www.googleapis.com/drive/v3/files?q=')) return json({ files: [] });
   if (url.startsWith('https://www.googleapis.com/drive/v3/files?fields=id')) return json({ id: `folder-${++google.seq}` });
   if (url.startsWith('https://www.googleapis.com/drive/v3/files/')) {
-    return method === 'DELETE' ? new Response(null, { status: 204 }) : json({ id: 'x', trashed: false });
+    if (method === 'DELETE') return new Response(null, { status: google.remove === 'ok' ? 204 : 404 });
+    return json({ id: 'x', trashed: false });
   }
   throw new Error(`fetch tak terduga: ${method} ${url}`);
 }
@@ -112,6 +115,7 @@ beforeAll(async () => {
     connect: (await import('@/app/api/v1/google-drive/connect/route')).GET,
     callback: (await import('@/app/api/v1/google-drive/callback/route')).GET,
     addLampiran: (await import('@/app/api/v1/aktivitas/[id]/lampiran/route')).POST,
+    deleteLampiran: (await import('@/app/api/v1/aktivitas/[id]/lampiran/[lampiranId]/route')).DELETE,
     upload: (await import('@/app/api/v1/upload/route')).POST,
   });
   fx = await createOrgFixture(prisma, 'GDrive');
@@ -181,7 +185,7 @@ describe('Google Drive hidup', () => {
     expect(google.calls).toHaveLength(0);
   });
 
-  it('menghubungkan, mengunggah ke Drive, jatuh ke lokal saat Drive gagal, lalu memutus', async () => {
+  it('menghubungkan, mengunggah ke Drive, menolak simpan lokal saat Drive gagal, lalu memutus', async () => {
     as(fx.anggota);
     const start = await invoke(r.connect, { path: '/api/v1/google-drive/connect?returnTo=/task?tab=papan' });
     expect(start.status).toBe(307);
@@ -226,7 +230,7 @@ describe('Google Drive hidup', () => {
     expect(google.calls.find((c) => c.url.includes('/permissions'))!.body).toContain('"allowFileDiscovery":false');
     expect(await stat(join(uploadDir, staged.filePath)).then(() => 'ada', () => 'hilang')).toBe('hilang');
 
-    // Drive gagal mengatur izin: 409 + reason, berkas Drive dihapus, staged tetap bisa dipakai lokal.
+    // Drive gagal mengatur izin: 409 + reason, berkas Drive dihapus, staged tetap bisa dicoba lagi.
     google.permission = 'fail';
     const staged2 = await upload();
     const failed = await invoke(r.addLampiran, {
@@ -240,8 +244,37 @@ describe('Google Drive hidup', () => {
       method: 'POST', params: { id: fx.aktivitas.id },
       body: { jenis: 'FOTO', judul: 'Foto 2', filePath: staged2.filePath },
     });
-    expect(local.status).toBe(201);
-    expect(local.json.data).toMatchObject({ storage: 'LOCAL', filePath: staged2.filePath });
+    expect(local.status).toBe(409);
+    expect(local.json.details).toMatchObject({ reason: 'GOOGLE_DRIVE_REQUIRED' });
+    google.permission = 'ok';
+    const retried = await invoke(r.addLampiran, {
+      method: 'POST', params: { id: fx.aktivitas.id },
+      body: { jenis: 'FOTO', judul: 'Foto 2', filePath: staged2.filePath, storage: 'GDRIVE' },
+    });
+    expect(retried.status).toBe(201);
+
+    // Tautan tempel tetap bisa tanpa memakai Drive.
+    const link = await invoke(r.addLampiran, {
+      method: 'POST', params: { id: fx.aktivitas.id },
+      body: { jenis: 'LINK', judul: 'Tautan', url: 'https://example.com/bukti' },
+    });
+    expect(link.json.data).toMatchObject({ storage: 'LINK' });
+
+    // Hapus: berkas di Drive pemiliknya ikut hilang; kegagalan Drive hanya dilaporkan.
+    google.calls = [];
+    const removed = await invoke(r.deleteLampiran, {
+      method: 'DELETE', params: { id: fx.aktivitas.id, lampiranId: created.json.data.id },
+    });
+    expect(removed.json.data).toEqual({ fileLeftBehind: false });
+    expect(google.calls.filter((c) => c.method === 'DELETE').map((c) => c.url))
+      .toEqual([expect.stringContaining(`/files/${created.json.data.driveFileId}?`)]);
+    google.remove = 'missing';
+    const leftBehind = await invoke(r.deleteLampiran, {
+      method: 'DELETE', params: { id: fx.aktivitas.id, lampiranId: retried.json.data.id },
+    });
+    expect(leftBehind.status).toBe(200);
+    expect(leftBehind.json.data).toEqual({ fileLeftBehind: true });
+    expect((await prisma.aktivitasLampiran.findUniqueOrThrow({ where: { id: retried.json.data.id } })).deletedAt).not.toBeNull();
 
     // Pegawai lain tidak bisa memakai staged upload milik orang lain lewat Drive.
     const staged3 = await upload();

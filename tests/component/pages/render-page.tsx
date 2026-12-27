@@ -23,17 +23,19 @@ export function mockPageApi({
   apiGet,
   apiPost = unexpectedRequest,
   apiPatch = unexpectedRequest,
+  apiDelete = unexpectedRequest,
 }: {
   apiGet: (path: string, params?: Record<string, string>) => Promise<unknown>;
   apiPost?: (path: string, data: unknown) => Promise<unknown>;
   apiPatch?: (path: string, data: unknown) => Promise<unknown>;
+  apiDelete?: (path: string) => Promise<unknown>;
 }) {
   mock.module('@/shared/lib/api-client', () => ({
     ApiError: MockApiError,
     apiGet,
     apiPost,
     apiPatch,
-    apiDelete: unexpectedRequest,
+    apiDelete,
   }));
 }
 
