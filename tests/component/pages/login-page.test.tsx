@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
@@ -12,6 +13,19 @@ afterEach(() => {
   providers = null;
   signIn.mockClear();
   window.history.replaceState(null, '', '/');
+});
+
+describe('Halaman login: tampilan', () => {
+  it('menampilkan gambar tenun di peramban tanpa WebGL', () => {
+    const { container } = render(<LoginPage />);
+    expect(container.querySelector('canvas')).toBeNull();
+    expect(existsSync(`public${container.querySelector('picture img')?.getAttribute('src')}`)).toBe(true);
+  });
+
+  it('setiap tautan punya tujuan', () => {
+    render(<LoginPage />);
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/', '/kebijakan-privasi']);
+  });
 });
 
 describe('Halaman login: Google', () => {
