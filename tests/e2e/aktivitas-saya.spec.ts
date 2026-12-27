@@ -1,6 +1,7 @@
 /**
- * Status ekstensi KIPAPP di Aktivitas Saya berupa satu tombol kecil: tidak
- * mendorong daftar aktivitas ke bawah, dan rinciannya terbuka utuh di layar.
+ * Aktivitas Saya memberi ruang utama untuk daftar: status ekstensi KIPAPP berupa
+ * satu tombol kecil yang rinciannya terbuka utuh di layar, dan jumlah per status
+ * berada di filter status pada toolbar, bukan di kartu terpisah.
  *
  * Memakai akun demo `anggota1` dari seed (semua data fiktif). Peramban E2E tidak
  * memasang ekstensi, jadi statusnya "belum terpasang" (laptop) atau "hanya di
@@ -48,7 +49,8 @@ test.describe('laptop', () => {
     const toggleBox = (await page.getByRole('group', { name: 'Keadaan tautan aktivitas' }).boundingBox())!;
     const statusBox = (await status.boundingBox())!;
     expect(Math.abs(statusBox.y - toggleBox.y)).toBeLessThanOrEqual(2);
-    await expect(page.getByRole('row').nth(1)).toBeInViewport();
+    // Tabel mulai di atas tengah layar laptop, bukan di bawah lipatan.
+    expect((await page.getByRole('table').first().boundingBox())!.y).toBeLessThan(768 * 0.6);
     await shot(page, '10-laptop-aktivitas-status-kipapp');
 
     const panel = await openDetail(page, 'KIPAPP: ekstensi belum terpasang');
@@ -56,6 +58,33 @@ test.describe('laptop', () => {
     await expect(panel.getByRole('button', { name: 'Periksa Ulang' })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
     await shot(page, '11-laptop-rincian-status-kipapp');
+  });
+});
+
+test.describe('filter status', () => {
+  test.use({ viewport: { width: 1366, height: 768 } });
+
+  test('angka status menjumlah seluruh daftar dan ketukan menyaring lalu melepas', async ({ page }) => {
+    await openAktivitas(page);
+    const group = page.getByRole('group', { name: 'Filter status' });
+    const count = async (label: string) => {
+      const text = await group.getByRole('button', { name: new RegExp(`^${label}`) }).innerText();
+      return Number(text.match(/\d+/)![0]);
+    };
+    const total = Number((await page.getByText(/^\d+ dari \d+ aktivitas$/).innerText()).match(/dari (\d+)/)![1]);
+    const labels = ['To Do', 'In Progress', 'Review', 'Revisi', 'Selesai', 'Blocked'];
+    let sum = 0;
+    for (const label of labels) sum += await count(label);
+    expect(sum).toBe(total);
+
+    const done = await count('Selesai');
+    const selesai = group.getByRole('button', { name: /^Selesai/ });
+    await selesai.click();
+    await expect(page.getByText(`${done} dari ${done} aktivitas`, { exact: true })).toBeVisible();
+    // Angka status lain tetap, supaya bisa berpindah status tanpa melepas filter dulu.
+    expect(await count('Blocked')).toBeGreaterThan(0);
+    await selesai.click();
+    await expect(page.getByText(`${total} dari ${total} aktivitas`, { exact: true })).toBeVisible();
   });
 });
 
@@ -71,6 +100,11 @@ test.describe('ponsel', () => {
     const status = page.getByRole('button', { name: 'KIPAPP: hanya di komputer' });
     await expect(status).toBeVisible();
     expect((await status.boundingBox())!.height).toBeLessThanOrEqual(40);
+    // Aksi toolbar tidak lagi terpotong di tepi kanan kartu.
+    for (const name of ['Tambah Aktivitas', 'Kirim semua yang siap dikirim']) {
+      const box = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(390 - 24);
+    }
     await shot(page, '12-ponsel-aktivitas-status-kipapp');
 
     const panel = await openDetail(page, 'KIPAPP: hanya di komputer');

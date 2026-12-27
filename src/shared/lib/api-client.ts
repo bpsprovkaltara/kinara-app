@@ -9,6 +9,8 @@ export interface ApiResponse<T> {
   data?: T;
   total?: number;
   unreadCount?: number;
+  /** Hanya `GET /aktivitas?includeStatusCounts=true`. */
+  statusCounts?: Record<string, number>;
   pagination?: {
     page: number;
     limit: number;

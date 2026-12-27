@@ -53,6 +53,22 @@ describe('route /api/v1/aktivitas', () => {
     expect(mocks.list.mock.calls[0][0].filters.scope).toEqual({ pegawaiId: '__no_pegawai__', role: '', unitKerjaId: null });
   });
 
+  it('GET: statusCounts hanya diminta dan dikirim bila includeStatusCounts=true', async () => {
+    const { GET } = await import('@/app/api/v1/aktivitas/route');
+    const get = (query: string) => GET(new NextRequest(`http://test/api/v1/aktivitas${query}`));
+
+    mocks.list.mockResolvedValueOnce(ok({ data: [], total: 0, statusCounts: undefined }));
+    expect(await (await get('')).json()).not.toHaveProperty('statusCounts');
+    expect(mocks.list.mock.calls[0][0].includeStatusCounts).toBe(false);
+
+    mocks.list.mockResolvedValueOnce(ok({ data: [], total: 0, statusCounts: { TODO: 3, DONE: 21 } }));
+    const json = await (await get('?includeStatusCounts=true&status=TODO')).json();
+    expect(json.statusCounts).toEqual({ TODO: 3, DONE: 21 });
+    expect(mocks.list.mock.calls[1][0].includeStatusCounts).toBe(true);
+
+    expect((await get('?includeStatusCounts=ya')).status).toBe(400);
+  });
+
   it('POST: 401 tanpa sesi atau tanpa pegawai, 400 body invalid', async () => {
     const { POST } = await import('@/app/api/v1/aktivitas/route');
     mocks.auth.mockResolvedValueOnce(null);
