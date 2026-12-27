@@ -90,6 +90,12 @@
         "src/presentation/components/registry-ui/command.tsx": "8672db3d03bf88c0"
       }
     },
+    "command-search": {
+      "hash": "b77df37439acdeba",
+      "files": {
+        "src/presentation/components/registry-ui/command-search.tsx": "68d6a471d0650489"
+      }
+    },
     "confirm-action-dialog": {
       "hash": "74a081278ace09ad",
       "files": {
