@@ -148,6 +148,8 @@ describe('ci.yml pada runner bersama bps6500', () => {
         "${{ always() && env.CI_OWNS_RESOURCES == '1' }}", // cleanup E2E image
         'failure()',
         'always()', // unggah video rekaman gerak (motion-recording) walau suite gagal
+        'always()', // unggah tangkapan layar UI (ui-screenshots) walau suite gagal
+        "${{ always() && github.event_name == 'pull_request' }}", // cetak tangkapan layar UI (base64) di log PR
       ].sort(),
     );
   });
