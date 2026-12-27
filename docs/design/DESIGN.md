@@ -6,7 +6,7 @@ Kinara's UI is built on the BPS design system, distributed as the shadcn registr
 
 Build a calm, dense, professional government productivity interface for performance planning and task management. The UI should feel operational rather than promotional: compact headers, clear tables, restrained cards, obvious navigation, and minimal decoration.
 
-Do not create a marketing landing page when implementing an app screen. The first screen should be the actual dashboard or work surface.
+Do not create a marketing landing page when implementing an app screen. The first screen should be the actual dashboard or work surface. The one exception is `/` for signed-out visitors: `src/presentation/components/landing/`, with its own palette in `src/styles/landing.css`. Do not reuse those colors in app screens.
 
 ## Source Files
 
