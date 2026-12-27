@@ -31,6 +31,7 @@ import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-act
 import { Card } from "@/presentation/components/registry-ui/card";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
+import { DateField } from "@/presentation/components/shared/date-field";
 import {
   Select,
   SelectContent,
@@ -565,25 +566,23 @@ export default function KegiatanPage() {
                 placeholder="Deskripsi singkat"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>Mulai</Label>
-                <Input
-                  type="date"
-                  className="rounded-xl border-border-subtle mt-1"
-                  value={form.startDate}
-                  onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))}
-                />
-              </div>
-              <div>
-                <Label>Selesai</Label>
-                <Input
-                  type="date"
-                  className="rounded-xl border-border-subtle mt-1"
-                  value={form.endDate}
-                  onChange={(e) => setForm((f) => ({ ...f, endDate: e.target.value }))}
-                />
-              </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <DateField
+                id="kegiatan-mulai"
+                label="Mulai"
+                value={form.startDate}
+                onChange={(v) => setForm((f) => ({ ...f, startDate: v }))}
+                className="space-y-1"
+                triggerClassName="rounded-xl"
+              />
+              <DateField
+                id="kegiatan-selesai"
+                label="Selesai"
+                value={form.endDate}
+                onChange={(v) => setForm((f) => ({ ...f, endDate: v }))}
+                className="space-y-1"
+                triggerClassName="rounded-xl"
+              />
             </div>
           </div>
           <DialogFooter>
@@ -652,25 +651,23 @@ export default function KegiatanPage() {
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>Mulai</Label>
-                <Input
-                  type="date"
-                  className="rounded-xl border-border-subtle mt-1"
-                  value={form.startDate}
-                  onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))}
-                />
-              </div>
-              <div>
-                <Label>Selesai</Label>
-                <Input
-                  type="date"
-                  className="rounded-xl border-border-subtle mt-1"
-                  value={form.endDate}
-                  onChange={(e) => setForm((f) => ({ ...f, endDate: e.target.value }))}
-                />
-              </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <DateField
+                id="edit-kegiatan-mulai"
+                label="Mulai"
+                value={form.startDate}
+                onChange={(v) => setForm((f) => ({ ...f, startDate: v }))}
+                className="space-y-1"
+                triggerClassName="rounded-xl"
+              />
+              <DateField
+                id="edit-kegiatan-selesai"
+                label="Selesai"
+                value={form.endDate}
+                onChange={(v) => setForm((f) => ({ ...f, endDate: v }))}
+                className="space-y-1"
+                triggerClassName="rounded-xl"
+              />
             </div>
             </TabsContent>
             <TabsContent value="bahan">

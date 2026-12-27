@@ -104,6 +104,7 @@ A team lead is not a role; Kinara records `AnggotaTim.isKetua`. Development seed
 - `tests/e2e/role-matrix.spec.ts` checks each role dashboard/menu, axe scan and a 403 for another role's page/API; see `tests/e2e/roles.ts`. KEPALA has no denied case because it is the highest role.
 - Axe tests WCAG 2.0/2.1/2.2 A and AA; serious/critical violations fail.
 - `tests/e2e/ui-screenshots.spec.ts` covers the top-bar global search: a Tim or Kegiatan result opens its list with exactly that row, and the results panel stays inside a 390px screen. It saves manual-review screenshots to `test-results/ui-screenshots/`, which CI uploads as the `ui-screenshots` artifact.
+- `tests/e2e/date-picker.spec.ts` opens every form with a date in a UTC+8 browser (desktop and 390px), checks that the design system calendar fits the screen and works by keyboard, and checks the dates sent on save. Save requests are intercepted, so demo data does not change; manual-review screenshots go to `test-results/date-picker/`.
 - `tests/e2e/walkthrough-regressions.spec.ts` checks that AUDITOR can read the execution modules without access to write actions, and that RK Anggota does not fetch the employee directory.
 - CI sets `forbidOnly` and `failOnFlakyTests` with one trace retry; a pass after retry still fails. Local retry is zero.
 - Locally and in CI, Playwright runs one worker. Scenarios use a shared test database and some update seeded team membership.
