@@ -73,17 +73,19 @@ test.describe('filter status', () => {
     };
     const total = Number((await page.getByText(/^\d+ dari \d+ aktivitas$/).innerText()).match(/dari (\d+)/)![1]);
     const labels = ['To Do', 'In Progress', 'Review', 'Revisi', 'Selesai', 'Blocked'];
-    let sum = 0;
-    for (const label of labels) sum += await count(label);
-    expect(sum).toBe(total);
+    const counts: number[] = [];
+    for (const label of labels) counts.push(await count(label));
+    expect(counts.reduce((sum, n) => sum + n, 0)).toBe(total);
 
-    const done = await count('Selesai');
-    const selesai = group.getByRole('button', { name: /^Selesai/ });
-    await selesai.click();
-    await expect(page.getByText(`${done} dari ${done} aktivitas`, { exact: true })).toBeVisible();
+    // Jumlah per status di data demo berbeda antar-run; pakai status yang paling banyak.
+    const most = Math.max(...counts);
+    const status = group.getByRole('button', { name: new RegExp(`^${labels[counts.indexOf(most)]}`) });
+    await status.click();
+    await expect(status).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText(`${most} dari ${most} aktivitas`, { exact: true })).toBeVisible();
     // Angka status lain tetap, supaya bisa berpindah status tanpa melepas filter dulu.
-    expect(await count('Blocked')).toBeGreaterThan(0);
-    await selesai.click();
+    for (const [i, label] of labels.entries()) expect(await count(label)).toBe(counts[i]);
+    await status.click();
     await expect(page.getByText(`${total} dari ${total} aktivitas`, { exact: true })).toBeVisible();
   });
 });
