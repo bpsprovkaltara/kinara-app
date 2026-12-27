@@ -129,6 +129,9 @@ export function GlobalSearch({ navGroups = [] }: GlobalSearchProps) {
         loading={loading}
         emptyLabel={emptyLabel}
         className="max-w-none"
+        // Di layar sempit panel lebih lebar dari kotak cari (yang mulai setelah
+        // tombol menu); geser ke kiri supaya tidak terpotong tepi kanan layar.
+        panelClassName="max-sm:-left-12"
       >
         {hasResults ? (
           <>

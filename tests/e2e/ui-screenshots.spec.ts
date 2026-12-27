@@ -45,6 +45,8 @@ test.describe('tangkapan layar desktop', () => {
     await expect(page).toHaveURL(/\/tim\?q=Tim%20Statistik%20Sosial/);
     await expect(page.getByRole('heading', { level: 1, name: 'Manajemen Tim' })).toBeVisible({ timeout: 25_000 });
     await expect(page.getByRole('row', { name: /Tim Statistik Sosial/ })).toBeVisible({ timeout: 25_000 });
+    // Baris judul tabel + satu tim, setelah filter `?q=` selesai diterapkan.
+    await expect(page.getByRole('row')).toHaveCount(2);
     await shot(page, '03-desktop-tim-dari-hasil');
   });
 
@@ -78,6 +80,10 @@ test.describe('tangkapan layar layar sempit', () => {
 
     await searchFor(page, QUERY);
     await expect(page.getByPlaceholder(SEARCH_PLACEHOLDER)).toHaveValue(QUERY);
+    // Panel hasil utuh di dalam layar 390px.
+    const panel = await page.getByRole('listbox').boundingBox();
+    expect(panel!.x).toBeGreaterThanOrEqual(0);
+    expect(panel!.x + panel!.width).toBeLessThanOrEqual(390);
     await shot(page, '07-sempit-hasil-cari');
   });
 });
