@@ -20,6 +20,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Optional "Masuk dengan Google" for existing active pegawai (no account creation, roles unchanged, password login kept; off until `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set)
 
 ### Changed
+- `docs/design/DESIGN.md` now says when a form opens in a modal, a drawer or its own page, and at which size, following the design system standard; existing forms are unchanged
 - Global search moved from a dialog behind the top-right button to an inline box on the left of the top bar (registry `command-search`, same as Menara). The page title now sits above the content. Results now include Kegiatan, open the specific item (project or employee detail, or the list page filtered with `?q=`), and only point to pages in the actor's menu; `/` and Ctrl/⌘+K focus the box
 - Halaman login serasi dengan halaman depan: warna, huruf, tombol, posisi logo, dan kain tenun yang sama. "Ingat saya", "Lupa password?", dan "Ketentuan Penggunaan" dihapus karena belum berfungsi.
 - Delegasi Tugas has one "Bagikan tugas" form instead of the per-member and "Delegasi Massal" forms: Untuk kapan (Minggu ini, Minggu depan, Bulan ini, Tanpa siklus), Untuk siapa (tap one or more anggota), Kegiatan apa (searchable by name; the server reuses or creates the RK Anggota), and the tasks with the tenggat picked as a day of the chosen week (Friday by default). Period and last kegiatan are remembered, Output, Kategori and target sit under "Detail lain", and text and buttons are larger
