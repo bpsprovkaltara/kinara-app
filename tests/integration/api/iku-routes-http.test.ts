@@ -327,3 +327,46 @@ describe('Kaskade IKU via HTTP', () => {
     expect(Number(saved.target)).toBe(60); // kolom Decimal(5,2)
   });
 });
+
+describe('Super Admin: IKU semua satker (ADR 0013)', () => {
+  it('membuat, membaca, mengubah, menurunkan, dan memutus revisi IKU satker mana pun', async () => {
+    const lain = await prisma.unitKerja.create({ data: { name: 'Test HTTP Satker Super Admin', code: `UK-TEST-SA-${Date.now()}` } });
+    // Satker aktor tidak punya hubungan dengan Prov maupun Kab pemilik IKU.
+    const superAdmin = await createActor(prisma, { id: lain.id, code: lain.code, name: lain.name }, 'SUPER_ADMIN');
+    as(superAdmin);
+
+    const created = await invoke(routes.create, {
+      method: 'POST',
+      body: { periodeId, code: 'IKU-91', name: 'IKU Super Admin', target: 80, unitKerjaId: provUnitId },
+    });
+    expect(created.status).toBe(201);
+    const params = { id: created.json.data.id as string };
+    expect((await invoke(routes.get, { params })).status).toBe(200);
+    expect((await invoke(routes.patch, { method: 'PATCH', params, body: { target: 85 } })).status).toBe(200);
+    const list = await invoke(routes.list, { path: `/api/v1/iku?periodeId=${periodeId}&search=IKU%20Super%20Admin` });
+    expect(list.json.data.map((iku: { id: string }) => iku.id)).toContain(params.id);
+
+    // Diturunkan ke satker di bawah pemilik IKU, bukan di bawah satker aktor.
+    const turunan = await invoke(routes.turunkan, { method: 'POST', params });
+    expect(turunan.status).toBe(200);
+    const anak = await prisma.iKU.findFirstOrThrow({ where: { indukIkuId: params.id } });
+    expect(anak.unitKerjaId).toBe(kabUnitId);
+    const anakParams = { id: anak.id };
+
+    expect((await invoke(routes.revisi, { method: 'POST', params: anakParams, body: { targetUsulan: 70 } })).status).toBe(200);
+    expect((await invoke(routes.reject, { method: 'POST', params: anakParams })).status).toBe(200);
+    expect((await invoke(routes.revisi, { method: 'POST', params: anakParams, body: { targetUsulan: 65 } })).status).toBe(200);
+    const approved = await invoke(routes.approve, { method: 'POST', params: anakParams });
+    expect(approved.status).toBe(200);
+    expect(approved.json.data.target).toBe(65);
+
+    expect((await invoke(routes.delete, { method: 'DELETE', params: anakParams })).status).toBe(200);
+  });
+
+  it('Kepala satker lain tetap ditolak', async () => {
+    const induk = await createProvIku('IKU Super Admin Batas');
+    as(kepalaKab);
+    expect((await invoke(routes.turunkan, { method: 'POST', params: { id: induk.id } })).status).toBe(403);
+    expect((await invoke(routes.patch, { method: 'PATCH', params: { id: induk.id }, body: { target: 10 } })).status).toBe(403);
+  });
+});

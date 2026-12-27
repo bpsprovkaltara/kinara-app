@@ -7,8 +7,7 @@
 
 import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
 import type { PegawaiListScope } from '@/core/repositories/IPegawaiRepository';
-
-const ADMIN_ROLES = new Set(['KEPALA', 'UMUM']);
+import { isAdminRole } from '@/shared/constants/role.constants';
 
 /**
  * Membangun klausa WHERE Prisma untuk membatasi daftar Pegawai
@@ -17,7 +16,7 @@ const ADMIN_ROLES = new Set(['KEPALA', 'UMUM']);
 export function buildPegawaiScopeWhere(
   scope: PegawaiListScope,
 ): Prisma.PegawaiWhereInput {
-  if (ADMIN_ROLES.has(scope.role)) return {};
+  if (isAdminRole(scope.role)) return {};
 
   // Pegawai biasa (termasuk ketua tim): hanya data dirinya sendiri
   return { id: scope.pegawaiId };

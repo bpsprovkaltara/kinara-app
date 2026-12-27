@@ -6,6 +6,7 @@
  */
 
 import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
+import { isAdminRole } from '@/shared/constants/role.constants';
 
 /** Konteks scope domain (bebas tipe Prisma) yang dikirim dari route. */
 export interface TimListScope {
@@ -14,14 +15,12 @@ export interface TimListScope {
   unitKerjaId: string | null;
 }
 
-const ADMIN_ROLES = new Set(['KEPALA', 'UMUM']);
-
 /**
  * Membangun klausa WHERE Prisma untuk membatasi daftar Tim
  * sesuai scope aktor (admin: semua; pegawai: anggota tim).
  */
 export function buildTimScopeWhere(scope: TimListScope): Prisma.TimWhereInput {
-  if (ADMIN_ROLES.has(scope.role)) return {};
+  if (isAdminRole(scope.role)) return {};
 
   // Pegawai biasa: hanya tim yang ia ikuti sebagai anggota
   return { anggota: { some: { pegawaiId: scope.pegawaiId, deletedAt: null } } };

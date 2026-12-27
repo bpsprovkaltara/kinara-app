@@ -10,8 +10,7 @@
  */
 
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
-
-const ADMIN_ROLES = ['KEPALA', 'UMUM'];
+import { isAdminRole } from '@/shared/constants/role.constants';
 
 /**
  * True bila pegawai boleh membaca tim `timId`. Tim yang tidak ada atau sudah
@@ -28,7 +27,7 @@ export async function canReadTim(
     prisma.tim.findFirst({ where: { id: timId, deletedAt: null }, select: { unitKerjaId: true } }),
   ]);
   if (!pegawai || !tim) return false;
-  if (ADMIN_ROLES.includes(pegawai.role)) return true;
+  if (isAdminRole(pegawai.role)) return true;
 
   const membership = await prisma.anggotaTim.findFirst({
     where: { timId, pegawaiId, deletedAt: null },

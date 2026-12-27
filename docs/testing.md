@@ -82,6 +82,7 @@ Run tests with `bun test` (via these scripts): `BunPasswordHasher` calls `Bun.pa
 | Role | Account | Unit | Main access |
 |---|---|---|---|
 | KEPALA | `kepala@test.local` | Unit Uji A | KEPALA dashboard; manage employees, IKU, teams and integrations |
+| SUPER_ADMIN | `superadmin@test.local` | Unit Uji A | All KEPALA and UMUM rights in every satker; the only role that manages Super Admin accounts |
 | UMUM | `umum@test.local` | Unit Uji A | Manage employees and integration mappings; general dashboard |
 | PEGAWAI | `atasan@test.local` | Unit Uji A | Direct supervisor (`atasanId`) of `pegawai`; not a team member |
 | PEGAWAI | `pegawai@test.local` | Unit Uji A | Employee dashboard and own activity; denied employee management |

@@ -6,7 +6,7 @@ Kinara's UI is built on the BPS design system, distributed as the shadcn registr
 
 Build a calm, dense, professional government productivity interface for performance planning and task management. The UI should feel operational rather than promotional: compact headers, clear tables, restrained cards, obvious navigation, and minimal decoration.
 
-Do not create a marketing landing page when implementing an app screen. The first screen should be the actual dashboard or work surface.
+Do not create a marketing landing page when implementing an app screen. The first screen should be the actual dashboard or work surface. The exceptions are the two signed-out pages, `/` (`src/presentation/components/landing/`) and `/login`, which share the palette in `src/styles/landing.css` and the woven cloth (`landing/cloth.tsx`). Do not reuse those colors in app screens.
 
 ## Source Files
 
@@ -17,7 +17,7 @@ Do not create a marketing landing page when implementing an app screen. The firs
 - Kinara components: `src/presentation/components/shared/`, `layout/`, `ui/` and the module folders
 - Class merger: `src/shared/utils/cn.ts` (re-exports the registry copy in `src/shared/lib/utils.ts`)
 - Icons: `lucide-react`
-- Fonts: Geist Sans (`geist/font/sans`) for UI, Fraunces (`next/font/google`, `font-serif`) for display headings on the login page
+- Fonts: Geist Sans (`geist/font/sans`) for UI, Fraunces (`next/font/google`, `font-display`) for the wordmark in the mobile shell
 
 There is no `tailwind.config.ts`. Tailwind 4 reads the theme from `@theme` blocks in `bps-tokens.css` and `globals.css`.
 
@@ -66,7 +66,7 @@ The personality:
 Avoid:
 
 - Oversized hero sections.
-- Decorative gradients, blobs, or abstract illustrations outside the login page.
+- Decorative gradients, blobs, or abstract illustrations.
 - Marketing-style cards for every section.
 - Large rounded pills for ordinary controls.
 - Text that explains the UI instead of letting controls speak for themselves.
@@ -106,7 +106,7 @@ Task views:
 
 - Icon-only buttons must have tooltips or accessible labels.
 - Use Lucide icons for common actions.
-- Overlays animate with `animate-in`/`animate-out` from `tw-animate-css`. Kinara-only animations (`animate-fade-up`, `animate-aurora`, `animate-grid-pan`, `animate-grid-sweep`, `animate-pulse-once`) are defined in `globals.css` and are disabled under `prefers-reduced-motion`.
+- Overlays animate with `animate-in`/`animate-out` from `tw-animate-css`. The Kinara-only `animate-pulse-once` is defined in `globals.css`.
 - Do not animate table rows in ways that shift content.
 
 ## Motion

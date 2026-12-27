@@ -27,6 +27,12 @@ describe('Penugasan periodik — route architecture', () => {
     expect(close).toContain('resolveCloseSiklusPenugasanUseCase');
   });
 
+  it('siklus ensure-weekly route uses composition root', () => {
+    const ensure = readRoute('src/app/api/v1/siklus-penugasan/ensure-weekly/route.ts');
+    expect(ensure).toContain('resolveEnsureWeeklySiklusUseCase');
+    expect(ensure).not.toContain('new PrismaSiklusPenugasanRepository');
+  });
+
   it('aktivitas workflow routes use composition root', () => {
     const propose = readRoute('src/app/api/v1/aktivitas/propose/route.ts');
     const approve = readRoute('src/app/api/v1/aktivitas/[id]/approve-proposal/route.ts');

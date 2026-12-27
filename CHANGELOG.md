@@ -7,6 +7,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ## [Unreleased]
 
 ### Added
+- Super Admin role: all Kepala and Bagian Umum rights in every satker (including IKU), appointed and revoked only by another Super Admin, with the last active one protected from deletion, deactivation and role change; `bun run super-admin:create` creates the first account from the production terminal (ADR 0013)
+- Halaman depan di `/` untuk tamu. Pengguna yang sudah masuk tetap diarahkan ke halaman sesuai perannya. Tenunannya memakai gambar diam bila peramban tidak dapat menjalankan WebGL.
+- Weekly assignment cycles run themselves: `open-cycles` opens each tim's Sunday–Saturday week (WITA calendar) already released, and the delegation forms prepare the chosen week through `POST /api/v1/siklus-penugasan/ensure-weekly` when no cycle exists yet, so ketua tim no longer create or release weekly cycles
 - Installable mobile PWA under `/m` (phase 1): Hari ini with Catat aktivitas, Tugas saya, manifest, icons, service worker and offline page
 - Optional Google Drive storage for bukti dukung: pegawai connect their own Drive (`drive.file`), files upload into `Kinara - Bukti Dukung/<tahun>/<bulan>/<proyek>/<kegiatan>` with a `YYYY-MM - <aktivitas> - <judul>` name, are shared view-only, and the Drive link is saved on the lampiran (off until Google env vars are set; ADR 0009)
 - Multi-view task UI: table, Kanban, Gantt, calendar views
@@ -18,12 +21,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Changed
 - Global search moved from a dialog behind the top-right button to an inline box on the left of the top bar (registry `command-search`, same as Menara). The page title now sits above the content. Results now include Kegiatan, open the specific item (project or employee detail, or the list page filtered with `?q=`), and only point to pages in the actor's menu; `/` and Ctrl/⌘+K focus the box
+- Halaman login serasi dengan halaman depan: warna, huruf, tombol, posisi logo, dan kain tenun yang sama. "Ingat saya", "Lupa password?", dan "Ketentuan Penggunaan" dihapus karena belum berfungsi.
+- Delegasi Tugas has one "Bagikan tugas" form instead of the per-member and "Delegasi Massal" forms: Untuk kapan (Minggu ini, Minggu depan, Bulan ini, Tanpa siklus), Untuk siapa (tap one or more anggota), Kegiatan apa (searchable by name; the server reuses or creates the RK Anggota), and the tasks with the tenggat picked as a day of the chosen week (Friday by default). Period and last kegiatan are remembered, Output, Kategori and target sit under "Detail lain", and text and buttons are larger
+- Delegasi Tugas shows one status line per tim and each anggota's task count for this week; manual cycle controls moved under "Atur siklus"
+- `close-cycles` also closes ended DRAFT cycles and reads "today" in WITA
 - Motion pass (BPS Kaltara motion standard T1–T7): page content fades and rises on every dashboard and `/m` route change, collapsibles and expandable rows animate with rotating chevrons, view switches, calendar months, loaded sections, empty states, new list items, filter chips and the notification badge/list fade in, kanban drag no longer moves the source card twice, transitions use explicit properties and DS durations, and `tests/e2e/motion-recording.spec.ts` records review videos uploaded by CI
 - Task page revamped with inline creation and enhanced dropdown UI
 - Pegawai page: extracted modals into standalone components, simplified page logic
 - Pegawai types strengthened to prevent runtime data mismatches
 
 ### Fixed
+- Creating a weekly cycle in a UTC+8 browser saved Saturday–Friday instead of Sunday–Saturday
+- Delegation forms could not offer a week that started in the previous month (for example 27 Dec–2 Jan on 1 Jan)
 - DatePicker string–Date conversion bridge in task UI
 - Duplicate imports on task UI removed
 - `handleDateChange` type errors resolved

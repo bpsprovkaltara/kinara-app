@@ -6,6 +6,7 @@
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { buildProyekScopeWhere } from '@/infrastructure/database/repositories/proyek-list-scope';
 import type { ProyekListScope } from '@/core/repositories/IProyekRepository';
+import { isAdminRole } from '@/shared/constants/role.constants';
 
 /**
  * True bila proyek aktif `proyekId` berada dalam scope baca aktor — scope yang
@@ -29,8 +30,6 @@ export type AccessDecision = {
   context?: { isKetua: boolean; isAdmin: boolean };
 };
 
-const ADMIN_ROLES = ["KEPALA", "UMUM"];
-
 export async function evaluateProyekAccessPolicy(
   prisma: PrismaClient,
   pegawaiId: string,
@@ -41,7 +40,7 @@ export async function evaluateProyekAccessPolicy(
     select: { role: true },
   });
 
-  const isAdmin = ADMIN_ROLES.includes(pegawai?.role ?? "");
+  const isAdmin = isAdminRole(pegawai?.role);
   if (isAdmin) {
     return {
       allowed: true,
@@ -86,7 +85,7 @@ export async function evaluateProyekEditAccessPolicy(
     select: { role: true },
   });
 
-  const isAdmin = ADMIN_ROLES.includes(pegawai?.role ?? "");
+  const isAdmin = isAdminRole(pegawai?.role);
   if (isAdmin) {
     return {
       allowed: true,

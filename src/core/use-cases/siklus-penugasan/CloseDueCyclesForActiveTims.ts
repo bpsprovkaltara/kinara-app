@@ -1,17 +1,22 @@
 /**
  * Modul: Use case: CloseDueCyclesForActiveTims
- * Tanggung jawab: Tutup siklus yang endDate-nya lewat; auto-assess + carry-over.
+ * Tanggung jawab: Tutup siklus yang endDate-nya lewat (kalender WITA); auto-assess + carry-over.
  * Dependency di-inject — tidak menginstansiasi Prisma* di dalam execute.
+ *
+ * Termasuk siklus DRAFT yang tak pernah dirilis. Penutupan bisa membuat siklus
+ * minggu berikutnya yang juga sudah lewat (tim lama tidak aktif di aplikasi),
+ * jadi pencarian diulang sampai tidak ada lagi, dengan batas putaran.
  */
 
 import type { ISiklusPenugasanRepository } from '@/core/repositories/ISiklusPenugasanRepository';
 import type { IAktivitasRepository } from '@/core/repositories/IAktivitasRepository';
 import type { ILaporanBulananRepository } from '@/core/repositories/ILaporanBulananRepository';
-import { CloseSiklusPenugasanUseCase } from './CloseSiklusPenugasan';
-import { CreateSiklusPenugasanUseCase } from './CreateSiklusPenugasan';
-import { AutoAssessSiklusAktivitasUseCase } from '@/core/use-cases/aktivitas/AutoAssessSiklusAktivitas';
-import { getWeekBounds, addDays } from '@/shared/utils/siklus-dates';
+import { CloseEndedCycleUseCase } from './CloseEndedCycle';
+import { witaCalendarDate } from '@/shared/utils/siklus-dates';
 import { ok } from '@/shared-kernel/result';
+
+/** Batas putaran pencarian ulang dalam satu kali jalan. */
+export const MAX_CLOSE_PASSES = 8;
 
 /** Use case: CloseDueCyclesForActiveTimsUseCase. */
 export class CloseDueCyclesForActiveTimsUseCase {
@@ -23,68 +28,40 @@ export class CloseDueCyclesForActiveTimsUseCase {
     private readonly prismaForLaporan?: unknown,
   ) {}
 
-  /** Menjalankan logika use case. */
-  async execute(today = new Date(), jenis?: 'MINGGUAN' | 'BULANAN') {
-    const closeUseCase = new CloseSiklusPenugasanUseCase(
+  /** Menjalankan logika use case. `now` adalah instant; tanggal hari ini dibaca dalam WITA. */
+  async execute(now = new Date(), jenis?: 'MINGGUAN' | 'BULANAN') {
+    const step = new CloseEndedCycleUseCase(
       this.siklusRepo,
       this.aktivitasRepo,
       this.laporanRepo,
-      this.prismaForLaporan as ConstructorParameters<typeof CloseSiklusPenugasanUseCase>[3],
+      this.prismaForLaporan,
     );
-    const createUseCase = new CreateSiklusPenugasanUseCase(this.siklusRepo);
-    const autoAssessUseCase = new AutoAssessSiklusAktivitasUseCase(this.aktivitasRepo);
+    const today = witaCalendarDate(now);
 
-    let endedCycles = await this.siklusRepo.findEndedOpenCycles(today);
-    if (jenis) {
-      endedCycles = endedCycles.filter((s) => s.jenis === jenis);
-    }
-
+    const attempted = new Set<string>();
     const closed: string[] = [];
     const errors: Array<{ id: string; error: string }> = [];
     let totalAutoAssessed = 0;
 
-    for (const siklus of endedCycles) {
-      // Siklus yang sudah terbuka tetap ditutup. Tim nonaktif tidak mendapat siklus baru.
-      if (siklus.jenis === 'MINGGUAN' && siklus.timIsActive !== false) {
-        const nextSunday = addDays(siklus.endDate, 1);
-        const nextWeekEnd = addDays(nextSunday, 6);
+    for (let pass = 0; pass < MAX_CLOSE_PASSES; pass++) {
+      let endedCycles = await this.siklusRepo.findEndedOpenCycles(today);
+      endedCycles = endedCycles.filter(
+        (s) => !attempted.has(s.id) && (!jenis || s.jenis === jenis),
+      );
+      if (endedCycles.length === 0) break;
 
-        const sameMonth =
-          nextSunday.getMonth() === siklus.startDate.getMonth() &&
-          nextSunday.getFullYear() === siklus.startDate.getFullYear();
-
-        if (sameMonth) {
-          const nextBounds = getWeekBounds(nextSunday);
-          const existing = await this.siklusRepo.findOpenByTim(
-            siklus.timId,
-            'MINGGUAN',
-            nextBounds.start,
-          );
-          if (!existing) {
-            const releaseDeadline = addDays(nextBounds.start, 1);
-            releaseDeadline.setHours(10, 0, 0, 0);
-            await createUseCase.execute({
-              timId: siklus.timId,
-              jenis: 'MINGGUAN',
-              startDate: nextBounds.start,
-              endDate: nextWeekEnd,
-              releaseDeadline,
-            });
-          }
+      for (const siklus of endedCycles) {
+        attempted.add(siklus.id);
+        const result = await step.execute(siklus, now);
+        totalAutoAssessed += result.autoAssessed;
+        if (result.closed) {
+          closed.push(siklus.id);
+        } else {
+          errors.push({ id: siklus.id, error: result.error ?? 'Unknown error' });
         }
-      }
-
-      const autoResult = await autoAssessUseCase.execute(siklus.id, today);
-      totalAutoAssessed += autoResult.assessed;
-
-      const result = await closeUseCase.execute(siklus.id, 'Otomatis ditutup oleh sistem');
-      if (result.ok) {
-        closed.push(siklus.id);
-      } else {
-        errors.push({ id: siklus.id, error: result.error.message ?? 'Unknown error' });
       }
     }
 
-    return ok({ total: endedCycles.length, closed: closed.length, totalAutoAssessed, errors });
+    return ok({ total: attempted.size, closed: closed.length, totalAutoAssessed, errors });
   }
 }

@@ -15,7 +15,7 @@ import { ok } from "@/interface-adapters/http/api-response";
 import { ToggleActiveSchema } from "@/shared/validations/pegawai.validation";
 import { auth } from "@/infrastructure/auth/auth";
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
-import { isKepalaOrUmum } from "@/application/policies/role-policy";
+import { assertCanManageRoles, isKepalaOrUmum } from "@/application/policies/role-policy";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -48,6 +48,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if (!pegawai) {
       throw new NotFoundError("Pegawai tidak ditemukan");
     }
+    assertCanManageRoles(session, pegawai.role);
 
     const updated = await repository.toggleActive(id, validation.data.isActive);
 

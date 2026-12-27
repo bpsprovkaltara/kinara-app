@@ -33,7 +33,10 @@ describe('roleLabel', () => {
 describe('getRoleOptions', () => {
   it('mengembalikan satu opsi per role dengan label satker', () => {
     const options = getRoleOptions('KABKOTA');
-    expect(options.map((o) => o.value)).toEqual([...ORGANIZATION_ROLES]);
+    // Super Admin hanya ditawarkan kepada Super Admin.
+    expect(options.map((o) => o.value)).toEqual(ORGANIZATION_ROLES.filter((role) => role !== 'SUPER_ADMIN'));
+    expect(getRoleOptions('KABKOTA', 'KEPALA').some((o) => o.value === 'SUPER_ADMIN')).toBe(false);
+    expect(getRoleOptions('KABKOTA', 'SUPER_ADMIN').map((o) => o.value)).toEqual([...ORGANIZATION_ROLES]);
     expect(options.find((o) => o.value === 'UMUM')?.label).toBe('Subbagian Umum');
   });
 

@@ -14,8 +14,8 @@ import type { PegawaiData } from "@/presentation/hooks/use-pegawai";
 interface PegawaiHeroCardProps {
   /** Data pegawai yang ditampilkan. */
   pegawai: PegawaiData;
-  /** Callback saat tombol Edit diklik. */
-  onEdit: () => void;
+  /** Callback saat tombol Edit diklik; kosong bila aktor tidak boleh mengubah pegawai ini. */
+  onEdit?: () => void;
 }
 
 /**
@@ -72,14 +72,16 @@ export function PegawaiHeroCard({ pegawai, onEdit }: PegawaiHeroCardProps) {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onEdit}
-            >
-              <Pencil className="h-3.5 w-3.5" />
-              Edit
-            </Button>
+            {onEdit && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onEdit}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Edit
+              </Button>
+            )}
           </div>
         </div>
       </CardContent>

@@ -13,6 +13,7 @@ import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { getUnitKerjaIdFromSession } from '@/application/policies/unit-scope-policy';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { ValidationError } from '@/application/errors/ValidationError';
+import { isSuperAdmin } from '@/application/policies/role-policy';
 
 const tagQuerySchema = z.object({
   unitKerjaId: z.string().uuid(),
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
 
     const { unitKerjaId, search } = query.data;
     const pegawaiId = getPegawaiIdFromSession(session);
-    if (!pegawaiId || unitKerjaId !== getUnitKerjaIdFromSession(session)) {
+    if (!pegawaiId || (!isSuperAdmin(session) && unitKerjaId !== getUnitKerjaIdFromSession(session))) {
       throw new AuthorizationError('Tidak berwenang melihat tag untuk unit kerja ini');
     }
 

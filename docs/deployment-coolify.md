@@ -45,6 +45,18 @@ GOOGLE_TOKEN_ENC_KEY=<openssl rand -base64 32>
 GOOGLE_DRIVE_REDIRECT_URI=https://<domain>/api/v1/google-drive/callback
 ```
 
+### First account
+
+A new production database has no accounts, and the seed refuses production databases. After the first healthy deployment, create the first Super Admin once from **Terminal** on the application resource in Coolify:
+
+```sh
+bun run super-admin:create
+```
+
+It asks for NIP, name, login email, satker and password (the password is not displayed and is stored only as a bcrypt hash). Type the NIP exactly as it is recorded in Menara: the Menara sync matches pegawai by NIP and then replaces the temporary jabatan and golongan. If the NIP is already registered, the command promotes that pegawai and replaces the password instead of creating a second record.
+
+The command refuses to run while an active Super Admin exists; further ones are appointed on the Pegawai page. If no Super Admin can sign in any more, for example because Menara marked the only one as inactive, run the same command again with their NIP. See [ADR 0013](decisions/0013-role-super-admin.md).
+
 ### Google sign-in
 
 Google sign-in only signs in pegawai who already exist in Kinara with an active user and an `AKTIF` pegawai; it never creates accounts, and roles still come from `Pegawai.role`. Password login stays. Add `https://<domain>/api/auth/callback/google` as an authorised redirect URI on the OAuth Web client, with scopes `openid`, `email` and `profile`. Set `ALLOWED_GOOGLE_HD` only after confirming that bps.go.id addresses are Google Workspace accounts; otherwise leave it empty and pegawai whose Kinara email is a Google account can use the button.
@@ -82,7 +94,21 @@ curl --fail --silent --show-error --request POST \
 
 Cleanup removes unclaimed staged uploads after 24 hours. Schedule it separately from deadlines so storage failures do not block notifications.
 
-Configure existing assignment cron endpoints as separate tasks with the same header: `open-cycles`, `release-scheduled`, `close-cycles`, and `auto-assess` under `/api/v1/cron/penugasan/`. Choose business schedules manually and keep failure and retry separate from deadline tasks.
+Assignment cycles, each as its own task with the same header. Schedules below are in UTC (WITA = UTC+8); the use cases read dates in WITA regardless of the container time zone. Run `close-cycles` before `open-cycles` so a week that starts in a new month does not receive carry-over from the previous month.
+
+| Task | Schedule (UTC) | WITA | Endpoint |
+|---|---|---|---|
+| Close ended cycles | `5 16 * * *` | daily 00:05 | `/api/v1/cron/penugasan/close-cycles` (weekly and monthly) |
+| Open the weekly cycle | `15 16 * * 6` | Sunday 00:15 | `/api/v1/cron/penugasan/open-cycles?jenis=MINGGUAN` |
+| Scheduled releases | `*/30 * * * *` | every 30 minutes | `/api/v1/cron/penugasan/release-scheduled` |
+
+```sh
+curl --fail --silent --show-error --request POST \
+  --header "x-cron-secret: $CRON_SECRET" \
+  "https://<domain>/api/v1/cron/penugasan/close-cycles"
+```
+
+Weekly cycles are created already released, so ketua tim only delegate. If the scheduler is down, the delegation forms create and release the chosen week through `POST /api/v1/siklus-penugasan/ensure-weekly`, which also closes that tim's ended cycles first. Monthly cycles are unchanged: they open as DRAFT through `open-cycles?jenis=BULANAN` or manually, and ketua tim release them. `auto-assess` stays a manual recovery task. Keep failure and retry separate from deadline tasks.
 
 ## Backup, smoke test, and rollback
 

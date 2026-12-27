@@ -7,6 +7,8 @@
 
 import { describe, expect, it } from 'bun:test';
 import {
+  assertCanManageRoles,
+  isAuditor,
   isKepala,
   isKepalaOrUmum,
   canAccessIKU,
@@ -194,5 +196,26 @@ describe('getScopedTimFilters', () => {
 
   it('mengembalikan sentinel __no_pegawai__ bila session undefined', () => {
     expect(getScopedTimFilters(undefined)).toEqual({ anggotaPegawaiId: '__no_pegawai__' });
+  });
+});
+
+// ─── Super Admin (ADR 0013) ───────────────────────────────────────────────────
+
+describe('Super Admin', () => {
+  it('memegang hak Kepala dan Bagian Umum, bukan Auditor', () => {
+    const session = makeSession('SUPER_ADMIN');
+    for (const check of [isKepala, isKepalaOrUmum, canAccessIKU, canAccessPegawai]) expect(check(session)).toBe(true);
+    expect(getScopedTimFilters(session)).toEqual({});
+    expect(isAuditor(session)).toBe(false);
+  });
+
+  it('akun dan role Super Admin hanya dikelola Super Admin', () => {
+    for (const role of ['KEPALA', 'UMUM', 'PEGAWAI']) {
+      expect(() => assertCanManageRoles(makeSession(role), 'SUPER_ADMIN')).toThrow('Hanya Super Admin');
+      expect(() => assertCanManageRoles(makeSession(role), 'PEGAWAI', 'SUPER_ADMIN')).toThrow('Hanya Super Admin');
+      expect(() => assertCanManageRoles(makeSession(role), 'PEGAWAI', undefined)).not.toThrow();
+    }
+    expect(() => assertCanManageRoles(null, 'SUPER_ADMIN')).toThrow('Hanya Super Admin');
+    expect(() => assertCanManageRoles(makeSession('SUPER_ADMIN'), 'SUPER_ADMIN', 'PEGAWAI')).not.toThrow();
   });
 });
