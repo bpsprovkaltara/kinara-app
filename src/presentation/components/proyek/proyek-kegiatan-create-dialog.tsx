@@ -18,6 +18,7 @@ import {
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
+import { DateField } from "@/presentation/components/shared/date-field";
 
 /** Nilai state kegiatanForm yang dipegang page */
 export interface KegiatanFormState {
@@ -93,15 +94,23 @@ export function ProyekKegiatanCreateDialog({
             <textarea rows={2} className="w-full px-4 py-2.5 mt-1 rounded-xl border border-border text-sm outline-none resize-none" value={kegiatanForm.catatan} onChange={(e) => setKegiatanForm((f) => ({ ...f, catatan: e.target.value }))} />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label>Mulai</Label>
-              <Input type="date" className="rounded-xl border-border mt-1" value={kegiatanForm.startDate} onChange={(e) => setKegiatanForm((f) => ({ ...f, startDate: e.target.value }))} />
-            </div>
-            <div>
-              <Label>Selesai</Label>
-              <Input type="date" className="rounded-xl border-border mt-1" value={kegiatanForm.endDate} onChange={(e) => setKegiatanForm((f) => ({ ...f, endDate: e.target.value }))} />
-            </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <DateField
+              id="proyek-kegiatan-mulai"
+              label="Mulai"
+              value={kegiatanForm.startDate}
+              onChange={(v) => setKegiatanForm((f) => ({ ...f, startDate: v }))}
+              className="space-y-1"
+              triggerClassName="rounded-xl"
+            />
+            <DateField
+              id="proyek-kegiatan-selesai"
+              label="Selesai"
+              value={kegiatanForm.endDate}
+              onChange={(v) => setKegiatanForm((f) => ({ ...f, endDate: v }))}
+              className="space-y-1"
+              triggerClassName="rounded-xl"
+            />
           </div>
         </div>
         <DialogFooter>
