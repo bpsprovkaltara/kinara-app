@@ -72,9 +72,20 @@ export const proyekHandler: KipappScopeHandler<ProyekEntry, ProyekEntry> = {
     );
     const proyek = await upsertProyek(tx, { kipappProyekId: entry.proyekid, name: entry.namaproyek, rkKetuaId: rkKetua.id }, c);
 
+    // Satu orang bisa muncul dua kali dengan ID KIPAPP berbeda; admin bila salah satu barisnya admin.
+    const isAdminByPegawai = new Map<string, boolean>();
     for (const anggota of entry.anggota) {
       const pegawai = await resolvePegawai(tx, { kipappPegawaiId: anggota.pegawaiid, nip: anggota.nipbaru || '' }, c);
-      await upsertProyekPic(tx, proyek.id, pegawai.id, isFlagOn(anggota.isadmin), c);
+      isAdminByPegawai.set(pegawai.id, isAdminByPegawai.get(pegawai.id) || isFlagOn(anggota.isadmin));
+    }
+    // KIPAPP boleh punya beberapa admin per proyek, Kinara hanya satu PIC utama: pertahankan yang
+    // sekarang selama masih admin, selain itu admin pertama menurut urutan KIPAPP. Tanpa admin,
+    // KIPAPP tidak menyatakan apa pun soal PIC, jadi pilihan di Kinara dibiarkan.
+    const adminIds = [...isAdminByPegawai].flatMap(([id, isAdmin]) => (isAdmin ? [id] : []));
+    const current = await tx.proyekPIC.findFirst({ where: { proyekId: proyek.id, isPrimary: true, ...(adminIds.length > 0 ? { pegawaiId: { in: adminIds } } : {}) } });
+    const primaryId = current?.pegawaiId ?? adminIds[0];
+    for (const pegawaiId of isAdminByPegawai.keys()) {
+      await upsertProyekPic(tx, proyek.id, pegawaiId, pegawaiId === primaryId, c);
     }
 
     // Kursor disentuh DI SINI — setelah SEMUA mutasi domain entri ini selesai

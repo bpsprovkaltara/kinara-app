@@ -36,13 +36,13 @@ export function useKipappConnection(): KipappConnectionState {
   const { bridge, config, browserSupport } = useKipappBridgeContext();
   const requestSeqRef = useRef(0);
 
-  const [status, setStatus] = useState<KipappConnectionStatus>(() =>
-    browserSupport.supported ? 'checking' : 'unsupported_browser',
-  );
+  // Selalu mulai dari 'checking': server tidak mengenal peramban, jadi memakai `browserSupport`
+  // di sini membuat HTML server berbeda dari render pertama klien. Efek di bawah yang memutuskan.
+  const [status, setStatus] = useState<KipappConnectionStatus>('checking');
   const [version, setVersion] = useState<string | null>(null);
   const [protocolVersion, setProtocolVersion] = useState<number | null>(null);
   const [capabilities, setCapabilities] = useState<KipappCapability[]>([]);
-  const [isChecking, setIsChecking] = useState<boolean>(browserSupport.supported);
+  const [isChecking, setIsChecking] = useState(true);
 
   const checkConnection = useCallback(async () => {
     if (!browserSupport.supported) {

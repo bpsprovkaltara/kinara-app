@@ -86,7 +86,8 @@ export class ChromeExtensionKipappBridge implements KipappBridge {
   ): Promise<KipappBridgeResponse<FetchImportScopeResponseData>> {
     return this.sendCommand<FetchImportScopeResponseData>(
       { type: 'FETCH_IMPORT_SCOPE', payload: params },
-      Math.max(this.timeoutMs, 15_000),
+      // Impor satker memanggil KIPAPP sekali per tim.
+      Math.max(this.timeoutMs, 60_000),
     );
   }
 

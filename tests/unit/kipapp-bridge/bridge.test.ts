@@ -288,7 +288,7 @@ describe('resolveDefaultKipappBridge', () => {
     const res = await bridge.ping();
     expect(res).toEqual({
       ok: true,
-      data: expect.objectContaining({ version: '0.1.0', protocolVersion: 1 }),
+      data: expect.objectContaining({ version: '0.2.0', protocolVersion: 1 }),
     });
   });
 

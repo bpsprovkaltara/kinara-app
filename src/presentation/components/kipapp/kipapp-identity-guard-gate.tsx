@@ -74,7 +74,7 @@ export function KipappIdentityGuardGate({
               Sesi KIPAPP di peramban belum aktif atau sudah kedaluwarsa.
             </p>
             <p className="text-content-secondary">
-              Silakan buka dan login ke KIPAPP terlebih dahulu, lalu kembali ke tab ini. Status akun akan diverifikasi ulang secara otomatis.
+              Silakan buka dan login ke KIPAPP terlebih dahulu, atau muat ulang tab KIPAPP bila sudah login, lalu kembali ke tab ini. Status akun akan diverifikasi ulang secara otomatis.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

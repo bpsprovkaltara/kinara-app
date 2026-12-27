@@ -2,330 +2,212 @@ import { describe, expect, it, mock } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createKipappAdapter } from '../../../extension/src/kipapp-adapter';
+import type { KipappSession } from '../../../extension/src/kipapp-session';
+import {
+  proyekEntrySchema,
+  rkProyekEntrySchema,
+  timMatriksEntrySchema,
+} from '../../../src/shared/validations/kipapp.validation';
 
-const activeProfileFixture = JSON.parse(
-  readFileSync(join(process.cwd(), 'tests/fixtures/kipapp/active-profile.json'), 'utf-8'),
-) as Record<string, unknown>;
+const readFixture = (name: string) =>
+  JSON.parse(readFileSync(join(process.cwd(), 'tests/fixtures/kipapp', name), 'utf-8')) as Record<
+    string,
+    unknown
+  >[];
 
-const timMatriksFixture = JSON.parse(
-  readFileSync(join(process.cwd(), 'tests/fixtures/kipapp/contoh_tim2.json'), 'utf-8'),
-) as unknown[];
+const timMatriksFixture = readFixture('contoh_tim2.json');
+const proyekFixture = readFixture('proyek-sample.json');
+const rkProyekFixture = readFixture('rk-proyek-sample.json');
 
-const proyekFixture = JSON.parse(
-  readFileSync(join(process.cwd(), 'tests/fixtures/kipapp/proyek-sample.json'), 'utf-8'),
-) as unknown[];
+const jsonResponse = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8' },
+  });
 
-const rkProyekFixture = JSON.parse(
-  readFileSync(join(process.cwd(), 'tests/fixtures/kipapp/rk-proyek-sample.json'), 'utf-8'),
-) as unknown[];
+const jwt = (claims: Record<string, unknown>) =>
+  `Bearer h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`;
 
-function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
-  return new Response(JSON.stringify(body), {
-    status: 200,
-    headers: { 'content-type': 'application/json; charset=utf-8', ...(init.headers ?? {}) },
-    ...init,
+const nowSeconds = () => Math.floor(Date.now() / 1000);
+const validHeader = jwt({ nip: '340000001', exp: nowSeconds() + 3600 });
+
+function fakeSession(header: string | null = validHeader) {
+  return {
+    getAuthHeader: mock(async () => header),
+    clear: mock(async () => {}),
+  } satisfies KipappSession;
+}
+
+/** Bentuk respons mengikuti API KIPAPP yang diamati Desember 2026 (nilai rekaan). */
+const TAHUN = [
+  { id: 7, tahunawal: 2025, tahunakhir: null, jenis: 2 },
+  { id: 8, tahunawal: 2026, tahunakhir: null, jenis: 2 },
+];
+const unit = (id: string, isplt = 0) => ({ id, kode: '92000', unitkerja: 'BPS Provinsi', isjpt: 0, isplt, isketuatim: 0, timkerja: [] });
+const lokasi = (...unitkerja: unknown[]) => ({
+  wilayah: [{ id: '6500_11', kode: '6500', wilayah: 'Kalimantan Utara', wilEntId: 'x', unitkerja }],
+});
+const TIM = [
+  { id: '500', namatim: 'Tim Satu', leveltim: 1 },
+  { id: '501', namatim: 'Tim Dua', leveltim: 2 },
+];
+
+type Routes = Record<string, (url: URL) => Response>;
+
+function fakeKipapp(overrides: Routes = {}) {
+  const routes: Routes = {
+    '/api/v1/tahun': () => jsonResponse(TAHUN),
+    '/api/v1/pegawai/lokasi': () => jsonResponse(lokasi(unit('100'))),
+    '/api/v1/timkerja/light': () => jsonResponse(TIM),
+    '/api/v1/timkerja/matriks': (url) =>
+      jsonResponse([{ ...timMatriksFixture[0], timkerjaid: url.searchParams.get('timkerjaid') }]),
+    '/api/v1/proyek': () => jsonResponse(proyekFixture),
+    '/api/v1/rk/proyek': () => jsonResponse(rkProyekFixture),
+    ...overrides,
+  };
+  return mock(async (...[input]: [string, RequestInit?]) => {
+    const url = new URL(input);
+    return routes[url.pathname]?.(url) ?? new Response('<html>', { status: 404 });
   });
 }
 
-describe('extension KIPAPP HTTP adapter — GET_ACTIVE_PROFILE contract', () => {
-  it('membaca profil aktif KIPAPP memakai credentials include dan memetakan field fixture nyata', async () => {
-    const fetchStub = mock(async () => jsonResponse(activeProfileFixture));
+function setup(fetchStub = fakeKipapp(), session = fakeSession()) {
+  const adapter = createKipappAdapter({ fetchFn: fetchStub as unknown as typeof fetch, session });
+  const calls = (path: string) =>
+    fetchStub.mock.calls.map(([u]) => new URL(u)).filter((u) => u.pathname === path);
+  return { adapter, calls, fetchStub, session };
+}
 
-    const adapter = createKipappAdapter({
-      baseUrl: 'https://kipapp.bps.go.id',
-      fetchFn: fetchStub as unknown as typeof fetch,
-    });
+const failure = (code: string, message?: RegExp) => ({
+  ok: false,
+  error: expect.objectContaining({ code, ...(message ? { message: expect.stringMatching(message) } : {}) }),
+});
 
-    const result = await adapter.getActiveProfile();
-
-    expect(fetchStub).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchStub.mock.calls[0] as [string, RequestInit];
-    expect(url).toMatch(/^https:\/\/kipapp\.bps\.go\.id\//);
-    expect(init.credentials).toBe('include');
-
-    expect(result).toEqual({
-      ok: true,
-      data: {
-        kipappPegawaiId: '119403',
-        nip: '197712082000121002',
-        nipBps: '340016185',
-        nama: 'Dr. Mustaqim SST., SE., M.Si.',
-        jabatan: 'Kepala BPS Provinsi',
-        unitKerja: 'BPS Provinsi Kalimantan Utara',
-      },
-    });
-  });
-
-  it('mendukung payload profil langsung tanpa pembungkus data', async () => {
-    const fetchStub = mock(async () =>
-      jsonResponse({
-        pegawaiid: '200145',
-        nipbaru: '199205102015031001',
-        niplama: '340058123',
-        nama: 'Andi Pratama',
-        jabatan: 'Statistisi Ahli Pertama',
-      }),
-    );
-
-    const adapter = createKipappAdapter({
-      fetchFn: fetchStub as unknown as typeof fetch,
-    });
+describe('extension KIPAPP HTTP adapter — GET_ACTIVE_PROFILE', () => {
+  it('membaca NIP BPS 9 digit dari token tanpa permintaan jaringan dan tanpa membocorkan token', async () => {
+    const { adapter, fetchStub } = setup();
 
     const result = await adapter.getActiveProfile();
 
     expect(result).toEqual({
       ok: true,
-      data: {
-        kipappPegawaiId: '200145',
-        nip: '199205102015031001',
-        nipBps: '340058123',
-        nama: 'Andi Pratama',
-        jabatan: 'Statistisi Ahli Pertama',
-        unitKerja: null,
-      },
+      data: { kipappPegawaiId: null, nip: null, nipBps: '340000001', nama: null, jabatan: null, unitKerja: null },
+    });
+    expect(fetchStub).not.toHaveBeenCalled();
+    expect(JSON.stringify(result)).not.toContain(validHeader.slice(7));
+  });
+
+  it('memetakan NIP 18 digit ke nip', async () => {
+    const { adapter } = setup(undefined, fakeSession(jwt({ nip: '199001012015011001', exp: nowSeconds() + 60 })));
+    expect(await adapter.getActiveProfile()).toMatchObject({
+      ok: true,
+      data: { nip: '199001012015011001', nipBps: null },
     });
   });
 
-  it.each([401, 403])(
-    'mengembalikan UNAUTHENTICATED_KIPAPP ketika KIPAPP merespons HTTP %d',
-    async (status) => {
-      const fetchStub = mock(async () =>
-        jsonResponse({ message: 'Unauthenticated' }, { status }),
-      );
-
-      const adapter = createKipappAdapter({
-        fetchFn: fetchStub as unknown as typeof fetch,
-      });
-
-      const result = await adapter.getActiveProfile();
-
-      expect(result).toEqual({
-        ok: false,
-        error: expect.objectContaining({ code: 'UNAUTHENTICATED_KIPAPP' }),
-      });
-    },
-  );
-
-  it('mengembalikan UNAUTHENTICATED_KIPAPP ketika KIPAPP mengarahkan ke halaman login SSO', async () => {
-    const htmlLogin = new Response('<html><body><form action="/sso/login"></form></body></html>', {
-      status: 200,
-      headers: { 'content-type': 'text/html; charset=utf-8' },
-    });
-    Object.defineProperty(htmlLogin, 'redirected', { value: true });
-    Object.defineProperty(htmlLogin, 'url', {
-      value: 'https://sso.bps.go.id/auth/realms/pegawai-bps/protocol/openid-connect/auth',
-    });
-
-    const fetchStub = mock(async () => htmlLogin);
-    const adapter = createKipappAdapter({
-      fetchFn: fetchStub as unknown as typeof fetch,
-    });
-
-    const result = await adapter.getActiveProfile();
-
-    expect(result).toEqual({
-      ok: false,
-      error: expect.objectContaining({ code: 'UNAUTHENTICATED_KIPAPP' }),
-    });
-  });
-
-  it('mengembalikan UNAUTHENTICATED_KIPAPP ketika sesi kosong tanpa identitas pegawai', async () => {
-    const fetchStub = mock(async () =>
-      jsonResponse({ status: true, data: null }),
-    );
-
-    const adapter = createKipappAdapter({
-      fetchFn: fetchStub as unknown as typeof fetch,
-    });
-
-    const result = await adapter.getActiveProfile();
-
-    expect(result).toEqual({
-      ok: false,
-      error: expect.objectContaining({ code: 'UNAUTHENTICATED_KIPAPP' }),
-    });
-  });
-
-  it('membedakan galat jaringan (fetch throw) sebagai NETWORK_ERROR, bukan UNAUTHENTICATED_KIPAPP', async () => {
-    const fetchStub = mock(async () => {
-      throw new TypeError('Failed to fetch');
-    });
-
-    const adapter = createKipappAdapter({
-      fetchFn: fetchStub as unknown as typeof fetch,
-    });
-
-    const result = await adapter.getActiveProfile();
-
-    expect(result).toEqual({
-      ok: false,
-      error: expect.objectContaining({ code: 'NETWORK_ERROR' }),
-    });
-  });
-
-  it('membedakan galat server 5xx sebagai NETWORK_ERROR, bukan UNAUTHENTICATED_KIPAPP', async () => {
-    const fetchStub = mock(async () =>
-      jsonResponse({ message: 'Internal Server Error' }, { status: 503 }),
-    );
-
-    const adapter = createKipappAdapter({
-      fetchFn: fetchStub as unknown as typeof fetch,
-    });
-
-    const result = await adapter.getActiveProfile();
-
-    expect(result).toEqual({
-      ok: false,
-      error: expect.objectContaining({ code: 'NETWORK_ERROR' }),
-    });
+  it.each([
+    ['belum ada token', null],
+    ['token kedaluwarsa', jwt({ nip: '340000001', exp: nowSeconds() - 1 })],
+    ['token tanpa exp', jwt({ nip: '340000001' })],
+    ['token tanpa NIP', jwt({ exp: nowSeconds() + 60 })],
+    ['token tidak terurai', 'Bearer bukan-jwt'],
+  ])('mengembalikan UNAUTHENTICATED_KIPAPP saat %s', async (_label, header) => {
+    const { adapter } = setup(undefined, fakeSession(header));
+    expect(await adapter.getActiveProfile()).toEqual(failure('UNAUTHENTICATED_KIPAPP', /muat ulang/i));
   });
 });
 
-describe('extension KIPAPP HTTP adapter — FETCH_IMPORT_SCOPE contract', () => {
-  it('mengambil payload tim_matriks memakai fixture nyata dengan parameter tahun', async () => {
-    const fetchStub = mock(async () => jsonResponse(timMatriksFixture));
-    const adapter = createKipappAdapter({
-      baseUrl: 'https://kipapp.bps.go.id',
-      fetchFn: fetchStub as unknown as typeof fetch,
-    });
+describe('extension KIPAPP HTTP adapter — FETCH_IMPORT_SCOPE', () => {
+  it('tim_matriks: mengambil tiap tim dengan leveltim-nya dan melengkapi periode serta unit kerja', async () => {
+    const { adapter, calls, fetchStub } = setup();
 
-    const result = await adapter.fetchImportScope({
-      scope: 'tim_matriks',
-      tahun: 2026,
-    });
+    const result = await adapter.fetchImportScope({ scope: 'tim_matriks', tahun: 2025 });
 
-    expect(fetchStub).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchStub.mock.calls[0] as [string, RequestInit];
-    const parsedUrl = new URL(url);
-    expect(parsedUrl.origin).toBe('https://kipapp.bps.go.id');
-    expect(parsedUrl.pathname).toBe('/api/v1/tim/matriks');
-    expect(parsedUrl.searchParams.get('tahun')).toBe('2026');
-    expect(init.credentials).toBe('include');
-
-    expect(result).toEqual({
-      ok: true,
-      data: {
-        scope: 'tim_matriks',
-        tahun: 2026,
-        payload: timMatriksFixture,
-        externalKey: 'kipapp:tim_matriks:2026',
-      },
+    expect(Object.fromEntries(calls('/api/v1/pegawai/lokasi')[0].searchParams)).toEqual({
+      periodeid: '7', niplama: '340000001', isjpt: '0', istimkerja: '1',
     });
+    expect(calls('/api/v1/timkerja/matriks').map((u) => Object.fromEntries(u.searchParams))).toEqual([
+      { periodeid: '7', wilayahid: '6500_11', unitkerjaid: '100', timkerjaid: '500', leveltim: '1' },
+      { periodeid: '7', wilayahid: '6500_11', unitkerjaid: '100', timkerjaid: '501', leveltim: '2' },
+    ]);
+    for (const [, init] of fetchStub.mock.calls) {
+      expect(init?.method).toBe('GET');
+      expect(new Headers(init?.headers).get('X-Auth')).toBe(validHeader);
+    }
+
+    if (!result.ok) throw new Error(result.error.message);
+    expect(result.data.externalKey).toBe('kipapp:tim_matriks:2025');
+    expect(result.data.payload).toHaveLength(2);
+    expect(result.data.payload[0]).toMatchObject({
+      timkerjaid: '500', periodeid: '7', tahun: 2025, unitkerjaid: '100', kodewilayah: '6500',
+    });
+    for (const entry of result.data.payload) expect(timMatriksEntrySchema.safeParse(entry).success).toBe(true);
   });
 
-  it('mengambil payload proyek dengan parameter opsional timkerjaid dan periodeid', async () => {
-    const fetchStub = mock(async () => jsonResponse({ status: true, data: proyekFixture }));
-    const adapter = createKipappAdapter({
-      baseUrl: 'https://kipapp.bps.go.id',
-      fetchFn: fetchStub as unknown as typeof fetch,
-    });
+  it.each([
+    ['proyek', '/api/v1/proyek', proyekFixture, proyekEntrySchema],
+    ['rk_proyek', '/api/v1/rk/proyek', rkProyekFixture, rkProyekEntrySchema],
+  ] as const)('%s: impor satu tim hanya meminta tim itu dan meneruskan entri apa adanya', async (scope, path, fixture, schema) => {
+    const { adapter, calls } = setup();
 
-    const result = await adapter.fetchImportScope({
-      scope: 'proyek',
-      tahun: 2026,
-      timkerjaid: '61270',
-      periodeid: 8,
-    });
+    const result = await adapter.fetchImportScope({ scope, tahun: 2026, timkerjaid: '501' });
 
-    const [url] = fetchStub.mock.calls[0] as [string, RequestInit];
-    const parsedUrl = new URL(url);
-    expect(parsedUrl.pathname).toBe('/api/v1/proyek');
-    expect(parsedUrl.searchParams.get('tahun')).toBe('2026');
-    expect(parsedUrl.searchParams.get('timkerjaid')).toBe('61270');
-    expect(parsedUrl.searchParams.get('periodeid')).toBe('8');
-
+    expect(calls(path).map((u) => Object.fromEntries(u.searchParams))).toEqual([
+      { periodeid: '8', wilayahid: '6500_11', unitkerjaid: '100', timkerjaid: '501', leveltim: '2' },
+    ]);
     expect(result).toEqual({
       ok: true,
-      data: {
-        scope: 'proyek',
-        tahun: 2026,
-        payload: proyekFixture,
-        externalKey: 'kipapp:proyek:2026:61270',
-      },
+      data: { scope, tahun: 2026, payload: fixture, externalKey: `kipapp:${scope}:2026:501` },
     });
+    for (const entry of fixture) expect(schema.safeParse(entry).success).toBe(true);
   });
 
-  it('mengambil payload rk_proyek memakai fixture nyata dari /api/v1/rk/proyek', async () => {
-    const fetchStub = mock(async () => jsonResponse(rkProyekFixture));
-    const adapter = createKipappAdapter({
-      fetchFn: fetchStub as unknown as typeof fetch,
-    });
-
-    const result = await adapter.fetchImportScope({
-      scope: 'rk_proyek',
-      tahun: 2026,
-    });
-
-    const [url] = fetchStub.mock.calls[0] as [string, RequestInit];
-    const parsedUrl = new URL(url);
-    expect(parsedUrl.pathname).toBe('/api/v1/rk/proyek');
-    expect(parsedUrl.searchParams.get('tahun')).toBe('2026');
-
-    expect(result).toEqual({
-      ok: true,
-      data: {
-        scope: 'rk_proyek',
-        tahun: 2026,
-        payload: rkProyekFixture,
-        externalKey: 'kipapp:rk_proyek:2026',
-      },
-    });
-  });
-
-  it('mengembalikan UNAUTHENTICATED_KIPAPP saat KIPAPP merespons 401/403 atau redirect SSO', async () => {
-    const fetchStub = mock(async () =>
-      jsonResponse({ message: 'Unauthenticated' }, { status: 401 }),
+  it('menggagalkan seluruh scope bila satu tim gagal diambil', async () => {
+    const { adapter } = setup(
+      fakeKipapp({
+        '/api/v1/rk/proyek': (url) =>
+          url.searchParams.get('timkerjaid') === '501' ? jsonResponse({}, 503) : jsonResponse(rkProyekFixture),
+      }),
     );
-    const adapter = createKipappAdapter({
-      fetchFn: fetchStub as unknown as typeof fetch,
-    });
-
-    const result = await adapter.fetchImportScope({
-      scope: 'tim_matriks',
-      tahun: 2026,
-    });
-
-    expect(result).toEqual({
-      ok: false,
-      error: expect.objectContaining({ code: 'UNAUTHENTICATED_KIPAPP' }),
-    });
+    expect(await adapter.fetchImportScope({ scope: 'rk_proyek', tahun: 2026 })).toEqual(failure('NETWORK_ERROR'));
   });
 
-  it('mengembalikan INTERNAL_ERROR saat respons JSON bukan array dan tidak memiliki properti array data', async () => {
-    const fetchStub = mock(async () =>
-      jsonResponse({ status: true, message: 'unexpected shape' }),
+  it('menghapus token dan meminta login ulang saat KIPAPP menjawab 401', async () => {
+    const { adapter, session } = setup(fakeKipapp({ '/api/v1/tahun': () => jsonResponse({ error: 'x' }, 401) }));
+    expect(await adapter.fetchImportScope({ scope: 'proyek', tahun: 2026 })).toEqual(failure('UNAUTHENTICATED_KIPAPP'));
+    expect(session.clear).toHaveBeenCalledTimes(1);
+  });
+
+  it('tidak memanggil KIPAPP sama sekali bila token belum ada', async () => {
+    const { adapter, fetchStub } = setup(undefined, fakeSession(null));
+    expect(await adapter.fetchImportScope({ scope: 'proyek', tahun: 2026 })).toEqual(failure('UNAUTHENTICATED_KIPAPP'));
+    expect(fetchStub).not.toHaveBeenCalled();
+  });
+
+  it('menolak tahun dan tim yang tidak ada di KIPAPP', async () => {
+    const { adapter } = setup();
+    expect(await adapter.fetchImportScope({ scope: 'proyek', tahun: 2031 })).toEqual(failure('INVALID_REQUEST', /2031/));
+    expect(await adapter.fetchImportScope({ scope: 'proyek', tahun: 2026, timkerjaid: '999' })).toEqual(
+      failure('INVALID_REQUEST', /999/),
     );
-    const adapter = createKipappAdapter({
-      fetchFn: fetchStub as unknown as typeof fetch,
-    });
-
-    const result = await adapter.fetchImportScope({
-      scope: 'proyek',
-      tahun: 2026,
-    });
-
-    expect(result).toEqual({
-      ok: false,
-      error: expect.objectContaining({ code: 'INTERNAL_ERROR' }),
-    });
   });
 
-  it('mengembalikan NETWORK_ERROR saat fetch melempar galat jaringan', async () => {
-    const fetchStub = mock(async () => {
-      throw new TypeError('Network down');
-    });
-    const adapter = createKipappAdapter({
-      fetchFn: fetchStub as unknown as typeof fetch,
-    });
+  it('mengabaikan unit kerja Plt, dan menolak menebak bila unit definitif lebih dari satu', async () => {
+    const withPlt = setup(fakeKipapp({ '/api/v1/pegawai/lokasi': () => jsonResponse(lokasi(unit('200', 1), unit('100'))) }));
+    await withPlt.adapter.fetchImportScope({ scope: 'proyek', tahun: 2026 });
+    expect(withPlt.calls('/api/v1/timkerja/light')[0].searchParams.get('unitkerjaid')).toBe('100');
 
-    const result = await adapter.fetchImportScope({
-      scope: 'rk_proyek',
-      tahun: 2026,
-    });
+    const ambiguous = setup(fakeKipapp({ '/api/v1/pegawai/lokasi': () => jsonResponse(lokasi(unit('200'), unit('100'))) }));
+    expect(await ambiguous.adapter.fetchImportScope({ scope: 'proyek', tahun: 2026 })).toEqual(
+      failure('INVALID_REQUEST', /unit kerja/i),
+    );
+  });
 
-    expect(result).toEqual({
-      ok: false,
-      error: expect.objectContaining({ code: 'NETWORK_ERROR' }),
-    });
+  it('mengembalikan INTERNAL_ERROR bila respons bukan daftar, NETWORK_ERROR bila jaringan putus', async () => {
+    const badShape = setup(fakeKipapp({ '/api/v1/proyek': () => jsonResponse({ status: true }) }));
+    expect(await badShape.adapter.fetchImportScope({ scope: 'proyek', tahun: 2026 })).toEqual(failure('INTERNAL_ERROR'));
+
+    const offline = setup(mock(async () => { throw new TypeError('Failed to fetch'); }) as never);
+    expect(await offline.adapter.fetchImportScope({ scope: 'proyek', tahun: 2026 })).toEqual(failure('NETWORK_ERROR'));
   });
 });

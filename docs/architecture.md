@@ -673,7 +673,7 @@ Staging ringan: `kipapp_raw_payload` + `kipapp_import_batch`. Pipeline:
 
 #### Proyek multi-PIC
 
-`Proyek.picId` diganti `proyek_pic` (many-to-many + flag `isPrimary`). API proyek memetakan field `pic` dari PIC primary untuk kompatibilitas UI lama.
+`Proyek.picId` diganti `proyek_pic` (many-to-many + flag `isPrimary`). API proyek memetakan field `pic` dari PIC primary untuk kompatibilitas UI lama. Bila KIPAPP punya beberapa admin per proyek, impor mempertahankan PIC utama yang masih admin; selain itu admin pertama menurut urutan KIPAPP. Bila KIPAPP tidak menunjuk admin, PIC utama di Kinara tidak diubah.
 
 ### 5.7 Future work
 
