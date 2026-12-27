@@ -208,7 +208,7 @@ export function KipappBatchHistoryCard() {
                       <TableCell className="whitespace-nowrap text-xs">
                         +{batch.inserted} / ~{batch.updated} / ={batch.skipped} / !{batch.failed}
                       </TableCell>
-                      <TableCell className="max-w-xs text-xs">
+                      <TableCell className="min-w-64 max-w-xs whitespace-normal break-words text-xs">
                         {batch.errorMessage && (
                           <p className="font-medium text-red-700 dark:text-red-300">
                             {batch.errorMessage}
