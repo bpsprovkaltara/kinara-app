@@ -375,9 +375,7 @@ function SiklusRow({
       {isScheduleFormOpen && siklus.status === "DRAFT" && (
         <div className="flex flex-wrap items-end gap-2 border border-border rounded-lg p-3 bg-card">
           <div className="space-y-1">
-            <Label id={scheduleLabelId} htmlFor={scheduleId} className="text-xs">
-              Waktu rilis terjadwal
-            </Label>
+            <Label id={scheduleLabelId} className="text-xs">Waktu rilis terjadwal</Label>
             <DateTimePicker
               id={scheduleId}
               aria-labelledby={`${scheduleLabelId} ${scheduleId}`}

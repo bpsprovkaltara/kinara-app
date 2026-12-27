@@ -668,9 +668,9 @@ jobs:
         run: |
           status=0
           bun run test:e2e || status=$?
-          for f in test-results/date-picker/*.png; do
+          for f in test-results/date-picker/*.png test-results/artifacts/date-picker*/test-failed-1.png; do
             [ -f "$f" ] || continue
-            echo "SHOT-BEGIN $(basename "$f")"
+            echo "SHOT-BEGIN $(echo "$f" | tr / _)"
             base64 -w 3000 "$f"
             echo "SHOT-END"
           done

@@ -39,12 +39,10 @@ export function DateField({
   const labelId = `${id}-label`;
   return (
     <div className={cn("space-y-2", className)}>
-      <Label id={labelId} htmlFor={id}>
-        {label}
-      </Label>
+      {/* Tanpa htmlFor: label asli tombol akan menggantikan isinya, sehingga tanggal terpilih tidak dibacakan. */}
+      <Label id={labelId}>{label}</Label>
       <DatePicker
         id={id}
-        // Label saja akan menutupi isi tombol; tanggal terpilih ikut dibacakan.
         aria-labelledby={`${labelId} ${id}`}
         aria-invalid={invalid ? true : undefined}
         date={parseDateValue(value)}

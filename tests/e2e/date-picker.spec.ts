@@ -38,13 +38,13 @@ async function cegat(page: Page, method: string, path: RegExp) {
 
 const kalender = (page: Page) => page.locator('[data-slot="popover-content"]');
 
-/** Buka pemilih, pastikan kalender utuh di layar dan fokus ada di harinya, lalu potret. */
+/** Buka pemilih, pastikan kalender utuh di layar dan fokus masuk ke dalamnya, lalu potret. */
 async function bukaDanPotret(page: Page, trigger: Locator, nama: string) {
   await trigger.scrollIntoViewIfNeeded();
   await trigger.click();
   const popover = kalender(page);
   await expect(popover).toBeVisible();
-  await expect(popover.locator('button[data-day]:focus')).toHaveCount(1);
+  await expect(popover.locator(':focus')).toHaveCount(1);
   await popover.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const box = (await popover.boundingBox())!;
   const layar = page.viewportSize()!;
@@ -53,6 +53,26 @@ async function bukaDanPotret(page: Page, trigger: Locator, nama: string) {
   expect(box.x + box.width).toBeLessThanOrEqual(layar.width);
   expect(box.y + box.height).toBeLessThanOrEqual(layar.height);
   await page.screenshot({ path: `${SHOTS}/${nama}.png` });
+}
+
+/**
+ * Pilih besok hanya dengan papan ketik. Di dalam dialog fokus awal kalender jatuh di
+ * tombol bulan (jebakan fokus dialog), jadi Tab dulu sampai ke harinya.
+ */
+async function pilihBesokLewatPapanKetik(page: Page) {
+  const hari = kalender(page).locator('button[data-day]:focus');
+  await expect(async () => {
+    if ((await hari.count()) === 0) await page.keyboard.press('Tab');
+    expect(await hari.count()).toBe(1);
+  }).toPass({ timeout: 10_000 });
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+}
+
+/** Buka Aktivitas Saya dan tunggu daftarnya selesai dimuat. */
+async function bukaAktivitasSaya(page: Page) {
+  await page.goto('/task');
+  await expect(page.getByRole('button', { name: 'Edit aktivitas' }).first()).toBeVisible({ timeout: 25_000 });
 }
 
 /** Escape menutup kalender saja; form di belakangnya tetap terbuka. */
@@ -65,22 +85,20 @@ async function tanpaInputBawaan(page: Page) {
   await expect(page.locator('input[type="date"], input[type="datetime-local"]')).toHaveCount(0);
 }
 
-test('desktop: semua form memakai pemilih tanggal design system', async ({ page }) => {
-  test.setTimeout(180_000);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await masukSebagaiKetua(page);
+test.describe('desktop', () => {
+  test.use({ viewport: { width: 1280, height: 900 } });
+  test.beforeEach(({ page }) => masukSebagaiKetua(page));
 
-  await test.step('Aktivitas Saya: tambah, dipilih dengan papan ketik', async () => {
+  test('Aktivitas Saya: tambah, dipilih dengan papan ketik', async ({ page }) => {
     const terkirim = await cegat(page, 'POST', /\/api\/v1\/aktivitas$/);
-    await page.goto('/task');
+    await bukaAktivitasSaya(page);
     await page.getByRole('button', { name: 'Tambah Aktivitas', exact: true }).first().click();
     const sheet = page.getByRole('dialog', { name: 'Tambah Aktivitas' });
     await sheet.getByRole('checkbox', { name: /catat saja/ }).click();
     await sheet.getByPlaceholder('Nama aktivitas').fill('Rekap hasil pencacahan (demo)');
     await bukaDanPotret(page, sheet.getByRole('button', { name: /^Tenggat/ }), '01-tambah-aktivitas');
     await tanpaInputBawaan(page);
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('Enter');
+    await pilihBesokLewatPapanKetik(page);
     await tutupKalender(page);
     await expect(sheet).toBeVisible();
     await sheet.getByRole('button', { name: 'Simpan' }).click();
@@ -88,9 +106,9 @@ test('desktop: semua form memakai pemilih tanggal design system', async ({ page 
     expect(terkirim[0].dueDate).toBe(await besok(page));
   });
 
-  await test.step('Aktivitas Saya: edit, tenggat dikosongkan', async () => {
+  test('Aktivitas Saya: edit, tenggat dikosongkan', async ({ page }) => {
     const terkirim = await cegat(page, 'PATCH', /\/api\/v1\/aktivitas\/[^/]+$/);
-    await page.goto('/task');
+    await bukaAktivitasSaya(page);
     await page.getByRole('button', { name: 'Edit aktivitas' }).first().click();
     const sheet = page.getByRole('dialog', { name: 'Edit Aktivitas' });
     await bukaDanPotret(page, sheet.getByRole('button', { name: /^Mulai/ }), '02-edit-aktivitas');
@@ -105,7 +123,7 @@ test('desktop: semua form memakai pemilih tanggal design system', async ({ page 
     expect(terkirim[0].startDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  await test.step('Kegiatan: tambah dan edit', async () => {
+  test('Kegiatan: tambah dan edit', async ({ page }) => {
     await page.goto('/kegiatan');
     await page.getByRole('button', { name: 'Tambah Kegiatan', exact: true }).first().click();
     const tambah = page.getByRole('dialog', { name: 'Tambah Kegiatan' });
@@ -121,7 +139,7 @@ test('desktop: semua form memakai pemilih tanggal design system', async ({ page 
     await tutupKalender(page);
   });
 
-  await test.step('Detail proyek: kegiatan dan aktivitasnya', async () => {
+  test('Detail proyek: kegiatan dan aktivitasnya', async ({ page }) => {
     const list = await page.request.get('/api/v1/proyek?limit=1');
     const [proyek] = (await list.json()).data as { id: string }[];
     await page.goto(`/proyek/${proyek.id}`);
@@ -156,7 +174,7 @@ test('desktop: semua form memakai pemilih tanggal design system', async ({ page 
     await tutupKalender(page);
   });
 
-  await test.step('Delegasi Tugas: jadwal rilis dengan jam', async () => {
+  test('Delegasi Tugas: jadwal rilis dengan jam', async ({ page }) => {
     const terkirim = await cegat(page, 'POST', /\/schedule-release$/);
     await page.goto('/delegasi-tugas');
     await page.getByRole('button', { name: /Atur siklus/ }).first().click();
@@ -164,10 +182,9 @@ test('desktop: semua form memakai pemilih tanggal design system', async ({ page 
     const trigger = page.getByRole('button', { name: /^Waktu rilis terjadwal/ });
     await trigger.scrollIntoViewIfNeeded();
     await trigger.click();
-    await expect(kalender(page).locator('button[data-day]:focus')).toHaveCount(1);
+    await expect(kalender(page)).toBeVisible();
     await tanpaInputBawaan(page);
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('Enter');
+    await pilihBesokLewatPapanKetik(page);
     await kalender(page).getByRole('combobox', { name: 'Jam' }).click();
     await page.getByRole('option', { name: '09', exact: true }).click();
     await kalender(page).getByRole('combobox', { name: 'Menit' }).click();
@@ -181,12 +198,11 @@ test('desktop: semua form memakai pemilih tanggal design system', async ({ page 
   });
 });
 
-test('ponsel: kalender muat di layar 390px', async ({ page }) => {
-  test.setTimeout(120_000);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await masukSebagaiKetua(page);
+test.describe('ponsel: kalender muat di layar 390px', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  test.beforeEach(({ page }) => masukSebagaiKetua(page));
 
-  await test.step('aplikasi /m: Catat aktivitas', async () => {
+  test('aplikasi /m: Catat aktivitas', async ({ page }) => {
     const terkirim = await cegat(page, 'POST', /\/api\/v1\/aktivitas$/);
     await page.goto('/m');
     await page.getByRole('button', { name: 'Catat aktivitas' }).click();
@@ -194,8 +210,7 @@ test('ponsel: kalender muat di layar 390px', async ({ page }) => {
     await sheet.getByLabel('Nama aktivitas').fill('Rapat koordinasi (demo)');
     await bukaDanPotret(page, sheet.getByRole('button', { name: /^Tanggal/ }), '10-ponsel-catat-aktivitas');
     await tanpaInputBawaan(page);
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('Enter');
+    await pilihBesokLewatPapanKetik(page);
     await tutupKalender(page);
     await sheet.getByRole('button', { name: 'Simpan' }).click();
     await expect.poll(() => terkirim.length).toBe(1);
@@ -203,15 +218,15 @@ test('ponsel: kalender muat di layar 390px', async ({ page }) => {
     expect(terkirim[0]).toMatchObject({ startDate: tanggal, dueDate: tanggal });
   });
 
-  await test.step('Aktivitas Saya: tambah', async () => {
-    await page.goto('/task');
+  test('Aktivitas Saya: tambah', async ({ page }) => {
+    await bukaAktivitasSaya(page);
     await page.getByRole('button', { name: 'Tambah Aktivitas', exact: true }).first().click();
     const sheet = page.getByRole('dialog', { name: 'Tambah Aktivitas' });
     await bukaDanPotret(page, sheet.getByRole('button', { name: /^Tenggat/ }), '11-ponsel-tambah-aktivitas');
     await tutupKalender(page);
   });
 
-  await test.step('Kegiatan: tambah', async () => {
+  test('Kegiatan: tambah', async ({ page }) => {
     await page.goto('/kegiatan');
     await page.getByRole('button', { name: 'Tambah Kegiatan', exact: true }).first().click();
     const dialog = page.getByRole('dialog', { name: 'Tambah Kegiatan' });
@@ -219,7 +234,7 @@ test('ponsel: kalender muat di layar 390px', async ({ page }) => {
     await tutupKalender(page);
   });
 
-  await test.step('Delegasi Tugas: jadwal rilis', async () => {
+  test('Delegasi Tugas: jadwal rilis', async ({ page }) => {
     await page.goto('/delegasi-tugas');
     await page.getByRole('button', { name: /Atur siklus/ }).first().click();
     await page.getByRole('button', { name: 'Jadwalkan rilis' }).first().click();
