@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { approach, createLoop } from './loop';
+import { approach, createLoop, type Loop } from './loop';
 
 /** Banyak benang lungsin; dipakai bersama oleh benang lepas dan kain. */
 const WARPS = 116;
@@ -241,27 +241,32 @@ export default function Weave({ view, progress = 1, ground = '#f3f5f7' }: { view
       scene.add(mesh);
     }
 
-    const loop = createLoop(
-      root,
-      (time, delta) => {
-        uniforms.time.value = loop.still ? 6 : time;
-        uniforms.progress.value = approach(uniforms.progress.value, goal.current, 1.5, delta);
-        loop.renderer.render(scene, camera);
-      },
-      (width, height) => {
-        const tall = width / height < 0.8;
-        camera.aspect = width / height;
-        // Layar tegak melihat sambungan benang dan kain, bukan seluruh panjangnya.
-        camera.position.set(view === 'mulai' ? (tall ? -2.5 : 0) : 0, view === 'mulai' ? (tall ? 0.7 : 0.5) : 0, view === 'mulai' ? (tall ? 19 : 16.5) : 13);
-        camera.lookAt(camera.position.x, camera.position.y - (view === 'mulai' ? 0.2 : 0), 0);
-        camera.updateProjectionMatrix();
-        loop.renderer.getDrawingBufferSize(uniforms.size.value);
-        const ratio = uniforms.size.value.y / height;
-        uniforms.pitch.value = Math.max(9, Math.min(17, width / 84)) * ratio;
-        uniforms.middle.value.set(0.5, tall ? 0.6 : 0.56);
-      },
-      { pixelRatio: 2 },
-    );
+    let loop: Loop;
+    try {
+      loop = createLoop(
+        root,
+        (time, delta) => {
+          uniforms.time.value = loop.still ? 6 : time;
+          uniforms.progress.value = approach(uniforms.progress.value, goal.current, 1.5, delta);
+          loop.renderer.render(scene, camera);
+        },
+        (width, height) => {
+          const tall = width / height < 0.8;
+          camera.aspect = width / height;
+          // Layar tegak melihat sambungan benang dan kain, bukan seluruh panjangnya.
+          camera.position.set(view === 'mulai' ? (tall ? -2.5 : 0) : 0, view === 'mulai' ? (tall ? 0.7 : 0.5) : 0, view === 'mulai' ? (tall ? 19 : 16.5) : 13);
+          camera.lookAt(camera.position.x, camera.position.y - (view === 'mulai' ? 0.2 : 0), 0);
+          camera.updateProjectionMatrix();
+          loop.renderer.getDrawingBufferSize(uniforms.size.value);
+          const ratio = uniforms.size.value.y / height;
+          uniforms.pitch.value = Math.max(9, Math.min(17, width / 84)) * ratio;
+          uniforms.middle.value.set(0.5, tall ? 0.6 : 0.56);
+        },
+        { pixelRatio: 2 },
+      );
+    } catch {
+      return; // Konteks WebGL gagal dibuat; gambar diam tetap tampak.
+    }
     loop.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     scene.background = new THREE.Color(ground).convertLinearToSRGB();
     redraw.current = loop.redraw;

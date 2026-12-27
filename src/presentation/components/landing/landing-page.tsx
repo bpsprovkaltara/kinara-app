@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { lazy, Suspense, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useState, type ComponentProps, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import { Button } from '@/presentation/components/registry-ui/button';
 import { cn } from '@/shared/utils/cn';
@@ -9,6 +9,26 @@ import { KinaraMark } from '@/presentation/components/shared/kinara-mark';
 import { useWebGL } from './use-webgl';
 
 const Weave = lazy(() => import('./weave'));
+
+/** Kain bergerak di atas gambar diamnya, sehingga peramban tanpa WebGL tetap menampilkan tenunan. */
+function Cloth({
+  still,
+  upright,
+  ready,
+  eager,
+  ...scene
+}: { still: string; upright?: string; ready: boolean; eager?: boolean } & ComponentProps<typeof Weave>) {
+  return (
+    <>
+      <picture>
+        {upright && <source media="(max-aspect-ratio: 4/5)" srcSet={upright} />}
+        <img src={still} alt="" loading={eager ? 'eager' : 'lazy'} className="absolute inset-0 size-full object-cover" />
+      </picture>
+      <Suspense>{ready && <Weave {...scene} />}</Suspense>
+    </>
+  );
+}
+
 const wrap = 'mx-auto max-w-[86rem] px-5 sm:px-10';
 const heading = 'text-[clamp(2.25rem,4.6vw,4.25rem)] leading-[1.03]';
 
@@ -325,7 +345,14 @@ function Evidence({ ready }: { ready: boolean }) {
   const [at, setAt] = useState(0);
   return (
     <section className="on-navy relative flex min-h-[min(100dvh,62rem)] flex-col justify-end overflow-clip bg-navy-deep text-white">
-      <Suspense>{ready && <Weave view="dekat" progress={(at + 1) / FLOW.length} ground="#0a1c30" />}</Suspense>
+      <Cloth
+        still="/landing/tenun-dekat.webp"
+        upright="/landing/tenun-dekat-ponsel.webp"
+        ready={ready}
+        view="dekat"
+        progress={(at + 1) / FLOW.length}
+        ground="#0a1c30"
+      />
       <div className="relative bg-navy-deep">
         <div className={cn(wrap, 'grid gap-x-16 gap-y-8 py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-16')}>
           <h2 className="max-w-[16ch] text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.05]">Isi sekali di Kinara, sampai ke KIPAPP.</h2>
@@ -425,7 +452,7 @@ export function LandingPage() {
     <>
       <main>
         <section id="awal" className="relative min-h-dvh overflow-clip">
-          <Suspense>{ready && <Weave view="mulai" />}</Suspense>
+          <Cloth still="/landing/tenun-mulai.webp" upright="/landing/tenun-mulai-ponsel.webp" eager ready={ready} view="mulai" />
           <header className={cn(wrap, 'relative flex h-20 items-center justify-between')}>
             <a href="#awal" className="flex items-center gap-2.5 text-2xl font-semibold tracking-[-0.03em] text-navy no-underline">
               <KinaraMark className="h-8 w-8" />
@@ -454,7 +481,7 @@ export function LandingPage() {
         <Report />
       </main>
       <footer className="on-navy relative flex min-h-dvh flex-col justify-end overflow-clip bg-navy-deep text-white">
-        <Suspense>{ready && <Weave view="selesai" ground="#0a1c30" />}</Suspense>
+        <Cloth still="/landing/tenun-selesai.webp" ready={ready} view="selesai" ground="#0a1c30" />
         <div className="relative bg-navy-deep">
           <div className={cn(wrap, 'py-12')}>
             <div className="flex flex-wrap items-end justify-between gap-8">
