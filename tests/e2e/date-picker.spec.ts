@@ -55,6 +55,14 @@ async function bukaDanPotret(page: Page, trigger: Locator, nama: string) {
   await page.screenshot({ path: `${SHOTS}/${nama}.png` });
 }
 
+/** Kalender form edit terbuka di bulan tanggal tersimpan: hari yang tertulis di tombol terlihat dan terpilih. */
+async function diBulanTersimpan(page: Page, trigger: Locator) {
+  const hari = Number((await trigger.innerText()).match(/\d{2}/)![0]);
+  const terpilih = kalender(page).locator('button[data-selected-single="true"]');
+  await expect(terpilih).toBeVisible();
+  await expect(terpilih).toHaveText(String(hari));
+}
+
 /**
  * Pilih besok hanya dengan papan ketik. Di dalam dialog fokus awal kalender jatuh di
  * tombol bulan (jebakan fokus dialog), jadi Tab dulu sampai ke harinya.
@@ -112,6 +120,7 @@ test.describe('desktop', () => {
     await page.getByRole('button', { name: 'Edit aktivitas' }).first().click();
     const sheet = page.getByRole('dialog', { name: 'Edit Aktivitas' });
     await bukaDanPotret(page, sheet.getByRole('button', { name: /^Mulai/ }), '02-edit-aktivitas');
+    await diBulanTersimpan(page, sheet.getByRole('button', { name: /^Mulai/ }));
     await tanpaInputBawaan(page);
     await tutupKalender(page);
     await expect(sheet).toBeVisible();
@@ -136,6 +145,7 @@ test.describe('desktop', () => {
     await page.getByRole('button', { name: 'Edit kegiatan', exact: true }).first().click();
     const edit = page.getByRole('dialog', { name: 'Edit Kegiatan' });
     await bukaDanPotret(page, edit.getByRole('button', { name: /^Selesai/ }), '04-edit-kegiatan');
+    await diBulanTersimpan(page, edit.getByRole('button', { name: /^Selesai/ }));
     await tanpaInputBawaan(page);
     await tutupKalender(page);
     await expect(edit).toBeVisible();
@@ -158,6 +168,7 @@ test.describe('desktop', () => {
     await page.getByRole('button', { name: /^Edit kegiatan / }).first().click();
     const edit = page.getByRole('dialog', { name: 'Edit Kegiatan' });
     await bukaDanPotret(page, edit.getByRole('button', { name: /^Selesai/ }), '06-proyek-edit-kegiatan');
+    await diBulanTersimpan(page, edit.getByRole('button', { name: /^Selesai/ }));
     await tanpaInputBawaan(page);
     await tutupKalender(page);
     await edit.getByRole('button', { name: 'Batal' }).click();
@@ -173,6 +184,7 @@ test.describe('desktop', () => {
     await page.getByRole('button', { name: /^Edit aktivitas / }).first().click();
     const editAktivitas = page.getByRole('dialog', { name: 'Edit Aktivitas' });
     await bukaDanPotret(page, editAktivitas.getByRole('button', { name: /^Tenggat/ }), '08-proyek-edit-aktivitas');
+    await diBulanTersimpan(page, editAktivitas.getByRole('button', { name: /^Tenggat/ }));
     await tanpaInputBawaan(page);
     await tutupKalender(page);
     await expect(editAktivitas).toBeVisible();
@@ -231,6 +243,24 @@ test.describe('ponsel: kalender muat di layar 390px', () => {
     await bukaDanPotret(page, sheet.getByRole('button', { name: /^Tenggat/ }), '11-ponsel-tambah-aktivitas');
     await tutupKalender(page);
     await expect(sheet).toBeVisible();
+  });
+
+  test('Aktivitas Saya: edit, kalender di bulan tersimpan', async ({ page }) => {
+    await bukaAktivitasSaya(page);
+    await page.getByRole('button', { name: 'Edit aktivitas' }).first().click();
+    const sheet = page.getByRole('dialog', { name: 'Edit Aktivitas' });
+    const tenggat = sheet.getByRole('button', { name: /^Tenggat/ });
+    await bukaDanPotret(page, tenggat, '14-ponsel-edit-aktivitas');
+    await diBulanTersimpan(page, tenggat);
+    await tutupKalender(page);
+    await expect(sheet).toBeVisible();
+  });
+
+  test('Aktivitas Saya: rentang tanggal di baris tambah', async ({ page }) => {
+    await bukaAktivitasSaya(page);
+    await bukaDanPotret(page, page.getByRole('button', { name: 'Rentang tanggal' }), '15-ponsel-rentang-tanggal');
+    await expect(kalender(page).getByRole('grid')).toHaveCount(1);
+    await tutupKalender(page);
   });
 
   test('Kegiatan: tambah', async ({ page }) => {
