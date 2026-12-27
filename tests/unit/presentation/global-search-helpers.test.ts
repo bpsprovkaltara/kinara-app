@@ -62,9 +62,9 @@ const RESULTS: GlobalSearchResponse = {
   proyek: [{ id: 'p1', name: 'Survei Harga', code: 'PRY-01' }],
   kegiatan: [{ id: 'k1', name: 'Pencacahan', code: 'KEG 01' }],
   aktivitas: [
-    { id: 'a1', name: 'Entri data', code: 'AKT-01', status: 'TODO', pegawaiId: 'saya', pegawaiNama: 'Saya', rkAnggotaCode: 'RKA-01' },
-    { id: 'a2', name: 'Validasi', code: 'AKT-02', status: 'DONE', pegawaiId: 'lain', pegawaiNama: 'Rina', rkAnggotaCode: 'RKA-02' },
-    { id: 'a3', name: 'Tanpa RK', code: 'AKT-03', status: 'TODO', pegawaiId: 'lain', pegawaiNama: 'Rina', rkAnggotaCode: null },
+    { id: 'a1', name: 'Entri data', code: 'AKT-01', status: 'TODO', pegawaiId: 'saya', pegawaiNama: 'Saya', rkAnggotaNama: 'RK Entri' },
+    { id: 'a2', name: 'Validasi', code: 'AKT-02', status: 'DONE', pegawaiId: 'lain', pegawaiNama: 'Rina', rkAnggotaNama: 'RK Validasi' },
+    { id: 'a3', name: 'Tanpa RK', code: 'AKT-03', status: 'TODO', pegawaiId: 'lain', pegawaiNama: 'Rina', rkAnggotaNama: null },
   ],
   rkAnggota: [{ id: 'ra1', name: 'RK Entri', code: 'RKA-01' }],
   rkKetua: [{ id: 'rk1', name: 'RK Tim', code: 'RKK-01' }],
@@ -98,9 +98,9 @@ describe('buildSearchTargetGroups', () => {
 
   it('setiap hasil membuka halaman yang tepat dengan kueri terisi', () => {
     expect(hrefOf('KEPALA', 'proyek:p1')).toBe('/proyek/p1');
-    expect(hrefOf('KEPALA', 'kegiatan:k1')).toBe('/kegiatan?q=KEG%2001');
-    expect(hrefOf('KEPALA', 'rkAnggota:ra1')).toBe('/rk-anggota?q=RKA-01');
-    expect(hrefOf('KEPALA', 'rkKetua:rk1')).toBe('/rk-ketua?q=RKK-01');
+    expect(hrefOf('KEPALA', 'kegiatan:k1')).toBe('/kegiatan?q=Pencacahan');
+    expect(hrefOf('KEPALA', 'rkAnggota:ra1')).toBe('/rk-anggota?q=RK%20Entri');
+    expect(hrefOf('KEPALA', 'rkKetua:rk1')).toBe('/rk-ketua?q=RK%20Tim');
     expect(hrefOf('KEPALA', 'tim:t1')).toBe('/tim?q=Tim%20Harga%20%26%20Inflasi');
     expect(hrefOf('KEPALA', 'pegawai:pg1')).toBe('/pegawai/pg1');
   });
@@ -108,9 +108,16 @@ describe('buildSearchTargetGroups', () => {
   it('aktivitas sendiri dibuka di Aktivitas Saya; milik anggota lain lewat RK Anggota-nya', () => {
     const aktivitas = groupsFor('KEPALA').find((group) => group.kind === 'aktivitas')!.targets;
     expect(aktivitas.map((t) => [t.id, t.href, t.hint])).toEqual([
-      ['aktivitas:a1', '/task?q=AKT-01', undefined],
-      ['aktivitas:a2', '/rk-anggota?q=RKA-02', 'Rina'],
+      ['aktivitas:a1', '/task?q=Entri%20data', undefined],
+      ['aktivitas:a2', '/rk-anggota?q=RK%20Validasi', 'Rina'],
     ]);
+  });
+
+  it('nama yang melebihi batas pencarian daftar dipotong tanpa merusak emoji', () => {
+    const href = (name: string) =>
+      buildSearchTargetGroups({ kegiatan: [{ id: 'k', name, code: 'KEG-01' }] }, { navGroups: buildNavGroups('KEPALA', false) })[0].targets[0].href;
+    expect(href('a'.repeat(120))).toBe(`/kegiatan?q=${'a'.repeat(100)}`);
+    expect(href(`${'a'.repeat(99)}😀b`)).toBe(`/kegiatan?q=${'a'.repeat(99)}`);
   });
 
   it('bahan bertautan dibuka di tab baru', () => {

@@ -29,6 +29,23 @@ export function matchMenuItems(groups: AppSidebarNavGroup[], query: string): Men
   );
 }
 
+/** Batas panjang parameter `search` pada API daftar. */
+const MAX_LIST_QUERY_LENGTH = 100;
+
+/**
+ * Halaman daftar dengan kotak cari terisi. Yang dikirim adalah nama, bukan kode:
+ * kode seperti KEG-01 atau AKT-01 berulang di tiap proyek/RK. Nama yang
+ * melebihi batas API dipotong; daftar tetap cocok karena mencari potongan teks.
+ */
+function withQuery(path: string, name: string) {
+  const q = name
+    .slice(0, MAX_LIST_QUERY_LENGTH)
+    // Jangan sisakan separuh emoji di ujung potongan; encodeURIComponent menolaknya.
+    .replace(/[\uD800-\uDBFF]$/, "")
+    .trim();
+  return `${path}?q=${encodeURIComponent(q)}`;
+}
+
 export interface BahanTarget {
   /** `external` dibuka di tab baru; `internal` dibuka di dalam Kinara. */
   kind: "external" | "internal";
@@ -53,7 +70,7 @@ export function bahanTarget(bahan: { judul: string; url: string | null; filePath
   if (bahan.filePath) {
     return { kind: "external", href: `/api/v1/uploads/${bahan.filePath}` };
   }
-  return { kind: "internal", href: `/bahan?q=${encodeURIComponent(bahan.judul)}` };
+  return { kind: "internal", href: withQuery("/bahan", bahan.judul) };
 }
 
 /** Bentuk data `GET /api/v1/search` (lihat `GlobalSearchResult` di core). */
@@ -71,7 +88,7 @@ export interface GlobalSearchResponse {
     status: string;
     pegawaiId?: string | null;
     pegawaiNama?: string | null;
-    rkAnggotaCode?: string | null;
+    rkAnggotaNama?: string | null;
   }>;
   bahan?: Array<{ id: string; judul: string; url: string | null; filePath: string | null }>;
 }
@@ -114,8 +131,6 @@ export interface SearchTargetContext {
   /** Grup menu peran ini; hasil yang halamannya tidak ada di menu disembunyikan. */
   navGroups: AppSidebarNavGroup[];
 }
-
-const withQuery = (path: string, q: string) => `${path}?q=${encodeURIComponent(q)}`;
 
 /**
  * Mengubah hasil API menjadi grup tujuan, urut dari yang paling sering dibuka.
@@ -172,7 +187,7 @@ export function buildSearchTargetGroups(
         kind: "kegiatan",
         label: k.name,
         code: k.code,
-        href: withQuery("/kegiatan", k.code),
+        href: withQuery("/kegiatan", k.name),
       })),
     );
   }
@@ -183,11 +198,11 @@ export function buildSearchTargetGroups(
     (results.aktivitas ?? []).flatMap((a): SearchTarget[] => {
       const base = { id: `aktivitas:${a.id}`, kind: "aktivitas" as const, label: a.name, code: a.code, status: a.status };
       if (pegawaiId && a.pegawaiId === pegawaiId && canOpen("/task")) {
-        return [{ ...base, href: withQuery("/task", a.code) }];
+        return [{ ...base, href: withQuery("/task", a.name) }];
       }
       // Aktivitas anggota lain tidak tampil di Aktivitas Saya; buka lewat RK Anggota-nya.
-      if (a.rkAnggotaCode && canOpen("/rk-anggota")) {
-        return [{ ...base, hint: a.pegawaiNama ?? undefined, href: withQuery("/rk-anggota", a.rkAnggotaCode) }];
+      if (a.rkAnggotaNama && canOpen("/rk-anggota")) {
+        return [{ ...base, hint: a.pegawaiNama ?? undefined, href: withQuery("/rk-anggota", a.rkAnggotaNama) }];
       }
       return [];
     }),
@@ -202,7 +217,7 @@ export function buildSearchTargetGroups(
         kind: "rkAnggota",
         label: rk.name,
         code: rk.code,
-        href: withQuery("/rk-anggota", rk.code),
+        href: withQuery("/rk-anggota", rk.name),
       })),
     );
   }
@@ -216,7 +231,7 @@ export function buildSearchTargetGroups(
         kind: "rkKetua",
         label: rk.name,
         code: rk.code,
-        href: withQuery("/rk-ketua", rk.code),
+        href: withQuery("/rk-ketua", rk.name),
       })),
     );
   }

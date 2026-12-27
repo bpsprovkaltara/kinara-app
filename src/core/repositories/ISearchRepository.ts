@@ -37,8 +37,8 @@ export interface SearchAktivitasItem {
   pegawaiId: string | null;
   /** Nama pemilik, untuk membedakan aktivitas anggota tim. */
   pegawaiNama: string | null;
-  /** Kode RK Anggota tertaut; aktivitas anggota lain dibuka lewat RK ini. */
-  rkAnggotaCode: string | null;
+  /** Nama RK Anggota tertaut; aktivitas anggota lain dibuka lewat RK ini. */
+  rkAnggotaNama: string | null;
 }
 
 /** Item pencarian Tim (hanya id dan name, tanpa code). */

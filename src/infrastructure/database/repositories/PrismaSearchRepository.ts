@@ -143,7 +143,7 @@ export class PrismaSearchRepository implements ISearchRepository {
           status: true,
           pegawaiId: true,
           pegawai: { select: { namaLengkap: true } },
-          rkAnggota: { select: { code: true } },
+          rkAnggota: { select: { name: true } },
         },
       }),
       this.prisma.bahan.findMany({
@@ -192,7 +192,7 @@ export class PrismaSearchRepository implements ISearchRepository {
         status: a.status as string,
         pegawaiId: a.pegawaiId,
         pegawaiNama: a.pegawai?.namaLengkap ?? null,
-        rkAnggotaCode: a.rkAnggota?.code ?? null,
+        rkAnggotaNama: a.rkAnggota?.name ?? null,
       })),
       bahan,
     };

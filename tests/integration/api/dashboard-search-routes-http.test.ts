@@ -127,7 +127,7 @@ describe('GET /api/v1/search', () => {
     expect(own.kegiatan[0]).toEqual({ id: fx.kegiatan.id, name: 'Kegiatan HTTP Dash A', code: fx.kegiatan.code });
 
     const aktivitas = (await invoke(r.search, { path: '/api/v1/search?q=Aktivitas HTTP Dash A' })).json.data.aktivitas;
-    expect(aktivitas).toContainEqual(expect.objectContaining({ id: fx.aktivitas.id, rkAnggotaCode: fx.rkAnggota.code, pegawaiId: null }));
+    expect(aktivitas).toContainEqual(expect.objectContaining({ id: fx.aktivitas.id, rkAnggotaNama: fx.rkAnggota.name, pegawaiId: null }));
 
     as(other.outsider);
     const outsider = (await invoke(r.search, { path: '/api/v1/search?q=Kegiatan HTTP Dash' })).json.data;

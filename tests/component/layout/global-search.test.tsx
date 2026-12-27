@@ -16,7 +16,7 @@ const apiGet = mock(async (path: string, params?: Record<string, string>) => {
       proyek: [{ id: 'p1', name: 'Survei Harga Konsumen', code: 'PRY-01' }],
       kegiatan: [],
       aktivitas: [
-        { id: 'a1', name: 'Entri data harga', code: 'AKT-01', status: 'TODO', pegawaiId: 'saya', pegawaiNama: 'Saya', rkAnggotaCode: 'RKA-01' },
+        { id: 'a1', name: 'Entri data harga', code: 'AKT-01', status: 'TODO', pegawaiId: 'saya', pegawaiNama: 'Saya', rkAnggotaNama: 'RK Harga' },
       ],
       pegawai: [{ id: 'pg1', namaLengkap: 'Hartono', nip: '1990', jabatan: 'Statistisi' }],
       bahan: [],
@@ -71,7 +71,7 @@ describe('GlobalSearch', () => {
 
     fireEvent.keyDown(input(), { key: 'ArrowDown' });
     fireEvent.keyDown(input(), { key: 'Enter' });
-    expect(push).toHaveBeenCalledWith('/task?q=AKT-01');
+    expect(push).toHaveBeenCalledWith('/task?q=Entri%20data%20harga');
   });
 
   it('memberi tahu bila pencarian gagal', async () => {

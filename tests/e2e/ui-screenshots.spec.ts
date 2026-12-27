@@ -47,6 +47,26 @@ test.describe('tangkapan layar desktop', () => {
     await expect(page.getByRole('row', { name: /Tim Statistik Sosial/ })).toBeVisible({ timeout: 25_000 });
     await shot(page, '03-desktop-tim-dari-hasil');
   });
+
+  test('hasil Kegiatan membuka kegiatan itu saja, dipilih dengan papan ketik', async ({ page }) => {
+    // Kode KEG-02 ada di setiap proyek demo; yang dibuka harus kegiatan proyek ini.
+    const kegiatan = 'Pelaksanaan dan Quality Control - Survei Produksi Tanaman Pangan';
+    await openDashboard(page);
+    await page.keyboard.press('/');
+    const search = page.getByPlaceholder(SEARCH_PLACEHOLDER);
+    await expect(search).toBeFocused();
+    await search.fill('Quality Control - Survei Produksi');
+    const option = page.getByRole('option', { name: new RegExp(kegiatan) });
+    await expect(option).toBeVisible({ timeout: 15_000 });
+    await shot(page, '04-desktop-hasil-kegiatan');
+
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/kegiatan\?q=/);
+    await expect(page.getByRole('row', { name: new RegExp(kegiatan) })).toBeVisible({ timeout: 25_000 });
+    // Baris judul tabel + satu kegiatan.
+    await expect(page.getByRole('row')).toHaveCount(2);
+    await shot(page, '05-desktop-kegiatan-dari-hasil');
+  });
 });
 
 test.describe('tangkapan layar layar sempit', () => {
@@ -54,10 +74,10 @@ test.describe('tangkapan layar layar sempit', () => {
 
   test('topbar dan hasil cari', async ({ page }) => {
     await openDashboard(page);
-    await shot(page, '04-sempit-topbar');
+    await shot(page, '06-sempit-topbar');
 
     await searchFor(page, QUERY);
     await expect(page.getByPlaceholder(SEARCH_PLACEHOLDER)).toHaveValue(QUERY);
-    await shot(page, '05-sempit-hasil-cari');
+    await shot(page, '07-sempit-hasil-cari');
   });
 });
