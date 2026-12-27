@@ -71,6 +71,7 @@ export function buildM1Graph(prefix = runPrefix()) {
   const periode = syntheticPeriode(prefix);
   const org = { ...periode, kodewilayah: '6500', unitkerjaid: '100' };
 
+  // Seperti KIPAPP asli: di matriks tim level 1, `rkketuaid` berisi ID proyek, bukan RK Ketua.
   const timMatriks = ([1, 2] as const).map((level) => ({
     timkerjaid: level === 1 ? ids.tim1 : ids.tim2,
     namatim: `Tim Uji ${prefix} L${level}`,
@@ -80,7 +81,7 @@ export function buildM1Graph(prefix = runPrefix()) {
       ...p,
       isketua: i === level - 1 ? 1 : 0,
       rencanakinerja: i === level - 1
-        ? [{ id: `${prefix}6${level}`, rencanakinerja: `RK Ketua Uji ${prefix} ${level}`, rkketuaid: level === 1 ? ids.rkKetua1 : ids.rkKetua2 }]
+        ? [{ id: `${prefix}6${level}`, rencanakinerja: level === 1 ? `Proyek Uji ${prefix} 1` : `RK Ketua Uji ${prefix} 2`, rkketuaid: level === 1 ? ids.proyek1 : ids.rkKetua2 }]
         : [],
     })),
   }));

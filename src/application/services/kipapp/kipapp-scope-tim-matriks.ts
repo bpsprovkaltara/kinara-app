@@ -1,6 +1,6 @@
 /**
  * Modul: handler scope `tim_matriks` (respons KIPAPP `/api/v1/timkerja/matriks`).
- * Satu entri = satu Tim beserta roster dan rantai RK Ketua, ditulis dalam satu transaksi.
+ * Satu entri = satu Tim beserta roster dan (selain level 1) rantai RK Ketua, ditulis dalam satu transaksi.
  */
 
 import {
@@ -63,7 +63,8 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
       pendingTeamChanges,
     );
 
-    const presentPegawaiIds = new Set<string>();
+    // Satu orang bisa muncul dua kali di roster dengan ID KIPAPP berbeda; ketua bila salah satunya ketua.
+    const isKetuaByPegawai = new Map<string, boolean>();
     const seenRkKetua = new Set<string>();
     // Event changes keanggotaan DIBUFFER di sini, bukan dicatat segera per anggota — review P2
     // issue #57 (lihat komentar `upsertAnggotaTim` di kipapp-resolvers.ts): mencatat segera akan
@@ -80,9 +81,20 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
         { kipappPegawaiId: anggota.pegawaiid, nip: anggota.nipbaru || anggota.niplama || '', jabatanId: jabatan?.id },
         c,
       );
-      presentPegawaiIds.add(pegawai.id);
-      await upsertAnggotaTim(tx, tim.id, pegawai.id, isFlagOn(anggota.isketua), c, pendingEvents);
+      isKetuaByPegawai.set(pegawai.id, isKetuaByPegawai.get(pegawai.id) || isFlagOn(anggota.isketua));
+    }
+    for (const [pegawaiId, isKetua] of isKetuaByPegawai) {
+      await upsertAnggotaTim(tx, tim.id, pegawaiId, isKetua, c, pendingEvents);
+    }
 
+    // Pada tim level 1, KIPAPP mengisi `rkketuaid` matriks dengan ID proyek. RK Ketua tim itu
+    // dibuat dari scope `proyek`, yang membawa ID aslinya.
+    // Baris anggota biasa membawa teks RK miliknya sendiri di bawah `rkketuaid`, jadi nama RK Ketua
+    // hanya diambil dari baris ketua; teks anggota sekadar nama awal bila baris ketua tidak ada.
+    const anggotaBerRkKetua = parseLevel(entry.leveltim) === 1
+      ? []
+      : [...entry.anggota].sort((a, b) => Number(isFlagOn(b.isketua)) - Number(isFlagOn(a.isketua)));
+    for (const anggota of anggotaBerRkKetua) {
       for (const rk of anggota.rencanakinerja ?? []) {
         if (seenRkKetua.has(rk.rkketuaid)) continue;
         seenRkKetua.add(rk.rkketuaid);
@@ -90,7 +102,7 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
           tx,
           {
             kipappRkKetuaId: rk.rkketuaid,
-            name: rk.rencanakinerja,
+            name: isFlagOn(anggota.isketua) ? rk.rencanakinerja : undefined,
             fallbackName: rk.rencanakinerja,
             timId: tim.id,
             periodeId: periode.id,
@@ -111,7 +123,7 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
         ? [`Daftar anggota tim KIPAPP ${entry.timkerjaid} kosong; keanggotaan tidak diakhiri`]
         : undefined;
     if (entry.anggota.length > 0) {
-      await endMissingKipappMemberships(tx, tim.id, presentPegawaiIds, c, pendingEvents);
+      await endMissingKipappMemberships(tx, tim.id, new Set(isKetuaByPegawai.keys()), c, pendingEvents);
     }
 
     // Kursor changes feed baru disentuh DI SINI — setelah SEMUA mutasi domain roster tim ini
