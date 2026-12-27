@@ -242,7 +242,9 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
           aria-label="Jumlah target"
         />
       </TableCell>
-      <TableCell className="px-6 py-2.5 align-top">
+      {/* Kolom KIPAPP: aktivitas baru belum punya status kirim. */}
+      <TableCell />
+      <TableCell className="sticky right-0 bg-card shadow-[inset_1px_0_0_var(--color-border)] px-3 py-2.5 align-top">
         <Button
           type="button"
           size="icon"
