@@ -8,6 +8,7 @@
 
 import { useState } from "react";
 import { useForm, Controller, SubmitHandler } from "react-hook-form";
+import { useSession } from "next-auth/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   createPegawaiSchema,
@@ -56,6 +57,7 @@ interface CreatePegawaiModalProps {
 export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps) {
   const [formError, setFormError] = useState("");
   const createMutation = useCreatePegawai();
+  const { data: session } = useSession();
   const { data: unitKerjaData } = useUnitKerjaList();
   const unitKerjaList = unitKerjaData?.data || [];
 
@@ -92,7 +94,7 @@ export function CreatePegawaiModal({ isOpen, onClose }: CreatePegawaiModalProps)
   const watchJenisJabatan = watch("jenisJabatan");
   const watchUnitKerjaId = watch("unitKerjaId");
   // Label role mengikuti satker terpilih: Bagian Umum (provinsi) vs Subbagian Umum (kab/kota).
-  const roleOptions = getRoleOptions(unitKerjaList.find((u: UnitKerjaData) => u.id === watchUnitKerjaId)?.jenisSatker);
+  const roleOptions = getRoleOptions(unitKerjaList.find((u: UnitKerjaData) => u.id === watchUnitKerjaId)?.jenisSatker, session?.user?.pegawai?.role);
 
   const onSubmit: SubmitHandler<PegawaiFormInput> = (values) => {
     setFormError("");

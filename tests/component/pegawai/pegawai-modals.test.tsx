@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { PegawaiData } from '@/presentation/hooks/use-pegawai';
 import type { PegawaiFormInput, UpdatePegawaiFormInput } from '@/shared/validations/pegawai.validation';
 import { selectOption } from '../select-option';
@@ -30,6 +30,10 @@ const update = mock((_data: UpdatePegawaiFormInput & { id: string }, callbacks: 
   callbacks.onSuccess(),
 );
 
+let actorRole = 'KEPALA';
+mock.module('next-auth/react', () => ({
+  useSession: () => ({ data: { user: { pegawai: { role: actorRole } } } }),
+}));
 mock.module('@/presentation/hooks/use-pegawai', () => ({
   useCreatePegawai: () => ({ mutate: create, isPending: false }),
   useUpdatePegawai: () => ({ mutate: update, isPending: false }),
@@ -42,6 +46,7 @@ const { CreatePegawaiModal } = await import('@/presentation/components/pegawai/c
 const { EditPegawaiModal } = await import('@/presentation/components/pegawai/edit-pegawai-modal');
 
 beforeEach(() => {
+  actorRole = 'KEPALA';
   create.mockClear();
   update.mockClear();
 });
@@ -95,6 +100,17 @@ describe('CreatePegawaiModal', () => {
 });
 
 describe('EditPegawaiModal', () => {
+  it.each([['KEPALA', false], ['SUPER_ADMIN', true]])('pilihan role Super Admin untuk aktor %s: %s', async (role, tampil) => {
+    actorRole = role;
+    render(<EditPegawaiModal isOpen onClose={() => {}} pegawai={pegawai} />);
+    const trigger = await screen.findByText('Pegawai', { selector: '[data-slot="select-value"]' });
+    await act(async () => {
+      fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    });
+    await screen.findByRole('option', { name: 'Pegawai' });
+    expect(screen.queryByRole('option', { name: 'Super Admin' }) !== null).toBe(tampil);
+  });
+
   it('mengisi profil yang dipilih dan menyimpan perubahan ke ID pegawai tersebut', async () => {
     const onClose = mock(() => {});
     render(<EditPegawaiModal isOpen onClose={onClose} pegawai={pegawai} />);

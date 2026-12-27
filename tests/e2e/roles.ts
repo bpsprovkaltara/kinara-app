@@ -44,7 +44,15 @@ export const ROLE_CASES: RoleCase[] = [
     landingPath: '/dashboard',
     dashboardText: 'Indikator Kinerja Individu JPT',
     nav: { visible: ['IKU', 'Pegawai'], hidden: [] },
-    // KEPALA role tertinggi: tidak ada halaman role lain yang tertutup baginya.
+    // Tidak ada halaman yang tertutup bagi KEPALA; batasnya hanya pengelolaan akun Super Admin.
+    denied: null,
+  },
+  {
+    key: 'superadmin',
+    email: email('superadmin'),
+    landingPath: '/dashboard',
+    dashboardText: 'Indikator Kinerja Individu JPT',
+    nav: { visible: ['IKU', 'Pegawai', 'Integrasi KIPAPP'], hidden: [] },
     denied: null,
   },
   {

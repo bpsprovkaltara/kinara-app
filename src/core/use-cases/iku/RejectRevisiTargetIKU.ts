@@ -15,6 +15,8 @@ import { AppError, AuthorizationError, ConflictError, NotFoundError } from '@/co
 export interface RejectRevisiTargetIKURequest {
   ikuId: string;
   actorUnitKerjaId: string;
+  /** Super Admin: bertindak untuk satker mana pun (ADR 0013). */
+  actorSemuaSatker?: boolean;
 }
 
 type RejectRevisiTargetIKUResponse = Result<{ iku: IKU }, AppError>;
@@ -49,7 +51,7 @@ export class RejectRevisiTargetIKUUseCase {
         if (!kabkota) {
           return err(new NotFoundError('Unit kerja IKU tidak ditemukan'));
         }
-        if (kabkota.indukId !== request.actorUnitKerjaId) {
+        if (!request.actorSemuaSatker && kabkota.indukId !== request.actorUnitKerjaId) {
           return err(new AuthorizationError('Hanya Kepala Provinsi pembina yang dapat menolak revisi'));
         }
       }

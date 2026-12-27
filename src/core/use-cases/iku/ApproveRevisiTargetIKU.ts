@@ -18,6 +18,8 @@ export interface ApproveRevisiTargetIKURequest {
   actorPegawaiId: string;
   /** unitKerjaId KEPALA Prov */
   actorUnitKerjaId: string;
+  /** Super Admin: bertindak untuk satker mana pun (ADR 0013). */
+  actorSemuaSatker?: boolean;
 }
 
 type ApproveRevisiTargetIKUResponse = Result<{ iku: IKU }, AppError>;
@@ -53,7 +55,7 @@ export class ApproveRevisiTargetIKUUseCase {
           return err(new NotFoundError('Unit kerja IKU tidak ditemukan'));
         }
         // Unit induk dari Kab/Kota harus sama dengan unit aktor
-        if (kabkota.indukId !== request.actorUnitKerjaId) {
+        if (!request.actorSemuaSatker && kabkota.indukId !== request.actorUnitKerjaId) {
           return err(new AuthorizationError('Hanya Kepala Provinsi pembina yang dapat menyetujui revisi'));
         }
       }

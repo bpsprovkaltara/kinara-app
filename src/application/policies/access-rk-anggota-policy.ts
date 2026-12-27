@@ -4,6 +4,7 @@
  */
 
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { isAdminRole } from '@/shared/constants/role.constants';
 
 export type AccessDecision = {
   allowed: boolean;
@@ -12,8 +13,6 @@ export type AccessDecision = {
 };
 
 /** Role yang memiliki akses penuh (bypass ownership check) */
-const ADMIN_ROLES = ["KEPALA", "UMUM"];
-
 export async function evaluateRKAnggotaAccessPolicy(
   prisma: PrismaClient,
   pegawaiId: string,
@@ -25,7 +24,7 @@ export async function evaluateRKAnggotaAccessPolicy(
     select: { role: true },
   });
 
-  const isAdmin = ADMIN_ROLES.includes(pegawai?.role ?? "");
+  const isAdmin = isAdminRole(pegawai?.role);
   if (isAdmin) {
     return {
       allowed: true,

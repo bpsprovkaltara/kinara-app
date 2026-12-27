@@ -13,6 +13,8 @@ import { AppError, AuthorizationError, NotFoundError } from '@/core/errors/domai
 export interface TerimaIKUTurunanRequest {
   ikuId: string;
   actorUnitKerjaId: string;
+  /** Super Admin: bertindak untuk satker mana pun (ADR 0013). */
+  actorSemuaSatker?: boolean;
 }
 
 type TerimaIKUTurunanResponse = Result<{ iku: IKU }, AppError>;
@@ -34,7 +36,7 @@ export class TerimaIKUTurunanUseCase {
       }
 
       // Validasi: aktor harus dari unit yang sama dengan IKU anak
-      if (iku.unitKerjaId !== request.actorUnitKerjaId) {
+      if (!request.actorSemuaSatker && iku.unitKerjaId !== request.actorUnitKerjaId) {
         return err(new AuthorizationError('Tidak berwenang menerima IKU unit lain'));
       }
 

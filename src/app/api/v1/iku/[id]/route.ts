@@ -18,7 +18,7 @@ import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { ok } from '@/interface-adapters/http/api-response';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
-import { unitScopeOf, getUnitKerjaIdFromSession } from '@/application/policies/unit-scope-policy';
+import { unitScopeForSession } from '@/application/policies/unit-scope-policy';
 import { isKepala, canAccessIKU } from '@/application/policies/role-policy';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { isKetuaOfAnyActiveTim } from '@/application/policies/team-membership';
@@ -53,8 +53,7 @@ export async function GET(
 
 
     // KEPALA Prov boleh membaca IKU turunan — verifikasi readUnitIds
-    const actorUnitKerjaId = getUnitKerjaIdFromSession(session);
-    const scope = await unitScopeOf(prisma, actorUnitKerjaId);
+    const scope = await unitScopeForSession(prisma, session);
     const ikuUnitKerjaId = result.iku.unitKerjaId;
 
     if (
@@ -105,8 +104,7 @@ export async function PATCH(
     const getResult = unwrap(await getUseCase.execute({ id }));
 
     // KEPALA Kab/Kota hanya boleh mengubah IKU unit sendiri
-    const actorUnitKerjaId = getUnitKerjaIdFromSession(session);
-    const scope = await unitScopeOf(prisma, actorUnitKerjaId);
+    const scope = await unitScopeForSession(prisma, session);
     const ikuUnitKerjaId = getResult.iku.unitKerjaId;
 
     if (
@@ -156,8 +154,7 @@ export async function DELETE(
     const getResult = unwrap(await getUseCase.execute({ id }));
 
     // KEPALA Kab/Kota hanya boleh menghapus IKU unit sendiri
-    const actorUnitKerjaId = getUnitKerjaIdFromSession(session);
-    const scope = await unitScopeOf(prisma, actorUnitKerjaId);
+    const scope = await unitScopeForSession(prisma, session);
     const ikuUnitKerjaId = getResult.iku.unitKerjaId;
 
     if (

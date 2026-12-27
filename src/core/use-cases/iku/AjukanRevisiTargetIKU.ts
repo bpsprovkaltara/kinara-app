@@ -15,6 +15,8 @@ export interface AjukanRevisiTargetIKURequest {
   ikuId: string;
   targetUsulan: number;
   actorUnitKerjaId: string;
+  /** Super Admin: bertindak untuk satker mana pun (ADR 0013). */
+  actorSemuaSatker?: boolean;
 }
 
 type AjukanRevisiTargetIKUResponse = Result<{ iku: IKU }, AppError>;
@@ -36,7 +38,7 @@ export class AjukanRevisiTargetIKUUseCase {
       }
 
       // Validasi: aktor harus dari unit yang sama dengan IKU anak
-      if (iku.unitKerjaId !== request.actorUnitKerjaId) {
+      if (!request.actorSemuaSatker && iku.unitKerjaId !== request.actorUnitKerjaId) {
         return err(new AuthorizationError('Tidak berwenang mengajukan revisi IKU unit lain'));
       }
 
