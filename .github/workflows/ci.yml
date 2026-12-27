@@ -664,17 +664,17 @@ jobs:
           echo "E2E_BASE_URL=http://${addr}" >> "$GITHUB_ENV"
 
       - name: E2E (Chromium headless against production image)
-        run: bun run test:e2e
-
-      - name: TEMP print screenshots
-        if: always()
+        # SEMENTARA: cetak tangkapan layar pemilih tanggal, dihapus sebelum review.
         run: |
+          status=0
+          bun run test:e2e || status=$?
           for f in test-results/date-picker/*.png; do
             [ -f "$f" ] || continue
             echo "SHOT-BEGIN $(basename "$f")"
             base64 -w 3000 "$f"
             echo "SHOT-END"
           done
+          exit "$status"
 
       - name: Dump E2E container logs on failure
         if: ${{ failure() && env.CI_OWNS_RESOURCES == '1' }}
