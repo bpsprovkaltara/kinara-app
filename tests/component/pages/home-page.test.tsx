@@ -1,4 +1,5 @@
 /** Halaman `/`: tamu melihat halaman depan, pengguna yang sudah masuk diarahkan sesuai peran. */
+import { existsSync } from 'node:fs';
 import { describe, expect, it, mock } from 'bun:test';
 import { fireEvent, render, screen } from '@testing-library/react';
 
@@ -19,6 +20,15 @@ describe('Halaman depan', () => {
     expect(screen.getByRole('heading', { level: 1, name: /Kerja setiap hari/ })).toBeTruthy();
     const links = screen.getAllByRole('link', { name: /^Masuk/ });
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['/login', '/login', '/login']);
+  });
+
+  it('tetap menampilkan gambar tenun di peramban tanpa WebGL', async () => {
+    getSafeSession.mockResolvedValueOnce(null);
+    const { container } = render(await HomePage());
+    expect(container.querySelector('canvas')).toBeNull();
+    const files = [...container.querySelectorAll('picture > *')].map((node) => node.getAttribute('src') ?? node.getAttribute('srcset'));
+    expect(files).toHaveLength(5);
+    for (const file of files) expect(existsSync(`public${file}`)).toBe(true);
   });
 
   it('contohnya dapat dijalankan: jalur sasaran, tampilan, dan bukti', async () => {
