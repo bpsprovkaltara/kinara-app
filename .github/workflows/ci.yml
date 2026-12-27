@@ -666,6 +666,16 @@ jobs:
       - name: E2E (Chromium headless against production image)
         run: bun run test:e2e
 
+      - name: TEMP print screenshots
+        if: always()
+        run: |
+          for f in test-results/date-picker/*.png; do
+            [ -f "$f" ] || continue
+            echo "SHOT-BEGIN $(basename "$f")"
+            base64 -w 3000 "$f"
+            echo "SHOT-END"
+          done
+
       - name: Dump E2E container logs on failure
         if: ${{ failure() && env.CI_OWNS_RESOURCES == '1' }}
         run: |
