@@ -336,21 +336,17 @@ export function KegiatanFormSheet({
         }
         className="sm:max-w-xl lg:max-w-xl"
         footer={
-          tab === "bahan" ? (
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={requestClose}>
-              Tutup
+              {tab === "bahan" ? "Tutup" : "Batal"}
             </Button>
-          ) : (
-            <>
-              <Button type="button" variant="outline" onClick={requestClose}>
-                Batal
-              </Button>
+            {tab === "data" ? (
               <Button type="submit" form={FORM_ID} disabled={isSubmitting}>
                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {isEdit ? "Simpan" : "Tambah"}
               </Button>
-            </>
-          )
+            ) : null}
+          </div>
         }
       >
         {context === "list" && kegiatan ? (

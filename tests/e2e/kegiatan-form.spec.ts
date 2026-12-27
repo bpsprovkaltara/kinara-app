@@ -94,7 +94,8 @@ for (const { nama, viewport } of layar) {
       const dialog = await bukaEdit(page);
       await shot(page, `${nama}-2-edit`);
       await dialog.getByRole('tab', { name: 'Bahan' }).click();
-      await expect(dialog.getByRole('table')).toBeVisible();
+      // Tombol lepas ikut terlihat tanpa menggeser tabel ke samping.
+      await expect(dialog.getByRole('button', { name: /^Lepas bahan / }).first()).toBeInViewport({ ratio: 1 });
       await shot(page, `${nama}-3-edit-bahan`);
     });
 

@@ -128,19 +128,19 @@ export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
           <Table>
             <TableHeader>
               <TableRow className="bg-surface-canvas">
-                <TableHead className="px-6">Judul</TableHead>
-                <TableHead className="px-6">Tags</TableHead>
-                <TableHead className="px-6">Akses</TableHead>
-                <TableHead className="px-6 text-right">Aksi</TableHead>
+                <TableHead className="px-3">Judul</TableHead>
+                <TableHead className="hidden px-3 sm:table-cell">Tags</TableHead>
+                <TableHead className="px-3">Akses</TableHead>
+                <TableHead className="px-3 text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {links.map((link) => (
                 <TableRow key={link.id}>
-                  <TableCell className="px-6 font-medium text-content-primary">
+                  <TableCell className="px-3 font-medium whitespace-normal text-content-primary">
                     {link.bahan.judul}
                   </TableCell>
-                  <TableCell className="px-6">
+                  <TableCell className="hidden px-3 sm:table-cell">
                     {link.bahan.tags.length > 0 ? (
                       <div className="flex flex-wrap gap-1">
                         {link.bahan.tags.map((tag) => (
@@ -157,7 +157,7 @@ export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
                       <span className="text-xs text-content-secondary">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="px-6">
+                  <TableCell className="px-3">
                     {link.bahan.url ? (
                       <a
                         href={link.bahan.url}
@@ -172,10 +172,11 @@ export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
                       <span className="text-xs text-content-secondary">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="px-6 text-right">
+                  <TableCell className="px-3 text-right">
                     <Button
                       variant="ghost"
                       size="sm"
+                      aria-label={`Lepas bahan ${link.bahan.judul}`}
                       className="text-feedback-danger"
                       onClick={() => detachMutation.mutate(link.bahanId)}
                       disabled={detachMutation.isPending}
