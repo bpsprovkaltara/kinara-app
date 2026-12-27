@@ -1,6 +1,5 @@
 @import "tailwindcss";
-/* Pengganti resmi tailwindcss-animate untuk Tailwind 4 (animate-in/out pada overlay registry). */
-@import "tw-animate-css";
+/* tw-animate-css (animate-in/out pada overlay registry) diimpor oleh bps-tokens.css. */
 /* Token BPS: salinan registry @bps, jangan disunting (docs/registry-ui.md).
    Sumber tunggal warna, radius, bayangan, dan varian dark untuk seluruh UI. */
 @import "../styles/bps-tokens.css";

@@ -106,9 +106,19 @@ Task views:
 
 - Icon-only buttons must have tooltips or accessible labels.
 - Use Lucide icons for common actions.
-- Use `transition-colors`; avoid complex motion.
 - Overlays animate with `animate-in`/`animate-out` from `tw-animate-css`. Kinara-only animations (`animate-fade-up`, `animate-aurora`, `animate-grid-pan`, `animate-grid-sweep`, `animate-pulse-once`) are defined in `globals.css` and are disabled under `prefers-reduced-motion`.
 - Do not animate table rows in ways that shift content.
+
+## Motion
+
+Follows the BPS Kaltara motion standard (tiers T1–T7) on DS tokens: fast 120ms, base 200ms, slow 320ms, DS ease-out (Tailwind `ease-out` is remapped in `bps-tokens.css`). Animate only opacity and transform on enter; exits are instant or shorter than enters; no bounce. The global reduced-motion rule in `bps-tokens.css` covers CSS; JS animation reads `usePrefersReducedMotion()`.
+
+- T1 micro: interactive elements use explicit properties, e.g. `transition-colors duration-fast ease-out` or `transition-[color,border-color,box-shadow]`, never `transition-all`.
+- T5 disclosure: `ui/collapsible.tsx` animates height (`animate-collapsible-down/up`, 200ms); chevrons are one icon rotated with `transition-transform duration-200`. Table rows cannot animate height, so expanded rows only fade in.
+- T6 navigation: `src/app/(dashboard)/template.tsx` (keyed by pathname) and `src/app/(mobile)/m/template.tsx` wrap page content in the DS `animate-page-in` utility; sidebar, topbar and mobile tab bar do not animate. View switchers fade the new view in; calendar month changes fade the day grid (150ms).
+- T7 feedback: use the class constants in `components/shared/motion.ts` (`FADE_IN`, `FADE_IN_DOWN`, `FADE_IN_UP`, `POP_IN`) for loaded content, new list items, banners and badges. Stagger lists with `staggerStyle(index)` plus `fill-mode-backwards` (40ms per item, at most 6 items).
+- Kanban drag: the source card stays in place as a dimmed placeholder while `DragOverlay` follows the pointer; the drop animation uses 200ms DS ease-out and is off under reduced motion.
+- Registry overlays (dialog, sheet, popover, select, dropdown) take their timing from the design system; fix them upstream, not at call sites.
 - Preserve stable dimensions for toolbars, icon buttons, cards, and table cells.
 
 ## Accessibility Rules

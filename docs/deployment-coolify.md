@@ -82,7 +82,21 @@ curl --fail --silent --show-error --request POST \
 
 Cleanup removes unclaimed staged uploads after 24 hours. Schedule it separately from deadlines so storage failures do not block notifications.
 
-Configure existing assignment cron endpoints as separate tasks with the same header: `open-cycles`, `release-scheduled`, `close-cycles`, and `auto-assess` under `/api/v1/cron/penugasan/`. Choose business schedules manually and keep failure and retry separate from deadline tasks.
+Assignment cycles, each as its own task with the same header. Schedules below are in UTC (WITA = UTC+8); the use cases read dates in WITA regardless of the container time zone. Run `close-cycles` before `open-cycles` so a week that starts in a new month does not receive carry-over from the previous month.
+
+| Task | Schedule (UTC) | WITA | Endpoint |
+|---|---|---|---|
+| Close ended cycles | `5 16 * * *` | daily 00:05 | `/api/v1/cron/penugasan/close-cycles` (weekly and monthly) |
+| Open the weekly cycle | `15 16 * * 6` | Sunday 00:15 | `/api/v1/cron/penugasan/open-cycles?jenis=MINGGUAN` |
+| Scheduled releases | `*/30 * * * *` | every 30 minutes | `/api/v1/cron/penugasan/release-scheduled` |
+
+```sh
+curl --fail --silent --show-error --request POST \
+  --header "x-cron-secret: $CRON_SECRET" \
+  "https://<domain>/api/v1/cron/penugasan/close-cycles"
+```
+
+Weekly cycles are created already released, so ketua tim only delegate. If the scheduler is down, the delegation forms create and release the chosen week through `POST /api/v1/siklus-penugasan/ensure-weekly`, which also closes that tim's ended cycles first. Monthly cycles are unchanged: they open as DRAFT through `open-cycles?jenis=BULANAN` or manually, and ketua tim release them. `auto-assess` stays a manual recovery task. Keep failure and retry separate from deadline tasks.
 
 ## Backup, smoke test, and rollback
 

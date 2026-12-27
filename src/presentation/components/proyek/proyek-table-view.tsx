@@ -16,6 +16,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { FADE_IN } from "@/presentation/components/shared/motion";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import { Badge } from "@/presentation/components/registry-ui/badge";
@@ -94,7 +95,7 @@ function StatusCell({
           aria-label={`${STATUS_OPTIONS.find((option) => option.value === current)?.label ?? current}, ubah status proyek ${proyek.name}`}
         >
           <StatusBadge status={current} />
-          <ChevronDown className="h-3 w-3 text-content-tertiary opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity -ml-0.5" />
+          <ChevronDown className="h-3 w-3 text-content-tertiary opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-[opacity,transform] duration-200 ease-out group-data-[state=open]:rotate-180 group-data-[state=open]:opacity-100 -ml-0.5" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-40">
@@ -158,7 +159,7 @@ export function ProyekTableView({
   }
 
   return (
-    <SectionCard noPadding>
+    <SectionCard noPadding className={FADE_IN}>
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>

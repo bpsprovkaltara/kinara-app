@@ -2,35 +2,38 @@
 
 /**
  * Modul: Komponen: siklus-management-card.tsx
- * Tanggung jawab: Manajemen siklus mingguan sebuah tim — satu-satunya tempat
- *   ketua tim dapat membuat, merilis, menjadwalkan rilis, dan menutup siklus.
+ * Tanggung jawab: Ringkasan siklus mingguan sebuah tim di halaman Delegasi Tugas.
  *
- * Fitur:
- *   - Tampilkan semua siklus yang sudah dibuat (per baris)
- *   - Buat siklus minggu ini (jika belum ada yang aktif)
- *   - Tambah siklus minggu berikutnya dalam bulan yang sama
- *   - Rilis sekarang / jadwalkan rilis (DRAFT) — per siklus
- *   - Tutup siklus (DIRILIS/BERJALAN) — per siklus
- *   - Indikator lintas bulan saat endDate berbeda bulan dengan startDate
+ * Siklus mingguan dibuka, dirilis, dan ditutup otomatis (cron open-cycles /
+ * close-cycles, dengan cadangan `ensure-weekly` saat ketua mendelegasikan), jadi
+ * ketua tim cukup melihat satu baris status. Kontrol manual (buka minggu ini /
+ * minggu depan, rilis, jadwalkan rilis, tutup) tetap ada di bagian "Atur siklus"
+ * yang tertutup secara bawaan.
  */
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, Calendar, Clock, Loader2, Play, Plus, X } from "lucide-react";
+import { AlertTriangle, Calendar, ChevronDown, Clock, Loader2, Play, Plus, X } from "lucide-react";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
 import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/presentation/components/ui/collapsible";
+import {
   useCloseSiklus,
-  useCreateSiklus,
+  useEnsureWeeklySiklus,
   useReleaseSiklus,
   useScheduleReleaseSiklus,
   useSiklusPenugasan,
   type SiklusPenugasanDTO,
 } from "@/presentation/hooks/use-siklus-penugasan";
 import {
-  getWeekBounds,
-  getWeekBoundsForNthWeek,
+  formatRentangMinggu,
+  getWitaWeekBounds,
   isCrossMonth,
+  toIsoDate,
 } from "@/shared/utils/siklus-dates";
 
 /** Label tampilan untuk setiap nilai enum status siklus. */
@@ -52,11 +55,13 @@ const SIKLUS_STATUS_CLASS: Record<string, string> = {
   DITUTUP: "bg-muted text-content-secondary",
 };
 
+/** Jumlah siklus terbaru yang ditampilkan di bagian "Atur siklus". */
+const MAX_ROWS = 6;
+
 export interface SiklusManagementCardProps {
   timId: string;
-  /** ID periode kinerja aktif. Boleh string kosong — tombol buat siklus
-   *  disembunyikan jika tidak ada periodeId. */
-  periodeId: string;
+  /** Tidak lagi dipakai: periode diambil dari tim di server. Dipertahankan untuk kompatibilitas. */
+  periodeId?: string;
   /** Data siklus hasil batch query halaman induk; mencegah request per-card. */
   siklusItems?: SiklusPenugasanDTO[];
   /** Status loading batch dari halaman induk. */
@@ -65,12 +70,10 @@ export interface SiklusManagementCardProps {
 
 /**
  * Komponen: SiklusManagementCard.
- * Panel manajemen siklus mingguan — menampilkan seluruh daftar siklus tim
- * beserta tombol aksi per baris (rilis/tutup/jadwalkan).
+ * Satu baris status minggu ini + bagian "Atur siklus" yang bisa dibuka.
  */
 export function SiklusManagementCard({
   timId,
-  periodeId,
   siklusItems,
   isBatchLoading,
 }: SiklusManagementCardProps) {
@@ -79,73 +82,45 @@ export function SiklusManagementCard({
     enabled: !usesBatchData,
   });
 
-  const now = useMemo(() => new Date(), []);
-  // API mengembalikan urutan desc (terbaru dulu); balik ke asc untuk tampilan kronologis
-  const siklusList = useMemo(
-    () => [...(siklusItems ?? siklusRes?.data ?? [])].reverse(),
+  const minggu = useMemo(() => {
+    const now = new Date();
+    return { ini: getWitaWeekBounds(now, 0), depan: getWitaWeekBounds(now, 1) };
+  }, []);
+
+  // API mengembalikan urutan desc (terbaru dulu)
+  const siklusDesc = useMemo(
+    () => siklusItems ?? siklusRes?.data ?? [],
     [siklusItems, siklusRes?.data],
   );
-
-  // Siklus bulan berjalan — dipakai untuk menentukan slot minggu berikutnya
-  const siklusBulanIni = useMemo(
-    () =>
-      siklusList.filter((s) => {
-        const start = new Date(s.startDate);
-        return (
-          start.getMonth() === now.getMonth() && start.getFullYear() === now.getFullYear()
-        );
-      }),
-    [siklusList, now],
+  const siklusIni = siklusDesc.find(
+    (s) => s.startDate.slice(0, 10) === toIsoDate(minggu.ini.start) && s.status !== "DITUTUP",
   );
-
-  // Ada siklus aktif (belum ditutup) — tentukan apakah perlu tampilkan tombol "Buat minggu ini"
-  const hasActiveSiklus = siklusList.some(
-    (s) => s.status === "DRAFT" || s.status === "DIRILIS" || s.status === "BERJALAN",
+  const siklusDepan = siklusDesc.find(
+    (s) => s.startDate.slice(0, 10) === toIsoDate(minggu.depan.start) && s.status !== "DITUTUP",
   );
+  // Tampilkan kronologis (lama → baru) untuk beberapa siklus terakhir
+  const rows = useMemo(() => siklusDesc.slice(0, MAX_ROWS).reverse(), [siklusDesc]);
 
-  // Cek apakah masih ada minggu berikutnya di bulan ini yang belum dibuat
-  const canAddNextWeek = useMemo(() => {
-    const nextN = siklusBulanIni.length + 1;
-    const bounds = getWeekBoundsForNthWeek(now.getFullYear(), now.getMonth() + 1, nextN);
-    return bounds.start.getMonth() === now.getMonth();
-  }, [siklusBulanIni.length, now]);
-
-  const createSiklus = useCreateSiklus();
+  const ensureSiklus = useEnsureWeeklySiklus();
   const releaseSiklus = useReleaseSiklus();
   const closeSiklus = useCloseSiklus();
   const scheduleRelease = useScheduleReleaseSiklus();
 
+  const [manageOpen, setManageOpen] = useState(false);
   // Melacak siklus mana yang form-jadwalkan-rilis-nya sedang terbuka
   const [scheduleFormSiklusId, setScheduleFormSiklusId] = useState<string | null>(null);
   const [scheduleDateTimeInput, setScheduleDateTimeInput] = useState("");
   const [scheduleError, setScheduleError] = useState("");
+  const [ensureError, setEnsureError] = useState("");
 
-  /** Buat siklus mingguan baru untuk minggu berjalan. */
-  async function handleBuatSiklus() {
-    if (!timId || !periodeId) return;
-    const { start, end } = getWeekBounds(new Date());
-    await createSiklus.mutateAsync({
-      timId,
-      periodeKinerjaId: periodeId,
-      jenis: "MINGGUAN",
-      startDate: start.toISOString().slice(0, 10),
-      endDate: end.toISOString().slice(0, 10),
-    });
-  }
-
-  /** Buat siklus minggu berikutnya dalam bulan berjalan. */
-  async function handleTambahMingguBerikutnya() {
-    if (!timId || !periodeId) return;
-    const nextN = siklusBulanIni.length + 1;
-    const bounds = getWeekBoundsForNthWeek(now.getFullYear(), now.getMonth() + 1, nextN);
-    if (bounds.start.getMonth() !== now.getMonth()) return;
-    await createSiklus.mutateAsync({
-      timId,
-      periodeKinerjaId: periodeId,
-      jenis: "MINGGUAN",
-      startDate: bounds.start.toISOString().slice(0, 10),
-      endDate: bounds.end.toISOString().slice(0, 10),
-    });
+  /** Buka (buat + rilis) siklus minggu ini atau minggu depan lewat server. */
+  async function handleBuka(mingguPilihan: "INI" | "DEPAN") {
+    setEnsureError("");
+    try {
+      await ensureSiklus.mutateAsync({ timId, minggu: mingguPilihan });
+    } catch (e) {
+      setEnsureError(e instanceof Error ? e.message : "Gagal membuka siklus");
+    }
   }
 
   /** Buka form jadwal rilis untuk siklus tertentu. */
@@ -179,7 +154,7 @@ export function SiklusManagementCard({
   }
 
   const fmt = (iso: string) =>
-    new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+    new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "UTC" });
 
   if (isLoading || (usesBatchData && isBatchLoading)) {
     return (
@@ -190,75 +165,101 @@ export function SiklusManagementCard({
     );
   }
 
+  const statusIni = !siklusIni
+    ? { label: "Dibuka otomatis", className: "bg-muted text-content-secondary" }
+    : siklusIni.status === "DRAFT"
+      ? { label: "Belum dirilis", className: SIKLUS_STATUS_CLASS.DRAFT }
+      : { label: "Berjalan", className: SIKLUS_STATUS_CLASS.BERJALAN };
+
   return (
-    <div className="space-y-2">
-      <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
-        Siklus mingguan
-      </p>
-
-      {/* Daftar semua siklus — satu baris per siklus */}
-      {siklusList.length > 0 ? (
-        <div className="space-y-1.5">
-          {siklusList.map((siklus) => (
-            <SiklusRow
-              key={siklus.id}
-              siklus={siklus}
-              fmt={fmt}
-              isScheduleFormOpen={scheduleFormSiklusId === siklus.id}
-              scheduleDateTimeInput={scheduleDateTimeInput}
-              scheduleError={scheduleError}
-              onRelease={() => releaseSiklus.mutateAsync(siklus.id)}
-              onClose={() => closeSiklus.mutateAsync({ siklusId: siklus.id })}
-              onOpenScheduleForm={() => openScheduleForm(siklus.id)}
-              onCloseScheduleForm={closeScheduleForm}
-              onScheduleDateTimeChange={setScheduleDateTimeInput}
-              onSaveSchedule={handleScheduleRelease}
-              isReleasePending={releaseSiklus.isPending}
-              isClosePending={closeSiklus.isPending}
-              isSchedulePending={scheduleRelease.isPending}
-            />
-          ))}
+    <Collapsible open={manageOpen} onOpenChange={setManageOpen} className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="space-y-0.5">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="font-medium text-foreground">
+              Minggu ini, {formatRentangMinggu(minggu.ini.start, minggu.ini.end)}
+            </span>
+            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusIni.className}`}>
+              {statusIni.label}
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Siklus mingguan dibuka dan ditutup otomatis. Anda cukup membagi tugas.
+          </p>
         </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">Belum ada siklus minggu ini</p>
-      )}
-
-      {/* Tombol buat/tambah siklus */}
-      <div className="flex flex-wrap gap-2">
-        {!hasActiveSiklus && periodeId && (
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={handleBuatSiklus}
-            disabled={createSiklus.isPending}
-          >
-            {createSiklus.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
-            ) : (
-              <Plus className="h-3.5 w-3.5 mr-1" />
-            )}
-            Buat siklus minggu ini
+        <CollapsibleTrigger asChild>
+          <Button size="sm" variant="ghost" className="gap-1 text-muted-foreground">
+            Atur siklus
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform duration-200 ${manageOpen ? "rotate-180" : ""}`}
+            />
           </Button>
-        )}
-
-        {siklusBulanIni.length > 0 && canAddNextWeek && periodeId && (
-          <Button
-            size="sm"
-            variant="outline"
-            className="border-dashed"
-            onClick={handleTambahMingguBerikutnya}
-            disabled={createSiklus.isPending}
-          >
-            {createSiklus.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
-            ) : (
-              <Plus className="h-3.5 w-3.5 mr-1" />
-            )}
-            Tambah minggu berikutnya
-          </Button>
-        )}
+        </CollapsibleTrigger>
       </div>
-    </div>
+
+      <CollapsibleContent className="space-y-2 border-t border-border pt-3">
+        {rows.length > 0 ? (
+          <div className="space-y-1.5">
+            {rows.map((siklus) => (
+              <SiklusRow
+                key={siklus.id}
+                siklus={siklus}
+                fmt={fmt}
+                isScheduleFormOpen={scheduleFormSiklusId === siklus.id}
+                scheduleDateTimeInput={scheduleDateTimeInput}
+                scheduleError={scheduleError}
+                onRelease={() => releaseSiklus.mutateAsync(siklus.id)}
+                onClose={() => closeSiklus.mutateAsync({ siklusId: siklus.id })}
+                onOpenScheduleForm={() => openScheduleForm(siklus.id)}
+                onCloseScheduleForm={closeScheduleForm}
+                onScheduleDateTimeChange={setScheduleDateTimeInput}
+                onSaveSchedule={handleScheduleRelease}
+                isReleasePending={releaseSiklus.isPending}
+                isClosePending={closeSiklus.isPending}
+                isSchedulePending={scheduleRelease.isPending}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">Belum ada siklus untuk tim ini.</p>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          {!siklusIni && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => handleBuka("INI")}
+              disabled={ensureSiklus.isPending}
+            >
+              {ensureSiklus.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
+              ) : (
+                <Plus className="h-3.5 w-3.5 mr-1" />
+              )}
+              Buka minggu ini
+            </Button>
+          )}
+          {!siklusDepan && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-dashed"
+              onClick={() => handleBuka("DEPAN")}
+              disabled={ensureSiklus.isPending}
+            >
+              {ensureSiklus.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
+              ) : (
+                <Plus className="h-3.5 w-3.5 mr-1" />
+              )}
+              Buka minggu depan
+            </Button>
+          )}
+        </div>
+        {ensureError && <p className="text-xs text-destructive">{ensureError}</p>}
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 

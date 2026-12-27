@@ -147,6 +147,7 @@ The following paths and exported methods are derived from the route files in thi
 | `/api/v1/siklus-penugasan/[id]/close` | `POST` |
 | `/api/v1/siklus-penugasan/[id]/release` | `POST` |
 | `/api/v1/siklus-penugasan/[id]/schedule-release` | `POST` |
+| `/api/v1/siklus-penugasan/ensure-weekly` | `POST` |
 | `/api/v1/siklus-penugasan` | `GET`, `POST` |
 | `/api/v1/tim/[id]/anggota/[anggotaId]` | `PATCH`, `DELETE` |
 | `/api/v1/tim/[id]/anggota` | `GET`, `POST` |

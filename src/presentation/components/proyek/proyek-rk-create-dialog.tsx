@@ -118,7 +118,7 @@ export function ProyekRkCreateDialog({
             <textarea
               rows={3}
               placeholder="Deskripsi (opsional)"
-              className="w-full px-4 py-2.5 rounded-xl border border-border text-sm text-foreground placeholder:text-content-tertiary hover:border-border-strong focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
+              className="w-full px-4 py-2.5 rounded-xl border border-border text-sm text-foreground placeholder:text-content-tertiary hover:border-border-strong focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-[color,border-color,box-shadow] duration-fast ease-out resize-none"
               value={rkForm.description}
               onChange={(e) =>
                 setRKForm({ ...rkForm, description: e.target.value })

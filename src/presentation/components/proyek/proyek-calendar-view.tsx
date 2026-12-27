@@ -20,6 +20,7 @@ import {
 } from "date-fns";
 import { ChevronLeft, ChevronRight, Loader2, FolderKanban } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { FADE_IN } from "@/presentation/components/shared/motion";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { Button } from "@/presentation/components/registry-ui/button";
 
@@ -140,7 +141,7 @@ export function ProyekCalendarView({
   }
 
   return (
-    <SectionCard noPadding>
+    <SectionCard noPadding className={FADE_IN}>
       {/* Calendar header */}
       <div className="flex items-center justify-between border-b px-6 py-4">
         <div className="flex items-center gap-2">
@@ -189,7 +190,11 @@ export function ProyekCalendarView({
       </div>
 
       {/* Calendar grid */}
-      <div className="grid grid-cols-7">
+      {/* Kunci bulan: grid hari memudar masuk saat berpindah bulan (150ms, tanpa geser). */}
+      <div
+        key={`${currentMonth.getFullYear()}-${currentMonth.getMonth()}`}
+        className="grid grid-cols-7 animate-in fade-in-0 duration-150 ease-out"
+      >
         {calendarDays.map((day, idx) => {
           const dateStr = format(day, "yyyy-MM-dd");
           const dayProyek = proyekByDate[dateStr] || [];

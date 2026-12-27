@@ -106,7 +106,7 @@ A team lead is not a role; Kinara records `AnggotaTim.isKetua`. Development seed
 - CI sets `forbidOnly` and `failOnFlakyTests` with one trace retry; a pass after retry still fails. Local retry is zero.
 - Locally and in CI, Playwright runs one worker. Scenarios use a shared test database and some update seeded team membership.
 - To test a build started separately, set `E2E_BASE_URL` to its origin and configure the server with the same `AUTH_URL` and a seeded test database. Install Chromium once with `bunx playwright install chromium`.
-- Traces, screenshots and videos are saved under ignored `test-results/` only on failure. CI runs E2E on each PR and uploads this directory on failure.
+- Traces, screenshots and videos are saved under ignored `test-results/` only on failure, except `tests/e2e/motion-recording.spec.ts`, which always records video (desktop 1280×720 and phone 390×844 walkthroughs of page transitions, sidebar, dialogs, sheets, popovers and tabs, with fixed pauses for manual review). CI runs E2E on each PR and uploads this directory on failure. CI also uploads the motion videos on every run as the `motion-recording` artifact (7 days).
 
 Kinara enforces role access in APIs rather than page routing: pages for another role can open, but menus are hidden and APIs return 403.
 

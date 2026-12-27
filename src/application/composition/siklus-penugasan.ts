@@ -16,6 +16,7 @@ import { CloseSiklusPenugasanUseCase } from '@/core/use-cases/siklus-penugasan/C
 import { OpenCyclesForActiveTimsUseCase } from '@/core/use-cases/siklus-penugasan/OpenCyclesForActiveTims';
 import { ReleaseDueScheduledCyclesUseCase } from '@/core/use-cases/siklus-penugasan/ReleaseDueScheduledCycles';
 import { CloseDueCyclesForActiveTimsUseCase } from '@/core/use-cases/siklus-penugasan/CloseDueCyclesForActiveTims';
+import { EnsureWeeklySiklusUseCase } from '@/core/use-cases/siklus-penugasan/EnsureWeeklySiklus';
 import { ReleaseSiklusPushNotifier } from '@/application/services/release-siklus-push-notifier';
 import { PrismaReleaseSiklusRecipientProvider } from '@/infrastructure/notifications/PrismaReleaseSiklusRecipientProvider';
 import { NullPushNotificationSender } from '@/infrastructure/notifications/NullPushNotificationSender';
@@ -77,6 +78,17 @@ export function resolveReleaseSiklusPushNotifier() {
 export function resolveCloseDueCyclesForActiveTimsUseCase() {
   return new CloseDueCyclesForActiveTimsUseCase(
     siklusRepo(),
+    new PrismaAktivitasRepository(prisma),
+    new PrismaLaporanBulananRepository(prisma),
+    prisma,
+  );
+}
+
+/** Cadangan penjadwal: pastikan siklus mingguan tim ada dan dirilis saat ketua mendelegasikan. */
+export function resolveEnsureWeeklySiklusUseCase() {
+  return new EnsureWeeklySiklusUseCase(
+    siklusRepo(),
+    new PrismaTimRepository(prisma),
     new PrismaAktivitasRepository(prisma),
     new PrismaLaporanBulananRepository(prisma),
     prisma,

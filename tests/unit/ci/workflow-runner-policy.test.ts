@@ -147,6 +147,7 @@ describe('ci.yml pada runner bersama bps6500', () => {
         "${{ always() && env.CI_OWNS_RESOURCES == '1' }}", // cleanup E2E container
         "${{ always() && env.CI_OWNS_RESOURCES == '1' }}", // cleanup E2E image
         'failure()',
+        'always()', // unggah video rekaman gerak (motion-recording) walau suite gagal
       ].sort(),
     );
   });
