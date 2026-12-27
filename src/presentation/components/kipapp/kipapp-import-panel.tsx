@@ -39,6 +39,10 @@ import {
   KIPAPP_IMPORT_SCOPES,
   type KipappImportScope,
 } from '@/shared/kipapp-bridge/protocol';
+import {
+  KipappUnregisteredPegawai,
+  splitKipappErrorDetails,
+} from '@/presentation/components/kipapp/kipapp-unregistered-pegawai';
 
 const STEP_STATUS_META: Record<
   KipappImportStepStatus,
@@ -92,6 +96,7 @@ function StepIcon({ status }: { status: KipappImportStepStatus }) {
 
 function StepRow({ step }: { step: KipappImportStepState }) {
   const meta = STEP_STATUS_META[step.status];
+  const { unregistered, others } = splitKipappErrorDetails(step.errorDetails);
 
   return (
     <div className="space-y-2 rounded-lg border border-border-default bg-background p-3">
@@ -131,13 +136,15 @@ function StepRow({ step }: { step: KipappImportStepState }) {
         </p>
       )}
 
-      {step.errorDetails.length > 0 && (
+      <KipappUnregisteredPegawai messages={unregistered} />
+
+      {others.length > 0 && (
         <div className="rounded-md border border-amber-200/80 bg-amber-50/50 p-2.5 text-xs dark:border-amber-900 dark:bg-amber-950/20">
           <p className="mb-1 font-medium text-amber-900 dark:text-amber-200">
-            Rincian galat entri ({step.errorDetails.length}):
+            Rincian galat entri ({others.length}):
           </p>
           <ul className="space-y-1 text-amber-900/90 dark:text-amber-200/90">
-            {step.errorDetails.map((detail, idx) => (
+            {others.map((detail, idx) => (
               <li key={idx}>
                 <span className="font-mono">
                   #{detail.entryIndex + 1}

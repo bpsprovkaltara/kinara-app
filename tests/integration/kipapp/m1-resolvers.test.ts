@@ -44,7 +44,7 @@ describe('resolver KIPAPP M1', () => {
     for (const nip of ['123', `1980${graph.prefix.padStart(10, '0')}9999`]) {
       await expect(
         prisma.$transaction((tx) => resolvePegawai(tx, { kipappPegawaiId: `x${graph.prefix}`, nip }, emptyEntityCounters())),
-      ).rejects.toMatchObject({ code: 'PEGAWAI_UNRESOLVED', message: expect.stringMatching(/sync Menara/) });
+      ).rejects.toMatchObject({ code: 'PEGAWAI_UNRESOLVED', message: expect.stringMatching(/belum terdaftar di Kinara/) });
     }
   });
 

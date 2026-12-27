@@ -78,7 +78,8 @@ export type KipappScopeHandler<T, U> = {
     prisma: PrismaClient,
     valid: ValidEntry<T>[],
   ): Promise<{ units: EntryUnit<U>[]; errors: EntryErrorDetail[] }>;
-  apply(tx: Tx, value: U, counters: EntityCounters): Promise<void | { warnings?: string[] }>;
+  /** `unregistered`: pesan per pegawai yang dilewati karena belum ada di Kinara; entrinya tetap masuk. */
+  apply(tx: Tx, value: U, counters: EntityCounters): Promise<void | { warnings?: string[]; unregistered?: Iterable<string> }>;
 };
 
 /** Dipanggil di awal setiap transaksi entri; melempar `KipappLeaseLostError` bila lease hilang. */
@@ -208,14 +209,17 @@ export async function runEntries<T, U>(
   for (let i = 0; i < prepared.units.length; i += 1) {
     const unit = prepared.units[i];
     try {
-      const unitCounters = await prisma.$transaction(async (tx) => {
+      const { local: unitCounters, applied } = await prisma.$transaction(async (tx) => {
         await fence(tx);
         const local = emptyEntityCounters();
         const applied = await handler.apply(tx, unit.value, local);
-        if (applied?.warnings) warnings.push(...applied.warnings);
-        return local;
+        return { local, applied };
       }, KIPAPP_ENTRY_TX_OPTIONS);
-      // Counter digabung hanya setelah commit.
+      // Counter dan laporan digabung hanya setelah commit.
+      if (applied?.warnings) warnings.push(...applied.warnings);
+      for (const message of applied?.unregistered ?? []) {
+        errorDetails.push({ entryIndex: unit.entries[0], externalId: unit.externalId, code: 'PEGAWAI_UNRESOLVED', message });
+      }
       counters.inserted += unitCounters.inserted;
       counters.updated += unitCounters.updated;
       counters.skipped += unitCounters.skipped;
@@ -243,6 +247,11 @@ export async function runEntries<T, U>(
   }
 
   errorDetails.sort((a, b) => a.entryIndex - b.entryIndex);
-  const status: ImportStatus = fatalMessage || succeeded === 0 ? 'ERROR' : counters.failed > 0 ? 'PARTIAL' : 'OK';
-  return { status, counters, errorDetails, committedUnits, errorMessage: fatalMessage ?? errorDetails[0]?.message, warnings };
+  // PARTIAL walau `failed` 0: entri yang melewati pegawai belum terdaftar belum lengkap.
+  const status: ImportStatus = fatalMessage || succeeded === 0 ? 'ERROR' : errorDetails.length > 0 ? 'PARTIAL' : 'OK';
+  const unregistered = new Set(errorDetails.filter((detail) => detail.code === 'PEGAWAI_UNRESOLVED').map((detail) => detail.message));
+  const errorMessage = fatalMessage
+    ?? errorDetails.find((detail) => detail.code !== 'PEGAWAI_UNRESOLVED')?.message
+    ?? (unregistered.size > 0 ? `${unregistered.size} pegawai belum terdaftar di Kinara. Lengkapi lewat sync Menara, lalu impor ulang.` : undefined);
+  return { status, counters, errorDetails, committedUnits, errorMessage, warnings };
 }
