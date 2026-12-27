@@ -9,7 +9,7 @@ import { KipappEntryError, singleUnits, type KipappScopeHandler } from '@/applic
 import {
   ensureRkKetuaChain,
   resolveOrganisasi,
-  resolvePegawai,
+  resolveRegisteredPegawai,
   resolvePeriode,
   upsertProyek,
   upsertProyekPic,
@@ -74,8 +74,10 @@ export const proyekHandler: KipappScopeHandler<ProyekEntry, ProyekEntry> = {
 
     // Satu orang bisa muncul dua kali dengan ID KIPAPP berbeda; admin bila salah satu barisnya admin.
     const isAdminByPegawai = new Map<string, boolean>();
+    const unregistered = new Set<string>();
     for (const anggota of entry.anggota) {
-      const pegawai = await resolvePegawai(tx, { kipappPegawaiId: anggota.pegawaiid, nip: anggota.nipbaru || '' }, c);
+      const pegawai = await resolveRegisteredPegawai(tx, { kipappPegawaiId: anggota.pegawaiid, nip: anggota.nipbaru || '', nama: anggota.nama }, c, unregistered);
+      if (!pegawai) continue;
       isAdminByPegawai.set(pegawai.id, isAdminByPegawai.get(pegawai.id) || isFlagOn(anggota.isadmin));
     }
     // KIPAPP boleh punya beberapa admin per proyek, Kinara hanya satu PIC utama: pertahankan yang
@@ -93,5 +95,6 @@ export const proyekHandler: KipappScopeHandler<ProyekEntry, ProyekEntry> = {
     for (const event of pendingTeamChanges) {
       await recordTimTeamChange(tx, event);
     }
+    return { unregistered };
   },
 };

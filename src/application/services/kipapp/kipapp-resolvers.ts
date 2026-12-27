@@ -187,10 +187,15 @@ export async function resolveOrganisasi(
 export type PegawaiRef = {
   kipappPegawaiId: string;
   nip: string;
+  nama?: string;
   jabatanId?: string | null;
   gelarDepan?: string | null;
   gelarBelakang?: string | null;
 };
+
+export function isNip18(nip: string): boolean {
+  return /^\d{18}$/.test(nip);
+}
 
 /**
  * Pegawai tidak pernah dibuat oleh KIPAPP: harus sudah ada dari Menara.
@@ -204,18 +209,10 @@ export async function resolvePegawai(tx: Tx, ref: PegawaiRef, c: EntityCounters)
     return anchored;
   }
 
-  if (!/^\d{18}$/.test(ref.nip)) {
-    throw new KipappEntryError(
-      'PEGAWAI_UNRESOLVED',
-      `Pegawai KIPAPP ${ref.kipappPegawaiId} belum memiliki NIP Menara yang valid. Jalankan sync Menara lebih dahulu.`,
-    );
-  }
-  const byNip = await tx.pegawai.findFirst({ where: { nip: ref.nip, deletedAt: null } });
+  const byNip = isNip18(ref.nip) ? await tx.pegawai.findFirst({ where: { nip: ref.nip, deletedAt: null } }) : null;
   if (!byNip) {
-    throw new KipappEntryError(
-      'PEGAWAI_UNRESOLVED',
-      `NIP ${ref.nip} belum tersedia dari Menara. Jalankan sync Menara lebih dahulu sebelum import KIPAPP.`,
-    );
+    const identitas = isNip18(ref.nip) ? `NIP ${ref.nip}` : `ID KIPAPP ${ref.kipappPegawaiId}, tanpa NIP valid`;
+    throw new KipappEntryError('PEGAWAI_UNRESOLVED', `${ref.nama?.trim() || 'Pegawai'} (${identitas}) belum terdaftar di Kinara`);
   }
   // KIPAPP memberi satu orang lebih dari satu `pegawaiid`; NIP 18 digit yang menentukan orangnya.
   // Tautan pertama dipertahankan supaya tidak bolak-balik antar-impor.
@@ -235,6 +232,21 @@ export async function resolvePegawai(tx: Tx, ref: PegawaiRef, c: EntityCounters)
   });
   record(c, 'updated');
   return linked;
+}
+
+/**
+ * Untuk anggota tim/proyek: pegawai belum terdaftar dicatat ke `unregistered` dan dilewati (`null`),
+ * supaya satu orang tidak menggagalkan seluruh entri. Aman ditangkap di dalam transaksi karena
+ * galatnya dilempar sebelum ada write; galat lain tetap menggagalkan entri.
+ */
+export async function resolveRegisteredPegawai(tx: Tx, ref: PegawaiRef, c: EntityCounters, unregistered: Set<string>) {
+  try {
+    return await resolvePegawai(tx, ref, c);
+  } catch (error) {
+    if (!(error instanceof KipappEntryError) || error.code !== 'PEGAWAI_UNRESOLVED') throw error;
+    unregistered.add(error.message);
+    return null;
+  }
 }
 
 /** Nama non-kosong dari payload. String kosong tidak menimpa dan tidak dipakai saat buat. */

@@ -33,6 +33,10 @@ import {
   type KipappBatchItem,
   type KipappEntryErrorDetail,
 } from '@/presentation/hooks/use-kipapp-integration';
+import {
+  KipappUnregisteredPegawai,
+  splitKipappErrorDetails,
+} from '@/presentation/components/kipapp/kipapp-unregistered-pegawai';
 
 const BATCH_STATUS_BADGE: Record<string, string> = {
   OK: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
@@ -183,7 +187,9 @@ export function KipappBatchHistoryCard() {
               <TableBody>
                 {batches.map((batch) => {
                   const latestPayload = batch.payloads?.[0];
-                  const details = normalizeErrorDetails(batch.errorDetails);
+                  const { unregistered, others: details } = splitKipappErrorDetails(
+                    normalizeErrorDetails(batch.errorDetails),
+                  );
                   const isRowReprocessing =
                     latestPayload !== undefined && reprocessingId === latestPayload.id;
 
@@ -214,6 +220,7 @@ export function KipappBatchHistoryCard() {
                             {batch.errorMessage}
                           </p>
                         )}
+                        <KipappUnregisteredPegawai messages={unregistered} limit={3} />
                         {details.length > 0 ? (
                           <ul className="space-y-0.5 text-content-secondary">
                             {details.slice(0, 3).map((detail, idx) => (
@@ -229,7 +236,7 @@ export function KipappBatchHistoryCard() {
                               <li>+{details.length - 3} galat lainnya</li>
                             )}
                           </ul>
-                        ) : !batch.errorMessage ? (
+                        ) : !batch.errorMessage && unregistered.length === 0 ? (
                           <span className="text-content-secondary">-</span>
                         ) : null}
                       </TableCell>
