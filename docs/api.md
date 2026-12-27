@@ -28,6 +28,10 @@ curl --fail http://localhost:3000/api/health
 
 AUDITOR can read records within the same visibility rules as before. Domain mutations return HTTP 403 with `AUTHORIZATION_ERROR`, including updates to notification read status and upload requests. Login and logout remain available.
 
+## Aktivitas status counts
+
+`GET /api/v1/aktivitas?includeStatusCounts=true` adds `statusCounts`, an object of status to number of activities, next to `total` and `pagination`. It covers every page of the actor's visible list under the other filters and ignores `status`, so the numbers stay the same while one status is selected. Statuses without activities are left out.
+
 ## Bahan tags
 
 `GET /api/v1/bahan/tags` requires the authenticated employee’s own `unitKerjaId`. It returns up to 50 distinct lowercase tags from active unit Bahan and the viewer’s personal Bahan. Use the optional `search` parameter to filter by a case-insensitive substring. Requests for another unit return HTTP 403.

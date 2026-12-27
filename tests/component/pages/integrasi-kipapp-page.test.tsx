@@ -310,6 +310,12 @@ describe('halaman Integrasi KIPAPP (/integrasi/kipapp)', () => {
             code: 'PARENT_MISSING',
             message: 'RK Ketua induk tidak ditemukan',
           },
+          // Orang yang sama dilaporkan dua proyek; riwayat menampilkannya sekali.
+          ...[2, 3].map((entryIndex) => ({
+            entryIndex,
+            code: 'PEGAWAI_UNRESOLVED',
+            message: 'Orang Baru (NIP 199001012015011001) belum terdaftar di Kinara',
+          })),
         ],
         createdById: 'user-1',
         createdAt: '2026-04-01T08:00:00.000Z',
@@ -354,6 +360,8 @@ describe('halaman Integrasi KIPAPP (/integrasi/kipapp)', () => {
     renderIntegrasiPage(bridge);
 
     expect(await screen.findByText(/RK Ketua induk tidak ditemukan/)).toBeTruthy();
+    expect(screen.getByText('Pegawai belum terdaftar (1):')).toBeTruthy();
+    expect(screen.getAllByText(/Orang Baru/)).toHaveLength(1);
 
     const reprocessButton = screen.getByRole('button', { name: /Proses Ulang/i });
     await act(async () => {

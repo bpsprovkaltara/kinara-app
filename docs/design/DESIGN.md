@@ -100,6 +100,22 @@ Forms:
 - Use destructive confirmation dialogs (`confirm-action-dialog`) for delete actions.
 - Use `disabled` states while submitting.
 
+Form containers and sizes follow the design system's [form containers](https://github.com/bpsprovkaltara/design-system/blob/main/docs/form-containers.md), which holds the full rules and wins if this summary differs:
+
+| Fields | Container | `className` |
+| --- | --- | --- |
+| 1–3 | Modal (`registry-ui/dialog`) | `sm:max-w-md max-h-[85vh] overflow-y-auto` |
+| 4–6, or a picker | Modal | `sm:max-w-lg max-h-[85vh] overflow-y-auto` |
+| 7–10 | Drawer (`shared/form-sheet.tsx`) | `sm:max-w-xl lg:max-w-xl` |
+| 11–15, or rows the user can add | Drawer | `sm:max-w-xl lg:max-w-2xl` |
+| More than 15, or any form with steps, tabs, a searchable table or another form inside | Page of the record, like `/proyek/[id]` | none |
+
+- Every input counts, optional ones too; a date range is two.
+- The same record uses one form component, one container and one size everywhere, for create and edit.
+- Always pass the drawer size: the local `FormSheet` defaults to 512px, narrower than the standard. Always write the `sm:` prefix: `max-w-2xl` alone leaves a modal at 512px.
+- Ask before closing a form with unsaved input; a click outside closes modals and drawers alike.
+- Older forms do not all follow this yet. Do not copy the container of a neighboring form: count the fields. Not yet moved: Kegiatan, Proyek, Pegawai, Aktivitas inside a project, Buat Tim, and Kelola Anggota Tim.
+
 Task views:
 
 - Table for precision, kanban for status flow, calendar for due dates, timeline for scheduling.
