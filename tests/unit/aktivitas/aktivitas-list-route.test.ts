@@ -59,7 +59,7 @@ describe('route /api/v1/aktivitas', () => {
 
     mocks.list.mockResolvedValueOnce(ok({ data: [], total: 0, statusCounts: undefined }));
     expect(await (await get('')).json()).not.toHaveProperty('statusCounts');
-    expect(mocks.list.mock.calls[0][0].includeStatusCounts).toBe(false);
+    expect(mocks.list.mock.calls[0][0].includeStatusCounts).toBeUndefined();
 
     mocks.list.mockResolvedValueOnce(ok({ data: [], total: 0, statusCounts: { TODO: 3, DONE: 21 } }));
     const json = await (await get('?includeStatusCounts=true&status=TODO')).json();

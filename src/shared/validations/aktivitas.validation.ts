@@ -190,7 +190,7 @@ export const AktivitasListQuerySchema = z.object({
       v === undefined ? undefined : v.split(',').map((s) => s.trim()).filter(Boolean),
     )
     .pipe(z.array(StatusTautanEnum).min(1, 'statusTautan tidak boleh kosong').optional()),
-  includeStatusCounts: z.enum(['true', 'false']).optional().transform((v) => v === 'true'),
+  includeStatusCounts: z.enum(['true', 'false']).optional().transform((v) => (v === undefined ? undefined : v === 'true')),
   page: z.coerce.number().int().min(1, 'Page must be greater than 0').optional().default(1),
   limit: z.coerce
     .number()
