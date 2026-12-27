@@ -1,33 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { lazy, Suspense, useState, type ComponentProps, type CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import { Button } from '@/presentation/components/registry-ui/button';
 import { cn } from '@/shared/utils/cn';
 import { KinaraMark } from '@/presentation/components/shared/kinara-mark';
+import { Cloth } from './cloth';
 import { useWebGL } from './use-webgl';
-
-const Weave = lazy(() => import('./weave'));
-
-/** Kain bergerak di atas gambar diamnya, sehingga peramban tanpa WebGL tetap menampilkan tenunan. */
-function Cloth({
-  still,
-  upright,
-  ready,
-  eager,
-  ...scene
-}: { still: string; upright?: string; ready: boolean; eager?: boolean } & ComponentProps<typeof Weave>) {
-  return (
-    <>
-      <picture>
-        {upright && <source media="(max-aspect-ratio: 4/5)" srcSet={upright} />}
-        <img src={still} alt="" loading={eager ? 'eager' : 'lazy'} className="absolute inset-0 size-full object-cover" />
-      </picture>
-      <Suspense>{ready && <Weave {...scene} />}</Suspense>
-    </>
-  );
-}
 
 const wrap = 'mx-auto max-w-[86rem] px-5 sm:px-10';
 const heading = 'text-[clamp(2.25rem,4.6vw,4.25rem)] leading-[1.03]';

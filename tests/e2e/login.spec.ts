@@ -30,6 +30,8 @@ test.describe('form login', () => {
     await expectNoSeriousA11yViolations(page);
     await page.getByRole('link', { name: 'Masuk ke Kinara' }).first().click();
     await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Masuk ke Kinara' })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
   });
 
   test('tanpa sesi, dashboard dialihkan ke login', async ({ page }) => {
