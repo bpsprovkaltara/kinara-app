@@ -669,7 +669,7 @@ jobs:
       - name: TEMP print screenshots
         if: always()
         run: |
-          for f in test-results/status-kipapp/*.png; do
+          for f in test-results/ui-screenshots/1*.png; do
             [ -f "$f" ] || continue
             echo "SHOT-BEGIN $(basename "$f")"
             base64 -w 3000 "$f"

@@ -52,8 +52,7 @@ import {
   selectKipappReadyToSendItems,
   useKipappKirimBulk,
 } from "@/presentation/hooks/use-kipapp-kirim-bulk";
-import { KipappConnectionCard } from "@/presentation/components/kipapp/kipapp-connection-card";
-import { KipappIdentityGuardGate } from "@/presentation/components/kipapp/kipapp-identity-guard-gate";
+import { KipappStatusPopover } from "@/presentation/components/kipapp/kipapp-status-popover";
 import { TaskKipappBulkDialog } from "@/presentation/components/task/task-kipapp-bulk-dialog";
 import { useSearchQueryParam } from "@/presentation/hooks/use-search-query-param";
 
@@ -510,20 +509,27 @@ export default function TaskPage() {
         {/* Stats */}
         <TaskStatsCards stats={stats} />
 
-        {/* Grup toggle, bukan tablist: pilihan ini memfilter daftar yang sama, tanpa panel terpisah. */}
-        <div role="group" aria-label="Keadaan tautan aktivitas" className="flex flex-wrap gap-2">
-          {TAUTAN_OPTIONS.map((opt) => (
-            <Button
-              key={opt.value}
-              type="button"
-              size="sm"
-              variant={tautanView === opt.value ? "default" : "outline"}
-              aria-pressed={tautanView === opt.value}
-              onClick={() => setTautanView(opt.value)}
-            >
-              {opt.label}
-            </Button>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Grup toggle, bukan tablist: pilihan ini memfilter daftar yang sama, tanpa panel terpisah. */}
+          <div role="group" aria-label="Keadaan tautan aktivitas" className="flex flex-wrap gap-2">
+            {TAUTAN_OPTIONS.map((opt) => (
+              <Button
+                key={opt.value}
+                type="button"
+                size="sm"
+                variant={tautanView === opt.value ? "default" : "outline"}
+                aria-pressed={tautanView === opt.value}
+                onClick={() => setTautanView(opt.value)}
+              >
+                {opt.label}
+              </Button>
+            ))}
+          </div>
+          {/* Status ekstensi KIPAPP sebaris dengan toggle agar tidak mendorong daftar ke bawah. */}
+          <KipappStatusPopover
+            guard={kipappGuard}
+            guardBlocked={kipappKirim.guardBlocked || kipappBulk.guardBlocked}
+          />
         </div>
 
         {/* Toolbar */}
@@ -571,20 +577,6 @@ export default function TaskPage() {
           }
           isBulkKirimRunning={kipappBulk.isRunning}
         />
-
-        {/* Kartu status koneksi ekstensi KIPAPP bila belum terhubung (pasang / perbarui / non-Chromium) */}
-        {kipappGuard.connection.status !== "connected" && (
-          <KipappConnectionCard guard={kipappGuard} />
-        )}
-
-        {/* Peringatan Identity Guard KIPAPP bila akun sesi belum login atau tidak cocok */}
-        {kipappGuard.connection.status === "connected" &&
-          (kipappGuard.status === "unauthenticated" ||
-            kipappGuard.status === "mismatch" ||
-            kipappKirim.guardBlocked ||
-            kipappBulk.guardBlocked) && (
-            <KipappIdentityGuardGate guard={kipappGuard} />
-          )}
 
         {/* Views — galat muat ditampilkan terpisah agar tidak terbaca sebagai daftar kosong */}
         {isError && (

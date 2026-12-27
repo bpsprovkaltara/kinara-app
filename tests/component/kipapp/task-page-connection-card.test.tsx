@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { FakeKipappBridge } from '@/shared/kipapp-bridge/fake-bridge';
 import type { BrowserSupportResult } from '@/shared/kipapp-bridge/browser';
 import type { KipappExtensionConfig } from '@/shared/config/kipapp-extension';
@@ -36,6 +36,15 @@ const TEST_CONFIG: KipappExtensionConfig = {
   minExtensionVersion: '0.2.0',
   kipappUrl: 'https://kipapp.bps.go.id',
   devFixtureMode: false,
+};
+
+const ACTIVE_PROFILE = {
+  kipappPegawaiId: '119403',
+  nip: '197712082000121002',
+  nipBps: '340016185',
+  nama: 'Pegawai Uji',
+  jabatan: 'Statistisi',
+  unitKerja: 'BPS',
 };
 
 const originalFetch = globalThis.fetch;
@@ -78,21 +87,49 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-describe('halaman /task — KipappConnectionCard untuk pegawai biasa', () => {
-  it('menampilkan kartu koneksi dengan CTA Pasang Ekstensi saat ekstensi belum terpasang', async () => {
+/** Buka rincian status KIPAPP lewat tombol ringkasnya. */
+async function openStatus(name: string | RegExp) {
+  const trigger = await screen.findByRole('button', { name });
+  await act(async () => {
+    fireEvent.click(trigger);
+  });
+}
+
+describe('halaman /task — status ringkas KIPAPP untuk pegawai biasa', () => {
+  it('menampilkan satu tombol status, dan CTA Pasang Ekstensi hanya setelah dibuka', async () => {
     const bridge = new FakeKipappBridge({ state: 'unavailable' });
     renderTaskPage(bridge);
 
-    expect(await screen.findByText('Status Ekstensi Jembatan KIPAPP')).toBeTruthy();
-    expect(await screen.findByText('Belum terpasang')).toBeTruthy();
-    expect(await screen.findByRole('link', { name: /Pasang Ekstensi/i })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'KIPAPP: ekstensi belum terpasang' })).toBeTruthy();
+    // Kartu besar tidak lagi berada di atas daftar aktivitas.
+    expect(screen.queryByText('Status Ekstensi Jembatan KIPAPP')).toBeNull();
+    expect(screen.queryByRole('link', { name: /Pasang Ekstensi/i })).toBeNull();
+
+    await openStatus('KIPAPP: ekstensi belum terpasang');
+    const install = await screen.findByRole('link', { name: /Pasang Ekstensi/i });
+    expect(install.getAttribute('href')).toBe(TEST_CONFIG.installUrl);
+    expect(screen.getByRole('button', { name: 'Periksa Ulang' })).toBeTruthy();
   });
 
-  it('menampilkan kartu koneksi dengan CTA Perbarui Ekstensi saat versi ekstensi usang', async () => {
+  it('Periksa Ulang di rincian menghilangkan status setelah ekstensi terpasang dan akun cocok', async () => {
+    const bridge = new FakeKipappBridge({ state: 'unavailable', activeProfile: ACTIVE_PROFILE });
+    renderTaskPage(bridge);
+
+    await openStatus('KIPAPP: ekstensi belum terpasang');
+    bridge.setConnected('0.2.0');
+    const recheck = await screen.findByRole('button', { name: 'Periksa Ulang' });
+    await act(async () => {
+      fireEvent.click(recheck);
+    });
+
+    await waitFor(() => expect(screen.queryByText(/^KIPAPP:/)).toBeNull());
+  });
+
+  it('menampilkan status perlu diperbarui dengan CTA Perbarui Ekstensi saat versi ekstensi usang', async () => {
     const bridge = new FakeKipappBridge({ state: 'connected', version: '0.1.0' });
     renderTaskPage(bridge);
 
-    expect(await screen.findByText('Perlu pembaruan')).toBeTruthy();
+    await openStatus('KIPAPP: ekstensi perlu diperbarui');
     expect(await screen.findByRole('link', { name: /Perbarui Ekstensi/i })).toBeTruthy();
   });
 
@@ -100,27 +137,67 @@ describe('halaman /task — KipappConnectionCard untuk pegawai biasa', () => {
     const bridge = new FakeKipappBridge({ state: 'unavailable' });
     renderTaskPage(bridge, { supported: false, reason: 'NON_CHROMIUM_BROWSER' });
 
-    expect(await screen.findByText('Peramban/perangkat tidak didukung')).toBeTruthy();
+    await openStatus('KIPAPP: peramban tidak didukung');
     expect(await screen.findByText(/Google Chrome/i)).toBeTruthy();
   });
 
-  it('menyembunyikan kartu koneksi saat ekstensi sudah terhubung dan akun cocok', async () => {
+  it('menampilkan status khusus komputer pada perangkat mobile', async () => {
+    const bridge = new FakeKipappBridge({ state: 'unavailable' });
+    renderTaskPage(bridge, { supported: false, reason: 'MOBILE_DEVICE' });
+
+    await openStatus('KIPAPP: hanya di komputer');
+    expect(await screen.findByText(/tidak tersedia pada perangkat mobile/i)).toBeTruthy();
+  });
+
+  it('menampilkan status belum login beserta tautan login KIPAPP', async () => {
     const bridge = new FakeKipappBridge({
       state: 'connected',
       version: '0.2.0',
-      activeProfile: {
-        kipappPegawaiId: '119403',
-        nip: '197712082000121002',
-        nipBps: '340016185',
-        nama: 'Pegawai Uji',
-        jabatan: 'Statistisi',
-        unitKerja: 'BPS',
+      activeProfileResponse: {
+        ok: false,
+        error: { code: 'UNAUTHENTICATED_KIPAPP', message: 'Belum login KIPAPP.' },
       },
     });
     renderTaskPage(bridge);
 
-    // Tunggu hingga status bukan checking dan kartu koneksi tidak tampil
-    await new Promise((r) => setTimeout(r, 30));
+    await openStatus('KIPAPP: belum login');
+    const login = await screen.findByRole('link', { name: /Login KIPAPP/i });
+    expect(login.getAttribute('href')).toBe(TEST_CONFIG.kipappUrl);
+    expect(screen.getByRole('button', { name: 'Periksa Ulang Sesi' })).toBeTruthy();
+  });
+
+  it('menampilkan peringatan akun tidak cocok saat sesi KIPAPP milik pegawai lain', async () => {
+    const bridge = new FakeKipappBridge({
+      state: 'connected',
+      version: '0.2.0',
+      activeProfile: {
+        ...ACTIVE_PROFILE,
+        kipappPegawaiId: '999999',
+        nip: '190001012000011999',
+        nipBps: '999999999',
+        nama: 'Pegawai Lain',
+      },
+    });
+    renderTaskPage(bridge);
+
+    await openStatus('KIPAPP: akun tidak cocok');
+    expect(await screen.findByText(/Aksi Impor dan Kirim diblokir/i)).toBeTruthy();
+  });
+
+  it('tidak menampilkan status apa pun saat ekstensi sudah terhubung dan akun cocok', async () => {
+    const bridge = new FakeKipappBridge({
+      state: 'connected',
+      version: '0.2.0',
+      activeProfile: ACTIVE_PROFILE,
+    });
+    renderTaskPage(bridge);
+
+    await waitFor(() => expect(screen.queryByText(/^KIPAPP:/)).toBeNull());
+    // Verifikasi akun berjalan setelah ping; pastikan status tidak muncul lagi sesudahnya.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 30));
+    });
+    expect(screen.queryByText(/^KIPAPP:/)).toBeNull();
     expect(screen.queryByText('Status Ekstensi Jembatan KIPAPP')).toBeNull();
   });
 });
