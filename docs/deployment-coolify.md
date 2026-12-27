@@ -35,7 +35,7 @@ UPLOAD_QUOTA_BYTES=104857600
 # KIPAPP Chromium extension (public build-time + runtime client config)
 NEXT_PUBLIC_KIPAPP_EXTENSION_ID=<32-char-chrome-web-store-extension-id>
 NEXT_PUBLIC_KIPAPP_EXTENSION_INSTALL_URL=https://chromewebstore.google.com/detail/<extension-id>
-NEXT_PUBLIC_KIPAPP_MIN_EXTENSION_VERSION=0.1.0
+NEXT_PUBLIC_KIPAPP_MIN_EXTENSION_VERSION=0.2.0
 NEXT_PUBLIC_KIPAPP_URL=https://kipapp.bps.go.id
 # Google Drive for bukti dukung (optional; feature stays off unless all three are set)
 GOOGLE_DRIVE_CLIENT_ID=<oauth-web-client-id>

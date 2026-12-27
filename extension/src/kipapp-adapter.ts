@@ -1,7 +1,7 @@
 /**
  * Modul: Adapter HTTP KIPAPP terisolasi di sisi ekstensi.
- * Tanggung jawab: Mengurung seluruh endpoint internal KIPAPP, penggunaan sesi SSO
- * peramban (`credentials: 'include'`), dan pemetaan field JSON KIPAPP di satu tempat.
+ * Tanggung jawab: Mengurung seluruh endpoint internal KIPAPP, penggunaan sesi KIPAPP
+ * (header `X-Auth`), dan pemetaan field JSON KIPAPP di satu tempat.
  * Adapter tidak pernah menyentuh kredensial atau API Kinara.
  */
 
@@ -16,15 +16,21 @@ import {
   type PushPelaksanaanSegmentPayload,
   type PushPelaksanaanSegmentResponseData,
 } from '../../src/shared/kipapp-bridge/protocol';
+import { readNipFromAuthHeader, type KipappSession } from './kipapp-session';
 
-export const DEFAULT_KIPAPP_PROFILE_PATH = '/api/v1/user/profile';
 export const DEFAULT_KIPAPP_PELAKSANAAN_PATH = '/api/v1/kegiatan-per-hari';
 
-export const DEFAULT_KIPAPP_IMPORT_PATHS: Record<KipappImportScope, string> = {
-  tim_matriks: '/api/v1/tim/matriks',
+const KIPAPP_IMPORT_PATHS: Record<KipappImportScope, string> = {
+  tim_matriks: '/api/v1/timkerja/matriks',
   proyek: '/api/v1/proyek',
   rk_proyek: '/api/v1/rk/proyek',
 };
+
+/** KIPAPP hanya melayani matriks dan RK per tim, jadi impor satker memanggilnya berkali-kali. */
+const TEAM_FETCH_CONCURRENCY = 4;
+
+const NO_SESSION_MESSAGE =
+  'Sesi KIPAPP belum terbaca atau sudah kedaluwarsa. Login ke KIPAPP lalu muat ulang tab KIPAPP.';
 
 export interface KipappAdapter {
   getActiveProfile(): Promise<KipappBridgeResponse<KipappActiveProfile>>;
@@ -38,10 +44,9 @@ export interface KipappAdapter {
 
 export interface KipappAdapterOptions {
   baseUrl?: string;
-  profilePath?: string;
   pelaksanaanPath?: string;
-  importPaths?: Partial<Record<KipappImportScope, string>>;
   fetchFn?: typeof fetch;
+  session?: KipappSession;
 }
 
 const SSO_REDIRECT_PATTERN = /\/(sso|login|auth|signin|openid-connect|keycloak|cas)\b/i;
@@ -84,94 +89,45 @@ function isRedirectedToSso(response: Response): boolean {
   }
 }
 
-function extractProfileRecord(payload: unknown): Record<string, unknown> | null {
-  const root = asRecord(payload);
-  if (!root) return null;
-
-  if (
-    root.authenticated === false ||
-    root.logged_in === false ||
-    root.loggedIn === false ||
-    root.status === false
-  ) {
-    return null;
-  }
-
-  const nested =
-    asRecord(root.data) ??
-    asRecord(root.user) ??
-    asRecord(root.profile) ??
-    asRecord(root.pegawai);
-
-  if (nested) return nested;
-  if ('data' in root && root.data === null) return null;
-  if ('user' in root && root.user === null) return null;
-  return root;
-}
-
-function mapActiveProfile(record: Record<string, unknown>): KipappActiveProfile | null {
-  const kipappPegawaiId = pickString(record, [
-    'pegawaiid',
-    'pegawai_id',
-    'pegawaiId',
-    'kipappPegawaiId',
-    'id_pegawai',
-  ]);
-  const nip = pickString(record, ['nipbaru', 'nip_baru', 'nipBaru', 'nip']);
-  const nipBps = pickString(record, ['niplama', 'nip_lama', 'nipLama', 'nip_bps', 'nipBps']);
-
-  // Tanpa satu pun identitas pegawai, sesi dianggap kosong/belum login.
-  if (!kipappPegawaiId && !nip && !nipBps) {
-    return null;
-  }
-
-  return {
-    kipappPegawaiId,
-    nip,
-    nipBps,
-    nama: pickString(record, ['nama', 'nama_lengkap', 'namaLengkap', 'name']),
-    jabatan: pickString(record, ['jabatan', 'nama_jabatan', 'namaJabatan']),
-    unitKerja: pickString(record, ['satker', 'unitkerja', 'unit_kerja', 'unitKerja', 'nama_satker']),
-  };
-}
-
 const VALID_IMPORT_SCOPES = new Set<string>(KIPAPP_IMPORT_SCOPES);
 
-function extractImportEntries(payload: unknown): unknown[] | null {
-  if (Array.isArray(payload)) {
-    return payload;
-  }
+type KipappFailure = Extract<KipappBridgeResponse<never>, { ok: false }>;
 
-  const root = asRecord(payload);
-  if (!root) return null;
+function fail(code: KipappFailure['error']['code'], message: string): KipappFailure {
+  return { ok: false, error: { code, message } };
+}
 
-  if (
-    root.authenticated === false ||
-    root.logged_in === false ||
-    root.loggedIn === false
-  ) {
-    return null;
-  }
+interface OrgContext {
+  periodeid: string;
+  wilayahid: string;
+  kodewilayah: string | null;
+  unitkerjaid: string;
+}
 
-  for (const key of ['data', 'rows', 'items'] as const) {
-    if (Array.isArray(root[key])) {
-      return root[key] as unknown[];
-    }
-  }
-
-  return null;
+/** Ambil satu unit kerja definitif pegawai; `null` bila tidak ada atau ambigu. */
+function pickOrgContext(payload: unknown, periodeid: string): OrgContext | null {
+  const wilayahRows = asRecord(payload)?.wilayah;
+  if (!Array.isArray(wilayahRows)) return null;
+  const candidates = wilayahRows.flatMap((rawWilayah) => {
+    const wilayah = asRecord(rawWilayah);
+    const wilayahid = wilayah && pickString(wilayah, ['id']);
+    if (!wilayah || !wilayahid || !Array.isArray(wilayah.unitkerja)) return [];
+    return wilayah.unitkerja.flatMap((rawUnit) => {
+      const unit = asRecord(rawUnit);
+      const unitkerjaid = unit && pickString(unit, ['id']);
+      if (!unit || !unitkerjaid || Number(unit.isplt) === 1) return [];
+      return [{ periodeid, wilayahid, kodewilayah: pickString(wilayah, ['kode']), unitkerjaid }];
+    });
+  });
+  return candidates.length === 1 ? candidates[0] : null;
 }
 
 /** Buat adapter HTTP KIPAPP untuk dijalankan di service worker ekstensi. */
 export function createKipappAdapter(options: KipappAdapterOptions = {}): KipappAdapter {
   const baseUrl = (options.baseUrl ?? DEFAULT_KIPAPP_BASE_URL).replace(/\/+$/, '');
-  const profilePath = options.profilePath ?? DEFAULT_KIPAPP_PROFILE_PATH;
   const pelaksanaanPath = options.pelaksanaanPath ?? DEFAULT_KIPAPP_PELAKSANAAN_PATH;
-  const importPaths: Record<KipappImportScope, string> = {
-    ...DEFAULT_KIPAPP_IMPORT_PATHS,
-    ...(options.importPaths ?? {}),
-  };
   const fetchFn = options.fetchFn ?? globalThis.fetch;
+  const session = options.session;
 
   const normalizeEndpoint = (path: string) =>
     `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
@@ -230,6 +186,9 @@ export function createKipappAdapter(options: KipappAdapterOptions = {}): KipappA
     endpoint: string,
     contextLabel: string,
   ): Promise<KipappBridgeResponse<unknown>> {
+    const authHeader = (await session?.getAuthHeader()) ?? null;
+    if (!authHeader) return fail('UNAUTHENTICATED_KIPAPP', NO_SESSION_MESSAGE);
+
     let response: Response;
     try {
       response = await fetchFn(endpoint, {
@@ -238,6 +197,7 @@ export function createKipappAdapter(options: KipappAdapterOptions = {}): KipappA
         headers: {
           Accept: 'application/json',
           'X-Requested-With': 'XMLHttpRequest',
+          'X-Auth': authHeader,
         },
       });
     } catch (err) {
@@ -252,6 +212,8 @@ export function createKipappAdapter(options: KipappAdapterOptions = {}): KipappA
         },
       };
     }
+
+    if (response.status === 401) await session?.clear();
 
     const httpError = mapHttpError<unknown>(response, `Permintaan ${contextLabel} KIPAPP`, 'NETWORK_ERROR');
     if (httpError) return httpError;
@@ -268,6 +230,51 @@ export function createKipappAdapter(options: KipappAdapterOptions = {}): KipappA
         },
       };
     }
+  }
+
+  async function fetchList(
+    path: string,
+    params: Record<string, string>,
+    contextLabel: string,
+  ): Promise<KipappBridgeResponse<Record<string, unknown>[]>> {
+    const result = await fetchKipappJson(
+      `${normalizeEndpoint(path)}?${new URLSearchParams(params)}`,
+      contextLabel,
+    );
+    if (!result.ok) return result;
+    const rows = Array.isArray(result.data) ? result.data.map(asRecord) : null;
+    if (!rows || rows.includes(null)) {
+      return fail('INTERNAL_ERROR', `Format data ${contextLabel} dari KIPAPP tidak berupa daftar yang valid.`);
+    }
+    return { ok: true, data: rows as Record<string, unknown>[] };
+  }
+
+  async function resolveOrgContext(
+    tahun: number,
+    periodeOverride: string | null,
+  ): Promise<KipappBridgeResponse<OrgContext>> {
+    const nip = readNipFromAuthHeader((await session?.getAuthHeader()) ?? null);
+    if (!nip) return fail('UNAUTHENTICATED_KIPAPP', NO_SESSION_MESSAGE);
+
+    let periodeid = periodeOverride;
+    if (!periodeid) {
+      const tahunResult = await fetchList('/api/v1/tahun', { jenis: '2' }, 'daftar tahun');
+      if (!tahunResult.ok) return tahunResult;
+      const row = tahunResult.data.find((item) => Number(item.tahunawal) === tahun);
+      periodeid = row ? pickString(row, ['id']) : null;
+      if (!periodeid) return fail('INVALID_REQUEST', `Tahun ${tahun} tidak tersedia di KIPAPP.`);
+    }
+
+    const query = new URLSearchParams({ periodeid, niplama: nip, isjpt: '0', istimkerja: '1' });
+    const lokasiResult = await fetchKipappJson(
+      `${normalizeEndpoint('/api/v1/pegawai/lokasi')}?${query}`,
+      'lokasi pegawai',
+    );
+    if (!lokasiResult.ok) return lokasiResult;
+    const context = pickOrgContext(lokasiResult.data, periodeid);
+    return context
+      ? { ok: true, data: context }
+      : fail('INVALID_REQUEST', `KIPAPP tidak menunjukkan tepat satu unit kerja definitif Anda untuk tahun ${tahun}.`);
   }
 
   const extractKegiatanId = (record: Record<string, unknown>): string | null =>
@@ -321,81 +328,76 @@ export function createKipappAdapter(options: KipappAdapterOptions = {}): KipappA
 
   return {
     async getActiveProfile(): Promise<KipappBridgeResponse<KipappActiveProfile>> {
-      const endpoint = normalizeEndpoint(profilePath);
-      const jsonResult = await fetchKipappJson(endpoint, 'profil');
-      if (!jsonResult.ok) return jsonResult;
-
-      const profileRecord = extractProfileRecord(jsonResult.data);
-      const profile = profileRecord ? mapActiveProfile(profileRecord) : null;
-      if (!profile) {
-        return {
-          ok: false,
-          error: {
-            code: 'UNAUTHENTICATED_KIPAPP',
-            message: 'Sesi KIPAPP tidak memuat profil pegawai aktif.',
-          },
-        };
-      }
+      const nip = readNipFromAuthHeader((await session?.getAuthHeader()) ?? null);
+      if (!nip) return fail('UNAUTHENTICATED_KIPAPP', NO_SESSION_MESSAGE);
 
       return {
         ok: true,
-        data: profile,
+        data: {
+          kipappPegawaiId: null,
+          nip: nip.length === 18 ? nip : null,
+          nipBps: nip.length === 9 ? nip : null,
+          nama: null,
+          jabatan: null,
+          unitKerja: null,
+        },
       };
     },
 
     async fetchImportScope(
       params: FetchImportScopeParams,
     ): Promise<KipappBridgeResponse<FetchImportScopeResponseData>> {
-      if (
-        !VALID_IMPORT_SCOPES.has(params.scope) ||
-        !Number.isInteger(params.tahun) ||
-        params.tahun < 2000
-      ) {
-        return {
-          ok: false,
-          error: {
-            code: 'INVALID_REQUEST',
-            message: 'Parameter scope atau tahun impor KIPAPP tidak valid.',
-          },
-        };
+      const { scope, tahun } = params;
+      if (!VALID_IMPORT_SCOPES.has(scope) || !Number.isInteger(tahun) || tahun < 2000) {
+        return fail('INVALID_REQUEST', 'Parameter scope atau tahun impor KIPAPP tidak valid.');
       }
 
-      const rawPath = importPaths[params.scope];
-      const url = new URL(normalizeEndpoint(rawPath));
-      url.searchParams.set('tahun', String(params.tahun));
-      if (params.timkerjaid && params.timkerjaid.trim().length > 0) {
-        url.searchParams.set('timkerjaid', params.timkerjaid.trim());
-      }
-      if (params.periodeid !== undefined && String(params.periodeid).trim().length > 0) {
-        url.searchParams.set('periodeid', String(params.periodeid).trim());
-      }
+      const contextResult = await resolveOrgContext(tahun, normalizeString(params.periodeid));
+      if (!contextResult.ok) return contextResult;
+      const { periodeid, wilayahid, kodewilayah, unitkerjaid } = contextResult.data;
+      const orgParams = { periodeid, wilayahid, unitkerjaid };
 
-      const jsonResult = await fetchKipappJson(url.toString(), `impor ${params.scope}`);
-      if (!jsonResult.ok) return jsonResult;
-
-      const entries = extractImportEntries(jsonResult.data);
-      if (!entries) {
-        return {
-          ok: false,
-          error: {
-            code: 'INTERNAL_ERROR',
-            message: `Format data impor ${params.scope} dari KIPAPP tidak berupa daftar entri yang valid.`,
-          },
-        };
+      const teamsResult = await fetchList('/api/v1/timkerja/light', orgParams, 'daftar tim');
+      if (!teamsResult.ok) return teamsResult;
+      const timkerjaid = normalizeString(params.timkerjaid);
+      const teams = teamsResult.data
+        .map((row) => ({ id: pickString(row, ['id']), leveltim: pickString(row, ['leveltim']) }))
+        .filter((team) => team.id !== null && (!timkerjaid || team.id === timkerjaid));
+      if (timkerjaid && teams.length === 0) {
+        return fail('INVALID_REQUEST', `Tim KIPAPP ${timkerjaid} tidak ditemukan pada tahun ${tahun}.`);
       }
 
-      const timSuffix =
-        params.timkerjaid && params.timkerjaid.trim().length > 0
-          ? `:${params.timkerjaid.trim()}`
-          : '';
+      const entries: Record<string, unknown>[] = [];
+      for (let i = 0; i < teams.length; i += TEAM_FETCH_CONCURRENCY) {
+        const results = await Promise.all(
+          teams.slice(i, i + TEAM_FETCH_CONCURRENCY).map((team) =>
+            fetchList(
+              KIPAPP_IMPORT_PATHS[scope],
+              { ...orgParams, timkerjaid: team.id!, ...(team.leveltim ? { leveltim: team.leveltim } : {}) },
+              `impor ${scope}`,
+            ),
+          ),
+        );
+        // Impor sebagian akan terbaca sebagai lengkap di Kinara, jadi satu kegagalan menggagalkan scope.
+        for (const result of results) {
+          if (!result.ok) return result;
+          entries.push(...result.data);
+        }
+      }
+
+      // Respons matriks tidak membawa periode dan unit; tanpa ini server Kinara menebak periode 8.
+      const payload =
+        scope === 'tim_matriks'
+          ? entries.map((entry) => ({ ...entry, periodeid, tahun, unitkerjaid, ...(kodewilayah ? { kodewilayah } : {}) }))
+          : entries;
 
       return {
         ok: true,
         data: {
-          scope: params.scope,
-          tahun: params.tahun,
-          payload: entries,
-          externalKey: `kipapp:${params.scope}:${params.tahun}${timSuffix}`,
+          scope,
+          tahun,
+          payload,
+          externalKey: `kipapp:${scope}:${tahun}${timkerjaid ? `:${timkerjaid}` : ''}`,
         },
       };
     },

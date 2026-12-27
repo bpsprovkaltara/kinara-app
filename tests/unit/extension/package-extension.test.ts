@@ -22,7 +22,7 @@ describe('packageExtension', () => {
 
     const result = await packageExtension({ outDir });
 
-    expect(result.version).toBe('0.1.0');
+    expect(result.version).toBe('0.2.0');
     expect(existsSync(result.zipPath)).toBe(true);
     expect(result.entries).toEqual(['manifest.json', 'background.js']);
 

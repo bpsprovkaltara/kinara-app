@@ -46,7 +46,7 @@ describe('extension background message handler', () => {
     expect(response).toEqual({
       ok: true,
       data: {
-        version: '0.1.0',
+        version: '0.2.0',
         protocolVersion: 1,
         capabilities: ['PING', 'GET_ACTIVE_PROFILE', 'FETCH_IMPORT_SCOPE'],
       },
@@ -206,9 +206,9 @@ describe('extension/manifest.json security & MV3 invariants', () => {
     externally_connectable?: { matches?: string[] };
   };
 
-  it('menggunakan Manifest V3 versi 0.1.0 tanpa popup', () => {
+  it('menggunakan Manifest V3 versi 0.2.0 tanpa popup', () => {
     expect(manifest.manifest_version).toBe(3);
-    expect(manifest.version).toBe('0.1.0');
+    expect(manifest.version).toBe('0.2.0');
     expect(manifest.background?.service_worker).toBe('background.js');
     expect(manifest.action?.default_popup).toBeUndefined();
   });
@@ -221,7 +221,8 @@ describe('extension/manifest.json security & MV3 invariants', () => {
       expect(host).not.toContain('<all_urls>');
       expect(host).not.toContain('*://*/*');
     }
-    expect(manifest.permissions ?? []).not.toContain('cookies');
+    // `webRequest` membaca header X-Auth halaman KIPAPP; `storage` hanya untuk storage.session.
+    expect(manifest.permissions).toEqual(['storage', 'webRequest']);
   });
 
   it('mengonfigurasi externally_connectable untuk origin Web Kinara', () => {
