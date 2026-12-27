@@ -477,6 +477,15 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     return this.prisma.aktivitas.count({ where });
   }
 
+  async countByStatus(filters: AktivitasFilters = {}): Promise<Record<string, number>> {
+    const rows = await this.prisma.aktivitas.groupBy({
+      by: ['status'],
+      where: this.buildWhere({ ...filters, status: undefined }),
+      _count: { _all: true },
+    });
+    return Object.fromEntries(rows.map((row) => [row.status, row._count._all]));
+  }
+
   async findNonDoneInSiklus(siklusId: string): Promise<Aktivitas[]> {
     const rows = await this.prisma.aktivitas.findMany({
       where: {

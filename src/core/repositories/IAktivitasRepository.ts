@@ -124,6 +124,8 @@ export interface IAktivitasRepository {
   assertKegiatanProyekMatch(rkAnggotaId: string, kegiatanId: string): Promise<boolean>;
   createMany(data: CreateAktivitasDTO[]): Promise<Aktivitas[]>;
   count(filters?: AktivitasFilters): Promise<number>;
+  /** Jumlah aktivitas per status; `filters.status` diabaikan, filter dan scope lain tetap berlaku. */
+  countByStatus(filters?: AktivitasFilters): Promise<Record<string, number>>;
   findIncompleteBySiklus(siklusId: string): Promise<Aktivitas[]>;
   findNonDoneInSiklus(siklusId: string): Promise<Aktivitas[]>;
   carryOverToSiklus(aktivitasIds: string[], targetSiklusId: string): Promise<number>;

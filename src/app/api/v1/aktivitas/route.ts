@@ -41,6 +41,7 @@ function parseListQuery(searchParams: URLSearchParams) {
     status: searchParams.get('status') || undefined,
     statusTautan: searchParams.get('statusTautan') || undefined,
     search: searchParams.get('search') || undefined,
+    includeStatusCounts: searchParams.get('includeStatusCounts') || undefined,
     page: searchParams.get('page') || undefined,
     limit: searchParams.get('limit') || undefined,
   });
@@ -66,6 +67,7 @@ export async function GET(request: NextRequest) {
       status,
       statusTautan,
       search,
+      includeStatusCounts,
       page,
       limit,
     } = query.data;
@@ -93,6 +95,7 @@ export async function GET(request: NextRequest) {
           limit,
           scope,
         },
+        includeStatusCounts,
       }),
     );
 
@@ -164,6 +167,7 @@ export async function GET(request: NextRequest) {
     return ok(items, {
       total: result.total,
       pagination: buildPaginationMeta({ page, limit, total: result.total }),
+      ...(result.statusCounts ? { statusCounts: result.statusCounts } : {}),
     });
   });
 }

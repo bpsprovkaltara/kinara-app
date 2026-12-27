@@ -38,7 +38,6 @@ import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 import { useGoogleDriveOutcomeToast } from "@/presentation/hooks/use-google-drive";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import type { AktivitasPelaksanaanRow } from "@/presentation/components/task/aktivitas-pelaksanaan-sheet";
-import { TaskStatsCards } from "@/presentation/components/task/task-stats-cards";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { TaskToolbar } from "@/presentation/components/task/task-toolbar";
 import { TaskCreateSheet } from "@/presentation/components/task/task-create-sheet";
@@ -52,8 +51,7 @@ import {
   selectKipappReadyToSendItems,
   useKipappKirimBulk,
 } from "@/presentation/hooks/use-kipapp-kirim-bulk";
-import { KipappConnectionCard } from "@/presentation/components/kipapp/kipapp-connection-card";
-import { KipappIdentityGuardGate } from "@/presentation/components/kipapp/kipapp-identity-guard-gate";
+import { KipappStatusPopover } from "@/presentation/components/kipapp/kipapp-status-popover";
 import { TaskKipappBulkDialog } from "@/presentation/components/task/task-kipapp-bulk-dialog";
 import { useSearchQueryParam } from "@/presentation/hooks/use-search-query-param";
 
@@ -212,6 +210,7 @@ export default function TaskPage() {
     status: statusFilter !== "all" ? statusFilter : undefined,
     kegiatanId: !isBelumTertautView && kegiatanFilter !== "all" ? kegiatanFilter : undefined,
     search: debouncedSearch || undefined,
+    includeStatusCounts: true,
     page,
     limit: PAGE_LIMIT,
   }, {
@@ -252,6 +251,12 @@ export default function TaskPage() {
     aktivitasRes?.pagination?.total ?? aktivitasRes?.total ?? aktivitasList.length;
   const totalPages =
     aktivitasRes?.pagination?.totalPages ?? Math.max(1, Math.ceil(totalAktivitas / PAGE_LIMIT));
+
+  // Simpan jumlah terakhir agar angka di filter status tidak berkedip saat halaman/filter dimuat.
+  const [statusCounts, setStatusCounts] = useState<Record<string, number>>();
+  useEffect(() => {
+    if (aktivitasRes?.statusCounts) setStatusCounts(aktivitasRes.statusCounts);
+  }, [aktivitasRes?.statusCounts]);
 
   // Opsi kegiatan memakai lookup ringan agar filter tetap tersedia meski halaman aktivitas berganti.
   const kegiatanOptions = useMemo(() => {
@@ -328,16 +333,6 @@ export default function TaskPage() {
     },
     [activeView],
   );
-
-  const stats = useMemo(() => {
-    const all = aktivitasList;
-    return {
-      todo: all.filter((a: any) => a.status === "TODO").length,
-      inProgress: all.filter((a: any) => a.status === "IN_PROGRESS").length,
-      done: all.filter((a: any) => a.status === "DONE").length,
-      blocked: all.filter((a: any) => a.status === "BLOCKED").length,
-    };
-  }, [aktivitasList]);
 
   const createForm = useForm<CreateAktivitasInput>({
     resolver: zodResolver(createAktivitasSchema),
@@ -506,24 +501,28 @@ export default function TaskPage() {
 
   return (
     <>
-      <div className="space-y-6">
-        {/* Stats */}
-        <TaskStatsCards stats={stats} />
-
-        {/* Grup toggle, bukan tablist: pilihan ini memfilter daftar yang sama, tanpa panel terpisah. */}
-        <div role="group" aria-label="Keadaan tautan aktivitas" className="flex flex-wrap gap-2">
-          {TAUTAN_OPTIONS.map((opt) => (
-            <Button
-              key={opt.value}
-              type="button"
-              size="sm"
-              variant={tautanView === opt.value ? "default" : "outline"}
-              aria-pressed={tautanView === opt.value}
-              onClick={() => setTautanView(opt.value)}
-            >
-              {opt.label}
-            </Button>
-          ))}
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Grup toggle, bukan tablist: pilihan ini memfilter daftar yang sama, tanpa panel terpisah. */}
+          <div role="group" aria-label="Keadaan tautan aktivitas" className="flex flex-wrap gap-2">
+            {TAUTAN_OPTIONS.map((opt) => (
+              <Button
+                key={opt.value}
+                type="button"
+                size="sm"
+                variant={tautanView === opt.value ? "default" : "outline"}
+                aria-pressed={tautanView === opt.value}
+                onClick={() => setTautanView(opt.value)}
+              >
+                {opt.label}
+              </Button>
+            ))}
+          </div>
+          {/* Status ekstensi KIPAPP sebaris dengan toggle agar tidak mendorong daftar ke bawah. */}
+          <KipappStatusPopover
+            guard={kipappGuard}
+            guardBlocked={kipappKirim.guardBlocked || kipappBulk.guardBlocked}
+          />
         </div>
 
         {/* Toolbar */}
@@ -562,6 +561,8 @@ export default function TaskPage() {
           onCreate={readOnly ? undefined : () => openCreate()}
           filteredCount={filteredList.length}
           totalAktivitas={totalAktivitas}
+          // Filter pelaksana hanya menyaring halaman ini di klien, jadi jumlah server tidak mencerminkannya.
+          statusCounts={assigneeScope === "all" ? statusCounts : undefined}
           kegiatanOptions={kegiatanOptions}
           timOptions={timOptions}
           siklusOptions={siklusOptions}
@@ -571,20 +572,6 @@ export default function TaskPage() {
           }
           isBulkKirimRunning={kipappBulk.isRunning}
         />
-
-        {/* Kartu status koneksi ekstensi KIPAPP bila belum terhubung (pasang / perbarui / non-Chromium) */}
-        {kipappGuard.connection.status !== "connected" && (
-          <KipappConnectionCard guard={kipappGuard} />
-        )}
-
-        {/* Peringatan Identity Guard KIPAPP bila akun sesi belum login atau tidak cocok */}
-        {kipappGuard.connection.status === "connected" &&
-          (kipappGuard.status === "unauthenticated" ||
-            kipappGuard.status === "mismatch" ||
-            kipappKirim.guardBlocked ||
-            kipappBulk.guardBlocked) && (
-            <KipappIdentityGuardGate guard={kipappGuard} />
-          )}
 
         {/* Views — galat muat ditampilkan terpisah agar tidak terbaca sebagai daftar kosong */}
         {isError && (

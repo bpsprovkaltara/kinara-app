@@ -94,3 +94,24 @@ describe('PrismaAktivitasRepository — create belum tertaut', () => {
     expect(created.statusTautan).toBe('TERTAUT');
   });
 });
+
+describe('PrismaAktivitasRepository — countByStatus', () => {
+  it('menghitung seluruh hasil filter per status, mengabaikan filter status dan halaman', async () => {
+    const pegawai = await createM2Pegawai(prisma, owner.unitKerja);
+    const data = (['TODO', 'TODO', 'TODO', 'DONE', 'BLOCKED'] as const).map((status, i) => ({
+      pegawaiId: pegawai.id,
+      code: `CTT-09${i}0`,
+      name: `Catatan Test M2 hitung ${i}`,
+      status,
+    }));
+    await prisma.aktivitas.createMany({ data });
+    await prisma.aktivitas.create({
+      data: { ...data[0], code: 'CTT-0990', name: 'Catatan Test M2 hitung terhapus', deletedAt: new Date() },
+    });
+
+    const filters = { pegawaiId: pegawai.id, statusTautan: ['BELUM_TERTAUT' as const], page: 1, limit: 2 };
+    expect(await repo.countByStatus(filters)).toEqual({ TODO: 3, DONE: 1, BLOCKED: 1 });
+    expect(await repo.countByStatus({ ...filters, status: 'DONE' })).toEqual({ TODO: 3, DONE: 1, BLOCKED: 1 });
+    expect(await repo.countByStatus({ ...filters, search: 'hitung 3' })).toEqual({ DONE: 1 });
+  });
+});
