@@ -30,6 +30,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Pegawai types strengthened to prevent runtime data mismatches
 
 ### Fixed
+- Blue accents on the sidebar toggle, the active menu bar, the account avatar ring and the selected rows of "Kelola Anggota Tim" now use the orange accent token
 - Creating a weekly cycle in a UTC+8 browser saved Saturday–Friday instead of Sunday–Saturday
 - Delegation forms could not offer a week that started in the previous month (for example 27 Dec–2 Jan on 1 Jan)
 - DatePicker string–Date conversion bridge in task UI
