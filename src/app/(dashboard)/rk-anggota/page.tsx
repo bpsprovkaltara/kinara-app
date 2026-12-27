@@ -80,6 +80,7 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CreateRKAnggotaSchema, UpdateRKAnggotaSchema, type CreateRKAnggotaInput, type UpdateRKAnggotaInput } from "@/shared/validations/rk-anggota.validation";
 import { FormError } from "@/presentation/components/ui/form-error";
+import { isAdminRole } from "@/shared/constants/role.constants";
 const statusOptions = [
   { value: "DRAFT", label: "Draft" },
   { value: "DIAJUKAN", label: "Diajukan" },
@@ -151,7 +152,7 @@ export default function RKAnggotaPage() {
   });
 
   const userRole = session?.user?.pegawai?.role || "";
-  const isAdmin = ["KEPALA", "UMUM"].includes(userRole);
+  const isAdmin = isAdminRole(userRole);
 
   const createProyekId = createForm.watch("proyekId");
   const createProyek = useMemo(() => proyekList.find((p: any) => p.id === createProyekId), [proyekList, createProyekId]);

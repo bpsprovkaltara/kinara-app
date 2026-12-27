@@ -6,13 +6,12 @@
  */
 
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { isAdminRole } from '@/shared/constants/role.constants';
 
 export type TimBahanAccessDecision = {
   allowed: boolean;
   reason?: string;
 };
-
-const ADMIN_ROLES = ['KEPALA', 'UMUM'];
 
 /**
  * Mengevaluasi apakah pegawai boleh mengelola bahan pada tim tertentu.
@@ -29,7 +28,7 @@ export async function evaluateTimBahanAccessPolicy(
     select: { role: true },
   });
 
-  if (ADMIN_ROLES.includes(pegawai?.role ?? '')) {
+  if (isAdminRole(pegawai?.role)) {
     return { allowed: true };
   }
 

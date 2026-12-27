@@ -34,6 +34,7 @@ import {
   TableRow,
 } from "@/presentation/components/registry-ui/table";
 import { getHeatColor, getScoreStroke, getTeamColor, heatTiers, taskStatusStyles } from "./dashboard-data";
+import { isAdminRole } from "@/shared/constants/role.constants";
 
 const EMPTY_LIST: [] = [];
 
@@ -143,7 +144,7 @@ export function IkiJptProgressSection() {
   const { data: session } = useSession();
 
   const role = session?.user?.pegawai?.role;
-  const canSeeAll = role === "KEPALA" || role === "UMUM";
+  const canSeeAll = isAdminRole(role);
 
   if (isLoading) {
     return (

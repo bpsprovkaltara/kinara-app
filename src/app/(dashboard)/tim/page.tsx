@@ -56,6 +56,7 @@ import { TimEditDialog } from "@/presentation/components/tim/tim-edit-dialog";
 import { TimDeleteDialog } from "@/presentation/components/tim/tim-delete-dialog";
 import { TimManageMembersDialog } from "@/presentation/components/tim/tim-manage-members-dialog";
 import { KipappTeamImportDialog } from "@/presentation/components/kipapp/kipapp-team-import-dialog";
+import { isAdminRole } from "@/shared/constants/role.constants";
 
 type CreateFormValues = CreateTimInput;
 type UpdateFormValues = UpdateTimInput;
@@ -101,7 +102,7 @@ export default function TimManagementPage() {
   // Hanya Kepala dan UMUM yang boleh membuat, mengubah, atau menghapus tim
   const isAdminUser = useMemo(() => {
     const role = (session?.user as any)?.pegawai?.role;
-    return role === "KEPALA" || role === "UMUM";
+    return isAdminRole(role);
   }, [session]);
 
   // Queries

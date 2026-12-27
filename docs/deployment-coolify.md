@@ -45,6 +45,18 @@ GOOGLE_TOKEN_ENC_KEY=<openssl rand -base64 32>
 GOOGLE_DRIVE_REDIRECT_URI=https://<domain>/api/v1/google-drive/callback
 ```
 
+### First account
+
+A new production database has no accounts, and the seed refuses production databases. After the first healthy deployment, create the first Super Admin once from **Terminal** on the application resource in Coolify:
+
+```sh
+bun run super-admin:create
+```
+
+It asks for NIP, name, login email, satker and password (the password is not displayed and is stored only as a bcrypt hash). Type the NIP exactly as it is recorded in Menara: the Menara sync matches pegawai by NIP and then replaces the temporary jabatan and golongan. If the NIP is already registered, the command promotes that pegawai and replaces the password instead of creating a second record.
+
+The command refuses to run while an active Super Admin exists; further ones are appointed on the Pegawai page. If no Super Admin can sign in any more, for example because Menara marked the only one as inactive, run the same command again with their NIP. See [ADR 0013](decisions/0013-role-super-admin.md).
+
 ### Google sign-in
 
 Google sign-in only signs in pegawai who already exist in Kinara with an active user and an `AKTIF` pegawai; it never creates accounts, and roles still come from `Pegawai.role`. Password login stays. Add `https://<domain>/api/auth/callback/google` as an authorised redirect URI on the OAuth Web client, with scopes `openid`, `email` and `profile`. Set `ALLOWED_GOOGLE_HD` only after confirming that bps.go.id addresses are Google Workspace accounts; otherwise leave it empty and pegawai whose Kinara email is a Google account can use the button.

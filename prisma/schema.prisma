@@ -935,6 +935,8 @@ model ActivityLog {
 /// Peran aplikasi berbasis fungsi. Label jabatan yang tampil mengikuti
 /// `UnitKerja.jenisSatker` (lihat `src/shared/constants/role.constants.ts`).
 enum OrganizationRole {
+  /// Pengelola aplikasi: semua hak Kepala dan Bagian Umum di semua satker (ADR 0013)
+  SUPER_ADMIN
   /// Pimpinan satker: Kepala BPS Provinsi atau Kepala BPS Kabupaten/Kota
   KEPALA
   /// Bagian Umum (provinsi) atau Subbagian Umum (kabupaten/kota)

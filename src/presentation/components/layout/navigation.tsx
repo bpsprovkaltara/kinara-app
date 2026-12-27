@@ -24,6 +24,7 @@ import {
 import { isAuditor } from "@/application/policies/role-policy";
 import type { AppSidebarNavGroup } from "@/presentation/components/registry-ui/app-sidebar";
 import { AKTIVITAS_SAYA_PATH, landingPathForRole, RINGKASAN_PATH } from "@/shared/utils/landing-path";
+import { hasKepalaRights } from "@/shared/constants/role.constants";
 
 type Entry = { href: string; label: string; icon: typeof LayoutDashboard };
 
@@ -38,7 +39,7 @@ const toGroup = (title: string, entries: Entry[]): AppSidebarNavGroup => ({
  * lalu pemantauan dan admin. Halaman pertama setelah login berada paling atas.
  */
 export function buildNavGroups(role: string | undefined, isKetuaTim: boolean): AppSidebarNavGroup[] {
-  const isKepala = role === "KEPALA";
+  const isKepala = hasKepalaRights(role);
   const readOnly = isAuditor({ user: { pegawai: { role } } });
   const isUmum = role === "UMUM";
   // Ketua Tim dibaca dari keanggotaan tim aktif (ADR 0010), bukan dari role.

@@ -6,7 +6,7 @@
 
 import { IPegawaiRepository } from '../../repositories/IPegawaiRepository';
 import { err, ok } from '@/shared-kernel/result';
-import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
+import { DomainError, domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
 
 export interface DeletePegawaiRequest {
   id: string;
@@ -33,6 +33,8 @@ export class DeletePegawaiUseCase {
 
       return ok({});
     } catch (error) {
+      // Guard repository (Super Admin aktif terakhir → ConflictError) diteruskan apa adanya.
+      if (error instanceof DomainError) return err(error);
       return err(unexpectedDomainError(error, 'Gagal menghapus pegawai'));
     }
   }

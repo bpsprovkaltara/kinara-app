@@ -77,6 +77,7 @@ import {
 import { Combobox } from "@/presentation/components/registry-ui/combobox";
 import { useIKUList } from "@/presentation/hooks/use-iku";
 import { useTimList } from "@/presentation/hooks/use-tim";
+import { hasKepalaRights } from "@/shared/constants/role.constants";
 
 const statusOptions = [
   { value: "DRAFT", label: "Draft", color: "bg-border-strong" },
@@ -280,7 +281,7 @@ function EditRKKetuaDialog({
   // Hanya Kepala yang berwenang menyetujui atau meminta revisi RK Ketua
   const canApprove = useMemo(() => {
     const role = (session?.user as any)?.pegawai?.role;
-    return role === "KEPALA";
+    return hasKepalaRights(role);
   }, [session]);
 
   const filteredStatusOptions = useMemo(() => {

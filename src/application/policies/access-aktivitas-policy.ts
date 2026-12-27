@@ -9,14 +9,13 @@ import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { resolveStatusTautan } from '@/core/services/aktivitas-status-tautan';
 import { isKetuaOfPegawai } from './team-membership';
+import { isAdminRole } from '@/shared/constants/role.constants';
 
 export type AccessDecision = {
   allowed: boolean;
   reason?: string;
   context?: { isOwner: boolean; isKetua: boolean; isAdmin: boolean };
 };
-
-const ADMIN_ROLES = ["KEPALA", "UMUM"];
 
 const rkAnggotaAccessSelect = {
   anggota: {
@@ -73,7 +72,7 @@ export async function evaluateAktivitasAccessPolicy(
     select: { role: true },
   });
 
-  const isAdmin = ADMIN_ROLES.includes(pegawai?.role ?? "");
+  const isAdmin = isAdminRole(pegawai?.role);
   if (isAdmin) {
     return {
       allowed: true,
@@ -217,7 +216,7 @@ export async function evaluateCreateAktivitasAccess(
     select: { role: true },
   });
 
-  const isAdmin = ADMIN_ROLES.includes(pegawai?.role ?? "");
+  const isAdmin = isAdminRole(pegawai?.role);
   if (isAdmin) {
     return {
       allowed: true,
@@ -260,7 +259,7 @@ export async function resolveCreateAktivitasOwner(
     where: { id: actorPegawaiId },
     select: { role: true },
   });
-  if (!ADMIN_ROLES.includes(actor?.role ?? '')) {
+  if (!isAdminRole(actor?.role)) {
     throw new AuthorizationError('Hanya Kepala/Bagian Umum yang dapat mencatat aktivitas untuk pegawai lain');
   }
 

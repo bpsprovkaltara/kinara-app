@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ## [Unreleased]
 
 ### Added
+- Super Admin role: all Kepala and Bagian Umum rights in every satker (including IKU), appointed and revoked only by another Super Admin, with the last active one protected from deletion, deactivation and role change; `bun run super-admin:create` creates the first account from the production terminal (ADR 0013)
 - Halaman depan di `/` untuk tamu. Pengguna yang sudah masuk tetap diarahkan ke halaman sesuai perannya.
 - Weekly assignment cycles run themselves: `open-cycles` opens each tim's Sunday–Saturday week (WITA calendar) already released, and the delegation forms prepare the chosen week through `POST /api/v1/siklus-penugasan/ensure-weekly` when no cycle exists yet, so ketua tim no longer create or release weekly cycles
 - Installable mobile PWA under `/m` (phase 1): Hari ini with Catat aktivitas, Tugas saya, manifest, icons, service worker and offline page
