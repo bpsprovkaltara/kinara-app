@@ -107,6 +107,7 @@ export function KipappStatusPopover({ guard, guardBlocked = false }: KipappStatu
       {/* Isi memakai kotak rincian yang sama dengan halaman Integrasi KIPAPP, yang sudah berbingkai. */}
       <PopoverContent
         align="end"
+        collisionPadding={16}
         aria-label="Status ekstensi KIPAPP"
         className="w-96 max-w-[calc(100vw-2rem)] rounded-lg border-0 p-0"
       >

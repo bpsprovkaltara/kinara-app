@@ -31,8 +31,8 @@ async function openDetail(page: Page, status: string) {
   await expect(panel).toBeVisible();
   await panel.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
   const box = (await panel.boundingBox())!;
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  expect(box.x).toBeGreaterThanOrEqual(8);
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width - 8);
   return panel;
 }
 
