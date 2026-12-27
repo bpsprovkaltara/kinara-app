@@ -1,6 +1,6 @@
 /**
  * Pemilih tanggal design system di semua form Kinara, di Chromium sungguhan
- * dengan data demo seed (akun ketua1@kinara.dev, semua nama fiktif). Permintaan
+ * dengan data demo seed (akun ketua1 dan anggota1 @kinara.dev, semua nama fiktif). Permintaan
  * simpan dicegat, jadi data demo tidak berubah untuk spec lain. Tangkapan layar
  * disimpan di test-results/date-picker/ untuk ditinjau.
  */
@@ -12,8 +12,8 @@ const SHOTS = 'test-results/date-picker';
 // Zona pengguna: pergeseran hari UTC akan terlihat di sini.
 test.use({ timezoneId: 'Asia/Makassar', locale: 'id-ID' });
 
-async function masukSebagaiKetua(page: Page) {
-  await submitLogin(page, 'ketua1@kinara.dev', 'ketua1');
+async function masuk(page: Page, akun: 'ketua1' | 'anggota1') {
+  await submitLogin(page, `${akun}@kinara.dev`, akun);
   await page.waitForURL((url) => url.pathname !== '/login');
 }
 
@@ -69,8 +69,9 @@ async function pilihBesokLewatPapanKetik(page: Page) {
   await page.keyboard.press('Enter');
 }
 
-/** Buka Aktivitas Saya dan tunggu daftarnya selesai dimuat. */
+/** Aktivitas Saya milik anggota tim (ketua demo tidak punya aktivitas sendiri), setelah daftarnya dimuat. */
 async function bukaAktivitasSaya(page: Page) {
+  await masuk(page, 'anggota1');
   await page.goto('/task');
   await expect(page.getByRole('button', { name: 'Edit aktivitas' }).first()).toBeVisible({ timeout: 25_000 });
 }
@@ -87,7 +88,6 @@ async function tanpaInputBawaan(page: Page) {
 
 test.describe('desktop', () => {
   test.use({ viewport: { width: 1280, height: 900 } });
-  test.beforeEach(({ page }) => masukSebagaiKetua(page));
 
   test('Aktivitas Saya: tambah, dipilih dengan papan ketik', async ({ page }) => {
     const terkirim = await cegat(page, 'POST', /\/api\/v1\/aktivitas$/);
@@ -124,6 +124,7 @@ test.describe('desktop', () => {
   });
 
   test('Kegiatan: tambah dan edit', async ({ page }) => {
+    await masuk(page, 'ketua1');
     await page.goto('/kegiatan');
     await page.getByRole('button', { name: 'Tambah Kegiatan', exact: true }).first().click();
     const tambah = page.getByRole('dialog', { name: 'Tambah Kegiatan' });
@@ -137,9 +138,11 @@ test.describe('desktop', () => {
     await bukaDanPotret(page, edit.getByRole('button', { name: /^Selesai/ }), '04-edit-kegiatan');
     await tanpaInputBawaan(page);
     await tutupKalender(page);
+    await expect(edit).toBeVisible();
   });
 
   test('Detail proyek: kegiatan dan aktivitasnya', async ({ page }) => {
+    await masuk(page, 'ketua1');
     const list = await page.request.get('/api/v1/proyek?limit=1');
     const [proyek] = (await list.json()).data as { id: string }[];
     await page.goto(`/proyek/${proyek.id}`);
@@ -172,10 +175,12 @@ test.describe('desktop', () => {
     await bukaDanPotret(page, editAktivitas.getByRole('button', { name: /^Tenggat/ }), '08-proyek-edit-aktivitas');
     await tanpaInputBawaan(page);
     await tutupKalender(page);
+    await expect(editAktivitas).toBeVisible();
   });
 
   test('Delegasi Tugas: jadwal rilis dengan jam', async ({ page }) => {
     const terkirim = await cegat(page, 'POST', /\/schedule-release$/);
+    await masuk(page, 'ketua1');
     await page.goto('/delegasi-tugas');
     await page.getByRole('button', { name: /Atur siklus/ }).first().click();
     await page.getByRole('button', { name: 'Jadwalkan rilis' }).first().click();
@@ -189,6 +194,7 @@ test.describe('desktop', () => {
     await page.getByRole('option', { name: '09', exact: true }).click();
     await kalender(page).getByRole('combobox', { name: 'Menit' }).click();
     await page.getByRole('option', { name: '30', exact: true }).click();
+    await expect(page.getByRole('listbox')).toHaveCount(0);
     await page.screenshot({ path: `${SHOTS}/09-jadwal-rilis.png` });
     await kalender(page).getByRole('button', { name: 'Selesai' }).click();
     await expect(kalender(page)).toBeHidden();
@@ -200,10 +206,10 @@ test.describe('desktop', () => {
 
 test.describe('ponsel: kalender muat di layar 390px', () => {
   test.use({ viewport: { width: 390, height: 844 } });
-  test.beforeEach(({ page }) => masukSebagaiKetua(page));
 
   test('aplikasi /m: Catat aktivitas', async ({ page }) => {
     const terkirim = await cegat(page, 'POST', /\/api\/v1\/aktivitas$/);
+    await masuk(page, 'ketua1');
     await page.goto('/m');
     await page.getByRole('button', { name: 'Catat aktivitas' }).click();
     const sheet = page.getByRole('dialog', { name: 'Catat aktivitas' });
@@ -224,20 +230,26 @@ test.describe('ponsel: kalender muat di layar 390px', () => {
     const sheet = page.getByRole('dialog', { name: 'Tambah Aktivitas' });
     await bukaDanPotret(page, sheet.getByRole('button', { name: /^Tenggat/ }), '11-ponsel-tambah-aktivitas');
     await tutupKalender(page);
+    await expect(sheet).toBeVisible();
   });
 
   test('Kegiatan: tambah', async ({ page }) => {
+    await masuk(page, 'ketua1');
     await page.goto('/kegiatan');
     await page.getByRole('button', { name: 'Tambah Kegiatan', exact: true }).first().click();
     const dialog = page.getByRole('dialog', { name: 'Tambah Kegiatan' });
     await bukaDanPotret(page, dialog.getByRole('button', { name: /^Selesai/ }), '12-ponsel-tambah-kegiatan');
     await tutupKalender(page);
+    await expect(dialog).toBeVisible();
   });
 
   test('Delegasi Tugas: jadwal rilis', async ({ page }) => {
+    await masuk(page, 'ketua1');
     await page.goto('/delegasi-tugas');
     await page.getByRole('button', { name: /Atur siklus/ }).first().click();
     await page.getByRole('button', { name: 'Jadwalkan rilis' }).first().click();
     await bukaDanPotret(page, page.getByRole('button', { name: /^Waktu rilis terjadwal/ }), '13-ponsel-jadwal-rilis');
+    // Jam baru bisa diisi setelah tanggal dipilih.
+    await expect(kalender(page).getByRole('combobox', { name: 'Jam' })).toBeDisabled();
   });
 });

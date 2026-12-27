@@ -88,7 +88,11 @@ export function DateTimePicker({
           </span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto border-border p-0 shadow-xl" align="start">
+      <PopoverContent
+        className="w-auto border-border p-0 shadow-xl"
+        align="start"
+        collisionPadding={8}
+      >
         <Calendar
           mode="single"
           required
@@ -98,6 +102,8 @@ export function DateTimePicker({
           disabled={earliest ? { before: startOfDay(earliest) } : undefined}
           autoFocus
           className="rounded-md bg-background"
+          // Baris jam lebih lebar dari kalender; rentangkan agar tidak ada ruang kosong.
+          classNames={{ root: "w-full" }}
         />
         <div className="flex items-center gap-2 border-t border-border p-3">
           <span className="text-sm text-content-secondary" aria-hidden="true">
