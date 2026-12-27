@@ -44,6 +44,8 @@ Use semantic tokens from `bps-tokens.css`, not raw palette shades, wherever a se
 | Charts | `chart-1` to `chart-10` |
 | Sidebar | `bg-sidebar`, `text-sidebar-foreground`, `sidebar-active`, `sidebar-hover` |
 
+The accent color is orange: `accent` / `brand-accent` (amber-500). Use it for active and selected states. `bps-tokens.css` sets `--sidebar-active` to BPS blue; `globals.css` overrides it with `--brand-accent`. Do not use blue for these states; it marks the info status, data series (`chart-*`) and categories.
+
 Raw palettes (`navy-*`, `amber-*`, `emerald-*`, `crimson-*`, `warm-*`, `slate-*`) come from the same file and are acceptable for decoration that has no semantic token.
 
 Text on tinted backgrounds must reach WCAG AA (4.5:1). `text-muted-foreground` and `text-success` fail on several tinted surfaces (for example inactive tabs on `bg-muted`, or success text on `success-bg`); use `text-content-secondary` or `text-content-primary` there. Danger text on `bg-card` (warm-100) uses `text-crimson-700`, because `text-feedback-danger` reaches only 4.24:1 on it. The E2E suite runs axe with `color-contrast` enabled.

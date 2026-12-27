@@ -16,6 +16,9 @@
 
 :root {
   --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  /* Bawaan token BPS untuk sidebar adalah biru BPS (sian). Aksen Kinara oranye:
+     garis menu aktif, tombol ciutkan sidebar, dan cincin avatar akun. */
+  --sidebar-active: var(--brand-accent);
 }
 
 /* Animasi khusus empty state Kinara. */

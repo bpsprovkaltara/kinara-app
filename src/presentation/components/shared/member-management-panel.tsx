@@ -452,14 +452,14 @@ export function MemberManagementPanel({
 
         {/* Selection Actions */}
         {selectedIds.size > 0 && (
-          <div className="bg-info-bg border border-info/30 rounded-lg p-3 flex items-center justify-between">
+          <div className="bg-accent/10 border border-accent/40 rounded-lg p-3 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <Badge variant="secondary" className="bg-info-bg text-info">
+              <Badge variant="secondary" className="bg-accent text-accent-foreground">
                 {selectedIds.size} dipilih
               </Badge>
               <button
                 onClick={clearSelection}
-                className="text-xs text-info hover:text-info font-medium transition-colors duration-fast ease-out"
+                className="text-xs text-content-primary underline-offset-2 hover:underline font-medium"
               >
                 Bersihkan
               </button>
@@ -595,7 +595,7 @@ export function MemberManagementPanel({
                   "hover:bg-muted/50 transition-colors duration-fast ease-out",
                   // Baris baru (anggota ditambahkan / hasil cari) memudar masuk; tanpa geser di dalam tabel.
                   FADE_IN,
-                  selectedIds.has(member.id) && "bg-info-bg/50"
+                  selectedIds.has(member.id) && "bg-accent/10"
                 )}
               >
                 <TableCell>
