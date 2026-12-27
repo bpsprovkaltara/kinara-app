@@ -12,6 +12,11 @@ const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag2
 const DISABLED_RULES: string[] = [];
 
 export async function expectNoSeriousA11yViolations(page: Page): Promise<void> {
+  // Warna di tengah animasi masuk/transisi belum final dan terbaca sebagai kontras rendah.
+  // Animasi tanpa akhir (spinner) tidak ditunggu.
+  await page.waitForFunction(() => document.getAnimations().every(
+    (a) => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity,
+  ));
   const result = await new AxeBuilder({ page }).withTags(WCAG_TAGS).disableRules(DISABLED_RULES).analyze();
   const serious = result.violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')
