@@ -14,13 +14,13 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, Calendar, ChevronDown, Clock, Loader2, Play, Plus, X } from "lucide-react";
 import { Button } from "@/presentation/components/registry-ui/button";
-import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/presentation/components/ui/collapsible";
+import { DateTimePicker } from "@/presentation/components/shared/date-time-picker";
 import {
   useCloseSiklus,
   useEnsureWeeklySiklus,
@@ -303,6 +303,8 @@ function SiklusRow({
 }: SiklusRowProps) {
   const crossMonth = isCrossMonth(new Date(siklus.startDate), new Date(siklus.endDate));
   const statusClass = SIKLUS_STATUS_CLASS[siklus.status] ?? "bg-muted text-content-secondary";
+  const scheduleId = `jadwal-rilis-${siklus.id}`;
+  const scheduleLabelId = `${scheduleId}-label`;
 
   return (
     <div className="rounded-md border border-border bg-muted/15 px-3 py-2 space-y-2">
@@ -373,13 +375,14 @@ function SiklusRow({
       {isScheduleFormOpen && siklus.status === "DRAFT" && (
         <div className="flex flex-wrap items-end gap-2 border border-border rounded-lg p-3 bg-card">
           <div className="space-y-1">
-            <Label className="text-xs">Waktu rilis terjadwal</Label>
-            <Input
-              type="datetime-local"
-              className="h-8 text-sm w-auto"
+            <Label id={scheduleLabelId} className="text-xs">Waktu rilis terjadwal</Label>
+            <DateTimePicker
+              id={scheduleId}
+              aria-labelledby={`${scheduleLabelId} ${scheduleId}`}
+              className="h-8 min-w-56"
               value={scheduleDateTimeInput}
-              onChange={(e) => onScheduleDateTimeChange(e.target.value)}
-              min={new Date().toISOString().slice(0, 16)}
+              onChange={onScheduleDateTimeChange}
+              min={new Date()}
             />
           </div>
           <Button

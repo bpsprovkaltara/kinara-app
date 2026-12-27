@@ -8,7 +8,7 @@
  */
 
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -24,6 +24,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/presentation/components/registry-ui/sheet";
+import { DateField } from "@/presentation/components/shared/date-field";
 import { useCreateAktivitas } from "@/presentation/hooks/use-aktivitas";
 import {
   catatAktivitasSchema,
@@ -45,6 +46,7 @@ export function CatatAktivitasSheet({ open, onOpenChange, defaultTanggal }: Cata
     defaultValues: { name: "", description: "", tanggal: defaultTanggal },
   });
   const {
+    control,
     register,
     handleSubmit,
     reset,
@@ -97,12 +99,19 @@ export function CatatAktivitasSheet({ open, onOpenChange, defaultTanggal }: Cata
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="catat-tanggal">Tanggal</Label>
-            <Input
-              id="catat-tanggal"
-              type="date"
-              aria-invalid={errors.tanggal ? true : undefined}
-              {...register("tanggal")}
+            <Controller
+              name="tanggal"
+              control={control}
+              render={({ field }) => (
+                <DateField
+                  id="catat-tanggal"
+                  label="Tanggal"
+                  value={field.value}
+                  onChange={field.onChange}
+                  invalid={!!errors.tanggal}
+                  className="space-y-1.5"
+                />
+              )}
             />
             {errors.tanggal ? <p className="text-xs text-feedback-danger">{errors.tanggal.message}</p> : null}
           </div>

@@ -95,6 +95,7 @@ Dashboard:
 Forms:
 
 - Use registry `Label`, `Input`, `Select`, `Textarea`, and visible validation errors (`FormError`).
+- Dates never use native `date` or `datetime-local` inputs. Use registry `DatePicker`/`DateRangePicker`; for forms that hold `yyyy-MM-dd` strings use `shared/date-field.tsx`, and for a date with a time use `shared/date-time-picker.tsx`.
 - Keep submit actions right-aligned in dialogs.
 - Use destructive confirmation dialogs (`confirm-action-dialog`) for delete actions.
 - Use `disabled` states while submitting.
