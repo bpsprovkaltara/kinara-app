@@ -6,7 +6,6 @@
  */
 
 import { Badge } from "@/presentation/components/registry-ui/badge";
-import { getRoleOptions } from "@/shared/constants/role.constants";
 
 /** Mapping status pegawai ke kelas Tailwind untuk badge. */
 export const STATUS_BADGE_STYLES: Record<string, string> = {
@@ -34,9 +33,6 @@ export const JENIS_JABATAN_LABELS: Record<string, string> = {
   PELAKSANA: "Pelaksana",
   FUNGSIONAL: "Fungsional",
 };
-
-/** Opsi role organisasi untuk select di form edit (label netral satker). */
-export const ROLE_OPTIONS = getRoleOptions();
 
 /**
  * Badge warna berdasarkan status kepegawaian.

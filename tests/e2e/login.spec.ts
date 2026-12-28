@@ -1,5 +1,6 @@
 /** Satu-satunya spec yang menguji form login; spec lain memakai storageState. */
 import { expect, test } from '@playwright/test';
+import { expectNoSeriousA11yViolations } from './accessibility';
 import { submitLogin as submit, TEST_PASSWORD } from './roles';
 
 test.describe('form login', () => {
@@ -22,6 +23,16 @@ test.describe('form login', () => {
       await expect(page).toHaveURL(/\/login/);
     });
   }
+
+  test('tamu melihat halaman depan lalu menuju login', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: /Kerja setiap hari/ })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+    await page.getByRole('link', { name: 'Masuk ke Kinara' }).first().click();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Masuk ke Kinara' })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+  });
 
   test('tanpa sesi, dashboard dialihkan ke login', async ({ page }) => {
     await page.goto('/dashboard');

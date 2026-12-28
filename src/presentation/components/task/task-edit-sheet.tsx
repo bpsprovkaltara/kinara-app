@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/presentation/components/registry-ui/select";
 import { FormError } from "@/presentation/components/ui/form-error";
+import { DateField } from "@/presentation/components/shared/date-field";
 import { FormSheet } from "@/presentation/components/shared/form-sheet";
 import type { UpdateAktivitasInput } from "@/shared/validations/aktivitas.validation";
 
@@ -172,15 +173,31 @@ export function TaskEditSheet({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>Mulai</Label>
-            <Input type="date" {...editForm.register("startDate")} />
-          </div>
-          <div className="space-y-2">
-            <Label>Tenggat</Label>
-            <Input type="date" {...editForm.register("dueDate")} />
-          </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Controller
+            name="startDate"
+            control={editForm.control}
+            render={({ field }) => (
+              <DateField
+                id="edit-aktivitas-mulai"
+                label="Mulai"
+                value={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
+          <Controller
+            name="dueDate"
+            control={editForm.control}
+            render={({ field }) => (
+              <DateField
+                id="edit-aktivitas-tenggat"
+                label="Tenggat"
+                value={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-4">

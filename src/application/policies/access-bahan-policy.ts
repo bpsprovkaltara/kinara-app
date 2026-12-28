@@ -11,8 +11,7 @@
  */
 
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
-
-const ADMIN_ROLES = ['KEPALA', 'UMUM'];
+import { isAdminRole } from '@/shared/constants/role.constants';
 
 /** Bagian Bahan yang dibutuhkan policy. */
 export type BahanAccessTarget = {
@@ -41,7 +40,7 @@ export async function canEditBahan(
   if (bahan.scope === 'PERSONAL') return false;
 
   const pegawai = await prisma.pegawai.findUnique({ where: { id: pegawaiId }, select: { role: true } });
-  if (ADMIN_ROLES.includes(pegawai?.role ?? '')) return true;
+  if (isAdminRole(pegawai?.role)) return true;
 
   // Ketua tim aktif (tim belum dihapus dan isActive) di unit kerja bahan.
   const ketua = await prisma.anggotaTim.findFirst({

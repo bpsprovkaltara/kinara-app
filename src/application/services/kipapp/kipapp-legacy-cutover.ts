@@ -34,22 +34,27 @@ export type LegacyRk = {
   aktivitasIds: string[];
 };
 
-/** RK lama dikenali dari kode + Proyek ber-ID KIPAPP + association aktif ber-anggotaid (spec §4.1). */
-export async function findLegacyRk(db: Tx, kipappProyekId: string, kipappPegawaiId: string): Promise<LegacyRk | null> {
+/**
+ * RK lama dikenali dari kode + Proyek ber-ID KIPAPP + association aktif ber-anggotaid (spec §4.1).
+ * `nip` mengenali pegawai yang kode RK-nya memakai ID KIPAPP lain dari tautannya sekarang.
+ */
+export async function findLegacyRk(db: Tx, kipappProyekId: string, kipappPegawaiId: string, nip?: string): Promise<LegacyRk | null> {
+  const samaPegawai = (p: { kipappPegawaiId: string | null; nip: string }) =>
+    p.kipappPegawaiId === kipappPegawaiId || (!!nip && p.nip === nip);
   const rk = await db.rKAnggota.findFirst({
     where: {
       code: legacyRkCode(kipappProyekId, kipappPegawaiId),
       deletedAt: null,
       proyek: { kipappProyekId, deletedAt: null },
-      anggota: { some: { deletedAt: null, kipappAnggotaId: { not: null }, pegawai: { kipappPegawaiId } } },
+      anggota: { some: { deletedAt: null, kipappAnggotaId: { not: null }, pegawai: { OR: [{ kipappPegawaiId }, ...(nip ? [{ nip }] : [])] } } },
     },
     include: {
-      anggota: { where: { deletedAt: null }, include: { pegawai: { select: { kipappPegawaiId: true } } } },
+      anggota: { where: { deletedAt: null }, include: { pegawai: { select: { kipappPegawaiId: true, nip: true } } } },
       aktivitas: { select: { id: true } },
     },
   });
   if (!rk) return null;
-  const association = rk.anggota.find((a) => a.pegawai.kipappPegawaiId === kipappPegawaiId);
+  const association = rk.anggota.find((a) => samaPegawai(a.pegawai));
   if (!association) return null;
   return {
     id: rk.id,
@@ -82,7 +87,7 @@ export async function applyLegacyGroup(
   input: { kipappProyekId: string; kipappPegawaiId: string; rows: RkProyekEntry[]; mapping?: LegacyRkMapping },
   c: EntityCounters,
 ): Promise<void> {
-  const legacy = await findLegacyRk(tx, input.kipappProyekId, input.kipappPegawaiId);
+  const legacy = await findLegacyRk(tx, input.kipappProyekId, input.kipappPegawaiId, input.rows[0]?.nipbaru);
   if (!legacy) {
     // Kelompok sudah di-cutover sebelumnya: proses baris seperti biasa (idempoten).
     for (const row of input.rows) await upsertRkFromRow(tx, row, c);
@@ -257,13 +262,13 @@ export async function applyLegacyCutover(
       alreadyApplied();
       continue;
     }
-    const detected = await findLegacyRk(prisma, match[1], match[2]);
+    const [, kipappProyekId, kipappPegawaiId] = match;
+    const groupRows = rows.filter((row) => row.proyekid === kipappProyekId && row.pegawaiid === kipappPegawaiId);
+    const detected = await findLegacyRk(prisma, kipappProyekId, kipappPegawaiId, groupRows[0]?.nipbaru);
     if (!detected || detected.id !== legacyRk.id) {
       fail('RK tidak memenuhi kriteria RK hasil importer lama (kode, Proyek, dan association ber-anggotaid); tidak ada yang diubah');
       continue;
     }
-    const [, kipappProyekId, kipappPegawaiId] = match;
-    const groupRows = rows.filter((row) => row.proyekid === kipappProyekId && row.pegawaiid === kipappPegawaiId);
     const counters = emptyEntityCounters();
     try {
       await prisma.$transaction(async (tx) => {

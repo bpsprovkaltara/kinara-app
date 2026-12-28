@@ -17,7 +17,7 @@ import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-deni
 import { buildPaginationMeta } from '@/shared/utils/pagination';
 import { toPegawaiListItemDto } from './pegawai-list.dto';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { isKepalaOrUmum, canAccessPegawai } from '@/application/policies/role-policy';
+import { assertCanManageRoles, isKepalaOrUmum, canAccessPegawai } from '@/application/policies/role-policy';
 import { isMenaraReadOnly } from '@/shared/config/menara-feature';
 import { resolveCreatePegawaiUseCase } from '@/application/composition/pegawai';
 import { created } from '@/interface-adapters/http/api-response';
@@ -127,6 +127,7 @@ export async function POST(request: NextRequest) {
     if (isMenaraReadOnly()) throw new AuthorizationError('Data pegawai dikelola melalui Menara');
     const validation = createPegawaiSchema.safeParse(await request.json());
     if (!validation.success) throw new ValidationError('Validation failed', validation.error.errors);
+    assertCanManageRoles(session, validation.data.role);
     const result = unwrap(await resolveCreatePegawaiUseCase().execute(validation.data));
     await invalidateDashboardAndSearch();
     return created(result.pegawai?.toJSON());

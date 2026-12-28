@@ -52,6 +52,7 @@ import {
 } from "@/presentation/hooks/use-bahan";
 import { useUploadFile } from "@/presentation/hooks/use-upload";
 import { cn } from "@/shared/utils/cn";
+import { useSearchQueryParam } from "@/presentation/hooks/use-search-query-param";
 
 const PAGE_LIMIT = 20;
 
@@ -112,10 +113,7 @@ export default function BahanPage() {
   const [uploadedFile, setUploadedFile] = useState<UploadedFileInfo | null>(null);
 
   // Tautan `/bahan?q=...` (mis. dari pencarian global) langsung mengisi kotak cari.
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("q");
-    if (q) setSearch(q);
-  }, []);
+  useSearchQueryParam(setSearch);
 
   useEffect(() => {
     setPage(1);

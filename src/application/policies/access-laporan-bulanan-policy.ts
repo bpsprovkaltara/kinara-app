@@ -11,10 +11,9 @@
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import type { LaporanScope } from '@/core/entities/LaporanBulanan';
 import { AccessDecision } from './access-rk-anggota-policy';
+import { isAdminRole } from '@/shared/constants/role.constants';
 
 /** Role yang memiliki akses admin penuh. */
-const ADMIN_ROLES = ['KEPALA', 'UMUM'];
-
 /**
  * Evaluasi kebijakan akses laporan bulanan.
  * @param prisma PrismaClient instance.
@@ -36,7 +35,7 @@ export async function evaluateLaporanBulananAccessPolicy(
     select: { role: true },
   });
 
-  const isAdmin = ADMIN_ROLES.includes(pegawai?.role ?? '');
+  const isAdmin = isAdminRole(pegawai?.role);
   if (isAdmin) {
     return {
       allowed: true,

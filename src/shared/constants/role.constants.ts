@@ -6,15 +6,17 @@
  * mengikuti jenis satker, karena jabatan yang setara bernama berbeda:
  * Bagian Umum di BPS Provinsi, Subbagian Umum di BPS Kabupaten/Kota.
  * Ketua Tim bukan role: statusnya dibaca dari `AnggotaTim.isKetua` (ADR 0010).
+ * Super Admin adalah role teknis pengelola aplikasi, bukan jabatan BPS (ADR 0013).
  */
 
-export const ORGANIZATION_ROLES = ["KEPALA", "UMUM", "PEGAWAI", "AUDITOR"] as const;
+export const ORGANIZATION_ROLES = ["SUPER_ADMIN", "KEPALA", "UMUM", "PEGAWAI", "AUDITOR"] as const;
 
 export type OrganizationRoleCode = (typeof ORGANIZATION_ROLES)[number];
 
 export type JenisSatkerCode = "PROVINSI" | "KABKOTA";
 
 const ROLE_LABELS: Record<OrganizationRoleCode, Record<JenisSatkerCode | "NETRAL", string>> = {
+  SUPER_ADMIN: { PROVINSI: "Super Admin", KABKOTA: "Super Admin", NETRAL: "Super Admin" },
   KEPALA: {
     PROVINSI: "Kepala BPS Provinsi",
     KABKOTA: "Kepala BPS Kabupaten/Kota",
@@ -28,6 +30,21 @@ const ROLE_LABELS: Record<OrganizationRoleCode, Record<JenisSatkerCode | "NETRAL
   PEGAWAI: { PROVINSI: "Pegawai", KABKOTA: "Pegawai", NETRAL: "Pegawai" },
   AUDITOR: { PROVINSI: "Auditor", KABKOTA: "Auditor", NETRAL: "Auditor" },
 };
+
+/** Super Admin: semua hak Kepala dan Bagian Umum, di semua satker (ADR 0013). */
+export function isSuperAdminRole(role: string | null | undefined): boolean {
+  return role === "SUPER_ADMIN";
+}
+
+/** Role yang memegang hak Kepala. */
+export function hasKepalaRights(role: string | null | undefined): boolean {
+  return role === "KEPALA" || isSuperAdminRole(role);
+}
+
+/** Role pengelola organisasi: Kepala, Bagian Umum, dan Super Admin. */
+export function isAdminRole(role: string | null | undefined): boolean {
+  return role === "UMUM" || hasKepalaRights(role);
+}
 
 function isRoleCode(role: string): role is OrganizationRoleCode {
   return (ORGANIZATION_ROLES as readonly string[]).includes(role);
@@ -45,7 +62,14 @@ export function roleLabel(role: string | null | undefined, jenisSatker?: string 
   return ROLE_LABELS[role][satker];
 }
 
-/** Opsi select role, labelnya disesuaikan dengan jenis satker bila diketahui. */
-export function getRoleOptions(jenisSatker?: string | null): Array<{ value: OrganizationRoleCode; label: string }> {
-  return ORGANIZATION_ROLES.map((value) => ({ value, label: roleLabel(value, jenisSatker) }));
+/**
+ * Opsi select role, labelnya disesuaikan dengan jenis satker bila diketahui.
+ * Super Admin hanya ditawarkan kepada Super Admin; server tetap menolak yang lain.
+ */
+export function getRoleOptions(
+  jenisSatker?: string | null,
+  actorRole?: string | null,
+): Array<{ value: OrganizationRoleCode; label: string }> {
+  const roles = ORGANIZATION_ROLES.filter((value) => !isSuperAdminRole(value) || isSuperAdminRole(actorRole));
+  return roles.map((value) => ({ value, label: roleLabel(value, jenisSatker) }));
 }

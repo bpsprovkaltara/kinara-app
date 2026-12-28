@@ -3,7 +3,8 @@
 /**
  * Modul: Kerangka aplikasi Kinara.
  * Tanggung jawab: merangkai AppShell registry BPS dengan navigasi per peran,
- * akun pengguna, judul halaman, dan aksi topbar.
+ * akun pengguna, pencarian global (kiri topbar), notifikasi (kanan topbar),
+ * dan judul halaman di atas konten.
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -20,12 +21,21 @@ import { useIsKetuaTim } from "@/presentation/hooks/use-anggota-tim";
 import { buildNavGroups, findActiveNavId } from "./navigation";
 import { isAuditor } from "@/application/policies/role-policy";
 import { TopbarActions } from "./topbar-actions";
-import { GlobalSearchDialog } from "./global-search-dialog";
+import { GlobalSearch } from "./global-search";
 
 // Kunci lama dipertahankan agar pilihan lebar sidebar pengguna tidak hilang.
 const SIDEBAR_STORAGE_KEY = "sidebarExpanded";
 
-const PAGE_TITLES: Array<{ prefix: string; title: string; description: string; detail?: [string, string] }> = [
+interface PageTitleEntry {
+  prefix: string;
+  title: string;
+  description: string;
+  detail?: [string, string];
+  /** Halaman sudah menggambar judulnya sendiri (PageHeader); kerangka hanya memberi h1 untuk pembaca layar. */
+  ownHeader?: boolean;
+}
+
+const PAGE_TITLES: PageTitleEntry[] = [
   { prefix: "/dashboard", title: "Ringkasan", description: "Ringkasan kinerja dan aktivitas Anda" },
   { prefix: "/kegiatan", title: "Kegiatan", description: "Daftar kegiatan proyek" },
   { prefix: "/iku", title: "IKU", description: "Indikator Kinerja Utama" },
@@ -46,18 +56,49 @@ const PAGE_TITLES: Array<{ prefix: string; title: string; description: string; d
     description: "Database pegawai organisasi",
     detail: ["Detail Pegawai", "Informasi detail profil dan kinerja pegawai"],
   },
-  { prefix: "/bahan", title: "Bahan", description: "Tautan, dokumen, dan informasi penting unit kerja" },
-  { prefix: "/capaian", title: "Capaian Kinerja", description: "Pantau dan evaluasi capaian kinerja organisasi dan pegawai" },
-  { prefix: "/integrasi/kipapp", title: "Integrasi KIPAPP", description: "Kelola jembatan ekstensi dan sinkronisasi data KIPAPP" },
+  { prefix: "/bahan", title: "Bahan", description: "Tautan, dokumen, dan informasi penting unit kerja", ownHeader: true },
+  {
+    prefix: "/capaian",
+    title: "Capaian Kinerja",
+    description: "Pantau dan evaluasi capaian kinerja organisasi dan pegawai",
+    ownHeader: true,
+  },
+  {
+    prefix: "/integrasi/kipapp",
+    title: "Integrasi KIPAPP",
+    description: "Kelola jembatan ekstensi dan sinkronisasi data KIPAPP",
+    ownHeader: true,
+  },
+  { prefix: "/delegasi-tugas", title: "Delegasi Tugas", description: "", ownHeader: true },
 ];
 
-function pageTitle(pathname: string): { title: string; description: string } {
+interface PageTitle {
+  title: string;
+  description: string;
+  ownHeader: boolean;
+}
+
+/** Judul halaman menurut path; `null` bila halaman menggambar seluruh kepalanya sendiri (mis. Laporan Bulanan). */
+function pageTitle(pathname: string): PageTitle | null {
   const entry = PAGE_TITLES.find(({ prefix }) => pathname.startsWith(prefix));
-  if (!entry) return { title: "Kinara", description: "" };
+  if (!entry) return null;
+  const ownHeader = entry.ownHeader ?? false;
   if (entry.detail && pathname !== entry.prefix) {
-    return { title: entry.detail[0], description: entry.detail[1] };
+    return { title: entry.detail[0], description: entry.detail[1], ownHeader };
   }
-  return { title: entry.title, description: entry.description };
+  return { title: entry.title, description: entry.description, ownHeader };
+}
+
+/** Kepala halaman di atas konten; dulu berada di topbar sebelum kotak cari pindah ke kiri. */
+function PageTitleHeader({ page }: { page: PageTitle | null }) {
+  if (!page) return null;
+  if (page.ownHeader) return <h1 className="sr-only">{page.title}</h1>;
+  return (
+    <div className="mb-6 min-w-0">
+      <h1 className="text-xl font-semibold text-foreground">{page.title}</h1>
+      {page.description ? <p className="mt-0.5 text-sm text-content-secondary">{page.description}</p> : null}
+    </div>
+  );
 }
 
 function renderNavLink(item: AppSidebarNavItem, children: React.ReactNode) {
@@ -161,34 +202,25 @@ export function AppShell({ children, initialIsKetuaTim }: AppShellProps) {
     localStorage.setItem(SIDEBAR_STORAGE_KEY, String(!next));
   };
 
-  const { title, description } = pageTitle(pathname);
+  const page = pageTitle(pathname);
 
   return (
-    <>
-      <GlobalSearchDialog navGroups={groups} />
-      <RegistryAppShell
-        groups={groups}
-        activeId={findActiveNavId(pathname, groups)}
-        collapsed={collapsed}
-        onCollapsedChange={handleCollapsedChange}
-        renderLink={renderNavLink}
-        logo={<KinaraLogo />}
-        collapsedLogo={<KinaraLogo compact />}
-        sidebarFooter={<AccountFooter collapsed={collapsed} />}
-        mobileSidebarFooter={<AccountFooter collapsed={false} />}
-        topbarStart={
-          <div className="min-w-0">
-            <h1 className="truncate text-xl font-semibold text-foreground">{title}</h1>
-            {description && (
-              <p className="hidden truncate text-sm text-content-secondary sm:block">{description}</p>
-            )}
-          </div>
-        }
-        topbarEnd={<TopbarActions readOnly={!session || isAuditor(session)} />}
-        mainClassName="px-6 lg:px-8 py-6 lg:py-8"
-      >
-        {children}
-      </RegistryAppShell>
-    </>
+    <RegistryAppShell
+      groups={groups}
+      activeId={findActiveNavId(pathname, groups)}
+      collapsed={collapsed}
+      onCollapsedChange={handleCollapsedChange}
+      renderLink={renderNavLink}
+      logo={<KinaraLogo />}
+      collapsedLogo={<KinaraLogo compact />}
+      sidebarFooter={<AccountFooter collapsed={collapsed} />}
+      mobileSidebarFooter={<AccountFooter collapsed={false} />}
+      topbarStart={<GlobalSearch navGroups={groups} />}
+      topbarEnd={<TopbarActions readOnly={!session || isAuditor(session)} />}
+      mainClassName="px-6 lg:px-8 py-6 lg:py-8"
+    >
+      <PageTitleHeader page={page} />
+      {children}
+    </RegistryAppShell>
   );
 }

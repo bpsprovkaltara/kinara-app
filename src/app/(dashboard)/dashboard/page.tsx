@@ -13,6 +13,7 @@ import { AnggotaDashboard } from "@/presentation/components/dashboard/AnggotaDas
 import { AuditorDashboard } from "@/presentation/components/dashboard/AuditorDashboard";
 import { KetuaTimDashboard } from "@/presentation/components/dashboard/KetuaTimDashboard";
 import { isKetuaOfAnyActiveTim } from "@/application/policies/team-membership";
+import { hasKepalaRights } from "@/shared/constants/role.constants";
 
 export default async function DashboardPage() {
   const session = await getSafeSession();
@@ -30,7 +31,7 @@ export default async function DashboardPage() {
     : false;
 
   function renderDashboard() {
-    if (role === "KEPALA") return <KepalaDashboard session={session!} />;
+    if (hasKepalaRights(role)) return <KepalaDashboard session={session!} />;
     if (role === "UMUM") return <UmumDashboard session={session!} />;
     if (role === "AUDITOR") return <AuditorDashboard session={session!} />;
     if (isKetuaTim) return <KetuaTimDashboard session={session!} />;

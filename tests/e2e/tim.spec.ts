@@ -46,6 +46,8 @@ test.describe('modul tim (issue #72)', () => {
       await page.getByRole('menuitem', { name: /Ubah Status Lapangan|Tandai Sesuai/ }).click();
       const statusDialog = page.getByRole('dialog').filter({ hasText: 'Ubah Status Lapangan' });
       await expect(statusDialog).toBeVisible();
+      // Menu masih memudar keluar saat dialog terbuka; axe menghitung kontras warna setengah pudar.
+      await expect(page.locator('[role="menu"]')).toHaveCount(0);
       await expectNoSeriousA11yViolations(page);
     });
   }

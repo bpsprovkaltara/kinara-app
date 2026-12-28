@@ -17,6 +17,7 @@ import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { getUnitKerjaIdFromSession } from "@/application/policies/unit-scope-policy";
 import { z } from "zod";
 import { unwrap } from '@/interface-adapters/http/unwrap';
+import { isKepala, isSuperAdmin } from '@/application/policies/role-policy';
 
 const AjukanRevisiSchema = z.object({
   targetUsulan: z
@@ -39,8 +40,7 @@ export async function POST(
     }
 
     // Hanya Kepala yang boleh mengajukan revisi
-    const role = session.user?.pegawai?.role;
-    if (role !== "KEPALA") {
+    if (!isKepala(session)) {
       throw new AuthorizationError("Hanya Kepala yang dapat mengajukan revisi target IKU");
     }
 
@@ -66,6 +66,7 @@ export async function POST(
       ikuId: id,
       targetUsulan: validation.data.targetUsulan,
       actorUnitKerjaId: unitKerjaId,
+      actorSemuaSatker: isSuperAdmin(session),
     }));
 
 

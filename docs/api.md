@@ -28,17 +28,21 @@ curl --fail http://localhost:3000/api/health
 
 AUDITOR can read records within the same visibility rules as before. Domain mutations return HTTP 403 with `AUTHORIZATION_ERROR`, including updates to notification read status and upload requests. Login and logout remain available.
 
+## Aktivitas status counts
+
+`GET /api/v1/aktivitas?includeStatusCounts=true` adds `statusCounts`, an object of status to number of activities, next to `total` and `pagination`. It covers every page of the actor's visible list under the other filters and ignores `status`, so the numbers stay the same while one status is selected. Statuses without activities are left out.
+
 ## Bahan tags
 
 `GET /api/v1/bahan/tags` requires the authenticated employee’s own `unitKerjaId`. It returns up to 50 distinct lowercase tags from active unit Bahan and the viewer’s personal Bahan. Use the optional `search` parameter to filter by a case-insensitive substring. Requests for another unit return HTTP 403.
 
 ## Global search
 
-`GET /api/v1/search` requires a session and searches with `q` (at least 2 characters after trimming; shorter queries return empty groups) and optional `limit` (1–10, default 5). The response data has the groups `proyek`, `rkAnggota`, `rkKetua`, `tim`, `pegawai`, `aktivitas` and `bahan`, each limited by the actor's list scope. `bahan` matches `judul`, `deskripsi` or an exact lowercase tag, returns `id`, `judul`, `url`, `filePath` and `tags`, and contains only active Bahan from the actor's own `unitKerjaId` that are `UNIT` or the actor's own `PERSONAL`. Bahan writes invalidate the search cache.
+`GET /api/v1/search` requires a session and searches with `q` (at least 2 characters after trimming; shorter queries return empty groups) and optional `limit` (1–10, default 5). The response data has the groups `proyek`, `kegiatan`, `rkAnggota`, `rkKetua`, `tim`, `pegawai`, `aktivitas` and `bahan`, each limited by the actor's list scope (`kegiatan` uses the `/kegiatan` list scope). `aktivitas` items also carry `pegawaiId`, `pegawaiNama` and `rkAnggotaNama` so the client can open the actor's own activity in Aktivitas Saya and someone else's through its RK Anggota. `bahan` matches `judul`, `deskripsi` or an exact lowercase tag, returns `id`, `judul`, `url`, `filePath` and `tags`, and contains only active Bahan from the actor's own `unitKerjaId` that are `UNIT` or the actor's own `PERSONAL`. Bahan writes invalidate the search cache.
 
 ## IKU
 
-`GET /api/v1/iku` requires a session and the `canAccessIKU` policy (KEPALA or UMUM) or an active team lead (`AnggotaTim.isKetua` on an active team). It accepts optional UUID `periodeId` and `timId`, trimmed `search` (1–100 characters), `page` (integer ≥1, default 1) and `limit` (integer 1–100, default 20). Results are scoped to readable organizational units and returned with root `total` and `pagination` metadata. `POST /api/v1/iku` requires KEPALA; IKU belongs to the actor’s own unit when `unitKerjaId` is omitted. An explicitly supplied unit must be within the actor’s writable units. Create validation requires UUID `periodeId`, nonempty `name` up to 500 characters and numeric `target` 0–100. Optional `code`, when present, matches `IKU-` plus at least two digits; optional `timId` and `unitKerjaId` are UUIDs.
+`GET /api/v1/iku` requires a session and the `canAccessIKU` policy (KEPALA or UMUM) or an active team lead (`AnggotaTim.isKetua` on an active team). It accepts optional UUID `periodeId` and `timId`, trimmed `search` (1–100 characters), `page` (integer ≥1, default 1) and `limit` (integer 1–100, default 20). Results are scoped to readable organizational units and returned with root `total` and `pagination` metadata. `POST /api/v1/iku` requires KEPALA or SUPER_ADMIN; IKU belongs to the actor’s own unit when `unitKerjaId` is omitted. An explicitly supplied unit must be within the actor’s writable units. Create validation requires UUID `periodeId`, nonempty `name` up to 500 characters and numeric `target` 0–100. Optional `code`, when present, matches `IKU-` plus at least two digits; optional `timId` and `unitKerjaId` are UUIDs.
 
 An unauthenticated request to either method returns status 401 with:
 
@@ -147,6 +151,7 @@ The following paths and exported methods are derived from the route files in thi
 | `/api/v1/siklus-penugasan/[id]/close` | `POST` |
 | `/api/v1/siklus-penugasan/[id]/release` | `POST` |
 | `/api/v1/siklus-penugasan/[id]/schedule-release` | `POST` |
+| `/api/v1/siklus-penugasan/ensure-weekly` | `POST` |
 | `/api/v1/siklus-penugasan` | `GET`, `POST` |
 | `/api/v1/tim/[id]/anggota/[anggotaId]` | `PATCH`, `DELETE` |
 | `/api/v1/tim/[id]/anggota` | `GET`, `POST` |

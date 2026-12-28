@@ -157,13 +157,14 @@ export class PrismaSiklusPenugasanRepository implements ISiklusPenugasanReposito
     return rows.map((r) => this.toDomain(r));
   }
 
-  async findEndedOpenCycles(today: Date): Promise<SiklusPenugasan[]> {
-    // Cari siklus yang masih "terbuka" (DIRILIS/BERJALAN) tapi endDate sudah lewat
+  async findEndedOpenCycles(today: Date, timId?: string): Promise<SiklusPenugasan[]> {
+    // Siklus belum ditutup (termasuk DRAFT yang tak pernah dirilis) dengan endDate lewat
     const rows = await this.prisma.siklusPenugasan.findMany({
       where: {
-        status: { in: ['DIRILIS', 'BERJALAN'] as StatusSiklus[] },
+        status: { in: ['DRAFT', 'DIRILIS', 'BERJALAN'] as StatusSiklus[] },
         endDate: { lt: today },
         deletedAt: null,
+        ...(timId ? { timId } : {}),
       },
       include: { tim: { select: { id: true, name: true, isActive: true } } },
       orderBy: { endDate: 'asc' },

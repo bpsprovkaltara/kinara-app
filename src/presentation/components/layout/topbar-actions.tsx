@@ -2,11 +2,11 @@
 
 /**
  * Modul: Aksi topbar.
- * Tanggung jawab: tombol cari global dan popover notifikasi di slot kanan AppShell.
+ * Tanggung jawab: popover notifikasi di slot kanan AppShell (kotak cari ada di kiri, lihat global-search.tsx).
  */
 
 import { useState } from "react";
-import { Search, Bell, Loader2 } from "lucide-react";
+import { Bell, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/presentation/components/registry-ui/button";
 import {
@@ -48,10 +48,6 @@ export function TopbarActions({ readOnly = false }: { readOnly?: boolean }) {
     notificationData?.unreadCount ??
     notifications.filter((n: Notification) => !n.isRead).length;
 
-  const handleSearchClick = () => {
-    window.dispatchEvent(new CustomEvent("open-global-search"));
-  };
-
   const handleNotificationClick = async (notif: Notification) => {
     if (!readOnly && !notif.isRead) {
       await markRead.mutateAsync(notif.id);
@@ -64,28 +60,6 @@ export function TopbarActions({ readOnly = false }: { readOnly?: boolean }) {
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={handleSearchClick}
-        className="sm:hidden"
-        aria-label="Cari"
-      >
-        <Search className="h-5 w-5" />
-      </Button>
-
-      <button
-        type="button"
-        onClick={handleSearchClick}
-        className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-lg bg-muted hover:bg-accent text-content-secondary text-sm transition-colors"
-      >
-        <Search className="h-4 w-4" />
-        <span>Cari...</span>
-        <kbd className="text-[11px] bg-background px-1.5 py-0.5 rounded border border-border text-content-secondary font-sans">
-          /
-        </kbd>
-      </button>
-
       <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
         <PopoverTrigger asChild>
           <Button

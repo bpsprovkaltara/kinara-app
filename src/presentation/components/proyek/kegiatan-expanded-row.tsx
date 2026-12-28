@@ -12,6 +12,7 @@ import { UserPlus, Loader2, Activity, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
+import { DateField } from "@/presentation/components/shared/date-field";
 import {
   Table,
   TableBody,
@@ -336,7 +337,7 @@ export function KegiatanExpandedRow({
                 placeholder="Nama aktivitas"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <Label>Output</Label>
                 <Select value={aktForm.output} onValueChange={(v) => setAktForm((f) => ({ ...f, output: v }))}>
@@ -352,10 +353,14 @@ export function KegiatanExpandedRow({
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <Label>Tenggat</Label>
-                <Input type="date" className="rounded-xl border-border mt-1" value={aktForm.dueDate} onChange={(e) => setAktForm((f) => ({ ...f, dueDate: e.target.value }))} />
-              </div>
+              <DateField
+                id="tambah-aktivitas-tenggat"
+                label="Tenggat"
+                value={aktForm.dueDate}
+                onChange={(v) => setAktForm((f) => ({ ...f, dueDate: v }))}
+                className="space-y-1"
+                triggerClassName="rounded-xl"
+              />
             </div>
           </div>
           <DialogFooter>
@@ -379,7 +384,7 @@ export function KegiatanExpandedRow({
               <Label>Nama Aktivitas</Label>
               <Input className="rounded-xl border-border mt-1" value={aktForm.name} onChange={(e) => setAktForm((f) => ({ ...f, name: e.target.value }))} />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <Label>Status</Label>
                 <Select value={aktForm.status} onValueChange={(v) => setAktForm((f) => ({ ...f, status: v }))}>
@@ -392,10 +397,14 @@ export function KegiatanExpandedRow({
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <Label>Tenggat</Label>
-                <Input type="date" className="rounded-xl border-border mt-1" value={aktForm.dueDate} onChange={(e) => setAktForm((f) => ({ ...f, dueDate: e.target.value }))} />
-              </div>
+              <DateField
+                id="ubah-aktivitas-tenggat"
+                label="Tenggat"
+                value={aktForm.dueDate}
+                onChange={(v) => setAktForm((f) => ({ ...f, dueDate: v }))}
+                className="space-y-1"
+                triggerClassName="rounded-xl"
+              />
             </div>
           </div>
           <DialogFooter>

@@ -12,7 +12,7 @@ const passwordHasher = new BunPasswordHasher();
 /** Bukan rahasia: sandi bersama semua akun uji. */
 export const TEST_PASSWORD = process.env.TEST_PASSWORD || 'Test1234!';
 
-type Role = 'KEPALA' | 'UMUM' | 'PEGAWAI' | 'AUDITOR';
+type Role = 'SUPER_ADMIN' | 'KEPALA' | 'UMUM' | 'PEGAWAI' | 'AUDITOR';
 
 export interface TestAccountFixture {
   key: string;
@@ -37,6 +37,8 @@ const ROLE_ACCOUNTS: Array<[key: string, role: Role, name: string]> = [
   ['atasan', 'PEGAWAI', 'Uji Atasan'],
   ['pegawai', 'PEGAWAI', 'Uji Pegawai'],
   ['auditor', 'AUDITOR', 'Uji Auditor'],
+  // Paling akhir agar NIP akun lain tidak bergeser.
+  ['superadmin', 'SUPER_ADMIN', 'Uji Super Admin'],
 ];
 
 // NIP 18 digit yang jelas palsu: tanggal lahir 1900-01-01, urutan per akun.

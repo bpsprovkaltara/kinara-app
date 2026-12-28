@@ -1,8 +1,8 @@
 /**
  * Modul: Infrastructure: PrismaSearchRepository
  * Tanggung jawab: Implementasi ISearchRepository menggunakan Prisma —
- *   menjalankan 7 query paralel (proyek, rkAnggota, rkKetua, tim, pegawai,
- *   aktivitas, bahan) dengan scope otorisasi domain.
+ *   menjalankan 8 query paralel (proyek, kegiatan, rkAnggota, rkKetua, tim,
+ *   pegawai, aktivitas, bahan) dengan scope otorisasi domain.
  */
 
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
@@ -12,6 +12,7 @@ import type {
   GlobalSearchResult,
 } from '@/core/repositories/ISearchRepository';
 import { buildProyekScopeWhere } from './proyek-list-scope';
+import { buildKegiatanScopeWhere } from './kegiatan-list-scope';
 import { buildRKAnggotaScopeWhere } from './rk-anggota-list-scope';
 import { buildRKKetuaScopeWhere } from './rk-ketua-list-scope';
 import { buildTimScopeWhere } from './tim-list-scope';
@@ -23,12 +24,12 @@ export class PrismaSearchRepository implements ISearchRepository {
   constructor(private prisma: PrismaClient) {}
 
   /**
-   * Menjalankan 7 query pencarian paralel sesuai scope otorisasi domain.
+   * Menjalankan 8 query pencarian paralel sesuai scope otorisasi domain.
    * Query dan where-clause identik dengan route lama; hanya scope builder
    * diganti dari api-list-scope (berbasis session) ke builder infra domain.
    */
   async globalSearch({ q, limit, scope }: GlobalSearchParams): Promise<GlobalSearchResult> {
-    const [proyek, rkAnggota, rkKetua, tim, pegawai, aktivitas, bahan] = await Promise.all([
+    const [proyek, kegiatan, rkAnggota, rkKetua, tim, pegawai, aktivitas, bahan] = await Promise.all([
       this.prisma.proyek.findMany({
         where: {
           AND: [
@@ -40,6 +41,22 @@ export class PrismaSearchRepository implements ISearchRepository {
               deletedAt: null,
             },
             buildProyekScopeWhere(scope),
+          ],
+        },
+        take: limit,
+        select: { id: true, name: true, code: true },
+      }),
+      this.prisma.kegiatan.findMany({
+        where: {
+          AND: [
+            {
+              OR: [
+                { name: { contains: q, mode: 'insensitive' } },
+                { code: { contains: q, mode: 'insensitive' } },
+              ],
+              deletedAt: null,
+            },
+            buildKegiatanScopeWhere(scope),
           ],
         },
         take: limit,
@@ -119,7 +136,15 @@ export class PrismaSearchRepository implements ISearchRepository {
           ],
         },
         take: limit,
-        select: { id: true, name: true, code: true, status: true },
+        select: {
+          id: true,
+          name: true,
+          code: true,
+          status: true,
+          pegawaiId: true,
+          pegawai: { select: { namaLengkap: true } },
+          rkAnggota: { select: { name: true } },
+        },
       }),
       this.prisma.bahan.findMany({
         where: {
@@ -151,6 +176,7 @@ export class PrismaSearchRepository implements ISearchRepository {
 
     return {
       proyek,
+      kegiatan,
       rkAnggota,
       rkKetua,
       tim,
@@ -160,8 +186,13 @@ export class PrismaSearchRepository implements ISearchRepository {
         jabatan: p.jabatan ?? '',
       })),
       aktivitas: aktivitas.map((a) => ({
-        ...a,
+        id: a.id,
+        name: a.name,
+        code: a.code,
         status: a.status as string,
+        pegawaiId: a.pegawaiId,
+        pegawaiNama: a.pegawai?.namaLengkap ?? null,
+        rkAnggotaNama: a.rkAnggota?.name ?? null,
       })),
       bahan,
     };

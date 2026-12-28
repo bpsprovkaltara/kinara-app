@@ -20,6 +20,10 @@ const TANPA_PERENCANAAN = [
 ];
 
 describe('buildNavGroups', () => {
+  it('Super Admin melihat menu yang sama dengan Kepala', () => {
+    expect(labels('SUPER_ADMIN', false)).toEqual(labels('KEPALA', false));
+  });
+
   it.each([
     [
       'KEPALA',

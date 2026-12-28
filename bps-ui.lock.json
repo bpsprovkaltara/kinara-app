@@ -61,9 +61,9 @@
       }
     },
     "calendar": {
-      "hash": "b19db273eb047581",
+      "hash": "3d1b52d9a23359d9",
       "files": {
-        "src/presentation/components/registry-ui/calendar.tsx": "32c50633a45b231d"
+        "src/presentation/components/registry-ui/calendar.tsx": "4f7a1b3c2c1ac3cf"
       }
     },
     "card": {
@@ -90,6 +90,12 @@
         "src/presentation/components/registry-ui/command.tsx": "8672db3d03bf88c0"
       }
     },
+    "command-search": {
+      "hash": "b77df37439acdeba",
+      "files": {
+        "src/presentation/components/registry-ui/command-search.tsx": "68d6a471d0650489"
+      }
+    },
     "confirm-action-dialog": {
       "hash": "74a081278ace09ad",
       "files": {
@@ -103,15 +109,15 @@
       }
     },
     "date-picker": {
-      "hash": "d231388b1f6a7648",
+      "hash": "160a1cbe85f8e375",
       "files": {
-        "src/presentation/components/registry-ui/date-picker.tsx": "02048f3e043d4c63"
+        "src/presentation/components/registry-ui/date-picker.tsx": "eb264596c2ac54e5"
       }
     },
     "date-range-picker": {
-      "hash": "82ce92a8f880857f",
+      "hash": "be9453dd733fd87d",
       "files": {
-        "src/presentation/components/registry-ui/date-range-picker.tsx": "217464549a5f2dbf"
+        "src/presentation/components/registry-ui/date-range-picker.tsx": "34105b6020211c69"
       }
     },
     "dialog": {

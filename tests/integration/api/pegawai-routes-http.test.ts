@@ -189,3 +189,89 @@ describe('Reset password dan toggle aktif', () => {
     expect((await invoke(r.toggleActive, { method: 'PATCH', params, body: { isActive: true } })).status).toBe(404);
   });
 });
+
+describe('Super Admin (ADR 0013)', () => {
+  /** Jalankan `fn` saat hanya `keep` yang Super Admin aktif; akun seed dipulihkan sesudahnya. */
+  async function withOnly(keep: Actor[], fn: () => Promise<void>) {
+    const others = await prisma.pegawai.findMany({
+      where: { role: 'SUPER_ADMIN', status: 'AKTIF', deletedAt: null, id: { notIn: keep.map((actor) => actor.id) } },
+      select: { id: true },
+    });
+    const where = { id: { in: others.map((row) => row.id) } };
+    await prisma.pegawai.updateMany({ where, data: { status: 'NON_AKTIF' } });
+    try {
+      await fn();
+    } finally {
+      await prisma.pegawai.updateMany({ where, data: { status: 'AKTIF' } });
+    }
+  }
+
+  it('Kepala dan Bagian Umum tidak bisa memberi role atau menyentuh akun Super Admin', async () => {
+    const target = await createActor(prisma, fx.unitKerja, 'SUPER_ADMIN');
+    const pegawai = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
+    const before = await prisma.user.findUniqueOrThrow({ where: { id: target.userId } });
+    const params = { id: target.id };
+
+    for (const actor of [fx.kepala, fx.umum]) {
+      as(actor);
+      const create = formPayload({ email: `test-${uniq()}@example.com`, password: 'Rahasia123!', role: 'SUPER_ADMIN' });
+      expect((await invoke(r.create, { method: 'POST', body: create })).status).toBe(403);
+      expect((await invoke(r.patch, { method: 'PATCH', params, body: formPayload({ nip: target.nip }) })).status).toBe(403);
+      expect((await invoke(r.toggleActive, { method: 'PATCH', params, body: { isActive: false } })).status).toBe(403);
+      expect((await invoke(r.resetPassword, { method: 'PATCH', params, body: { newPassword: 'Rahasia123!' } })).status).toBe(403);
+      expect((await invoke(r.delete, { method: 'DELETE', params })).status).toBe(403);
+
+      process.env.MENARA_READ_ONLY = 'true';
+      expect((await invoke(r.patch, { method: 'PATCH', params, body: { role: 'PEGAWAI' } })).status).toBe(403);
+      expect((await invoke(r.patch, { method: 'PATCH', params: { id: pegawai.id }, body: { role: 'SUPER_ADMIN' } })).status).toBe(403);
+      delete process.env.MENARA_READ_ONLY;
+    }
+
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: target.userId } })).toEqual(before);
+    expect((await prisma.pegawai.findUniqueOrThrow({ where: { id: target.id } })).role).toBe('SUPER_ADMIN');
+    expect((await prisma.pegawai.findUniqueOrThrow({ where: { id: pegawai.id } })).role).toBe('PEGAWAI');
+  });
+
+  it('Super Admin memberi dan mencabut role, juga saat data pegawai dikelola Menara', async () => {
+    const admin = await createActor(prisma, fx.unitKerja, 'SUPER_ADMIN');
+    const pegawai = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
+    const params = { id: pegawai.id };
+    as(admin);
+    process.env.MENARA_READ_ONLY = 'true';
+    for (const role of ['SUPER_ADMIN', 'PEGAWAI']) {
+      const res = await invoke(r.patch, { method: 'PATCH', params, body: { role } });
+      expect(res.status).toBe(200);
+      expect(res.json.data.role).toBe(role);
+    }
+  });
+
+  it('Super Admin aktif terakhir tidak bisa dihapus, dinonaktifkan, atau diganti role-nya', async () => {
+    const admin = await createActor(prisma, fx.unitKerja, 'SUPER_ADMIN');
+    const params = { id: admin.id };
+    await withOnly([admin], async () => {
+      as(admin);
+      const status = await invoke(r.patch, { method: 'PATCH', params, body: formPayload({ nip: admin.nip, role: 'SUPER_ADMIN', status: 'CUTI' }) });
+      expect(status.status).toBe(409);
+      expect(status.json.code).toBe('CONFLICT');
+      expect((await invoke(r.toggleActive, { method: 'PATCH', params, body: { isActive: false } })).status).toBe(409);
+      expect((await invoke(r.delete, { method: 'DELETE', params })).status).toBe(409);
+      process.env.MENARA_READ_ONLY = 'true';
+      expect((await invoke(r.patch, { method: 'PATCH', params, body: { role: 'PEGAWAI' } })).status).toBe(409);
+      delete process.env.MENARA_READ_ONLY;
+
+      const row = await prisma.pegawai.findUniqueOrThrow({ where: { id: admin.id }, include: { user: true } });
+      expect(row).toMatchObject({ role: 'SUPER_ADMIN', status: 'AKTIF', deletedAt: null, user: { isActive: true } });
+    });
+  });
+
+  it('dua Super Admin yang saling mencabut bersamaan tetap menyisakan satu', async () => {
+    const a = await createActor(prisma, fx.unitKerja, 'SUPER_ADMIN');
+    const b = await createActor(prisma, fx.unitKerja, 'SUPER_ADMIN');
+    await withOnly([a, b], async () => {
+      as(a);
+      const results = await Promise.all([a, b].map((actor) =>
+        invoke(r.toggleActive, { method: 'PATCH', params: { id: actor.id }, body: { isActive: false } })));
+      expect(results.map((res) => res.status).sort()).toEqual([200, 409]);
+    });
+  });
+});

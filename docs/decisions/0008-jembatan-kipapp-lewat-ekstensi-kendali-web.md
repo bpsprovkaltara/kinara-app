@@ -22,6 +22,10 @@ Pertukaran data antara Kinara dan KIPAPP dijalankan melalui ekstensi peramban Ch
 - Aktivitas yang layak di-**Kirim** adalah milik pegawai sendiri, berstatus `DONE`, bertanggal valid (`startDate` kosong memakai satu hari dari `dueDate`/`completedAt`), dan tertaut ke RK aktif ber-`kipappRkId`. Bukti dukung diambil dari lampiran `APPROVED` dengan mengutamakan `url` eksternal dan fallback ke URL berkas/aktivitas di Web Kinara.
 - Pemotongan lintas triwulan terjadi di batas kalender saat **Kirim** tanpa menyimpan identitas triwulan KIPAPP. Jejak pengiriman dicatat per segmen tanggal kalender (`aktivitasId`, `segmentStart`, `segmentEnd`, `externalId`, `sentAt`) untuk mencegah duplikasi pada *retry* parsial maupun kirim ulang setelah revisi.
 
+### Pembaruan 2026-12-27: sesi KIPAPP dibaca dari header `X-Auth`
+
+Pengujian dengan KIPAPP asli menunjukkan API-nya menolak cookie sesi (HTTP 401) dan mewajibkan JWT pada header `X-Auth`. Ekstensi v0.2.0 karena itu meminta izin `webRequest` dan `storage`: header dibaca dari permintaan halaman KIPAPP, disimpan hanya di `chrome.storage.session`, dan dikirim kembali hanya ke domain KIPAPP. Token tidak pernah diteruskan ke Web Kinara; Identity Guard hanya menerima NIP di dalamnya. Membaca token dari `localStorage` KIPAPP ditolak karena isinya tersandi dan menuntut skrip di dalam halaman.
+
 ## Consequences
 
 Easier:

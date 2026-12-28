@@ -18,6 +18,14 @@ describe('Halaman kebijakan privasi', () => {
     expect(metadata.title).toBe('Kebijakan Privasi — Kinara');
   });
 
+  it('menjelaskan data yang dibaca ekstensi KIPAPP dan penggunaan terbatasnya', () => {
+    render(<KebijakanPrivasiPage />);
+    const bagian = screen.getByRole('heading', { level: 2, name: 'Ekstensi Kinara KIPAPP Bridge' }).parentElement?.textContent ?? '';
+    expect(bagian).toContain('tidak pernah dikirim ke Kinara');
+    expect(bagian).toContain('hilang saat peramban ditutup');
+    expect(bagian).toContain('Chrome Web Store User Data Policy');
+  });
+
   it('menandai isian yang belum dikonfirmasi pengelola', () => {
     render(<KebijakanPrivasiPage />);
     const isian = Array.from(document.querySelectorAll('mark')).map((m) => m.textContent);

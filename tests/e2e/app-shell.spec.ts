@@ -3,7 +3,7 @@
  * konten, rail desktop yang bisa diciutkan, navigasi mobile 390px, dan keluar.
  * Isi menu per peran dibuktikan role-matrix.spec.ts dan unit navigation.test.ts.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { storageStatePath } from './roles';
 
 test.use({ storageState: storageStatePath('kepala') });
@@ -32,6 +32,29 @@ test('rail desktop diciutkan, tetap bisa dinavigasi, dan pilihan bertahan setela
   await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Proyek', exact: true }).click();
   await expect(page).toHaveURL(/\/proyek$/, { timeout: 25_000 });
   await expect(page.getByRole('heading', { level: 1, name: 'Proyek' })).toBeVisible();
+});
+
+/** Warna latar elemen dan warna token aksen, dihitung browser dalam format yang sama. */
+const accentColors = (target: Locator) =>
+  target.evaluate((element) => {
+    const probe = document.createElement('span');
+    probe.style.backgroundColor = 'hsl(var(--brand-accent))';
+    document.body.append(probe);
+    const accent = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return { actual: getComputedStyle(element).backgroundColor, accent };
+  });
+
+test('tombol ciutkan sidebar dan garis menu aktif memakai aksen oranye', async ({ page }) => {
+  await page.goto('/dashboard');
+  const toggle = await accentColors(page.getByRole('button', { name: 'Tutup sidebar' }));
+  const activeBar = await accentColors(
+    page.getByRole('link', { name: 'Ringkasan', exact: true }).locator('span[aria-hidden]').first(),
+  );
+
+  expect(toggle.accent).not.toBe('rgba(0, 0, 0, 0)');
+  expect(toggle.actual).toBe(toggle.accent);
+  expect(activeBar.actual).toBe(activeBar.accent);
 });
 
 test.describe('lebar 390px', () => {
