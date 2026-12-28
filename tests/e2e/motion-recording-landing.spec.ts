@@ -19,8 +19,12 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 /** `animations: 'allow'` supaya bingkai di tengah gerak tidak dilompatkan ke akhir. */
 const shot = (page: Page, name: string) => page.screenshot({ path: `${OUT_DIR}/${name}.png`, animations: 'allow', caret: 'hide' });
 
-/** Lompat langsung (tanpa gulir halus) agar gerak masuk bagian itu terekam dari awal. */
-const jumpTo = (target: Locator) => target.evaluate((node) => node.scrollIntoView({ block: 'start', behavior: 'instant' }));
+/** Lompat langsung (tanpa gulir halus) agar gerak masuk bagian itu terekam dari awal; sisakan ruang di atas judulnya. */
+const jumpTo = (target: Locator) =>
+  target.evaluate((node) => window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY - 48, behavior: 'instant' }));
+
+/** Tombol hero muncul paling akhir; opacity ada di pembungkusnya, bukan di tautannya. */
+const heroSettled = (page: Page) => expect(page.getByRole('link', { name: 'Masuk ke Kinara' }).first().locator('..')).toHaveCSS('opacity', '1');
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 2, name });
 
@@ -38,7 +42,7 @@ test.describe('halaman depan desktop', () => {
       await expect(page.getByRole('heading', { level: 1, name: /Kerja setiap hari/ })).toBeVisible();
       await wait(350);
       await shot(page, 'landing-01-hero-bergerak');
-      await expect(page.getByRole('link', { name: 'Masuk ke Kinara' }).first()).toHaveCSS('opacity', '1');
+      await heroSettled(page);
       await wait(400);
       await shot(page, 'landing-02-hero');
     });
@@ -71,8 +75,7 @@ test.describe('halaman depan desktop', () => {
 
     await test.step('bukti sampai KIPAPP', async () => {
       const send = page.getByRole('button', { name: 'Kirim bukti' });
-      await jumpTo(send);
-      await page.evaluate(() => window.scrollBy({ top: -360, behavior: 'instant' }));
+      await jumpTo(heading(page, 'Isi sekali di Kinara, sampai ke KIPAPP.'));
       await wait(1_200);
       await send.click();
       await wait(250);
@@ -84,7 +87,6 @@ test.describe('halaman depan desktop', () => {
 
     await test.step('laporan bulanan tercetak', async () => {
       await jumpTo(heading(page, 'Akhir bulan, laporannya sudah jadi.'));
-      await page.evaluate(() => window.scrollBy({ top: -80, behavior: 'instant' }));
       await wait(700);
       await shot(page, 'landing-10-laporan-bergerak');
       await wait(1_800);
@@ -102,7 +104,7 @@ test.describe('halaman depan desktop', () => {
   test('gerak dikurangi: konten tetap tampil', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-    await expect(page.getByRole('link', { name: 'Masuk ke Kinara' }).first()).toHaveCSS('opacity', '1');
+    await heroSettled(page);
     await jumpTo(heading(page, 'Setiap aktivitas punya sasaran yang jelas.'));
     await wait(1_200);
     await shot(page, 'landing-13-gerak-dikurangi');
@@ -114,7 +116,7 @@ test.describe('halaman depan ponsel 390px', () => {
 
   test('hero dan daftar aktivitas', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('link', { name: 'Masuk ke Kinara' }).first()).toHaveCSS('opacity', '1');
+    await heroSettled(page);
     await wait(400);
     await shot(page, 'landing-14-ponsel-hero');
     await jumpTo(heading(page, 'Setiap aktivitas punya sasaran yang jelas.'));
