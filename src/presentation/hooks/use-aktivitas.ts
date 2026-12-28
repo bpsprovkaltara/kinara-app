@@ -53,6 +53,8 @@ export interface AktivitasLampiran {
   sizeBytes?: number | null;
   storage?: "LOCAL" | "LINK" | "GDRIVE";
   status: LampiranStatus;
+  /** Dihitung server untuk pengguna saat ini; hanya ada pada daftar bukti. */
+  canDelete?: boolean;
   catatanRevisi?: string | null;
   verifiedAt?: string | null;
   createdAt: string;
@@ -273,6 +275,17 @@ export function useApproveAktivitasLampiran(aktivitasId: string) {
         {},
       ),
     onSuccess: () => invalidateLampiranQueries(queryClient, aktivitasId),
+  });
+}
+
+/** Hook React Query: useDeleteAktivitasLampiran. */
+export function useDeleteAktivitasLampiran(aktivitasId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (lampiranId: string) =>
+      apiDelete<{ fileLeftBehind: boolean }>(`/aktivitas/${aktivitasId}/lampiran/${lampiranId}`),
+    // Juga saat ditolak: status bukti di layar bisa sudah usang.
+    onSettled: () => invalidateLampiranQueries(queryClient, aktivitasId),
   });
 }
 

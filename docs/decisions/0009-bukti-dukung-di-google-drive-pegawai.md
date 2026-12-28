@@ -1,7 +1,7 @@
 # ADR 0009: Bukti dukung disimpan di Google Drive milik pegawai
 
 Date: 2026-12-24
-Status: Proposed
+Status: Accepted (diperbarui 2026-12-27: Drive wajib, tanpa cadangan di Kinara)
 
 ## Context
 
@@ -14,14 +14,16 @@ Belum dipastikan apakah alamat bps.go.id adalah akun Google Workspace dengan Sha
 - Pegawai menghubungkan Google Drive miliknya sendiri lewat alur OAuth terpisah dari login Auth.js, dengan scope tunggal `drive.file` (non-sensitif; Kinara hanya melihat berkas yang ia buat).
 - Server Kinara tetap menjalankan pemeriksaan unggah yang ada (`POST /api/v1/upload`), lalu memindahkan berkas ke `Kinara - Bukti Dukung/<tahun>/<bulan>/<proyek>/<kegiatan>` di Drive pegawai dengan nama `YYYY-MM - <nama aktivitas> - <judul>.<ext>` (diberi nomor `(2)`, `(3)` bila sudah ada), membagikannya sebagai **lihat saja** (`anyone`, `reader`, `allowFileDiscovery: false`), menyimpan `webViewLink` di `AktivitasLampiran.url` dengan `storage = GDRIVE`, dan menghapus salinan lokal.
 - Refresh token disimpan terenkripsi AES-256-GCM (`GOOGLE_TOKEN_ENC_KEY`) di `GoogleDriveConnection`; access token hanya di memori proses.
-- Panggilan Drive berjalan di luar transaksi DB. Bila lampiran gagal disimpan, berkas Drive dihapus. Bila Drive gagal, route menjawab 409 dan klien menyimpan bukti di Kinara seperti biasa.
+- Panggilan Drive berjalan di luar transaksi DB. Bila lampiran gagal disimpan, berkas Drive dihapus. Bila Drive gagal, route menjawab 409, tidak ada bukti yang disimpan, dan staged upload tetap bisa dipakai untuk mencoba lagi.
+- Selama integrasi hidup, bukti berupa berkas wajib ke Google Drive. Pegawai yang belum terhubung atau izinnya kedaluwarsa diarahkan menghubungkan Drive dulu. Permintaan tanpa `storage: "GDRIVE"` ditolak, bukan dialihkan, supaya klien lama tidak membagikan berkas tanpa menampilkan peringatan. Tautan tempel tidak memerlukan Drive.
 - Kode Drive berada di balik port `EvidenceStorage`; pindah ke Shared Drive kantor dengan service account cukup mengganti adapter.
 - Bulan folder mengikuti aturan laporan bulanan: `dueDate` aktivitas, atau `createdAt` bila tanpa tenggat. Aktivitas yang belum tertaut ke proyek atau kegiatan masuk folder `Tanpa proyek` / `Tanpa kegiatan`.
-- Fitur mati sampai semua variabel Google terisi dan valid.
+- Fitur mati sampai semua variabel Google terisi dan valid; selama mati, berkas disimpan di Kinara.
 
 ## Consequences
 
 - KIPAPP menerima tautan Drive tanpa perubahan kode KIPAPP **Kirim**.
+- Pegawai tanpa akun Google, atau saat Google terganggu, hanya bisa melampirkan tautan. Bukti lama yang tersimpan di Kinara tetap bisa dibuka.
 - Bukti tetap milik pegawai: bila pegawai menghapus berkas atau keluar, tautan dapat mati dan Kinara tidak dapat memulihkannya. Checksum saat persetujuan, cek akses saat dilihat, dan pencabutan otomatis saat pegawai dinonaktifkan Menara belum dibangun.
 - Siapa pun yang memegang tautan dapat melihat berkas; layar unggah mengingatkan agar tidak mengunggah data pribadi responden atau pegawai lain.
 - Consent screen Google wajib dipublikasikan ke Production; status Testing membuat refresh token Drive kedaluwarsa setiap 7 hari.

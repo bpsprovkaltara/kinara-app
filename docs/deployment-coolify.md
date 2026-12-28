@@ -63,12 +63,12 @@ Google sign-in only signs in pegawai who already exist in Kinara with an active 
 
 ### Google Drive for bukti dukung
 
-The Drive upload is off until `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET` and a valid 32-byte `GOOGLE_TOKEN_ENC_KEY` are set and the redirect URI is HTTPS. Before enabling it in production:
+The Drive upload is off until `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET` and a valid 32-byte `GOOGLE_TOKEN_ENC_KEY` are set and the redirect URI is HTTPS. Once it is on, pegawai must connect Drive before uploading a file as bukti dukung; pasted links still work without it. Before enabling it in production:
 
 - In Google Cloud, enable the Google Drive API and create an OAuth **Web application** client whose authorised redirect URI is exactly `https://<domain>/api/v1/google-drive/callback`.
 - Configure the consent screen with the `openid`, `email` and `https://www.googleapis.com/auth/drive.file` scopes only, and **publish it to production**. In Testing status Google limits the app to listed test users and expires Drive refresh tokens after 7 days.
 - Keep `GOOGLE_TOKEN_ENC_KEY` stable. Rotating it makes stored Drive connections unreadable; affected pegawai see "Sambungkan ulang" and reconnect.
-- Smoke test: connect Drive from the bukti dukung drawer on `/task`, upload one file with "Simpan berkas ke Google Drive saya", open the saved link in a private window (it must open as view-only), then press **Putuskan**.
+- Smoke test: connect Drive from the bukti dukung drawer on `/task`, upload one file, open the saved link in a private window (it must open as view-only), delete the bukti with **Hapus** (the file must disappear from Drive), then press **Putuskan**.
 
 See [ADR 0009](decisions/0009-bukti-dukung-di-google-drive-pegawai.md).
 

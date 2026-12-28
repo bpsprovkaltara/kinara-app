@@ -19,13 +19,13 @@ export interface CreateDriveLampiranInput {
   filePath: string;
 }
 
-/** Kode stabil di `details.reason` agar klien bisa jatuh kembali ke unggahan lokal. */
+/** Kode stabil di `details.reason`; staged upload belum terpakai sehingga klien bisa mencoba lagi. */
 export const DRIVE_UPLOAD_FAILED = 'GOOGLE_DRIVE_UPLOAD_FAILED';
 
 const FAILURE_MESSAGE: Record<EvidenceStorageError['reason'], string> = {
-  NOT_CONNECTED: 'Google Drive belum terhubung.',
+  NOT_CONNECTED: 'Google Drive belum terhubung. Hubungkan Google Drive sebelum mengunggah berkas.',
   RECONNECT_REQUIRED: 'Izin Google Drive kedaluwarsa. Sambungkan ulang Google Drive.',
-  UPSTREAM_ERROR: 'Google Drive sedang tidak dapat dipakai.',
+  UPSTREAM_ERROR: 'Google Drive sedang tidak dapat dipakai. Coba lagi.',
 };
 
 /** `<awalan> - <judul>.<ext>` (awalan: `YYYY-MM - <nama aktivitas>`); ekstensi dari nama berkas asli. */
@@ -62,7 +62,7 @@ export class CreateDriveLampiranUseCase {
         },
       });
     } catch (e) {
-      // Galat tak dikenal diperlakukan sebagai gangguan layanan agar klien tetap bisa jatuh ke unggahan lokal.
+      // Galat tak dikenal diperlakukan sebagai gangguan layanan agar klien bisa mencoba lagi.
       const reason = e instanceof EvidenceStorageError ? e.reason : 'UPSTREAM_ERROR';
       return err(new ConflictError(FAILURE_MESSAGE[reason], { reason: DRIVE_UPLOAD_FAILED, storageFailure: reason }));
     }

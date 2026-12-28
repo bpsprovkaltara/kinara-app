@@ -58,9 +58,13 @@ Example request body for an existing performance period:
 
 The create response is status 201 with the created entity in the `data` envelope. See `src/app/api/v1/iku/route.ts`, `src/shared/validations/iku.validation.ts`, and `tests/api/iku-cascade.test.ts`.
 
+## Hapus bukti dukung
+
+`DELETE /api/v1/aktivitas/[id]/lampiran/[lampiranId]` soft-deletes the lampiran and permanently deletes its file, returning `{ fileLeftBehind }`; `true` means the file could not be deleted from Drive or disk. A pending lampiran can be deleted by its uploader, a rejected one by the uploader or a member of the RK (403 otherwise); approved lampiran and aktivitas in `REVIEW`, `REVIEWED` or `DONE` return 409. `GET .../lampiran` marks each item with `canDelete` for the current user. `POST .../submit-review` returns 400 while a rejected lampiran remains. See [ADR 0012](decisions/0012-hapus-bukti-dukung.md).
+
 ## Google Drive bukti dukung
 
-Off unless the Google variables in `.env.example` are set. `GET /api/v1/google-drive` returns `{ enabled, connection }`; `GET /api/v1/google-drive/connect?returnTo=/task` redirects to Google with `drive.file`, PKCE and an encrypted state cookie; the callback redirects back with `?drive=terhubung|dibatalkan|izin-kurang|gagal`; `DELETE` revokes the token and returns 204. `POST /api/v1/aktivitas/[id]/lampiran` accepts `storage: "GDRIVE"` with a staged `filePath`: the file moves to the pegawai's Drive, the lampiran stores the Drive link in `url` with `storage: "GDRIVE"`, and the staged copy is removed. When Drive fails the route returns 409 with `details.reason = "GOOGLE_DRIVE_UPLOAD_FAILED"` and the staged upload stays claimable for a normal local lampiran. AUDITOR receives 403 on connect, callback and disconnect. See `src/app/api/v1/google-drive/` and `tests/integration/api/google-drive-routes-http.test.ts`.
+Off unless the Google variables in `.env.example` are set. `GET /api/v1/google-drive` returns `{ enabled, connection }`; `GET /api/v1/google-drive/connect?returnTo=/task` redirects to Google with `drive.file`, PKCE and an encrypted state cookie; the callback redirects back with `?drive=terhubung|dibatalkan|izin-kurang|gagal`; `DELETE` revokes the token and returns 204. `POST /api/v1/aktivitas/[id]/lampiran` accepts `storage: "GDRIVE"` with a staged `filePath`: the file moves to the pegawai's Drive, the lampiran stores the Drive link in `url` with `storage: "GDRIVE"`, and the staged copy is removed. When Drive is not connected or fails the route returns 409 with `details.reason = "GOOGLE_DRIVE_UPLOAD_FAILED"`; nothing is stored and the staged upload stays claimable for a retry. While the integration is on, a `filePath` without `storage: "GDRIVE"` returns 409 with `details.reason = "GOOGLE_DRIVE_REQUIRED"`; pasted `url` links need no Drive. AUDITOR receives 403 on connect, callback and disconnect. See `src/app/api/v1/google-drive/` and `tests/integration/api/google-drive-routes-http.test.ts`.
 
 ## Route inventory
 
@@ -72,6 +76,7 @@ The following paths and exported methods are derived from the route files in thi
 | `/api/v1/aktivitas/[id]/approve-proposal` | `POST` |
 | `/api/v1/aktivitas/[id]/lampiran/[lampiranId]/approve` | `POST` |
 | `/api/v1/aktivitas/[id]/lampiran/[lampiranId]/reject` | `POST` |
+| `/api/v1/aktivitas/[id]/lampiran/[lampiranId]` | `DELETE` |
 | `/api/v1/aktivitas/[id]/lampiran` | `GET`, `POST` |
 | `/api/v1/aktivitas/[id]/mark-reviewed` | `POST` |
 | `/api/v1/aktivitas/[id]/reject-proposal` | `POST` |

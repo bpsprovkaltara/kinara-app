@@ -47,7 +47,7 @@ export function googleDriveConnectUrl(returnTo: string): string {
 }
 
 const OUTCOME_MESSAGE: Record<string, { kind: "success" | "error" | "info"; text: string }> = {
-  terhubung: { kind: "success", text: "Google Drive terhubung. Bukti dukung baru bisa disimpan ke Drive Anda." },
+  terhubung: { kind: "success", text: "Google Drive terhubung. Berkas bukti dukung akan disimpan ke Drive Anda." },
   dibatalkan: { kind: "info", text: "Koneksi Google Drive dibatalkan." },
   "izin-kurang": { kind: "error", text: "Izin Google Drive belum diberikan. Centang izin Drive saat menghubungkan." },
   gagal: { kind: "error", text: "Google Drive gagal dihubungkan. Coba lagi." },

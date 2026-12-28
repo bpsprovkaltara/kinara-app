@@ -56,3 +56,7 @@ Pelaksanaan yang pernah dikirim ke KIPAPP, tetapi aktivitasnya berubah sesudah p
 **Usulan**:
 Aktivitas bottom-up yang menunggu persetujuan ketua sebelum menjadi pekerjaan.
 _Avoid_: catatan belum tertaut, rekonsiliasi
+
+**Bukti dukung**:
+Berkas atau tautan yang menunjukkan satu aktivitas dikerjakan, dan disetujui atau ditolak ketua tim. Foto adalah salah satu jenisnya.
+_Avoid_: lampiran, bahan

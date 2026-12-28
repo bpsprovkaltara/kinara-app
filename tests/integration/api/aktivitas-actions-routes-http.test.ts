@@ -3,13 +3,13 @@
  * review, verifikasi ketua, serta upload/unduh file bukti. UPLOAD_DIR diarahkan
  * ke direktori sementara agar test tidak menulis ke working tree.
  */
-import { mkdtemp, rm } from 'fs/promises';
+import { mkdtemp, rm, stat } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { randomUUID } from 'crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
-import { createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
+import { createActor, createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
 
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: vi.fn() }));
@@ -46,6 +46,7 @@ beforeAll(async () => {
     submit: (await import('@/app/api/v1/aktivitas/[id]/submit-review/route')).POST,
     verify: (await import('@/app/api/v1/aktivitas/[id]/verify/route')).POST,
     listLampiran: lampiran.GET, addLampiran: lampiran.POST,
+    deleteLampiran: (await import('@/app/api/v1/aktivitas/[id]/lampiran/[lampiranId]/route')).DELETE,
     upload: (await import('@/app/api/v1/upload/route')).POST,
     download: (await import('@/app/api/v1/uploads/[...path]/route')).GET,
   });
@@ -133,6 +134,74 @@ describe('Lampiran, submit review, dan verifikasi', () => {
     expect(res.status).toBe(200);
     expect(res.json.outcome).toBe('REVISI');
     expect(res.json.data.status).toBe('REVISI');
+  });
+});
+
+describe('DELETE /api/v1/aktivitas/[id]/lampiran/[lampiranId]', () => {
+  const bukti = (aktivitasId: string, status: string, uploadedById = fx.anggota.id) => prisma.aktivitasLampiran.create({
+    data: { aktivitasId, jenis: 'LINK', judul: `Bukti ${status}`, url: 'https://example.com/x', status: status as never, uploadedById },
+  });
+  const hapus = (aktivitasId: string, lampiranId: string) =>
+    invoke(r.deleteLampiran, { method: 'DELETE', params: { id: aktivitasId, lampiranId } });
+
+  it('hak hapus mengikuti pengunggah, anggota RK, dan status; daftar menandai canDelete yang sama', async () => {
+    const rekan = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
+    await prisma.anggotaRKAnggota.create({ data: { rkAnggotaId: fx.rkAnggota.id, pegawaiId: rekan.id } });
+    const auditor = await createActor(prisma, fx.unitKerja, 'AUDITOR');
+    const akt = await newAktivitas('REVISI');
+    const pending = await bukti(akt.id, 'PENDING');
+    const approved = await bukti(akt.id, 'APPROVED');
+    const rejected = await bukti(akt.id, 'REJECTED');
+    const canDelete = async () => {
+      const { json } = await invoke(r.listLampiran, { params: { id: akt.id } });
+      return Object.fromEntries(json.data.map((l: { status: string; canDelete: boolean }) => [l.status, l.canDelete]));
+    };
+
+    as(null);
+    expect((await hapus(akt.id, pending.id)).status).toBe(401);
+    for (const actor of [auditor, fx.outsider, fx.ketua, fx.kepala]) {
+      as(actor);
+      expect((await hapus(akt.id, pending.id)).status).toBe(403);
+      expect((await hapus(akt.id, rejected.id)).status).toBe(403);
+    }
+    as(fx.ketua);
+    expect(await canDelete()).toEqual({ PENDING: false, APPROVED: false, REJECTED: false });
+    as(rekan);
+    expect(await canDelete()).toEqual({ PENDING: false, APPROVED: false, REJECTED: true });
+    expect((await hapus(akt.id, pending.id)).status).toBe(403);
+    as(fx.anggota);
+    expect(await canDelete()).toEqual({ PENDING: true, APPROVED: false, REJECTED: true });
+    expect((await hapus(akt.id, approved.id)).status).toBe(409);
+    expect((await hapus((await newAktivitas()).id, pending.id)).status).toBe(404);
+
+    // Bukti ditolak menahan kirim verifikasi sampai dihapus, walau bukti lain sudah cukup.
+    const tertahan = await invoke(r.submit, { method: 'POST', params: { id: akt.id } });
+    expect(tertahan.status).toBe(400);
+    expect(tertahan.json.error).toContain('ditolak');
+    as(rekan);
+    const res = await hapus(akt.id, rejected.id);
+    expect(res.status).toBe(200);
+    expect(res.json.data).toEqual({ fileLeftBehind: false });
+    expect((await prisma.aktivitasLampiran.findUniqueOrThrow({ where: { id: rejected.id } })).deletedAt).not.toBeNull();
+    expect((await hapus(akt.id, rejected.id)).status).toBe(404);
+    as(fx.anggota);
+    expect((await invoke(r.submit, { method: 'POST', params: { id: akt.id } })).status).toBe(200);
+
+    // Aktivitas sudah Direview: bukti yang menunggu ikut terkunci.
+    expect((await hapus(akt.id, pending.id)).status).toBe(409);
+    expect((await prisma.aktivitasLampiran.findUniqueOrThrow({ where: { id: pending.id } })).deletedAt).toBeNull();
+  });
+
+  it('berkas yang tersimpan di Kinara hilang permanen dan kuotanya kembali', async () => {
+    as(fx.anggota);
+    const { json } = await upload(new File([PNG], 'salah.png', { type: 'image/png' }));
+    const akt = await newAktivitas();
+    const added = await invoke(r.addLampiran, {
+      method: 'POST', params: { id: akt.id }, body: { jenis: 'FOTO', judul: 'Salah', filePath: json.filePath },
+    });
+    expect((await hapus(akt.id, added.json.data.id)).json.data).toEqual({ fileLeftBehind: false });
+    expect(await stat(join(uploadDir, json.filePath)).then(() => 'ada', () => 'hilang')).toBe('hilang');
+    expect(await prisma.stagedUpload.count({ where: { storedPath: json.filePath } })).toBe(0);
   });
 });
 

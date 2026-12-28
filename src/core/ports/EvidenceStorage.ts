@@ -33,6 +33,6 @@ export class EvidenceStorageError extends Error {
 export interface EvidenceStorage {
   /** Menyimpan berkas di bawah `folderPath` dan membagikannya sebagai lihat saja. */
   store(input: { pegawaiId: string; file: EvidenceFile; folderPath: string[] }): Promise<StoredEvidence>;
-  /** Menghapus berkas yang baru disimpan bila langkah berikutnya gagal. */
+  /** Menghapus berkas secara permanen; melempar galat bila tidak bisa dipastikan terhapus. */
   remove(input: { pegawaiId: string; fileId: string }): Promise<void>;
 }
