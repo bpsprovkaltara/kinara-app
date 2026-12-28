@@ -139,6 +139,7 @@ Follows the BPS Kaltara motion standard (tiers T1–T7) on DS tokens: fast 120ms
 - T7 feedback: use the class constants in `components/shared/motion.ts` (`FADE_IN`, `FADE_IN_DOWN`, `FADE_IN_UP`, `POP_IN`) for loaded content, new list items, banners and badges. Stagger lists with `staggerStyle(index)` plus `fill-mode-backwards` (40ms per item, at most 6 items).
 - Kanban drag: the source card stays in place as a dimmed placeholder while `DragOverlay` follows the pointer; the drop animation uses 200ms DS ease-out and is off under reduced motion.
 - Registry overlays (dialog, sheet, popover, select, dropdown) take their timing from the design system; fix them upstream, not at call sites.
+- Signed-out landing (`/`) is the one exception to the app timings: it uses Motion (`motion` package, `m` components under `LazyMotion` with `domAnimation` loaded after hydration) through `landing/motion.tsx`. Entrances run once per section (0.6–1s, curve `0.2, 0.8, 0.2, 1`, no bounce); the threads in the activity section are drawn with `clip-path`, so they are skipped by hand under reduced motion, while `MotionConfig reducedMotion="user"` turns the other moves into fades. Do not use Motion in app screens.
 - Preserve stable dimensions for toolbars, icon buttons, cards, and table cells.
 
 ## Accessibility Rules
