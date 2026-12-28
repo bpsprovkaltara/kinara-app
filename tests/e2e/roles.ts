@@ -43,16 +43,15 @@ export const ROLE_CASES: RoleCase[] = [
     email: email('kepala'),
     landingPath: '/dashboard',
     dashboardText: 'Indikator Kinerja Individu JPT',
-    nav: { visible: ['IKU', 'Pegawai'], hidden: [] },
-    // Tidak ada halaman yang tertutup bagi KEPALA; batasnya hanya pengelolaan akun Super Admin.
-    denied: null,
+    nav: { visible: ['IKU', 'Pegawai'], hidden: ['WhatsApp Gagal'] },
+    denied: { label: 'daftar WhatsApp gagal (khusus Super Admin)', method: 'GET', path: '/api/v1/integrations/whatsapp/failures' },
   },
   {
     key: 'superadmin',
     email: email('superadmin'),
     landingPath: '/dashboard',
     dashboardText: 'Indikator Kinerja Individu JPT',
-    nav: { visible: ['IKU', 'Pegawai', 'Integrasi KIPAPP'], hidden: [] },
+    nav: { visible: ['IKU', 'Pegawai', 'Integrasi KIPAPP', 'WhatsApp Gagal'], hidden: [] },
     denied: null,
   },
   {

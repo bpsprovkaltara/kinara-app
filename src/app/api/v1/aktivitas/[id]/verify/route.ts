@@ -3,11 +3,12 @@
  * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { resolveVerifyAktivitasCompletionUseCase } from '@/application/composition/aktivitas-lampiran';
+import { sendWhatsappMessages } from '@/application/composition/whatsapp-message';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { verifyAktivitasSchema } from '@/shared/validations/aktivitas-lampiran.validation';
 import { unwrap } from '@/interface-adapters/http/unwrap';
@@ -45,6 +46,7 @@ export async function POST(
       rentangNilai: v.data.rentangNilai,
       dinilaiById: pegawaiId,
     }));
+    if (result.outcome === 'REVISI') after(sendWhatsappMessages);
     await invalidatePlanningViews();
 
     return ok(result.aktivitas?.toJSON(), { outcome: result.outcome });

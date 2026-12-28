@@ -4,8 +4,9 @@
  * Keamanan: hanya menerima x-cron-secret; endpoint tidak memakai session pengguna.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { resolveDeadlineNotificationService } from '@/application/composition/deadline-notification';
+import { sendWhatsappMessages } from '@/application/composition/whatsapp-message';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { isValidCronSecret } from '@/interface-adapters/http/cron-auth';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
@@ -26,6 +27,8 @@ export async function POST(request: NextRequest) {
 
     // Advisory lock telah dilepas saat callback transaction selesai; FCM tidak menahan koneksi lock.
     const result = await service.deliver(locked.result ?? []);
+    // Setelah push: token mati sudah dibersihkan, jadi pemiliknya beralih ke WhatsApp.
+    after(sendWhatsappMessages);
     return NextResponse.json({ success: true, data: result });
   });
 }

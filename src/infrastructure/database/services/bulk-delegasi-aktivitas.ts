@@ -6,6 +6,7 @@
 
 import { prisma } from '@/infrastructure/database/prisma/client';
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { recordWhatsappMessages } from '@/infrastructure/database/services/whatsapp-outbox';
 import { AuthorizationError } from '@/core/errors/domain-error';
 import { ValidationError } from '@/core/errors/domain-error';
 import { NotFoundError } from '@/core/errors/domain-error';
@@ -25,6 +26,8 @@ const aktivitasInclude = {
   rkAnggota: {
     include: {
       anggota: {
+        // Anggota yang sudah dikeluarkan tidak boleh ikut dikabari.
+        where: { deletedAt: null },
         include: {
           pegawai: { select: { id: true, namaLengkap: true, nip: true } },
         },
@@ -365,7 +368,9 @@ export class PrismaBulkDelegasiAktivitasExecutor implements IBulkDelegasiAktivit
     return prisma.$transaction(async (tx) => {
       const resolved = await resolveTaskTargets(tx, tasks, requester);
       await validateDueDatesWithinSiklus(tx, resolved);
-      return createAktivitasMany(tx, resolved);
+      const result = await createAktivitasMany(tx, resolved);
+      await recordWhatsappMessages(tx, 'PENUGASAN_BARU', result.assignments.flatMap((assignment) => assignment.pegawaiIds));
+      return result;
     });
   }
 }

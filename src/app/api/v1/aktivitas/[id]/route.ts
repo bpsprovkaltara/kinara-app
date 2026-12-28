@@ -3,7 +3,7 @@
  * Tanggung jawab: Route handler REST; auth + validasi Zod + use case.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/infrastructure/database/prisma/client';
 import {
   resolveAktivitasRepository,
@@ -11,6 +11,7 @@ import {
   resolveDeleteAktivitasUseCase,
 } from '@/application/composition/aktivitas';
 import { resolveKipappKirimService } from '@/application/composition/kipapp';
+import { sendWhatsappMessages } from '@/application/composition/whatsapp-message';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { NotFoundError } from '@/application/errors/NotFoundError';
@@ -94,7 +95,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         dueDate: dueDate === null ? null : dueDate ? new Date(dueDate) : undefined,
         completedAt: completedAt === null ? null : completedAt ? new Date(completedAt) : undefined,
       },
+      olehKetua: decision.context?.isKetua,
     }));
+    if (rest.status === 'REVISI') after(sendWhatsappMessages);
     // `statusTautan` aditif (M2), konsisten dengan GET [id].
     return ok(result.aktivitas ? { ...result.aktivitas.toJSON(), statusTautan: result.aktivitas.statusTautan } : undefined);
   });
