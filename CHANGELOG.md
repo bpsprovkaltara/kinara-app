@@ -22,6 +22,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Optional "Masuk dengan Google" for existing active pegawai (no account creation, roles unchanged, password login kept; off until `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set)
 
 ### Changed
+- Bahan of a kegiatan moved from a tab in the edit drawer to its own page, `/kegiatan/[id]/bahan`, opened from a "Bahan" link under each kegiatan on `/kegiatan` and in project detail. Going back restores the list's search, filter and page, or the project's Kegiatan tab. AUDITOR can read the page
 - The RK Anggota picker on the `/kegiatan` forms is gone, because its choice was never stored and edit showed every RK of the proyek as chosen. Editing a kegiatan now lists the RK Anggota its aktivitas use, with the number of aktivitas each, read-only
 - Count cards at the top of pages are gone. Ringkasan merges them into Ringkasan Capaian, where each percentage shows the count behind it; Proyek, Tim, IKU, RK Ketua, RK Anggota, Rencana Kinerja, monthly reports and Kelola Anggota Tim show them as one line of text; Kegiatan and Pegawai drop them because the list footer has the total. The fixed "On track" text under the IKI average is removed. Employee grade, position type and length of service moved into the header of the employee page, and the Menara sync card is now one line
 - List tables no longer scroll sideways: long names wrap to three lines with a "Selengkapnya" button, and on phones or narrow cards each row stacks its columns. Codes of IKU, RK and Kegiatan sit under the name instead of in their own column. Output and target share one column on Aktivitas Saya
@@ -44,6 +45,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Pegawai types strengthened to prevent runtime data mismatches
 
 ### Fixed
+- Links to a project's Kegiatan tab (`/proyek/[id]?tab=kegiatan`) opened the Anggota Proyek tab
 - The first visit to `/m` reloaded the page once the service worker was installed, discarding a form being filled in
 - An aktivitas with a rejected bukti dukung could never be verified as Selesai
 - Pegawai who never connected Google Drive were told their permission had expired

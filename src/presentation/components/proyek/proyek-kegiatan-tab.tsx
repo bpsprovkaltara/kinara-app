@@ -22,6 +22,8 @@ import {
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { ClampedText } from "@/presentation/components/shared/clamped-text";
 import { ListTable } from "@/presentation/components/shared/list-table";
+import { KegiatanBahanLink } from "@/presentation/components/kegiatan/kegiatan-bahan-link";
+import { FROM_PROYEK } from "@/presentation/components/kegiatan/kegiatan-list-state";
 import { KegiatanExpandedRow } from "@/presentation/components/proyek/kegiatan-expanded-row";
 
 /** Props untuk ProyekKegiatanTab */
@@ -104,7 +106,14 @@ export function ProyekKegiatanTab({
                             <span className="mt-0.5 block text-xs font-normal text-content-secondary">{keg.description}</span>
                           )}
                         </ClampedText>
-                        {keg.code && <p className="text-xs font-mono text-content-secondary mt-0.5">{keg.code}</p>}
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-3">
+                          {keg.code && <span className="text-xs font-mono text-content-secondary">{keg.code}</span>}
+                          <KegiatanBahanLink
+                            kegiatan={keg}
+                            query={`?dari=${FROM_PROYEK}`}
+                            returnTo={`/proyek/${keg.proyekId}?tab=kegiatan`}
+                          />
+                        </div>
                       </div>
                     </TableCell>
                     <TableCell data-label="Tanggal" className="px-3 py-3.5 text-sm text-muted-foreground">
