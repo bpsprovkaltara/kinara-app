@@ -1,6 +1,7 @@
 import { describe, expect, it, mock } from 'bun:test';
 import { useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { DateRangePicker } from '@/presentation/components/registry-ui/date-range-picker';
 import { DateField } from '@/presentation/components/shared/date-field';
 import { DateTimePicker } from '@/presentation/components/shared/date-time-picker';
 
@@ -31,6 +32,13 @@ describe('DateField', () => {
     expect(screen.getByText('15 Des 2026')).toBeTruthy();
   });
 
+  it('kalender terbuka di bulan tanggal tersimpan, bukan bulan ini', () => {
+    setup('2025-03-31');
+    fireEvent.click(screen.getByRole('button', { name: 'Tenggat 31 Mar 2025' }));
+    expect(screen.getByRole('grid', { name: 'Maret 2025' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /31 Maret 2025/ }).getAttribute('data-selected-single')).toBe('true');
+  });
+
   it('tanggal bisa dikosongkan', () => {
     const onChange = setup('2026-12-10');
     fireEvent.click(screen.getByRole('button', { name: 'Hapus tanggal' }));
@@ -41,6 +49,15 @@ describe('DateField', () => {
   it('menandai isian tidak valid', () => {
     render(<DateField id="tanggal" label="Tanggal" value="" onChange={() => {}} invalid />);
     expect(screen.getByRole('button', { name: /^Tanggal/ }).getAttribute('aria-invalid')).toBe('true');
+  });
+});
+
+describe('DateRangePicker', () => {
+  it('kalender terbuka di bulan awal rentang tersimpan', () => {
+    render(<DateRangePicker range={{ from: new Date(2025, 2, 5), to: new Date(2025, 3, 2) }} />);
+    fireEvent.click(screen.getByRole('button', { name: /05 Mar/ }));
+    expect(screen.getByRole('grid', { name: 'Maret 2025' })).toBeTruthy();
+    expect(screen.getByRole('grid', { name: 'April 2025' })).toBeTruthy();
   });
 });
 
