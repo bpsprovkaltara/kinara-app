@@ -7,18 +7,8 @@
  */
 
 import { useState, useMemo } from "react";
-import {
-  ChevronRight,
-  Target,
-  Users,
-  FileText,
-  FolderKanban,
-  ClipboardList,
-  Loader2,
-  ListTree,
-} from "lucide-react";
+import { ChevronRight, Target, Users, FileText, FolderKanban, ListTree } from "lucide-react";
 
-import { ProgressBar } from "@/presentation/components/shared/progress-bar";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
@@ -39,6 +29,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/presentation/components/registry-ui/tooltip";
+import { StatStrip } from "@/presentation/components/shared/stat-strip";
 import { cn } from "@/shared/utils/cn";
 import { usePeriodeList } from "@/presentation/hooks/use-periode";
 import {
@@ -72,29 +63,16 @@ function HierarchySummary({ data }: { data: RKIKUNode[] }) {
     return { totalIKU, totalRKKetua, totalProyek, totalRKAnggota };
   }, [data]);
 
-  const items = [
-    { label: "IKU", count: stats.totalIKU, icon: Target, color: "text-content-primary bg-surface-sunken" },
-    { label: "RK Ketua", count: stats.totalRKKetua, icon: FileText, color: "text-feedback-info bg-feedback-info-bg" },
-    { label: "Proyek", count: stats.totalProyek, icon: FolderKanban, color: "text-content-accent bg-feedback-warning-bg" },
-    { label: "RK Anggota", count: stats.totalRKAnggota, icon: ClipboardList, color: "text-feedback-success bg-feedback-success-bg" },
-  ];
-
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-      {items.map((item) => (
-        <Card key={item.label} variant="surface" className="px-4 py-3">
-          <div className="flex items-center gap-3">
-            <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center", item.color)}>
-              <item.icon className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="text-lg font-bold text-content-primary tabular-nums">{item.count}</p>
-              <p className="text-xs text-content-secondary">{item.label}</p>
-            </div>
-          </div>
-        </Card>
-      ))}
-    </div>
+    <StatStrip
+      label="Ringkasan rencana kinerja"
+      items={[
+        { label: "IKU", value: stats.totalIKU },
+        { label: "RK Ketua", value: stats.totalRKKetua },
+        { label: "Proyek", value: stats.totalProyek },
+        { label: "RK Anggota", value: stats.totalRKAnggota },
+      ]}
+    />
   );
 }
 
@@ -106,11 +84,7 @@ function HierarchySkeleton() {
   return (
     <div className="space-y-4" role="status">
       <span className="sr-only">Memuat rencana kinerja…</span>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} aria-hidden="true" aria-label={undefined} className="h-16 rounded-lg" />
-        ))}
-      </div>
+      <Skeleton aria-hidden="true" aria-label={undefined} className="h-5 w-72" />
       {Array.from({ length: 3 }).map((_, i) => (
         <Skeleton key={i} aria-hidden="true" aria-label={undefined} className="h-20 rounded-lg" />
       ))}
@@ -128,13 +102,13 @@ function RKAnggotaItem({ rka }: { rka: RKAnggotaNode }) {
   const totalAnggota = rka.anggota?.length ?? 0;
   const totalAktivitas = rka._count?.aktivitas ?? 0;
   return (
-    <div className="flex items-center gap-3 pl-[8.5rem] pr-6 py-2.5 hover:bg-surface-canvas/30 transition-colors border-b border-border-subtle last:border-b-0">
+    <div className="flex items-center gap-3 pl-16 pr-4 sm:pl-[8.5rem] sm:pr-6 py-2.5 hover:bg-surface-canvas/30 transition-colors border-b border-border-subtle last:border-b-0">
       <div className="w-0.5 h-5 bg-feedback-success/30 shrink-0" />
       <div className="w-1.5 h-1.5 rounded-full bg-feedback-success shrink-0" />
       <AvatarInitials name={namaPertama} size="sm" />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <p className="text-sm text-content-primary truncate">{rka.name}</p>
+          <p className="text-sm text-content-primary">{rka.name}</p>
           <StatusBadge status={rka.status} />
         </div>
         <p className="text-xs text-content-secondary mt-0.5">
@@ -169,7 +143,7 @@ function ProyekItem({
         onClick={onToggle}
         disabled={!hasChildren}
         className={cn(
-          "w-full flex items-center gap-3 pl-24 pr-6 py-3 transition-colors text-left border-b border-border-subtle",
+          "w-full flex items-center gap-3 pl-12 pr-4 sm:pl-24 sm:pr-6 py-3 transition-colors text-left border-b border-border-subtle",
           hasChildren ? "hover:bg-surface-canvas/30 cursor-pointer" : "cursor-default",
         )}
       >
@@ -186,7 +160,7 @@ function ProyekItem({
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <p className="text-sm text-content-primary truncate">{proyek.name}</p>
+            <p className="text-sm text-content-primary">{proyek.name}</p>
             <StatusBadge status={proyek.status} />
           </div>
           <p className="text-xs text-content-secondary mt-0.5">
@@ -232,7 +206,7 @@ function RKKetuaItem({
         onClick={onToggle}
         disabled={!hasChildren}
         className={cn(
-          "w-full flex items-center gap-3 pl-14 pr-6 py-3 transition-colors text-left border-b border-border-subtle",
+          "w-full flex items-center gap-3 pl-8 pr-4 sm:pl-14 sm:pr-6 py-3 transition-colors text-left border-b border-border-subtle",
           hasChildren ? "hover:bg-surface-canvas/50 cursor-pointer" : "cursor-default",
         )}
       >
@@ -249,7 +223,7 @@ function RKKetuaItem({
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <p className="text-sm font-medium text-content-primary truncate">{rk.name}</p>
+            <p className="text-sm font-medium text-content-primary">{rk.name}</p>
             <StatusBadge status={rk.status} />
           </div>
           <p className="text-xs text-content-secondary mt-0.5">
@@ -305,7 +279,7 @@ function IKUCard({
         onClick={onToggle}
         disabled={!hasChildren}
         className={cn(
-          "w-full flex items-center gap-4 px-6 py-4 transition-colors text-left",
+          "w-full flex items-center gap-4 px-4 py-4 sm:px-6 transition-colors text-left",
           hasChildren ? "hover:bg-surface-canvas/50 cursor-pointer" : "cursor-default",
         )}
       >
@@ -321,7 +295,7 @@ function IKUCard({
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <p className="text-sm font-semibold text-content-primary truncate">{iku.name}</p>
+            <p className="text-sm font-semibold text-content-primary">{iku.name}</p>
             {iku.tim && (
               <TooltipProvider>
                 <Tooltip>

@@ -3,6 +3,8 @@
  * Tanggung jawab: Peta gaya dan label presentasi dasbor.
  */
 
+import type { DashboardMetrics } from "@/presentation/hooks/use-dashboard";
+
 export const taskStatusStyles: Record<string, { border: string; label: string; done?: boolean; dot?: boolean }> = {
   DONE: { border: "border-feedback-success bg-feedback-success", label: "Done", done: true },
   IN_PROGRESS: { border: "border-feedback-warning bg-feedback-warning-bg", label: "In Progress" },
@@ -47,4 +49,16 @@ const scoreStrokes: Record<string, string> = {
 
 export function getScoreStroke(label: string) {
   return scoreStrokes[label] ?? "stroke-chart-1";
+}
+
+/** Jumlah di balik tiap persentase Ringkasan Capaian, dikunci dengan label dari API. */
+export function getScoreCaptions(
+  stats?: Pick<DashboardMetrics["stats"], "totalIku" | "totalProyek" | "proyekBerjalan" | "totalTask">,
+): Record<string, string> {
+  if (!stats) return {};
+  return {
+    "IKI JPT Capaian": `${stats.totalIku} Indikator Kinerja Individu JPT`,
+    Proyek: `${stats.totalProyek} proyek, ${stats.proyekBerjalan}`,
+    Task: `${stats.totalTask} selesai`,
+  };
 }

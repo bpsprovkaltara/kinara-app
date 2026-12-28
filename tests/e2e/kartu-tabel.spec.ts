@@ -7,6 +7,7 @@
  * `test-results/ui-screenshots/` (artefak CI `ui-screenshots`).
  */
 import { expect, test, type Page } from '@playwright/test';
+import { expectNoSeriousA11yViolations } from './accessibility';
 import { storageStatePath, submitLogin } from './roles';
 
 const OUT_DIR = 'test-results/ui-screenshots';
@@ -14,14 +15,19 @@ const TAMBAHAN =
   ' dalam rangka penyusunan publikasi Provinsi Kalimantan Utara Dalam Angka dan diseminasi hasil kepada pemerintah daerah (demo)';
 
 const LAYAR = [
-  { nama: 'laptop', viewport: { width: 1280, height: 800 } },
-  { nama: 'ponsel', viewport: { width: 390, height: 844 } },
+  // Tabel daftar harus mulai di separuh atas layar laptop; di ponsel filter bertumpuk di atasnya.
+  { nama: 'laptop', viewport: { width: 1280, height: 800 }, batasAtas: 400 },
+  { nama: 'ponsel', viewport: { width: 390, height: 844 }, batasAtas: 844 },
+];
+
+/** Dasbor: tabelnya memang di bawah bagian lain, jadi hanya lebarnya yang diperiksa. */
+const DASBOR = [
+  { nama: 'ringkasan', path: '/dashboard' },
+  { nama: 'capaian', path: '/capaian' },
 ];
 
 /** Halaman daftar milik Kepala; `/task` diuji terpisah karena memakai akun pegawai. */
-const HALAMAN = [
-  { nama: 'ringkasan', path: '/dashboard' },
-  { nama: 'capaian', path: '/capaian' },
+const DAFTAR = [
   { nama: 'iku', path: '/iku' },
   { nama: 'rk-ketua', path: '/rk-ketua' },
   { nama: 'rk-anggota', path: '/rk-anggota' },
@@ -63,14 +69,20 @@ async function namaPanjang(page: Page) {
 /** Lebar isi tabel yang tersembunyi di kanan, terbesar dari semua tabel di halaman. */
 const lebarTersembunyi = (page: Page) =>
   page.locator('[data-slot="table-container"], .overflow-x-auto').evaluateAll((els) =>
-    Math.max(0, ...els.map((el) => el.scrollWidth - el.clientWidth)));
+    Math.max(0, ...els.filter((el) => el.querySelector('table')).map((el) => el.scrollWidth - el.clientWidth)));
 
-async function ukur(page: Page, nama: string, layar: string) {
+const shot = (page: Page, nama: string) =>
+  page.screenshot({ path: `${OUT_DIR}/tata-${nama}.png`, animations: 'disabled', caret: 'hide' });
+
+/** Tidak ada kolom yang tersembunyi di kanan; mengembalikan posisi atas tabel pertama. */
+async function periksaTabel(page: Page, nama: string) {
   const top = Math.round((await page.getByRole('table').first().boundingBox())!.y);
   const tersembunyi = await lebarTersembunyi(page);
-  console.log(`TATA-LETAK ${layar} ${nama} tabel-mulai=${top} tersembunyi-kanan=${tersembunyi}`);
-  await page.screenshot({ path: `${OUT_DIR}/tata-${layar}-${nama}.png`, animations: 'disabled', caret: 'hide' });
-  return { top, tersembunyi };
+  console.log(`TATA-LETAK ${nama} tabel-mulai=${top} tersembunyi-kanan=${tersembunyi}`);
+  await shot(page, nama);
+  // Toleransi 1px untuk pembulatan lebar kolom.
+  expect(tersembunyi, `kolom tersembunyi di ${nama}`).toBeLessThanOrEqual(1);
+  return top;
 }
 
 for (const layar of LAYAR) {
@@ -80,20 +92,56 @@ for (const layar of LAYAR) {
     test.describe('kepala', () => {
       test.use({ storageState: storageStatePath('kepala') });
 
-      for (const halaman of HALAMAN) {
-        test(`${halaman.nama}`, async ({ page }) => {
+      for (const halaman of DASBOR) {
+        test(halaman.nama, async ({ page }) => {
           await namaPanjang(page);
           await page.goto(halaman.path);
           await expect(page.getByRole('row').nth(1)).toBeVisible({ timeout: 25_000 });
-          const hasil = await ukur(page, halaman.nama, layar.nama);
-          expect(hasil.top).toBeGreaterThan(0);
+          await periksaTabel(page, `${layar.nama}-${halaman.nama}`);
+        });
+      }
+
+      for (const halaman of DAFTAR) {
+        test(halaman.nama, async ({ page }) => {
+          await namaPanjang(page);
+          await page.goto(halaman.path);
+          await expect(page.getByRole('row').nth(1)).toBeVisible({ timeout: 25_000 });
+          const top = await periksaTabel(page, `${layar.nama}-${halaman.nama}`);
+          expect(top).toBeLessThanOrEqual(layar.batasAtas);
         });
       }
 
       test('rencana-kinerja', async ({ page }) => {
         await page.goto('/rencana-kinerja');
-        await expect(page.locator('main').getByText(/RK Ketua$/).first()).toBeVisible({ timeout: 25_000 });
-        await page.screenshot({ path: `${OUT_DIR}/tata-${layar.nama}-rencana-kinerja.png`, animations: 'disabled' });
+        await expect(page.getByRole('region', { name: 'Ringkasan rencana kinerja' })).toBeVisible({ timeout: 25_000 });
+        await shot(page, `${layar.nama}-rencana-kinerja`);
+      });
+
+      test('detail pegawai', async ({ page }) => {
+        const list = await page.request.get('/api/v1/pegawai?limit=1');
+        const [pegawai] = (await list.json()).data as { id: string }[];
+        await page.goto(`/pegawai/${pegawai.id}`);
+        await expect(page.getByText('Masa Kerja').first()).toBeVisible({ timeout: 25_000 });
+        await shot(page, `${layar.nama}-detail-pegawai`);
+      });
+
+      test('laporan bulanan', async ({ page }) => {
+        const laporan = {
+          id: '41111111-1111-4111-8111-111111111111', scope: 'TIM', tahun: 2026, bulan: 11, status: 'FINAL',
+          judul: `Laporan Tim Statistik Sosial November 2026${TAMBAHAN}`, totalAktivitas: 48, aktivitasSelesai: 16,
+          persenPenyelesaian: 33.3, totalProyek: 8, generatedAt: '2026-12-01T01:00:00.000Z',
+          snapshot: { ringkasan: { breakdownStatus: { DONE: 16, IN_PROGRESS: 20, TODO: 12 } } },
+        };
+        await page.route(/\/api\/v1\/laporan-bulanan(\?|$)/, (route) =>
+          route.fulfill({ json: { success: true, data: [laporan, { ...laporan, id: 'lain', judul: 'Laporan Tim Statistik Produksi' }], total: 2 } }));
+        await page.route(`**/api/v1/laporan-bulanan/${laporan.id}`, (route) =>
+          route.fulfill({ json: { success: true, data: laporan } }));
+        await page.goto('/laporan-bulanan');
+        await expect(page.getByRole('heading', { name: /Laporan Tim Statistik Sosial/ })).toBeVisible({ timeout: 25_000 });
+        await shot(page, `${layar.nama}-laporan-bulanan`);
+        await page.goto(`/laporan-bulanan/${laporan.id}`);
+        await expect(page.getByRole('region', { name: 'Ringkasan laporan' })).toBeVisible({ timeout: 25_000 });
+        await shot(page, `${layar.nama}-detail-laporan`);
       });
 
       test('detail proyek', async ({ page }) => {
@@ -104,9 +152,13 @@ for (const layar of LAYAR) {
         for (const tab of ['Anggota Proyek', 'RK Anggota', 'Kegiatan', 'Bahan']) {
           await page.getByRole('tab', { name: tab }).click();
           await expect(page.getByRole('row').nth(1)).toBeVisible({ timeout: 25_000 });
-          const hasil = await ukur(page, `proyek-${tab.toLowerCase().replace(' ', '-')}`, layar.nama);
-          expect(hasil.top).toBeGreaterThan(0);
+          await periksaTabel(page, `${layar.nama}-proyek-${tab.toLowerCase().replace(' ', '-')}`);
         }
+        // Rincian kegiatan memuat tabel aktivitas di dalam baris tabel.
+        await page.getByRole('tab', { name: 'Kegiatan' }).click();
+        await page.getByRole('button', { name: /^Rincian kegiatan / }).first().click();
+        await expect(page.getByText(/^RK Anggota Ditugaskan/)).toBeVisible();
+        await periksaTabel(page, `${layar.nama}-proyek-rincian-kegiatan`);
       });
 
       test('kelola anggota tim', async ({ page }) => {
@@ -114,10 +166,24 @@ for (const layar of LAYAR) {
         await page.locator('button[title="Kelola Anggota"]').first().click();
         const dialog = page.getByRole('dialog').filter({ hasText: 'Kelola Anggota Tim' });
         await expect(dialog.locator('tbody tr').first()).toBeVisible({ timeout: 25_000 });
-        const hidden = await dialog.locator('[data-slot="table-container"]').first()
-          .evaluate((el) => el.scrollWidth - el.clientWidth);
-        console.log(`TATA-LETAK ${layar.nama} kelola-anggota tersembunyi-kanan=${hidden}`);
-        await page.screenshot({ path: `${OUT_DIR}/tata-${layar.nama}-kelola-anggota.png`, animations: 'disabled' });
+        await periksaTabel(page, `${layar.nama}-kelola-anggota`);
+      });
+
+      test('nama yang terpotong terbuka penuh dengan papan ketik', async ({ page }) => {
+        await namaPanjang(page);
+        await page.goto('/kegiatan');
+        const baris = page.getByRole('row').filter({ hasText: TAMBAHAN.trim() }).first();
+        const buka = baris.getByRole('button', { name: 'Selengkapnya' }).first();
+        await expect(buka).toBeVisible({ timeout: 25_000 });
+        const tinggi = (await baris.boundingBox())!.height;
+        await buka.focus();
+        await page.keyboard.press('Enter');
+        const tutup = baris.getByRole('button', { name: 'Ringkas' });
+        await expect(tutup).toBeFocused();
+        expect((await baris.boundingBox())!.height).toBeGreaterThan(tinggi);
+        await expectNoSeriousA11yViolations(page);
+        await tutup.press('Enter');
+        await expect(tutup).toHaveCount(0);
       });
     });
 
@@ -126,8 +192,8 @@ for (const layar of LAYAR) {
       await submitLogin(page, 'anggota1@kinara.dev', 'anggota1');
       await page.waitForURL((url) => url.pathname === '/task');
       await expect(page.getByRole('row').nth(2)).toBeVisible({ timeout: 25_000 });
-      const hasil = await ukur(page, 'aktivitas-saya', layar.nama);
-      expect(hasil.top).toBeGreaterThan(0);
+      await periksaTabel(page, `${layar.nama}-aktivitas-saya`);
+      await expectNoSeriousA11yViolations(page);
     });
   });
 }

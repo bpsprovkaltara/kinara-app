@@ -124,7 +124,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
       onBlur={handleRowBlur}
       className={cn("bg-primary/5 hover:bg-primary/5 border-b-2 border-border", FADE_IN)}
     >
-      <TableCell className="px-6 py-2.5 align-top">
+      <TableCell className="px-3 py-2.5 align-top">
         <Input
           ref={nameRef}
           value={name}
@@ -140,7 +140,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
           aria-label="Nama aktivitas baru"
         />
       </TableCell>
-      <TableCell className="px-6 py-2.5 align-top">
+      <TableCell data-label="Kegiatan / RK" className="px-3 py-2.5 align-top">
         <div className="space-y-1.5">
           <Select
             value={kegiatanId}
@@ -186,7 +186,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
           )}
         </div>
       </TableCell>
-      <TableCell className="px-6 py-2.5 align-top">
+      <TableCell data-label="Status" className="px-3 py-2.5 align-top">
         <Select value={status} onValueChange={setStatus}>
           <SelectTrigger className={INLINE_FIELD_CLASS} aria-label="Status aktivitas">
             <SelectValue />
@@ -203,7 +203,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
           </SelectContent>
         </Select>
       </TableCell>
-      <TableCell className="px-6 py-2.5 align-top">
+      <TableCell data-label="Tanggal" className="px-3 py-2.5 align-top">
         <DateRangePicker
           range={{ from: startDate, to: dueDate }}
           onChange={(range) => {
@@ -217,7 +217,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
           )}
         />
       </TableCell>
-      <TableCell className="px-6 py-2.5 align-top">
+      <TableCell data-label="Output / Target" className="px-3 py-2.5 align-top">
         <Select value={output} onValueChange={setOutput}>
           <SelectTrigger className={INLINE_FIELD_CLASS} aria-label="Output">
             <SelectValue placeholder="Output" />
@@ -230,15 +230,13 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
             ))}
           </SelectContent>
         </Select>
-      </TableCell>
-      <TableCell className="px-6 py-2.5 align-top">
         <Input
           type="number"
           min={0}
           value={jumlahTarget}
           onChange={(e) => setJumlahTarget(e.target.value)}
-          placeholder="0"
-          className={cn(INLINE_INPUT_CLASS, "text-center")}
+          placeholder="Target"
+          className={cn(INLINE_INPUT_CLASS, "text-xs")}
           aria-label="Jumlah target"
         />
       </TableCell>

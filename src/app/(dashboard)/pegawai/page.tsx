@@ -14,9 +14,7 @@ import {
   Plus,
   Search,
   SlidersHorizontal,
-  UserCog,
   Users2,
-  Building2,
   Loader2,
   Eye,
   KeyRound,
@@ -27,7 +25,8 @@ import {
   AlertTriangle,
 } from "lucide-react";
 
-import { StatCard } from "@/presentation/components/shared/stat-card";
+import { ClampedText } from "@/presentation/components/shared/clamped-text";
+import { ListTable } from "@/presentation/components/shared/list-table";
 import { Badge } from "@/presentation/components/registry-ui/badge";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Input } from "@/presentation/components/registry-ui/input";
@@ -45,7 +44,6 @@ import {
   SelectValue,
 } from "@/presentation/components/registry-ui/select";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -63,7 +61,6 @@ import {
 } from "@/shared/constants/pegawai.constants";
 
 import { STATUS_BADGE_STYLES } from "@/presentation/components/pegawai/pegawai-detail.helpers";
-import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { DataTableCard } from "@/presentation/components/patterns/data-table-card";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 
@@ -115,11 +112,6 @@ export default function PegawaiPage() {
 
   const pegawaiList = listData?.data || [];
   const totalPegawai = listData?.total || 0;
-  const totalAktif = pegawaiList.filter(
-    (p: PegawaiData) => p.status === "AKTIF",
-  ).length;
-  const uniqueUnitKerja = new Set(pegawaiList.map((p: PegawaiData) => p.unitKerjaId))
-    .size;
   const totalPages = Math.max(1, Math.ceil(totalPegawai / 20));
 
   
@@ -136,58 +128,30 @@ export default function PegawaiPage() {
   return (
     <>
       <div className="space-y-6">
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <StatCard
-            title="Total Pegawai"
-            value={totalPegawai}
-            icon={UserCog}
-            iconBgColor="bg-brand-primary/10"
-            iconColor="text-brand-primary"
-            subtitle="Terdaftar"
-          />
-          <StatCard
-            title="Pegawai Aktif"
-            value={totalAktif}
-            icon={Users2}
-            iconBgColor="bg-feedback-success-bg"
-            iconColor="text-feedback-success"
-            subtitle="Status aktif"
-          />
-          <StatCard
-            title="Unit Kerja"
-            value={uniqueUnitKerja}
-            icon={Building2}
-            iconBgColor="bg-feedback-warning-bg"
-            iconColor="text-feedback-warning"
-            subtitle="Terisi pegawai"
-          />
-        </div>
-
         {/* Toolbar */}
         {canSyncMenara && (
-          <SectionCard
-            title="Sinkronisasi Menara"
-            icon={<RefreshCw />}
-            action={
-              <Button onClick={() => syncMutation.mutate()} disabled={syncMutation.isPending}>
-                <RefreshCw className={`h-4 w-4 ${syncMutation.isPending ? "animate-spin" : ""}`} />
-                {/* Di layar sempit hanya ikon, agar judul kartu tidak terpotong. */}
-                <span className="sr-only sm:not-sr-only">Sync dari Menara</span>
-              </Button>
-            }
+          <section
+            aria-label="Sinkronisasi Menara"
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-content-secondary"
           >
-            <p className="text-xs text-content-secondary">
-              {syncStatus?.lastSuccessAt ? `Terakhir berhasil ${new Date(syncStatus.lastSuccessAt).toLocaleString("id-ID")}` : "Belum pernah berhasil"}
-              {syncStatus?.isStale && <span className="ml-2 text-feedback-warning">Data lebih dari 30 menit</span>}
-            </p>
-            {syncMutation.isSuccess && (
-              <p className="mt-1 text-xs text-feedback-success" role="status">
-                Sinkronisasi selesai: {String(syncMutation.data.data?.created ?? 0)} baru, {String(syncMutation.data.data?.updated ?? 0)} diperbarui, {String(syncMutation.data.data?.deactivated ?? 0)} dinonaktifkan.
+            <div>
+              <p>
+                Data dari Menara:{" "}
+                {syncStatus?.lastSuccessAt ? `terakhir diperbarui ${new Date(syncStatus.lastSuccessAt).toLocaleString("id-ID")}` : "belum pernah diperbarui"}
+                {syncStatus?.isStale && <span className="ml-2 text-content-accent">Data lebih dari 30 menit</span>}
               </p>
-            )}
-            {syncMutation.isError && <p className="mt-1 text-xs text-feedback-danger" role="alert">Sinkronisasi gagal. Periksa status integrasi.</p>}
-          </SectionCard>
+              {syncMutation.isSuccess && (
+                <p className="text-content-primary" role="status">
+                  Sinkronisasi selesai: {String(syncMutation.data.data?.created ?? 0)} baru, {String(syncMutation.data.data?.updated ?? 0)} diperbarui, {String(syncMutation.data.data?.deactivated ?? 0)} dinonaktifkan.
+                </p>
+              )}
+              {syncMutation.isError && <p className="text-feedback-danger" role="alert">Sinkronisasi gagal. Periksa status integrasi.</p>}
+            </div>
+            <Button variant="outline" size="sm" onClick={() => syncMutation.mutate()} disabled={syncMutation.isPending}>
+              <RefreshCw className={`h-4 w-4 ${syncMutation.isPending ? "animate-spin" : ""}`} />
+              Sync dari Menara
+            </Button>
+          </section>
         )}
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -314,15 +278,15 @@ export default function PegawaiPage() {
               description={searchQuery || filterStatus || filterJenisJabatan ? "Tidak ada pegawai yang cocok dengan filter." : undefined}
             />
           ) : (
-          <Table>
+          <ListTable>
             <TableHeader>
               <TableRow className="bg-muted/50 hover:bg-muted/50">
-                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-32">NIP</TableHead>
-                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">Nama</TableHead>
-                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">Jabatan</TableHead>
-                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">Unit Kerja</TableHead>
-                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-24">Status</TableHead>
-                <TableHead className="px-6 w-12">
+                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-32">NIP</TableHead>
+                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">Nama</TableHead>
+                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">Jabatan</TableHead>
+                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">Unit Kerja</TableHead>
+                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-24">Status</TableHead>
+                <TableHead className="px-4 w-12">
                   <span className="sr-only">Aksi</span>
                 </TableHead>
               </TableRow>
@@ -338,7 +302,7 @@ export default function PegawaiPage() {
               ) : (
                 pegawaiList.map((pegawai: PegawaiData) => (
                   <TableRow key={pegawai.id} className="hover:bg-muted/50">
-                    <TableCell className="px-6 py-4">
+                    <TableCell data-label="NIP" className="px-4 py-4">
                       <p className="text-sm font-mono text-content-primary">
                         {pegawai.nip}
                       </p>
@@ -346,8 +310,8 @@ export default function PegawaiPage() {
                         {pegawai.nipBps ? `BPS: ${pegawai.nipBps}` : "-"}
                       </p>
                     </TableCell>
-                    <TableCell className="px-6 py-4">
-                      <div>
+                    <TableCell className="px-4 py-4">
+                      <div className="min-w-44">
                         <p className="font-medium text-content-primary">
                           {pegawai.namaLengkap}
                         </p>
@@ -356,21 +320,21 @@ export default function PegawaiPage() {
                             Sumber: Menara
                           </Badge>
                         )}
-                        <p className="text-xs text-content-secondary mt-0.5">
+                        <p className="text-xs text-content-secondary mt-0.5 [overflow-wrap:anywhere]">
                           {pegawai.email}
                         </p>
                       </div>
                     </TableCell>
-                    <TableCell className="px-6 py-4 text-sm text-content-primary">
-                      {pegawai.jabatan}
+                    <TableCell data-label="Jabatan" className="px-4 py-4 text-sm text-content-primary">
+                      <ClampedText lines={2} className="min-w-32">{pegawai.jabatan}</ClampedText>
                     </TableCell>
-                    <TableCell className="px-6 py-4 text-sm text-content-primary">
-                      {pegawai.unitKerja?.name || "-"}
+                    <TableCell data-label="Unit Kerja" className="px-4 py-4 text-sm text-content-primary">
+                      <ClampedText lines={2} className="min-w-32">{pegawai.unitKerja?.name || "-"}</ClampedText>
                     </TableCell>
-                    <TableCell className="px-6 py-4">
+                    <TableCell data-label="Status" className="px-4 py-4">
                       <StatusBadge status={pegawai.status} />
                     </TableCell>
-                    <TableCell className="px-6 py-4">
+                    <TableCell className="px-4 py-4">
                       <TooltipProvider delayDuration={300}>
                         <div className="flex items-center gap-1">
                           <Tooltip>
@@ -443,7 +407,7 @@ export default function PegawaiPage() {
                 ))
               )}
             </TableBody>
-          </Table>
+          </ListTable>
           )}
         </DataTableCard>
       </div>

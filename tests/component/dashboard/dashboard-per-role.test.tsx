@@ -10,7 +10,9 @@ const stats = {
   unitPegawai: 20, unitProyek: 4, unitProyekBerjalan: '2 berjalan', unitTask: '8 / 12', unitTaskPercentage: '66%',
   ketuaAnggota: 5, ketuaRkAnggota: 4, ketuaProyek: 3, ketuaProyekBerjalan: '1 berjalan', ketuaTask: '2 / 4', ketuaTaskPercentage: '50%',
 };
-const metrics = { data: { stats, overviewScores: [], ikiJptProgress: [], teams: [], tasks: [], leaderboard: [], proyek: [], heatmap: [] } };
+const metrics = { data: { stats, overviewScores: [
+  { label: 'IKI JPT Capaian', value: 61, color: '' }, { label: 'Proyek', value: 25, color: '' }, { label: 'Task', value: 60, color: '' },
+], ikiJptProgress: [], teams: [], tasks: [], leaderboard: [], proyek: [], heatmap: [] } };
 mock.module('@/presentation/hooks/use-dashboard', () => ({ useDashboardMetrics: () => ({ data: metrics, isLoading: false }) }));
 let role = 'KEPALA';
 mock.module('next-auth/react', () => ({ useSession: () => ({ data: { user: { pegawai: { role } } } }) }));
@@ -30,8 +32,12 @@ describe('komposisi dasbor per role', () => {
     expect(has('Ringkasan Capaian')).toBe(true);
     expect(has('Capaian IKI JPT')).toBe(true);
     expect(has('Proyek Aktif')).toBe(true);
-    expect(screen.getByText('Indikator Kinerja Individu JPT')).toBeTruthy();
-    expect(screen.getByText('7')).toBeTruthy();
+    // Jumlah di balik persentase ikut di Ringkasan Capaian, bukan di kartu terpisah.
+    expect(screen.getByText('7 Indikator Kinerja Individu JPT')).toBeTruthy();
+    expect(screen.getByText('12 proyek, 5 berjalan')).toBeTruthy();
+    expect(screen.getByText('30 / 50 selesai')).toBeTruthy();
+    expect(screen.getAllByText('61%')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Export' })).toBeTruthy();
   });
 
   it('Anggota hanya melihat Tim Saya dan Task Terbaru, tanpa capaian IKI organisasi', () => {
@@ -39,6 +45,7 @@ describe('komposisi dasbor per role', () => {
     render(<AnggotaDashboard session={session} />);
     expect(has('Tim Saya')).toBe(true);
     expect(has('Task Terbaru')).toBe(true);
+    expect(screen.getByText('Task Selesai').nextElementSibling?.textContent).toBe('3 / 9(33%)');
     expect(has('Capaian IKI JPT')).toBe(false);
     expect(has('Proyek Aktif')).toBe(false);
     expect(has('Ringkasan Capaian')).toBe(false);

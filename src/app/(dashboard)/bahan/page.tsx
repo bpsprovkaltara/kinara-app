@@ -18,6 +18,8 @@ import {
   type BahanFormState,
 } from "@/presentation/components/bahan/bahan-form-fields";
 import { normalizeTags } from "@/presentation/components/shared/tags-input";
+import { ClampedText } from "@/presentation/components/shared/clamped-text";
+import { ListTable } from "@/presentation/components/shared/list-table";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 import { Button } from "@/presentation/components/registry-ui/button";
@@ -34,7 +36,6 @@ import {
   DialogTitle,
 } from "@/presentation/components/registry-ui/dialog";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -338,19 +339,19 @@ export default function BahanPage() {
         </Card>
       ) : (
         <Card variant="surface" className="overflow-hidden">
-          <Table>
+          <ListTable>
             <TableHeader>
               <TableRow className="bg-surface-canvas">
-                <TableHead className="px-6">Judul</TableHead>
-                <TableHead className="px-6">Tags</TableHead>
-                <TableHead className="px-6">Sumber</TableHead>
-                <TableHead className="px-6 w-[100px] text-right">Aksi</TableHead>
+                <TableHead className="px-4">Judul</TableHead>
+                <TableHead className="px-4">Tags</TableHead>
+                <TableHead className="px-4">Sumber</TableHead>
+                <TableHead className="px-4 w-[100px] text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {items.map((b) => (
                 <TableRow key={b.id}>
-                  <TableCell className="px-6 max-w-[260px]">
+                  <TableCell className="px-4">
                     <div className="flex items-center gap-2">
                       {/* Favicon dari metadata URL */}
                       {b.faviconUrl && (
@@ -362,12 +363,12 @@ export default function BahanPage() {
                           onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                         />
                       )}
-                      <p className="truncate font-medium text-content-primary" title={b.judul}>
+                      <ClampedText lines={2} className="min-w-56" textClassName="font-medium text-content-primary">
                         {b.judul}
-                      </p>
+                      </ClampedText>
                     </div>
                   </TableCell>
-                  <TableCell className="px-6">
+                  <TableCell data-label="Tag" className="px-4">
                     {b.tags.length > 0 ? (
                       <div className="flex flex-wrap gap-1">
                         {b.tags.map((tag) => (
@@ -393,7 +394,7 @@ export default function BahanPage() {
                       <span className="text-xs text-content-secondary">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="px-6">
+                  <TableCell data-label="Sumber" className="px-4">
                     {b.url ? (
                       <a
                         href={b.url}
@@ -419,7 +420,7 @@ export default function BahanPage() {
                       <span className="text-xs text-content-secondary">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="px-6 text-right">
+                  <TableCell className="px-4 text-right">
                     {!readOnly && (
                       <div className="flex justify-end gap-1">
                         <Button
@@ -446,7 +447,7 @@ export default function BahanPage() {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </ListTable>
           <ListPagination
             currentCount={items.length}
             itemLabel="bahan"

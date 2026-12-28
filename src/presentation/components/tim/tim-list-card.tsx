@@ -19,12 +19,13 @@ import {
 import { canUserImportKipappForTim } from "@/presentation/components/kipapp/kipapp-team-import-eligibility";
 import { AvatarGroup } from "@/presentation/components/shared/avatar-group";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
+import { ClampedText } from "@/presentation/components/shared/clamped-text";
+import { ListTable } from "@/presentation/components/shared/list-table";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Badge } from "@/presentation/components/registry-ui/badge";
 import { Card } from "@/presentation/components/registry-ui/card";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -128,25 +129,25 @@ export function TimListCard({
   return (
     <Card className="border-border overflow-hidden">
       <div className="overflow-x-auto">
-        <Table>
+        <ListTable>
           <TableHeader>
             <TableRow className="bg-muted hover:bg-muted">
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
                 Nama Tim
               </TableHead>
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-28 text-center">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-28 text-center">
                 Status
               </TableHead>
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
                 Ketua
               </TableHead>
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
                 Anggota
               </TableHead>
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-28 text-center">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-28 text-center">
                 RK Ketua
               </TableHead>
-              <TableHead className="px-6 w-12" />
+              <TableHead className="px-4 w-12" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -157,15 +158,17 @@ export function TimListCard({
 
               return (
                 <TableRow key={tim.id} className="hover:bg-muted/50">
-                  <TableCell className="px-6 py-3.5">
-                    <p className="font-medium text-foreground">{tim.name}</p>
-                    {tim.description && (
-                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
-                        {tim.description}
-                      </p>
-                    )}
+                  <TableCell className="px-4 py-3.5">
+                    <div className="min-w-48">
+                      <ClampedText textClassName="font-medium text-foreground">{tim.name}</ClampedText>
+                      {tim.description && (
+                        <ClampedText lines={1} textClassName="text-xs text-content-secondary mt-0.5">
+                          {tim.description}
+                        </ClampedText>
+                      )}
+                    </div>
                   </TableCell>
-                  <TableCell className="px-6 py-3.5 text-center">
+                  <TableCell data-label="Status" className="px-4 py-3.5 text-center">
                     <Badge
                       variant={tim.isActive ? "default" : "secondary"}
                       className="text-xs"
@@ -173,9 +176,9 @@ export function TimListCard({
                       {tim.isActive ? "Aktif" : "Tidak Aktif"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="px-6 py-3.5">
+                  <TableCell data-label="Ketua" className="px-4 py-3.5">
                     {ketuaList.length > 0 ? (
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex min-w-36 items-center gap-1.5">
                         <Crown className="h-3.5 w-3.5 text-warning flex-shrink-0" />
                         <span className="text-sm text-foreground">
                           {ketuaList.map((a) => a.pegawai.namaLengkap).join(", ")}
@@ -185,7 +188,7 @@ export function TimListCard({
                       <span className="text-xs text-muted-foreground">Belum ada</span>
                     )}
                   </TableCell>
-                  <TableCell className="px-6 py-3.5">
+                  <TableCell data-label="Anggota" className="px-4 py-3.5">
                     {tim.anggota && tim.anggota.length > 0 ? (
                       <button
                         onClick={() => onManageMembers(tim)}
@@ -201,7 +204,7 @@ export function TimListCard({
                       <span className="text-xs text-muted-foreground">0</span>
                     )}
                   </TableCell>
-                  <TableCell className="px-6 py-3.5 text-center">
+                  <TableCell data-label="RK Ketua" className="px-4 py-3.5 text-center">
                     <Badge
                       variant="outline"
                       className="bg-muted text-content-secondary border-border rounded-full text-[11px]"
@@ -209,7 +212,7 @@ export function TimListCard({
                       {tim.rkKetua?.length ?? 0}
                     </Badge>
                   </TableCell>
-                  <TableCell className="px-6 py-3.5">
+                  <TableCell className="px-4 py-3.5">
                     <TooltipProvider delayDuration={300}>
                       <div className="flex items-center gap-1">
                         {onImportKipapp &&
@@ -300,7 +303,7 @@ export function TimListCard({
               );
             })}
           </TableBody>
-        </Table>
+        </ListTable>
       </div>
 
       <ListPagination
