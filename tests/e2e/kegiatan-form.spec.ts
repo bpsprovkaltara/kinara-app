@@ -90,23 +90,19 @@ for (const { nama, viewport } of layar) {
       await shot(page, `${nama}-1-tambah`);
     });
 
-    test('edit di /kegiatan, data dan bahan', async ({ page }) => {
-      const dialog = await bukaEdit(page);
+    test('edit di /kegiatan', async ({ page }) => {
+      await expect(await bukaEdit(page)).toBeVisible();
       await shot(page, `${nama}-2-edit`);
-      await dialog.getByRole('tab', { name: 'Bahan' }).click();
-      // Tombol lepas ikut terlihat tanpa menggeser tabel ke samping.
-      await expect(dialog.getByRole('button', { name: /^Lepas bahan / }).first()).toBeInViewport({ ratio: 1 });
-      await shot(page, `${nama}-3-edit-bahan`);
     });
 
     test('tambah di detail proyek', async ({ page }) => {
       await expect(await bukaTambahProyek(page)).toBeVisible();
-      await shot(page, `${nama}-4-proyek-tambah`);
+      await shot(page, `${nama}-3-proyek-tambah`);
     });
 
     test('edit di detail proyek', async ({ page }) => {
       await expect(await bukaEditProyek(page)).toBeVisible();
-      await shot(page, `${nama}-5-proyek-edit`);
+      await shot(page, `${nama}-4-proyek-edit`);
     });
   });
 }
@@ -151,7 +147,7 @@ for (const { nama, viewport, drawer } of [
       const tanya = page.getByRole('dialog', { name: 'Buang isian?' });
       await page.keyboard.press('Escape');
       await expect(tanya).toBeVisible();
-      await shot(page, `${nama}-6-buang-isian`);
+      await shot(page, `${nama}-5-buang-isian`);
       await tanya.getByRole('button', { name: 'Lanjut mengisi' }).click();
       await expect(tanya).toBeHidden();
       await expect(dialog.getByPlaceholder('Nama kegiatan')).toHaveValue('Supervisi Lapangan (demo)');

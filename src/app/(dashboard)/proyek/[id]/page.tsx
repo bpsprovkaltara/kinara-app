@@ -103,6 +103,8 @@ export default function ProyekDetailPage() {
     if (tabFromUrl === "anggota") {
       setActiveTab("anggota");
       if (!readOnly) setAddMemberOpen(true);
+    } else if (tabFromUrl === "kegiatan") {
+      setActiveTab("kegiatan");
     }
   }, [tabFromUrl, readOnly]);
 
