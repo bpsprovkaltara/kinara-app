@@ -553,6 +553,43 @@ describe('Role-based list API scoping (HTTP)', () => {
     expect(pegawaiOtherUnit.res.status).toBe(404);
   });
 
+  it('menandai RK Anggota yang dipakai aktivitas aktif sebuah kegiatan', async () => {
+    const { GET } = await import('@/app/api/v1/kegiatan/[id]/rk-anggota/route');
+    const buatRk = (code: string) =>
+      prisma.rKAnggota.create({ data: { proyekId: fx.proyekAId, code, name: `RK ${code}`, status: 'DRAFT' } });
+    const [tanpaAktivitas, kegiatanLain, terhapus] = [
+      await buatRk('RKA-SCOPE-A-KOSONG'),
+      await buatRk('RKA-SCOPE-A-LAIN'),
+      await buatRk('RKA-SCOPE-A-HAPUS'),
+    ];
+    const lain = await prisma.kegiatan.create({
+      data: { proyekId: fx.proyekAId, code: 'KEG-SCOPE-A-LAIN', name: 'Kegiatan Scope A lain' },
+    });
+    const aktivitas = await Promise.all([
+      prisma.aktivitas.create({ data: { rkAnggotaId: kegiatanLain.id, kegiatanId: lain.id, code: 'ACT-SCOPE-LAIN', name: 'Di kegiatan lain' } }),
+      prisma.aktivitas.create({ data: { rkAnggotaId: terhapus.id, kegiatanId: fx.kegiatanAId, code: 'ACT-SCOPE-HAPUS', name: 'Sudah dihapus', deletedAt: new Date() } }),
+    ]);
+
+    try {
+      const { res, json } = await getDetailJson(
+        GET, `/api/v1/kegiatan/${fx.kegiatanAId}/rk-anggota`, fx.kegiatanAId, sessionFor(fx.admin),
+      );
+      expect(res.status).toBe(200);
+      const jumlah = Object.fromEntries(
+        (json as { data: { rkAnggotaId: string; aktivitasCount: number }[] }).data
+          .map((row) => [row.rkAnggotaId, row.aktivitasCount]),
+      );
+      expect(jumlah).toEqual({
+        [fx.rkAnggotaAId]: 1, [tanpaAktivitas.id]: 0, [kegiatanLain.id]: 0, [terhapus.id]: 0,
+      });
+    } finally {
+      // Fixture dipakai bersama tes lain di berkas ini.
+      await prisma.aktivitas.deleteMany({ where: { id: { in: aktivitas.map((a) => a.id) } } });
+      await prisma.kegiatan.delete({ where: { id: lain.id } });
+      await prisma.rKAnggota.deleteMany({ where: { id: { in: [tanpaAktivitas.id, kegiatanLain.id, terhapus.id] } } });
+    }
+  });
+
   it('scopes rk ketua detail access using the same list visibility rules', async () => {
     const adminSession = sessionFor(fx.admin);
     const atasanSession = sessionFor(fx.atasanA);

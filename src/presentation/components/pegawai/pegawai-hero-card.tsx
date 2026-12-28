@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/presentation/components/registry-ui/card";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Pencil } from "lucide-react";
 import { StatusBadge } from "./pegawai-detail.helpers";
+import { JENIS_JABATAN_LABELS, calculateMasaKerja } from "./pegawai-detail.helpers";
 import type { PegawaiData } from "@/presentation/hooks/use-pegawai";
 
 interface PegawaiHeroCardProps {
@@ -48,7 +49,7 @@ export function PegawaiHeroCard({ pegawai, onEdit }: PegawaiHeroCardProps) {
                 )}
               </div>
             </div>
-            <div className="flex flex-wrap gap-6 text-sm">
+            <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
               <div>
                 <p className="text-xs text-content-secondary">Email</p>
                 <p className="font-medium text-content-primary">
@@ -67,6 +68,22 @@ export function PegawaiHeroCard({ pegawai, onEdit }: PegawaiHeroCardProps) {
                 <p className="text-xs text-content-secondary">Unit Kerja</p>
                 <p className="font-medium text-content-primary">
                   {pegawai.unitKerja?.name || "-"}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-content-secondary">Golongan</p>
+                <p className="font-medium text-content-primary">{pegawai.golongan}</p>
+              </div>
+              <div>
+                <p className="text-xs text-content-secondary">Jenis Jabatan</p>
+                <p className="font-medium text-content-primary">
+                  {JENIS_JABATAN_LABELS[pegawai.jenisJabatan] || pegawai.jenisJabatan}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-content-secondary">Masa Kerja</p>
+                <p className="font-medium text-content-primary">
+                  {calculateMasaKerja(pegawai.tanggalMasuk)}
                 </p>
               </div>
             </div>

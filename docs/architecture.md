@@ -311,7 +311,7 @@ kinara-app/
 │   │   │   ├── patterns/      # Salinan pola registry @bps (jangan disunting)
 │   │   │   ├── ui/            # Primitif khusus Kinara (Collapsible, FormError)
 │   │   │   ├── layout/        # Komposisi AppShell registry, navigasi, pencarian global
-│   │   │   ├── shared/        # StatCard, StatusBadge, PageHeader, dialog keanggotaan
+│   │   │   ├── shared/        # StatStrip, ListTable, ClampedText, StatusBadge, PageHeader, dialog keanggotaan
 │   │   │   ├── task/          # TaskTableView, TaskKanbanView, TaskGanttView
 │   │   │   ├── pegawai/       # PegawaiForm, PegawaiDetail components
 │   │   │   └── proyek/        # ProyekForm, ProyekDetail components
@@ -671,7 +671,7 @@ Anggota tim/proyek yang belum terdaftar di Kinara dilewati dan dilaporkan (`PEGA
 
 #### Aktivitas dual-path (M3)
 
-`Aktivitas` biasanya punya `rkAnggotaId`; sejak M2 boleh null (belum tertaut, dimiliki `pegawaiId`, tanpa `kegiatanId`/`siklusId`). `kegiatanId` opsional. Jika `kegiatanId` terisi, use case memvalidasi `Kegiatan.proyekId === RKAnggota.proyekId` (gagal → error validasi). Tabel `kegiatan_rk_anggota` dihapus; relasi Kegiatan↔RKAnggota **derived** dari baris `aktivitas`.
+`Aktivitas` biasanya punya `rkAnggotaId`; sejak M2 boleh null (belum tertaut, dimiliki `pegawaiId`, tanpa `kegiatanId`/`siklusId`). `kegiatanId` opsional. Jika `kegiatanId` terisi, use case memvalidasi `Kegiatan.proyekId === RKAnggota.proyekId` (gagal → error validasi). Tabel `kegiatan_rk_anggota` dihapus; relasi Kegiatan↔RKAnggota **derived** dari baris `aktivitas`. `GET /api/v1/kegiatan/[id]/rk-anggota` mengembalikan semua RK proyek dengan `aktivitasCount` untuk kegiatan itu; edit di `/kegiatan` hanya menampilkan yang lebih dari 0, tanpa pilihan. `POST` dan `DELETE` di path itu tidak menyimpan apa pun.
 
 #### Proyek multi-PIC
 

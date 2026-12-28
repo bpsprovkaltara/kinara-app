@@ -183,10 +183,10 @@ export default function LaporanBulananPage() {
           description="Klik tombol Generate Laporan untuk membuat laporan bulanan baru."
         />
       ) : (
-        <div className="grid gap-4">
+        <Card variant="surface" className="divide-y divide-border-subtle overflow-hidden">
           {data.data.map((laporan) => (
-            <Card key={laporan.id} className="p-4">
-              <div className="flex items-start justify-between gap-4">
+            <div key={laporan.id} className="px-4 py-3">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     <ScopeLabel scope={laporan.scope} />
@@ -195,7 +195,7 @@ export default function LaporanBulananPage() {
                       {BULAN_NAMES[laporan.bulan]} {laporan.tahun}
                     </span>
                   </div>
-                  <h3 className="font-medium text-content-primary truncate">{laporan.judul}</h3>
+                  <h3 className="font-medium text-content-primary [overflow-wrap:anywhere]">{laporan.judul}</h3>
                   <div className="flex items-center gap-4 mt-2 text-sm text-content-secondary">
                     <span>
                       <span className="font-medium text-content-primary">{laporan.aktivitasSelesai}</span>
@@ -232,9 +232,9 @@ export default function LaporanBulananPage() {
                   </Button>}
                 </div>
               </div>
-            </Card>
+            </div>
           ))}
-        </div>
+        </Card>
       )}
 
       {/* Generate Dialog */}

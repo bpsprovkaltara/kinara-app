@@ -37,7 +37,12 @@ interface PageTitleEntry {
 
 const PAGE_TITLES: PageTitleEntry[] = [
   { prefix: "/dashboard", title: "Ringkasan", description: "Ringkasan kinerja dan aktivitas Anda" },
-  { prefix: "/kegiatan", title: "Kegiatan", description: "Daftar kegiatan proyek" },
+  {
+    prefix: "/kegiatan",
+    title: "Kegiatan",
+    description: "Daftar kegiatan proyek",
+    detail: ["Bahan Kegiatan", "Dokumen dan tautan yang dilampirkan ke kegiatan"],
+  },
   { prefix: "/iku", title: "IKU", description: "Indikator Kinerja Utama" },
   {
     prefix: "/proyek",

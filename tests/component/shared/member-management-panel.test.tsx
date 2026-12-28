@@ -41,7 +41,7 @@ describe('MemberManagementPanel', () => {
   it('menghitung total, ketua, dan anggota serta menampilkan jumlah baris', () => {
     setup();
     expect(screen.getByText('Total Anggota').nextElementSibling?.textContent).toBe('3');
-    expect(screen.getByText('Ketua Tim', { selector: 'p' }).nextElementSibling?.textContent).toBe('1');
+    expect(screen.getByText('Ketua Tim', { selector: 'dt' }).nextElementSibling?.textContent).toBe('1');
     expect(screen.getByText(/Menampilkan 3 dari 3 anggota/)).toBeTruthy();
   });
 
