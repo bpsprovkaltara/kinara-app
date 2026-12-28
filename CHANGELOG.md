@@ -22,7 +22,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Changed
 - Count cards at the top of pages are gone. Ringkasan merges them into Ringkasan Capaian, where each percentage shows the count behind it; Proyek, Tim, IKU, RK Ketua, RK Anggota, Rencana Kinerja, monthly reports and Kelola Anggota Tim show them as one line of text; Kegiatan and Pegawai drop them because the list footer has the total. The fixed "On track" text under the IKI average is removed. Employee grade, position type and length of service moved into the header of the employee page, and the Menara sync card is now one line
-- List tables no longer scroll sideways: long names wrap to three lines with a "Selengkapnya" button, and on phones or narrow cards each row stacks its columns. Output and target share one column on Aktivitas Saya
+- List tables no longer scroll sideways: long names wrap to three lines with a "Selengkapnya" button, and on phones or narrow cards each row stacks its columns. Codes of IKU, RK and Kegiatan sit under the name instead of in their own column. Output and target share one column on Aktivitas Saya
 - Uploading a file as bukti dukung requires a connected Google Drive while the integration is on; a failed Drive upload can be retried and is no longer stored in Kinara (ADR 0009)
 - Kirim verifikasi is refused while a rejected bukti dukung remains
 - The four Kegiatan forms (add and edit, on `/kegiatan` and in project detail) are now one 576px drawer that asks before unsaved input is discarded. Lokasi, Output, Metode and Catatan typed in project detail are now saved, and a cleared description or date is cleared on the server

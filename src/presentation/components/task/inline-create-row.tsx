@@ -143,7 +143,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
         />
       </TableCell>
       <TableCell data-label="Kegiatan / RK" className="px-3 py-2.5 align-top">
-        <div className="min-w-28 space-y-1.5">
+        <div className="min-w-24 space-y-1.5">
           <Select
             value={kegiatanId}
             onValueChange={(v) => {
@@ -224,31 +224,33 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
         </div>
       </TableCell>
       <TableCell data-label="Output / Target" className="px-3 py-2.5 align-top">
-        <Select value={output} onValueChange={setOutput}>
-          <SelectTrigger className={INLINE_FIELD_CLASS} aria-label="Output">
-            <SelectValue placeholder="Output" />
-          </SelectTrigger>
-          <SelectContent>
-            {JENIS_TASK_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                {o.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Input
-          type="number"
-          min={0}
-          value={jumlahTarget}
-          onChange={(e) => setJumlahTarget(e.target.value)}
-          placeholder="Target"
-          className={cn(INLINE_INPUT_CLASS, "text-xs")}
-          aria-label="Jumlah target"
-        />
+        <div className="min-w-20">
+          <Select value={output} onValueChange={setOutput}>
+            <SelectTrigger className={INLINE_FIELD_CLASS} aria-label="Output">
+              <SelectValue placeholder="Output" />
+            </SelectTrigger>
+            <SelectContent>
+              {JENIS_TASK_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Input
+            type="number"
+            min={0}
+            value={jumlahTarget}
+            onChange={(e) => setJumlahTarget(e.target.value)}
+            placeholder="Target"
+            className={cn(INLINE_INPUT_CLASS, "text-xs")}
+            aria-label="Jumlah target"
+          />
+        </div>
       </TableCell>
       {/* Kolom KIPAPP: aktivitas baru belum punya status kirim. */}
       <TableCell />
-      <TableCell className="sticky right-0 bg-card shadow-[inset_1px_0_0_var(--color-border)] px-3 py-2.5 align-top">
+      <TableCell className="sticky right-0 bg-card shadow-[inset_1px_0_0_var(--color-border)] px-2 py-2.5 align-top">
         <Button
           type="button"
           size="icon"

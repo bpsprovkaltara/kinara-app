@@ -539,7 +539,7 @@ export function LeaderboardSection() {
         </TableHeader>
         <TableBody>
           {sortedLeaderboard.map((person) => (
-            <TableRow key={person.rank} className="hover:bg-surface-canvas/50">
+            <TableRow key={person.rank} data-stack="lead" className="hover:bg-surface-canvas/50">
               <TableCell className="px-3 py-3.5">
                 <span
                   className={cn(

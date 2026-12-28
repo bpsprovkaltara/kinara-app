@@ -255,7 +255,7 @@ function renderTaskRow(
       className={cn("hover:bg-muted/20 group border-l-4", spineClass)}
     >
       <TableCell className="px-3 py-3.5">
-        <div className="min-w-40">
+        <div className="min-w-36">
           <ClampedText
             textClassName="font-medium text-foreground"
             onClick={onEdit && (() => onEdit(task))}
@@ -299,7 +299,7 @@ function renderTaskRow(
             onLink={(rkAnggotaId) => void onLinkRk(task.id, rkAnggotaId)}
           />
         ) : (
-          <ClampedText className="min-w-28" textClassName="text-sm text-content-secondary">
+          <ClampedText className="min-w-24" textClassName="text-sm text-content-secondary">
             {kegiatan?.name ?? "-"}
             {rk && (
               <span className="mt-0.5 block text-xs">
@@ -369,9 +369,9 @@ function renderTaskRow(
       </TableCell>
       {/* Menempel di kanan: di layar laptop kolom ini jatuh di luar area gulir tabel.
           Garisnya shadow, karena border sel sticky menyisakan celah 1px pada border-collapse. */}
-      <TableCell className="sticky right-0 bg-card shadow-[inset_1px_0_0_var(--color-border)] px-3 py-3.5">
+      <TableCell className="sticky right-0 bg-card shadow-[inset_1px_0_0_var(--color-border)] px-2 py-3.5">
         <TooltipProvider delayDuration={300}>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center">
             {onPelaksanaan && (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -528,7 +528,7 @@ export function TaskTableView({
               <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                 KIPAPP
               </TableHead>
-              <TableHead className="sticky right-0 w-12 bg-card shadow-[inset_1px_0_0_var(--color-border)] text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
+              <TableHead className="sticky right-0 w-12 bg-card shadow-[inset_1px_0_0_var(--color-border)] text-muted-foreground text-xs uppercase tracking-wider font-medium px-2">
                 Aksi
               </TableHead>
             </TableRow>
