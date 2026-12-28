@@ -36,6 +36,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Pegawai types strengthened to prevent runtime data mismatches
 
 ### Fixed
+- Date pickers open on the month of the saved date instead of the current month, and the date range picker shows one month on phones so its month buttons stay on screen (registry `calendar`, `date-picker` and `date-range-picker`, react-day-picker 10)
 - Action buttons on the Aktivitas Saya table (bukti dukung, edit, delete) stay pinned to the right edge under an "Aksi" heading with full-contrast icons; on laptop screens they were cut off outside the scroll area
 - Blue accents on the sidebar toggle, the active menu bar, the account avatar ring and the selected rows of "Kelola Anggota Tim" now use the orange accent token
 - Creating a weekly cycle in a UTC+8 browser saved Saturday–Friday instead of Sunday–Saturday
