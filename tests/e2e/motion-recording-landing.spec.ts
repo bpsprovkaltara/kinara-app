@@ -24,7 +24,7 @@ const jumpTo = (target: Locator) =>
   target.evaluate((node) => window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY - 48, behavior: 'instant' }));
 
 /** Tombol hero muncul paling akhir; opacity ada di pembungkusnya, bukan di tautannya. */
-const heroSettled = (page: Page) => expect(page.getByRole('link', { name: 'Masuk ke Kinara' }).first().locator('..')).toHaveCSS('opacity', '1');
+const heroButton = (page: Page) => page.getByRole('link', { name: 'Masuk ke Kinara' }).first().locator('..');
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 2, name });
 
@@ -42,7 +42,7 @@ test.describe('halaman depan desktop', () => {
       await expect(page.getByRole('heading', { level: 1, name: /Kerja setiap hari/ })).toBeVisible();
       await wait(350);
       await shot(page, 'landing-01-hero-bergerak');
-      await heroSettled(page);
+      await expect(heroButton(page)).toHaveCSS('opacity', '1');
       await wait(400);
       await shot(page, 'landing-02-hero');
     });
@@ -104,7 +104,7 @@ test.describe('halaman depan desktop', () => {
   test('gerak dikurangi: konten tetap tampil', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-    await heroSettled(page);
+    await expect(heroButton(page)).toHaveCSS('opacity', '1');
     await jumpTo(heading(page, 'Setiap aktivitas punya sasaran yang jelas.'));
     await wait(1_200);
     await shot(page, 'landing-13-gerak-dikurangi');
@@ -116,7 +116,7 @@ test.describe('halaman depan ponsel 390px', () => {
 
   test('hero dan daftar aktivitas', async ({ page }) => {
     await page.goto('/');
-    await heroSettled(page);
+    await expect(heroButton(page)).toHaveCSS('opacity', '1');
     await wait(400);
     await shot(page, 'landing-14-ponsel-hero');
     await jumpTo(heading(page, 'Setiap aktivitas punya sasaran yang jelas.'));
