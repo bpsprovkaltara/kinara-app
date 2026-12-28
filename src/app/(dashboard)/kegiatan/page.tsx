@@ -16,12 +16,10 @@ import {
   Plus,
   Pencil,
   Trash2,
-  Paperclip,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 import { cn } from "@/shared/utils/cn";
-import { MultiSelectCombobox } from "@/presentation/components/shared/multi-select-combobox";
 
 import { StatCard } from "@/presentation/components/shared/stat-card";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
@@ -30,8 +28,6 @@ import { Button } from "@/presentation/components/registry-ui/button";
 import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
 import { Card } from "@/presentation/components/registry-ui/card";
 import { Input } from "@/presentation/components/registry-ui/input";
-import { Label } from "@/presentation/components/registry-ui/label";
-import { DateField } from "@/presentation/components/shared/date-field";
 import {
   Select,
   SelectContent,
@@ -47,46 +43,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/registry-ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/presentation/components/registry-ui/dialog";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/presentation/components/registry-ui/tabs";
-import { KegiatanBahanPanel } from "@/presentation/components/kegiatan/kegiatan-bahan-panel";
+import { KegiatanFormSheet } from "@/presentation/components/kegiatan/kegiatan-form-sheet";
 import {
   useKegiatanList,
-  useCreateKegiatan,
-  useUpdateKegiatan,
   useDeleteKegiatan,
-  useAssignRKAnggota,
-  useUnassignRKAnggota,
-  useKegiatanRKAnggotaList,
 } from "@/presentation/hooks/use-kegiatan";
 import { useSession } from "next-auth/react";
 import { isAuditor } from "@/application/policies/role-policy";
 import { useProyekList } from "@/presentation/hooks/use-proyek";
-import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
 import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 import { useSearchQueryParam } from "@/presentation/hooks/use-search-query-param";
 
 const PAGE_LIMIT = 20;
-
-const EMPTY_FORM = {
-  proyekId: "",
-  name: "",
-  description: "",
-  startDate: "",
-  endDate: "",
-};
 
 export default function KegiatanPage() {
   const { data: session, status: sessionStatus } = useSession();
@@ -98,13 +66,11 @@ export default function KegiatanPage() {
   const [page, setPage] = useState(1);
   const [proyekFilter, setProyekFilter] = useState<string>("all");
 
-  const [createOpen, setCreateOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  /** Kegiatan di drawer form; null = tambah baru. */
+  const [edited, setEdited] = useState<any>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selected, setSelected] = useState<any>(null);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [selectedRKAnggotaIds, setSelectedRKAnggotaIds] = useState<string[]>([]);
-  const [editTab, setEditTab] = useState<"data" | "bahan">("data");
 
   const apiFilters = useMemo(() => {
     const filters: Record<string, string | number> = {
@@ -118,37 +84,13 @@ export default function KegiatanPage() {
 
   const { data: kegiatanRes, isLoading } = useKegiatanList(apiFilters);
   const { data: proyekRes } = useProyekList({ limit: "100" });
-  const createMutation = useCreateKegiatan();
-  const updateMutation = useUpdateKegiatan();
   const deleteMutation = useDeleteKegiatan();
-  const assignRKAnggotaMutation = useAssignRKAnggota();
-  const unassignRKAnggotaMutation = useUnassignRKAnggota();
 
   const kegiatanList = useMemo(() => kegiatanRes?.data ?? [], [kegiatanRes?.data]);
   const proyekList = proyekRes?.data ?? [];
   const totalKegiatan = kegiatanRes?.pagination?.total ?? kegiatanRes?.total ?? kegiatanList.length;
   const totalPages =
     kegiatanRes?.pagination?.totalPages ?? Math.max(1, Math.ceil(totalKegiatan / PAGE_LIMIT));
-
-  const { data: rkAnggotaRes } = useRKAnggotaList(
-    { proyekId: form.proyekId },
-    { enabled: !!form.proyekId }
-  );
-  const rkAnggotaList = useMemo(() => rkAnggotaRes?.data ?? [], [rkAnggotaRes?.data]);
-
-  const { data: currentRKAnggotaJoinRes, isLoading: isLoadingRKAnggota } = useKegiatanRKAnggotaList(selected?.id ?? "");
-
-  useEffect(() => {
-    if (editOpen && currentRKAnggotaJoinRes?.data) {
-      setSelectedRKAnggotaIds(currentRKAnggotaJoinRes.data.map((j: any) => j.rkAnggotaId));
-    }
-  }, [editOpen, currentRKAnggotaJoinRes?.data]);
-
-  useEffect(() => {
-    if (createOpen && rkAnggotaList.length === 1 && selectedRKAnggotaIds.length === 0) {
-      setSelectedRKAnggotaIds([rkAnggotaList[0].id]);
-    }
-  }, [createOpen, rkAnggotaList, selectedRKAnggotaIds.length]);
 
   const hasFilter = proyekFilter !== "all";
 
@@ -157,86 +99,18 @@ export default function KegiatanPage() {
   }, [debouncedSearch, proyekFilter]);
 
   function openCreate() {
-    setForm({ ...EMPTY_FORM, proyekId: proyekFilter !== "all" ? proyekFilter : "" });
-    setSelectedRKAnggotaIds([]);
-    setCreateOpen(true);
+    setEdited(null);
+    setFormOpen(true);
   }
 
   function openEdit(k: any) {
-    setEditTab("data");
-    setSelected(k);
-    setForm({
-      proyekId: k.proyekId,
-      name: k.name,
-      description: k.description ?? "",
-      startDate: k.startDate ? k.startDate.split("T")[0] : "",
-      endDate: k.endDate ? k.endDate.split("T")[0] : "",
-    });
-    setEditOpen(true);
+    setEdited(k);
+    setFormOpen(true);
   }
 
   function openDelete(k: any) {
     setSelected(k);
     setDeleteOpen(true);
-  }
-
-  async function handleCreate() {
-    if (!form.proyekId || !form.name) return;
-    try {
-      const res = await createMutation.mutateAsync({
-        proyekId: form.proyekId,
-        name: form.name,
-        description: form.description || undefined,
-        startDate: form.startDate || undefined,
-        endDate: form.endDate || undefined,
-      } as any);
-      
-      if (res?.data?.id && selectedRKAnggotaIds.length > 0) {
-        await assignRKAnggotaMutation.mutateAsync({
-          kegiatanId: res.data.id,
-          rkAnggotaIds: selectedRKAnggotaIds,
-        });
-      }
-      
-      setCreateOpen(false);
-      setForm(EMPTY_FORM);
-      setSelectedRKAnggotaIds([]);
-    } catch {}
-  }
-
-  async function handleUpdate() {
-    if (!selected || !form.name) return;
-    try {
-      await updateMutation.mutateAsync({
-        id: selected.id,
-        name: form.name,
-        description: form.description || undefined,
-        startDate: form.startDate || undefined,
-        endDate: form.endDate || undefined,
-      } as any);
-
-      const currentIds = currentRKAnggotaJoinRes?.data?.map((j: any) => j.rkAnggotaId) ?? [];
-      const newIds = selectedRKAnggotaIds;
-      
-      const toAdd = newIds.filter(id => !currentIds.includes(id));
-      const toRemove = currentIds.filter(id => !newIds.includes(id));
-      
-      if (toAdd.length > 0) {
-        await assignRKAnggotaMutation.mutateAsync({
-          kegiatanId: selected.id,
-          rkAnggotaIds: toAdd,
-        });
-      }
-      
-      for (const rkAnggotaId of toRemove) {
-        await unassignRKAnggotaMutation.mutateAsync({
-          kegiatanId: selected.id,
-          rkAnggotaId,
-        });
-      }
-
-      setEditOpen(false);
-    } catch {}
   }
 
   // false menahan ConfirmDialog tetap terbuka saat hapus gagal.
@@ -504,194 +378,14 @@ export default function KegiatanPage() {
         </Card>
       </div>
 
-      {/* Create Dialog */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-md rounded-2xl">
-          <DialogHeader>
-            <DialogTitle>Tambah Kegiatan</DialogTitle>
-            <DialogDescription>Buat kegiatan baru untuk salah satu proyek.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3 py-2">
-            <div>
-              <Label>Proyek <span className="text-feedback-danger">*</span></Label>
-              <Select value={form.proyekId} onValueChange={(v) => {
-                setForm((f) => ({ ...f, proyekId: v }));
-                setSelectedRKAnggotaIds([]);
-              }}>
-                <SelectTrigger aria-label="Proyek" className="rounded-xl border-border-subtle mt-1">
-                  <SelectValue placeholder="Pilih proyek" />
-                </SelectTrigger>
-                <SelectContent>
-                  {proyekList.map((p: any) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.code} — {p.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {form.proyekId && (
-              <div>
-                <Label>RK Anggota</Label>
-                <MultiSelectCombobox
-                  className="mt-1"
-                  options={rkAnggotaList.map((r: any) => ({
-                    value: r.id,
-                    label: `${r.code} — ${r.name}`,
-                  }))}
-                  value={selectedRKAnggotaIds}
-                  onChange={setSelectedRKAnggotaIds}
-                  placeholder="Pilih RK Anggota (opsional)"
-                  searchPlaceholder="Cari RK Anggota..."
-                  emptyText="Tidak ada RK Anggota ditemukan"
-                />
-              </div>
-            )}
-            <div>
-              <Label>Nama Kegiatan <span className="text-feedback-danger">*</span></Label>
-              <Input
-                className="rounded-xl border-border-subtle mt-1"
-                value={form.name}
-                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder="Nama kegiatan"
-              />
-            </div>
-            <div>
-              <Label>Deskripsi</Label>
-              <textarea
-                rows={2}
-                className="w-full px-4 py-2.5 mt-1 rounded-xl border border-border-subtle text-sm text-content-primary placeholder:text-content-tertiary outline-none resize-none focus:border-ring focus:ring-1 focus:ring-ring transition-[color,border-color,box-shadow] duration-fast ease-out"
-                value={form.description}
-                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                placeholder="Deskripsi singkat"
-              />
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <DateField
-                id="kegiatan-mulai"
-                label="Mulai"
-                value={form.startDate}
-                onChange={(v) => setForm((f) => ({ ...f, startDate: v }))}
-                className="space-y-1"
-                triggerClassName="rounded-xl"
-              />
-              <DateField
-                id="kegiatan-selesai"
-                label="Selesai"
-                value={form.endDate}
-                onChange={(v) => setForm((f) => ({ ...f, endDate: v }))}
-                className="space-y-1"
-                triggerClassName="rounded-xl"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setCreateOpen(false)}>Batal</Button>
-            <Button
-              onClick={handleCreate}
-              disabled={!form.proyekId || !form.name || createMutation.isPending}
-            >
-              {createMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Tambah
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Dialog */}
-      <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="sm:max-w-lg rounded-2xl">
-          <DialogHeader>
-            <DialogTitle>Edit Kegiatan</DialogTitle>
-          </DialogHeader>
-          <Tabs value={editTab} onValueChange={(v) => setEditTab(v as "data" | "bahan")}>
-            <TabsList className="mb-3">
-              <TabsTrigger value="data">Data</TabsTrigger>
-              <TabsTrigger value="bahan">
-                <Paperclip className="h-3.5 w-3.5 mr-1" />
-                Bahan
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="data" className="space-y-3 py-0">
-            <div>
-              <Label>Nama Kegiatan <span className="text-feedback-danger">*</span></Label>
-              <Input
-                className="rounded-xl border-border-subtle mt-1"
-                value={form.name}
-                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              />
-            </div>
-            {form.proyekId && (
-              <div>
-                <Label>RK Anggota</Label>
-                {isLoadingRKAnggota ? (
-                  <div className="text-xs text-content-secondary mt-1">Memuat RK Anggota...</div>
-                ) : (
-                  <MultiSelectCombobox
-                    className="mt-1"
-                    options={rkAnggotaList.map((r: any) => ({
-                      value: r.id,
-                      label: `${r.code} — ${r.name}`,
-                    }))}
-                    value={selectedRKAnggotaIds}
-                    onChange={setSelectedRKAnggotaIds}
-                    placeholder="Pilih RK Anggota (opsional)"
-                    searchPlaceholder="Cari RK Anggota..."
-                    emptyText="Tidak ada RK Anggota ditemukan"
-                  />
-                )}
-              </div>
-            )}
-            <div>
-              <Label>Deskripsi</Label>
-              <textarea
-                rows={2}
-                className="w-full px-4 py-2.5 mt-1 rounded-xl border border-border-subtle text-sm text-content-primary placeholder:text-content-tertiary outline-none resize-none focus:border-ring focus:ring-1 focus:ring-ring transition-[color,border-color,box-shadow] duration-fast ease-out"
-                value={form.description}
-                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-              />
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <DateField
-                id="edit-kegiatan-mulai"
-                label="Mulai"
-                value={form.startDate}
-                onChange={(v) => setForm((f) => ({ ...f, startDate: v }))}
-                className="space-y-1"
-                triggerClassName="rounded-xl"
-              />
-              <DateField
-                id="edit-kegiatan-selesai"
-                label="Selesai"
-                value={form.endDate}
-                onChange={(v) => setForm((f) => ({ ...f, endDate: v }))}
-                className="space-y-1"
-                triggerClassName="rounded-xl"
-              />
-            </div>
-            </TabsContent>
-            <TabsContent value="bahan">
-              {selected?.id ? <KegiatanBahanPanel kegiatanId={selected.id} /> : null}
-            </TabsContent>
-          </Tabs>
-          {editTab === "data" ? (
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setEditOpen(false)}>Batal</Button>
-            <Button
-              onClick={handleUpdate}
-              disabled={!form.name || updateMutation.isPending}
-            >
-              {updateMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Simpan
-            </Button>
-          </DialogFooter>
-          ) : (
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setEditOpen(false)}>Tutup</Button>
-          </DialogFooter>
-          )}
-        </DialogContent>
-      </Dialog>
+      <KegiatanFormSheet
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        kegiatan={edited}
+        proyekId={proyekFilter !== "all" ? proyekFilter : ""}
+        context="list"
+        proyekList={proyekList}
+      />
 
       {/* Delete Dialog */}
       <ConfirmDialog
