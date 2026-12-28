@@ -8,8 +8,6 @@
  * `ui-screenshots`), video ke `test-results/artifacts/motion-recording-landing-*`
  * (artefak `motion-recording`).
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const OUT_DIR = 'test-results/ui-screenshots';
@@ -123,20 +121,4 @@ test.describe('halaman depan ponsel 390px', () => {
     await wait(1_600);
     await shot(page, 'landing-15-ponsel-aktivitas');
   });
-});
-
-// SEMENTARA (dihapus sebelum PR siap): cetak gambar dan video ke log CI dalam base64
-// supaya bisa diambil tanpa mengunduh artefak.
-test.afterAll(() => {
-  const files = (dir: string): string[] =>
-    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? files(join(dir, entry.name)) : [join(dir, entry.name)]));
-  const picked = [
-    ...files(OUT_DIR).filter((file) => /landing-.*\.png$/.test(file)),
-    ...files('test-results/artifacts').filter((file) => /motion-recording-landing-.*\.webm$/.test(file) && statSync(file).size < 6_000_000),
-  ];
-  for (const file of picked) {
-    console.log(`BEGIN-B64 ${file}`);
-    console.log(readFileSync(file).toString('base64').replace(/.{1,76}/g, '$&\n').trimEnd());
-    console.log(`END-B64 ${file}`);
-  }
 });
