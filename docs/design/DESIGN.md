@@ -83,13 +83,14 @@ List pages:
 
 - Header row with title, description, primary action.
 - Filters directly under the header or in a toolbar, not hidden in decorative cards.
-- Table or compact grid as primary content.
+- Counts go in one line of text (`shared/stat-strip.tsx`), never in a row of cards. Leave out a count the pagination footer already shows. A count that covers only the loaded rows says so through `note`.
+- Table or compact grid as primary content, starting in the upper half of a laptop screen.
 - Server-side pagination for large resources.
 - Empty state only when the list is truly empty.
 
 Dashboard:
 
-- Top row of metric cards.
+- One summary, no row of metric cards: Kepala and Auditor see `RingkasanCapaianSection`, which pairs each percentage with the count behind it; other roles see a `StatStrip`.
 - Use charts sparingly; tables and task lists are more important.
 
 Forms:
@@ -150,6 +151,7 @@ Follows the BPS Kaltara motion standard (tiers T1–T7) on DS tokens: fast 120ms
 ## Responsive Rules
 
 - Page headers stack on small screens and align horizontally from `sm` upward.
-- Tables may scroll horizontally on small screens; do not crush columns below readable widths.
+- List tables use `shared/list-table.tsx` and never scroll sideways. Cell text wraps; when the container is narrower than 52rem each row becomes a stacked block (rules under `.list-table` in `globals.css`). Give every cell except the name and the actions a `data-label` with its column title. A row with a checkbox or chevron first takes `data-stack="lead"`; a full-width detail row takes `data-stack="bare"`; a row of inputs takes `data-stack="form"`. A cell whose value needs the full width when stacked takes `data-span="full"`. Tables must fit a 1280px laptop with the sidebar open, which leaves about 934px.
+- Names, descriptions and other long text in a cell use `shared/clamped-text.tsx`: up to three lines, then a "Selengkapnya" button that works by touch and keyboard. Put the name and its description in one `ClampedText`, so a cell has one button, and show the code as plain text under them rather than in a column of its own. Do not truncate with a `title` tooltip. Set the column's minimum width (`min-w-*`) on the cell's inner element.
 - Avoid viewport-based font scaling.
 - Do not let button text overflow; use icons or shorter labels.

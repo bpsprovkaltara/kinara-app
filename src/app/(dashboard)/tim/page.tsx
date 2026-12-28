@@ -49,7 +49,7 @@ import { useSession } from "next-auth/react";
 import { isAuditor } from "@/application/policies/role-policy";
 import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 
-import { TimStatsCards } from "@/presentation/components/tim/tim-stats-cards";
+import { TimStats } from "@/presentation/components/tim/tim-stats";
 import { TimListCard } from "@/presentation/components/tim/tim-list-card";
 import { TimCreateDialog } from "@/presentation/components/tim/tim-create-dialog";
 import { TimEditDialog } from "@/presentation/components/tim/tim-edit-dialog";
@@ -196,7 +196,6 @@ export default function TimManagementPage() {
 
   // Statistics
   const stats = useMemo(() => {
-    const total = totalTim;
     const active = timList.filter((t: Tim) => t.isActive).length;
     const totalAnggota = timList.reduce(
       (sum: number, t: Tim) => sum + (t.anggota?.length ?? 0),
@@ -206,8 +205,8 @@ export default function TimManagementPage() {
       (sum: number, t: Tim) => sum + (t.rkKetua?.length ?? 0),
       0,
     );
-    return { total, active, totalAnggota, totalRK };
-  }, [timList, totalTim]);
+    return { active, totalAnggota, totalRK };
+  }, [timList]);
 
   useEffect(() => {
     setPage(1);
@@ -417,14 +416,6 @@ export default function TimManagementPage() {
 
   return (
     <>
-      {/* Stats Overview */}
-      <TimStatsCards
-        total={stats.total}
-        active={stats.active}
-        totalAnggota={stats.totalAnggota}
-        totalRK={stats.totalRK}
-      />
-
       {/* Search, Filter & Actions */}
       <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -471,6 +462,15 @@ export default function TimManagementPage() {
           </Button>
         )}
       </div>
+
+      {timList.length > 0 && (
+        <TimStats
+          active={stats.active}
+          totalAnggota={stats.totalAnggota}
+          totalRK={stats.totalRK}
+          halamanIni={totalPages > 1}
+        />
+      )}
 
       {/* Teams Table */}
       <TimListCard

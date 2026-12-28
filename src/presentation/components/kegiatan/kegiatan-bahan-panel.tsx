@@ -20,13 +20,13 @@ import {
   SelectValue,
 } from "@/presentation/components/registry-ui/select";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/presentation/components/registry-ui/table";
+import { ListTable } from "@/presentation/components/shared/list-table";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { Badge } from "@/presentation/components/registry-ui/badge";
 import {
@@ -127,11 +127,11 @@ export function KegiatanBahanPanel({ kegiatanId, readOnly = false }: { kegiatanI
         </Card>
       ) : (
         <Card variant="surface" className="overflow-hidden">
-          <Table>
+          <ListTable>
             <TableHeader>
               <TableRow className="bg-surface-canvas">
                 <TableHead className="px-3">Judul</TableHead>
-                <TableHead className="hidden px-3 sm:table-cell">Tags</TableHead>
+                <TableHead className="px-3">Tags</TableHead>
                 <TableHead className="px-3">Akses</TableHead>
                 {!readOnly && <TableHead className="px-3 text-right">Aksi</TableHead>}
               </TableRow>
@@ -139,10 +139,10 @@ export function KegiatanBahanPanel({ kegiatanId, readOnly = false }: { kegiatanI
             <TableBody>
               {links.map((link) => (
                 <TableRow key={link.id}>
-                  <TableCell className="px-3 font-medium whitespace-normal text-content-primary">
-                    {link.bahan.judul}
+                  <TableCell className="px-3 font-medium text-content-primary">
+                    <div className="min-w-40 [overflow-wrap:anywhere]">{link.bahan.judul}</div>
                   </TableCell>
-                  <TableCell className="hidden px-3 sm:table-cell">
+                  <TableCell data-label="Tag" className="px-3">
                     {link.bahan.tags.length > 0 ? (
                       <div className="flex flex-wrap gap-1">
                         {link.bahan.tags.map((tag) => (
@@ -159,7 +159,7 @@ export function KegiatanBahanPanel({ kegiatanId, readOnly = false }: { kegiatanI
                       <span className="text-xs text-content-secondary">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="px-3">
+                  <TableCell data-label="Akses" className="px-3">
                     {link.bahan.url ? (
                       <a
                         href={link.bahan.url}
@@ -191,7 +191,7 @@ export function KegiatanBahanPanel({ kegiatanId, readOnly = false }: { kegiatanI
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </ListTable>
         </Card>
       )}
     </div>

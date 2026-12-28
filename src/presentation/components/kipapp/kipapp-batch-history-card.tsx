@@ -19,8 +19,8 @@ import {
 } from '@/presentation/components/registry-ui/card';
 import { Badge } from '@/presentation/components/registry-ui/badge';
 import { Button } from '@/presentation/components/registry-ui/button';
+import { ListTable } from '@/presentation/components/shared/list-table';
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -173,7 +173,7 @@ export function KipappBatchHistoryCard() {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <Table>
+            <ListTable>
               <TableHeader>
                 <TableRow>
                   <TableHead>Waktu</TableHead>
@@ -199,8 +199,8 @@ export function KipappBatchHistoryCard() {
                         <div>{formatDateTime(batch.startedAt)}</div>
                         <div className="text-content-secondary">{batch.source}</div>
                       </TableCell>
-                      <TableCell className="font-mono text-xs">{batch.scope}</TableCell>
-                      <TableCell>
+                      <TableCell data-label="Scope" className="font-mono text-xs">{batch.scope}</TableCell>
+                      <TableCell data-label="Status">
                         <Badge
                           variant="outline"
                           className={
@@ -211,10 +211,10 @@ export function KipappBatchHistoryCard() {
                           {batch.status}
                         </Badge>
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-xs">
+                      <TableCell data-label="Ringkasan" className="whitespace-nowrap text-xs">
                         +{batch.inserted} / ~{batch.updated} / ={batch.skipped} / !{batch.failed}
                       </TableCell>
-                      <TableCell className="min-w-64 max-w-xs whitespace-normal break-words text-xs">
+                      <TableCell data-label="Rincian Galat" className="min-w-48 break-words text-xs">
                         {batch.errorMessage && (
                           <p className="font-medium text-red-700 dark:text-red-300">
                             {batch.errorMessage}
@@ -264,7 +264,7 @@ export function KipappBatchHistoryCard() {
                   );
                 })}
               </TableBody>
-            </Table>
+            </ListTable>
           </div>
         )}
       </CardContent>

@@ -25,7 +25,7 @@ export function KegiatanBahanLink({ kegiatan, query, returnTo }: KegiatanBahanLi
       aria-label={`Bahan kegiatan ${kegiatan.name}`}
       // Filter dan tab hanya ada di state; simpan di riwayat sebelum halaman ditinggalkan.
       onClick={() => window.history.replaceState(null, "", returnTo)}
-      className="mt-0.5 inline-flex min-h-6 items-center gap-1 rounded-sm text-xs font-medium text-content-accent underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      className="inline-flex min-h-6 items-center gap-1 rounded-sm text-xs font-medium text-content-accent underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
       <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
       Bahan
