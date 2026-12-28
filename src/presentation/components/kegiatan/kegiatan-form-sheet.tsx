@@ -8,10 +8,9 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Paperclip } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Controller, useForm, type FieldErrors, type UseFormRegister } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { KegiatanBahanPanel } from "@/presentation/components/kegiatan/kegiatan-bahan-panel";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
 import { Input } from "@/presentation/components/registry-ui/input";
@@ -23,7 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/presentation/components/registry-ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/registry-ui/tabs";
 import { Textarea } from "@/presentation/components/registry-ui/textarea";
 import { DateField } from "@/presentation/components/shared/date-field";
 import { FormSheet } from "@/presentation/components/shared/form-sheet";
@@ -63,7 +61,7 @@ interface KegiatanFormSheetProps {
   /** Proyek awal saat menambah; "" bila belum dipilih. */
   proyekId: string;
   /**
-   * `list` (/kegiatan): pilih proyek dan RK Anggota, tab Bahan saat edit.
+   * `list` (/kegiatan): pilih proyek dan RK Anggota.
    * `project` (detail proyek): proyeknya sudah pasti, ada isian pelaksanaan.
    */
   context: "list" | "project";
@@ -98,7 +96,6 @@ export function KegiatanFormSheet({
 }: KegiatanFormSheetProps) {
   const isEdit = kegiatan !== null;
   const withRk = context === "list";
-  const [tab, setTab] = useState("data");
   const [askDiscard, setAskDiscard] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   // null = belum diubah pengguna, jadi pilihan awal di bawah yang berlaku.
@@ -122,7 +119,6 @@ export function KegiatanFormSheet({
     reset(toFormValues(kegiatan, proyekId));
     setPickedRkIds(null);
     setSaveFailed(false);
-    setTab("data");
   }, [open, kegiatan, proyekId, reset]);
 
   const { data: rkRes } = useRKAnggotaList(
@@ -331,41 +327,23 @@ export function KegiatanFormSheet({
           isEdit
             ? undefined
             : context === "list"
-              ? "Buat kegiatan baru untuk salah satu proyek."
-              : "Tambahkan kegiatan baru untuk proyek ini."
+              ? "Buat kegiatan baru untuk salah satu proyek. Bahan bisa dilampirkan setelah kegiatan disimpan."
+              : "Tambahkan kegiatan baru untuk proyek ini. Bahan bisa dilampirkan setelah kegiatan disimpan."
         }
         className="sm:max-w-xl lg:max-w-xl"
         footer={
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={requestClose}>
-              {tab === "bahan" ? "Tutup" : "Batal"}
+              Batal
             </Button>
-            {tab === "data" ? (
-              <Button type="submit" form={FORM_ID} disabled={isSubmitting}>
-                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isEdit ? "Simpan" : "Tambah"}
-              </Button>
-            ) : null}
+            <Button type="submit" form={FORM_ID} disabled={isSubmitting}>
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isEdit ? "Simpan" : "Tambah"}
+            </Button>
           </div>
         }
       >
-        {context === "list" && kegiatan ? (
-          <Tabs value={tab} onValueChange={setTab}>
-            <TabsList className="mb-4">
-              <TabsTrigger value="data">Data</TabsTrigger>
-              <TabsTrigger value="bahan">
-                <Paperclip className="mr-1 h-3.5 w-3.5" />
-                Bahan
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="data">{form}</TabsContent>
-            <TabsContent value="bahan">
-              <KegiatanBahanPanel kegiatanId={kegiatan.id} />
-            </TabsContent>
-          </Tabs>
-        ) : (
-          form
-        )}
+        {form}
       </FormSheet>
 
       <ConfirmDialog

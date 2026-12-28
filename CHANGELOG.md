@@ -22,6 +22,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Optional "Masuk dengan Google" for existing active pegawai (no account creation, roles unchanged, password login kept; off until `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set)
 
 ### Changed
+- Bahan of a kegiatan moved from a tab in the edit drawer to its own page, `/kegiatan/[id]/bahan`, opened from a "Bahan" link under each kegiatan on `/kegiatan` and in project detail. Going back restores the list's search, filter and page, or the project's Kegiatan tab. AUDITOR can read the page
 - JPEG photos uploaded as bukti dukung, on web and `/m`, are resized to at most 1920 px and lose their GPS location and other metadata before leaving the browser. `.mov` is no longer offered because the server always refused it
 - Uploading a file as bukti dukung requires a connected Google Drive while the integration is on; a failed Drive upload can be retried and is no longer stored in Kinara (ADR 0009)
 - Kirim verifikasi is refused while a rejected bukti dukung remains
@@ -41,6 +42,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Pegawai types strengthened to prevent runtime data mismatches
 
 ### Fixed
+- Links to a project's Kegiatan tab (`/proyek/[id]?tab=kegiatan`) opened the Anggota Proyek tab
 - The first visit to `/m` reloaded the page once the service worker was installed, discarding a form being filled in
 - An aktivitas with a rejected bukti dukung could never be verified as Selesai
 - Pegawai who never connected Google Drive were told their permission had expired

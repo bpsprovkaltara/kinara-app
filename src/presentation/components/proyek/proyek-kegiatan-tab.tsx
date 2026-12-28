@@ -21,6 +21,8 @@ import {
   TableRow,
 } from "@/presentation/components/registry-ui/table";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
+import { KegiatanBahanLink } from "@/presentation/components/kegiatan/kegiatan-bahan-link";
+import { FROM_PROYEK } from "@/presentation/components/kegiatan/kegiatan-list-state";
 import { KegiatanExpandedRow } from "@/presentation/components/proyek/kegiatan-expanded-row";
 
 /** Props untuk ProyekKegiatanTab */
@@ -99,6 +101,11 @@ export function ProyekKegiatanTab({
                       <p className="font-medium text-foreground">{keg.name}</p>
                       {keg.code && <p className="text-xs font-mono text-muted-foreground mt-0.5">{keg.code}</p>}
                       {keg.description && <p className="text-xs text-muted-foreground mt-0.5">{keg.description}</p>}
+                      <KegiatanBahanLink
+                        kegiatan={keg}
+                        query={`?dari=${FROM_PROYEK}`}
+                        returnTo={`/proyek/${keg.proyekId}?tab=kegiatan`}
+                      />
                     </TableCell>
                     <TableCell className="px-6 py-3.5 text-sm text-muted-foreground">
                       {keg.startDate ? new Date(keg.startDate).toLocaleDateString("id-ID") : "-"}

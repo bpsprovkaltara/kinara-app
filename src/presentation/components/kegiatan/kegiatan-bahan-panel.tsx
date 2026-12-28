@@ -3,7 +3,7 @@
 
 /**
  * Modul: Komponen: kegiatan-bahan-panel.tsx
- * Tanggung jawab: Komponen UI reusable presentasi.
+ * Tanggung jawab: Daftar Bahan satu kegiatan: lampirkan dari library, buka, dan lepas.
  */
 
 import { useState } from "react";
@@ -42,7 +42,7 @@ function formatBahanLabel(judul: string, tags: string[]) {
 }
 
 /** Komponen: KegiatanBahanPanel. */
-export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
+export function KegiatanBahanPanel({ kegiatanId, readOnly = false }: { kegiatanId: string; readOnly?: boolean }) {
   const { data: session } = useSession();
   const unitKerjaId = session?.user?.pegawai?.unitKerja?.id;
   const { data: linksRes, isLoading } = useKegiatanBahanList(kegiatanId);
@@ -72,44 +72,46 @@ export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-        <div className="flex-1">
-          <Label className="text-content-primary">Lampirkan dari library</Label>
-          <Select value={selectedBahanId} onValueChange={setSelectedBahanId}>
-            <SelectTrigger aria-label="Lampirkan dari library" className="rounded-xl border-border-subtle mt-1">
-              <SelectValue placeholder="Pilih bahan unit kerja" />
-            </SelectTrigger>
-            <SelectContent>
-              {available.length === 0 ? (
-                <SelectItem value="__none" disabled>
-                  Tidak ada bahan tersedia
-                </SelectItem>
-              ) : (
-                available.map((b) => (
-                  <SelectItem key={b.id} value={b.id}>
-                    {formatBahanLabel(b.judul, b.tags)}
+      {!readOnly && (
+        <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+          <div className="flex-1">
+            <Label className="text-content-primary">Lampirkan dari library</Label>
+            <Select value={selectedBahanId} onValueChange={setSelectedBahanId}>
+              <SelectTrigger aria-label="Lampirkan dari library" className="rounded-xl border-border-subtle mt-1">
+                <SelectValue placeholder="Pilih bahan unit kerja" />
+              </SelectTrigger>
+              <SelectContent>
+                {available.length === 0 ? (
+                  <SelectItem value="__none" disabled>
+                    Tidak ada bahan tersedia
                   </SelectItem>
-                ))
-              )}
-            </SelectContent>
-          </Select>
+                ) : (
+                  available.map((b) => (
+                    <SelectItem key={b.id} value={b.id}>
+                      {formatBahanLabel(b.judul, b.tags)}
+                    </SelectItem>
+                  ))
+                )}
+              </SelectContent>
+            </Select>
+          </div>
+          <Button
+            size="sm"
+            onClick={handleAttach}
+            disabled={!selectedBahanId || attachMutation.isPending}
+          >
+            {attachMutation.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Plus className="h-4 w-4 mr-1" />
+            )}
+            Lampirkan
+          </Button>
+          <Button size="sm" variant="outline" asChild>
+            <a href="/bahan">Kelola library</a>
+          </Button>
         </div>
-        <Button
-          size="sm"
-          onClick={handleAttach}
-          disabled={!selectedBahanId || attachMutation.isPending}
-        >
-          {attachMutation.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Plus className="h-4 w-4 mr-1" />
-          )}
-          Lampirkan
-        </Button>
-        <Button size="sm" variant="outline" asChild>
-          <a href="/bahan">Kelola library</a>
-        </Button>
-      </div>
+      )}
 
       {isLoading ? (
         <div className="flex justify-center py-12">
@@ -120,7 +122,7 @@ export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
           <EmptyState
             icon={Paperclip}
             title="Belum ada bahan terlampir"
-            description="Lampirkan dokumen atau tautan dari library unit kerja ke kegiatan ini."
+            description={readOnly ? undefined : "Lampirkan dokumen atau tautan dari library unit kerja ke kegiatan ini."}
           />
         </Card>
       ) : (
@@ -131,7 +133,7 @@ export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
                 <TableHead className="px-3">Judul</TableHead>
                 <TableHead className="hidden px-3 sm:table-cell">Tags</TableHead>
                 <TableHead className="px-3">Akses</TableHead>
-                <TableHead className="px-3 text-right">Aksi</TableHead>
+                {!readOnly && <TableHead className="px-3 text-right">Aksi</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -172,18 +174,20 @@ export function KegiatanBahanPanel({ kegiatanId }: { kegiatanId: string }) {
                       <span className="text-xs text-content-secondary">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="px-3 text-right">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={`Lepas bahan ${link.bahan.judul}`}
-                      className="text-feedback-danger"
-                      onClick={() => detachMutation.mutate(link.bahanId)}
-                      disabled={detachMutation.isPending}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </TableCell>
+                  {!readOnly && (
+                    <TableCell className="px-3 text-right">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Lepas bahan ${link.bahan.judul}`}
+                        className="text-feedback-danger"
+                        onClick={() => detachMutation.mutate(link.bahanId)}
+                        disabled={detachMutation.isPending}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
