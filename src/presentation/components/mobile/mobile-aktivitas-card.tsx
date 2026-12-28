@@ -1,9 +1,11 @@
 /**
  * Modul: Komponen: mobile-aktivitas-card.tsx
  * Tanggung jawab: Kartu ringkas satu aktivitas untuk daftar di aplikasi mobile.
- * Hanya baca pada fase 1; ubah status dan bukti dukung menyusul.
+ * Bukti dukung dibuka dari sini; status hanya baca.
  */
 
+import { Paperclip } from "lucide-react";
+import { Button } from "@/presentation/components/registry-ui/button";
 import { Card } from "@/presentation/components/registry-ui/card";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { cn } from "@/shared/utils/cn";
@@ -17,6 +19,7 @@ export interface MobileAktivitasItem {
   status: string;
   dueDate?: string | null;
   statusTautan?: string;
+  pegawaiId?: string | null;
   rkAnggota?: { name: string } | null;
   kegiatan?: { name: string } | null;
 }
@@ -30,7 +33,15 @@ const DUE_TONE_CLASS: Record<DueTone, string> = {
   danger: "text-feedback-danger",
 };
 
-export function MobileAktivitasCard({ item, today }: { item: MobileAktivitasItem; today: Date | null }) {
+export function MobileAktivitasCard({
+  item,
+  today,
+  onOpenBukti,
+}: {
+  item: MobileAktivitasItem;
+  today: Date | null;
+  onOpenBukti: (item: MobileAktivitasItem) => void;
+}) {
   const due = today && !STATUS_TANPA_TENGGAT.has(item.status) ? dueLabel(item.dueDate, today) : null;
   const konteks =
     item.statusTautan === "BELUM_TERTAUT"
@@ -48,6 +59,16 @@ export function MobileAktivitasCard({ item, today }: { item: MobileAktivitasItem
         {konteks ? <span className="text-content-secondary">{konteks}</span> : null}
         {due ? <span className={cn("font-medium", DUE_TONE_CLASS[due.tone])}>{due.text}</span> : null}
       </div>
+      <Button
+        type="button"
+        variant="outline"
+        className="self-start"
+        aria-label={`Bukti dukung ${item.name}`}
+        onClick={() => onOpenBukti(item)}
+      >
+        <Paperclip className="size-4" aria-hidden="true" />
+        Bukti dukung
+      </Button>
     </Card>
   );
 }
