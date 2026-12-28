@@ -14,7 +14,7 @@ Ekstensi peramban *headless* untuk menjembatani Web Kinara dengan KIPAPP BPS.
 
 ## Cara Kerja Impor
 
-1. Pengguna membuka KIPAPP dalam keadaan login. Setelah ekstensi dipasang atau diperbarui, tab KIPAPP yang sudah terbuka harus dimuat ulang agar sesinya terbaca.
+1. Pengguna membuka KIPAPP dalam keadaan login. Tombol **Buka & Login KIPAPP** di Kinara membuka tabnya, memantau sesi, lalu menutup tab itu setelah akun cocok; bila halaman login memutus hubungan antar-tab, tab tetap terbuka dan pengguna kembali sendiri. Setelah ekstensi dipasang atau diperbarui, tab KIPAPP yang sudah terbuka harus dimuat ulang agar sesinya terbaca.
 2. Web Kinara mencocokkan NIP di token dengan pegawai yang login (Identity Guard).
 3. Untuk tahun terpilih, ekstensi mencari `periodeid` (`/tahun`), unit kerja definitif pegawai (`/pegawai/lokasi`), dan daftar tim (`/timkerja/light`).
 4. Tiap scope diambil per tim: `/timkerja/matriks`, `/proyek`, `/rk/proyek`. Satu tim gagal berarti seluruh scope gagal.

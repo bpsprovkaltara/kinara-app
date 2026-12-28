@@ -16,6 +16,8 @@ export type KipappConnectionStatus =
   | 'checking'
   | 'connected'
   | 'not_installed'
+  /** Kinara ini belum diberi ID ekstensi: memasang apa pun tidak akan menolong pengguna. */
+  | 'not_configured'
   | 'update_required'
   | 'unsupported_browser';
 
@@ -24,6 +26,8 @@ export interface KipappConnectionState {
   version: string | null;
   protocolVersion: number | null;
   capabilities: KipappCapability[];
+  /** false bila Kirim pasti gagal: ekstensi yang terpasang belum bisa mengirim, atau Kinara belum diberi ID ekstensi. */
+  canKirim: boolean;
   minExtensionVersion: string;
   installUrl: string;
   browserReason?: UnsupportedBrowserReason;
@@ -62,7 +66,7 @@ export function useKipappConnection(): KipappConnectionState {
       if (seq !== requestSeqRef.current) return;
 
       if (!response.ok) {
-        setStatus('not_installed');
+        setStatus(config.extensionId ? 'not_installed' : 'not_configured');
         setVersion(null);
         setProtocolVersion(null);
         setCapabilities([]);
@@ -92,7 +96,7 @@ export function useKipappConnection(): KipappConnectionState {
         setIsChecking(false);
       }
     }
-  }, [bridge, browserSupport.supported, config.minExtensionVersion]);
+  }, [bridge, browserSupport.supported, config.extensionId, config.minExtensionVersion]);
 
   useEffect(() => {
     void checkConnection();
@@ -123,6 +127,10 @@ export function useKipappConnection(): KipappConnectionState {
     version,
     protocolVersion,
     capabilities,
+    canKirim:
+      status === 'connected'
+        ? capabilities.includes('PUSH_PELAKSANAAN_SEGMENT')
+        : status !== 'not_configured',
     minExtensionVersion: config.minExtensionVersion,
     installUrl: config.installUrl,
     browserReason: browserSupport.supported ? undefined : browserSupport.reason,

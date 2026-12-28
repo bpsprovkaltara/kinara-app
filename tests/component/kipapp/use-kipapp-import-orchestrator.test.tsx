@@ -62,6 +62,7 @@ function OrchestratorHarness({
   return (
     <div>
       <span data-testid="conn-status">{orchestrator.guard.connection.status}</span>
+      <span data-testid="guard-status">{orchestrator.guard.status}</span>
       <span data-testid="overall">{orchestrator.overallStatus}</span>
       <span data-testid="block-reason">{orchestrator.blockReason ?? ''}</span>
       <span data-testid="totals">
@@ -408,5 +409,22 @@ describe('useKipappImportOrchestrator', () => {
     expect(invalidatedKeys).toContainEqual(['proyek']);
     expect(invalidatedKeys).toContainEqual(['rk-ketua']);
     expect(invalidatedKeys).toContainEqual(['rk-anggota']);
+  });
+
+  it('sesi KIPAPP habis di tengah impor: status akun langsung menjadi belum login tanpa menunggu tab difokuskan', async () => {
+    const bridge = new FakeKipappBridge({ state: 'connected', activeProfile: MATCHING_PROFILE });
+    bridge.setFetchImportScopeHandler(async () => {
+      bridge.setUnauthenticatedKipapp();
+      return { ok: false, error: { code: 'UNAUTHENTICATED_KIPAPP', message: 'Sesi KIPAPP habis.' } };
+    });
+    renderOrchestrator(bridge);
+    await waitFor(() => expect(screen.getByTestId('guard-status').textContent).toBe('verified'));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Jalankan Impor' }));
+    });
+
+    await waitFor(() => expect(screen.getByTestId('overall').textContent).toBe('error'));
+    await waitFor(() => expect(screen.getByTestId('guard-status').textContent).toBe('unauthenticated'));
   });
 });

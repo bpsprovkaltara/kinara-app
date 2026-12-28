@@ -83,6 +83,17 @@ describe('KipappConnectionCard', () => {
     expect(installLink.getAttribute('target')).toBe('_blank');
   });
 
+  it('tidak menyuruh memasang ekstensi bila Kinara belum diberi ID ekstensi', async () => {
+    renderConnectionCard({
+      bridge: new FakeKipappBridge({ state: 'unavailable' }),
+      config: { ...TEST_CONFIG, extensionId: '' },
+    });
+
+    expect(await screen.findByText('Belum tersedia')).toBeTruthy();
+    expect(screen.getByText(/Tidak ada yang perlu Anda pasang/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Pasang Ekstensi/i })).toBeNull();
+  });
+
   it('menampilkan status Perlu pembaruan, menahan aksi, dan menampilkan tautan Perbarui Ekstensi', async () => {
     const bridge = new FakeKipappBridge({ state: 'connected', version: '0.1.0' });
     renderConnectionCard({

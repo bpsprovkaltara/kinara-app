@@ -217,13 +217,23 @@ for (const layar of LAYAR) {
       await periksaTabel(page, `${layar.nama}-proyek-rincian-kegiatan`);
     });
 
-    test('aktivitas saya', async ({ page }) => {
-      await namaPanjang(page);
-      await masukDemo(page, 'anggota1@kinara.dev', 'anggota1');
-      await page.goto('/task');
-      await expect(page.getByRole('row').nth(2)).toBeVisible({ timeout: 25_000 });
-      await periksaTabel(page, `${layar.nama}-aktivitas-saya`);
-      await expectNoSeriousA11yViolations(page);
+    test.describe('dengan tombol Kirim', () => {
+      // Server uji tidak punya ID ekstensi, jadi peramban laptop tidak ditawari Kirim; peramban ponsel tetap.
+      // Tanpa ini sel status kirim yang terlebar tidak ikut diperiksa.
+      test.use({
+        userAgent:
+          'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
+      });
+
+      test('aktivitas saya', async ({ page }) => {
+        await namaPanjang(page);
+        await masukDemo(page, 'anggota1@kinara.dev', 'anggota1');
+        await page.goto('/task');
+        await expect(page.getByRole('row').nth(2)).toBeVisible({ timeout: 25_000 });
+        await expect(page.getByRole('button', { name: /^Kirim ulang .* ke KIPAPP$/ }).first()).toBeVisible();
+        await periksaTabel(page, `${layar.nama}-aktivitas-saya`);
+        await expectNoSeriousA11yViolations(page);
+      });
     });
   });
 }

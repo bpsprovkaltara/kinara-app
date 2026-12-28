@@ -52,6 +52,9 @@ const NOT_CONNECTED: KipappIdentityGuardCheckResult = {
   activeProfile: null,
 };
 
+const LOGIN_POLL_MS = 2_000;
+const LOGIN_POLL_LIMIT_MS = 10 * 60_000;
+
 export interface UseKipappIdentityGuardOptions {
   /** Override opsional identitas pegawai Kinara (default membaca `useSession()`). */
   kinaraIdentity?: KinaraPegawaiIdentity | null;
@@ -68,6 +71,11 @@ export interface KipappIdentityGuardState {
   canProceed: boolean;
   verifyIdentity: () => Promise<KipappIdentityGuardCheckResult>;
   assertCanProceed: () => Promise<KipappIdentityGuardCheckResult>;
+  /**
+   * Buka KIPAPP di tab baru lalu tutup tab itu begitu akun terverifikasi, sehingga pengguna kembali ke Kinara.
+   * Mengembalikan false bila peramban menolak membuka tab; pemanggil memakai tautan biasa.
+   */
+  openKipappLogin: () => boolean;
 }
 
 /** Hook reaktif + gerbang programatik Identity Guard KIPAPP. */
@@ -274,6 +282,37 @@ export function useKipappIdentityGuard(
     return verifyIdentity();
   }, [connection.status, verifyIdentity]);
 
+  // Dibaca pemantau login agar selalu memakai pemeriksaan terbaru, bukan yang ada saat tombol diklik.
+  const assertCanProceedRef = useRef(assertCanProceed);
+  useEffect(() => {
+    assertCanProceedRef.current = assertCanProceed;
+  }, [assertCanProceed]);
+
+  const loginPollRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  useEffect(() => () => clearInterval(loginPollRef.current), []);
+
+  const openKipappLogin = useCallback((): boolean => {
+    // Tanpa `noopener`: pegangan tab ini dibutuhkan untuk menutupnya kembali.
+    const loginTab = window.open(config.kipappUrl, '_blank');
+    if (!loginTab) return false;
+
+    clearInterval(loginPollRef.current);
+    const startedAt = Date.now();
+    const poll = setInterval(async () => {
+      const check = await assertCanProceedRef.current();
+      if (loginPollRef.current !== poll) return;
+      if (check.ok) loginTab.close();
+      // Akun lain: biarkan tab terbuka supaya pengguna bisa keluar dari akun itu.
+      // Batas waktu, bukan `loginTab.closed`: nilainya bisa keliru bila halaman login memutus pegangan tab.
+      if (check.ok || check.status === 'mismatch' || Date.now() - startedAt > LOGIN_POLL_LIMIT_MS) {
+        clearInterval(poll);
+        loginPollRef.current = undefined;
+      }
+    }, LOGIN_POLL_MS);
+    loginPollRef.current = poll;
+    return true;
+  }, [config.kipappUrl]);
+
   return {
     connection,
     status,
@@ -285,5 +324,6 @@ export function useKipappIdentityGuard(
     canProceed: connection.status === 'connected' && status === 'verified',
     verifyIdentity,
     assertCanProceed,
+    openKipappLogin,
   };
 }

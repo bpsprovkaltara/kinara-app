@@ -4,8 +4,8 @@
  * berada di filter status pada toolbar, bukan di kartu terpisah.
  *
  * Memakai akun demo `anggota1` dari seed (semua data fiktif). Peramban E2E tidak
- * memasang ekstensi, jadi statusnya "belum terpasang" (laptop) atau "hanya di
- * komputer" (ponsel); status lain diuji di
+ * memasang ekstensi dan server uji tidak punya ID ekstensi, jadi statusnya "belum
+ * tersedia" (laptop) atau "hanya di komputer" (ponsel); status lain diuji di
  * tests/component/kipapp/task-page-connection-card.test.tsx.
  * Tangkapan layar disimpan di `test-results/ui-screenshots/` untuk ditinjau.
  */
@@ -42,7 +42,7 @@ test.describe('laptop', () => {
 
   test('status KIPAPP sebaris dengan toggle dan tabel terlihat tanpa menggulir', async ({ page }) => {
     await openAktivitas(page);
-    const status = page.getByRole('button', { name: 'KIPAPP: ekstensi belum terpasang' });
+    const status = page.getByRole('button', { name: 'KIPAPP: belum tersedia' });
     await expect(status).toBeVisible();
     await expect(page.getByText('Status Ekstensi Jembatan KIPAPP')).toHaveCount(0);
 
@@ -53,9 +53,9 @@ test.describe('laptop', () => {
     expect((await page.getByRole('table').first().boundingBox())!.y).toBeLessThan(768 * 0.6);
     await shot(page, '10-laptop-aktivitas-status-kipapp');
 
-    const panel = await openDetail(page, 'KIPAPP: ekstensi belum terpasang');
-    await expect(panel.getByRole('link', { name: /Pasang Ekstensi/ })).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Periksa Ulang' })).toBeVisible();
+    const panel = await openDetail(page, 'KIPAPP: belum tersedia');
+    await expect(panel.getByText(/Tidak ada yang perlu Anda pasang/)).toBeVisible();
+    await expect(panel.getByRole('link', { name: /Pasang Ekstensi/ })).toHaveCount(0);
     await expectNoSeriousA11yViolations(page);
     await shot(page, '11-laptop-rincian-status-kipapp');
   });

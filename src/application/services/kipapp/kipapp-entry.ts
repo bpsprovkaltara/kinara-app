@@ -211,6 +211,9 @@ export async function runEntries<T, U>(
     try {
       const { local: unitCounters, applied } = await prisma.$transaction(async (tx) => {
         await fence(tx);
+        // Impor beberapa orang menulis Periode, Tim, dan RK yang sama. Tanpa antre, entri yang kalah cepat
+        // ditolak (P2002) atau salah terbaca sebagai konflik kepemilikan. Lock lepas saat transaksi selesai.
+        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended('kipapp-import-entry', 0))`;
         const local = emptyEntityCounters();
         const applied = await handler.apply(tx, unit.value, local);
         return { local, applied };

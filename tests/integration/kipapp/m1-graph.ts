@@ -22,8 +22,11 @@ export const RK_PROYEK_CAPTURE_KEYS = [
 
 /** DB kinara_test tidak di-reset antar run, jadi ID sintetis wajib unik per run (9 digit). */
 export function runPrefix(): string {
-  return `${Date.now() % 10_000_000}`.padStart(7, '0') + `${Math.floor(Math.random() * 90) + 10}`;
+  // Berurutan, bukan acak: dua graf yang dibuat pada milidetik yang sama tidak boleh berbagi ID.
+  prefixSeq = (prefixSeq + 1) % 90;
+  return `${Date.now() % 10_000_000}`.padStart(7, '0') + `${prefixSeq + 10}`;
 }
+let prefixSeq = Math.floor(Math.random() * 90);
 
 /** Periode sintetis yang dibuat graf pada proses ini dan belum dilepas (kunci: tahun). */
 const livePeriodes = new Map<number, number>();

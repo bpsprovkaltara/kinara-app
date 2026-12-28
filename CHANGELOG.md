@@ -23,6 +23,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Optional "Masuk dengan Google" for existing active pegawai (no account creation, roles unchanged, password login kept; off until `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set)
 
 ### Changed
+- "Buka & Login KIPAPP" closes the KIPAPP tab by itself once the account matches and brings the user back to Kinara
+- Kirim to KIPAPP is hidden, with an explanation, while the installed extension cannot send; employees are no longer told to install the extension when this Kinara has no extension ID
 - Bahan of a kegiatan moved from a tab in the edit drawer to its own page, `/kegiatan/[id]/bahan`, opened from a "Bahan" link under each kegiatan on `/kegiatan` and in project detail. Going back restores the list's search, filter and page, or the project's Kegiatan tab. AUDITOR can read the page
 - The RK Anggota picker on the `/kegiatan` forms is gone, because its choice was never stored and edit showed every RK of the proyek as chosen. Editing a kegiatan now lists the RK Anggota its aktivitas use, with the number of aktivitas each, read-only
 - Count cards at the top of pages are gone. Ringkasan merges them into Ringkasan Capaian, where each percentage shows the count behind it; Proyek, Tim, IKU, RK Ketua, RK Anggota, Rencana Kinerja, monthly reports and Kelola Anggota Tim show them as one line of text; Kegiatan and Pegawai drop them because the list footer has the total. The fixed "On track" text under the IKI average is removed. Employee grade, position type and length of service moved into the header of the employee page, and the Menara sync card is now one line
@@ -46,6 +48,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Pegawai types strengthened to prevent runtime data mismatches
 
 ### Fixed
+- KIPAPP imports run by several people at once no longer reject each other's entries; writes now queue
+- Reprocessing an old KIPAPP payload no longer restores former team names and members: it is refused with 409 when the same team has a newer import
+- A KIPAPP import from a kabupaten/kota office not linked to a Unit Kerja fails with a clear message instead of creating it as BPS Provinsi
+- A KIPAPP session rejected during an import shows the login button right away instead of still counting as signed in
 - KIPAPP Impor and Kirim stopped with "digantikan permintaan lebih baru" when an automatic identity check, such as on returning to the tab, started right after the click; they now wait for the newest check
 - Links to a project's Kegiatan tab (`/proyek/[id]?tab=kegiatan`) opened the Anggota Proyek tab
 - The first visit to `/m` reloaded the page once the service worker was installed, discarding a form being filled in
