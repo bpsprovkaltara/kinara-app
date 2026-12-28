@@ -664,17 +664,7 @@ jobs:
           echo "E2E_BASE_URL=http://${addr}" >> "$GITHUB_ENV"
 
       - name: E2E (Chromium headless against production image)
-        # Sementara, dihapus sebelum merge: gambar data demo lewat log.
-        run: |
-          code=0
-          bun run test:e2e || code=$?
-          for f in test-results/ui-screenshots/tata-*.png; do
-            [ -e "$f" ] || continue
-            echo "SHOT-BEGIN $(basename "$f")"
-            base64 -w 4000 "$f" | sed 's/^/SHOT /'
-            echo "SHOT-END"
-          done
-          exit "$code"
+        run: bun run test:e2e
 
       - name: Dump E2E container logs on failure
         if: ${{ failure() && env.CI_OWNS_RESOURCES == '1' }}
