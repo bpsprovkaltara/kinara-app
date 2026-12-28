@@ -16,6 +16,7 @@ import { Button } from "@/presentation/components/registry-ui/button";
 import { isAuditor } from "@/application/policies/role-policy";
 import { useAktivitasList } from "@/presentation/hooks/use-aktivitas";
 import { CatatAktivitasSheet } from "@/presentation/components/mobile/catat-aktivitas-sheet";
+import { useBuktiDukungSheet } from "@/presentation/components/mobile/bukti-dukung-sheet";
 import { InstallPrompt } from "@/presentation/components/mobile/install-prompt";
 import { MobileAktivitasSection } from "@/presentation/components/mobile/mobile-aktivitas-section";
 import { MOBILE_BASE_PATH, toLocalIsoDate } from "@/shared/utils/pwa";
@@ -31,6 +32,7 @@ export default function MobileHariIniPage() {
   // Tanggal dibaca di perangkat setelah hidrasi supaya zona waktu server tidak ikut.
   const [today, setToday] = useState<Date | null>(null);
   const [catatOpen, setCatatOpen] = useState(false);
+  const { openBukti, buktiSheet } = useBuktiDukungSheet({ pegawaiId, readOnly });
 
   useEffect(() => {
     setToday(new Date());
@@ -78,6 +80,7 @@ export default function MobileHariIniPage() {
           onRetry={() => revisi.refetch()}
           emptyText=""
           today={today}
+          onOpenBukti={openBukti}
         />
       ) : null}
 
@@ -89,6 +92,7 @@ export default function MobileHariIniPage() {
         onRetry={() => berjalan.refetch()}
         emptyText="Belum ada tugas yang sedang dikerjakan."
         today={today}
+        onOpenBukti={openBukti}
         action={
           <Link href={`${MOBILE_BASE_PATH}/tugas`} className="text-body-sm font-medium text-content-brand">
             Semua tugas
@@ -104,11 +108,20 @@ export default function MobileHariIniPage() {
         onRetry={() => catatan.refetch()}
         emptyText="Belum ada catatan. Ketuk Catat aktivitas untuk menambah."
         today={today}
+        onOpenBukti={openBukti}
       />
 
       {!readOnly && today ? (
-        <CatatAktivitasSheet open={catatOpen} onOpenChange={setCatatOpen} defaultTanggal={toLocalIsoDate(today)} />
+        <CatatAktivitasSheet
+          open={catatOpen}
+          onOpenChange={setCatatOpen}
+          defaultTanggal={toLocalIsoDate(today)}
+          onSavedWithBukti={(aktivitas, bukti) =>
+            openBukti({ ...aktivitas, statusTautan: "BELUM_TERTAUT", pegawaiId }, bukti)
+          }
+        />
       ) : null}
+      {buktiSheet}
     </div>
   );
 }

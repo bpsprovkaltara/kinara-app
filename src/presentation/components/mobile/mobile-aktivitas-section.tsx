@@ -22,6 +22,7 @@ interface MobileAktivitasSectionProps {
   emptyText: string;
   /** `null` sebelum hidrasi: label tenggat disembunyikan dulu. */
   today: Date | null;
+  onOpenBukti: (item: MobileAktivitasItem) => void;
   action?: React.ReactNode;
 }
 
@@ -33,6 +34,7 @@ export function MobileAktivitasSection({
   onRetry,
   emptyText,
   today,
+  onOpenBukti,
   action,
 }: MobileAktivitasSectionProps) {
   return (
@@ -60,7 +62,7 @@ export function MobileAktivitasSection({
           {items.map((item, index) => (
             // Kartu memudar + turun 4px bertahap (40ms per item, maksimal 6 item).
             <li key={item.id} className={cn(FADE_IN_DOWN, "fill-mode-backwards")} style={staggerStyle(index)}>
-              <MobileAktivitasCard item={item} today={today} />
+              <MobileAktivitasCard item={item} today={today} onOpenBukti={onOpenBukti} />
             </li>
           ))}
         </ul>

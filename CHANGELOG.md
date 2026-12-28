@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ## [Unreleased]
 
 ### Added
+- Bukti dukung in the `/m` mobile app: each activity card opens a panel to take a photo or pick a file, which uploads right away; it also lists status and rejection notes and deletes what the server allows. A failed upload stays on screen with "Coba lagi". Catat aktivitas can include one photo or file, uploaded after the activity is saved
 - Bukti dukung can be deleted: the uploader deletes a pending one, the uploader or an RK member deletes a rejected one; the record is kept, the file is permanently removed from Google Drive or Kinara and its quota is freed (ADR 0012)
 - Super Admin role: all Kepala and Bagian Umum rights in every satker (including IKU), appointed and revoked only by another Super Admin, with the last active one protected from deletion, deactivation and role change; `bun run super-admin:create` creates the first account from the production terminal (ADR 0013)
 - Halaman depan di `/` untuk tamu. Pengguna yang sudah masuk tetap diarahkan ke halaman sesuai perannya. Tenunannya memakai gambar diam bila peramban tidak dapat menjalankan WebGL.
@@ -23,6 +24,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Changed
 - Count cards at the top of pages are gone. Ringkasan merges them into Ringkasan Capaian, where each percentage shows the count behind it; Proyek, Tim, IKU, RK Ketua, RK Anggota, Rencana Kinerja, monthly reports and Kelola Anggota Tim show them as one line of text; Kegiatan and Pegawai drop them because the list footer has the total. The fixed "On track" text under the IKI average is removed. Employee grade, position type and length of service moved into the header of the employee page, and the Menara sync card is now one line
 - List tables no longer scroll sideways: long names wrap to three lines with a "Selengkapnya" button, and on phones or narrow cards each row stacks its columns. Codes of IKU, RK and Kegiatan sit under the name instead of in their own column. Output and target share one column on Aktivitas Saya
+- JPEG photos uploaded as bukti dukung, on web and `/m`, are resized to at most 1920 px and lose their GPS location and other metadata before leaving the browser. `.mov` is no longer offered because the server always refused it
 - Uploading a file as bukti dukung requires a connected Google Drive while the integration is on; a failed Drive upload can be retried and is no longer stored in Kinara (ADR 0009)
 - Kirim verifikasi is refused while a rejected bukti dukung remains
 - The four Kegiatan forms (add and edit, on `/kegiatan` and in project detail) are now one 576px drawer that asks before unsaved input is discarded. Lokasi, Output, Metode and Catatan typed in project detail are now saved, and a cleared description or date is cleared on the server
@@ -41,6 +43,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Pegawai types strengthened to prevent runtime data mismatches
 
 ### Fixed
+- The first visit to `/m` reloaded the page once the service worker was installed, discarding a form being filled in
 - An aktivitas with a rejected bukti dukung could never be verified as Selesai
 - Pegawai who never connected Google Drive were told their permission had expired
 - Date pickers open on the month of the saved date instead of the current month, and the date range picker shows one month on phones so its month buttons stay on screen (registry `calendar`, `date-picker` and `date-range-picker`, react-day-picker 10)
