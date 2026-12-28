@@ -74,6 +74,11 @@ const PAGE_TITLES: PageTitleEntry[] = [
     description: "Kelola jembatan ekstensi dan sinkronisasi data KIPAPP",
     ownHeader: true,
   },
+  {
+    prefix: "/integrasi/whatsapp",
+    title: "WhatsApp Gagal",
+    description: "Pemberitahuan WhatsApp yang tidak sampai ke pegawai",
+  },
   { prefix: "/delegasi-tugas", title: "Delegasi Tugas", description: "", ownHeader: true },
 ];
 

@@ -13,6 +13,7 @@ import {
   FolderKanban,
   LayoutDashboard,
   ListTodo,
+  MessageCircleWarning,
   Paperclip,
   Plug,
   Target,
@@ -24,7 +25,7 @@ import {
 import { isAuditor } from "@/application/policies/role-policy";
 import type { AppSidebarNavGroup } from "@/presentation/components/registry-ui/app-sidebar";
 import { AKTIVITAS_SAYA_PATH, landingPathForRole, RINGKASAN_PATH } from "@/shared/utils/landing-path";
-import { hasKepalaRights } from "@/shared/constants/role.constants";
+import { hasKepalaRights, isSuperAdminRole } from "@/shared/constants/role.constants";
 
 type Entry = { href: string; label: string; icon: typeof LayoutDashboard };
 
@@ -87,6 +88,7 @@ export function buildNavGroups(role: string | undefined, isKetuaTim: boolean): A
       toGroup("Admin", [
         { href: "/pegawai", label: "Pegawai", icon: UserCog },
         { href: "/integrasi/kipapp", label: "Integrasi KIPAPP", icon: Plug },
+        ...(isSuperAdminRole(role) ? [{ href: "/integrasi/whatsapp", label: "WhatsApp Gagal", icon: MessageCircleWarning }] : []),
       ]),
     );
   }

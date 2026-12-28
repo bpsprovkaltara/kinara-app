@@ -20,6 +20,7 @@ import { evaluateRKAnggotaAccessPolicy } from '@/application/policies/access-rk-
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { resolveAssignmentPushNotifier } from '@/application/composition/assignment-push';
+import { sendWhatsappMessages } from '@/application/composition/whatsapp-message';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -75,6 +76,8 @@ export async function POST(request: NextRequest, { params }: Params) {
           rkAnggotaId: id,
           pegawaiIds: result.addedPegawaiIds,
         }]);
+        // Setelah push: token mati sudah dibersihkan, jadi pemiliknya beralih ke WhatsApp.
+        await sendWhatsappMessages();
       });
     }
 

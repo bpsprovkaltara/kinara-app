@@ -41,7 +41,7 @@ export class VerifyAktivitasCompletionUseCase {
 
       const hasRejected = await this.lampiranRepo.hasRejectedByAktivitas(aktivitasId);
       if (hasRejected) {
-        const updated = await this.aktivitasRepo.update(aktivitasId, { status: 'REVISI' });
+        const updated = await this.aktivitasRepo.kembalikanUntukRevisi(aktivitasId);
         return ok({ aktivitas: updated, outcome: 'REVISI' as const });
       }
 

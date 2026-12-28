@@ -29,6 +29,7 @@ import { evaluateRKAnggotaCreateAccess } from '@/application/policies/access-rk-
 import { toRKAnggotaListItemDto } from './rk-anggota-list.dto';
 import type { AuthSession } from '@/interface-adapters/http/session';
 import { resolveAssignmentPushNotifier } from '@/application/composition/assignment-push';
+import { sendWhatsappMessages } from '@/application/composition/whatsapp-message';
 
 function parseListQuery(searchParams: URLSearchParams) {
   return RKAnggotaListQuerySchema.safeParse({
@@ -172,6 +173,8 @@ export async function POST(request: NextRequest) {
           rkAnggotaId: result.rkAnggota.id,
           pegawaiIds: result.addedPegawaiIds,
         }]);
+        // Setelah push: token mati sudah dibersihkan, jadi pemiliknya beralih ke WhatsApp.
+        await sendWhatsappMessages();
       });
     }
 

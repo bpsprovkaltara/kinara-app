@@ -4,6 +4,7 @@
 # Nilai fiktif untuk test, bukan secret nyata (CRON_SECRET palsu).
 c9e1936ba0b8cb93c4724a158d8e14d0455fa572:tests/integration/api/cron-auth-routes-http.test.ts:generic-api-key:9
 e66d0a19aca5923c90c743d47507783eaebc8044:tests/integration/api/siklus-close-routes-http.test.ts:generic-api-key:16
+eb045b79d3cb07142f8fb369865d7324a6633efd:tests/integration/api/whatsapp-new-reminder-http.test.ts:generic-api-key:18
 
 # Teks prosa ("cleanup token permanen invalid"), bukan secret.
 2953e1f4b798d2bcf51e16e6a51a3a494caaa713:AGENTS.md:generic-api-key:223

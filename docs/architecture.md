@@ -746,6 +746,7 @@ Development dan test memakai PostgreSQL 16 yang berjalan langsung pada host.
 | `NEXTAUTH_SECRET` | JWT signing secret (min 32 char) | `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | Base URL aplikasi | `http://localhost:3000` |
 | `CRON_SECRET` | Secret header `x-cron-secret` untuk `/api/v1/cron/*` (wajib di production) | `openssl rand -hex 32` |
+| `NEW_REMINDER_BASE_URL`, `NEW_REMINDER_API_KEY`, `NEW_REMINDER_WEBHOOK_SECRET` | WhatsApp lewat new-reminder (opsional; mati bila salah satu kosong) | `https://<host-new-reminder>` |
 | `REDIS_URL` | Redis connection (opsional) | `redis://localhost:6379/0` |
 | `UPLOAD_DIR` | Direktori upload file | `./uploads` |
 | `NODE_ENV` | Environment mode | `development` / `production` |
@@ -793,6 +794,10 @@ Route agregat read-only — `dashboard/metrics`, `search`, `rencana-kinerja` —
 ### 8.2 Cron penugasan
 
 4 endpoint terjadwal: `POST /api/v1/cron/penugasan/{open-cycles, close-cycles, release-scheduled, auto-assess}`. Autentikasi **bukan** via session melainkan header `x-cron-secret`, dibandingkan **constant-time** dengan `isValidCronSecret()` (`crypto.timingSafeEqual`) di `src/interface-adapters/http/cron-auth.ts`. Gagal/tanpa secret → `401 Unauthorized` (fail-closed).
+
+### 8.3 WhatsApp lewat new-reminder
+
+Repository mencatat pesan ke `whatsapp_messages` dalam transaksi peristiwanya (`recordWhatsappMessages`); `SendWhatsappMessages` mengirimnya sesudah respons (`after()`) dan lewat cron `notifikasi/whatsapp`. Callback `/api/webhook/new-reminder` berada di luar session gate dan memeriksa HMAC atas body mentah. Aturan peristiwa dan batasnya ada di [ADR 0014](decisions/0014-notifikasi-whatsapp-lewat-new-reminder.md).
 
 ---
 

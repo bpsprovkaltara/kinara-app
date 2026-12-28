@@ -108,6 +108,11 @@ export interface IAktivitasRepository {
   findByIdInScope(id: string, scope: AktivitasListScope): Promise<Aktivitas | null>;
   findAll(filters?: AktivitasFilters): Promise<Aktivitas[]>;
   update(id: string, data: UpdateAktivitasDTO): Promise<Aktivitas>;
+  /**
+   * Seperti `update`, dengan status menjadi REVISI. Kabar WhatsApp untuk anggota RK dicatat dalam
+   * transaksi yang sama, hanya bila statusnya memang berubah.
+   */
+  kembalikanUntukRevisi(id: string, data?: UpdateAktivitasDTO): Promise<Aktivitas>;
   softDelete(id: string): Promise<void>;
   restore(id: string): Promise<Aktivitas>;
   codeExists(

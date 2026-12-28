@@ -12,7 +12,12 @@ import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/dom
 export interface UpdateAktivitasRequest {
   id: string;
   data: UpdateAktivitasDTO;
+  /** Aktor adalah ketua tim, jadi REVISI darinya berarti aktivitas dikembalikan saat review. */
+  olehKetua?: boolean;
 }
+
+/** Status yang sudah diserahkan ke ketua; REVISI dari sini adalah pengembalian. */
+const SUDAH_DISERAHKAN = ['REVIEW', 'REVIEWED', 'DONE'];
 
 /** Use case: UpdateAktivitasUseCase. */
 export class UpdateAktivitasUseCase {
@@ -85,7 +90,11 @@ export class UpdateAktivitasUseCase {
         updateData.dinilaiAt = null;
       }
 
-      const aktivitas = await this.repo.update(req.id, updateData);
+      const dikembalikan =
+        req.olehKetua === true && newStatus === 'REVISI' && SUDAH_DISERAHKAN.includes(existing.status);
+      const aktivitas = dikembalikan
+        ? await this.repo.kembalikanUntukRevisi(req.id, updateData)
+        : await this.repo.update(req.id, updateData);
       return ok({ aktivitas });
     } catch (error) {
       return err(unexpectedDomainError(error, 'Failed to update aktivitas'));
