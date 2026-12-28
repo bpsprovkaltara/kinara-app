@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Added
 - WhatsApp through new-reminder for returned activities, new assignments and activities due tomorrow, only for pegawai without Android push; failures are listed for Super Admin at `/integrasi/whatsapp` (off until the three `NEW_REMINDER_*` variables are set; ADR 0014)
+- Bukti dukung in the `/m` mobile app: each activity card opens a panel to take a photo or pick a file, which uploads right away; it also lists status and rejection notes and deletes what the server allows. A failed upload stays on screen with "Coba lagi". Catat aktivitas can include one photo or file, uploaded after the activity is saved
 - Bukti dukung can be deleted: the uploader deletes a pending one, the uploader or an RK member deletes a rejected one; the record is kept, the file is permanently removed from Google Drive or Kinara and its quota is freed (ADR 0012)
 - Super Admin role: all Kepala and Bagian Umum rights in every satker (including IKU), appointed and revoked only by another Super Admin, with the last active one protected from deletion, deactivation and role change; `bun run super-admin:create` creates the first account from the production terminal (ADR 0013)
 - Halaman depan di `/` untuk tamu. Pengguna yang sudah masuk tetap diarahkan ke halaman sesuai perannya. Tenunannya memakai gambar diam bila peramban tidak dapat menjalankan WebGL.
@@ -22,6 +23,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Optional "Masuk dengan Google" for existing active pegawai (no account creation, roles unchanged, password login kept; off until `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set)
 
 ### Changed
+- JPEG photos uploaded as bukti dukung, on web and `/m`, are resized to at most 1920 px and lose their GPS location and other metadata before leaving the browser. `.mov` is no longer offered because the server always refused it
 - Uploading a file as bukti dukung requires a connected Google Drive while the integration is on; a failed Drive upload can be retried and is no longer stored in Kinara (ADR 0009)
 - Kirim verifikasi is refused while a rejected bukti dukung remains
 - The four Kegiatan forms (add and edit, on `/kegiatan` and in project detail) are now one 576px drawer that asks before unsaved input is discarded. Lokasi, Output, Metode and Catatan typed in project detail are now saved, and a cleared description or date is cleared on the server
@@ -40,6 +42,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Pegawai types strengthened to prevent runtime data mismatches
 
 ### Fixed
+- The first visit to `/m` reloaded the page once the service worker was installed, discarding a form being filled in
 - An aktivitas with a rejected bukti dukung could never be verified as Selesai
 - Pegawai who never connected Google Drive were told their permission had expired
 - Date pickers open on the month of the saved date instead of the current month, and the date range picker shows one month on phones so its month buttons stay on screen (registry `calendar`, `date-picker` and `date-range-picker`, react-day-picker 10)

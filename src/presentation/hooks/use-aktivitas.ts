@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 import type { KipappDeliverySummary } from "@/core/services/kipapp-kirim";
 
-interface Aktivitas {
+export interface Aktivitas {
   id: string;
   rkAnggotaId: string | null;
   pegawaiId?: string | null;

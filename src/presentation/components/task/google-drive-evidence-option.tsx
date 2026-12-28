@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Status Google Drive pegawai di drawer pelaksanaan: ajakan menghubungkan, atau akun yang dipakai.
+ * Status Google Drive pegawai di drawer pelaksanaan dan panel bukti dukung `/m`: ajakan menghubungkan, atau akun yang dipakai.
  * Tidak tampil sama sekali bila integrasi Google Drive belum diaktifkan server.
  */
 
@@ -21,8 +21,11 @@ function currentPath(): string {
 
 export function GoogleDriveEvidenceOption({
   status,
+  returnTo,
 }: {
   status: GoogleDriveStatusResponse | undefined;
+  /** Tujuan setelah menghubungkan; default halaman yang sedang terbuka. */
+  returnTo?: string;
 }) {
   const disconnect = useDisconnectGoogleDrive();
   if (!status?.enabled) return null;
@@ -31,10 +34,10 @@ export function GoogleDriveEvidenceOption({
   const connectLink = (label: string) => (
     <a
       className="text-xs font-medium text-primary underline-offset-2 hover:underline"
-      href={googleDriveConnectUrl("/task")}
+      href={googleDriveConnectUrl(returnTo ?? "/task")}
       onClick={(e) => {
         e.preventDefault();
-        window.location.assign(googleDriveConnectUrl(currentPath()));
+        window.location.assign(googleDriveConnectUrl(returnTo ?? currentPath()));
       }}
     >
       {label}

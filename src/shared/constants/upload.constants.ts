@@ -20,12 +20,11 @@ export const UPLOAD_ALLOWED_MIME_TYPES = [
   "image/jpeg",
   "video/mp4",
   "video/webm",
-  "video/quicktime",
 ] as const;
 
 /** Atribut `accept` untuk input file HTML. */
 export const UPLOAD_ACCEPT =
-  ".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.mp4,.webm,.mov";
+  ".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.mp4,.webm";
 
 /** Teks bantuan di UI dropzone. */
 export const UPLOAD_HINT =
