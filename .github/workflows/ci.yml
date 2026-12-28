@@ -667,7 +667,6 @@ jobs:
         run: bun run test:e2e
 
       - name: TEMP print screenshots
-        if: always()
         run: |
           for f in test-results/ui-screenshots/kegiatan-*.png; do
             [ -f "$f" ] || continue
