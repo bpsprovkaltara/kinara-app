@@ -18,26 +18,24 @@ const shot = (page: Page, name: string) =>
 
 const form = (page: Page, name: 'Tambah Kegiatan' | 'Edit Kegiatan') => page.getByRole('dialog', { name });
 
-/** Beri RK Anggota pertama nama yang panjang. */
+type BarisRk = { rkAnggotaId: string; rkAnggota: { code: string; name: string }; aktivitasCount: number };
+
+/** Beri nama yang panjang pada RK Anggota pertama yang dipakai aktivitas kegiatan. */
 async function rkPanjang(page: Page) {
-  await page.route(/\/api\/v1\/rk-anggota(\?|$)/, async (route) => {
+  await page.route(/\/api\/v1\/kegiatan\/[^/]+\/rk-anggota$/, async (route) => {
     const response = await route.fetch();
     const body = await response.json();
-    body.data[0].name = RK_PANJANG;
+    (body.data as BarisRk[]).find((row) => row.aktivitasCount > 0)!.rkAnggota.name = RK_PANJANG;
     await route.fulfill({ response, json: body });
   });
 }
 
 async function bukaTambah(page: Page) {
-  await rkPanjang(page);
   await page.goto('/kegiatan');
   await page.getByRole('button', { name: 'Tambah Kegiatan', exact: true }).first().click();
   const dialog = form(page, 'Tambah Kegiatan');
   await dialog.getByRole('combobox', { name: 'Proyek' }).click();
   await page.getByRole('option').first().click();
-  await dialog.getByRole('combobox').nth(1).click();
-  await page.getByRole('option', { name: /Terlaksananya/ }).click();
-  await page.keyboard.press('Escape');
   await expect(page.getByRole('listbox')).toHaveCount(0);
   await dialog.getByPlaceholder('Nama kegiatan').fill('Pencacahan Ubinan Subround III (demo)');
   await dialog.getByPlaceholder('Deskripsi singkat').fill('Pengukuran ubinan di segmen terpilih.');
@@ -193,4 +191,32 @@ test('Metode yang diedit di detail proyek tersimpan di server', async ({ page })
   await expect(lagi.getByLabel('Metode')).toHaveValue('Wawancara tatap muka (uji)');
   // Kembalikan data demo untuk spec lain.
   expect((await page.request.patch(url, { data: { metode: semula } })).status()).toBe(200);
+});
+
+test('edit menampilkan RK Anggota yang sama dengan aktivitas kegiatan, dan memberi tahu bila kosong', async ({ page }) => {
+  await page.setViewportSize(layar[0].viewport);
+  await page.goto('/kegiatan');
+  const diminta = page.waitForRequest((r) => /\/api\/v1\/kegiatan\/[^/]+\/rk-anggota$/.test(r.url()));
+  await page.getByRole('button', { name: 'Edit kegiatan', exact: true }).first().click();
+  const kegiatanId = (await diminta).url().split('/').at(-2)!;
+  const daftar = form(page, 'Edit Kegiatan').getByRole('region', { name: 'RK Anggota' });
+  await expect(daftar.getByRole('listitem').first()).toBeVisible();
+
+  // Sumber kebenaran: aktivitas kegiatan itu sendiri.
+  const res = await page.request.get(`/api/v1/aktivitas?kegiatanId=${kegiatanId}&limit=100`);
+  const aktivitas = (await res.json()).data as { rkAnggota: { code: string } }[];
+  const kode = [...new Set(aktivitas.map((a) => a.rkAnggota.code))].sort();
+  const tampil = await daftar.getByRole('listitem').allInnerTexts();
+  expect(tampil.map((teks) => teks.split(' — ')[0].trim()).sort()).toEqual(kode);
+
+  await page.route(/\/api\/v1\/kegiatan\/[^/]+\/rk-anggota$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    for (const row of body.data as BarisRk[]) row.aktivitasCount = 0;
+    await route.fulfill({ response, json: body });
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Edit kegiatan', exact: true }).first().click();
+  await expect(daftar.getByText(/^Belum ada\./)).toBeVisible();
+  await shot(page, 'laptop-7-rk-kosong');
 });
