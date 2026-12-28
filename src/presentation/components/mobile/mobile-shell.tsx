@@ -11,6 +11,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarCheck, ExternalLink, ListTodo } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { useGoogleDriveOutcomeToast } from "@/presentation/hooks/use-google-drive";
 import { MOBILE_BASE_PATH } from "@/shared/utils/pwa";
 import { NotificationBell } from "./notification-bell";
 import { ServiceWorkerRegistrar } from "./service-worker-registrar";
@@ -31,6 +32,7 @@ export function isTabActive(pathname: string | null, href: string): boolean {
 export function MobileShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   useRefreshOnForeground();
+  useGoogleDriveOutcomeToast();
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface-canvas">

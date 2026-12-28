@@ -1,8 +1,8 @@
 # Mobile PWA (`/m`)
 
-Kinara ships a small installable web app for phones under `/m`. It covers two jobs: recording daily activities and seeing the employee's own tasks. Everything else stays in the desktop dashboard ("Versi web" in the mobile header).
+Kinara ships a small installable web app for phones under `/m`. It covers three jobs: recording daily activities, seeing the employee's own tasks, and adding bukti dukung from the camera or a file. Everything else stays in the desktop dashboard ("Versi web" in the mobile header).
 
-This is phase 1 of the mobile PWA plan: installable shell, service worker, and the Hari ini and Tugas saya screens. Status changes, evidence upload, push, and the offline outbox come in later phases.
+This is phase 1 of the mobile PWA plan: installable shell, service worker, and the Hari ini and Tugas saya screens. Bukti dukung was added after phase 1. Status changes, push, and the offline outbox come in later phases.
 
 ## Routes and screens
 
@@ -15,6 +15,17 @@ This is phase 1 of the mobile PWA plan: installable shell, service worker, and t
 - Pages live in `src/app/(mobile)/m/`. The layout checks the session server-side (redirects to `/login`) and renders `MobileShell` from `src/presentation/components/mobile/`, not the dashboard `AppShell`.
 - Catat aktivitas always creates an unlinked activity (Aktivitas belum tertaut, code `CTT-XXXX`) for one day. Linking it to an RK Anggota is done later on desktop. Auditors do not see the form; the server still enforces `auditorWriteDenial`.
 - No new API or schema. All authorization stays in the existing routes and policies.
+
+## Bukti dukung
+
+Every activity card has a **Bukti dukung** button that opens one panel per page (`useBuktiDukungSheet`). It lists the evidence with its status and rejection note, opens and deletes it, and offers **Ambil foto** and **Pilih berkas**.
+
+- A picked file uploads right away through `POST /api/v1/upload` and `POST /api/v1/aktivitas/[id]/lampiran`; there is no save button. A photo is titled with the date and time, a file with its own name.
+- `siapkanBerkasBukti` redraws JPEGs in the browser: at most 1920 px on the longest side, without GPS location or other metadata. When that fails the original is not sent. The web drawer uses the same step.
+- While Google Drive is on, the employee must connect it first (ADR 0009). The connect link returns to the same page.
+- A failed upload stays in the panel with **Coba lagi**, and the panel does not close until it succeeds or is cancelled. The panel belongs to the page, not to a card, because the lists refetch when the app returns from the camera.
+- Adding is hidden for Selesai and Terhambat activities, for auditors, and for unlinked notes owned by someone else (a ketua sees those of the members).
+- Catat aktivitas accepts one photo or file. The activity is saved first; the file is then uploaded in the panel, so a failed upload never loses the activity.
 
 ## Alerts for new assignments
 
@@ -42,6 +53,7 @@ Until web push lands (phase 4), new assignments reach PWA users in the app itsel
 - `/api/` requests and non-GET requests are never intercepted or cached; API data is private and `no-store`.
 - Page navigations always go to the network. Page HTML is not cached, because it embeds the user's session. When the network fails, `/offline.html` is shown.
 - `/_next/static/` and `/icons/` are cache-first, capped at 200 entries.
+- The first install takes control without reloading the page; only a later version reloads it.
 - A new worker waits until the user taps "Muat ulang" on the "Versi baru Kinara tersedia" toast (`SKIP_WAITING` message). Bump `VERSION` in `public/sw.js` when its caching rules change; old caches are deleted on activate.
 
 ## Installing
@@ -56,10 +68,12 @@ The service worker only registers over HTTPS (or `localhost`). Check installabil
 
 - Logging in inside the installed app lands on `/dashboard`, as on desktop. Phone landing to `/m` is planned together with the role-based landing in PR #153.
 - Lists are online only; there is no read cache or outbox yet.
-- No status buttons, evidence upload or push on mobile yet; new assignments show in the app only (see Alerts for new assignments).
+- A photo that has not been uploaded is lost when the browser reloads the page, which phones with little memory may do after the camera opens.
+- No status buttons or push on mobile yet; new assignments show in the app only (see Alerts for new assignments).
 
 ## Tests
 
 - `tests/unit/pwa/`: date and due labels, iOS detection, Catat aktivitas payload, manifest scope and icon files, proxy matcher, tab matching, service worker cache rules (run in a `node:vm` sandbox).
-- `tests/component/mobile/`: Hari ini, Tugas saya and Notifikasi pages, the Catat aktivitas form, the install prompt, the mobile shell with its bell and foreground refresh.
+- `tests/component/mobile/`: Hari ini, Tugas saya and Notifikasi pages, the Catat aktivitas form, the bukti dukung panel, the install prompt, the service worker reload rule, the mobile shell with its bell and foreground refresh.
 - `tests/unit/notification/assignment-in-app-notifier.test.ts`: in-app records for new assignments and channel isolation in `AssignmentNotifier`.
+- `tests/e2e/bukti-dukung-mobile.spec.ts`: a camera-like JPEG through Catat aktivitas in Chromium, checking size, orientation, removed metadata and deletion. The native camera itself needs a manual check on one Android phone and one iPhone.

@@ -22,22 +22,20 @@ import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
 import { Textarea } from "@/presentation/components/registry-ui/textarea";
 import { Badge } from "@/presentation/components/registry-ui/badge";
-import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
 import { useUploadFile } from "@/presentation/hooks/use-upload";
 import { useKategoriPekerjaan } from "@/presentation/hooks/use-kategori-pekerjaan";
 import {
   useAktivitasLampiran,
   useApproveAktivitasLampiran,
   useCreateAktivitasLampiran,
-  useDeleteAktivitasLampiran,
   useRejectAktivitasLampiran,
   useSubmitAktivitasReview,
   useVerifyAktivitas,
   type AktivitasLampiran,
-  type LampiranStatus,
 } from "@/presentation/hooks/use-aktivitas";
 import { inferJenisFromExtension } from "@/shared/utils/lampiran-file-rules";
 import { cn } from "@/shared/utils/cn";
+import { siapkanBerkasBukti } from "@/shared/utils/siapkan-berkas-bukti";
 import {
   AKTIVITAS_NILAI_RANGES,
   AKTIVITAS_NILAI_RANGE_LABELS,
@@ -46,17 +44,10 @@ import {
 import { LampiranPreview } from "@/presentation/components/task/lampiran-preview";
 import { AktivitasBahanContext } from "@/presentation/components/task/aktivitas-bahan-context";
 import { GoogleDriveEvidenceOption } from "@/presentation/components/task/google-drive-evidence-option";
-import { GOOGLE_DRIVE_STATUS_KEY, useGoogleDriveStatus } from "@/presentation/hooks/use-google-drive";
-import { ApiError } from "@/shared/lib/api-client";
+import { HapusBuktiDialog } from "@/presentation/components/task/hapus-bukti-dialog";
+import { LampiranStatusBadge } from "@/presentation/components/task/lampiran-status-badge";
+import { GOOGLE_DRIVE_STATUS_KEY, isDriveUploadFailure, useGoogleDriveStatus } from "@/presentation/hooks/use-google-drive";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-
-/** Kode `details.reason` dari server saat unggahan ke Drive gagal; berkas terunggah masih bisa dicoba lagi. */
-const DRIVE_UPLOAD_FAILED = "GOOGLE_DRIVE_UPLOAD_FAILED";
-
-function isDriveUploadFailure(e: unknown): e is ApiError {
-  return e instanceof ApiError && (e.details as { reason?: string } | undefined)?.reason === DRIVE_UPLOAD_FAILED;
-}
 
 export type AktivitasPelaksanaanRow = {
   id: string;
@@ -72,18 +63,6 @@ export type AktivitasPelaksanaanRow = {
   dinilaiAt?: string | null;
   /** ID kegiatan terkait; dipakai untuk menampilkan bahan konteks kegiatan. */
   kegiatanId?: string | null;
-};
-
-const LAMPIRAN_STATUS_LABEL: Record<LampiranStatus, string> = {
-  PENDING: "Menunggu",
-  APPROVED: "Disetujui",
-  REJECTED: "Ditolak",
-};
-
-const LAMPIRAN_STATUS_CLASS: Record<LampiranStatus, string> = {
-  PENDING: "bg-warning-bg text-content-accent border-warning/30",
-  APPROVED: "bg-success-bg text-success border-success/30",
-  REJECTED: "bg-destructive/10 text-destructive border-destructive/30",
 };
 
 function isActiveTask(aktivitas: AktivitasPelaksanaanRow): boolean {
@@ -149,7 +128,6 @@ export function AktivitasPelaksanaanSheet({
   const createLampiran = useCreateAktivitasLampiran(id);
   const approveLampiran = useApproveAktivitasLampiran(id);
   const rejectLampiran = useRejectAktivitasLampiran(id);
-  const deleteLampiran = useDeleteAktivitasLampiran(id);
   const submitReview = useSubmitAktivitasReview();
   const queryClient = useQueryClient();
   const { data: driveStatus } = useGoogleDriveStatus(open && !readOnly && !isKetua);
@@ -210,7 +188,7 @@ export function AktivitasPelaksanaanSheet({
     if (!judul.trim()) {
       setJudul(file.name.replace(/\.[^.]+$/, ""));
     }
-    const info = await uploadFile.mutateAsync(file);
+    const info = await uploadFile.mutateAsync(await siapkanBerkasBukti(file));
     setUploaded(info);
     setLinkUrl("");
     return info;
@@ -261,23 +239,6 @@ export function AktivitasPelaksanaanSheet({
       }
       setFormError(e instanceof Error ? e.message : "Gagal menyimpan bukti");
     }
-  }
-
-  async function handleDelete(target: AktivitasLampiran): Promise<boolean> {
-    let fileLeftBehind: boolean;
-    try {
-      fileLeftBehind = !!(await deleteLampiran.mutateAsync(target.id)).data?.fileLeftBehind;
-    } catch {
-      return false; // Dialog tetap terbuka dan menampilkan deleteLampiran.error.
-    }
-    if (!fileLeftBehind) {
-      toast.success("Bukti dukung dihapus.");
-    } else if (target.storage === "GDRIVE") {
-      toast.warning("Bukti dihapus dari Kinara, tetapi berkasnya gagal dihapus dari Google Drive. Hapus langsung di Google Drive pengunggah.");
-    } else {
-      toast.warning("Bukti dihapus, tetapi berkasnya masih ada di server. Hubungi pengelola Kinara.");
-    }
-    return true;
   }
 
   async function handleReject(lampiranId: string) {
@@ -419,12 +380,7 @@ export function AktivitasPelaksanaanSheet({
                           <p className="text-xs text-destructive mt-1">{l.catatanRevisi}</p>
                         )}
                       </div>
-                      <Badge
-                        variant="outline"
-                        className={cn("shrink-0 text-[10px]", LAMPIRAN_STATUS_CLASS[l.status])}
-                      >
-                        {LAMPIRAN_STATUS_LABEL[l.status]}
-                      </Badge>
+                      <LampiranStatusBadge status={l.status} />
                     </div>
                     <LampiranPreview lampiran={{ ...l, judul: l.judul }} />
                     {!readOnly && l.canDelete && (
@@ -434,10 +390,7 @@ export function AktivitasPelaksanaanSheet({
                         variant="ghost"
                         className="h-8 text-destructive"
                         aria-label={`Hapus bukti ${l.judul}`}
-                        onClick={() => {
-                          deleteLampiran.reset();
-                          setDeleting(l);
-                        }}
+                        onClick={() => setDeleting(l)}
                       >
                         <Trash2 className="h-3.5 w-3.5 mr-1" />
                         Hapus
@@ -629,25 +582,7 @@ export function AktivitasPelaksanaanSheet({
         )}
       </div>
 
-      <ConfirmDialog
-        open={!!deleting}
-        onOpenChange={(next) => {
-          if (!next) setDeleting(null);
-        }}
-        title="Hapus bukti dukung?"
-        description={
-          deleting &&
-          (deleting.storage === "LINK"
-            ? `"${deleting.judul}" dihapus dari aktivitas ini. Berkas di tautannya tidak ikut terhapus.`
-            : `"${deleting.judul}" dan berkasnya dihapus permanen, tidak bisa dikembalikan.`)
-        }
-        confirmLabel="Hapus"
-        busyLabel="Menghapus…"
-        variant="destructive"
-        showReason={false}
-        error={deleteLampiran.error?.message}
-        onConfirm={() => (deleting ? handleDelete(deleting) : undefined)}
-      />
+      <HapusBuktiDialog aktivitasId={id} target={deleting} onClose={() => setDeleting(null)} />
     </FormSheet>
   );
 }
