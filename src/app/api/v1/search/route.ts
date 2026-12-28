@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
         return {
           response: NextResponse.json({
             success: true,
-            data: { proyek: [], rkAnggota: [], rkKetua: [], tim: [], pegawai: [], aktivitas: [], bahan: [] },
+            data: { proyek: [], kegiatan: [], rkAnggota: [], rkKetua: [], tim: [], pegawai: [], aktivitas: [], bahan: [] },
           }),
         };
       }
@@ -49,7 +49,8 @@ export async function GET(request: NextRequest) {
       const searchVersion = await getCacheVersion('search');
       const cached = await cacheAside({
         key: [
-          'search:v2',
+          // v3: hasil memuat kegiatan dan pemilik aktivitas.
+          'search:v3',
           `user:${session.user?.id ?? 'anonymous'}`,
           `pegawai:${session.user?.pegawai?.id ?? 'none'}`,
           `role:${session.user?.pegawai?.role ?? 'none'}`,

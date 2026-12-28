@@ -116,7 +116,7 @@ describe('getKipappExtensionConfig', () => {
     });
 
     expect(config.extensionId).toBe('');
-    expect(config.minExtensionVersion).toBe('0.1.0');
+    expect(config.minExtensionVersion).toBe('0.2.0');
     expect(config.installUrl).toContain('chromewebstore.google.com');
     expect(config.kipappUrl).toBe('https://kipapp.bps.go.id');
     expect(config.devFixtureMode).toBe(false);

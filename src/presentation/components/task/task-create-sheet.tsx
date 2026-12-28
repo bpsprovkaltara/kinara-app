@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/presentation/components/registry-ui/select";
 import { FormError } from "@/presentation/components/ui/form-error";
+import { DateField } from "@/presentation/components/shared/date-field";
 import { FormSheet } from "@/presentation/components/shared/form-sheet";
 import { KegiatanRKASelector } from "./kegiatan-rka-selector";
 import type { CreateAktivitasInput } from "@/shared/validations/aktivitas.validation";
@@ -210,7 +211,7 @@ export function TaskCreateSheet({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label>Status</Label>
             <Controller
@@ -232,10 +233,18 @@ export function TaskCreateSheet({
               )}
             />
           </div>
-          <div className="space-y-2">
-            <Label>Tenggat</Label>
-            <Input type="date" {...createForm.register("dueDate")} />
-          </div>
+          <Controller
+            name="dueDate"
+            control={createForm.control}
+            render={({ field }) => (
+              <DateField
+                id="aktivitas-tenggat"
+                label="Tenggat"
+                value={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-4">

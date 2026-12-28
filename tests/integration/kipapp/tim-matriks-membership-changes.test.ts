@@ -117,9 +117,12 @@ describe('impor tim_matriks mencatat perubahan keanggotaan di feed changes (issu
     const validKipappId = `${graph.ids.tim1}96`;
     await seedMenaraEmployees(prisma, [{ pegawaiid: validKipappId, nipbaru: validNip, nama: `Valid Uji ${graph.ids.tim1}` }]);
     const validPegawai = await prisma.pegawai.findUniqueOrThrow({ where: { nip: validNip } });
+    const terhapus = { pegawaiid: `${freshTimId}97`, nipbaru: `1995${graph.ids.tim1}`.padEnd(18, '0').slice(0, 18), nama: `Terhapus Uji ${graph.ids.tim1}` };
+    await seedMenaraEmployees(prisma, [terhapus]);
+    await prisma.pegawai.update({ where: { nip: terhapus.nipbaru }, data: { kipappPegawaiId: terhapus.pegawaiid, deletedAt: new Date() } });
 
     // Satu unit tim_matriks = satu transaksi (AC2). Anggota pertama valid (akan menulis
-    // membership + entri TAMBAH); anggota kedua gagal resolve (NIP bukan 18 digit) sehingga
+    // membership + entri TAMBAH); anggota kedua sudah dihapus di Kinara sehingga
     // SELURUH transaksi unit ini — termasuk tim dan entri anggota pertama — harus rollback.
     const run = await runEntries(
       prisma,
@@ -130,12 +133,13 @@ describe('impor tim_matriks mencatat perubahan keanggotaan di feed changes (issu
         namatim: `Tim Rollback Uji ${freshTimId}`,
         anggota: [
           { pegawaiid: validKipappId, nipbaru: validNip, nama: `Valid Uji ${graph.ids.tim1}`, isketua: 1, rencanakinerja: [] },
-          { pegawaiid: `${freshTimId}zz`, nipbaru: 'bukan-nip-valid', nama: 'Tidak Valid', isketua: 0, rencanakinerja: [] },
+          { ...terhapus, isketua: 0, rencanakinerja: [] },
         ],
       }],
       noFence,
     );
     expect(run.status).toBe('ERROR');
+    expect(run.errorDetails[0].code).toBe('KIPAPP_ID_SOFT_DELETED');
 
     const timAfter = await prisma.tim.findUnique({ where: { kipappTimId: freshTimId } });
     expect(timAfter).toBeNull();

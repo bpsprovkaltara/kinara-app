@@ -35,7 +35,7 @@ UPLOAD_QUOTA_BYTES=104857600
 # KIPAPP Chromium extension (public build-time + runtime client config)
 NEXT_PUBLIC_KIPAPP_EXTENSION_ID=<32-char-chrome-web-store-extension-id>
 NEXT_PUBLIC_KIPAPP_EXTENSION_INSTALL_URL=https://chromewebstore.google.com/detail/<extension-id>
-NEXT_PUBLIC_KIPAPP_MIN_EXTENSION_VERSION=0.1.0
+NEXT_PUBLIC_KIPAPP_MIN_EXTENSION_VERSION=0.2.0
 NEXT_PUBLIC_KIPAPP_URL=https://kipapp.bps.go.id
 # Google Drive for bukti dukung (optional; feature stays off unless all three are set)
 GOOGLE_DRIVE_CLIENT_ID=<oauth-web-client-id>
@@ -44,6 +44,18 @@ GOOGLE_TOKEN_ENC_KEY=<openssl rand -base64 32>
 # Optional override; defaults to ${AUTH_URL}/api/v1/google-drive/callback
 GOOGLE_DRIVE_REDIRECT_URI=https://<domain>/api/v1/google-drive/callback
 ```
+
+### First account
+
+A new production database has no accounts, and the seed refuses production databases. After the first healthy deployment, create the first Super Admin once from **Terminal** on the application resource in Coolify:
+
+```sh
+bun run super-admin:create
+```
+
+It asks for NIP, name, login email, satker and password (the password is not displayed and is stored only as a bcrypt hash). Type the NIP exactly as it is recorded in Menara: the Menara sync matches pegawai by NIP and then replaces the temporary jabatan and golongan. If the NIP is already registered, the command promotes that pegawai and replaces the password instead of creating a second record.
+
+The command refuses to run while an active Super Admin exists; further ones are appointed on the Pegawai page. If no Super Admin can sign in any more, for example because Menara marked the only one as inactive, run the same command again with their NIP. See [ADR 0013](decisions/0013-role-super-admin.md).
 
 ### Google sign-in
 

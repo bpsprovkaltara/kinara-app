@@ -73,7 +73,7 @@ export function matchKipappIdentity(
 
 /** Format nama dan NIP akun KIPAPP aktif untuk ditampilkan pada pesan peringatan/badge UI. */
 export function formatKipappProfileLabel(profile: KipappActiveProfile): string {
-  const nama = normalizeIdentifier(profile.nama) ?? 'Akun KIPAPP tidak dikenal';
+  const nama = normalizeIdentifier(profile.nama) ?? 'Akun KIPAPP';
   const nip = normalizeIdentifier(profile.nip, true);
   if (nip) return `${nama} (NIP ${nip})`;
   const nipBps = normalizeIdentifier(profile.nipBps, true);

@@ -77,6 +77,8 @@ import {
 import { Combobox } from "@/presentation/components/registry-ui/combobox";
 import { useIKUList } from "@/presentation/hooks/use-iku";
 import { useTimList } from "@/presentation/hooks/use-tim";
+import { useSearchQueryParam } from "@/presentation/hooks/use-search-query-param";
+import { hasKepalaRights } from "@/shared/constants/role.constants";
 
 const statusOptions = [
   { value: "DRAFT", label: "Draft", color: "bg-border-strong" },
@@ -280,7 +282,7 @@ function EditRKKetuaDialog({
   // Hanya Kepala yang berwenang menyetujui atau meminta revisi RK Ketua
   const canApprove = useMemo(() => {
     const role = (session?.user as any)?.pegawai?.role;
-    return role === "KEPALA";
+    return hasKepalaRights(role);
   }, [session]);
 
   const filteredStatusOptions = useMemo(() => {
@@ -477,6 +479,8 @@ export default function RKKetuaPage() {
   const [editItem, setEditItem] = useState<RKKetua | null>(null);
   const [deleteItem, setDeleteItem] = useState<RKKetua | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  // `?q=` dari pencarian global topbar langsung mengisi kotak cari.
+  useSearchQueryParam(setSearchQuery);
   const [filterIkuId, setFilterIkuId] = useState<string>("all");
   const [filterTimId, setFilterTimId] = useState<string>("all");
   const updateMutation = useUpdateRKKetua();

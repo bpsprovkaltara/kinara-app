@@ -242,7 +242,7 @@ kinara-app/
 │   │   │   ├── AuthorizationError.ts
 │   │   │   └── ConflictError.ts
 │   │   └── policies/          # Authorization policies
-│   │       ├── role-policy.ts         # isKepala, isKepalaOrUmum, canAccessIKU/Pegawai, getScopedTimFilters
+│   │       ├── role-policy.ts         # isKepala, isKepalaOrUmum, isSuperAdmin, assertCanManageRoles, canAccessIKU/Pegawai, getScopedTimFilters
 │   │       ├── access-rk-anggota-policy.ts
 │   │       ├── access-aktivitas-policy.ts
 │   │       ├── access-kegiatan-policy.ts
@@ -390,7 +390,7 @@ session.user = {
   id: string,
   email: string,
   name: string,
-  role: 'KEPALA' | 'UMUM' | 'PEGAWAI' | 'AUDITOR',
+  role: 'SUPER_ADMIN' | 'KEPALA' | 'UMUM' | 'PEGAWAI' | 'AUDITOR',
   pegawai?: {
     id: string,
     nip: string,
@@ -504,6 +504,7 @@ Request masuk ke resource (mis. RK Anggota)
   │
   ├─ 2. Role check (untuk resource organisasi) — src/application/policies/role-policy.ts:
   │       └── isKepala(session) (IKU only) / isKepalaOrUmum(session) (KEPALA + UMUM)
+  │           SUPER_ADMIN lolos keduanya, dan lintas satker untuk IKU (ADR 0013)
   │
   └─ 3. Ownership/Team check (untuk resource hierarki):
           ├── evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, rkAnggotaId)
@@ -516,6 +517,8 @@ Request masuk ke resource (mis. RK Anggota)
 ```
 
 **Matrix Akses:**
+
+SUPER_ADMIN (ADR 0013) memegang semua hak KEPALA dan UMUM di semua satker, dan satu-satunya role yang boleh mengelola akun Super Admin. Super Admin aktif terakhir tidak bisa dihapus, dinonaktifkan, atau diganti role-nya.
 
 | Resource | KEPALA / UMUM | Ketua Tim | Anggota Tim |
 |----------|---------------|-----------|-------------|
@@ -614,7 +617,7 @@ PeriodeKinerja
 
 | Enum | Nilai |
 |------|-------|
-| `OrganizationRole` | KEPALA, UMUM, PEGAWAI, AUDITOR (Ketua Tim dari `AnggotaTim.isKetua`, ADR 0010) |
+| `OrganizationRole` | SUPER_ADMIN, KEPALA, UMUM, PEGAWAI, AUDITOR (Ketua Tim dari `AnggotaTim.isKetua`, ADR 0010) |
 | `JenisJabatan` | JPT, ADMINISTRATOR, PENGAWAS, PELAKSANA, FUNGSIONAL |
 | `StatusPegawai` | AKTIF, CUTI, PENSIUN, PINDAH, NON_AKTIF |
 | `RKStatus` | DRAFT, DIAJUKAN, DISETUJUI, REVISI, FINAL |
@@ -646,7 +649,7 @@ PeriodeKinerja
 | `Jabatan` | Referensi jabatan KIPAPP + `Pegawai.jabatanId` | CRUD `/api/v1/jabatan` |
 | `Bahan` | Library materi per `UnitKerja` | CRUD `/api/v1/bahan` |
 
-Mutasi Wilayah/Jabatan dibatasi **KEPALA** dan **UMUM**. Seed awal: Kaltara + mapping jabatan KIPAPP.
+Mutasi Wilayah/Jabatan dibatasi **KEPALA**, **UMUM**, dan **SUPER_ADMIN**. Seed awal: Kaltara + mapping jabatan KIPAPP.
 
 #### Bahan library
 
@@ -664,13 +667,15 @@ Staging ringan: `kipapp_raw_payload` + `kipapp_import_batch`. Pipeline:
    Scope `rk_proyek` juga didukung.
 4. `POST .../raw-payloads/[id]/reprocess` — replay transform tanpa duplikasi entity (idempotensi hash).
 
+Anggota tim/proyek yang belum terdaftar di Kinara dilewati dan dilaporkan (`PEGAWAI_UNRESOLVED`, status `PARTIAL`); tim, proyek, dan anggota lain tetap masuk. RK milik orang itu gagal sampai ia terdaftar dan impor diulang. Bila tidak ada anggota yang dikenali atau ada baris tanpa NIP valid, impor tidak mengakhiri keanggotaan siapa pun di tim itu. Pegawai terhapus yang ID KIPAPP-nya masih tertaut tetap menggagalkan entri.
+
 #### Aktivitas dual-path (M3)
 
 `Aktivitas` biasanya punya `rkAnggotaId`; sejak M2 boleh null (belum tertaut, dimiliki `pegawaiId`, tanpa `kegiatanId`/`siklusId`). `kegiatanId` opsional. Jika `kegiatanId` terisi, use case memvalidasi `Kegiatan.proyekId === RKAnggota.proyekId` (gagal → error validasi). Tabel `kegiatan_rk_anggota` dihapus; relasi Kegiatan↔RKAnggota **derived** dari baris `aktivitas`.
 
 #### Proyek multi-PIC
 
-`Proyek.picId` diganti `proyek_pic` (many-to-many + flag `isPrimary`). API proyek memetakan field `pic` dari PIC primary untuk kompatibilitas UI lama.
+`Proyek.picId` diganti `proyek_pic` (many-to-many + flag `isPrimary`). API proyek memetakan field `pic` dari PIC primary untuk kompatibilitas UI lama. Bila KIPAPP punya beberapa admin per proyek, impor mempertahankan PIC utama yang masih admin; selain itu admin pertama menurut urutan KIPAPP. Bila KIPAPP tidak menunjuk admin, PIC utama di Kinara tidak diubah.
 
 ### 5.7 Future work
 

@@ -6,7 +6,7 @@ Kinara's UI is built on the BPS design system, distributed as the shadcn registr
 
 Build a calm, dense, professional government productivity interface for performance planning and task management. The UI should feel operational rather than promotional: compact headers, clear tables, restrained cards, obvious navigation, and minimal decoration.
 
-Do not create a marketing landing page when implementing an app screen. The first screen should be the actual dashboard or work surface.
+Do not create a marketing landing page when implementing an app screen. The first screen should be the actual dashboard or work surface. The exceptions are the two signed-out pages, `/` (`src/presentation/components/landing/`) and `/login`, which share the palette in `src/styles/landing.css` and the woven cloth (`landing/cloth.tsx`). Do not reuse those colors in app screens.
 
 ## Source Files
 
@@ -17,7 +17,7 @@ Do not create a marketing landing page when implementing an app screen. The firs
 - Kinara components: `src/presentation/components/shared/`, `layout/`, `ui/` and the module folders
 - Class merger: `src/shared/utils/cn.ts` (re-exports the registry copy in `src/shared/lib/utils.ts`)
 - Icons: `lucide-react`
-- Fonts: Geist Sans (`geist/font/sans`) for UI, Fraunces (`next/font/google`, `font-serif`) for display headings on the login page
+- Fonts: Geist Sans (`geist/font/sans`) for UI, Fraunces (`next/font/google`, `font-display`) for the wordmark in the mobile shell
 
 There is no `tailwind.config.ts`. Tailwind 4 reads the theme from `@theme` blocks in `bps-tokens.css` and `globals.css`.
 
@@ -44,6 +44,8 @@ Use semantic tokens from `bps-tokens.css`, not raw palette shades, wherever a se
 | Charts | `chart-1` to `chart-10` |
 | Sidebar | `bg-sidebar`, `text-sidebar-foreground`, `sidebar-active`, `sidebar-hover` |
 
+The accent color is orange: `accent` / `brand-accent` (amber-500). Use it for active and selected states. `bps-tokens.css` sets `--sidebar-active` to BPS blue; `globals.css` overrides it with `--brand-accent`. Do not use blue for these states; it marks the info status, data series (`chart-*`) and categories.
+
 Raw palettes (`navy-*`, `amber-*`, `emerald-*`, `crimson-*`, `warm-*`, `slate-*`) come from the same file and are acceptable for decoration that has no semantic token.
 
 Text on tinted backgrounds must reach WCAG AA (4.5:1). `text-muted-foreground` and `text-success` fail on several tinted surfaces (for example inactive tabs on `bg-muted`, or success text on `success-bg`); use `text-content-secondary` or `text-content-primary` there. Danger text on `bg-card` (warm-100) uses `text-crimson-700`, because `text-feedback-danger` reaches only 4.24:1 on it. The E2E suite runs axe with `color-contrast` enabled.
@@ -66,7 +68,7 @@ The personality:
 Avoid:
 
 - Oversized hero sections.
-- Decorative gradients, blobs, or abstract illustrations outside the login page.
+- Decorative gradients, blobs, or abstract illustrations.
 - Marketing-style cards for every section.
 - Large rounded pills for ordinary controls.
 - Text that explains the UI instead of letting controls speak for themselves.
@@ -93,9 +95,26 @@ Dashboard:
 Forms:
 
 - Use registry `Label`, `Input`, `Select`, `Textarea`, and visible validation errors (`FormError`).
+- Dates never use native `date` or `datetime-local` inputs. Use registry `DatePicker`/`DateRangePicker`; for forms that hold `yyyy-MM-dd` strings use `shared/date-field.tsx`, and for a date with a time use `shared/date-time-picker.tsx`.
 - Keep submit actions right-aligned in dialogs.
 - Use destructive confirmation dialogs (`confirm-action-dialog`) for delete actions.
 - Use `disabled` states while submitting.
+
+Form containers and sizes follow the design system's [form containers](https://github.com/bpsprovkaltara/design-system/blob/main/docs/form-containers.md), which holds the full rules and wins if this summary differs:
+
+| Fields | Container | `className` |
+| --- | --- | --- |
+| 1–3 | Modal (`registry-ui/dialog`) | `sm:max-w-md max-h-[85vh] overflow-y-auto` |
+| 4–6, or a picker | Modal | `sm:max-w-lg max-h-[85vh] overflow-y-auto` |
+| 7–10 | Drawer (`shared/form-sheet.tsx`) | `sm:max-w-xl lg:max-w-xl` |
+| 11–15, or rows the user can add | Drawer | `sm:max-w-xl lg:max-w-2xl` |
+| More than 15, or any form with steps, tabs, a searchable table or another form inside | Page of the record, like `/proyek/[id]` | none |
+
+- Every input counts, optional ones too; a date range is two.
+- The same record uses one form component, one container and one size everywhere, for create and edit.
+- Always pass the drawer size: the local `FormSheet` defaults to 512px, narrower than the standard. Always write the `sm:` prefix: `max-w-2xl` alone leaves a modal at 512px.
+- Ask before closing a form with unsaved input; a click outside closes modals and drawers alike. Copy the pattern in `kegiatan/kegiatan-form-sheet.tsx`.
+- Older forms do not all follow this yet. Do not copy the container of a neighboring form: count the fields. Not yet moved: Proyek, Pegawai, Aktivitas inside a project, Buat Tim, and Kelola Anggota Tim.
 
 Task views:
 
@@ -106,7 +125,7 @@ Task views:
 
 - Icon-only buttons must have tooltips or accessible labels.
 - Use Lucide icons for common actions.
-- Overlays animate with `animate-in`/`animate-out` from `tw-animate-css`. Kinara-only animations (`animate-fade-up`, `animate-aurora`, `animate-grid-pan`, `animate-grid-sweep`, `animate-pulse-once`) are defined in `globals.css` and are disabled under `prefers-reduced-motion`.
+- Overlays animate with `animate-in`/`animate-out` from `tw-animate-css`. The Kinara-only `animate-pulse-once` is defined in `globals.css`.
 - Do not animate table rows in ways that shift content.
 
 ## Motion

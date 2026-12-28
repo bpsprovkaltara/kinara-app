@@ -54,8 +54,6 @@ import {
 } from "@/presentation/hooks/use-rk-anggota";
 import {
   useKegiatanList,
-  useCreateKegiatan,
-  useUpdateKegiatan,
   useDeleteKegiatan,
 } from "@/presentation/hooks/use-kegiatan";
 import { AssignTaskDialog } from "@/presentation/components/proyek/assign-task-dialog";
@@ -69,8 +67,7 @@ import { ProyekDetailDeleteDialog } from "@/presentation/components/proyek/proye
 import { ProyekRkCreateDialog } from "@/presentation/components/proyek/proyek-rk-create-dialog";
 import { ProyekRkEditDialog } from "@/presentation/components/proyek/proyek-rk-edit-dialog";
 import { ProyekRkDeleteDialog } from "@/presentation/components/proyek/proyek-rk-delete-dialog";
-import { ProyekKegiatanCreateDialog, type KegiatanFormState } from "@/presentation/components/proyek/proyek-kegiatan-create-dialog";
-import { ProyekKegiatanEditDialog } from "@/presentation/components/proyek/proyek-kegiatan-edit-dialog";
+import { KegiatanFormSheet } from "@/presentation/components/kegiatan/kegiatan-form-sheet";
 import { ProyekKegiatanDeleteDialog } from "@/presentation/components/proyek/proyek-kegiatan-delete-dialog";
 import { type RKFormState } from "@/presentation/components/proyek/proyek-rk-create-dialog";
 
@@ -128,12 +125,12 @@ export default function ProyekDetailPage() {
   });
 
   // Kegiatan CRUD states
-  const [kegiatanCreateOpen, setKegiatanCreateOpen] = useState(false);
-  const [kegiatanEditOpen, setKegiatanEditOpen] = useState(false);
+  const [kegiatanFormOpen, setKegiatanFormOpen] = useState(false);
+  /** Kegiatan di drawer form; null = tambah baru. */
+  const [editedKegiatan, setEditedKegiatan] = useState<any>(null);
   const [kegiatanDeleteOpen, setKegiatanDeleteOpen] = useState(false);
   const [selectedKegiatan, setSelectedKegiatan] = useState<any>(null);
   const [expandedKegiatanId, setExpandedKegiatanId] = useState<string | null>(null);
-  const [kegiatanForm, setKegiatanForm] = useState({ code: "", name: "", description: "", lokasi: "", output: "", metode: "", catatan: "", startDate: "", endDate: "" });
 
   // Queries
   const { data: proyekRes, isLoading, isError } = useProyek(id);
@@ -151,8 +148,6 @@ export default function ProyekDetailPage() {
   const createRKMutation = useCreateRKAnggota();
   const updateRKMutation = useUpdateRKAnggota();
   const deleteRKMutation = useDeleteRKAnggota();
-  const createKegiatanMutation = useCreateKegiatan();
-  const updateKegiatanMutation = useUpdateKegiatan();
   const deleteKegiatanMutation = useDeleteKegiatan();
   const addMemberMutation = { isPending: false, mutateAsync: async (_: any) => {} };
   const removeMemberMutation = { isPending: false, mutateAsync: async (_: any) => {} };
@@ -217,36 +212,6 @@ export default function ProyekDetailPage() {
   }
 
   // Kegiatan handlers
-  async function handleCreateKegiatan() {
-    if (!kegiatanForm.name) return;
-    try {
-      await createKegiatanMutation.mutateAsync({
-        proyekId: id,
-        code: kegiatanForm.code || undefined,
-        name: kegiatanForm.name,
-        description: kegiatanForm.description || undefined,
-        startDate: kegiatanForm.startDate || null,
-        endDate: kegiatanForm.endDate || null,
-      } as any);
-      setKegiatanCreateOpen(false);
-      setKegiatanForm({ code: "", name: "", description: "", lokasi: "", output: "", metode: "", catatan: "", startDate: "", endDate: "" });
-    } catch {}
-  }
-
-  async function handleUpdateKegiatan() {
-    if (!selectedKegiatan) return;
-    try {
-      await updateKegiatanMutation.mutateAsync({
-        id: selectedKegiatan.id,
-        name: kegiatanForm.name,
-        description: kegiatanForm.description || undefined,
-        startDate: kegiatanForm.startDate || null,
-        endDate: kegiatanForm.endDate || null,
-      } as any);
-      setKegiatanEditOpen(false);
-    } catch {}
-  }
-
   async function handleDeleteKegiatan() {
     if (!selectedKegiatan) return;
     try {
@@ -473,22 +438,8 @@ export default function ProyekDetailPage() {
               expandedKegiatanId={expandedKegiatanId}
               readOnly={readOnly}
               onToggleExpand={(kegiatanId) => setExpandedKegiatanId(expandedKegiatanId === kegiatanId ? null : kegiatanId)}
-              onCreateKegiatan={() => { setKegiatanForm({ code: "", name: "", description: "", lokasi: "", output: "", metode: "", catatan: "", startDate: "", endDate: "" }); setKegiatanCreateOpen(true); }}
-              onEditKegiatan={(keg) => {
-                setSelectedKegiatan(keg);
-                setKegiatanForm({
-                  code: keg.code ?? "",
-                  name: keg.name,
-                  description: keg.description ?? "",
-                  lokasi: keg.lokasi ?? "",
-                  output: keg.output ?? "",
-                  metode: keg.metode ?? "",
-                  catatan: keg.catatan ?? "",
-                  startDate: keg.startDate ? keg.startDate.split("T")[0] : "",
-                  endDate: keg.endDate ? keg.endDate.split("T")[0] : "",
-                });
-                setKegiatanEditOpen(true);
-              }}
+              onCreateKegiatan={() => { setEditedKegiatan(null); setKegiatanFormOpen(true); }}
+              onEditKegiatan={(keg) => { setEditedKegiatan(keg); setKegiatanFormOpen(true); }}
               onDeleteKegiatan={(keg) => { setSelectedKegiatan(keg); setKegiatanDeleteOpen(true); }}
             />
           </TabsContent>
@@ -582,24 +533,13 @@ export default function ProyekDetailPage() {
         />
 
         {/* ==================== KEGIATAN DIALOGS ==================== */}
-        {/* Create Kegiatan */}
-        <ProyekKegiatanCreateDialog
-          open={kegiatanCreateOpen}
-          onOpenChange={setKegiatanCreateOpen}
-          kegiatanForm={kegiatanForm}
-          setKegiatanForm={setKegiatanForm}
-          onSubmit={handleCreateKegiatan}
-          isPending={createKegiatanMutation.isPending}
-        />
-
-        {/* Edit Kegiatan */}
-        <ProyekKegiatanEditDialog
-          open={kegiatanEditOpen}
-          onOpenChange={setKegiatanEditOpen}
-          kegiatanForm={kegiatanForm}
-          setKegiatanForm={setKegiatanForm}
-          onSubmit={handleUpdateKegiatan}
-          isPending={updateKegiatanMutation.isPending}
+        {/* Tambah dan edit Kegiatan */}
+        <KegiatanFormSheet
+          open={kegiatanFormOpen}
+          onOpenChange={setKegiatanFormOpen}
+          kegiatan={editedKegiatan}
+          proyekId={id}
+          context="project"
         />
 
         {/* Delete Kegiatan */}

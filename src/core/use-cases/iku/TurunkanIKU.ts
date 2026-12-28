@@ -22,6 +22,8 @@ export interface TurunkanIKURequest {
   actorPegawaiId: string;
   /** unitKerjaId aktor (harus sama dengan IKU.unitKerjaId) */
   actorUnitKerjaId: string;
+  /** Super Admin: bertindak untuk satker mana pun (ADR 0013). */
+  actorSemuaSatker?: boolean;
 }
 
 type TurunkanIKUValue = {
@@ -52,12 +54,12 @@ export class TurunkanIKUUseCase {
       }
 
       // 3. Validasi: aktor harus berasal dari unit yang sama dengan IKU
-      if (iku.unitKerjaId && iku.unitKerjaId !== request.actorUnitKerjaId) {
+      if (!request.actorSemuaSatker && iku.unitKerjaId && iku.unitKerjaId !== request.actorUnitKerjaId) {
         return err(new AuthorizationError('IKU bukan milik unit kerja aktor'));
       }
 
       // 4. Ambil semua satker turunan langsung (Kab/Kota)
-      const turunan = await this.unitKerjaRepository.findTurunan(request.actorUnitKerjaId);
+      const turunan = await this.unitKerjaRepository.findTurunan(iku.unitKerjaId ?? request.actorUnitKerjaId);
 
       if (turunan.length === 0) {
         return ok({ created: [], skipped: 0 });

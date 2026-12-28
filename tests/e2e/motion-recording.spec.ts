@@ -95,10 +95,12 @@ test.describe('rekaman gerak desktop', () => {
       await expect(sheet).toBeHidden();
       await pause();
 
-      await page.getByRole('button', { name: 'Status', exact: true }).click();
-      await expect(page.getByText('In Progress', { exact: true }).first()).toBeVisible();
+      const inProgress = page.getByRole('group', { name: 'Filter status' }).getByRole('button', { name: /^In Progress/ });
+      await inProgress.click();
+      await expect(inProgress).toHaveAttribute('aria-pressed', 'true');
       await pause();
-      await page.keyboard.press('Escape');
+      await inProgress.click();
+      await expect(inProgress).toHaveAttribute('aria-pressed', 'false');
       await pause();
 
       const views = page.getByRole('tablist', { name: 'Tampilan aktivitas' });

@@ -1,5 +1,5 @@
 /**
- * Modul: Service worker background ekstensi Kinara KIPAPP Bridge (v0.1.0).
+ * Modul: Service worker background ekstensi Kinara KIPAPP Bridge (v0.2.0).
  * Tanggung jawab: Mendaftarkan listener `chrome.runtime.onMessageExternal`
  * ke handler pesan allowlist (headless, tanpa popup, tanpa kredensial Kinara).
  */
@@ -14,6 +14,12 @@ import {
   createExtensionMessageHandler,
   type ExtensionMessageSender,
 } from './message-handler';
+import {
+  createKipappSession,
+  watchKipappAuth,
+  type SendHeadersEvent,
+  type SessionStorageArea,
+} from './kipapp-session';
 
 interface ChromeRuntimeLike {
   getManifest?: () => { version?: string };
@@ -28,10 +34,23 @@ interface ChromeRuntimeLike {
   };
 }
 
-const chromeRuntime = (globalThis as { chrome?: { runtime?: ChromeRuntimeLike } }).chrome?.runtime;
+const chromeApi = (
+  globalThis as unknown as {
+    chrome: {
+      runtime?: ChromeRuntimeLike;
+      storage: { session: SessionStorageArea };
+      webRequest: { onSendHeaders: SendHeadersEvent };
+    };
+  }
+).chrome;
+const chromeRuntime = chromeApi.runtime;
 const manifestVersion = chromeRuntime?.getManifest?.().version ?? KIPAPP_EXTENSION_VERSION;
 
-const kipappAdapter = createKipappAdapter();
+const session = createKipappSession(chromeApi.storage.session);
+// Didaftarkan sinkron di tingkat atas agar Chrome membangunkan service worker saat KIPAPP dipakai.
+watchKipappAuth(chromeApi.webRequest.onSendHeaders, session);
+
+const kipappAdapter = createKipappAdapter({ session });
 
 const handleMessage = createExtensionMessageHandler({
   version: manifestVersion,
@@ -40,7 +59,7 @@ const handleMessage = createExtensionMessageHandler({
     'PING',
     'GET_ACTIVE_PROFILE',
     'FETCH_IMPORT_SCOPE',
-    'PUSH_PELAKSANAAN_SEGMENT',
+    // PUSH_PELAKSANAAN_SEGMENT sengaja dimatikan: endpoint tulisnya belum dicocokkan dengan KIPAPP asli.
   ],
   allowedOrigins: DEFAULT_ALLOWED_KINARA_ORIGINS,
   kipappAdapter,

@@ -21,7 +21,7 @@ import { auth } from '@/infrastructure/auth/auth';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { invalidateDashboardAndSearch } from '@/infrastructure/cache/api-cache-invalidation';
 import { unwrap } from '@/interface-adapters/http/unwrap';
-import { isKepalaOrUmum } from '@/application/policies/role-policy';
+import { assertCanManageRoles, isKepalaOrUmum } from '@/application/policies/role-policy';
 import { isMenaraReadOnly } from '@/shared/config/menara-feature';
 
 type Params = { params: Promise<{ id: string }> };
@@ -72,6 +72,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       throw new ValidationError('Validation failed', validation.error.errors);
     }
 
+    const { pegawai: target } = unwrap(await resolveGetPegawaiUseCase().execute({ id }));
+    assertCanManageRoles(session, target.role, validation.data.role);
+
     const useCase = resolveUpdatePegawaiUseCase();
     const result = unwrap(await useCase.execute({ id, data: validation.data }));
 
@@ -99,6 +102,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
 
     if (isMenaraReadOnly()) throw new AuthorizationError('Data pegawai dikelola melalui Menara');
     const { id } = await params;
+    const { pegawai: target } = unwrap(await resolveGetPegawaiUseCase().execute({ id }));
+    assertCanManageRoles(session, target.role);
     unwrap(await resolveDeletePegawaiUseCase().execute({ id }));
     await invalidateDashboardAndSearch();
     return NextResponse.json({ success: true });

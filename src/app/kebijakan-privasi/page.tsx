@@ -1,8 +1,9 @@
 /**
  * Modul: Halaman publik: /kebijakan-privasi
  * Tanggung jawab: Kebijakan privasi Kinara yang bisa dibuka tanpa login, untuk layar
- *   persetujuan Google OAuth. Isinya harus mengikuti perilaku kode login Google dan
- *   unggah Google Drive; ubah halaman ini bila scope atau penyimpanan token berubah.
+ *   persetujuan Google OAuth dan Chrome Web Store. Isinya harus mengikuti perilaku kode login
+ *   Google, unggah Google Drive, dan ekstensi KIPAPP; ubah halaman ini bila scope, izin
+ *   ekstensi, atau penyimpanan token berubah.
  *   Teks dalam kurung siku adalah isian yang wajib dilengkapi pengelola sebelum dipakai.
  */
 
@@ -95,6 +96,35 @@ export default function KebijakanPrivasiPage() {
         <p>
           Memutus koneksi tidak menghapus berkas yang sudah ada di Drive Anda, dan tautan bukti dukung yang sudah tersimpan
           tetap bisa dibuka sampai Anda menghapus atau berhenti membagikan berkasnya.
+        </p>
+      </Bagian>
+
+      <Bagian judul="Ekstensi Kinara KIPAPP Bridge">
+        <p>
+          Ekstensi peramban ini punya satu tujuan: mengimpor data kinerja dari KIPAPP ke Kinara. Ekstensi hanya bekerja di
+          situs KIPAPP (<code>kipapp.bps.go.id</code>) dan hanya menerima perintah dari situs Kinara. Ekstensi tidak
+          membaca situs lain atau riwayat penelusuran Anda.
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            <strong>Sesi KIPAPP.</strong> Ekstensi membaca token login dari permintaan halaman KIPAPP yang Anda buka.
+            Token disimpan sementara di memori peramban, hilang saat peramban ditutup, hanya dipakai untuk mengambil data
+            dari KIPAPP, dan tidak pernah dikirim ke Kinara. Ekstensi tidak membaca kata sandi Anda.
+          </li>
+          <li>
+            <strong>Identitas.</strong> NIP pada sesi KIPAPP dikirim ke halaman Kinara untuk memastikan akun KIPAPP dan
+            akun Kinara milik orang yang sama.
+          </li>
+          <li>
+            <strong>Data kinerja.</strong> Saat Anda menekan tombol impor, data tim, proyek, dan rencana kinerja yang
+            boleh dilihat akun KIPAPP Anda dikirim ke Kinara dan disimpan di sana. Data itu memuat nama, NIP, dan jabatan
+            anggotanya.
+          </li>
+        </ul>
+        <p>
+          Data dari ekstensi tidak dijual, tidak dipakai untuk iklan, dan tidak diberikan kepada pihak lain. Penggunaannya
+          mengikuti <em>Chrome Web Store User Data Policy</em>, termasuk persyaratan Penggunaan Terbatas (
+          <em>Limited Use</em>). Anda bisa menghentikannya kapan saja dengan menghapus ekstensi dari peramban.
         </p>
       </Bagian>
 

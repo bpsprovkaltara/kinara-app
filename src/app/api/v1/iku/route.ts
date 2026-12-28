@@ -25,7 +25,7 @@ import {
 import { created, ok } from "@/interface-adapters/http/api-response";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { invalidatePlanningViews } from "@/infrastructure/cache/api-cache-invalidation";
-import { unitScopeOf, getUnitKerjaIdFromSession } from "@/application/policies/unit-scope-policy";
+import { unitScopeForSession, getUnitKerjaIdFromSession } from "@/application/policies/unit-scope-policy";
 import { isKepala, canAccessIKU } from "@/application/policies/role-policy";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { isKetuaOfAnyActiveTim } from "@/application/policies/team-membership";
@@ -62,8 +62,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Batasi hasil berdasarkan unit yang dapat dibaca aktor
-    const unitKerjaId = getUnitKerjaIdFromSession(session);
-    const scope = await unitScopeOf(prisma, unitKerjaId);
+    const scope = await unitScopeForSession(prisma, session);
 
     const useCase = resolveListIKUUseCase();
     const result = unwrap(await useCase.execute({
@@ -107,7 +106,7 @@ export async function POST(request: NextRequest) {
 
     // Verifikasi aktor hanya boleh membuat IKU untuk unit kerjanya sendiri
     const actorUnitKerjaId = getUnitKerjaIdFromSession(session);
-    const scope = await unitScopeOf(prisma, actorUnitKerjaId);
+    const scope = await unitScopeForSession(prisma, session);
     const targetUnitKerjaId = validation.data.unitKerjaId ?? actorUnitKerjaId;
 
     if (!targetUnitKerjaId || !scope.writeUnitIds.includes(targetUnitKerjaId)) {

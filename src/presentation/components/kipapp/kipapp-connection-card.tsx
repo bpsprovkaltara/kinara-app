@@ -26,7 +26,10 @@ import {
 } from '@/presentation/components/registry-ui/card';
 import { Badge } from '@/presentation/components/registry-ui/badge';
 import { Button } from '@/presentation/components/registry-ui/button';
-import type { KipappConnectionStatus } from '@/presentation/hooks/use-kipapp-connection';
+import type {
+  KipappConnectionState,
+  KipappConnectionStatus,
+} from '@/presentation/hooks/use-kipapp-connection';
 import {
   useKipappIdentityGuard,
   type KipappIdentityGuardState,
@@ -68,6 +71,111 @@ export interface KipappConnectionCardProps {
   guard?: KipappIdentityGuardState;
 }
 
+/**
+ * Penjelasan dan tombol tindakan untuk status koneksi selain `connected`.
+ * Dipakai bersama oleh kartu penuh dan status ringkas di halaman Aktivitas Saya.
+ */
+export function KipappConnectionDetail({ connection }: { connection: KipappConnectionState }) {
+  const {
+    status,
+    version,
+    minExtensionVersion,
+    installUrl,
+    browserReason,
+    isChecking,
+    checkConnection,
+  } = connection;
+
+  return (
+    <>
+      {status === 'not_installed' && (
+        <div className="space-y-3 rounded-lg border border-amber-200/80 bg-amber-50/50 p-4 dark:border-amber-900 dark:bg-amber-950/20">
+          <div className="space-y-1 text-sm">
+            <p className="font-medium text-foreground">
+              Ekstensi jembatan KIPAPP belum terdeteksi di peramban Anda.
+            </p>
+            <p className="text-content-secondary">
+              Pasang ekstensi satu kali melalui Chrome Web Store, lalu kembali ke tab ini. Status akan otomatis berubah menjadi Terhubung.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild size="sm">
+              <a href={installUrl} target="_blank" rel="noopener noreferrer">
+                <Download className="mr-2 h-4 w-4" aria-hidden />
+                Pasang Ekstensi (1 Klik)
+                <ExternalLink className="ml-1.5 h-3.5 w-3.5" aria-hidden />
+              </a>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void checkConnection()}
+              disabled={isChecking}
+            >
+              <RefreshCw className={`mr-2 h-4 w-4 ${isChecking ? 'animate-spin' : ''}`} aria-hidden />
+              Periksa Ulang
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {status === 'update_required' && (
+        <div className="space-y-3 rounded-lg border border-orange-200/80 bg-orange-50/50 p-4 dark:border-orange-900 dark:bg-orange-950/20">
+          <div className="space-y-1 text-sm">
+            <p className="font-medium text-foreground">
+              Versi ekstensi Anda (v{version}) lebih lama dari versi minimum yang disyaratkan (v{minExtensionVersion}).
+            </p>
+            <p className="text-content-secondary">
+              Aksi Impor dan Kirim KIPAPP ditahan sementara hingga ekstensi diperbarui agar protokol pertukaran data tetap sinkron.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild size="sm">
+              <a href={installUrl} target="_blank" rel="noopener noreferrer">
+                <Download className="mr-2 h-4 w-4" aria-hidden />
+                Perbarui Ekstensi
+                <ExternalLink className="ml-1.5 h-3.5 w-3.5" aria-hidden />
+              </a>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void checkConnection()}
+              disabled={isChecking}
+            >
+              <RefreshCw className={`mr-2 h-4 w-4 ${isChecking ? 'animate-spin' : ''}`} aria-hidden />
+              Periksa Ulang
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {status === 'unsupported_browser' && (
+        <div className="space-y-1 rounded-lg border border-border-default bg-muted/40 p-4 text-sm">
+          <p className="font-medium text-foreground">
+            {browserReason === 'MOBILE_DEVICE'
+              ? 'Integrasi ekstensi KIPAPP tidak tersedia pada perangkat mobile.'
+              : 'Peramban ini tidak mendukung ekstensi jembatan KIPAPP.'}
+          </p>
+          <p className="text-content-secondary">
+            Silakan buka Web Kinara menggunakan <strong>Google Chrome</strong> atau{' '}
+            <strong>Microsoft Edge</strong> di komputer desktop untuk menjalankan Impor dan Kirim ke KIPAPP.
+          </p>
+        </div>
+      )}
+
+      {status === 'checking' && (
+        <div className="flex items-center gap-2 rounded-lg border border-border-default bg-muted/30 p-4 text-sm text-content-secondary">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <span>Menghubungi ekstensi jembatan KIPAPP di peramban...</span>
+        </div>
+      )}
+    </>
+  );
+}
+
 /** Komponen kartu status koneksi jembatan ekstensi KIPAPP beserta Identity Guard. */
 export function KipappConnectionCard({
   className,
@@ -79,9 +187,6 @@ export function KipappConnectionCard({
   const {
     status,
     version,
-    minExtensionVersion,
-    installUrl,
-    browserReason,
     isChecking,
     checkConnection,
   } = guard.connection;
@@ -140,90 +245,7 @@ export function KipappConnectionCard({
           </div>
         )}
 
-        {status === 'not_installed' && (
-          <div className="space-y-3 rounded-lg border border-amber-200/80 bg-amber-50/50 p-4 dark:border-amber-900 dark:bg-amber-950/20">
-            <div className="space-y-1 text-sm">
-              <p className="font-medium text-foreground">
-                Ekstensi jembatan KIPAPP belum terdeteksi di peramban Anda.
-              </p>
-              <p className="text-content-secondary">
-                Pasang ekstensi satu kali melalui Chrome Web Store, lalu kembali ke tab ini. Status akan otomatis berubah menjadi Terhubung.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button asChild size="sm">
-                <a href={installUrl} target="_blank" rel="noopener noreferrer">
-                  <Download className="mr-2 h-4 w-4" aria-hidden />
-                  Pasang Ekstensi (1 Klik)
-                  <ExternalLink className="ml-1.5 h-3.5 w-3.5" aria-hidden />
-                </a>
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void checkConnection()}
-                disabled={isChecking}
-              >
-                <RefreshCw className={`mr-2 h-4 w-4 ${isChecking ? 'animate-spin' : ''}`} aria-hidden />
-                Periksa Ulang
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {status === 'update_required' && (
-          <div className="space-y-3 rounded-lg border border-orange-200/80 bg-orange-50/50 p-4 dark:border-orange-900 dark:bg-orange-950/20">
-            <div className="space-y-1 text-sm">
-              <p className="font-medium text-foreground">
-                Versi ekstensi Anda (v{version}) lebih lama dari versi minimum yang disyaratkan (v{minExtensionVersion}).
-              </p>
-              <p className="text-content-secondary">
-                Aksi Impor dan Kirim KIPAPP ditahan sementara hingga ekstensi diperbarui agar protokol pertukaran data tetap sinkron.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button asChild size="sm">
-                <a href={installUrl} target="_blank" rel="noopener noreferrer">
-                  <Download className="mr-2 h-4 w-4" aria-hidden />
-                  Perbarui Ekstensi
-                  <ExternalLink className="ml-1.5 h-3.5 w-3.5" aria-hidden />
-                </a>
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void checkConnection()}
-                disabled={isChecking}
-              >
-                <RefreshCw className={`mr-2 h-4 w-4 ${isChecking ? 'animate-spin' : ''}`} aria-hidden />
-                Periksa Ulang
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {status === 'unsupported_browser' && (
-          <div className="space-y-1 rounded-lg border border-border-default bg-muted/40 p-4 text-sm">
-            <p className="font-medium text-foreground">
-              {browserReason === 'MOBILE_DEVICE'
-                ? 'Integrasi ekstensi KIPAPP tidak tersedia pada perangkat mobile.'
-                : 'Peramban ini tidak mendukung ekstensi jembatan KIPAPP.'}
-            </p>
-            <p className="text-content-secondary">
-              Silakan buka Web Kinara menggunakan <strong>Google Chrome</strong> atau{' '}
-              <strong>Microsoft Edge</strong> di komputer desktop untuk menjalankan Impor dan Kirim ke KIPAPP.
-            </p>
-          </div>
-        )}
-
-        {status === 'checking' && (
-          <div className="flex items-center gap-2 rounded-lg border border-border-default bg-muted/30 p-4 text-sm text-content-secondary">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            <span>Menghubungi ekstensi jembatan KIPAPP di peramban...</span>
-          </div>
-        )}
+        <KipappConnectionDetail connection={guard.connection} />
       </CardContent>
     </Card>
   );

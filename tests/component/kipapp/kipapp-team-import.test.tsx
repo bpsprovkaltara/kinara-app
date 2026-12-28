@@ -180,9 +180,11 @@ describe('Impor KIPAPP kontekstual Ketua Tim', () => {
           data: {
             batchId: `batch-${body.scope}`,
             rawPayloadId: `raw-${body.scope}`,
-            status: 'OK',
+            status: body.scope === 'tim_matriks' ? 'PARTIAL' : 'OK',
             counters: { inserted: 1, updated: 0, skipped: 0, failed: 0 },
-            errorDetails: [],
+            errorDetails: body.scope === 'tim_matriks'
+              ? [{ entryIndex: 0, code: 'PEGAWAI_UNRESOLVED', message: 'Orang Baru (NIP 199001012015011001) belum terdaftar di Kinara' }]
+              : [],
             reused: false,
             warnings: [],
           },
@@ -234,6 +236,9 @@ describe('Impor KIPAPP kontekstual Ketua Tim', () => {
     await waitFor(() => {
       expect(screen.getByText(/3 baru/i)).toBeTruthy();
     });
+    // Ketua Tim ikut melihat siapa yang dilewati.
+    expect(screen.getByText('Pegawai belum terdaftar (1):')).toBeTruthy();
+    expect(screen.getByText(/Orang Baru/)).toBeTruthy();
   });
 
   it('anggota biasa (isKetua = false) TIDAK melihat tombol Impor dari KIPAPP', () => {

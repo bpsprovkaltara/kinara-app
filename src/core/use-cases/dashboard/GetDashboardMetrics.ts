@@ -16,6 +16,7 @@ import {
   summarizeActivityStatusCountsByRkAnggota,
   sumActivitySummaries,
 } from '@/core/services/activity-aggregation';
+import { hasKepalaRights } from '@/shared/constants/role.constants';
 
 export class GetDashboardMetricsUseCase {
   constructor(private repo: IDashboardRepository) {}
@@ -26,7 +27,7 @@ export class GetDashboardMetricsUseCase {
       const { role, pegawaiId, unitKerjaId } = scope;
 
       // Filter scope by user role (All roles except KEPALA are scoped to their own data)
-      const isPegawaiOnly = role !== 'KEPALA';
+      const isPegawaiOnly = !hasKepalaRights(role);
 
       // Query yang hanya bergantung pada scope dijalankan paralel; sebelumnya
       // sekitar 10 await berurutan sehingga latensi DB terakumulasi.

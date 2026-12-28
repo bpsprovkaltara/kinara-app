@@ -8,6 +8,7 @@
 
 import { useState } from "react";
 import { useSession } from "next-auth/react";
+import { isAdminRole, isSuperAdminRole } from "@/shared/constants/role.constants";
 import { useRouter } from "next/navigation";
 import {
   Plus,
@@ -87,7 +88,7 @@ function StatusBadge({ status }: { status: string }) {
 export default function PegawaiPage() {
   const router = useRouter();
   const { data: session } = useSession();
-  const canSyncMenara = ["KEPALA", "UMUM"].includes(session?.user?.pegawai?.role ?? "");
+  const canSyncMenara = isAdminRole(session?.user?.pegawai?.role);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("");
@@ -386,49 +387,54 @@ export default function PegawaiPage() {
                             </TooltipTrigger>
                             <TooltipContent>Lihat Detail</TooltipContent>
                           </Tooltip>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 opacity-50 hover:opacity-100 focus-visible:opacity-100"
-                                aria-label={pegawai.user?.isActive !== false ? "Nonaktifkan" : "Aktifkan"}
-                                onClick={() => openToggleActive(pegawai)}
-                              >
-                                {pegawai.user?.isActive !== false ? (
-                                  <ToggleRight className="h-3.5 w-3.5 text-feedback-success" aria-hidden="true" />
-                                ) : (
-                                  <ToggleLeft className="h-3.5 w-3.5 text-content-secondary" aria-hidden="true" />
-                                )}
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              {pegawai.user?.isActive !== false ? "Nonaktifkan" : "Aktifkan"}
-                            </TooltipContent>
-                          </Tooltip>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 opacity-50 hover:opacity-100 focus-visible:opacity-100"
-                                aria-label="Reset Password"
-                                onClick={() => openResetPassword(pegawai)}
-                              >
-                                <KeyRound className="h-3.5 w-3.5 text-feedback-warning" aria-hidden="true" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Reset Password</TooltipContent>
-                          </Tooltip>
-                          {syncStatus?.readOnly === false && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Hapus" onClick={() => { setSelectedPegawai(pegawai); setDeleteOpen(true); }}>
-                                  <Trash2 className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Hapus</TooltipContent>
-                            </Tooltip>
+                          {/* Akun Super Admin hanya dikelola Super Admin (ditegakkan server). */}
+                          {(isSuperAdminRole(session?.user?.pegawai?.role) || !isSuperAdminRole(pegawai.role)) && (
+                            <>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 opacity-50 hover:opacity-100 focus-visible:opacity-100"
+                                    aria-label={pegawai.user?.isActive !== false ? "Nonaktifkan" : "Aktifkan"}
+                                    onClick={() => openToggleActive(pegawai)}
+                                  >
+                                    {pegawai.user?.isActive !== false ? (
+                                      <ToggleRight className="h-3.5 w-3.5 text-feedback-success" aria-hidden="true" />
+                                    ) : (
+                                      <ToggleLeft className="h-3.5 w-3.5 text-content-secondary" aria-hidden="true" />
+                                    )}
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  {pegawai.user?.isActive !== false ? "Nonaktifkan" : "Aktifkan"}
+                                </TooltipContent>
+                              </Tooltip>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 opacity-50 hover:opacity-100 focus-visible:opacity-100"
+                                    aria-label="Reset Password"
+                                    onClick={() => openResetPassword(pegawai)}
+                                  >
+                                    <KeyRound className="h-3.5 w-3.5 text-feedback-warning" aria-hidden="true" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Reset Password</TooltipContent>
+                              </Tooltip>
+                              {syncStatus?.readOnly === false && (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Hapus" onClick={() => { setSelectedPegawai(pegawai); setDeleteOpen(true); }}>
+                                      <Trash2 className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>Hapus</TooltipContent>
+                                </Tooltip>
+                              )}
+                            </>
                           )}
                         </div>
                       </TooltipProvider>

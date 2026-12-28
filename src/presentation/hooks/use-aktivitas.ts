@@ -83,6 +83,8 @@ interface AktivitasFilters {
   siklusId?: string;
   status?: string;
   search?: string;
+  /** Minta jumlah per status di seluruh hasil filter (`statusCounts`). */
+  includeStatusCounts?: boolean;
   page?: number;
   limit?: number;
 }

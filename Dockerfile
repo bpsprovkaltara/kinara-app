@@ -44,6 +44,11 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/prisma ./prisma
 # Prisma resolves its query engine from the generator output path at runtime.
 COPY --from=builder /app/src/infrastructure/database/prisma/generated-client ./src/infrastructure/database/prisma/generated-client
+# Perintah akun pertama (`bun run super-admin:create`) dan berkas src/ yang diimpornya.
+COPY --from=builder /app/scripts/create-super-admin.ts ./scripts/create-super-admin.ts
+COPY --from=builder /app/src/infrastructure/database/prisma/client.ts ./src/infrastructure/database/prisma/client.ts
+COPY --from=builder /app/src/infrastructure/auth/BunPasswordHasher.ts ./src/infrastructure/auth/BunPasswordHasher.ts
+COPY --from=builder /app/src/shared/utils/password.ts ./src/shared/utils/password.ts
 COPY --from=builder --chmod=755 /app/scripts/docker-entrypoint.sh ./scripts/docker-entrypoint.sh
 
 USER nextjs

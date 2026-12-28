@@ -8,6 +8,7 @@
 import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
 import type { StatusTautan } from '@/core/services/aktivitas-status-tautan';
 import { buildRKAnggotaScopeWhere } from './rk-anggota-list-scope';
+import { isAdminRole } from '@/shared/constants/role.constants';
 
 /** Konteks scope domain (bebas tipe Prisma) yang dikirim dari route. */
 export interface AktivitasListScope {
@@ -15,8 +16,6 @@ export interface AktivitasListScope {
   role: string;
   unitKerjaId: string | null;
 }
-
-const ADMIN_ROLES = new Set(['KEPALA', 'UMUM']);
 
 /**
  * Baris belum tertaut yang boleh dilihat aktor non-admin (M2 §4.4): milik
@@ -55,7 +54,7 @@ function buildUnlinkedVisibleWhere(pegawaiId: string): Prisma.AktivitasWhereInpu
 export function buildAktivitasScopeWhere(
   scope: AktivitasListScope,
 ): Prisma.AktivitasWhereInput {
-  if (ADMIN_ROLES.has(scope.role)) return {};
+  if (isAdminRole(scope.role)) return {};
 
   return {
     OR: [
