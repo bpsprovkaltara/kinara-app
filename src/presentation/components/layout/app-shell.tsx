@@ -37,7 +37,12 @@ interface PageTitleEntry {
 
 const PAGE_TITLES: PageTitleEntry[] = [
   { prefix: "/dashboard", title: "Ringkasan", description: "Ringkasan kinerja dan aktivitas Anda" },
-  { prefix: "/kegiatan", title: "Kegiatan", description: "Daftar kegiatan proyek" },
+  {
+    prefix: "/kegiatan",
+    title: "Kegiatan",
+    description: "Daftar kegiatan proyek",
+    detail: ["Bahan Kegiatan", "Dokumen dan tautan yang dilampirkan ke kegiatan"],
+  },
   { prefix: "/iku", title: "IKU", description: "Indikator Kinerja Utama" },
   {
     prefix: "/proyek",
@@ -68,6 +73,11 @@ const PAGE_TITLES: PageTitleEntry[] = [
     title: "Integrasi KIPAPP",
     description: "Kelola jembatan ekstensi dan sinkronisasi data KIPAPP",
     ownHeader: true,
+  },
+  {
+    prefix: "/integrasi/whatsapp",
+    title: "WhatsApp Gagal",
+    description: "Pemberitahuan WhatsApp yang tidak sampai ke pegawai",
   },
   { prefix: "/delegasi-tugas", title: "Delegasi Tugas", description: "", ownHeader: true },
 ];

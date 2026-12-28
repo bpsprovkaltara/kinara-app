@@ -4,8 +4,9 @@ import type { KegiatanFormRecord } from '@/presentation/components/kegiatan/kegi
 import { mockPageApi, renderPage } from '../pages/render-page';
 
 const proyek = { id: 'proyek-uji', code: 'PRY-01', name: 'Survei Harga' };
-const rkA = { id: 'rk-a', code: 'RKA-01', name: 'Pencacahan' };
-const rkB = { id: 'rk-b', code: 'RKA-02', name: 'Pengolahan' };
+const barisRk = (id: string, code: string, name: string, aktivitasCount: number) => ({
+  id, kegiatanId: 'kegiatan-uji', rkAnggotaId: id, rkAnggota: { code, name }, aktivitasCount,
+});
 const kegiatan: KegiatanFormRecord = {
   id: 'kegiatan-uji',
   proyekId: proyek.id,
@@ -16,10 +17,10 @@ const kegiatan: KegiatanFormRecord = {
   endDate: '2026-12-10T00:00:00.000Z',
 };
 
-let rkList = [rkA, rkB];
+const rkProyek = [barisRk('rk-a', 'RKA-01', 'Pencacahan', 2), barisRk('rk-b', 'RKA-02', 'Pengolahan', 0)];
+let ambilRk: () => Promise<unknown>;
 const apiGet = mock(async (path: string) => {
-  if (path === '/rk-anggota') return { data: rkList };
-  if (path === `/kegiatan/${kegiatan.id}/rk-anggota`) return { data: [{ id: 'join', kegiatanId: kegiatan.id, rkAnggotaId: rkA.id }] };
+  if (path === `/kegiatan/${kegiatan.id}/rk-anggota`) return ambilRk();
   throw new Error(`Permintaan tidak tersedia di tes: ${path}`);
 });
 const apiPost = mock<(path: string, data: unknown) => Promise<unknown>>(async () => ({ data: { id: 'baru' } }));
@@ -53,7 +54,7 @@ async function klik(name: string) {
 }
 
 beforeEach(() => {
-  rkList = [rkA, rkB];
+  ambilRk = async () => ({ data: rkProyek });
   apiPost.mockClear();
   apiPatch.mockClear();
 });
@@ -132,18 +133,41 @@ describe('isian yang belum disimpan', () => {
 });
 
 describe('KegiatanFormSheet di daftar Kegiatan', () => {
-  it('memilih RK Anggota satu-satunya tanpa menganggapnya perubahan', async () => {
-    rkList = [rkA];
-    const onOpenChange = setup({ context: 'list' });
-    const rk = within(screen.getByRole('group', { name: 'RK Anggota' }));
-    expect(await rk.findByText('RKA-01 — Pencacahan')).toBeTruthy();
-    await klik('Batal');
-    expect(onOpenChange).toHaveBeenCalledWith(false);
+  const daftarRk = () => within(screen.getByRole('region', { name: 'RK Anggota' }));
+
+  it('edit hanya menampilkan RK Anggota yang dipakai aktivitas, tanpa pilihan', async () => {
+    setup({ context: 'list', kegiatan });
+    const item = await daftarRk().findByRole('listitem');
+    expect(item.textContent).toContain('RKA-01 — Pencacahan');
+    expect(item.textContent).toContain('2 aktivitas');
+    expect(screen.queryByText(/RKA-02/)).toBeNull();
+    expect(screen.queryByRole('combobox')).toBeNull();
   });
 
-  it('edit tidak mengirim isian yang tidak ditampilkan dan menyisakan RK Anggota', async () => {
+  it('menjelaskan kapan RK Anggota muncul bila belum ada aktivitas', async () => {
+    ambilRk = async () => ({ data: rkProyek.map((row) => ({ ...row, aktivitasCount: 0 })) });
+    setup({ context: 'list', kegiatan });
+    expect(await daftarRk().findByText(/^Belum ada\./)).toBeTruthy();
+    expect(daftarRk().queryByRole('listitem')).toBeNull();
+  });
+
+  it('memberi tahu bila RK Anggota gagal dimuat', async () => {
+    ambilRk = async () => { throw new Error('mati'); };
+    setup({ context: 'list', kegiatan });
+    expect((await daftarRk().findByRole('alert')).textContent).toBe('RK Anggota gagal dimuat.');
+  });
+
+  it('tambah tidak menawarkan RK Anggota dan hanya menyimpan kegiatan', async () => {
+    const onOpenChange = setup({ context: 'list' });
+    expect(screen.queryByText('RK Anggota')).toBeNull();
+    fireEvent.change(nama(), { target: { value: 'Supervisi' } });
+    await klik('Tambah');
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(apiPost.mock.calls.map(([path]) => path)).toEqual(['/kegiatan']);
+  });
+
+  it('edit tidak mengirim isian yang tidak ditampilkan', async () => {
     const onOpenChange = setup({ context: 'list', kegiatan });
-    expect(await screen.findByText('RKA-01 — Pencacahan')).toBeTruthy();
     fireEvent.change(nama(), { target: { value: 'Pencacahan Pasar II' } });
     await klik('Simpan');
 

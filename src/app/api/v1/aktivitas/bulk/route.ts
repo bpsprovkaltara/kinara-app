@@ -17,6 +17,7 @@ import { created } from '@/interface-adapters/http/api-response';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { resolveBulkCreateAktivitasUseCase } from '@/application/composition/aktivitas';
 import { resolveAssignmentPushNotifier } from '@/application/composition/assignment-push';
+import { sendWhatsappMessages } from '@/application/composition/whatsapp-message';
 
 /**
  * POST /api/v1/aktivitas/bulk
@@ -56,6 +57,8 @@ export async function POST(request: NextRequest) {
     if (result.assignments.length > 0) {
       after(async () => {
         await resolveAssignmentPushNotifier().notify(result.assignments);
+        // Setelah push: token mati sudah dibersihkan, jadi pemiliknya beralih ke WhatsApp.
+        await sendWhatsappMessages();
       });
     }
     return created(result.data);

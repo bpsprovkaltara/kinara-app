@@ -6,7 +6,7 @@ Routes are defined under `src/app/api/`; most application routes use `/api/v1/`.
 
 ## Authentication
 
-Browser routes use NextAuth sessions; native clients may provide a Bearer token. `auth()` treats bearer as authoritative and does not fall back to cookies when a supplied bearer is invalid. Proxy is a coarse gate, not a substitute for route-level actor and object authorization. `POST /api/v1/auth/login` is public; cron handlers validate `x-cron-secret` independently and fail closed. See `src/infrastructure/auth/` and `src/application/policies/`.
+Browser routes use NextAuth sessions; native clients may provide a Bearer token. `auth()` treats bearer as authoritative and does not fall back to cookies when a supplied bearer is invalid. Proxy is a coarse gate, not a substitute for route-level actor and object authorization. `POST /api/v1/auth/login` is public; cron handlers validate `x-cron-secret` independently and fail closed. `POST /api/webhook/new-reminder` has no session either: it verifies `X-Signature` (HMAC-SHA256 of the raw body) and rejects everything when the secret is not set. See `src/infrastructure/auth/` and `src/application/policies/`.
 
 ## Health and observability
 
@@ -73,6 +73,7 @@ The following paths and exported methods are derived from the route files in thi
 | Path | Exported methods |
 |---|---|
 | `/api/health` | `GET` |
+| `/api/webhook/new-reminder` | `POST` |
 | `/api/v1/aktivitas/[id]/approve-proposal` | `POST` |
 | `/api/v1/aktivitas/[id]/lampiran/[lampiranId]/approve` | `POST` |
 | `/api/v1/aktivitas/[id]/lampiran/[lampiranId]/reject` | `POST` |
@@ -96,6 +97,7 @@ The following paths and exported methods are derived from the route files in thi
 | `/api/v1/bahan/tags` | `GET` |
 | `/api/v1/cron/integrations/menara` | `POST` |
 | `/api/v1/cron/notifikasi/deadline` | `POST` |
+| `/api/v1/cron/notifikasi/whatsapp` | `POST` |
 | `/api/v1/cron/penugasan/auto-assess` | `POST` |
 | `/api/v1/cron/penugasan/close-cycles` | `POST` |
 | `/api/v1/cron/penugasan/open-cycles` | `POST` |
@@ -118,6 +120,7 @@ The following paths and exported methods are derived from the route files in thi
 | `/api/v1/integrations/kipapp/raw-payloads/[id]/reprocess` | `POST` |
 | `/api/v1/integrations/menara/sync` | `GET`, `POST` |
 | `/api/v1/integrations/menara/unit-mappings` | `PUT` |
+| `/api/v1/integrations/whatsapp/failures` | `GET` |
 | `/api/v1/jabatan/[id]` | `GET`, `PATCH`, `DELETE` |
 | `/api/v1/jabatan` | `GET`, `POST` |
 | `/api/v1/kategori-pekerjaan` | `GET` |

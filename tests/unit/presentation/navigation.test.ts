@@ -20,8 +20,9 @@ const TANPA_PERENCANAAN = [
 ];
 
 describe('buildNavGroups', () => {
-  it('Super Admin melihat menu yang sama dengan Kepala', () => {
-    expect(labels('SUPER_ADMIN', false)).toEqual(labels('KEPALA', false));
+  it('Super Admin melihat menu Kepala ditambah WhatsApp Gagal', () => {
+    const kepala = labels('KEPALA', false);
+    expect(labels('SUPER_ADMIN', false)).toEqual([...kepala.slice(0, -1), `${kepala.at(-1)}, WhatsApp Gagal`]);
   });
 
   it.each([

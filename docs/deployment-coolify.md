@@ -30,6 +30,10 @@ ALLOWED_GOOGLE_HD=bps.go.id
 NEXT_PUBLIC_APP_URL=https://<domain>
 CRON_SECRET=<random-secret>
 FIREBASE_SERVICE_ACCOUNT=<base64-service-account-json>
+# WhatsApp through new-reminder (optional; feature stays off unless all three are set)
+NEW_REMINDER_BASE_URL=https://<new-reminder-host>
+NEW_REMINDER_API_KEY=<nrk_... app key>
+NEW_REMINDER_WEBHOOK_SECRET=<whsec_... of the same app>
 UPLOAD_DIR=/app/data/uploads
 UPLOAD_QUOTA_BYTES=104857600
 # KIPAPP Chromium extension (public build-time + runtime client config)
@@ -72,6 +76,10 @@ The Drive upload is off until `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SEC
 
 See [ADR 0009](decisions/0009-bukti-dukung-di-google-drive-pegawai.md).
 
+### WhatsApp through new-reminder
+
+In new-reminder, create an app profile for Kinara whose default callback URL is `https://<domain>/api/webhook/new-reminder`, then set its key and `whsec_` secret here. Without the callback URL, accepted messages show up after four hours as "Belum ada kabar hasil". Smoke test: delegate an activity to a pegawai without the Android app, and check that `/integrasi/whatsapp` (Super Admin) stays empty. See [ADR 0014](decisions/0014-notifikasi-whatsapp-lewat-new-reminder.md).
+
 ## Scheduled tasks
 
 Enable the scheduler only after migration, readiness, login, FCM and upload-volume checks pass. Do not embed secrets in stored commands when Coolify can expand environment variables.
@@ -82,6 +90,14 @@ Deadline, every 15 minutes (`*/15 * * * *`):
 curl --fail --silent --show-error --request POST \
   --header "x-cron-secret: $CRON_SECRET" \
   "https://<domain>/api/v1/cron/notifikasi/deadline"
+```
+
+WhatsApp retry, every 5 minutes (`*/5 * * * *`), only when new-reminder is configured:
+
+```sh
+curl --fail --silent --show-error --request POST \
+  --header "x-cron-secret: $CRON_SECRET" \
+  "https://<domain>/api/v1/cron/notifikasi/whatsapp"
 ```
 
 Orphaned staged-upload cleanup, hourly (`17 * * * *`):

@@ -6,7 +6,7 @@
  * Tanggung jawab: UI dashboard — data fetching via hooks React Query.
  */
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Search,
   Loader2,
@@ -18,7 +18,7 @@ import {
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { cn } from "@/shared/utils/cn";
 
 import { ClampedText } from "@/presentation/components/shared/clamped-text";
@@ -43,7 +43,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/registry-ui/table";
+import { KegiatanBahanLink } from "@/presentation/components/kegiatan/kegiatan-bahan-link";
 import { KegiatanFormSheet } from "@/presentation/components/kegiatan/kegiatan-form-sheet";
+import { kegiatanListQuery, readKegiatanListState } from "@/presentation/components/kegiatan/kegiatan-list-state";
 import {
   useKegiatanList,
   useDeleteKegiatan,
@@ -59,12 +61,15 @@ const PAGE_LIMIT = 20;
 export default function KegiatanPage() {
   const { data: session, status: sessionStatus } = useSession();
   const readOnly = sessionStatus === "loading" || isAuditor(session);
-  const [searchQuery, setSearchQuery] = useState("");
+  const searchParams = useSearchParams();
+  // Posisi daftar dari URL, saat kembali dari halaman Bahan.
+  const [initial] = useState(() => readKegiatanListState(searchParams));
+  const [searchQuery, setSearchQuery] = useState(initial.search);
   // `?q=` dari pencarian global topbar langsung mengisi kotak cari.
   useSearchQueryParam(setSearchQuery);
   const debouncedSearch = useDebouncedValue(searchQuery.trim(), 300);
-  const [page, setPage] = useState(1);
-  const [proyekFilter, setProyekFilter] = useState<string>("all");
+  const [page, setPage] = useState(initial.page);
+  const [proyekFilter, setProyekFilter] = useState<string>(initial.proyekId || "all");
 
   const [formOpen, setFormOpen] = useState(false);
   /** Kegiatan di drawer form; null = tambah baru. */
@@ -94,9 +99,20 @@ export default function KegiatanPage() {
 
   const hasFilter = proyekFilter !== "all";
 
+  // Kembali ke halaman 1 hanya bila filter berubah, bukan saat halaman pertama dipasang.
+  const filterKey = `${proyekFilter}|${debouncedSearch}`;
+  const lastFilterKey = useRef(filterKey);
   useEffect(() => {
+    if (lastFilterKey.current === filterKey) return;
+    lastFilterKey.current = filterKey;
     setPage(1);
-  }, [debouncedSearch, proyekFilter]);
+  }, [filterKey]);
+
+  const listQuery = kegiatanListQuery({
+    search: debouncedSearch,
+    proyekId: proyekFilter === "all" ? "" : proyekFilter,
+    page,
+  });
 
   function openCreate() {
     setEdited(null);
@@ -248,7 +264,10 @@ export default function KegiatanPage() {
                                 <span className="mt-0.5 block text-xs font-normal text-content-secondary">{k.description}</span>
                               )}
                             </ClampedText>
-                            {k.code && <p className="mt-0.5 text-xs text-content-secondary">{k.code}</p>}
+                            <div className="mt-0.5 flex flex-wrap items-center gap-x-3">
+                              {k.code && <span className="text-xs text-content-secondary">{k.code}</span>}
+                              <KegiatanBahanLink kegiatan={k} query={listQuery} returnTo={`/kegiatan${listQuery}`} />
+                            </div>
                           </div>
                         </TableCell>
                         <TableCell data-label="Proyek" className="px-3 py-4">

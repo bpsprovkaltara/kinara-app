@@ -186,10 +186,12 @@ Copy `.env.example` → `.env`. For tests, `.env.test.example` → `.env.test`.
 | `MENARA_BASE_URL` / `MENARA_API_KEY` | tidak | Integrasi Menara |
 | `MENARA_READ_ONLY` | tidak | Aktif hanya bila nilainya persis `"true"` |
 | `FIREBASE_SERVICE_ACCOUNT` | tidak | Service account FCM (base64). Tanpa ini push memakai fallback no-op |
+| `NEW_REMINDER_BASE_URL` / `NEW_REMINDER_API_KEY` / `NEW_REMINDER_WEBHOOK_SECRET` | tidak | WhatsApp lewat new-reminder. Mati bila salah satu kosong |
 | `PUSH_TEST_ENABLED` / `PUSH_TEST_PEGAWAI_ID` | tidak | Pengaman skrip uji push |
 | `API_PROFILE` | tidak | Profil telemetry API |
 
-Backend secrets (`MENARA_API_KEY`, `FIREBASE_SERVICE_ACCOUNT`, `CRON_SECRET`)
+Backend secrets (`MENARA_API_KEY`, `FIREBASE_SERVICE_ACCOUNT`, `CRON_SECRET`,
+`NEW_REMINDER_API_KEY`, `NEW_REMINDER_WEBHOOK_SECRET`)
 must **not** use the `NEXT_PUBLIC_` prefix.
 
 ### Commands
