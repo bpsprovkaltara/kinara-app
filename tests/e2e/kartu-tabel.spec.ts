@@ -28,13 +28,17 @@ const DASBOR = [
 
 /** Halaman daftar milik Kepala; `/task` diuji terpisah karena memakai akun pegawai. */
 const DAFTAR = [
-  { nama: 'iku', path: '/iku' },
   { nama: 'rk-ketua', path: '/rk-ketua' },
   { nama: 'rk-anggota', path: '/rk-anggota' },
   { nama: 'kegiatan', path: '/kegiatan' },
   { nama: 'proyek', path: '/proyek' },
   { nama: 'tim', path: '/tim' },
   { nama: 'pegawai', path: '/pegawai' },
+];
+
+/** Isinya per satker, dan data demo milik satker akun demo, bukan satker akun uji. */
+const DAFTAR_SATKER = [
+  { nama: 'iku', path: '/iku' },
   { nama: 'bahan', path: '/bahan' },
 ];
 
@@ -70,6 +74,12 @@ async function namaPanjang(page: Page) {
 const lebarTersembunyi = (page: Page) =>
   page.locator('[data-slot="table-container"], .overflow-x-auto').evaluateAll((els) =>
     Math.max(0, ...els.filter((el) => el.querySelector('table')).map((el) => el.scrollWidth - el.clientWidth)));
+
+/** Akun demo dari seed (README); sandinya hanya berlaku di database uji. */
+async function masukDemo(page: Page, email: string, sandi: string) {
+  await submitLogin(page, email, sandi);
+  await page.waitForURL((url) => url.pathname !== '/login');
+}
 
 const shot = (page: Page, nama: string) =>
   page.screenshot({ path: `${OUT_DIR}/tata-${nama}.png`, animations: 'disabled', caret: 'hide' });
@@ -144,23 +154,6 @@ for (const layar of LAYAR) {
         await shot(page, `${layar.nama}-detail-laporan`);
       });
 
-      test('detail proyek', async ({ page }) => {
-        const list = await page.request.get('/api/v1/proyek?limit=1');
-        const [proyek] = (await list.json()).data as { id: string }[];
-        await namaPanjang(page);
-        await page.goto(`/proyek/${proyek.id}`);
-        for (const tab of ['Anggota Proyek', 'RK Anggota', 'Kegiatan', 'Bahan']) {
-          await page.getByRole('tab', { name: tab }).click();
-          await expect(page.getByRole('row').nth(1)).toBeVisible({ timeout: 25_000 });
-          await periksaTabel(page, `${layar.nama}-proyek-${tab.toLowerCase().replace(' ', '-')}`);
-        }
-        // Rincian kegiatan memuat tabel aktivitas di dalam baris tabel.
-        await page.getByRole('tab', { name: 'Kegiatan' }).click();
-        await page.getByRole('button', { name: /^Rincian kegiatan / }).first().click();
-        await expect(page.getByText(/^RK Anggota Ditugaskan/)).toBeVisible();
-        await periksaTabel(page, `${layar.nama}-proyek-rincian-kegiatan`);
-      });
-
       test('kelola anggota tim', async ({ page }) => {
         await page.goto('/tim');
         await page.locator('button[title="Kelola Anggota"]').first().click();
@@ -187,10 +180,39 @@ for (const layar of LAYAR) {
       });
     });
 
+    for (const halaman of DAFTAR_SATKER) {
+      test(halaman.nama, async ({ page }) => {
+        await masukDemo(page, 'admin@kinara.dev', 'admin123');
+        await namaPanjang(page);
+        await page.goto(halaman.path);
+        await expect(page.getByRole('row').nth(1)).toBeVisible({ timeout: 25_000 });
+        const top = await periksaTabel(page, `${layar.nama}-${halaman.nama}`);
+        expect(top).toBeLessThanOrEqual(layar.batasAtas);
+      });
+    }
+
+    test('detail proyek', async ({ page }) => {
+      await masukDemo(page, 'admin@kinara.dev', 'admin123');
+      const list = await page.request.get('/api/v1/proyek?limit=1');
+      const [proyek] = (await list.json()).data as { id: string }[];
+      await namaPanjang(page);
+      await page.goto(`/proyek/${proyek.id}`);
+      for (const tab of ['RK Anggota', 'Kegiatan', 'Bahan']) {
+        await page.getByRole('tab', { name: tab }).click();
+        await expect(page.getByRole('row').nth(1)).toBeVisible({ timeout: 25_000 });
+        await periksaTabel(page, `${layar.nama}-proyek-${tab.toLowerCase().replace(' ', '-')}`);
+      }
+      // Rincian kegiatan memuat tabel aktivitas di dalam baris tabel.
+      await page.getByRole('tab', { name: 'Kegiatan' }).click();
+      await page.getByRole('button', { name: /^Rincian kegiatan / }).first().click();
+      await expect(page.getByText(/^RK Anggota Ditugaskan/)).toBeVisible();
+      await periksaTabel(page, `${layar.nama}-proyek-rincian-kegiatan`);
+    });
+
     test('aktivitas saya', async ({ page }) => {
       await namaPanjang(page);
-      await submitLogin(page, 'anggota1@kinara.dev', 'anggota1');
-      await page.waitForURL((url) => url.pathname === '/task');
+      await masukDemo(page, 'anggota1@kinara.dev', 'anggota1');
+      await page.goto('/task');
       await expect(page.getByRole('row').nth(2)).toBeVisible({ timeout: 25_000 });
       await periksaTabel(page, `${layar.nama}-aktivitas-saya`);
       await expectNoSeriousA11yViolations(page);

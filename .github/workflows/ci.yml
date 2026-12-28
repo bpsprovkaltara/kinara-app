@@ -664,7 +664,17 @@ jobs:
           echo "E2E_BASE_URL=http://${addr}" >> "$GITHUB_ENV"
 
       - name: E2E (Chromium headless against production image)
-        run: bun run test:e2e tests/e2e/kartu-tabel.spec.ts
+        # Sementara, dihapus sebelum merge: gambar data demo lewat log.
+        run: |
+          code=0
+          bun run test:e2e || code=$?
+          for f in test-results/ui-screenshots/tata-*.png; do
+            [ -e "$f" ] || continue
+            echo "SHOT-BEGIN $(basename "$f")"
+            base64 -w 4000 "$f" | sed 's/^/SHOT /'
+            echo "SHOT-END"
+          done
+          exit "$code"
 
       - name: Dump E2E container logs on failure
         if: ${{ failure() && env.CI_OWNS_RESOURCES == '1' }}
@@ -692,16 +702,6 @@ jobs:
           path: test-results/ui-screenshots/*.png
           if-no-files-found: warn
           retention-days: 7
-      # Sementara, dihapus sebelum merge: gambar data demo lewat log.
-      - name: Print UI screenshots (base64)
-        if: always()
-        run: |
-          for f in test-results/ui-screenshots/tata-*.png; do
-            [ -e "$f" ] || continue
-            echo "SHOT-BEGIN $(basename "$f")"
-            base64 -w 4000 "$f" | sed 's/^/SHOT /'
-            echo "SHOT-END"
-          done
       - name: Upload Playwright artifacts
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
