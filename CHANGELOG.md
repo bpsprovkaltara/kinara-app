@@ -20,6 +20,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Optional "Masuk dengan Google" for existing active pegawai (no account creation, roles unchanged, password login kept; off until `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set)
 
 ### Changed
+- The four Kegiatan forms (add and edit, on `/kegiatan` and in project detail) are now one 576px drawer that asks before unsaved input is discarded. Lokasi, Output, Metode and Catatan typed in project detail are now saved, and a cleared description or date is cleared on the server
 - Aktivitas Saya drops the four count cards. The status filter in the toolbar now shows all six statuses as buttons with their counts; tapping one filters the table, board and calendar. Counts cover the whole list under the other filters instead of the 20 rows on screen (`GET /api/v1/aktivitas?includeStatusCounts=true`). The toolbar takes three rows instead of four, and on phones Kirim semua and Tambah are no longer cut off
 - Aktivitas Saya shows the KIPAPP extension and session status as one small button beside the Tertaut/Belum tertaut toggle instead of a full-width card, so the activity list starts higher. The explanation and actions (install, update, login, recheck) open from that button, and it is hidden when the extension is ready
 - `docs/design/DESIGN.md` now says when a form opens in a modal, a drawer or its own page, and at which size, following the design system standard; existing forms are unchanged
