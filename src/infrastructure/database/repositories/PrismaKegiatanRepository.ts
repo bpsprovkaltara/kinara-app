@@ -167,6 +167,7 @@ export class PrismaKegiatanRepository implements IKegiatanRepository {
   /**
    * Read-model legacy: ambil daftar RK Anggota milik proyek dari sebuah kegiatan.
    * Dipakai route GET/POST /kegiatan/[id]/rk-anggota (join lama via proyekId).
+   * aktivitasCount menghitung aktivitas kegiatan ini saja, sumber relasi Kegiatan↔RK Anggota.
    * Mengembalikan null bila kegiatan tidak ditemukan (dipetakan ke NotFoundError di route).
    */
   async listRKAnggotaJoinByKegiatan(kegiatanId: string): Promise<KegiatanRKAnggotaJoinView[] | null> {
@@ -183,15 +184,17 @@ export class PrismaKegiatanRepository implements IKegiatanRepository {
           where: { deletedAt: null },
           include: { pegawai: { select: { id: true, namaLengkap: true, nip: true } } },
         },
+        _count: { select: { aktivitas: { where: { kegiatanId, deletedAt: null } } } },
       },
       orderBy: { code: 'asc' },
     });
 
-    return rkAnggotaList.map((rka) => ({
+    return rkAnggotaList.map(({ _count, ...rka }) => ({
       id: rka.id,
       kegiatanId,
       rkAnggotaId: rka.id,
       rkAnggota: rka,
+      aktivitasCount: _count.aktivitas,
     }));
   }
 

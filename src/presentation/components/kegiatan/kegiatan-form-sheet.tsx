@@ -7,10 +7,11 @@
  * React Query, dan bertanya dulu sebelum isian yang belum disimpan dibuang.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Controller, useForm, type FieldErrors, type UseFormRegister } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { KegiatanRkAnggotaList } from "@/presentation/components/kegiatan/kegiatan-rk-anggota-list";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
 import { Input } from "@/presentation/components/registry-ui/input";
@@ -25,16 +26,8 @@ import {
 import { Textarea } from "@/presentation/components/registry-ui/textarea";
 import { DateField } from "@/presentation/components/shared/date-field";
 import { FormSheet } from "@/presentation/components/shared/form-sheet";
-import { MultiSelectCombobox } from "@/presentation/components/shared/multi-select-combobox";
 import { FormError } from "@/presentation/components/ui/form-error";
-import {
-  useAssignRKAnggota,
-  useCreateKegiatan,
-  useKegiatanRKAnggotaList,
-  useUnassignRKAnggota,
-  useUpdateKegiatan,
-} from "@/presentation/hooks/use-kegiatan";
-import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
+import { useCreateKegiatan, useUpdateKegiatan } from "@/presentation/hooks/use-kegiatan";
 import { KegiatanFormSchema, type KegiatanFormInput } from "@/shared/validations/kegiatan.validation";
 
 const FORM_ID = "kegiatan-form";
@@ -61,7 +54,7 @@ interface KegiatanFormSheetProps {
   /** Proyek awal saat menambah; "" bila belum dipilih. */
   proyekId: string;
   /**
-   * `list` (/kegiatan): pilih proyek dan RK Anggota.
+   * `list` (/kegiatan): pilih proyek saat menambah, RK Anggota dari aktivitas saat edit.
    * `project` (detail proyek): proyeknya sudah pasti, ada isian pelaksanaan.
    */
   context: "list" | "project";
@@ -83,8 +76,6 @@ function toFormValues(kegiatan: KegiatanFormRecord | null, proyekId: string): Ke
   };
 }
 
-const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
-
 /** Komponen: KegiatanFormSheet. */
 export function KegiatanFormSheet({
   open,
@@ -95,63 +86,37 @@ export function KegiatanFormSheet({
   proyekList = [],
 }: KegiatanFormSheetProps) {
   const isEdit = kegiatan !== null;
-  const withRk = context === "list";
   const [askDiscard, setAskDiscard] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  // null = belum diubah pengguna, jadi pilihan awal di bawah yang berlaku.
-  const [pickedRkIds, setPickedRkIds] = useState<string[] | null>(null);
 
   const {
     control,
     register,
     handleSubmit,
     reset,
-    watch,
     formState: { errors, isDirty, isSubmitting },
   } = useForm<KegiatanFormInput>({
     resolver: zodResolver(KegiatanFormSchema),
     defaultValues: toFormValues(kegiatan, proyekId),
   });
-  const selectedProyekId = watch("proyekId");
 
   useEffect(() => {
     if (!open) return;
     reset(toFormValues(kegiatan, proyekId));
-    setPickedRkIds(null);
     setSaveFailed(false);
   }, [open, kegiatan, proyekId, reset]);
 
-  const { data: rkRes } = useRKAnggotaList(
-    { proyekId: selectedProyekId },
-    { enabled: open && withRk && !!selectedProyekId },
-  );
-  const { data: savedRkRes, isLoading: isLoadingSavedRk } = useKegiatanRKAnggotaList(
-    open && withRk && kegiatan ? kegiatan.id : "",
-  );
-  const rkList = useMemo(() => rkRes?.data ?? [], [rkRes?.data]);
-  const savedRkIds = useMemo(() => (savedRkRes?.data ?? []).map((row) => row.rkAnggotaId), [savedRkRes?.data]);
-  const initialRkIds = useMemo(() => {
-    if (isEdit) return savedRkIds;
-    // Proyek dengan satu RK Anggota: langsung terpilih.
-    return rkList.length === 1 ? [rkList[0].id] : [];
-  }, [isEdit, savedRkIds, rkList]);
-  const rkIds = pickedRkIds ?? initialRkIds;
-
   const createMutation = useCreateKegiatan();
   const updateMutation = useUpdateKegiatan();
-  const assignMutation = useAssignRKAnggota();
-  const unassignMutation = useUnassignRKAnggota();
-
-  const hasUnsavedInput = isDirty || (pickedRkIds !== null && !sameIds(pickedRkIds, initialRkIds));
 
   /** Klik di luar, Esc, tombol X, dan Batal semuanya lewat sini. */
   function requestClose() {
-    if (hasUnsavedInput) setAskDiscard(true);
+    if (isDirty) setAskDiscard(true);
     else onOpenChange(false);
   }
 
   async function create(values: KegiatanFormInput) {
-    const res = await createMutation.mutateAsync({
+    await createMutation.mutateAsync({
       proyekId: values.proyekId,
       name: values.name,
       description: values.description || undefined,
@@ -164,9 +129,6 @@ export function KegiatanFormSheet({
       startDate: values.startDate || undefined,
       endDate: values.endDate || undefined,
     });
-    if (withRk && res?.data?.id && rkIds.length > 0) {
-      await assignMutation.mutateAsync({ kegiatanId: res.data.id, rkAnggotaIds: rkIds });
-    }
   }
 
   async function update(id: string, values: KegiatanFormInput) {
@@ -184,13 +146,6 @@ export function KegiatanFormSheet({
       startDate: values.startDate || null,
       endDate: values.endDate || null,
     });
-    if (!withRk || pickedRkIds === null) return;
-    const toAdd = pickedRkIds.filter((rkId) => !savedRkIds.includes(rkId));
-    const toRemove = savedRkIds.filter((rkId) => !pickedRkIds.includes(rkId));
-    if (toAdd.length > 0) await assignMutation.mutateAsync({ kegiatanId: id, rkAnggotaIds: toAdd });
-    for (const rkAnggotaId of toRemove) {
-      await unassignMutation.mutateAsync({ kegiatanId: id, rkAnggotaId });
-    }
   }
 
   const onSubmit = handleSubmit(async (values) => {
@@ -206,7 +161,7 @@ export function KegiatanFormSheet({
 
   const form = (
     <form id={FORM_ID} onSubmit={onSubmit} className="space-y-4" noValidate>
-      {withRk && !isEdit ? (
+      {context === "list" && !isEdit ? (
         <div className="space-y-2">
           <Label>
             Proyek <span className="text-destructive">*</span>
@@ -215,13 +170,7 @@ export function KegiatanFormSheet({
             name="proyekId"
             control={control}
             render={({ field }) => (
-              <Select
-                value={field.value}
-                onValueChange={(value) => {
-                  field.onChange(value);
-                  setPickedRkIds(null);
-                }}
-              >
+              <Select value={field.value} onValueChange={field.onChange}>
                 <SelectTrigger aria-label="Proyek" aria-invalid={errors.proyekId ? true : undefined}>
                   <SelectValue placeholder="Pilih proyek" />
                 </SelectTrigger>
@@ -251,26 +200,6 @@ export function KegiatanFormSheet({
         />
         <FormError message={errors.name?.message} />
       </div>
-
-      {withRk && selectedProyekId ? (
-        <div className="space-y-2" role="group" aria-labelledby="kegiatan-rk-label">
-          <Label id="kegiatan-rk-label">RK Anggota</Label>
-          {isLoadingSavedRk ? (
-            <p className="text-xs text-content-secondary">Memuat RK Anggota...</p>
-          ) : (
-            <MultiSelectCombobox
-              // Nama RK yang panjang turun ke baris berikutnya, tidak keluar dari drawer.
-              className="[&>div]:min-w-0 [&_[data-slot=badge]]:shrink [&_[data-slot=badge]]:text-left [&_[data-slot=badge]]:whitespace-normal [&_[data-slot=badge]]:[overflow-wrap:anywhere]"
-              options={rkList.map((r) => ({ value: r.id, label: `${r.code} — ${r.name}` }))}
-              value={rkIds}
-              onChange={setPickedRkIds}
-              placeholder="Pilih RK Anggota (opsional)"
-              searchPlaceholder="Cari RK Anggota..."
-              emptyText="Tidak ada RK Anggota ditemukan"
-            />
-          )}
-        </div>
-      ) : null}
 
       <TextField name="description" label="Deskripsi" placeholder="Deskripsi singkat" register={register} errors={errors} />
 
@@ -312,6 +241,8 @@ export function KegiatanFormSheet({
           <TextField name="catatan" label="Catatan" register={register} errors={errors} />
         </div>
       ) : null}
+
+      {context === "list" && kegiatan ? <KegiatanRkAnggotaList kegiatanId={kegiatan.id} /> : null}
 
       <FormError message={saveFailed ? "Kegiatan gagal disimpan. Silakan coba lagi." : undefined} />
     </form>
