@@ -204,8 +204,8 @@ test('edit menampilkan RK Anggota yang sama dengan aktivitas kegiatan, dan membe
 
   // Sumber kebenaran: aktivitas kegiatan itu sendiri.
   const res = await page.request.get(`/api/v1/aktivitas?kegiatanId=${kegiatanId}&limit=100`);
-  const aktivitas = (await res.json()).data as { rkAnggota: { code: string } }[];
-  const kode = [...new Set(aktivitas.map((a) => a.rkAnggota.code))].sort();
+  const aktivitas = (await res.json()).data as { rkAnggota: { rkAnggota: { code: string } } }[];
+  const kode = [...new Set(aktivitas.map((a) => a.rkAnggota.rkAnggota.code))].sort();
   const tampil = await daftar.getByRole('listitem').allInnerTexts();
   expect(tampil.map((teks) => teks.split(' — ')[0].trim()).sort()).toEqual(kode);
 

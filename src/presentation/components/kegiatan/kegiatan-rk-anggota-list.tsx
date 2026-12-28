@@ -29,9 +29,9 @@ export function KegiatanRkAnggotaList({ kegiatanId }: { kegiatanId: string }) {
           Belum ada. RK Anggota muncul setelah aktivitasnya ditambahkan ke kegiatan ini.
         </p>
       ) : (
-        <ul className="divide-y divide-border rounded-lg border border-border">
+        <ul className="list-none divide-y divide-border rounded-lg border border-border ps-0 *:mt-0">
           {dipakai.map((row) => (
-            <li key={row.rkAnggotaId} className="flex items-start justify-between gap-3 px-3 py-2 text-sm">
+            <li key={row.rkAnggotaId} className="flex flex-col gap-x-3 px-3 py-2 text-sm sm:flex-row sm:justify-between">
               <span className="min-w-0 text-content-primary [overflow-wrap:anywhere]">
                 {row.rkAnggota.code} — {row.rkAnggota.name}
               </span>
