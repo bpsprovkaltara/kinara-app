@@ -39,7 +39,6 @@ import { menaraReadOnlyUpdatePegawaiSchema, type MenaraReadOnlyUpdatePegawaiInpu
 import { SubmitHandler } from "react-hook-form";
 
 import { PegawaiHeroCard } from "@/presentation/components/pegawai/pegawai-hero-card";
-import { PegawaiStatsCards } from "@/presentation/components/pegawai/pegawai-stats-cards";
 import { PegawaiInfoTab } from "@/presentation/components/pegawai/pegawai-info-tab";
 import { PegawaiKepegawaianTab } from "@/presentation/components/pegawai/pegawai-kepegawaian-tab";
 import { PegawaiEditForm } from "@/presentation/components/pegawai/pegawai-edit-form";
@@ -156,8 +155,6 @@ export default function PegawaiDetailPage() {
           pegawai={pegawai}
           onEdit={canManage ? openEdit : undefined}
         />
-
-        <PegawaiStatsCards pegawai={pegawai} />
 
         {/* Tabs */}
         <Tabs defaultValue="info">

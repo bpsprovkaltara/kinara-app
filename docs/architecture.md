@@ -311,7 +311,7 @@ kinara-app/
 │   │   │   ├── patterns/      # Salinan pola registry @bps (jangan disunting)
 │   │   │   ├── ui/            # Primitif khusus Kinara (Collapsible, FormError)
 │   │   │   ├── layout/        # Komposisi AppShell registry, navigasi, pencarian global
-│   │   │   ├── shared/        # StatCard, StatusBadge, PageHeader, dialog keanggotaan
+│   │   │   ├── shared/        # StatStrip, ListTable, ClampedText, StatusBadge, PageHeader, dialog keanggotaan
 │   │   │   ├── task/          # TaskTableView, TaskKanbanView, TaskGanttView
 │   │   │   ├── pegawai/       # PegawaiForm, PegawaiDetail components
 │   │   │   └── proyek/        # ProyekForm, ProyekDetail components

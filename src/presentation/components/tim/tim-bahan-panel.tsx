@@ -27,13 +27,13 @@ import {
   SelectValue,
 } from "@/presentation/components/registry-ui/select";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/presentation/components/registry-ui/table";
+import { ListTable } from "@/presentation/components/shared/list-table";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { Badge } from "@/presentation/components/registry-ui/badge";
 import {
@@ -139,20 +139,20 @@ export function TimBahanPanel({ timId }: TimBahanPanelProps) {
         </Card>
       ) : (
         <Card className="border-border overflow-hidden">
-          <Table>
+          <ListTable>
             <TableHeader>
               <TableRow className="bg-muted">
-                <TableHead className="px-6">Judul</TableHead>
-                <TableHead className="px-6">Tags</TableHead>
-                <TableHead className="px-6">Akses</TableHead>
-                <TableHead className="px-6 text-right">Aksi</TableHead>
+                <TableHead className="px-3">Judul</TableHead>
+                <TableHead className="px-3">Tags</TableHead>
+                <TableHead className="px-3">Akses</TableHead>
+                <TableHead className="px-3 text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {links.map((link) => (
                 <TableRow key={link.id}>
-                  <TableCell className="px-6 font-medium text-foreground">
-                    <div className="flex items-center gap-2">
+                  <TableCell className="px-3 font-medium text-foreground">
+                    <div className="flex min-w-48 items-center gap-2">
                       {/* Tampilkan favicon jika tersedia */}
                       {link.bahan.faviconUrl && (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -163,10 +163,10 @@ export function TimBahanPanel({ timId }: TimBahanPanelProps) {
                           onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                         />
                       )}
-                      {link.bahan.judul}
+                      <span className="[overflow-wrap:anywhere]">{link.bahan.judul}</span>
                     </div>
                   </TableCell>
-                  <TableCell className="px-6">
+                  <TableCell data-label="Tag" className="px-3">
                     {link.bahan.tags.length > 0 ? (
                       <div className="flex flex-wrap gap-1">
                         {link.bahan.tags.map((tag) => (
@@ -183,7 +183,7 @@ export function TimBahanPanel({ timId }: TimBahanPanelProps) {
                       <span className="text-xs text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="px-6">
+                  <TableCell data-label="Akses" className="px-3">
                     {link.bahan.url ? (
                       <a
                         href={link.bahan.url}
@@ -198,7 +198,7 @@ export function TimBahanPanel({ timId }: TimBahanPanelProps) {
                       <span className="text-xs text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="px-6 text-right">
+                  <TableCell className="px-3 text-right">
                     <Button
                       variant="ghost"
                       size="sm"
@@ -212,7 +212,7 @@ export function TimBahanPanel({ timId }: TimBahanPanelProps) {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </ListTable>
         </Card>
       )}
     </div>

@@ -64,6 +64,8 @@ export function TaskKipappDeliveryCell({
   const showKirimButton =
     !!onKirim && (delivery.status === 'belum_dikirim' || delivery.status === 'perlu_kirim_ulang');
 
+  const kirimLabel = delivery.status === 'perlu_kirim_ulang' ? 'Kirim ulang' : 'Kirim';
+
   return (
     <div className="flex flex-col items-start gap-1.5">
       <div className="flex items-center gap-1.5 flex-wrap">
@@ -82,7 +84,7 @@ export function TaskKipappDeliveryCell({
             variant="outline"
             className="h-7 px-2.5 text-xs"
             disabled={isSending || disabled}
-            aria-label={`Kirim ${taskName} ke KIPAPP`}
+            aria-label={`${kirimLabel} ${taskName} ke KIPAPP`}
             onClick={() => onKirim(taskId)}
           >
             {isSending ? (
@@ -90,7 +92,7 @@ export function TaskKipappDeliveryCell({
             ) : (
               <Send className="mr-1 h-3 w-3" aria-hidden />
             )}
-            <span>{delivery.status === 'perlu_kirim_ulang' ? 'Kirim ulang' : 'Kirim'}</span>
+            <span>{kirimLabel}</span>
           </Button>
         )}
       </div>
@@ -99,7 +101,7 @@ export function TaskKipappDeliveryCell({
         <TooltipProvider delayDuration={200}>
           <Tooltip>
             <TooltipTrigger asChild>
-              <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-300">
+              <span className="inline-flex items-center gap-1 text-[11px] text-amber-900 dark:text-amber-300">
                 <AlertTriangle className="h-3 w-3 flex-shrink-0" aria-hidden />
                 <span>Bukti lokal</span>
               </span>

@@ -38,7 +38,7 @@ test.describe('rekaman gerak desktop', () => {
 
     await test.step('transisi halaman lewat sidebar', async () => {
       await page.goto('/dashboard');
-      await expect(page.getByText('Indikator Kinerja Individu JPT').first()).toBeVisible();
+      await expect(page.getByText('Ringkasan Capaian').first()).toBeVisible();
       await pause();
       await navigateViaSidebar(page, 'Proyek', 'Proyek');
       await navigateViaSidebar(page, 'Pegawai', 'Pegawai');

@@ -13,7 +13,6 @@ import { cn } from "@/shared/utils/cn";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { Button } from "@/presentation/components/registry-ui/button";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -21,6 +20,8 @@ import {
   TableRow,
 } from "@/presentation/components/registry-ui/table";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
+import { ClampedText } from "@/presentation/components/shared/clamped-text";
+import { ListTable } from "@/presentation/components/shared/list-table";
 import { KegiatanExpandedRow } from "@/presentation/components/proyek/kegiatan-expanded-row";
 
 /** Props untuk ProyekKegiatanTab */
@@ -66,20 +67,20 @@ export function ProyekKegiatanTab({
         </SectionCard>
       ) : (
         <SectionCard noPadding>
-          <Table>
+          <ListTable>
             <TableHeader>
               <TableRow className="bg-muted/50 hover:bg-muted/50">
-                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6 w-8" />
-                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">Kegiatan</TableHead>
-                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">Tanggal</TableHead>
-                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6 text-right">Aksi</TableHead>
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3 w-8" />
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">Kegiatan</TableHead>
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">Tanggal</TableHead>
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3 text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {kegiatanList.map((keg: any) => (
                 <React.Fragment key={keg.id}>
-                  <TableRow className="hover:bg-muted/30">
-                    <TableCell className="px-4 py-3">
+                  <TableRow data-stack="lead" className="hover:bg-muted/30">
+                    <TableCell className="px-3 py-3">
                       <Button
                         variant="ghost" size="sm" className="h-6 w-6 p-0"
                         aria-label={`Rincian kegiatan ${keg.name}`}
@@ -95,18 +96,24 @@ export function ProyekKegiatanTab({
                         />
                       </Button>
                     </TableCell>
-                    <TableCell className="px-6 py-3.5">
-                      <p className="font-medium text-foreground">{keg.name}</p>
-                      {keg.code && <p className="text-xs font-mono text-muted-foreground mt-0.5">{keg.code}</p>}
-                      {keg.description && <p className="text-xs text-muted-foreground mt-0.5">{keg.description}</p>}
+                    <TableCell className="px-3 py-3.5">
+                      <div className="min-w-48">
+                        <ClampedText textClassName="font-medium text-foreground">
+                          {keg.name}
+                          {keg.description && (
+                            <span className="mt-0.5 block text-xs font-normal text-content-secondary">{keg.description}</span>
+                          )}
+                        </ClampedText>
+                        {keg.code && <p className="text-xs font-mono text-content-secondary mt-0.5">{keg.code}</p>}
+                      </div>
                     </TableCell>
-                    <TableCell className="px-6 py-3.5 text-sm text-muted-foreground">
+                    <TableCell data-label="Tanggal" className="px-3 py-3.5 text-sm text-muted-foreground">
                       {keg.startDate ? new Date(keg.startDate).toLocaleDateString("id-ID") : "-"}
                       {keg.endDate ? ` – ${new Date(keg.endDate).toLocaleDateString("id-ID")}` : ""}
                     </TableCell>
-                    <TableCell className="px-6 py-3.5 text-right">
+                    <TableCell className="px-3 py-3.5 text-right">
                       {!readOnly && (
-                        <>
+                        <div className="flex justify-end">
                         <Button variant="ghost" size="sm" className="mr-1"
                           aria-label={`Edit kegiatan ${keg.name}`}
                           onClick={() => onEditKegiatan(keg)}
@@ -119,12 +126,12 @@ export function ProyekKegiatanTab({
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
-                        </>
+                        </div>
                       )}
                     </TableCell>
                   </TableRow>
                   {expandedKegiatanId === keg.id && (
-                    <TableRow>
+                    <TableRow data-stack="bare">
                       <TableCell colSpan={4} className="p-0 border-b border-border-subtle">
                         {/* Tinggi baris tabel tidak bisa dianimasikan: isi rincian memudar dan turun 4px saja. */}
                         <div className="animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
@@ -136,7 +143,7 @@ export function ProyekKegiatanTab({
                 </React.Fragment>
               ))}
             </TableBody>
-          </Table>
+          </ListTable>
         </SectionCard>
       )}
     </>

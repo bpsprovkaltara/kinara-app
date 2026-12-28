@@ -107,7 +107,7 @@ for (const viewport of [
       test('2. dashboard', async ({ page }) => {
         await freezeClock(page);
         await page.goto('/dashboard');
-        await expect(page.getByText('Indikator Kinerja Individu JPT').first()).toBeVisible();
+        await expect(page.getByText('Ringkasan Capaian').first()).toBeVisible();
         await expect(page).toHaveScreenshot(`dashboard-${viewport.key}.png`, SNAPSHOT_OPTIONS);
       });
 
