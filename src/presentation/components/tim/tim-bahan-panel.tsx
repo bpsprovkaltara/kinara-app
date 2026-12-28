@@ -142,16 +142,16 @@ export function TimBahanPanel({ timId }: TimBahanPanelProps) {
           <ListTable>
             <TableHeader>
               <TableRow className="bg-muted">
-                <TableHead className="px-4">Judul</TableHead>
-                <TableHead className="px-4">Tags</TableHead>
-                <TableHead className="px-4">Akses</TableHead>
-                <TableHead className="px-4 text-right">Aksi</TableHead>
+                <TableHead className="px-3">Judul</TableHead>
+                <TableHead className="px-3">Tags</TableHead>
+                <TableHead className="px-3">Akses</TableHead>
+                <TableHead className="px-3 text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {links.map((link) => (
                 <TableRow key={link.id}>
-                  <TableCell className="px-4 font-medium text-foreground">
+                  <TableCell className="px-3 font-medium text-foreground">
                     <div className="flex min-w-48 items-center gap-2">
                       {/* Tampilkan favicon jika tersedia */}
                       {link.bahan.faviconUrl && (
@@ -166,7 +166,7 @@ export function TimBahanPanel({ timId }: TimBahanPanelProps) {
                       <span className="[overflow-wrap:anywhere]">{link.bahan.judul}</span>
                     </div>
                   </TableCell>
-                  <TableCell data-label="Tag" className="px-4">
+                  <TableCell data-label="Tag" className="px-3">
                     {link.bahan.tags.length > 0 ? (
                       <div className="flex flex-wrap gap-1">
                         {link.bahan.tags.map((tag) => (
@@ -183,7 +183,7 @@ export function TimBahanPanel({ timId }: TimBahanPanelProps) {
                       <span className="text-xs text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  <TableCell data-label="Akses" className="px-4">
+                  <TableCell data-label="Akses" className="px-3">
                     {link.bahan.url ? (
                       <a
                         href={link.bahan.url}
@@ -198,7 +198,7 @@ export function TimBahanPanel({ timId }: TimBahanPanelProps) {
                       <span className="text-xs text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="px-4 text-right">
+                  <TableCell className="px-3 text-right">
                     <Button
                       variant="ghost"
                       size="sm"

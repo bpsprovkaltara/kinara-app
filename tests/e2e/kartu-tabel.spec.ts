@@ -54,6 +54,10 @@ function panjangkan(value: unknown, aktif: boolean): void {
   const row = value as Baris;
   if (aktif && typeof row.code === 'string' && typeof row.name === 'string') row.name += TAMBAHAN;
   if (aktif && typeof row.judul === 'string') row.judul += TAMBAHAN;
+  // Status kirim KIPAPP terlebar: lencana, tombol, dan peringatan bukti lokal.
+  if (aktif && row.kipappDelivery) {
+    row.kipappDelivery = { ...row.kipappDelivery, eligible: true, status: 'perlu_kirim_ulang', hasLocalOnlyEvidence: true };
+  }
   Object.values(row).forEach((child) => panjangkan(child, aktif));
 }
 
@@ -90,6 +94,10 @@ async function periksaTabel(page: Page, nama: string) {
   const tersembunyi = await lebarTersembunyi(page);
   console.log(`TATA-LETAK ${nama} tabel-mulai=${top} tersembunyi-kanan=${tersembunyi}`);
   await shot(page, nama);
+  if (nama.startsWith('ponsel-')) {
+    await page.getByRole('row').nth(1).evaluate((row) => row.scrollIntoView({ block: 'start' }));
+    await shot(page, `${nama}-baris`);
+  }
   // Toleransi 1px untuk pembulatan lebar kolom.
   expect(tersembunyi, `kolom tersembunyi di ${nama}`).toBeLessThanOrEqual(1);
   return top;

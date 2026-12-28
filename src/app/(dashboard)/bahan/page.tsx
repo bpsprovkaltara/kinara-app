@@ -342,16 +342,16 @@ export default function BahanPage() {
           <ListTable>
             <TableHeader>
               <TableRow className="bg-surface-canvas">
-                <TableHead className="px-4">Judul</TableHead>
-                <TableHead className="px-4">Tags</TableHead>
-                <TableHead className="px-4">Sumber</TableHead>
-                <TableHead className="px-4 w-[100px] text-right">Aksi</TableHead>
+                <TableHead className="px-3">Judul</TableHead>
+                <TableHead className="px-3">Tags</TableHead>
+                <TableHead className="px-3">Sumber</TableHead>
+                <TableHead className="px-3 w-[100px] text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {items.map((b) => (
                 <TableRow key={b.id}>
-                  <TableCell className="px-4">
+                  <TableCell className="px-3">
                     <div className="flex items-center gap-2">
                       {/* Favicon dari metadata URL */}
                       {b.faviconUrl && (
@@ -368,7 +368,7 @@ export default function BahanPage() {
                       </ClampedText>
                     </div>
                   </TableCell>
-                  <TableCell data-label="Tag" className="px-4">
+                  <TableCell data-label="Tag" className="px-3">
                     {b.tags.length > 0 ? (
                       <div className="flex flex-wrap gap-1">
                         {b.tags.map((tag) => (
@@ -394,7 +394,7 @@ export default function BahanPage() {
                       <span className="text-xs text-content-secondary">—</span>
                     )}
                   </TableCell>
-                  <TableCell data-label="Sumber" className="px-4">
+                  <TableCell data-label="Sumber" className="px-3">
                     {b.url ? (
                       <a
                         href={b.url}
@@ -420,7 +420,7 @@ export default function BahanPage() {
                       <span className="text-xs text-content-secondary">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="px-4 text-right">
+                  <TableCell className="px-3 text-right">
                     {!readOnly && (
                       <div className="flex justify-end gap-1">
                         <Button

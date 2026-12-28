@@ -66,7 +66,7 @@
 .list-table-container {
   container: list-table / inline-size;
 }
-.list-table > tbody > tr > td {
+.list-table > :is(thead, tbody) > tr > :is(th, td) {
   white-space: normal;
 }
 @container list-table (width < 52rem) {
@@ -119,6 +119,16 @@
     line-height: 1rem;
     color: hsl(var(--content-secondary));
   }
+  .list-table > tbody > tr > td[data-span="full"] {
+    grid-column: 1 / -1;
+  }
+  /* Baris isian: tiap kontrol sudah bernama lewat placeholder-nya. */
+  .list-table > tbody > tr[data-stack="form"] {
+    row-gap: 0;
+  }
+  .list-table > tbody > tr[data-stack="form"] > td[data-label]::before {
+    display: none;
+  }
   /* Baris dengan kontrol di depan nama (kotak centang, panah rincian). */
   .list-table > tbody > tr[data-stack="lead"] {
     position: relative;
@@ -126,6 +136,7 @@
   }
   .list-table > tbody > tr[data-stack="lead"] > td:first-child {
     position: absolute;
+    grid-column: auto;
     inset-block-start: 0.875rem;
     inset-inline-start: 1rem;
   }

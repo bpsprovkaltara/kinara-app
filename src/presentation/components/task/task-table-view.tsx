@@ -255,7 +255,7 @@ function renderTaskRow(
       className={cn("hover:bg-muted/20 group border-l-4", spineClass)}
     >
       <TableCell className="px-3 py-3.5">
-        <div className="min-w-44">
+        <div className="min-w-40">
           <ClampedText
             textClassName="font-medium text-foreground"
             onClick={onEdit && (() => onEdit(task))}
@@ -299,16 +299,14 @@ function renderTaskRow(
             onLink={(rkAnggotaId) => void onLinkRk(task.id, rkAnggotaId)}
           />
         ) : (
-          <div className="min-w-32">
-            <ClampedText lines={2} textClassName="text-sm text-content-secondary">
-              {kegiatan?.name ?? "-"}
-            </ClampedText>
+          <ClampedText className="min-w-28" textClassName="text-sm text-content-secondary">
+            {kegiatan?.name ?? "-"}
             {rk && (
-              <ClampedText lines={2} textClassName="text-xs text-content-secondary mt-0.5">
+              <span className="mt-0.5 block text-xs">
                 {rk.code} — {rk.name}
-              </ClampedText>
+              </span>
             )}
-          </div>
+          </ClampedText>
         )}
       </TableCell>
       {!inlineMode && (
@@ -342,7 +340,7 @@ function renderTaskRow(
             {task.output && (
               <Badge
                 variant="outline"
-                className="bg-muted/40 text-content-secondary border-border rounded-full text-[11px]"
+                className="bg-muted/40 text-content-secondary border-border rounded-xl text-[11px] whitespace-normal"
               >
                 {JENIS_TASK_LABELS[task.output] ?? task.output.replace(/_/g, " ")}
               </Badge>
@@ -546,7 +544,7 @@ export function TaskTableView({
               <TableRow className="hover:bg-transparent">
                 <TableCell
                   colSpan={7}
-                  className="px-4 py-8 text-center text-sm text-muted-foreground"
+                  className="px-3 py-8 text-center text-sm text-muted-foreground"
                 >
                   Belum ada aktivitas. Mulai ketik di baris atas untuk menambah.
                 </TableCell>

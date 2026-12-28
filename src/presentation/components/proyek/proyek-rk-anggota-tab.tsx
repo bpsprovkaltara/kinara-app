@@ -82,16 +82,16 @@ export function ProyekRkAnggotaTab({
             <TableHeader>
               <TableRow className="bg-muted/50 hover:bg-muted/50">
 
-                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-4">
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                   Nama
                 </TableHead>
-                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-4">
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                   Pegawai
                 </TableHead>
-                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-4">
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                   Status
                 </TableHead>
-                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-4 text-right">
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3 text-right">
                   Actions
                 </TableHead>
               </TableRow>
@@ -99,18 +99,18 @@ export function ProyekRkAnggotaTab({
             <TableBody>
               {rkAnggotaList.map((rk: any) => (
                 <TableRow key={rk.id} className="hover:bg-muted/30">
-                  <TableCell className="px-4 py-3.5">
+                  <TableCell className="px-3 py-3.5">
                     <div className="min-w-56">
-                      <ClampedText textClassName="font-medium text-foreground">{rk.name}</ClampedText>
+                      <ClampedText textClassName="font-medium text-foreground">
+                        {rk.name}
+                        {rk.description && (
+                          <span className="mt-0.5 block text-xs font-normal text-content-secondary">{rk.description}</span>
+                        )}
+                      </ClampedText>
                       <p className="font-mono text-xs text-content-secondary mt-0.5">{rk.code}</p>
-                      {rk.description && (
-                        <ClampedText lines={2} textClassName="text-xs text-content-secondary mt-0.5">
-                          {rk.description}
-                        </ClampedText>
-                      )}
                     </div>
                   </TableCell>
-                  <TableCell data-label="Pegawai" className="px-4 py-3.5">
+                  <TableCell data-label="Pegawai" className="px-3 py-3.5">
                     {rk.pegawai ? (
                       <div className="flex min-w-36 items-center gap-2">
                         <AvatarInitials
@@ -125,10 +125,10 @@ export function ProyekRkAnggotaTab({
                       <span className="text-sm text-muted-foreground">-</span>
                     )}
                   </TableCell>
-                  <TableCell data-label="Status" className="px-4 py-3.5">
+                  <TableCell data-label="Status" className="px-3 py-3.5">
                     <StatusBadge status={rk.status} />
                   </TableCell>
-                  <TableCell className="px-4 py-3.5 text-right">
+                  <TableCell className="px-3 py-3.5 text-right">
                     {!readOnly && (
                       <div className="flex justify-end">
                       <Button

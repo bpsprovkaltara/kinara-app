@@ -132,22 +132,22 @@ export function TimListCard({
         <ListTable>
           <TableHeader>
             <TableRow className="bg-muted hover:bg-muted">
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                 Nama Tim
               </TableHead>
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-28 text-center">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28 text-center">
                 Status
               </TableHead>
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                 Ketua
               </TableHead>
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                 Anggota
               </TableHead>
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-28 text-center">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28 text-center">
                 RK Ketua
               </TableHead>
-              <TableHead className="px-4 w-12" />
+              <TableHead className="px-3 w-12" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -158,17 +158,17 @@ export function TimListCard({
 
               return (
                 <TableRow key={tim.id} className="hover:bg-muted/50">
-                  <TableCell className="px-4 py-3.5">
-                    <div className="min-w-48">
-                      <ClampedText textClassName="font-medium text-foreground">{tim.name}</ClampedText>
-                      {tim.description && (
-                        <ClampedText lines={1} textClassName="text-xs text-content-secondary mt-0.5">
-                          {tim.description}
-                        </ClampedText>
-                      )}
+                  <TableCell className="px-3 py-3.5">
+                    <div className="min-w-44">
+                      <ClampedText textClassName="font-medium text-foreground">
+                        {tim.name}
+                        {tim.description && (
+                          <span className="mt-0.5 block text-xs font-normal text-content-secondary">{tim.description}</span>
+                        )}
+                      </ClampedText>
                     </div>
                   </TableCell>
-                  <TableCell data-label="Status" className="px-4 py-3.5 text-center">
+                  <TableCell data-label="Status" className="px-3 py-3.5 text-center">
                     <Badge
                       variant={tim.isActive ? "default" : "secondary"}
                       className="text-xs"
@@ -176,7 +176,7 @@ export function TimListCard({
                       {tim.isActive ? "Aktif" : "Tidak Aktif"}
                     </Badge>
                   </TableCell>
-                  <TableCell data-label="Ketua" className="px-4 py-3.5">
+                  <TableCell data-label="Ketua" className="px-3 py-3.5">
                     {ketuaList.length > 0 ? (
                       <div className="flex min-w-36 items-center gap-1.5">
                         <Crown className="h-3.5 w-3.5 text-warning flex-shrink-0" />
@@ -188,7 +188,7 @@ export function TimListCard({
                       <span className="text-xs text-muted-foreground">Belum ada</span>
                     )}
                   </TableCell>
-                  <TableCell data-label="Anggota" className="px-4 py-3.5">
+                  <TableCell data-label="Anggota" className="px-3 py-3.5">
                     {tim.anggota && tim.anggota.length > 0 ? (
                       <button
                         onClick={() => onManageMembers(tim)}
@@ -204,7 +204,7 @@ export function TimListCard({
                       <span className="text-xs text-muted-foreground">0</span>
                     )}
                   </TableCell>
-                  <TableCell data-label="RK Ketua" className="px-4 py-3.5 text-center">
+                  <TableCell data-label="RK Ketua" className="px-3 py-3.5 text-center">
                     <Badge
                       variant="outline"
                       className="bg-muted text-content-secondary border-border rounded-full text-[11px]"
@@ -212,7 +212,7 @@ export function TimListCard({
                       {tim.rkKetua?.length ?? 0}
                     </Badge>
                   </TableCell>
-                  <TableCell className="px-4 py-3.5">
+                  <TableCell className="px-3 py-3.5">
                     <TooltipProvider delayDuration={300}>
                       <div className="flex items-center gap-1">
                         {onImportKipapp &&
@@ -227,7 +227,10 @@ export function TimListCard({
                                   onClick={() => onImportKipapp(tim)}
                                 >
                                   <Download className="h-3.5 w-3.5" />
-                                  <span className="hidden lg:inline">Impor dari KIPAPP</span>
+                                  {/* Baris Kepala/Umum memuat lima aksi: labelnya hanya saat tabel cukup lebar. */}
+                                  <span className={isAdminUser ? "hidden @min-[64rem]/list-table:inline" : undefined}>
+                                    Impor dari KIPAPP
+                                  </span>
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent>Impor dari KIPAPP</TooltipContent>

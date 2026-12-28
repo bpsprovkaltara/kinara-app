@@ -165,32 +165,32 @@ export function ProyekTableView({
         <ListTable>
           <TableHeader>
             <TableRow className="bg-muted/50 hover:bg-muted/50">
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-4">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                 Proyek
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-4">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                 Tim
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-4">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                 PIC
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-4">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                 Status
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-4">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                 Tanggal
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-4 text-center">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3 text-center">
                 RK Anggota
               </TableHead>
-              <TableHead className="px-4 w-12" />
+              <TableHead className="px-3 w-12" />
             </TableRow>
           </TableHeader>
           <TableBody>
             {proyekList.map((proyek: any) => (
               <TableRow key={proyek.id} className="hover:bg-muted/30 group">
-                <TableCell className="px-4 py-3.5">
-                  <div className="min-w-56">
+                <TableCell className="px-3 py-3.5">
+                  <div className="min-w-48">
                     <ClampedText textClassName="font-medium">
                       <Link
                         href={`/proyek/${proyek.id}`}
@@ -205,10 +205,10 @@ export function ProyekTableView({
                     </p>
                   </div>
                 </TableCell>
-                <TableCell data-label="Tim" className="px-4 py-3.5 text-muted-foreground">
+                <TableCell data-label="Tim" className="px-3 py-3.5 text-muted-foreground">
                   <div className="min-w-24">{proyek.rkKetua?.tim?.name ?? "-"}</div>
                 </TableCell>
-                <TableCell data-label="PIC" className="px-4 py-3.5">
+                <TableCell data-label="PIC" className="px-3 py-3.5">
                   {proyek.pic ? (
                     <div className="flex min-w-32 items-center gap-2">
                       <AvatarInitials
@@ -223,10 +223,10 @@ export function ProyekTableView({
                     <span className="text-muted-foreground">-</span>
                   )}
                 </TableCell>
-                <TableCell data-label="Status" className="px-4 py-3.5">
+                <TableCell data-label="Status" className="px-3 py-3.5">
                   <StatusCell proyek={proyek} onStatusChange={onStatusChange} />
                 </TableCell>
-                <TableCell data-label="Tanggal" className="px-4 py-3.5">
+                <TableCell data-label="Tanggal" className="px-3 py-3.5">
                   <div className="whitespace-nowrap text-sm text-muted-foreground">
                     {formatDate(proyek.startDate)}
                   </div>
@@ -236,7 +236,7 @@ export function ProyekTableView({
                     </div>
                   )}
                 </TableCell>
-                <TableCell data-label="RK Anggota" className="px-4 py-3.5 text-center">
+                <TableCell data-label="RK Anggota" className="px-3 py-3.5 text-center">
                   <Badge
                     variant="outline"
                     className="bg-muted text-muted-foreground border-border-strong rounded-full text-[11px]"
@@ -244,7 +244,7 @@ export function ProyekTableView({
                     {proyek._count?.rkAnggota ?? 0}
                   </Badge>
                 </TableCell>
-                <TableCell className="px-4 py-3.5">
+                <TableCell className="px-3 py-3.5">
                   <TooltipProvider delayDuration={300}>
                     <div className="flex items-center gap-1">
                       <Tooltip>

@@ -281,12 +281,12 @@ export default function PegawaiPage() {
           <ListTable>
             <TableHeader>
               <TableRow className="bg-muted/50 hover:bg-muted/50">
-                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-32">NIP</TableHead>
-                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">Nama</TableHead>
-                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">Jabatan</TableHead>
-                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">Unit Kerja</TableHead>
-                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-24">Status</TableHead>
-                <TableHead className="px-4 w-12">
+                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-32">NIP</TableHead>
+                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">Nama</TableHead>
+                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">Jabatan</TableHead>
+                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">Unit Kerja</TableHead>
+                <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-24">Status</TableHead>
+                <TableHead className="px-3 w-12">
                   <span className="sr-only">Aksi</span>
                 </TableHead>
               </TableRow>
@@ -302,7 +302,7 @@ export default function PegawaiPage() {
               ) : (
                 pegawaiList.map((pegawai: PegawaiData) => (
                   <TableRow key={pegawai.id} className="hover:bg-muted/50">
-                    <TableCell data-label="NIP" className="px-4 py-4">
+                    <TableCell data-label="NIP" className="px-3 py-4">
                       <p className="text-sm font-mono text-content-primary">
                         {pegawai.nip}
                       </p>
@@ -310,7 +310,7 @@ export default function PegawaiPage() {
                         {pegawai.nipBps ? `BPS: ${pegawai.nipBps}` : "-"}
                       </p>
                     </TableCell>
-                    <TableCell className="px-4 py-4">
+                    <TableCell className="px-3 py-4">
                       <div className="min-w-44">
                         <p className="font-medium text-content-primary">
                           {pegawai.namaLengkap}
@@ -325,16 +325,16 @@ export default function PegawaiPage() {
                         </p>
                       </div>
                     </TableCell>
-                    <TableCell data-label="Jabatan" className="px-4 py-4 text-sm text-content-primary">
+                    <TableCell data-label="Jabatan" className="px-3 py-4 text-sm text-content-primary">
                       <ClampedText lines={2} className="min-w-32">{pegawai.jabatan}</ClampedText>
                     </TableCell>
-                    <TableCell data-label="Unit Kerja" className="px-4 py-4 text-sm text-content-primary">
+                    <TableCell data-label="Unit Kerja" className="px-3 py-4 text-sm text-content-primary">
                       <ClampedText lines={2} className="min-w-32">{pegawai.unitKerja?.name || "-"}</ClampedText>
                     </TableCell>
-                    <TableCell data-label="Status" className="px-4 py-4">
+                    <TableCell data-label="Status" className="px-3 py-4">
                       <StatusBadge status={pegawai.status} />
                     </TableCell>
-                    <TableCell className="px-4 py-4">
+                    <TableCell className="px-3 py-4">
                       <TooltipProvider delayDuration={300}>
                         <div className="flex items-center gap-1">
                           <Tooltip>

@@ -33,8 +33,9 @@ const STATUS_OPTIONS = [
   { value: "BLOCKED", label: "Blocked", dot: "bg-destructive" },
 ];
 
+// w-0 min-w-full: isian mengikuti lebar kolom; nama kegiatan panjang tidak melebarkannya.
 const INLINE_FIELD_CLASS =
-  "h-8 border-0 bg-transparent rounded-md shadow-none px-2 text-xs text-content-secondary focus:ring-1 focus:ring-inset focus:ring-ring focus:bg-card data-[placeholder]:text-content-secondary";
+  "w-0 min-w-full overflow-hidden h-8 border-0 bg-transparent rounded-md shadow-none px-2 text-xs text-content-secondary focus:ring-1 focus:ring-inset focus:ring-ring focus:bg-card data-[placeholder]:text-content-secondary";
 
 const INLINE_INPUT_CLASS =
   "h-8 border-0 bg-transparent rounded-md shadow-none px-2 placeholder:text-muted-foreground text-content-secondary focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring focus-visible:bg-card";
@@ -122,6 +123,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
     <TableRow
       ref={rowRef}
       onBlur={handleRowBlur}
+      data-stack="form"
       className={cn("bg-primary/5 hover:bg-primary/5 border-b-2 border-border", FADE_IN)}
     >
       <TableCell className="px-3 py-2.5 align-top">
@@ -141,7 +143,7 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
         />
       </TableCell>
       <TableCell data-label="Kegiatan / RK" className="px-3 py-2.5 align-top">
-        <div className="space-y-1.5">
+        <div className="min-w-28 space-y-1.5">
           <Select
             value={kegiatanId}
             onValueChange={(v) => {
@@ -187,35 +189,39 @@ export function InlineCreateRow({ kegiatanList, onCreate }: InlineCreateRowProps
         </div>
       </TableCell>
       <TableCell data-label="Status" className="px-3 py-2.5 align-top">
-        <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className={INLINE_FIELD_CLASS} aria-label="Status aktivitas">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {STATUS_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                <span className="flex items-center gap-2">
-                  <span className={cn("w-2 h-2 rounded-full", o.dot)} />
-                  {o.label}
-                </span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="min-w-24">
+          <Select value={status} onValueChange={setStatus}>
+            <SelectTrigger className={INLINE_FIELD_CLASS} aria-label="Status aktivitas">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  <span className="flex items-center gap-2">
+                    <span className={cn("w-2 h-2 rounded-full", o.dot)} />
+                    {o.label}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </TableCell>
       <TableCell data-label="Tanggal" className="px-3 py-2.5 align-top">
-        <DateRangePicker
-          range={{ from: startDate, to: dueDate }}
-          onChange={(range) => {
-            setStartDate(range?.from);
-            setDueDate(range?.to);
-          }}
-          placeholder="Rentang tanggal"
-          className={cn(
-            INLINE_FIELD_CLASS,
-            "justify-start hover:bg-card text-left font-normal",
-          )}
-        />
+        <div className="min-w-24">
+          <DateRangePicker
+            range={{ from: startDate, to: dueDate }}
+            onChange={(range) => {
+              setStartDate(range?.from);
+              setDueDate(range?.to);
+            }}
+            placeholder="Rentang tanggal"
+            className={cn(
+              INLINE_FIELD_CLASS,
+              "justify-start hover:bg-card text-left font-normal",
+            )}
+          />
+        </div>
       </TableCell>
       <TableCell data-label="Output / Target" className="px-3 py-2.5 align-top">
         <Select value={output} onValueChange={setOutput}>

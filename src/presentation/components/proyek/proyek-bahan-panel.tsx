@@ -135,19 +135,19 @@ export function ProyekBahanPanel({ proyekId, readOnly = false }: { proyekId: str
           <ListTable>
             <TableHeader>
               <TableRow className="bg-muted/50">
-                <TableHead className="px-4">Judul</TableHead>
-                <TableHead className="px-4">Tags</TableHead>
-                <TableHead className="px-4">Akses</TableHead>
-                <TableHead className="px-4 text-right">Aksi</TableHead>
+                <TableHead className="px-3">Judul</TableHead>
+                <TableHead className="px-3">Tags</TableHead>
+                <TableHead className="px-3">Akses</TableHead>
+                <TableHead className="px-3 text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {links.map((link) => (
                 <TableRow key={link.id}>
-                  <TableCell className="px-4 font-medium text-foreground">
+                  <TableCell className="px-3 font-medium text-foreground">
                     <div className="min-w-40 [overflow-wrap:anywhere]">{link.bahan.judul}</div>
                   </TableCell>
-                  <TableCell data-label="Tag" className="px-4">
+                  <TableCell data-label="Tag" className="px-3">
                     {link.bahan.tags.length > 0 ? (
                       <div className="flex flex-wrap gap-1">
                         {link.bahan.tags.map((tag) => (
@@ -164,7 +164,7 @@ export function ProyekBahanPanel({ proyekId, readOnly = false }: { proyekId: str
                       <span className="text-xs text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  <TableCell data-label="Akses" className="px-4">
+                  <TableCell data-label="Akses" className="px-3">
                     {link.bahan.url ? (
                       <a
                         href={link.bahan.url}
@@ -179,7 +179,7 @@ export function ProyekBahanPanel({ proyekId, readOnly = false }: { proyekId: str
                       <span className="text-xs text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="px-4 text-right">
+                  <TableCell className="px-3 text-right">
                     {!readOnly && <Button
                       variant="ghost"
                       size="sm"

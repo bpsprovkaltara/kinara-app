@@ -216,22 +216,19 @@ export default function KegiatanPage() {
               <ListTable>
                 <TableHeader>
                   <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-24">
-                      Kode
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                       Nama Kegiatan
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                       Proyek
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-28">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28">
                       Mulai
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-28">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28">
                       Selesai
                     </TableHead>
-                    <TableHead className="px-4 w-28 text-right text-content-secondary text-xs uppercase tracking-wider font-medium">
+                    <TableHead className="px-3 w-28 text-right text-content-secondary text-xs uppercase tracking-wider font-medium">
                       Aksi
                     </TableHead>
                   </TableRow>
@@ -243,22 +240,18 @@ export default function KegiatanPage() {
                       proyekList.find((p: any) => p.id === k.proyekId);
                     return (
                       <TableRow key={k.id} className="hover:bg-surface-canvas/50">
-                        <TableCell className="px-4 py-4">
-                          <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-primary text-primary-foreground text-xs font-bold whitespace-nowrap">
-                            {k.code ?? "—"}
-                          </span>
-                        </TableCell>
-                        <TableCell className="px-4 py-4">
-                          <div className="min-w-56">
-                            <ClampedText textClassName="font-medium text-content-primary">{k.name}</ClampedText>
-                            {k.description && (
-                              <ClampedText lines={1} textClassName="text-xs text-content-secondary mt-0.5">
-                                {k.description}
-                              </ClampedText>
-                            )}
+                        <TableCell className="px-3 py-4">
+                          <div className="min-w-48">
+                            <ClampedText textClassName="font-medium text-content-primary">
+                              {k.name}
+                              {k.description && (
+                                <span className="mt-0.5 block text-xs font-normal text-content-secondary">{k.description}</span>
+                              )}
+                            </ClampedText>
+                            {k.code && <p className="mt-0.5 text-xs text-content-secondary">{k.code}</p>}
                           </div>
                         </TableCell>
-                        <TableCell data-label="Proyek" className="px-4 py-4">
+                        <TableCell data-label="Proyek" className="px-3 py-4">
                           {proyek ? (
                             <div className="min-w-40">
                               <ClampedText lines={2} textClassName="text-sm text-content-primary">
@@ -270,7 +263,7 @@ export default function KegiatanPage() {
                             <span className="text-xs text-content-secondary">—</span>
                           )}
                         </TableCell>
-                        <TableCell data-label="Mulai" className="px-4 py-4">
+                        <TableCell data-label="Mulai" className="px-3 py-4">
                           {k.startDate ? (
                             <span className="text-sm text-content-secondary">
                               {new Date(k.startDate).toLocaleDateString("id-ID", {
@@ -283,7 +276,7 @@ export default function KegiatanPage() {
                             <span className="text-xs text-content-secondary">—</span>
                           )}
                         </TableCell>
-                        <TableCell data-label="Selesai" className="px-4 py-4">
+                        <TableCell data-label="Selesai" className="px-3 py-4">
                           {k.endDate ? (
                             <span className="text-sm text-content-secondary">
                               {new Date(k.endDate).toLocaleDateString("id-ID", {
@@ -296,7 +289,7 @@ export default function KegiatanPage() {
                             <span className="text-xs text-content-secondary">—</span>
                           )}
                         </TableCell>
-                        <TableCell className="px-4 py-4">
+                        <TableCell className="px-3 py-4">
                           <div className="flex items-center justify-end gap-1">
                             {!readOnly && (
                               <>

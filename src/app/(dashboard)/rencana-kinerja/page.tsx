@@ -107,7 +107,7 @@ function RKAnggotaItem({ rka }: { rka: RKAnggotaNode }) {
       <div className="w-1.5 h-1.5 rounded-full bg-feedback-success shrink-0" />
       <AvatarInitials name={namaPertama} size="sm" />
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <p className="text-sm text-content-primary">{rka.name}</p>
           <StatusBadge status={rka.status} />
         </div>
@@ -159,7 +159,7 @@ function ProyekItem({
           <FolderKanban className="h-3 w-3 text-content-accent" />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <p className="text-sm text-content-primary">{proyek.name}</p>
             <StatusBadge status={proyek.status} />
           </div>
@@ -222,7 +222,7 @@ function RKKetuaItem({
           <FileText className="h-3.5 w-3.5 text-feedback-info" />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <p className="text-sm font-medium text-content-primary">{rk.name}</p>
             <StatusBadge status={rk.status} />
           </div>
@@ -294,7 +294,7 @@ function IKUCard({
           <Target className="h-4 w-4 text-primary-foreground" />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <p className="text-sm font-semibold text-content-primary">{iku.name}</p>
             {iku.tim && (
               <TooltipProvider>

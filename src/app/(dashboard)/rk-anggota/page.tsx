@@ -384,22 +384,19 @@ export default function RKAnggotaPage() {
               <ListTable>
                 <TableHeader>
                   <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-20">
-                      Kode
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                       Nama RK Anggota
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                       Proyek
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                       Pegawai
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-28">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28">
                       Status
                     </TableHead>
-                    <TableHead className="px-4 w-12" />
+                    <TableHead className="px-3 w-12" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -410,22 +407,18 @@ export default function RKAnggotaPage() {
                     const pegawai = Array.isArray(rk.anggota) ? rk.anggota[0]?.pegawai : null;
                     return (
                       <TableRow key={rk.id} className="hover:bg-surface-canvas/50">
-                        <TableCell className="px-4 py-4">
-                          <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-primary text-primary-foreground text-xs font-bold whitespace-nowrap">
-                            {rk.code}
-                          </span>
-                        </TableCell>
-                        <TableCell className="px-4 py-4">
-                          <div className="min-w-52">
-                            <ClampedText textClassName="font-medium text-content-primary">{rk.name}</ClampedText>
-                            {rk.description && (
-                              <ClampedText lines={1} textClassName="text-xs text-content-secondary mt-0.5">
-                                {rk.description}
-                              </ClampedText>
-                            )}
+                        <TableCell className="px-3 py-4">
+                          <div className="min-w-48">
+                            <ClampedText textClassName="font-medium text-content-primary">
+                              {rk.name}
+                              {rk.description && (
+                                <span className="mt-0.5 block text-xs font-normal text-content-secondary">{rk.description}</span>
+                              )}
+                            </ClampedText>
+                            <p className="mt-0.5 text-xs text-content-secondary">{rk.code}</p>
                           </div>
                         </TableCell>
-                        <TableCell data-label="Proyek" className="px-4 py-4">
+                        <TableCell data-label="Proyek" className="px-3 py-4">
                           {proyek ? (
                             <div className="min-w-36">
                               <ClampedText lines={2} textClassName="text-sm text-content-primary">{proyek.name}</ClampedText>
@@ -435,7 +428,7 @@ export default function RKAnggotaPage() {
                             <span className="text-xs text-content-secondary">-</span>
                           )}
                         </TableCell>
-                        <TableCell data-label="Pegawai" className="px-4 py-4">
+                        <TableCell data-label="Pegawai" className="px-3 py-4">
                           {pegawai ? (
                             <div className="flex min-w-40 items-center gap-2">
                               <AvatarInitials name={pegawai.namaLengkap} size="sm" />
@@ -455,10 +448,10 @@ export default function RKAnggotaPage() {
                             <span className="text-xs text-content-secondary">-</span>
                           )}
                         </TableCell>
-                        <TableCell data-label="Status" className="px-4 py-4">
+                        <TableCell data-label="Status" className="px-3 py-4">
                           <StatusBadge status={rk.status} />
                         </TableCell>
-                        <TableCell className="px-4 py-4">
+                        <TableCell className="px-3 py-4">
                           {!readOnly && (
                             <TooltipProvider delayDuration={300}>
                               <div className="flex items-center gap-1">

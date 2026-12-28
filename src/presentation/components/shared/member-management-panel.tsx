@@ -589,7 +589,7 @@ export function MemberManagementPanel({
                     </span>
                   </div>
                 </TableCell>
-                <TableCell data-label="NIP" className="py-3 text-content-secondary font-mono text-xs">
+                <TableCell data-label="NIP" data-span="full" className="py-3 text-content-secondary font-mono text-xs">
                   {member.pegawai.nip}
                 </TableCell>
                 <TableCell data-label="Jabatan" className="py-3 text-content-secondary">
@@ -777,7 +777,7 @@ export function MemberManagementPanel({
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell data-label="NIP" className="py-3 text-content-secondary font-mono text-xs">
+                    <TableCell data-label="NIP" data-span="full" className="py-3 text-content-secondary font-mono text-xs">
                       {member.pegawai?.nip ?? "—"}
                     </TableCell>
                     <TableCell data-label="Jabatan" className="py-3 text-content-secondary">

@@ -201,12 +201,12 @@ export function KegiatanExpandedRow({
             <ListTable>
               <TableHeader>
                 <TableRow className="bg-muted/50 hover:bg-muted/50">
-                  <TableHead className="text-muted-foreground text-xs px-4 py-2">Aktivitas</TableHead>
-                  <TableHead className="text-muted-foreground text-xs px-4 py-2">Status</TableHead>
-                  <TableHead className="text-muted-foreground text-xs px-4 py-2">Pelaksana</TableHead>
-                  <TableHead className="text-muted-foreground text-xs px-4 py-2">Target</TableHead>
-                  <TableHead className="text-muted-foreground text-xs px-4 py-2">Tenggat</TableHead>
-                  <TableHead className="text-muted-foreground text-xs px-4 py-2 text-right">Aksi</TableHead>
+                  <TableHead className="text-muted-foreground text-xs px-3 py-2">Aktivitas</TableHead>
+                  <TableHead className="text-muted-foreground text-xs px-3 py-2">Status</TableHead>
+                  <TableHead className="text-muted-foreground text-xs px-3 py-2">Pelaksana</TableHead>
+                  <TableHead className="text-muted-foreground text-xs px-3 py-2">Target</TableHead>
+                  <TableHead className="text-muted-foreground text-xs px-3 py-2">Tenggat</TableHead>
+                  <TableHead className="text-muted-foreground text-xs px-3 py-2 text-right">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -215,25 +215,25 @@ export function KegiatanExpandedRow({
                   const rka = rkAnggotaList.find((r) => r.id === krga?.rkAnggotaId);
                   return (
                     <TableRow key={akt.id} className="hover:bg-muted/30">
-                      <TableCell className="px-4 py-2.5">
+                      <TableCell className="px-3 py-2.5">
                         <ClampedText className="min-w-48" textClassName="text-sm font-medium text-foreground">{akt.name}</ClampedText>
                         {akt.code && <p className="text-xs font-mono text-muted-foreground">{akt.code}</p>}
                       </TableCell>
-                      <TableCell data-label="Status" className="px-4 py-2.5">
+                      <TableCell data-label="Status" className="px-3 py-2.5">
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusColors[akt.status] ?? "bg-muted text-muted-foreground"}`}>
                           {akt.status}
                         </span>
                       </TableCell>
-                      <TableCell data-label="Pelaksana" className="px-4 py-2.5 text-xs text-muted-foreground">
+                      <TableCell data-label="Pelaksana" className="px-3 py-2.5 text-xs text-muted-foreground">
                         {akt.rkAnggota?.rkAnggota?.anggota?.[0]?.pegawai?.namaLengkap ?? rka?.name ?? "-"}
                       </TableCell>
-                      <TableCell data-label="Target" className="px-4 py-2.5 text-xs text-muted-foreground">
+                      <TableCell data-label="Target" className="px-3 py-2.5 text-xs text-muted-foreground">
                         {akt.jumlahTarget ? `${Number(akt.jumlahTarget)} ${akt.satuanTarget ?? ""}` : "-"}
                       </TableCell>
-                      <TableCell data-label="Tenggat" className="px-4 py-2.5 text-xs text-muted-foreground">
+                      <TableCell data-label="Tenggat" className="px-3 py-2.5 text-xs text-muted-foreground">
                         {akt.dueDate ? new Date(akt.dueDate).toLocaleDateString("id-ID") : "-"}
                       </TableCell>
-                      <TableCell className="px-4 py-2.5 text-right">
+                      <TableCell className="px-3 py-2.5 text-right">
                         {!readOnly && (
                           <div className="flex justify-end">
                           <Button

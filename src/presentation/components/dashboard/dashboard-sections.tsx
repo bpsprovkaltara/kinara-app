@@ -120,7 +120,7 @@ export function RingkasanCapaianSection({ action }: { action?: ReactNode }) {
           <h3 className="text-base font-semibold text-content-primary">Ringkasan Capaian</h3>
           {action && <div className="flex items-center gap-2">{action}</div>}
         </div>
-        <ul className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-3 p-0 lg:grid-cols-4">
           {scores.map((s) => (
             <li key={s.label} className="flex items-center gap-3">
               <ScoreRing value={s.value} color={getScoreStroke(s.label)} />
@@ -176,14 +176,11 @@ export function IkiJptProgressSection() {
         {ikiProgress.map((iku) => (
           <div key={iku.id || iku.code} className="px-6 py-4 hover:bg-surface-canvas/50 transition-colors">
             <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="shrink-0 h-8 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center whitespace-nowrap">
-                  {iku.code}
-                </span>
-                <div className="min-w-0">
+              <div className="min-w-0">
+                <div>
                   <ClampedText lines={2} textClassName="text-sm font-medium text-content-primary">{iku.name}</ClampedText>
                   <p className="text-xs text-content-secondary mt-0.5">
-                    {iku.rkKetua} RK Ketua &middot; Target {iku.target}%
+                    {iku.code} &middot; {iku.rkKetua} RK Ketua &middot; Target {iku.target}%
                   </p>
                 </div>
               </div>
@@ -367,11 +364,9 @@ export function CapaianIkiBarSection() {
           {achievements.map((iku) => (
             <div key={iku.code}>
               <div className="flex items-center justify-between mb-1">
-                <span
-                  className="mr-3 text-xs font-medium text-content-primary"
-                >
+                <ClampedText lines={2} className="mr-3" textClassName="text-xs font-medium text-content-primary">
                   {iku.code ? `${iku.code} - ` : ""}{iku.name}
-                </span>
+                </ClampedText>
                 <span
                   className={cn(
                     "text-xs font-semibold",
@@ -519,25 +514,25 @@ export function LeaderboardSection() {
       <ListTable>
         <TableHeader>
           <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
-            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-16">
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-16">
               Rank
             </TableHead>
-            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
               Pegawai
             </TableHead>
-            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
               Tim
             </TableHead>
-            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 text-center">
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 text-center">
               RK
             </TableHead>
-            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 text-center">
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 text-center">
               Task
             </TableHead>
-            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
               Capaian IKI
             </TableHead>
-            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
               Status
             </TableHead>
           </TableRow>
@@ -545,7 +540,7 @@ export function LeaderboardSection() {
         <TableBody>
           {sortedLeaderboard.map((person) => (
             <TableRow key={person.rank} className="hover:bg-surface-canvas/50">
-              <TableCell className="px-4 py-3.5">
+              <TableCell className="px-3 py-3.5">
                 <span
                   className={cn(
                     "inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold",
@@ -561,23 +556,23 @@ export function LeaderboardSection() {
                   {person.rank}
                 </span>
               </TableCell>
-              <TableCell className="px-4 py-3.5">
+              <TableCell className="px-3 py-3.5">
                 <div className="flex min-w-44 items-center gap-3">
                   <AvatarInitials name={person.name} size="md" />
                   <span className="font-medium text-content-primary">{person.name}</span>
                 </div>
               </TableCell>
-              <TableCell data-label="Tim" className="px-4 py-3.5 text-content-secondary">
+              <TableCell data-label="Tim" className="px-3 py-3.5 text-content-secondary">
                 <div className="min-w-24">{person.team}</div>
               </TableCell>
-              <TableCell data-label="RK" className="px-4 py-3.5 text-center text-content-primary">{person.rkCount}</TableCell>
-              <TableCell data-label="Task" className="px-4 py-3.5 text-center text-content-primary">
+              <TableCell data-label="RK" className="px-3 py-3.5 text-center text-content-primary">{person.rkCount}</TableCell>
+              <TableCell data-label="Task" className="px-3 py-3.5 text-center text-content-primary">
                 {person.taskCompletion}
               </TableCell>
-              <TableCell data-label="Capaian IKI" className="px-4 py-3.5">
+              <TableCell data-label="Capaian IKI" className="px-3 py-3.5">
                 <ProgressBar value={person.achievement} size="sm" className="w-24" />
               </TableCell>
-              <TableCell data-label="Status" className="px-4 py-3.5">
+              <TableCell data-label="Status" className="px-3 py-3.5">
                 <StatusBadge status={person.status} />
               </TableCell>
             </TableRow>
@@ -627,19 +622,19 @@ export function ProyekAktifSection({ showAddButton = false }: { showAddButton?: 
         <ListTable>
           <TableHeader>
             <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                 Proyek
               </TableHead>
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                 PIC
               </TableHead>
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                 Status
               </TableHead>
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                 Progress
               </TableHead>
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                 Deadline
               </TableHead>
             </TableRow>
@@ -647,27 +642,27 @@ export function ProyekAktifSection({ showAddButton = false }: { showAddButton?: 
           <TableBody>
             {activeProjects.map((project) => (
               <TableRow key={project.id || project.code} className="hover:bg-surface-canvas/50">
-                <TableCell className="px-4 py-3.5">
-                  <div className="min-w-52">
+                <TableCell className="px-3 py-3.5">
+                  <div className="min-w-48">
                     <ClampedText textClassName="font-medium text-content-primary">{project.name}</ClampedText>
                     <p className="text-xs text-content-secondary mt-0.5">
                       {project.code} &middot; {project.team}
                     </p>
                   </div>
                 </TableCell>
-                <TableCell data-label="PIC" className="px-4 py-3.5">
+                <TableCell data-label="PIC" className="px-3 py-3.5">
                   <div className="flex min-w-32 items-center gap-2">
                     <AvatarInitials name={project.pic ?? "Tanpa PIC"} size="sm" />
                     <span className="text-content-primary">{project.pic ?? "Tanpa PIC"}</span>
                   </div>
                 </TableCell>
-                <TableCell data-label="Status" className="px-4 py-3.5">
+                <TableCell data-label="Status" className="px-3 py-3.5">
                   <StatusBadge status={project.status} />
                 </TableCell>
-                <TableCell data-label="Progress" className="px-4 py-3.5">
+                <TableCell data-label="Progress" className="px-3 py-3.5">
                   <ProgressBar value={project.progress} showLabel={true} size="sm" className="w-24" />
                 </TableCell>
-                <TableCell data-label="Deadline" className="px-4 py-3.5 text-content-secondary">{project.deadline}</TableCell>
+                <TableCell data-label="Deadline" className="px-3 py-3.5 text-content-secondary">{project.deadline}</TableCell>
               </TableRow>
             ))}
           </TableBody>

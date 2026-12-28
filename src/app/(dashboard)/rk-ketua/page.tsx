@@ -621,46 +621,39 @@ export default function RKKetuaPage() {
               <ListTable>
                 <TableHeader>
                   <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-20">
-                      Kode
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                       Nama RK Ketua
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                       IKU
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                       Tim
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-28">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28">
                       Status
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-24 text-center">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-24 text-center">
                       Proyek
                     </TableHead>
-                    <TableHead className="px-4 w-12" />
+                    <TableHead className="px-3 w-12" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredData.map((rk) => (
                     <TableRow key={rk.id} className="hover:bg-surface-canvas/50">
-                      <TableCell className="px-4 py-4">
-                        <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-primary text-primary-foreground text-xs font-bold whitespace-nowrap">
-                          {rk.code}
-                        </span>
-                      </TableCell>
-                      <TableCell className="px-4 py-4">
-                        <div className="min-w-52">
-                          <ClampedText textClassName="font-medium text-content-primary">{rk.name}</ClampedText>
-                          {rk.description && (
-                            <ClampedText lines={1} textClassName="text-xs text-content-secondary mt-0.5">
-                              {rk.description}
-                            </ClampedText>
-                          )}
+                      <TableCell className="px-3 py-4">
+                        <div className="min-w-48">
+                          <ClampedText textClassName="font-medium text-content-primary">
+                            {rk.name}
+                            {rk.description && (
+                              <span className="mt-0.5 block text-xs font-normal text-content-secondary">{rk.description}</span>
+                            )}
+                          </ClampedText>
+                          <p className="mt-0.5 text-xs text-content-secondary">{rk.code}</p>
                         </div>
                       </TableCell>
-                      <TableCell data-label="IKU" className="px-4 py-4">
+                      <TableCell data-label="IKU" className="px-3 py-4">
                         <div className="min-w-36">
                           <ClampedText lines={2} textClassName="text-sm text-content-primary">
                             {rk.iku?.name ?? "-"}
@@ -670,15 +663,15 @@ export default function RKKetuaPage() {
                           )}
                         </div>
                       </TableCell>
-                      <TableCell data-label="Tim" className="px-4 py-4">
+                      <TableCell data-label="Tim" className="px-3 py-4">
                         <p className="min-w-24 text-sm text-content-primary">
                           {rk.tim?.name ?? "-"}
                         </p>
                       </TableCell>
-                      <TableCell data-label="Status" className="px-4 py-4">
+                      <TableCell data-label="Status" className="px-3 py-4">
                         <StatusBadge status={rk.status} />
                       </TableCell>
-                      <TableCell data-label="Proyek" className="px-4 py-4 text-center">
+                      <TableCell data-label="Proyek" className="px-3 py-4 text-center">
                         <Badge
                           variant="outline"
                           className="bg-surface-sunken text-content-secondary border-border-default rounded-full text-[11px]"
@@ -686,7 +679,7 @@ export default function RKKetuaPage() {
                           {rk._count?.proyek ?? 0}
                         </Badge>
                       </TableCell>
-                      <TableCell className="px-4 py-4">
+                      <TableCell className="px-3 py-4">
                         {!readOnly && (
                           <TooltipProvider delayDuration={300}>
                             <div className="flex items-center gap-1">

@@ -677,45 +677,36 @@ export default function IKUPage() {
               <ListTable>
                 <TableHeader>
                   <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-20">
-                      Kode
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                       Nama IKU
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                       Tim
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-28 text-center">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28 text-center">
                       Target
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-4 w-24 text-center">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-24 text-center">
                       RK Ketua
                     </TableHead>
-                    <TableHead className="px-4 w-12" />
+                    <TableHead className="px-3 w-12" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {ikuList.map((iku) => (
                     <TableRow key={iku.id} className="hover:bg-surface-canvas/50">
-                      <TableCell className="px-4 py-4">
-                        <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-primary text-primary-foreground text-xs font-bold whitespace-nowrap">
-                          {iku.code}
-                        </span>
-                      </TableCell>
-                      <TableCell className="px-4 py-4">
-                        <div className="min-w-56">
+                      <TableCell className="px-3 py-4">
+                        <div className="min-w-48">
                           <ClampedText textClassName="font-medium text-content-primary">
                             {iku.name}
+                            {iku.description && (
+                              <span className="mt-0.5 block text-xs font-normal text-content-secondary">{iku.description}</span>
+                            )}
                           </ClampedText>
-                          {iku.description && (
-                            <ClampedText lines={1} textClassName="text-xs text-content-secondary mt-0.5">
-                              {iku.description}
-                            </ClampedText>
-                          )}
+                          <p className="mt-0.5 text-xs text-content-secondary">{iku.code}</p>
                         </div>
                       </TableCell>
-                      <TableCell data-label="Tim" className="px-4 py-4">
+                      <TableCell data-label="Tim" className="px-3 py-4">
                         {iku.tim?.name ? (
                           <p className="min-w-28 text-sm text-content-primary">
                             {iku.tim.name}
@@ -726,7 +717,7 @@ export default function IKUPage() {
                           </span>
                         )}
                       </TableCell>
-                      <TableCell data-label="Target" className="px-4 py-4 text-center">
+                      <TableCell data-label="Target" className="px-3 py-4 text-center">
                         <Badge
                           variant="outline"
                           className="bg-feedback-info-bg text-feedback-info border-feedback-info/30 rounded-full text-xs font-semibold"
@@ -734,7 +725,7 @@ export default function IKUPage() {
                           {iku.target}%
                         </Badge>
                       </TableCell>
-                      <TableCell data-label="RK Ketua" className="px-4 py-4 text-center">
+                      <TableCell data-label="RK Ketua" className="px-3 py-4 text-center">
                         <Badge
                           variant="outline"
                           className="bg-surface-sunken text-content-secondary border-border-default rounded-full text-[11px]"
@@ -742,7 +733,7 @@ export default function IKUPage() {
                           {iku._count?.rkKetua ?? 0}
                         </Badge>
                       </TableCell>
-                      <TableCell className="px-4 py-4">
+                      <TableCell className="px-3 py-4">
                         <TooltipProvider delayDuration={300}>
                           <div className="flex items-center gap-1">
                             <Tooltip>

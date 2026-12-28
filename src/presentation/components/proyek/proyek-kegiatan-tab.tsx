@@ -70,17 +70,17 @@ export function ProyekKegiatanTab({
           <ListTable>
             <TableHeader>
               <TableRow className="bg-muted/50 hover:bg-muted/50">
-                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-4 w-8" />
-                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-4">Kegiatan</TableHead>
-                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-4">Tanggal</TableHead>
-                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-4 text-right">Aksi</TableHead>
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3 w-8" />
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">Kegiatan</TableHead>
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">Tanggal</TableHead>
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3 text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {kegiatanList.map((keg: any) => (
                 <React.Fragment key={keg.id}>
                   <TableRow data-stack="lead" className="hover:bg-muted/30">
-                    <TableCell className="px-4 py-3">
+                    <TableCell className="px-3 py-3">
                       <Button
                         variant="ghost" size="sm" className="h-6 w-6 p-0"
                         aria-label={`Rincian kegiatan ${keg.name}`}
@@ -96,20 +96,22 @@ export function ProyekKegiatanTab({
                         />
                       </Button>
                     </TableCell>
-                    <TableCell className="px-4 py-3.5">
-                      <div className="min-w-56">
-                      <ClampedText textClassName="font-medium text-foreground">{keg.name}</ClampedText>
-                      {keg.code && <p className="text-xs font-mono text-muted-foreground mt-0.5">{keg.code}</p>}
-                      {keg.description && (
-                        <ClampedText lines={2} textClassName="text-xs text-content-secondary mt-0.5">{keg.description}</ClampedText>
-                      )}
+                    <TableCell className="px-3 py-3.5">
+                      <div className="min-w-48">
+                        <ClampedText textClassName="font-medium text-foreground">
+                          {keg.name}
+                          {keg.description && (
+                            <span className="mt-0.5 block text-xs font-normal text-content-secondary">{keg.description}</span>
+                          )}
+                        </ClampedText>
+                        {keg.code && <p className="text-xs font-mono text-content-secondary mt-0.5">{keg.code}</p>}
                       </div>
                     </TableCell>
-                    <TableCell data-label="Tanggal" className="px-4 py-3.5 text-sm text-muted-foreground">
+                    <TableCell data-label="Tanggal" className="px-3 py-3.5 text-sm text-muted-foreground">
                       {keg.startDate ? new Date(keg.startDate).toLocaleDateString("id-ID") : "-"}
                       {keg.endDate ? ` – ${new Date(keg.endDate).toLocaleDateString("id-ID")}` : ""}
                     </TableCell>
-                    <TableCell className="px-4 py-3.5 text-right">
+                    <TableCell className="px-3 py-3.5 text-right">
                       {!readOnly && (
                         <div className="flex justify-end">
                         <Button variant="ghost" size="sm" className="mr-1"

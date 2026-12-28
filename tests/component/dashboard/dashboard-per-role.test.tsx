@@ -33,7 +33,7 @@ describe('komposisi dasbor per role', () => {
     expect(has('Capaian IKI JPT')).toBe(true);
     expect(has('Proyek Aktif')).toBe(true);
     // Jumlah di balik persentase ikut di Ringkasan Capaian, bukan di kartu terpisah.
-    expect(screen.getByText('7 Indikator Kinerja Individu JPT')).toBeTruthy();
+    expect(screen.getByText('7 indikator')).toBeTruthy();
     expect(screen.getByText('12 proyek, 5 berjalan')).toBeTruthy();
     expect(screen.getByText('30 / 50 selesai')).toBeTruthy();
     expect(screen.getAllByText('61%')).toHaveLength(1);

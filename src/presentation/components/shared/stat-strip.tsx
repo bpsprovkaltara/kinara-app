@@ -27,7 +27,7 @@ export function StatStrip({ label, items, note, className }: StatStripProps) {
   return (
     <section
       aria-label={label}
-      className={cn("flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm", className)}
+      className={cn("flex flex-wrap items-baseline gap-x-4 gap-y-1 sm:gap-x-6 text-sm", className)}
     >
       <dl className="contents">
         {items.map((item) => (

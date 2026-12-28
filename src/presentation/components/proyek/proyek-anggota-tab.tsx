@@ -77,16 +77,16 @@ export function ProyekAnggotaTab({
           <ListTable>
             <TableHeader>
               <TableRow className="bg-muted/50 hover:bg-muted/50">
-                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-4">
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                   Pegawai
                 </TableHead>
-                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-4">
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                   Jabatan
                 </TableHead>
-                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-4">
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                   Role
                 </TableHead>
-                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-4 text-right">
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3 text-right">
                   Aksi
                 </TableHead>
               </TableRow>
@@ -94,7 +94,7 @@ export function ProyekAnggotaTab({
             <TableBody>
               {anggotaProyekList.map((anggota: any) => (
                 <TableRow key={anggota.id} className="hover:bg-muted/30">
-                  <TableCell className="px-4 py-3.5">
+                  <TableCell className="px-3 py-3.5">
                     <div className="flex min-w-44 items-center gap-3">
                       <AvatarInitials
                         name={anggota.pegawai?.namaLengkap || "?"}
@@ -110,10 +110,10 @@ export function ProyekAnggotaTab({
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell data-label="Jabatan" className="px-4 py-3.5 text-sm text-muted-foreground">
+                  <TableCell data-label="Jabatan" className="px-3 py-3.5 text-sm text-muted-foreground">
                     {anggota.pegawai?.jabatan || "-"}
                   </TableCell>
-                  <TableCell data-label="Role" className="px-4 py-3.5">
+                  <TableCell data-label="Role" className="px-3 py-3.5">
                     <Badge
                       variant="outline"
                       className={
@@ -125,7 +125,7 @@ export function ProyekAnggotaTab({
                       {anggota.role}
                     </Badge>
                   </TableCell>
-                  <TableCell className="px-4 py-3.5 text-right">
+                  <TableCell className="px-3 py-3.5 text-right">
                     {!readOnly && <Button
                       variant="ghost"
                       aria-label={`Hapus anggota ${anggota.pegawai?.namaLengkap ?? ""}`}

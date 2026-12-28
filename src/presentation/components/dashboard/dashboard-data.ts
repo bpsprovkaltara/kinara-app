@@ -57,7 +57,7 @@ export function getScoreCaptions(
 ): Record<string, string> {
   if (!stats) return {};
   return {
-    "IKI JPT Capaian": `${stats.totalIku} Indikator Kinerja Individu JPT`,
+    "IKI JPT Capaian": `${stats.totalIku} indikator`,
     Proyek: `${stats.totalProyek} proyek, ${stats.proyekBerjalan}`,
     Task: `${stats.totalTask} selesai`,
   };
