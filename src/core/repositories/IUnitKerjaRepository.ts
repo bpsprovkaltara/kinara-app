@@ -21,6 +21,7 @@ export interface CreateUnitKerjaDTO {
   email?: string;
   timezone?: string;
   createdById?: string;
+  jenisSatker?: 'PROVINSI' | 'KABKOTA';
   indukId?: string;
 }
 

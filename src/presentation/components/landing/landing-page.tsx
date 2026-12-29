@@ -1,5 +1,7 @@
 'use client';
 
+import { useReducedMotion, type Variants } from 'motion/react';
+import * as m from 'motion/react-m';
 import Link from 'next/link';
 import { useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
@@ -7,6 +9,7 @@ import { Button } from '@/presentation/components/registry-ui/button';
 import { cn } from '@/shared/utils/cn';
 import { KinaraMark } from '@/presentation/components/shared/kinara-mark';
 import { Cloth } from './cloth';
+import { EASE, fade, group, inView, MotionRoot, nudge, rise, Swap } from './motion';
 import { useWebGL } from './use-webgl';
 
 const wrap = 'mx-auto max-w-[86rem] px-5 sm:px-10';
@@ -37,27 +40,54 @@ const projectY = (at: number) => [17, 40, 64, 86][at];
 const targetY = (at: number) => [26, 60, 86][at];
 const bend = (x1: number, y1: number, x2: number, y2: number) => `C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}`;
 
+/** Benang ditarik dari kiri ke kanan: dipotong `clip-path` yang membuka, sehingga tebal garisnya tidak ikut berubah. */
+const drawn = (delay: number, duration: number): Variants => ({
+  hidden: { clipPath: 'inset(0% 100% 0% 0%)' },
+  show: { clipPath: 'inset(0% 0% 0% 0%)', transition: { delay, duration, ease: EASE } },
+});
+
 function Cascade() {
   const [at, setAt] = useState(0);
+  const [seen, setSeen] = useState(false);
+  const [first, setFirst] = useState(true);
+  // `reducedMotion="user"` hanya menahan transform; tarikan benang memakai clip-path, jadi diatur sendiri.
+  const still = useReducedMotion();
   const { project, who } = TASKS[at];
   const { target, lead, name } = PROJECTS[project];
-  const order = [...TASKS.keys()].sort((a, b) => Number(a === at) - Number(b === at));
+  const thread = (index: number) => {
+    const { project: via } = TASKS[index];
+    // Benang satu proyek berjalan berdampingan, tidak bertumpuk.
+    const lane = (index - TASKS.findIndex((task) => task.project === via)) * 0.9 - 0.9;
+    const y = projectY(via) + lane;
+    const end = targetY(PROJECTS[via].target) + lane + (via === 1 ? 2.7 : 0);
+    return `M0 ${taskY(index)}${bend(0, taskY(index), 40, y)}L58 ${y}${bend(58, y, 100, end)}`;
+  };
   return (
     <section className={cn(wrap, 'py-24')}>
-      <div className="flex flex-wrap items-end justify-between gap-x-16 gap-y-6">
-        <h2 className={cn(heading, 'max-w-[18ch]')}>Setiap aktivitas punya sasaran yang jelas.</h2>
-        <p className="m-0 max-w-[34ch] text-lg leading-relaxed text-steel">
+      <m.div {...inView()} variants={group(0.12)} className="flex flex-wrap items-end justify-between gap-x-16 gap-y-6">
+        <m.h2 variants={rise} className={cn(heading, 'max-w-[18ch]')}>
+          Setiap aktivitas punya sasaran yang jelas.
+        </m.h2>
+        <m.p variants={rise} className="m-0 max-w-[34ch] text-lg leading-relaxed text-steel">
           Pilih satu pekerjaan, lalu ikuti benangnya sampai ke indikator kinerja utama kantor.
-        </p>
-      </div>
-      <div className="mt-12 grid lg:grid-cols-[21rem_minmax(0,1fr)_17rem] lg:items-stretch">
+        </m.p>
+      </m.div>
+      <m.div
+        {...inView(0.25)}
+        onViewportEnter={() => setSeen(true)}
+        variants={group(0.05)}
+        className="mt-12 grid lg:grid-cols-[21rem_minmax(0,1fr)_17rem] lg:items-stretch"
+      >
         <ul className="m-0 grid list-none p-0 lg:h-[29rem] lg:grid-rows-8">
           {TASKS.map((task, index) => (
-            <li key={task.name} className="m-0">
+            <m.li key={task.name} variants={nudge} className="m-0">
               <button
                 type="button"
                 aria-pressed={index === at}
-                onClick={() => setAt(index)}
+                onClick={() => {
+                  setAt(index);
+                  setFirst(false);
+                }}
                 className={cn(
                   'flex h-full min-h-14 w-full lg:min-h-0 cursor-pointer flex-col justify-center border-0 bg-transparent py-2 text-left leading-snug transition-colors duration-200',
                   index === at ? 'text-navy' : 'text-steel hover:text-navy',
@@ -66,32 +96,43 @@ function Cascade() {
                 <span className={cn('text-lg', index === at && 'font-semibold')}>{task.name}</span>
                 <span className="text-sm">{task.who}</span>
               </button>
-            </li>
+            </m.li>
           ))}
         </ul>
         <div aria-hidden className="relative hidden lg:block">
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
-            {order.map((index) => {
-              const { project: via } = TASKS[index];
-              // Benang satu proyek berjalan berdampingan, tidak bertumpuk.
-              const lane = (index - TASKS.findIndex((task) => task.project === via)) * 0.9 - 0.9;
-              const y = projectY(via) + lane;
-              const end = targetY(PROJECTS[via].target) + lane + (via === 1 ? 2.7 : 0);
-              return (
-                <path
-                  key={index}
-                  d={`M0 ${taskY(index)}${bend(0, taskY(index), 40, y)}L58 ${y}${bend(58, y, 100, end)}`}
-                  fill="none"
-                  vectorEffect="non-scaling-stroke"
-                  strokeLinecap="round"
-                  className={cn('thread', index === at ? 'stroke-gold stroke-[4]' : 'stroke-[#9fb3c8] stroke-[1.75]')}
-                />
-              );
-            })}
-          </svg>
+          <m.svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            variants={still ? undefined : drawn(0.25, 1.6)}
+            className="absolute inset-0 size-full overflow-visible"
+          >
+            {TASKS.map((task, index) => (
+              <path
+                key={task.name}
+                d={thread(index)}
+                fill="none"
+                vectorEffect="non-scaling-stroke"
+                strokeLinecap="round"
+                className="stroke-[#9fb3c8] stroke-[1.75]"
+              />
+            ))}
+          </m.svg>
+          {/* Benang terpilih ditarik ulang setiap kali pilihan berganti. */}
+          <m.svg
+            key={at}
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            variants={still ? undefined : drawn(first ? 1.1 : 0, 0.9)}
+            initial="hidden"
+            animate={seen ? 'show' : 'hidden'}
+            className="absolute inset-0 size-full overflow-visible"
+          >
+            <path d={thread(at)} fill="none" vectorEffect="non-scaling-stroke" strokeLinecap="round" className="stroke-gold stroke-[4]" />
+          </m.svg>
           {PROJECTS.map((item, index) => (
-            <p
+            <m.p
               key={item.name}
+              variants={fade}
               style={{ top: `${projectY(index)}%` }}
               className={cn(
                 'absolute left-[49%] m-0 w-56 -translate-x-1/2 -translate-y-[calc(100%+1.1rem)] text-center text-sm leading-snug transition-colors duration-300',
@@ -99,13 +140,14 @@ function Cascade() {
               )}
             >
               {item.name}
-            </p>
+            </m.p>
           ))}
         </div>
         <div className="relative hidden lg:block">
           {TARGETS.map((text, index) => (
-            <p
+            <m.p
               key={text}
+              variants={fade}
               style={{ top: `${targetY(index)}%` }}
               className={cn(
                 'absolute m-0 -translate-y-1/2 pl-6 text-xl leading-snug transition-colors duration-300',
@@ -113,10 +155,10 @@ function Cascade() {
               )}
             >
               {text}
-            </p>
+            </m.p>
           ))}
         </div>
-      </div>
+      </m.div>
       <div role="status">
         <dl className="mt-10 mb-0 grid gap-x-10 gap-y-5 border-t border-mist pt-7 sm:grid-cols-2 lg:mt-8 lg:grid-cols-4">
           {[
@@ -127,7 +169,9 @@ function Cascade() {
           ].map(([label, value]) => (
             <div key={label}>
               <dt className="text-sm text-steel">{label}</dt>
-              <dd className="mt-1 ml-0 text-lg leading-snug font-medium">{value}</dd>
+              <dd className="mt-1 ml-0 text-lg leading-snug font-medium">
+                <Swap value={value} />
+              </dd>
             </div>
           ))}
         </dl>
@@ -175,9 +219,11 @@ function Views() {
 
   return (
     <section className="bg-paper">
-      <div className={cn(wrap, 'py-24 lg:py-28')}>
-        <h2 className={cn(heading, 'max-w-[18ch]')}>Pekerjaan yang sama, dilihat sesuai kebutuhan.</h2>
-        <div className="mt-12 flex flex-wrap items-center justify-between gap-x-10 gap-y-3 border-b border-mist">
+      <m.div {...inView(0.2)} variants={group(0.12)} className={cn(wrap, 'py-24 lg:py-28')}>
+        <m.h2 variants={rise} className={cn(heading, 'max-w-[18ch]')}>
+          Pekerjaan yang sama, dilihat sesuai kebutuhan.
+        </m.h2>
+        <m.div variants={rise} className="mt-12 flex flex-wrap items-center justify-between gap-x-10 gap-y-3 border-b border-mist">
           <div role="group" aria-label="Pilih tampilan" className="flex gap-6 sm:gap-9">
             {VIEWS.map((name) => (
               <button
@@ -195,9 +241,9 @@ function Views() {
             ))}
           </div>
           <p className="m-0 pb-3 text-sm text-steel sm:pb-0">Statistik Distribusi, Desember 2026</p>
-        </div>
+        </m.div>
 
-        <div className="mt-8 lg:min-h-[31rem]">
+        <m.div variants={rise} className="mt-8 lg:min-h-[31rem]">
           {view === 'Gantt' && (
             <div className="grid gap-y-1 sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-x-8">
               <span className="hidden sm:block" />
@@ -306,8 +352,8 @@ function Views() {
               </tbody>
             </table>
           )}
-        </div>
-      </div>
+        </m.div>
+      </m.div>
     </section>
   );
 }
@@ -334,27 +380,40 @@ function Evidence({ ready }: { ready: boolean }) {
         ground="#0a1c30"
       />
       <div className="relative bg-navy-deep">
-        <div className={cn(wrap, 'grid gap-x-16 gap-y-8 py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-16')}>
-          <h2 className="max-w-[16ch] text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.05]">Isi sekali di Kinara, sampai ke KIPAPP.</h2>
-          <div>
+        <m.div
+          {...inView()}
+          variants={group(0.15)}
+          className={cn(wrap, 'grid gap-x-16 gap-y-8 py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-16')}
+        >
+          <m.h2 variants={rise} className="max-w-[16ch] text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.05]">
+            Isi sekali di Kinara, sampai ke KIPAPP.
+          </m.h2>
+          <m.div variants={rise}>
             <ol className="m-0 grid list-none grid-cols-4 gap-3 p-0">
               {FLOW.map(({ state }, index) => (
                 <li
                   key={state}
                   aria-current={index === at ? 'step' : undefined}
                   className={cn(
-                    'm-0 border-t-2 pt-3 text-sm transition-colors duration-500 sm:text-lg',
-                    index <= at ? 'border-gold' : 'border-steel',
+                    'relative m-0 border-t-2 border-steel pt-3 text-sm transition-colors duration-500 sm:text-lg',
                     index === at ? 'font-semibold text-white' : 'text-mist',
                   )}
                 >
+                  {/* Garis emas mengisi tahap yang sudah dilalui, berurutan dari kiri. */}
+                  <m.span
+                    aria-hidden
+                    initial={false}
+                    animate={{ scaleX: index <= at ? 1 : 0 }}
+                    transition={{ duration: 0.5, ease: EASE, delay: index <= at ? 0.08 * index : 0 }}
+                    className="absolute inset-x-0 -top-0.5 h-0.5 origin-left bg-gold"
+                  />
                   {state}
                 </li>
               ))}
             </ol>
             <div className="mt-7 flex flex-wrap items-center justify-between gap-x-10 gap-y-6">
               <p role="status" className="m-0 min-h-[3.3em] max-w-[38ch] text-lg leading-relaxed text-mist">
-                {FLOW[at].text}
+                <Swap value={FLOW[at].text} />
               </p>
               <Button
                 type="button"
@@ -364,8 +423,8 @@ function Evidence({ ready }: { ready: boolean }) {
                 {FLOW[at].action}
               </Button>
             </div>
-          </div>
-        </div>
+          </m.div>
+        </m.div>
       </div>
     </section>
   );
@@ -377,13 +436,19 @@ function Report() {
   return (
     <section className="overflow-clip">
       <div className={cn(wrap, 'grid items-start gap-14 pt-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:pt-32')}>
-        <div className="lg:sticky lg:top-24 lg:pb-32">
-          <h2 className={cn(heading, 'max-w-[12ch]')}>Akhir bulan, laporannya sudah jadi.</h2>
-          <p className="mt-6 mb-0 max-w-[38ch] text-lg leading-relaxed text-steel">
+        <m.div {...inView()} variants={group(0.12)} className="lg:sticky lg:top-24 lg:pb-32">
+          <m.h2 variants={rise} className={cn(heading, 'max-w-[12ch]')}>
+            Akhir bulan, laporannya sudah jadi.
+          </m.h2>
+          <m.p variants={rise} className="mt-6 mb-0 max-w-[38ch] text-lg leading-relaxed text-steel">
             Laporan bulanan disusun dari aktivitas yang selesai, lengkap dengan periode dan penilainya. Tinggal dicetak.
-          </p>
-        </div>
-        <div className="bg-paper px-6 pt-10 pb-20 shadow-[0_1px_2px_rgb(16_42_67/0.08),0_30px_60px_-20px_rgb(16_42_67/0.22)] sm:px-14 sm:pt-16">
+          </m.p>
+        </m.div>
+        {/* Kertas laporan naik, lalu barisnya muncul satu per satu seperti sedang dicetak. */}
+        <m.div
+          {...inView(0.2)}
+          variants={{ hidden: { opacity: 0, y: 56 }, show: { opacity: 1, y: 0, transition: { duration: 1, ease: EASE, staggerChildren: 0.1, delayChildren: 0.35 } } }}
+          className="bg-paper px-6 pt-10 pb-20 shadow-[0_1px_2px_rgb(16_42_67/0.08),0_30px_60px_-20px_rgb(16_42_67/0.22)] sm:px-14 sm:pt-16">
           <div className="flex items-start justify-between gap-6 border-b border-navy pb-6">
             <p className="m-0 text-xl leading-snug font-semibold sm:text-2xl">
               Laporan Kinerja Bulanan
@@ -391,7 +456,7 @@ function Report() {
             </p>
             <KinaraMark className="h-10 w-10 shrink-0" />
           </div>
-          <dl className="mt-6 mb-10 grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-3">
+          <m.dl variants={nudge} className="mt-6 mb-10 grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-3">
             {[
               ['Nama', 'Ayu (contoh)'],
               ['Tim', 'Statistik Distribusi'],
@@ -402,7 +467,7 @@ function Report() {
                 <dd className="mt-0.5 ml-0 font-medium">{value}</dd>
               </div>
             ))}
-          </dl>
+          </m.dl>
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b border-mist text-sm text-steel">
@@ -410,16 +475,16 @@ function Report() {
                 <th className="pb-3 text-right font-medium">Tanggal</th>
               </tr>
             </thead>
-            <tbody>
+            <m.tbody variants={group(0.12)}>
               {WORK.filter(({ status }) => status === 'Selesai').map((item) => (
-                <tr key={item.name} className="border-b border-mist">
+                <m.tr key={item.name} variants={nudge} className="border-b border-mist">
                   <td className="py-4">{item.name}</td>
                   <td className="py-4 text-right whitespace-nowrap tabular-nums">{range(item)}</td>
-                </tr>
+                </m.tr>
               ))}
-            </tbody>
+            </m.tbody>
           </table>
-        </div>
+        </m.div>
       </div>
     </section>
   );
@@ -429,11 +494,15 @@ export function LandingPage() {
   const ready = useWebGL();
 
   return (
-    <>
+    <MotionRoot>
       <main>
         <section id="awal" className="relative min-h-dvh overflow-clip">
           <Cloth still="/landing/tenun-mulai.webp" upright="/landing/tenun-mulai-ponsel.webp" eager ready={ready} view="mulai" />
-          <header className={cn(wrap, 'relative flex h-20 items-center justify-between')}>
+          <m.header
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: 0.6, ease: EASE } }}
+            className={cn(wrap, 'relative flex h-20 items-center justify-between')}
+          >
             <a href="#awal" className="flex items-center gap-2.5 text-2xl font-semibold tracking-[-0.03em] text-navy no-underline">
               <KinaraMark className="h-8 w-8" />
               Kinara
@@ -441,19 +510,27 @@ export function LandingPage() {
             <Button asChild variant="ghost" className="h-11 rounded-md px-5 text-base font-medium text-navy hover:bg-mist">
               <Link href="/login">Masuk</Link>
             </Button>
-          </header>
-          <div className={cn(wrap, 'relative pt-[5dvh] lg:pt-[3dvh]')}>
+          </m.header>
+          {/* Judul naik per baris, lalu keterangan dan tombolnya menyusul. */}
+          <m.div initial="hidden" animate="show" variants={group(0.14, 0.1)} className={cn(wrap, 'relative pt-[5dvh] lg:pt-[3dvh]')}>
             <h1 className="max-w-[17ch] text-[clamp(2.5rem,5.9vw,5.75rem)] leading-[1]">
-              Kerja setiap hari, <br className="hidden sm:block" />
-              ditenun menjadi capaian.
+              <m.span variants={rise} className="inline-block">
+                Kerja setiap hari,
+              </m.span>{' '}
+              <br className="hidden sm:block" />
+              <m.span variants={rise} className="inline-block">
+                ditenun menjadi capaian.
+              </m.span>
             </h1>
-            <p className="mt-6 mb-0 max-w-[36ch] text-lg leading-relaxed text-steel sm:text-xl sm:leading-relaxed">
+            <m.p variants={rise} className="mt-6 mb-0 max-w-[36ch] text-lg leading-relaxed text-steel sm:text-xl sm:leading-relaxed">
               Kinara, Kinerja Terencana Kaltara. Pengelolaan kinerja pegawai BPS Provinsi Kalimantan Utara.
-            </p>
-            <Button asChild className="mt-8 h-12 rounded-md bg-navy px-7 text-base font-semibold text-white hover:bg-steel">
-              <Link href="/login">Masuk ke Kinara</Link>
-            </Button>
-          </div>
+            </m.p>
+            <m.div variants={rise} className="mt-8">
+              <Button asChild className="h-12 rounded-md bg-navy px-7 text-base font-semibold text-white hover:bg-steel">
+                <Link href="/login">Masuk ke Kinara</Link>
+              </Button>
+            </m.div>
+          </m.div>
         </section>
         <Cascade />
         <Views />
@@ -464,14 +541,16 @@ export function LandingPage() {
         <Cloth still="/landing/tenun-selesai.webp" ready={ready} view="selesai" ground="#0a1c30" />
         <div className="relative bg-navy-deep">
           <div className={cn(wrap, 'py-12')}>
-            <div className="flex flex-wrap items-end justify-between gap-8">
-              <p className="m-0 max-w-[18ch] text-[clamp(2.25rem,5vw,4.5rem)] leading-[1.02] font-medium tracking-[-0.045em]">
+            <m.div {...inView(0.5)} variants={group(0.15)} className="flex flex-wrap items-end justify-between gap-8">
+              <m.p variants={rise} className="m-0 max-w-[18ch] text-[clamp(2.25rem,5vw,4.5rem)] leading-[1.02] font-medium tracking-[-0.045em]">
                 Banyak benang, satu hasil kerja.
-              </p>
-              <Button asChild className="h-12 rounded-md bg-gold px-7 text-base font-semibold text-navy hover:bg-white">
-                <Link href="/login">Masuk ke Kinara</Link>
-              </Button>
-            </div>
+              </m.p>
+              <m.div variants={rise}>
+                <Button asChild className="h-12 rounded-md bg-gold px-7 text-base font-semibold text-navy hover:bg-white">
+                  <Link href="/login">Masuk ke Kinara</Link>
+                </Button>
+              </m.div>
+            </m.div>
             <p className="mt-12 mb-0 flex flex-wrap justify-between gap-x-10 gap-y-1 text-sm text-mist">
               <span>BPS Provinsi Kalimantan Utara</span>
               <span>Nama, tanggal, dan status pada halaman ini adalah contoh.</span>
@@ -479,6 +558,6 @@ export function LandingPage() {
           </div>
         </div>
       </footer>
-    </>
+    </MotionRoot>
   );
 }

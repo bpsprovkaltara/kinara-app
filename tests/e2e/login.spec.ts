@@ -27,6 +27,8 @@ test.describe('form login', () => {
   test('tamu melihat halaman depan lalu menuju login', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: /Kerja setiap hari/ })).toBeVisible();
+    // Kontras dinilai setelah gerak masuk selesai; tombol hero (opacity di pembungkusnya) muncul paling akhir.
+    await expect(page.getByRole('link', { name: 'Masuk ke Kinara' }).first().locator('..')).toHaveCSS('opacity', '1');
     await expectNoSeriousA11yViolations(page);
     await page.getByRole('link', { name: 'Masuk ke Kinara' }).first().click();
     await expect(page).toHaveURL(/\/login$/);

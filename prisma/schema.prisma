@@ -216,6 +216,7 @@ model MenaraSyncState {
   lastFailureAt DateTime?        @map("last_failure_at")
   lastError     String?          @map("last_error")
   summary       Json?
+  conflicts     Json             @default("[]")
   createdAt     DateTime         @default(now()) @map("created_at")
   updatedAt     DateTime         @updatedAt @map("updated_at")
 
