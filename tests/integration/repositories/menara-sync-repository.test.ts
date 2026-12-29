@@ -1,0 +1,137 @@
+/** Sinkronisasi Menara terhadap PostgreSQL sungguhan, dengan Menara tiruan. */
+import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
+import { MenaraSyncService } from '@/application/services/menara-sync-service';
+import type { MenaraPegawaiRecord } from '@/core/repositories/IMenaraSyncRepository';
+import { CreateUnitKerjaUseCase } from '@/core/use-cases/unit-kerja/CreateUnitKerja';
+import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { PrismaMenaraSyncRepository } from '@/infrastructure/database/repositories/PrismaMenaraSyncRepository';
+import { PrismaUnitKerjaRepository } from '@/infrastructure/database/repositories/PrismaUnitKerjaRepository';
+import { deleteAllTestData } from '../../utils/delete-all-test-data';
+
+const prisma = new PrismaClient();
+const unit = { id: 'mu-sync-1', code: '9901', kodeBps: '9901', name: 'Satker Uji' };
+const unitAsing = { id: 'mu-belum-dipetakan', code: '9902', kodeBps: '9902', name: 'Satker Asing' };
+const pegawai = (n: number, over: Partial<MenaraPegawaiRecord> = {}): MenaraPegawaiRecord => ({
+  id: `m-sync-${n}`, nip: `19900101202001100${n}`, nipBps: null, namaLengkap: `Pegawai ${n}`, email: `sync-${n}@test.id`,
+  unitKerjaId: unit.id, unitKerja: unit, jabatan: 'Statistisi', jenisJabatan: 'FUNGSIONAL', golongan: 'III/a', eselon: null,
+  status: 'AKTIF', tanggalMasuk: '2020-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', deleted: false, ...over,
+});
+
+let cursor = 100;
+const snapshot = (records: MenaraPegawaiRecord[]) => new MenaraSyncService(new PrismaMenaraSyncRepository(prisma), {
+  getSnapshotPage: async () => ({ pegawai: records, snapshotCursor: String(cursor), nextAfterId: null, hasMore: false }),
+  getChanges: async (since: string) => ({ changes: [], nextCursor: since, hasMore: false }),
+} as never).runSnapshot({ dryRun: false });
+const changes = (...records: MenaraPegawaiRecord[]) => {
+  const events = records.map((record) => ({ cursor: String(++cursor), action: record.deleted ? 'DELETE' : 'UPSERT', pegawai: record }));
+  return new MenaraSyncService(new PrismaMenaraSyncRepository(prisma), {
+    getSnapshotPage: async () => { throw new Error('tidak dipakai'); },
+    getChanges: async () => ({ changes: events, nextCursor: String(cursor), hasMore: false }),
+  } as never).runIncremental();
+};
+const status = async (n: number) => (await prisma.pegawai.findUnique({ where: { menaraPegawaiId: `m-sync-${n}` } }))?.status;
+const state = () => prisma.menaraSyncState.findUniqueOrThrow({ where: { id: 'menara' } });
+
+beforeEach(async () => {
+  await prisma.menaraSyncState.deleteMany();
+  await deleteAllTestData(prisma);
+  await prisma.unitKerja.create({ data: { name: unit.name, code: unit.code, menaraUnitKerjaId: unit.id } });
+  await snapshot([pegawai(1), pegawai(2)]);
+});
+afterAll(async () => {
+  await prisma.menaraSyncState.deleteMany();
+  await deleteAllTestData(prisma);
+  await prisma.$disconnect();
+});
+
+describe('sinkronisasi Menara', () => {
+  it('snapshot kosong ditolak tanpa menonaktifkan siapa pun', async () => {
+    await expect(snapshot([])).rejects.toMatchObject({ code: 'MENARA_EMPTY_SNAPSHOT' });
+    expect([await status(1), await status(2)]).toEqual(['AKTIF', 'AKTIF']);
+    expect(await state()).toMatchObject({ status: 'FAILED', lastError: 'MENARA_EMPTY_SNAPSHOT', leaseToken: null });
+  });
+
+  it('snapshot pertama menolak satker yang belum dipetakan', async () => {
+    await prisma.menaraSyncState.deleteMany();
+    await expect(snapshot([pegawai(3, { unitKerjaId: unitAsing.id, unitKerja: unitAsing })])).rejects.toMatchObject({ code: 'SNAPSHOT_VALIDATION_FAILED' });
+  });
+
+  it('satu pegawai bermasalah tidak menahan yang lain dan tetap tercatat sampai selesai', async () => {
+    const asing = pegawai(3, { unitKerjaId: unitAsing.id, unitKerja: unitAsing });
+    const result = await changes(asing, pegawai(1, { namaLengkap: 'Nama Baru' }), pegawai(2, { status: 'PENSIUN' }));
+    expect(result).toMatchObject({ conflicts: 1, updated: 2, toCursor: String(cursor) });
+    expect(await status(2)).toBe('PENSIUN');
+    expect((await state()).conflicts).toEqual([{ menaraPegawaiId: asing.id, nip: asing.nip, code: 'MENARA_UNIT_UNMAPPED' }]);
+
+    await changes(pegawai(1));
+    expect((await state()).conflicts).toHaveLength(1);
+
+    await prisma.unitKerja.create({ data: { name: unitAsing.name, code: unitAsing.code, menaraUnitKerjaId: unitAsing.id } });
+    await snapshot([pegawai(1), pegawai(2), asing]);
+    expect((await state()).conflicts).toEqual([]);
+    expect(await status(3)).toBe('AKTIF');
+  });
+
+  it.each([
+    ['satker belum dipetakan', { unitKerjaId: unitAsing.id, unitKerja: unitAsing }],
+    ['email milik pegawai lain', { email: 'sync-2@test.id' }],
+  ])('tetap mencabut akses pegawai pensiun walau %s', async (_nama, over) => {
+    expect(await changes(pegawai(1, { status: 'PENSIUN', ...over }))).toMatchObject({ conflicts: 1, deactivated: 1 });
+    expect(await status(1)).toBe('PENSIUN');
+  });
+
+  it('tetap mencabut akses pegawai yang dihapus walau payload-nya masih AKTIF dan satkernya belum dipetakan', async () => {
+    await changes(pegawai(1, { deleted: true, unitKerjaId: unitAsing.id, unitKerja: unitAsing }));
+    expect(await status(1)).toBe('NON_AKTIF');
+  });
+
+  it('field absen mempertahankan nilai lokal, null mengosongkannya', async () => {
+    const nomorHp = async () => (await prisma.pegawai.findUniqueOrThrow({ where: { menaraPegawaiId: 'm-sync-1' } })).nomorHp;
+    await changes(pegawai(1, { nomorHp: '081100000001' }));
+    await changes(pegawai(1, { namaLengkap: 'Nama Baru' }));
+    expect(await nomorHp()).toBe('081100000001');
+    await changes(pegawai(1, { nomorHp: null }));
+    expect(await nomorHp()).toBeNull();
+  });
+
+  it('tidak pernah menyalakan akun login yang dimatikan admin', async () => {
+    const akun = () => prisma.user.findUniqueOrThrow({ where: { email: 'sync-1@test.id' } });
+    expect((await akun()).isActive).toBe(false);
+    await changes(pegawai(1, { status: 'PENSIUN' }));
+    await changes(pegawai(1));
+    expect(await status(1)).toBe('AKTIF');
+    expect((await akun()).isActive).toBe(false);
+  });
+
+  it('menolak sync kedua selama yang pertama masih berjalan', async () => {
+    const kedua: unknown[] = [];
+    await new MenaraSyncService(new PrismaMenaraSyncRepository(prisma), {
+      getSnapshotPage: async () => { throw new Error('tidak dipakai'); },
+      getChanges: async (since: string) => {
+        kedua.push(await changes(pegawai(1, { status: 'PENSIUN' })).catch((error: unknown) => error));
+        return { changes: [], nextCursor: since, hasMore: false };
+      },
+    } as never).runIncremental();
+    expect(kedua).toMatchObject([{ code: 'SYNC_ALREADY_RUNNING' }]);
+    expect(await status(1)).toBe('AKTIF');
+  });
+
+  it('pegawai yang hilang dari snapshot dinonaktifkan dan konfliknya dibuang', async () => {
+    await changes(pegawai(3, { unitKerjaId: unitAsing.id, unitKerja: unitAsing }));
+    expect(await snapshot([pegawai(1)])).toMatchObject({ deactivated: 1 });
+    expect(await status(2)).toBe('NON_AKTIF');
+    expect((await state()).conflicts).toEqual([]);
+  });
+});
+
+describe('satker induk', () => {
+  it('menyimpan jenis dan induk, dan menolak induk yang bukan provinsi', async () => {
+    const useCase = new CreateUnitKerjaUseCase(new PrismaUnitKerjaRepository(prisma));
+    const provinsi = (await useCase.execute({ name: 'Prov Uji', code: '9900', jenisSatker: 'PROVINSI' })).value.unitKerja!;
+    const kabkota = (await useCase.execute({ name: 'Kab Uji', code: '9911', jenisSatker: 'KABKOTA', indukId: provinsi.id })).value.unitKerja!;
+    expect([kabkota.jenisSatker, kabkota.indukId]).toEqual(['KABKOTA', provinsi.id]);
+    const ditolak = await useCase.execute({ name: 'Cucu', code: '9912', jenisSatker: 'KABKOTA', indukId: kabkota.id });
+    expect(ditolak.ok).toBe(false);
+    expect((await useCase.execute({ name: 'Prov Dua', code: '9913', jenisSatker: 'PROVINSI', indukId: provinsi.id })).ok).toBe(false);
+  });
+});

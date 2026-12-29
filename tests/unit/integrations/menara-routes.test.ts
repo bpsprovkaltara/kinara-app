@@ -32,13 +32,23 @@ describe('route integrasi Menara', () => {
     expect((await route.POST(new NextRequest('http://test', { method: 'POST', body: '{"mode":"incremental"}' }))).status).toBe(409);
   });
 
-  it('cron fail-closed dan hanya menjalankan incremental', async () => {
+  it('cron fail-closed dan menjalankan incremental secara bawaan', async () => {
     const route = await import('@/app/api/v1/cron/integrations/menara/route');
     mocks.cronValid.mockReturnValueOnce(false);
     expect((await route.POST(new NextRequest('http://test', { method: 'POST' }))).status).toBe(401);
     mocks.runIncremental.mockResolvedValueOnce({ mode: 'incremental' });
     expect((await route.POST(new NextRequest('http://test', { method: 'POST', headers: { 'x-cron-secret': 'ok' } }))).status).toBe(200);
     expect(mocks.runSnapshot).not.toHaveBeenCalled();
+  });
+
+  it('cron ?mode=snapshot tidak membocorkan NIP atau email ke log penjadwal', async () => {
+    const route = await import('@/app/api/v1/cron/integrations/menara/route');
+    const run = (query: string) => route.POST(new NextRequest(`http://test/${query}`, { method: 'POST', headers: { 'x-cron-secret': 'ok' } }));
+    mocks.runSnapshot.mockResolvedValueOnce({ mode: 'snapshot', conflicts: 1, unmatchedUnits: [], identityConflicts: [{ nip: '199001012020011001' }], emailConflicts: ['ayu@test.id'] });
+    const response = await run('?mode=snapshot');
+    expect((await response.json()).data).toEqual({ mode: 'snapshot', conflicts: 1 });
+    expect(mocks.runSnapshot).toHaveBeenCalledWith({ dryRun: false });
+    expect((await run('?mode=hapus')).status).toBe(400);
   });
 });
 

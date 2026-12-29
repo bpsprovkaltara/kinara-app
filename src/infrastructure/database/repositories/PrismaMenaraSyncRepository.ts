@@ -4,7 +4,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import type { Prisma, PrismaClient } from '@/infrastructure/database/prisma/generated-client';
-import type { IMenaraSyncRepository, MenaraPegawaiRecord, SyncCounters, SyncInspection } from '@/core/repositories/IMenaraSyncRepository';
+import type { IMenaraSyncRepository, MenaraPegawaiRecord, MenaraSyncConflict, SyncCounters, SyncInspection } from '@/core/repositories/IMenaraSyncRepository';
 import { BunPasswordHasher } from '@/infrastructure/auth/BunPasswordHasher';
 import { MenaraLeaseConflictError, PrismaMenaraSyncLeaseRepository } from './PrismaMenaraSyncLeaseRepository';
 
@@ -13,7 +13,12 @@ const passwordHasher = new BunPasswordHasher();
 export class MenaraIdentityConflictError extends Error { readonly code = 'MENARA_IDENTITY_CONFLICT'; }
 export class MenaraUnitMappingError extends Error { readonly code = 'MENARA_UNIT_UNMAPPED'; }
 export class MenaraEmailConflictError extends Error { readonly code = 'MENARA_EMAIL_CONFLICT'; }
-const counters = (): SyncCounters => ({ created: 0, adopted: 0, updated: 0, deactivated: 0, unchanged: 0, unknownTombstones: 0 });
+export class MenaraEmptySnapshotError extends Error { readonly code = 'MENARA_EMPTY_SNAPSHOT'; }
+type RecordConflict = MenaraIdentityConflictError | MenaraUnitMappingError | MenaraEmailConflictError;
+/** Ketiganya dilempar sebelum ada penulisan, jadi aman ditangkap di dalam transaksi. */
+const isRecordConflict = (error: unknown): error is RecordConflict =>
+  error instanceof MenaraIdentityConflictError || error instanceof MenaraUnitMappingError || error instanceof MenaraEmailConflictError;
+const counters = (): SyncCounters => ({ created: 0, adopted: 0, updated: 0, deactivated: 0, unchanged: 0, unknownTombstones: 0, conflicts: 0 });
 
 /** Repository konkret untuk mapping, identity binding, tombstone, dan cursor atomik. */
 export class PrismaMenaraSyncRepository implements IMenaraSyncRepository {
@@ -54,8 +59,8 @@ export class PrismaMenaraSyncRepository implements IMenaraSyncRepository {
   async applySnapshotPage(token: string, records: MenaraPegawaiRecord[]): Promise<SyncCounters> {
     const passwords = await this.preparePasswords(records);
     return this.prisma.$transaction(async (tx) => {
-      await this.assertLease(tx, token); const result = counters();
-      for (const record of records) this.increment(result, await this.applyRecord(tx, record, record.deleted, passwords.get(record.id)));
+      await this.assertLease(tx, token);
+      const result = await this.applyRecords(tx, records.map((record) => ({ record, tombstone: record.deleted })), passwords);
       await this.assertLease(tx, token); return result;
     }, { timeout: 45_000 });
   }
@@ -63,12 +68,13 @@ export class PrismaMenaraSyncRepository implements IMenaraSyncRepository {
   async applyIncrementalPage(token: string, changes: Array<{ cursor: string; action?: string; pegawai?: MenaraPegawaiRecord }>, nextCursor: string, options: { publishCursor?: boolean } = {}): Promise<SyncCounters> {
     const passwords = await this.preparePasswords(changes.flatMap((change) => change.pegawai && !change.pegawai.deleted ? [change.pegawai] : []));
     return this.prisma.$transaction(async (tx) => {
-      await this.assertLease(tx, token); const result = counters();
-      for (const change of changes) {
+      await this.assertLease(tx, token);
+      const items = changes.map((change) => {
         if (!change.pegawai) throw new MenaraIdentityConflictError('Event Menara tidak memuat pegawai');
         if ((change.action === 'DELETE') !== change.pegawai.deleted) throw new MenaraIdentityConflictError('Action dan tombstone Menara tidak konsisten');
-        this.increment(result, await this.applyRecord(tx, change.pegawai, change.action === 'DELETE' || change.pegawai.deleted, passwords.get(change.pegawai.id)));
-      }
+        return { record: change.pegawai, tombstone: change.pegawai.deleted };
+      });
+      const result = await this.applyRecords(tx, items, passwords);
       if (options.publishCursor !== false) await this.advanceCursor(tx, token, nextCursor);
       else await this.assertLease(tx, token);
       return result;
@@ -76,11 +82,45 @@ export class PrismaMenaraSyncRepository implements IMenaraSyncRepository {
   }
 
   async reconcileSnapshot(token: string, seenIds: string[]): Promise<number> {
+    // `notIn: []` cocok dengan semua baris: snapshot kosong berarti Menara bermasalah, bukan semua pegawai keluar.
+    if (seenIds.length === 0) throw new MenaraEmptySnapshotError('Snapshot Menara kosong; rekonsiliasi dibatalkan');
     return this.prisma.$transaction(async (tx) => {
       await this.assertLease(tx, token);
+      const seen = new Set(seenIds);
+      await this.replaceConflicts(tx, (open) => open.filter((item) => seen.has(item.menaraPegawaiId)));
       const result = await tx.pegawai.updateMany({ where: { menaraPegawaiId: { not: null, notIn: seenIds }, deletedAt: null, status: { not: 'NON_AKTIF' } }, data: { status: 'NON_AKTIF' } });
       await this.assertLease(tx, token); return result.count;
     });
+  }
+
+  /** Satu pegawai bermasalah tidak menahan yang lain: dicatat sebagai konflik, lalu lanjut. */
+  private async applyRecords(tx: Prisma.TransactionClient, items: Array<{ record: MenaraPegawaiRecord; tombstone: boolean }>, passwords: Map<string, string>): Promise<SyncCounters> {
+    const result = counters();
+    const conflicts = new Map<string, MenaraSyncConflict>();
+    for (const { record, tombstone } of items) {
+      conflicts.delete(record.id);
+      try {
+        this.increment(result, await this.applyRecord(tx, record, tombstone, passwords.get(record.id)));
+      } catch (error) {
+        if (!isRecordConflict(error)) throw error;
+        conflicts.set(record.id, { menaraPegawaiId: record.id, nip: record.nip, code: error.code });
+        // Unit atau email yang bermasalah tidak boleh menunda pencabutan akses.
+        if (!(error instanceof MenaraIdentityConflictError) && record.status !== 'AKTIF') {
+          const revoked = await tx.pegawai.updateMany({ where: { menaraPegawaiId: record.id, status: 'AKTIF' }, data: { status: record.status } });
+          result.deactivated += revoked.count;
+        }
+      }
+    }
+    result.conflicts = conflicts.size;
+    const reviewed = new Set(items.map(({ record }) => record.id));
+    if (reviewed.size > 0) await this.replaceConflicts(tx, (open) => [...open.filter((item) => !reviewed.has(item.menaraPegawaiId)), ...conflicts.values()]);
+    return result;
+  }
+
+  /** Baris state terkunci oleh assertLease, jadi baca-ubah-tulis ini aman. */
+  private async replaceConflicts(tx: Prisma.TransactionClient, replace: (open: MenaraSyncConflict[]) => MenaraSyncConflict[]) {
+    const state = await tx.menaraSyncState.findUniqueOrThrow({ where: { id: 'menara' }, select: { conflicts: true } });
+    await tx.menaraSyncState.update({ where: { id: 'menara' }, data: { conflicts: replace(state.conflicts as MenaraSyncConflict[]) } });
   }
 
   private async applyRecord(tx: Prisma.TransactionClient, record: MenaraPegawaiRecord, tombstone: boolean, preparedPassword?: string): Promise<Array<keyof SyncCounters>> {
@@ -128,6 +168,7 @@ export class PrismaMenaraSyncRepository implements IMenaraSyncRepository {
   private async assertLease(tx: Prisma.TransactionClient, token: string) {
     const lease = await tx.$queryRaw<Array<{ id: string }>>`
       SELECT "id" FROM "menara_sync_state" WHERE "id" = 'menara' AND "status" = 'RUNNING' AND "lease_token" = ${token} AND "lease_expires_at" > NOW()
+      FOR UPDATE
     `;
     if (!lease[0]) throw new MenaraLeaseConflictError();
   }

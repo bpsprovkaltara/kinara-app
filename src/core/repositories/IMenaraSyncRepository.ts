@@ -10,7 +10,9 @@ export type MenaraPegawaiRecord = {
   tanggalMasuk: string; updatedAt: string; deleted: boolean; nomorHp?: string | null; foto?: string | null;
 };
 
-export type SyncCounters = { created: number; adopted: number; updated: number; deactivated: number; unchanged: number; unknownTombstones: number };
+export type SyncCounters = { created: number; adopted: number; updated: number; deactivated: number; unchanged: number; unknownTombstones: number; conflicts: number };
+/** Pegawai yang dilewati; tersimpan sampai pegawai yang sama berhasil diterapkan. */
+export type MenaraSyncConflict = { menaraPegawaiId: string; nip: string; code: string };
 export type SyncInspection = { unmatchedUnits: MenaraUnitDescriptor[]; identityConflicts: Array<{ menaraPegawaiId: string; nip: string }>; emailConflicts: string[] };
 
 export interface IMenaraSyncRepository {
@@ -18,6 +20,7 @@ export interface IMenaraSyncRepository {
   renewLease(token: string, ttlMs: number): Promise<void>;
   inspectSnapshot(pegawai: MenaraPegawaiRecord[]): Promise<SyncInspection>;
   applySnapshotPage(token: string, pegawai: MenaraPegawaiRecord[]): Promise<SyncCounters>;
+  /** Menonaktifkan pegawai (dan membuang konflik) yang tak muncul di snapshot; menolak snapshot kosong. */
   reconcileSnapshot(token: string, seenIds: string[]): Promise<number>;
   applyIncrementalPage(token: string, changes: Array<{ cursor: string; action?: string; pegawai?: MenaraPegawaiRecord }>, nextCursor: string, options?: { publishCursor?: boolean }): Promise<SyncCounters>;
   complete(token: string, input: { cursor?: string; summary: unknown; recordSuccess?: boolean }): Promise<void>;

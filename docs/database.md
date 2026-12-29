@@ -74,6 +74,7 @@ Migration directories in chronological order:
 - `20261011120000_aktivitas_ringan_m2`
 - `20261030120000_bahan_created_by_pegawai`
 - `20261228090000_add_whatsapp_messages`
+- `20261229120000_menara_sync_conflicts`
 
 ## Seeding
 

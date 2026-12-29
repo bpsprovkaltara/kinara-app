@@ -20,12 +20,12 @@ export function resolveMenaraSyncService(): MenaraSyncService {
 /** Status publik admin dengan BigInt dinormalisasi menjadi string JSON-safe. */
 export async function getMenaraSyncStatus() {
   const state = await prisma.menaraSyncState.findUnique({ where: { id: 'menara' } });
-  if (!state) return { status: 'IDLE', cursor: null, isStale: true, lastSuccessAt: null, summary: null, readOnly: isMenaraReadOnly() };
+  if (!state) return { status: 'IDLE', cursor: null, isStale: true, lastSuccessAt: null, summary: null, conflicts: [], readOnly: isMenaraReadOnly() };
   const isStale = !state.lastSuccessAt || Date.now() - state.lastSuccessAt.getTime() > 30 * 60_000;
   return {
     status: state.status, mode: state.mode, cursor: state.cursor?.toString() ?? null,
     lastAttemptAt: state.lastAttemptAt, lastSuccessAt: state.lastSuccessAt, lastFailureAt: state.lastFailureAt,
-    lastError: state.lastError, summary: state.summary, isStale, readOnly: isMenaraReadOnly(),
+    lastError: state.lastError, summary: state.summary, conflicts: state.conflicts, isStale, readOnly: isMenaraReadOnly(),
   };
 }
 

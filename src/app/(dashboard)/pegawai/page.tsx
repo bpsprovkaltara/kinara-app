@@ -140,6 +140,11 @@ export default function PegawaiPage() {
                 {syncStatus?.lastSuccessAt ? `terakhir diperbarui ${new Date(syncStatus.lastSuccessAt).toLocaleString("id-ID")}` : "belum pernah diperbarui"}
                 {syncStatus?.isStale && <span className="ml-2 text-content-accent">Data lebih dari 30 menit</span>}
               </p>
+              {!!syncStatus?.conflicts?.length && (
+                <p className="text-feedback-danger" role="status">
+                  {syncStatus.conflicts.length} pegawai belum bisa disinkronkan. Periksa satker, NIP, atau email berikut di Menara: {syncStatus.conflicts.map((item) => item.nip).join(", ")}.
+                </p>
+              )}
               {syncMutation.isSuccess && (
                 <p className="text-content-primary" role="status">
                   Sinkronisasi selesai: {String(syncMutation.data.data?.created ?? 0)} baru, {String(syncMutation.data.data?.updated ?? 0)} diperbarui, {String(syncMutation.data.data?.deactivated ?? 0)} dinonaktifkan.

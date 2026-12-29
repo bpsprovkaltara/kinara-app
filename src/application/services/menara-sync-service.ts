@@ -6,7 +6,7 @@ import type { IMenaraSyncRepository, SyncCounters, SyncInspection } from '@/core
 import type { MenaraClient } from '@/infrastructure/menara/menara-client';
 
 export class MenaraSyncError extends Error { constructor(public readonly code: string, message: string) { super(message); this.name = 'MenaraSyncError'; } }
-const empty = (): SyncCounters => ({ created: 0, adopted: 0, updated: 0, deactivated: 0, unchanged: 0, unknownTombstones: 0 });
+const empty = (): SyncCounters => ({ created: 0, adopted: 0, updated: 0, deactivated: 0, unchanged: 0, unknownTombstones: 0, conflicts: 0 });
 const add = (a: SyncCounters, b: SyncCounters): SyncCounters => Object.fromEntries(Object.keys(a).map((key) => [key, a[key as keyof SyncCounters] + b[key as keyof SyncCounters]])) as SyncCounters;
 
 /** Menjalankan sync dengan lease tunggal untuk manual, cron, dan dry-run. */
@@ -58,7 +58,8 @@ export class MenaraSyncService {
       }
       inspection.identityConflicts = [...new Map(inspection.identityConflicts.map((item) => [`${item.menaraPegawaiId}:${item.nip}`, item])).values()];
       inspection.emailConflicts = [...new Set(inspection.emailConflicts)];
-      if (!dryRun && (inspection.unmatchedUnits.length || inspection.identityConflicts.length || inspection.emailConflicts.length)) throw new MenaraSyncError('SNAPSHOT_VALIDATION_FAILED', 'Mapping unit atau identitas snapshot belum valid');
+      // Hanya snapshot pertama yang wajib bersih; sesudahnya konflik dicatat per pegawai agar tidak menahan yang lain.
+      if (!dryRun && lease.cursor === null && (inspection.unmatchedUnits.length || inspection.identityConflicts.length || inspection.emailConflicts.length)) throw new MenaraSyncError('SNAPSHOT_VALIDATION_FAILED', 'Mapping unit atau identitas snapshot belum valid');
       if (!dryRun) {
         for (const pegawai of snapshotPages) {
           counters = add(counters, await this.repository.applySnapshotPage(lease.token, pegawai));
@@ -81,5 +82,9 @@ export class MenaraSyncService {
     } catch (error) { await this.repository.fail(lease.token, this.safeError(error)); throw error; }
   }
 
-  private safeError(error: unknown) { return error instanceof MenaraSyncError ? error.code : 'MENARA_SYNC_FAILED'; }
+  /** Kode teknis saja; pesan error bisa memuat data pegawai. */
+  private safeError(error: unknown) {
+    const code = typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : '';
+    return /^[A-Z][A-Z0-9_]*$/.test(code) ? code : 'MENARA_SYNC_FAILED';
+  }
 }

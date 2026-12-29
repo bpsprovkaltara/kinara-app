@@ -100,6 +100,16 @@ curl --fail --silent --show-error --request POST \
   "https://<domain>/api/v1/cron/notifikasi/whatsapp"
 ```
 
+Menara sync, every 10 minutes (`*/10 * * * *`), plus a daily full comparison (`30 17 * * *`, 01:30 WITA) with `?mode=snapshot` added to the address:
+
+```sh
+curl --fail-with-body --silent --show-error --request POST \
+  --header "x-cron-secret: $CRON_SECRET" \
+  "http://127.0.0.1:3000/api/v1/cron/integrations/menara"
+```
+
+A pegawai that cannot be synced (unmapped satker, conflicting NIP or email) is skipped and listed on the Pegawai page; everyone else continues. The daily comparison clears the entry after the cause is fixed. The first full sync still requires every satker to be mapped.
+
 Orphaned staged-upload cleanup, hourly (`17 * * * *`):
 
 ```sh

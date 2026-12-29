@@ -25,6 +25,16 @@ describe('MenaraClient', () => {
     expect(result.nextCursor).toBe('9007199254740993');
   });
 
+  it('mengabaikan field baru dari Menara tanpa gagal', async () => {
+    const pegawai = { ...payload, fieldBaru: 'x', unitKerja: { ...payload.unitKerja, fieldBaru: 'x' } };
+    const fetcher = vi.fn().mockImplementation(async () => new Response(JSON.stringify({
+      success: true, data: [{ cursor: '8', action: 'UPSERT', source: 'crud-api', occurredAt: '2026-01-01T00:00:00.000Z', fieldBaru: 'x', pegawai }],
+      nextCursor: '8', hasMore: false,
+    }), { status: 200 }));
+    const { changes } = await new MenaraClient({ baseUrl: 'https://menara.test', apiKey: 'k', fetcher }).getChanges('7');
+    expect(changes[0].pegawai.nip).toBe(payload.nip);
+  });
+
   it('menolak pagination yang tidak membuat progres', async () => {
     const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true, data: [], nextCursor: '7', hasMore: true }), { status: 200 }));
     const client = new MenaraClient({ baseUrl: 'https://menara.test', apiKey: 'top-secret', fetcher });
