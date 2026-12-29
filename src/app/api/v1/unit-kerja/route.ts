@@ -81,6 +81,8 @@ export async function POST(request: NextRequest) {
       phone: validation.data.phone ?? undefined,
       email: validation.data.email ?? undefined,
       timezone: validation.data.timezone ?? undefined,
+      jenisSatker: validation.data.jenisSatker ?? undefined,
+      indukId: validation.data.indukId ?? undefined,
       createdById: session.user.id,
     }));
 
