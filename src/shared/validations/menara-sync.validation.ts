@@ -10,6 +10,9 @@ export const menaraSyncRequestSchema = z.union([
   z.object({ mode: z.literal('snapshot'), confirm: z.literal(true) }).strict(),
 ]);
 
+/** Snapshot terjadwal menyelesaikan konflik yang penyebabnya diperbaiki di Kinara; event lamanya tidak dikirim ulang. */
+export const menaraCronModeSchema = z.enum(['incremental', 'snapshot']);
+
 export const menaraUnitMappingsSchema = z.object({
   mappings: z.array(z.object({
     menaraUnitKerjaId: z.string().trim().min(1).max(200),

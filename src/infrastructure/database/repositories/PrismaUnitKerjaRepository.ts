@@ -54,6 +54,7 @@ export class PrismaUnitKerjaRepository implements IUnitKerjaRepository {
         email: data.email,
         timezone: data.timezone,
         createdById: data.createdById,
+        jenisSatker: data.jenisSatker,
         indukId: data.indukId,
       },
     });

@@ -4,23 +4,24 @@
  */
 import { z } from 'zod';
 
+// Skema sengaja tidak strict: Menara boleh menambah field tanpa mematahkan Kinara (docs/sync-api.md di repo Menara).
 const cursorSchema = z.string().regex(/^\d+$/);
 const nullableString = z.string().nullable();
-const unitSchema = z.object({ id: z.string(), code: z.string(), kodeBps: nullableString, name: z.string() }).strict();
+const unitSchema = z.object({ id: z.string(), code: z.string(), kodeBps: nullableString, name: z.string() });
 export const menaraPegawaiSchema = z.object({
-  id: z.string(), nip: z.string().regex(/^\d{18}$/), nipBps: nullableString, namaLengkap: z.string().min(1), email: z.string().email(), username: nullableString.optional(),
+  id: z.string(), nip: z.string().regex(/^\d{18}$/), nipBps: nullableString.optional(), namaLengkap: z.string().min(1), email: z.string().email(), username: nullableString.optional(),
   nomorHp: nullableString.optional(), foto: z.string().url().refine((value) => value.startsWith('https://')).nullable().optional(), unitKerjaId: z.string(), unitKerja: unitSchema.optional(),
   atasanId: nullableString.optional(), jabatan: z.string().min(1), jabatanPenugasan: nullableString.optional(),
   jenisJabatan: z.enum(['JPT', 'ADMINISTRATOR', 'PENGAWAS', 'PELAKSANA', 'FUNGSIONAL']),
-  jenjangJabatanId: nullableString.optional(), golongan: z.string().min(1), golonganId: nullableString.optional(), eselon: nullableString,
+  jenjangJabatanId: nullableString.optional(), golongan: z.string().min(1), golonganId: nullableString.optional(), eselon: nullableString.optional(),
   status: z.enum(['AKTIF', 'CUTI', 'PENSIUN', 'PINDAH', 'NON_AKTIF']), statusKepegawaian: nullableString.optional(),
   tmtCpns: nullableString.optional(), tmtGolongan: nullableString.optional(), tmtJabatan: nullableString.optional(),
   tanggalMasuk: z.string().datetime(), updatedAt: z.string().datetime(), deleted: z.boolean(),
-}).strict();
+});
 
 const changeEnvelopeSchema = z.object({
   success: z.literal(true),
-  data: z.array(z.object({ cursor: cursorSchema, action: z.enum(['UPSERT', 'DELETE']), source: z.string(), occurredAt: z.string().datetime(), pegawai: menaraPegawaiSchema }).strict()),
+  data: z.array(z.object({ cursor: cursorSchema, action: z.enum(['UPSERT', 'DELETE']), source: z.string(), occurredAt: z.string().datetime(), pegawai: menaraPegawaiSchema })),
   nextCursor: cursorSchema, hasMore: z.boolean(),
 }).passthrough();
 

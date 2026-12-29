@@ -60,6 +60,7 @@
     "geist": "^1.7.0",
     "ioredis": "^5.11.0",
     "lucide-react": "^1.14.0",
+    "motion": "^15.0.3",
     "next": "16.5.0",
     "next-auth": "5.0.0-beta.32",
     "prisma": "6.19.3",
