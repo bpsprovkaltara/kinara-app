@@ -13,11 +13,12 @@ const passwordHasher = new BunPasswordHasher();
 export class MenaraIdentityConflictError extends Error { readonly code = 'MENARA_IDENTITY_CONFLICT'; }
 export class MenaraUnitMappingError extends Error { readonly code = 'MENARA_UNIT_UNMAPPED'; }
 export class MenaraEmailConflictError extends Error { readonly code = 'MENARA_EMAIL_CONFLICT'; }
+export class MenaraNipBpsConflictError extends Error { readonly code = 'MENARA_NIP_BPS_CONFLICT'; }
 export class MenaraEmptySnapshotError extends Error { readonly code = 'MENARA_EMPTY_SNAPSHOT'; }
-type RecordConflict = MenaraIdentityConflictError | MenaraUnitMappingError | MenaraEmailConflictError;
-/** Ketiganya dilempar sebelum ada penulisan, jadi aman ditangkap di dalam transaksi. */
+type RecordConflict = MenaraIdentityConflictError | MenaraUnitMappingError | MenaraEmailConflictError | MenaraNipBpsConflictError;
+/** Semuanya dilempar sebelum ada penulisan, jadi aman ditangkap di dalam transaksi. */
 const isRecordConflict = (error: unknown): error is RecordConflict =>
-  error instanceof MenaraIdentityConflictError || error instanceof MenaraUnitMappingError || error instanceof MenaraEmailConflictError;
+  error instanceof MenaraIdentityConflictError || error instanceof MenaraUnitMappingError || error instanceof MenaraEmailConflictError || error instanceof MenaraNipBpsConflictError;
 const counters = (): SyncCounters => ({ created: 0, adopted: 0, updated: 0, deactivated: 0, unchanged: 0, unknownTombstones: 0, conflicts: 0 });
 
 /** Repository konkret untuk mapping, identity binding, tombstone, dan cursor atomik. */
@@ -86,9 +87,11 @@ export class PrismaMenaraSyncRepository implements IMenaraSyncRepository {
     if (seenIds.length === 0) throw new MenaraEmptySnapshotError('Snapshot Menara kosong; rekonsiliasi dibatalkan');
     return this.prisma.$transaction(async (tx) => {
       await this.assertLease(tx, token);
-      const seen = new Set(seenIds);
-      await this.replaceConflicts(tx, (open) => open.filter((item) => seen.has(item.menaraPegawaiId)));
       const result = await tx.pegawai.updateMany({ where: { menaraPegawaiId: { not: null, notIn: seenIds }, deletedAt: null, status: { not: 'NON_AKTIF' } }, data: { status: 'NON_AKTIF' } });
+      // Konflik pegawai yang hilang dari Menara baru boleh dibuang bila tak ada lagi yang aktif dengan NIP itu.
+      const seen = new Set(seenIds);
+      const masihAktif = new Set((await tx.pegawai.findMany({ where: { menaraPegawaiId: null, status: 'AKTIF' }, select: { nip: true } })).map((item) => item.nip));
+      await this.replaceConflicts(tx, (open) => open.filter((item) => seen.has(item.menaraPegawaiId) || masihAktif.has(item.nip)));
       await this.assertLease(tx, token); return result.count;
     });
   }
@@ -104,9 +107,9 @@ export class PrismaMenaraSyncRepository implements IMenaraSyncRepository {
       } catch (error) {
         if (!isRecordConflict(error)) throw error;
         conflicts.set(record.id, { menaraPegawaiId: record.id, nip: record.nip, code: error.code });
-        // Unit atau email yang bermasalah tidak boleh menunda pencabutan akses.
+        // Unit, email, atau NIP BPS yang bermasalah tidak boleh menunda pencabutan akses.
         if (!(error instanceof MenaraIdentityConflictError) && record.status !== 'AKTIF') {
-          const revoked = await tx.pegawai.updateMany({ where: { menaraPegawaiId: record.id, status: 'AKTIF' }, data: { status: record.status } });
+          const revoked = await tx.pegawai.updateMany({ where: { OR: [{ menaraPegawaiId: record.id }, { menaraPegawaiId: null, nip: record.nip }], status: 'AKTIF' }, data: { status: record.status } });
           result.deactivated += revoked.count;
         }
       }
@@ -140,20 +143,27 @@ export class PrismaMenaraSyncRepository implements IMenaraSyncRepository {
     const data = this.profileData(record, unit.id);
     if (target) {
       if (!bySource && target.menaraPegawaiId) throw new MenaraIdentityConflictError('NIP sudah terikat ke ID Menara lain');
-      const [loginCollision, profileCollision] = await Promise.all([
-        tx.user.findUnique({ where: { email: record.email } }),
-        tx.pegawai.findFirst({ where: { email: record.email, id: { not: target.id } } }),
-      ]);
-      if ((loginCollision && loginCollision.id !== target.userId) || profileCollision) throw new MenaraEmailConflictError('Email Menara sudah digunakan');
+      await this.assertUniqueFieldsFree(tx, record, target);
       if (bySource && this.profileIsCurrent(target, data, record)) return ['unchanged'];
       await tx.pegawai.update({ where: { id: target.id }, data: { ...data, menaraPegawaiId: record.id } });
       return [bySource ? 'updated' : 'adopted'];
     }
-    const [loginCollision, profileCollision] = await Promise.all([tx.user.findUnique({ where: { email: record.email } }), tx.pegawai.findFirst({ where: { email: record.email } })]);
-    if (loginCollision || profileCollision) throw new MenaraEmailConflictError('Email Menara sudah digunakan');
+    await this.assertUniqueFieldsFree(tx, record);
     if (!preparedPassword) throw new Error('PASSWORD_NOT_PREPARED');
     const user = await tx.user.create({ data: { email: record.email, password: preparedPassword, name: record.namaLengkap, isActive: false } });
     await tx.pegawai.create({ data: { ...data, userId: user.id, menaraPegawaiId: record.id } }); return ['created'];
+  }
+
+  /** Tabrakan unik harus ketahuan sebelum menulis: error dari PostgreSQL membatalkan seluruh halaman. */
+  private async assertUniqueFieldsFree(tx: Prisma.TransactionClient, record: MenaraPegawaiRecord, target?: { id: string; userId: string | null }) {
+    const lain = target ? { id: { not: target.id } } : {};
+    const [login, email, nipBps] = await Promise.all([
+      tx.user.findUnique({ where: { email: record.email } }),
+      tx.pegawai.findFirst({ where: { email: record.email, ...lain } }),
+      typeof record.nipBps === 'string' ? tx.pegawai.findFirst({ where: { nipBps: record.nipBps, ...lain } }) : null,
+    ]);
+    if ((login && login.id !== target?.userId) || email) throw new MenaraEmailConflictError('Email Menara sudah digunakan');
+    if (nipBps) throw new MenaraNipBpsConflictError('NIP BPS Menara sudah digunakan');
   }
 
   private profileData(record: MenaraPegawaiRecord, unitKerjaId: string) {
@@ -174,7 +184,7 @@ export class PrismaMenaraSyncRepository implements IMenaraSyncRepository {
   }
   private profileIsCurrent(current: Record<string, unknown>, desired: ReturnType<PrismaMenaraSyncRepository['profileData']>, record: MenaraPegawaiRecord) {
     const scalarKeys = ['unitKerjaId', 'nip', 'nipBps', 'namaLengkap', 'email', 'jabatan', 'jenisJabatan', 'golongan', 'eselon', 'status'] as const;
-    if (scalarKeys.some((key) => current[key] !== desired[key])) return false;
+    if (scalarKeys.some((key) => desired[key] !== undefined && current[key] !== desired[key])) return false;
     if (new Date(current.tanggalMasuk as string | Date).getTime() !== desired.tanggalMasuk.getTime()) return false;
     if ('nomorHp' in record && current.nomorHp !== record.nomorHp) return false;
     if ('foto' in record && current.foto !== record.foto) return false;

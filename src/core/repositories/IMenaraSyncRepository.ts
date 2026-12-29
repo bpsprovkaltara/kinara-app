@@ -4,9 +4,9 @@
  */
 export type MenaraUnitDescriptor = { id: string; code: string; kodeBps: string | null; name: string };
 export type MenaraPegawaiRecord = {
-  id: string; nip: string; nipBps: string | null; namaLengkap: string; email: string; unitKerjaId: string;
+  id: string; nip: string; nipBps?: string | null; namaLengkap: string; email: string; unitKerjaId: string;
   unitKerja?: MenaraUnitDescriptor; jabatan: string; jenisJabatan: 'JPT' | 'ADMINISTRATOR' | 'PENGAWAS' | 'PELAKSANA' | 'FUNGSIONAL';
-  golongan: string; eselon: string | null; status: 'AKTIF' | 'CUTI' | 'PENSIUN' | 'PINDAH' | 'NON_AKTIF';
+  golongan: string; eselon?: string | null; status: 'AKTIF' | 'CUTI' | 'PENSIUN' | 'PINDAH' | 'NON_AKTIF';
   tanggalMasuk: string; updatedAt: string; deleted: boolean; nomorHp?: string | null; foto?: string | null;
 };
 

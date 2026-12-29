@@ -75,7 +75,9 @@ describe('sinkronisasi Menara', () => {
   it.each([
     ['satker belum dipetakan', { unitKerjaId: unitAsing.id, unitKerja: unitAsing }],
     ['email milik pegawai lain', { email: 'sync-2@test.id' }],
+    ['NIP BPS milik pegawai lain', { nipBps: '340000002' }],
   ])('tetap mencabut akses pegawai pensiun walau %s', async (_nama, over) => {
+    await changes(pegawai(2, { nipBps: '340000002' }));
     expect(await changes(pegawai(1, { status: 'PENSIUN', ...over }))).toMatchObject({ conflicts: 1, deactivated: 1 });
     expect(await status(1)).toBe('PENSIUN');
   });
@@ -83,6 +85,29 @@ describe('sinkronisasi Menara', () => {
   it('tetap mencabut akses pegawai yang dihapus walau payload-nya masih AKTIF dan satkernya belum dipetakan', async () => {
     await changes(pegawai(1, { deleted: true, unitKerjaId: unitAsing.id, unitKerja: unitAsing }));
     expect(await status(1)).toBe('NON_AKTIF');
+  });
+
+  it('NIP BPS bekas pegawai yang dihapus menjadi konflik, bukan menghentikan sync', async () => {
+    await changes(pegawai(1, { nipBps: '340000001' }));
+    await changes(pegawai(1, { nipBps: '340000001', deleted: true }));
+    const baru = pegawai(3, { nipBps: '340000001' });
+    expect(await changes(baru, pegawai(2, { status: 'PENSIUN' }))).toMatchObject({ conflicts: 1, toCursor: String(cursor) });
+    expect(await status(2)).toBe('PENSIUN');
+    expect((await state()).conflicts).toEqual([{ menaraPegawaiId: baru.id, nip: baru.nip, code: 'MENARA_NIP_BPS_CONFLICT' }]);
+  });
+
+  it('pegawai lokal yang belum tertaut kehilangan akses, dan konfliknya bertahan selama ia masih aktif', async () => {
+    const lokal = async (data: { menaraPegawaiId?: null; status?: 'AKTIF' }) => prisma.pegawai.update({ where: { nip: pegawai(1).nip }, data });
+    const asing = pegawai(1, { unitKerjaId: unitAsing.id, unitKerja: unitAsing });
+    await lokal({ menaraPegawaiId: null });
+    await changes(asing);
+    await snapshot([pegawai(2)]);
+    expect((await state()).conflicts).toHaveLength(1);
+
+    await changes({ ...asing, status: 'PENSIUN' });
+    expect((await prisma.pegawai.findUniqueOrThrow({ where: { nip: asing.nip } })).status).toBe('PENSIUN');
+    await snapshot([pegawai(2)]);
+    expect((await state()).conflicts).toEqual([]);
   });
 
   it('field absen mempertahankan nilai lokal, null mengosongkannya', async () => {

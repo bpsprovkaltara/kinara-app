@@ -142,7 +142,7 @@ export default function PegawaiPage() {
               </p>
               {!!syncStatus?.conflicts?.length && (
                 <p className="text-feedback-danger" role="status">
-                  {syncStatus.conflicts.length} pegawai belum bisa disinkronkan. Periksa satker, NIP, atau email berikut di Menara: {syncStatus.conflicts.map((item) => item.nip).join(", ")}.
+                  {syncStatus.conflicts.length} pegawai belum bisa disinkronkan. Periksa satker, NIP, NIP BPS, atau email berikut di Menara: {syncStatus.conflicts.map((item) => item.nip).join(", ")}.
                 </p>
               )}
               {syncMutation.isSuccess && (
