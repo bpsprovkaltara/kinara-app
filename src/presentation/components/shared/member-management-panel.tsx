@@ -18,7 +18,6 @@ import {
   TabsContent,
 } from "@/presentation/components/registry-ui/tabs";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -40,6 +39,8 @@ import {
   SelectValue,
 } from "@/presentation/components/registry-ui/select";
 import { AvatarInitials } from "./avatar-initials";
+import { ListTable } from "@/presentation/components/shared/list-table";
+import { StatStrip } from "@/presentation/components/shared/stat-strip";
 import { EmptyState } from "./empty-state";
 import {
   Search,
@@ -53,7 +54,6 @@ import {
   X,
   ArrowUpDown,
   UserMinus,
-  Shield,
   Loader2,
   Database,
   UserCog,
@@ -64,6 +64,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { FADE_IN } from "@/presentation/components/shared/motion";
 import { format } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
 import { useAnggotaTimRiwayat } from "@/presentation/hooks/use-tim";
@@ -357,7 +358,7 @@ export function MemberManagementPanel({
       <div className="border border-border rounded-xl bg-card overflow-hidden">
       {/* Header Section */}
       <div className="px-6 py-4 border-b border-border-subtle bg-muted/50">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-3">
           <div>
             <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
               <Users2 className="h-5 w-5 text-content-secondary" />
@@ -375,42 +376,14 @@ export function MemberManagementPanel({
           )}
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-3 gap-3">
-          <div className="bg-card rounded-lg p-3 border border-border">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-muted-foreground mb-0.5">Total Anggota</p>
-                <p className="text-2xl font-bold text-foreground">{stats.total}</p>
-              </div>
-              <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
-                <Users2 className="h-5 w-5 text-content-secondary" />
-              </div>
-            </div>
-          </div>
-          <div className="bg-card rounded-lg p-3 border border-border">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-muted-foreground mb-0.5">Ketua Tim</p>
-                <p className="text-2xl font-bold text-content-accent">{stats.ketua}</p>
-              </div>
-              <div className="h-10 w-10 rounded-full bg-warning-bg flex items-center justify-center">
-                <Crown className="h-5 w-5 text-content-accent" />
-              </div>
-            </div>
-          </div>
-          <div className="bg-card rounded-lg p-3 border border-border">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-muted-foreground mb-0.5">Anggota</p>
-                <p className="text-2xl font-bold text-info">{stats.anggota}</p>
-              </div>
-              <div className="h-10 w-10 rounded-full bg-info-bg flex items-center justify-center">
-                <User className="h-5 w-5 text-info" />
-              </div>
-            </div>
-          </div>
-        </div>
+        <StatStrip
+          label="Ringkasan anggota tim"
+          items={[
+            { label: "Total Anggota", value: stats.total },
+            { label: "Ketua Tim", value: stats.ketua },
+            { label: "Anggota", value: stats.anggota },
+          ]}
+        />
       </div>
 
       {/* Filters and Search */}
@@ -428,7 +401,7 @@ export function MemberManagementPanel({
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-content-secondary"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-content-secondary transition-colors duration-fast ease-out"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -451,14 +424,14 @@ export function MemberManagementPanel({
 
         {/* Selection Actions */}
         {selectedIds.size > 0 && (
-          <div className="bg-info-bg border border-info/30 rounded-lg p-3 flex items-center justify-between">
+          <div className="bg-accent/10 border border-accent/40 rounded-lg p-3 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <Badge variant="secondary" className="bg-info-bg text-info">
+              <Badge variant="secondary" className="bg-accent text-accent-foreground">
                 {selectedIds.size} dipilih
               </Badge>
               <button
                 onClick={clearSelection}
-                className="text-xs text-info hover:text-info font-medium"
+                className="text-xs text-content-primary underline-offset-2 hover:underline font-medium"
               >
                 Bersihkan
               </button>
@@ -528,7 +501,7 @@ export function MemberManagementPanel({
           )}
         </div>
       ) : (
-        <Table>
+        <ListTable>
           <TableHeader>
             <TableRow className="bg-muted hover:bg-muted">
               <TableHead className="w-12">
@@ -541,7 +514,7 @@ export function MemberManagementPanel({
               <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 <button
                   onClick={() => handleSort("name")}
-                  className="flex items-center gap-2 hover:text-foreground"
+                  className="flex items-center gap-2 hover:text-foreground transition-colors duration-fast ease-out"
                 >
                   Anggota
                   {getSortIcon("name")}
@@ -550,7 +523,7 @@ export function MemberManagementPanel({
               <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 <button
                   onClick={() => handleSort("nip")}
-                  className="flex items-center gap-2 hover:text-foreground"
+                  className="flex items-center gap-2 hover:text-foreground transition-colors duration-fast ease-out"
                 >
                   NIP
                   {getSortIcon("nip")}
@@ -568,7 +541,7 @@ export function MemberManagementPanel({
               <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 <button
                   onClick={() => handleSort("role")}
-                  className="flex items-center gap-2 hover:text-foreground"
+                  className="flex items-center gap-2 hover:text-foreground transition-colors duration-fast ease-out"
                 >
                   Role
                   {getSortIcon("role")}
@@ -577,7 +550,7 @@ export function MemberManagementPanel({
               <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
                 <button
                   onClick={() => handleSort("date")}
-                  className="flex items-center gap-2 hover:text-foreground"
+                  className="flex items-center gap-2 hover:text-foreground transition-colors duration-fast ease-out"
                 >
                   Mulai
                   {getSortIcon("date")}
@@ -590,9 +563,12 @@ export function MemberManagementPanel({
             {filteredMembers.map((member) => (
               <TableRow
                 key={member.id}
+                data-stack="lead"
                 className={cn(
-                  "hover:bg-muted/50 transition-colors",
-                  selectedIds.has(member.id) && "bg-info-bg/50"
+                  "hover:bg-muted/50 transition-colors duration-fast ease-out",
+                  // Baris baru (anggota ditambahkan / hasil cari) memudar masuk; tanpa geser di dalam tabel.
+                  FADE_IN,
+                  selectedIds.has(member.id) && "bg-accent/10"
                 )}
               >
                 <TableCell>
@@ -613,19 +589,19 @@ export function MemberManagementPanel({
                     </span>
                   </div>
                 </TableCell>
-                <TableCell className="py-3 text-content-secondary font-mono text-xs">
+                <TableCell data-label="NIP" data-span="full" className="py-3 text-content-secondary font-mono text-xs">
                   {member.pegawai.nip}
                 </TableCell>
-                <TableCell className="py-3 text-content-secondary">
+                <TableCell data-label="Jabatan" className="py-3 text-content-secondary">
                   {member.pegawai.jabatan}
                 </TableCell>
-                <TableCell className="py-3">
+                <TableCell data-label="Sumber" className="py-3">
                   <SumberBadge sumber={member.sumber} />
                 </TableCell>
-                <TableCell className="py-3">
+                <TableCell data-label="Status Lapangan" className="py-3">
                   <StatusLapanganBadge status={member.status} />
                 </TableCell>
-                <TableCell className="py-3">
+                <TableCell data-label="Role" className="py-3">
                   <Badge
                     variant="outline"
                     className={cn(
@@ -648,7 +624,7 @@ export function MemberManagementPanel({
                     )}
                   </Badge>
                 </TableCell>
-                <TableCell className="py-3 text-xs text-muted-foreground">
+                <TableCell data-label="Mulai" className="py-3 text-xs text-muted-foreground">
                   {formatTanggal(member.tanggalMulai ?? member.createdAt)}
                 </TableCell>
                 <TableCell className="py-3">
@@ -716,7 +692,7 @@ export function MemberManagementPanel({
               </TableRow>
             ))}
           </TableBody>
-        </Table>
+        </ListTable>
       )}
 
       {/* Footer Info */}
@@ -761,7 +737,7 @@ export function MemberManagementPanel({
               description="Anggota yang keluar dari tim ini akan tercatat di sini beserta tanggal mulai dan selesai."
             />
           ) : (
-            <Table>
+            <ListTable>
               <TableHeader>
                 <TableRow className="bg-muted hover:bg-muted">
                   <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium">
@@ -801,28 +777,28 @@ export function MemberManagementPanel({
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="py-3 text-content-secondary font-mono text-xs">
+                    <TableCell data-label="NIP" data-span="full" className="py-3 text-content-secondary font-mono text-xs">
                       {member.pegawai?.nip ?? "—"}
                     </TableCell>
-                    <TableCell className="py-3 text-content-secondary">
+                    <TableCell data-label="Jabatan" className="py-3 text-content-secondary">
                       {member.pegawai?.jabatan ?? "—"}
                     </TableCell>
-                    <TableCell className="py-3">
+                    <TableCell data-label="Sumber" className="py-3">
                       <SumberBadge sumber={member.sumber} />
                     </TableCell>
-                    <TableCell className="py-3">
+                    <TableCell data-label="Status Lapangan" className="py-3">
                       <StatusLapanganBadge status={member.status} />
                     </TableCell>
-                    <TableCell className="py-3 text-xs text-muted-foreground">
+                    <TableCell data-label="Mulai" className="py-3 text-xs text-muted-foreground">
                       {formatTanggal(member.tanggalMulai)}
                     </TableCell>
-                    <TableCell className="py-3 text-xs text-muted-foreground">
+                    <TableCell data-label="Selesai" className="py-3 text-xs text-muted-foreground">
                       {formatTanggal(member.tanggalSelesai)}
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+            </ListTable>
           )}
         </div>
       </TabsContent>

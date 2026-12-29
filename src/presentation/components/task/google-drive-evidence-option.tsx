@@ -1,14 +1,12 @@
 "use client";
 
 /**
- * Pilihan simpan bukti dukung ke Google Drive pegawai di drawer pelaksanaan.
+ * Status Google Drive pegawai di drawer pelaksanaan dan panel bukti dukung `/m`: ajakan menghubungkan, atau akun yang dipakai.
  * Tidak tampil sama sekali bila integrasi Google Drive belum diaktifkan server.
  */
 
 import { CloudUpload, Loader2 } from "lucide-react";
 import { Button } from "@/presentation/components/registry-ui/button";
-import { Checkbox } from "@/presentation/components/registry-ui/checkbox";
-import { Label } from "@/presentation/components/registry-ui/label";
 import {
   googleDriveConnectUrl,
   useDisconnectGoogleDrive,
@@ -23,14 +21,11 @@ function currentPath(): string {
 
 export function GoogleDriveEvidenceOption({
   status,
-  saveToDrive,
-  onSaveToDriveChange,
-  disabled,
+  returnTo,
 }: {
   status: GoogleDriveStatusResponse | undefined;
-  saveToDrive: boolean;
-  onSaveToDriveChange: (value: boolean) => void;
-  disabled?: boolean;
+  /** Tujuan setelah menghubungkan; default halaman yang sedang terbuka. */
+  returnTo?: string;
 }) {
   const disconnect = useDisconnectGoogleDrive();
   if (!status?.enabled) return null;
@@ -39,20 +34,20 @@ export function GoogleDriveEvidenceOption({
   const connectLink = (label: string) => (
     <a
       className="text-xs font-medium text-primary underline-offset-2 hover:underline"
-      href={googleDriveConnectUrl("/task")}
+      href={googleDriveConnectUrl(returnTo ?? "/task")}
       onClick={(e) => {
         e.preventDefault();
-        window.location.assign(googleDriveConnectUrl(currentPath()));
+        window.location.assign(googleDriveConnectUrl(returnTo ?? currentPath()));
       }}
     >
       {label}
     </a>
   );
 
-  if (!connection) {
+  if (!connection?.connected && connection?.status !== "ERROR") {
     return (
       <div className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2" data-testid="gdrive-option">
-        <p className="text-xs text-muted-foreground">Simpan bukti dukung langsung ke Google Drive Anda.</p>
+        <p className="text-xs text-muted-foreground">Hubungkan Google Drive dulu untuk mengunggah berkas.</p>
         {connectLink("Hubungkan Google Drive")}
       </div>
     );
@@ -61,7 +56,7 @@ export function GoogleDriveEvidenceOption({
   if (!connection.connected) {
     return (
       <div className="flex items-center justify-between gap-2 rounded-lg border border-warning/30 bg-warning-bg px-3 py-2" data-testid="gdrive-option">
-        <p className="text-xs text-content-accent">Izin Google Drive kedaluwarsa. Bukti disimpan di Kinara sampai disambungkan ulang.</p>
+        <p className="text-xs text-content-accent">Izin Google Drive kedaluwarsa. Sambungkan ulang untuk mengunggah berkas.</p>
         {connectLink("Sambungkan ulang")}
       </div>
     );
@@ -70,18 +65,10 @@ export function GoogleDriveEvidenceOption({
   return (
     <div className="space-y-1 rounded-lg border border-border px-3 py-2" data-testid="gdrive-option">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id="gdrive-save"
-            checked={saveToDrive}
-            disabled={disabled}
-            onCheckedChange={(value) => onSaveToDriveChange(value === true)}
-          />
-          <Label htmlFor="gdrive-save" className="flex items-center gap-1 text-sm">
-            <CloudUpload className="h-4 w-4" aria-hidden />
-            Simpan berkas ke Google Drive saya
-          </Label>
-        </div>
+        <p className="flex items-center gap-1 text-sm">
+          <CloudUpload className="h-4 w-4" aria-hidden />
+          Berkas disimpan ke Google Drive Anda
+        </p>
         <Button
           type="button"
           size="sm"

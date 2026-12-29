@@ -12,6 +12,7 @@ import { ShieldAlert } from 'lucide-react';
 import { isKepalaOrUmum } from '@/application/policies/role-policy';
 import { PageHeader } from '@/presentation/components/shared/page-header';
 import { EmptyState } from '@/presentation/components/shared/empty-state';
+import { Skeleton } from '@/presentation/components/registry-ui/skeleton';
 import { useKipappIdentityGuard } from '@/presentation/hooks/use-kipapp-identity-guard';
 import { KipappConnectionCard } from '@/presentation/components/kipapp/kipapp-connection-card';
 import { KipappImportPanel } from '@/presentation/components/kipapp/kipapp-import-panel';
@@ -42,8 +43,8 @@ export default function IntegrasiKipappPage() {
   if (status === 'loading') {
     return (
       <div className="space-y-6" role="status" aria-label="Memuat halaman Integrasi KIPAPP">
-        <div className="h-8 w-56 animate-pulse rounded-md bg-muted" />
-        <div className="h-44 w-full animate-pulse rounded-xl bg-muted" />
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-44 w-full rounded-xl" />
       </div>
     );
   }

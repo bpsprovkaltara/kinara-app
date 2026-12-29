@@ -8,12 +8,9 @@
 
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { isAuditor } from "@/application/policies/role-policy";
-import {
-  Layers,
-  Users2,
-  UserPlus,
-} from "lucide-react";
+import { Send, Users2 } from "lucide-react";
 import { PageHeader } from "@/presentation/components/shared/page-header";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { EmptyState as RegistryEmptyState } from "@/presentation/components/patterns/empty-state";
@@ -23,10 +20,17 @@ import { Card } from "@/presentation/components/registry-ui/card";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { useTimList } from "@/presentation/hooks/use-tim";
 import { useActivePeriode } from "@/presentation/hooks/use-periode";
-import { useSiklusPenugasanBatch } from "@/presentation/hooks/use-siklus-penugasan";
-import { DelegasiAktivitasSheet } from "@/presentation/components/task/delegasi-aktivitas-sheet";
-import { BulkDelegasiKegiatanSheet } from "@/presentation/components/task/bulk-delegasi-kegiatan-sheet";
+import {
+  useSiklusPenugasanBatch,
+  type SiklusPenugasanDTO,
+} from "@/presentation/hooks/use-siklus-penugasan";
+import { useAktivitasList } from "@/presentation/hooks/use-aktivitas";
+import {
+  BagikanTugasSheet,
+  type BagikanTugasMember,
+} from "@/presentation/components/task/bagikan-tugas-sheet";
 import { SiklusManagementCard } from "@/presentation/components/task/siklus-management-card";
+import { getWitaWeekBounds, toIsoDate } from "@/shared/utils/siklus-dates";
 import { Separator } from "@/presentation/components/registry-ui/separator";
 
 /**
@@ -80,26 +84,25 @@ export default function DelegasiTugasPage() {
     return grouped;
   }, [siklusBatchRes?.data]);
 
-  // State untuk sheet delegasi per-anggota yang sedang terbuka
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [selectedMember, setSelectedMember] = useState<{
+  const queryClient = useQueryClient();
+
+  /**
+   * Setelah tugas tersimpan: muat siklus dulu (bisa baru dibuat server), baru
+   * daftar aktivitas, agar jumlah tugas minggu ini tidak tertinggal oleh
+   * permintaan yang terkirim sebelum tugas tersimpan.
+   */
+  async function muatUlangSetelahBagikan() {
+    await queryClient.refetchQueries({ queryKey: ["siklus-penugasan"], type: "active" });
+    await queryClient.refetchQueries({ queryKey: ["aktivitas", "list"], type: "active" });
+  }
+
+  // Form "Bagikan tugas": tim dan anggota yang langsung terpilih
+  const [sheet, setSheet] = useState<{
     timId: string;
-    pegawai: { id: string; namaLengkap: string };
+    timName: string;
+    members: BagikanTugasMember[];
+    initialSelected: string[];
   } | null>(null);
-
-  function handleSelectMember(timId: string, pegawai: { id: string; namaLengkap: string }) {
-    setSelectedMember({ timId, pegawai });
-    setSheetOpen(true);
-  }
-
-  // State untuk sheet delegasi massal per kegiatan
-  const [bulkOpen, setBulkOpen] = useState(false);
-  const [bulkTim, setBulkTim] = useState<{ id: string } | null>(null);
-
-  function handleOpenBulk(timId: string) {
-    setBulkTim({ id: timId });
-    setBulkOpen(true);
-  }
 
   if (readOnly) {
     return (
@@ -119,7 +122,7 @@ export default function DelegasiTugasPage() {
       <div className="space-y-6">
         <PageHeader
           title="Delegasi Tugas"
-          description="Pilih anggota tim untuk membuat dan mendelegasikan tugas baru."
+          description="Bagikan tugas kepada anggota tim Anda."
         />
         <PageSkeleton variant="cards" rows={2} />
       </div>
@@ -132,7 +135,7 @@ export default function DelegasiTugasPage() {
       <div className="space-y-6">
         <PageHeader
           title="Delegasi Tugas"
-          description="Pilih anggota tim untuk membuat dan mendelegasikan tugas baru."
+          description="Bagikan tugas kepada anggota tim Anda."
         />
         <Card>
           <RegistryEmptyState
@@ -166,122 +169,163 @@ export default function DelegasiTugasPage() {
     <div className="space-y-6">
       <PageHeader
         title="Delegasi Tugas"
-        description="Pilih anggota tim untuk membuat dan mendelegasikan tugas baru."
+        description="Bagikan tugas kepada anggota tim Anda. Siklus mingguan diurus otomatis."
       />
 
-      {/* Daftar tim beserta anggota yang dapat didelegasi */}
       {myTims.map((tim) => {
-        // Tampilkan anggota selain diri sendiri (ketua)
-        const anggotaLain = (tim.anggota ?? []).filter(
-          (a) => a.pegawai.id !== pegawaiId,
-        );
+        // Anggota selain diri sendiri (ketua)
+        const anggotaLain: BagikanTugasMember[] = (tim.anggota ?? [])
+          .filter((a) => a.pegawai.id !== pegawaiId)
+          .map((a) => ({ id: a.pegawai.id, namaLengkap: a.pegawai.namaLengkap }));
 
         return (
-          <SectionCard
+          <TimDelegasiCard
             key={tim.id}
-            icon={<Users2 aria-hidden="true" />}
-            title={tim.name}
-            description={<span className="text-content-secondary">{anggotaLain.length} anggota</span>}
-            action={
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => handleOpenBulk(tim.id)}
-                // Di bawah sm hanya ikon agar nama tim tidak terpotong; nama aksesibel tetap.
-                aria-label="Delegasi Massal"
-              >
-                <Layers className="h-3.5 w-3.5 sm:mr-1.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Delegasi Massal</span>
-              </Button>
+            timId={tim.id}
+            timName={tim.name}
+            members={anggotaLain}
+            periodeId={periodeId}
+            siklusItems={siklusByTimId.get(tim.id) ?? []}
+            isSiklusLoading={siklusBatchLoading}
+            onBagikan={(initialSelected) =>
+              setSheet({ timId: tim.id, timName: tim.name, members: anggotaLain, initialSelected })
             }
-            contentClassName="space-y-4"
-          >
-
-            {/*
-              Panel manajemen siklus mingguan tim ini.
-              Data siklus diprefetch lewat batch query sehingga semua tim tidak memicu request terpisah.
-            */}
-            <div className="rounded-lg border border-border bg-muted/25 p-3">
-              <SiklusManagementCard
-                timId={tim.id}
-                periodeId={periodeId}
-                siklusItems={siklusByTimId.get(tim.id) ?? []}
-                isBatchLoading={siklusBatchLoading}
-              />
-            </div>
-
-            <Separator />
-
-            {anggotaLain.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Belum ada anggota lain dalam tim ini.
-              </p>
-            ) : (
-              <div className="divide-y divide-border">
-                {anggotaLain.map((a) => (
-                  <div
-                    key={a.id}
-                    className="flex items-center justify-between py-2.5 gap-3"
-                  >
-                    <div className="flex items-center gap-3">
-                      {/* Avatar inisial anggota */}
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-content-secondary text-sm font-semibold shrink-0">
-                        {a.pegawai.namaLengkap
-                          .split(" ")
-                          .map((n) => n[0])
-                          .join("")
-                          .substring(0, 2)
-                          .toUpperCase()}
-                      </div>
-                      <span className="text-sm text-foreground">{a.pegawai.namaLengkap}</span>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        handleSelectMember(tim.id, {
-                          id: a.pegawai.id,
-                          namaLengkap: a.pegawai.namaLengkap,
-                        })
-                      }
-                    >
-                      <UserPlus className="h-3.5 w-3.5 mr-1.5" />
-                      Delegasi Tugas
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </SectionCard>
+          />
         );
       })}
 
-      {/* Sheet form delegasi per-anggota — ditampilkan saat anggota dipilih */}
-      {selectedMember && (
-        <DelegasiAktivitasSheet
-          open={sheetOpen}
+      {sheet && (
+        <BagikanTugasSheet
+          open={!!sheet}
           onOpenChange={(open) => {
-            setSheetOpen(open);
-            if (!open) setSelectedMember(null);
+            if (!open) setSheet(null);
           }}
-          timId={selectedMember.timId}
-          pegawai={selectedMember.pegawai}
-          periodeId={periodeId}
-        />
-      )}
-
-      {/* Sheet delegasi massal per kegiatan — ditampilkan saat tombol Delegasi Massal diklik */}
-      {bulkTim && (
-        <BulkDelegasiKegiatanSheet
-          open={bulkOpen}
-          onOpenChange={(open) => {
-            setBulkOpen(open);
-            if (!open) setBulkTim(null);
-          }}
-          timId={bulkTim.id}
-          periodeId={periodeId}
+          timId={sheet.timId}
+          timName={sheet.timName}
+          members={sheet.members}
+          initialSelected={sheet.initialSelected}
+          onSaved={() => void muatUlangSetelahBagikan()}
         />
       )}
     </div>
+  );
+}
+
+interface TimDelegasiCardProps {
+  timId: string;
+  timName: string;
+  members: BagikanTugasMember[];
+  periodeId: string;
+  siklusItems: SiklusPenugasanDTO[];
+  isSiklusLoading: boolean;
+  onBagikan: (initialSelected: string[]) => void;
+}
+
+type AktivitasPenerima = {
+  pegawaiId?: string | null;
+  rkAnggota?: { rkAnggota?: { anggota?: { pegawaiId?: string }[] } } | null;
+};
+
+/**
+ * Kartu satu tim: status siklus minggu ini, tombol "Bagikan tugas", dan daftar
+ * anggota dengan jumlah tugas minggu ini agar ketua tahu siapa yang sudah dapat.
+ */
+function TimDelegasiCard({
+  timId,
+  timName,
+  members,
+  periodeId,
+  siklusItems,
+  isSiklusLoading,
+  onBagikan,
+}: TimDelegasiCardProps) {
+  const mingguIni = useMemo(() => toIsoDate(getWitaWeekBounds().start), []);
+  const siklusIni = siklusItems.find(
+    (s) => s.startDate.slice(0, 10) === mingguIni && s.status !== "DITUTUP",
+  );
+  const { data: aktivitasRes } = useAktivitasList(
+    { siklusId: siklusIni?.id, limit: 100 },
+    { enabled: !!siklusIni },
+  );
+  const jumlahPerAnggota = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const a of (aktivitasRes?.data ?? []) as AktivitasPenerima[]) {
+      const ids = a.pegawaiId
+        ? [a.pegawaiId]
+        : (a.rkAnggota?.rkAnggota?.anggota ?? []).map((x) => x.pegawaiId).filter(Boolean);
+      for (const id of new Set(ids)) {
+        if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [aktivitasRes?.data]);
+
+  return (
+    <SectionCard
+      icon={<Users2 aria-hidden="true" />}
+      title={timName}
+      description={<span className="text-content-secondary">{members.length} anggota</span>}
+      action={
+        members.length > 0 ? (
+          <Button className="h-10" onClick={() => onBagikan([])}>
+            <Send className="h-4 w-4 sm:mr-1.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Bagikan tugas</span>
+            <span className="sr-only sm:hidden">Bagikan tugas</span>
+          </Button>
+        ) : undefined
+      }
+      contentClassName="space-y-4"
+    >
+      {/* Status siklus minggu ini; kontrol manual ada di "Atur siklus". */}
+      <div className="rounded-lg border border-border bg-muted/25 p-3">
+        <SiklusManagementCard
+          timId={timId}
+          periodeId={periodeId}
+          siklusItems={siklusItems}
+          isBatchLoading={isSiklusLoading}
+        />
+      </div>
+
+      <Separator />
+
+      {members.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Belum ada anggota lain dalam tim ini.</p>
+      ) : (
+        <div className="divide-y divide-border">
+          {members.map((m) => {
+            const jumlah = jumlahPerAnggota.get(m.id) ?? 0;
+            return (
+              <div key={m.id} className="flex items-center justify-between gap-3 py-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-content-secondary">
+                    {m.namaLengkap
+                      .split(" ")
+                      .map((n) => n[0])
+                      .join("")
+                      .substring(0, 2)
+                      .toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-base text-foreground">{m.namaLengkap}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {jumlah > 0 ? `${jumlah} tugas minggu ini` : "Belum ada tugas minggu ini"}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  className="h-10 shrink-0"
+                  onClick={() => onBagikan([m.id])}
+                  aria-label={`Bagikan tugas ke ${m.namaLengkap}`}
+                >
+                  <Send className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  Bagikan
+                </Button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </SectionCard>
   );
 }

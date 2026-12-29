@@ -6,6 +6,7 @@
  */
 
 import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
+import { isAdminRole } from '@/shared/constants/role.constants';
 
 /** Konteks scope domain (bebas tipe Prisma) yang dikirim dari route. */
 export interface RKAnggotaListScope {
@@ -13,8 +14,6 @@ export interface RKAnggotaListScope {
   role: string;
   unitKerjaId: string | null;
 }
-
-const ADMIN_ROLES = new Set(['KEPALA', 'UMUM']);
 
 /**
  * Membangun klausa WHERE Prisma untuk membatasi daftar RK Anggota
@@ -26,7 +25,7 @@ const ADMIN_ROLES = new Set(['KEPALA', 'UMUM']);
 export function buildRKAnggotaScopeWhere(
   scope: RKAnggotaListScope,
 ): Prisma.RKAnggotaWhereInput {
-  if (ADMIN_ROLES.has(scope.role)) return {};
+  if (isAdminRole(scope.role)) return {};
 
   const pegawaiId = scope.pegawaiId;
 

@@ -4,14 +4,13 @@
  */
 
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { isAdminRole } from '@/shared/constants/role.constants';
 
 export type AccessDecision = {
   allowed: boolean;
   reason?: string;
   context?: { isMember: boolean; isAdmin: boolean };
 };
-
-const ADMIN_ROLES = ["KEPALA", "UMUM"];
 
 export async function evaluateKegiatanAccessPolicy(
   prisma: PrismaClient,
@@ -23,7 +22,7 @@ export async function evaluateKegiatanAccessPolicy(
     select: { role: true },
   });
 
-  const isAdmin = ADMIN_ROLES.includes(pegawai?.role ?? "");
+  const isAdmin = isAdminRole(pegawai?.role);
   if (isAdmin) {
     return {
       allowed: true,
@@ -88,7 +87,7 @@ export async function evaluateKegiatanEditAccessPolicy(
     select: { role: true },
   });
 
-  const isAdmin = ADMIN_ROLES.includes(pegawai?.role ?? "");
+  const isAdmin = isAdminRole(pegawai?.role);
   if (isAdmin) {
     return {
       allowed: true,

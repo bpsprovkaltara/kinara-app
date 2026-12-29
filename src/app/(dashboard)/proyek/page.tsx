@@ -39,7 +39,7 @@ import { ProyekTableView } from "@/presentation/components/proyek/proyek-table-v
 import { ProyekKanbanView } from "@/presentation/components/proyek/proyek-kanban-view";
 import { ProyekCalendarView } from "@/presentation/components/proyek/proyek-calendar-view";
 import { ProyekGanttView } from "@/presentation/components/proyek/proyek-gantt-view";
-import { ProyekStatsCards } from "@/presentation/components/proyek/proyek-stats-cards";
+import { ProyekStats } from "@/presentation/components/proyek/proyek-stats";
 import { ProyekToolbar } from "@/presentation/components/proyek/proyek-toolbar";
 import { ProyekCreateDialog } from "@/presentation/components/proyek/proyek-create-dialog";
 import { ProyekEditDialog } from "@/presentation/components/proyek/proyek-edit-dialog";
@@ -287,14 +287,6 @@ export default function ProyekPage() {
   return (
     <>
       <div className="space-y-6">
-        {/* Stats */}
-        <ProyekStatsCards
-          total={stats.total}
-          berjalan={stats.berjalan}
-          draft={stats.draft}
-          selesai={stats.selesai}
-        />
-
         {/* Toolbar */}
         <ProyekToolbar
           searchQuery={searchQuery}
@@ -313,6 +305,13 @@ export default function ProyekPage() {
               ? () => setKipappImportOpen(true)
               : undefined
           }
+        />
+
+        <ProyekStats
+          total={stats.total}
+          berjalan={stats.berjalan}
+          draft={stats.draft}
+          selesai={stats.selesai}
         />
 
         {/* Galat memuat daftar: tampil terpisah agar tidak terbaca sebagai daftar kosong. */}

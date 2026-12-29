@@ -49,6 +49,16 @@ describe('cutover RK importer lama (M1 §4.5)', () => {
     expect(again.counters).toMatchObject({ inserted: 0, failed: 0 });
   });
 
+  it('RK lama berkode ID KIPAPP kedua pegawai tetap dikenali lewat NIP, bukan diduplikasi', async () => {
+    const fresh = buildM1Graph();
+    await seedM1Graph(prisma, fresh);
+    const legacy = await createLegacyRk(fresh, 0, []);
+    // Importer lama menimpa anchor pegawai, jadi kode RK bisa memakai ID yang bukan anchor sekarang.
+    await prisma.pegawai.update({ where: { nip: fresh.pegawai[0].nipbaru }, data: { kipappPegawaiId: `${fresh.prefix}77` } });
+    expect((await importRows(fresh, 'id-kedua', [fresh.rkRow({ rkproyekid: `${fresh.prefix}921`, pegawai: 0 })])).status).toBe('OK');
+    expect((await prisma.rKAnggota.findUniqueOrThrow({ where: { id: legacy.rk.id } })).deletedAt).not.toBeNull();
+  });
+
   it('RK lama beraktivitas tanpa pemetaan: seluruh kelompok gagal, kelompok lain tetap sukses', async () => {
     const legacy = await createLegacyRk(graph, 1, [{ code: 'A1' }]);
     const result = await importRows(graph, 'blocked', [

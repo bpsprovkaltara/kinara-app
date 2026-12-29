@@ -11,6 +11,7 @@ import {
   Paperclip,
   Send,
   ShieldCheck,
+  Trash2,
   X,
 } from "lucide-react";
 import { FormSheet } from "@/presentation/components/shared/form-sheet";
@@ -31,10 +32,10 @@ import {
   useSubmitAktivitasReview,
   useVerifyAktivitas,
   type AktivitasLampiran,
-  type LampiranStatus,
 } from "@/presentation/hooks/use-aktivitas";
 import { inferJenisFromExtension } from "@/shared/utils/lampiran-file-rules";
 import { cn } from "@/shared/utils/cn";
+import { siapkanBerkasBukti } from "@/shared/utils/siapkan-berkas-bukti";
 import {
   AKTIVITAS_NILAI_RANGES,
   AKTIVITAS_NILAI_RANGE_LABELS,
@@ -43,17 +44,10 @@ import {
 import { LampiranPreview } from "@/presentation/components/task/lampiran-preview";
 import { AktivitasBahanContext } from "@/presentation/components/task/aktivitas-bahan-context";
 import { GoogleDriveEvidenceOption } from "@/presentation/components/task/google-drive-evidence-option";
-import { GOOGLE_DRIVE_STATUS_KEY, useGoogleDriveStatus } from "@/presentation/hooks/use-google-drive";
-import { ApiError } from "@/shared/lib/api-client";
+import { HapusBuktiDialog } from "@/presentation/components/task/hapus-bukti-dialog";
+import { LampiranStatusBadge } from "@/presentation/components/task/lampiran-status-badge";
+import { GOOGLE_DRIVE_STATUS_KEY, isDriveUploadFailure, useGoogleDriveStatus } from "@/presentation/hooks/use-google-drive";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-
-/** Kode `details.reason` dari server saat unggahan ke Drive gagal; bukti lalu disimpan di Kinara. */
-const DRIVE_UPLOAD_FAILED = "GOOGLE_DRIVE_UPLOAD_FAILED";
-
-function isDriveUploadFailure(e: unknown): e is ApiError {
-  return e instanceof ApiError && (e.details as { reason?: string } | undefined)?.reason === DRIVE_UPLOAD_FAILED;
-}
 
 export type AktivitasPelaksanaanRow = {
   id: string;
@@ -71,18 +65,6 @@ export type AktivitasPelaksanaanRow = {
   kegiatanId?: string | null;
 };
 
-const LAMPIRAN_STATUS_LABEL: Record<LampiranStatus, string> = {
-  PENDING: "Menunggu",
-  APPROVED: "Disetujui",
-  REJECTED: "Ditolak",
-};
-
-const LAMPIRAN_STATUS_CLASS: Record<LampiranStatus, string> = {
-  PENDING: "bg-warning-bg text-content-accent border-warning/30",
-  APPROVED: "bg-success-bg text-success border-success/30",
-  REJECTED: "bg-destructive/10 text-destructive border-destructive/30",
-};
-
 function isActiveTask(aktivitas: AktivitasPelaksanaanRow): boolean {
   if (aktivitas.origin === "BOTTOM_UP") {
     return aktivitas.approvalStatus === "DISETUJUI";
@@ -97,8 +79,8 @@ function canSubmitForReview(
 ): boolean {
   if (!["IN_PROGRESS", "REVISI"].includes(aktivitas.status)) return false;
   if (!isActiveTask(aktivitas)) return false;
-  const activeCount = lampiran.filter((l) => l.status !== "REJECTED").length;
-  return activeCount >= minLampiran;
+  if (lampiran.some((l) => l.status === "REJECTED")) return false;
+  return lampiran.length >= minLampiran;
 }
 
 function submitHint(
@@ -112,9 +94,11 @@ function submitHint(
   if (!["IN_PROGRESS", "REVISI"].includes(aktivitas.status)) {
     return "Ubah status aktivitas ke Sedang dikerjakan atau Revisi sebelum mengirim verifikasi.";
   }
-  const activeCount = lampiran.filter((l) => l.status !== "REJECTED").length;
-  if (activeCount < minLampiran) {
-    return `Minimal ${minLampiran} bukti dukung diperlukan (saat ini ${activeCount}).`;
+  if (lampiran.some((l) => l.status === "REJECTED")) {
+    return "Hapus bukti yang ditolak sebelum mengirim verifikasi.";
+  }
+  if (lampiran.length < minLampiran) {
+    return `Minimal ${minLampiran} bukti dukung diperlukan (saat ini ${lampiran.length}).`;
   }
   return null;
 }
@@ -147,16 +131,17 @@ export function AktivitasPelaksanaanSheet({
   const submitReview = useSubmitAktivitasReview();
   const queryClient = useQueryClient();
   const { data: driveStatus } = useGoogleDriveStatus(open && !readOnly && !isKetua);
-  const [saveToDrive, setSaveToDrive] = useState(true);
-  const driveReady = !!driveStatus?.enabled && !!driveStatus.connection?.connected;
+  const needsDriveConnection = !!driveStatus?.enabled && !driveStatus.connection?.connected;
   const verify = useVerifyAktivitas();
 
   const [judul, setJudul] = useState("");
   const [linkUrl, setLinkUrl] = useState("");
   const [uploaded, setUploaded] = useState<UploadedFileInfo | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [driveFailed, setDriveFailed] = useState(false);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [catatanRevisi, setCatatanRevisi] = useState("");
+  const [deleting, setDeleting] = useState<AktivitasLampiran | null>(null);
   const [selectedRentangNilai, setSelectedRentangNilai] = useState<AktivitasNilaiRange | "">("");
 
   const lampiran = lampiranRes?.data ?? [];
@@ -196,13 +181,14 @@ export function AktivitasPelaksanaanSheet({
     setLinkUrl("");
     setUploaded(null);
     setFormError(null);
+    setDriveFailed(false);
   }
 
   async function handleUpload(file: File): Promise<UploadedFileInfo> {
     if (!judul.trim()) {
       setJudul(file.name.replace(/\.[^.]+$/, ""));
     }
-    const info = await uploadFile.mutateAsync(file);
+    const info = await uploadFile.mutateAsync(await siapkanBerkasBukti(file));
     setUploaded(info);
     setLinkUrl("");
     return info;
@@ -211,6 +197,7 @@ export function AktivitasPelaksanaanSheet({
   async function handleSaveBukti() {
     if (!aktivitas) return;
     setFormError(null);
+    setDriveFailed(false);
 
     const title = judul.trim() || uploaded?.fileName || "Bukti dukung";
     const hasFile = !!uploaded?.filePath;
@@ -239,23 +226,17 @@ export function AktivitasPelaksanaanSheet({
       originalFileName: hasFile ? uploaded!.fileName : undefined,
       mimeType: hasFile ? uploaded!.mimeType : undefined,
       sizeBytes: hasFile ? uploaded!.sizeBytes : undefined,
+      storage: hasFile && driveStatus?.enabled ? ("GDRIVE" as const) : undefined,
     };
     try {
-      if (hasFile && driveReady && saveToDrive) {
-        try {
-          await createLampiran.mutateAsync({ ...input, storage: "GDRIVE" });
-        } catch (e) {
-          if (!isDriveUploadFailure(e)) throw e;
-          // Drive gagal tetapi staged upload belum terpakai: simpan di Kinara agar pegawai tidak terhambat.
-          await createLampiran.mutateAsync(input);
-          toast.warning(`${e.message} Bukti disimpan di Kinara.`);
-          void queryClient.invalidateQueries({ queryKey: GOOGLE_DRIVE_STATUS_KEY });
-        }
-      } else {
-        await createLampiran.mutateAsync(input);
-      }
+      await createLampiran.mutateAsync(input);
       resetForm();
     } catch (e) {
+      if (isDriveUploadFailure(e)) {
+        setDriveFailed(true);
+        // Izin bisa baru saja kedaluwarsa; muat ulang agar ajakan menyambungkan tampil.
+        void queryClient.invalidateQueries({ queryKey: GOOGLE_DRIVE_STATUS_KEY });
+      }
       setFormError(e instanceof Error ? e.message : "Gagal menyimpan bukti");
     }
   }
@@ -399,14 +380,22 @@ export function AktivitasPelaksanaanSheet({
                           <p className="text-xs text-destructive mt-1">{l.catatanRevisi}</p>
                         )}
                       </div>
-                      <Badge
-                        variant="outline"
-                        className={cn("shrink-0 text-[10px]", LAMPIRAN_STATUS_CLASS[l.status])}
-                      >
-                        {LAMPIRAN_STATUS_LABEL[l.status]}
-                      </Badge>
+                      <LampiranStatusBadge status={l.status} />
                     </div>
                     <LampiranPreview lampiran={{ ...l, judul: l.judul }} />
+                    {!readOnly && l.canDelete && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 text-destructive"
+                        aria-label={`Hapus bukti ${l.judul}`}
+                        onClick={() => setDeleting(l)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5 mr-1" />
+                        Hapus
+                      </Button>
+                    )}
                     {!readOnly && isKetua && l.status === "PENDING" && (
                       <div className="flex flex-wrap gap-1 pt-1">
                         <Button
@@ -481,18 +470,19 @@ export function AktivitasPelaksanaanSheet({
             </div>
             <div className="space-y-2">
               <Label>File</Label>
-              <FileDropzone
-                value={uploaded}
-                onUpload={handleUpload}
-                onClear={() => setUploaded(null)}
-                disabled={createLampiran.isPending || !!linkUrl.trim()}
-              />
-              <GoogleDriveEvidenceOption
-                status={driveStatus}
-                saveToDrive={saveToDrive}
-                onSaveToDriveChange={setSaveToDrive}
-                disabled={createLampiran.isPending}
-              />
+              {/* Berkas yang sudah terpilih tetap bisa dibatalkan walau izin Drive kedaluwarsa di tengah unggah. */}
+              {(!needsDriveConnection || uploaded) && (
+                <FileDropzone
+                  value={uploaded}
+                  onUpload={handleUpload}
+                  onClear={() => {
+                    setUploaded(null);
+                    setDriveFailed(false);
+                  }}
+                  disabled={createLampiran.isPending || !!linkUrl.trim()}
+                />
+              )}
+              <GoogleDriveEvidenceOption status={driveStatus} />
             </div>
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
@@ -526,7 +516,7 @@ export function AktivitasPelaksanaanSheet({
               ) : (
                 <Paperclip className="h-4 w-4 mr-1" />
               )}
-              Simpan bukti
+              {driveFailed && uploaded ? "Coba lagi" : "Simpan bukti"}
             </Button>
           </div>
         )}
@@ -591,6 +581,8 @@ export function AktivitasPelaksanaanSheet({
           </p>
         )}
       </div>
+
+      <HapusBuktiDialog aktivitasId={id} target={deleting} onClose={() => setDeleting(null)} />
     </FormSheet>
   );
 }

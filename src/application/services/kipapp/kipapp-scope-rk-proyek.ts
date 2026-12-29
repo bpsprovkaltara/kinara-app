@@ -26,7 +26,7 @@ export const rkProyekHandler: KipappScopeHandler<RkProyekEntry, RkProyekUnit> = 
       const row = unit.value;
       const pair = `${row.proyekid}:${row.pegawaiid}`;
       if (!legacyByPair.has(pair)) {
-        const legacy = await findLegacyRk(prisma, row.proyekid, row.pegawaiid);
+        const legacy = await findLegacyRk(prisma, row.proyekid, row.pegawaiid, row.nipbaru);
         const group: EntryUnit<RkProyekUnit> | null = legacy
           ? { entries: [], externalId: `legacy:${legacy.id}`, value: { rows: [], legacy: { kipappProyekId: row.proyekid, kipappPegawaiId: row.pegawaiid } } }
           : null;

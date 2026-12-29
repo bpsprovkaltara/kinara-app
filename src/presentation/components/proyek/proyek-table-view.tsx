@@ -16,6 +16,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { FADE_IN } from "@/presentation/components/shared/motion";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import { Badge } from "@/presentation/components/registry-ui/badge";
@@ -23,6 +24,8 @@ import { Button } from "@/presentation/components/registry-ui/button";
 import { Skeleton } from "@/presentation/components/registry-ui/skeleton";
 import { SectionCard } from "@/presentation/components/patterns/section-card";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
+import { ClampedText } from "@/presentation/components/shared/clamped-text";
+import { ListTable } from "@/presentation/components/shared/list-table";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import {
   DropdownMenu,
@@ -37,7 +40,6 @@ import {
   TooltipTrigger,
 } from "@/presentation/components/registry-ui/tooltip";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -94,7 +96,7 @@ function StatusCell({
           aria-label={`${STATUS_OPTIONS.find((option) => option.value === current)?.label ?? current}, ubah status proyek ${proyek.name}`}
         >
           <StatusBadge status={current} />
-          <ChevronDown className="h-3 w-3 text-content-tertiary opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity -ml-0.5" />
+          <ChevronDown className="h-3 w-3 text-content-tertiary opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-[opacity,transform] duration-200 ease-out group-data-[state=open]:rotate-180 group-data-[state=open]:opacity-100 -ml-0.5" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-40">
@@ -158,55 +160,57 @@ export function ProyekTableView({
   }
 
   return (
-    <SectionCard noPadding>
+    <SectionCard noPadding className={FADE_IN}>
       <div className="overflow-x-auto">
-        <Table>
+        <ListTable>
           <TableHeader>
             <TableRow className="bg-muted/50 hover:bg-muted/50">
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                 Proyek
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                 Tim
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                 PIC
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                 Status
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                 Tanggal
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6 text-center">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3 text-center">
                 RK Anggota
               </TableHead>
-              <TableHead className="px-6 w-12" />
+              <TableHead className="px-3 w-12" />
             </TableRow>
           </TableHeader>
           <TableBody>
             {proyekList.map((proyek: any) => (
               <TableRow key={proyek.id} className="hover:bg-muted/30 group">
-                <TableCell className="px-6 py-3.5">
-                  <Link
-                    href={`/proyek/${proyek.id}`}
-                    className="block group/link"
-                  >
-                    <p className="font-medium text-foreground group-hover/link:text-primary transition-colors">
-                      {proyek.name}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
+                <TableCell className="px-3 py-3.5">
+                  <div className="min-w-48">
+                    <ClampedText textClassName="font-medium">
+                      <Link
+                        href={`/proyek/${proyek.id}`}
+                        className="text-foreground hover:text-primary transition-colors"
+                      >
+                        {proyek.name}
+                      </Link>
+                    </ClampedText>
+                    <p className="text-xs text-content-secondary mt-0.5">
                       {proyek.code}
                       {proyek.rkKetua && <> &middot; {proyek.rkKetua.code}</>}
                     </p>
-                  </Link>
+                  </div>
                 </TableCell>
-                <TableCell className="px-6 py-3.5 text-muted-foreground">
-                  {proyek.rkKetua?.tim?.name ?? "-"}
+                <TableCell data-label="Tim" className="px-3 py-3.5 text-muted-foreground">
+                  <div className="min-w-24">{proyek.rkKetua?.tim?.name ?? "-"}</div>
                 </TableCell>
-                <TableCell className="px-6 py-3.5">
+                <TableCell data-label="PIC" className="px-3 py-3.5">
                   {proyek.pic ? (
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-32 items-center gap-2">
                       <AvatarInitials
                         name={proyek.pic.namaLengkap}
                         size="sm"
@@ -219,20 +223,20 @@ export function ProyekTableView({
                     <span className="text-muted-foreground">-</span>
                   )}
                 </TableCell>
-                <TableCell className="px-6 py-3.5">
+                <TableCell data-label="Status" className="px-3 py-3.5">
                   <StatusCell proyek={proyek} onStatusChange={onStatusChange} />
                 </TableCell>
-                <TableCell className="px-6 py-3.5">
-                  <div className="text-sm text-muted-foreground">
+                <TableCell data-label="Tanggal" className="px-3 py-3.5">
+                  <div className="whitespace-nowrap text-sm text-muted-foreground">
                     {formatDate(proyek.startDate)}
                   </div>
                   {proyek.endDate && (
-                    <div className="text-xs text-muted-foreground">
+                    <div className="whitespace-nowrap text-xs text-muted-foreground">
                       s.d. {formatDate(proyek.endDate)}
                     </div>
                   )}
                 </TableCell>
-                <TableCell className="px-6 py-3.5 text-center">
+                <TableCell data-label="RK Anggota" className="px-3 py-3.5 text-center">
                   <Badge
                     variant="outline"
                     className="bg-muted text-muted-foreground border-border-strong rounded-full text-[11px]"
@@ -240,7 +244,7 @@ export function ProyekTableView({
                     {proyek._count?.rkAnggota ?? 0}
                   </Badge>
                 </TableCell>
-                <TableCell className="px-6 py-3.5">
+                <TableCell className="px-3 py-3.5">
                   <TooltipProvider delayDuration={300}>
                     <div className="flex items-center gap-1">
                       <Tooltip>
@@ -296,7 +300,7 @@ export function ProyekTableView({
               </TableRow>
             ))}
           </TableBody>
-        </Table>
+        </ListTable>
       </div>
 
       <div className="border-t border-border-subtle">

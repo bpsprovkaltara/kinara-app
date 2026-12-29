@@ -22,7 +22,11 @@ export interface IAktivitasLampiranRepository {
   findById(id: string): Promise<AktivitasLampiran | null>;
   findByAktivitasId(aktivitasId: string): Promise<AktivitasLampiran[]>;
   save(entity: AktivitasLampiran): Promise<AktivitasLampiran>;
-  softDelete(id: string): Promise<void>;
+  /**
+   * Soft delete hanya bila status bukti masih sama dan aktivitasnya belum dikirim verifikasi;
+   * `false` bila keadaan sudah berubah. Kuota unggah pegawai ikut dibebaskan.
+   */
+  softDeleteUnchanged(entity: AktivitasLampiran): Promise<boolean>;
   countApprovedByAktivitas(aktivitasId: string): Promise<number>;
   countPendingByAktivitas(aktivitasId: string): Promise<number>;
   hasRejectedByAktivitas(aktivitasId: string): Promise<boolean>;

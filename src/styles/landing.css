@@ -1,0 +1,74 @@
+/* Halaman depan dan login Kinara, untuk pengunjung yang belum masuk. Warna di sini hanya dipakai kedua halaman itu; gaya lain dibatasi `.landing`. */
+@theme {
+  --color-ground: #f3f5f7;
+  --color-paper: #ffffff;
+  --color-navy: #102a43;
+  --color-navy-deep: #0a1c30;
+  --color-steel: #486581;
+  --color-mist: #d9e2ec;
+  --color-gold: #f0a800;
+  --color-gold-ink: #8a5a00;
+}
+
+@layer base {
+  .landing :is(h1, h2, h3) {
+    margin: 0;
+    font-family: var(--font-headline);
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  .landing p {
+    text-wrap: pretty;
+  }
+  .landing :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 4px;
+  }
+}
+.landing {
+  width: 100%;
+  overflow-x: clip;
+  font-family: var(--font-body);
+  font-synthesis: none;
+}
+.landing :is(h1, h2, h3) {
+  color: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) {
+    scroll-behavior: smooth;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing *,
+  html:has(.landing)::view-transition-group(*),
+  html:has(.landing)::view-transition-old(*),
+  html:has(.landing)::view-transition-new(*) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.landing {
+  --font-body: var(--font-geist-sans), system-ui, sans-serif;
+  --font-headline: var(--font-geist-sans), system-ui, sans-serif;
+  --focus: var(--color-steel);
+  color: var(--color-navy);
+  background: var(--color-ground);
+}
+.landing :is(h1, h2) {
+  font-weight: 500;
+  letter-spacing: -0.045em;
+}
+.landing .on-navy {
+  --focus: var(--color-gold);
+}
+.landing ::selection {
+  background: var(--color-navy);
+  color: white;
+}
+html:has(.landing)::view-transition-group(*) {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

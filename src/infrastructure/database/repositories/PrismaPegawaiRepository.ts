@@ -13,10 +13,14 @@ import {
   PegawaiFilters,
 } from "@/core/repositories/IPegawaiRepository";
 import { Pegawai } from "@/core/entities/Pegawai";
+import { ConflictError } from "@/core/errors/domain-error";
 import { BunPasswordHasher } from '@/infrastructure/auth/BunPasswordHasher';
 import { buildPegawaiScopeWhere } from "./pegawai-list-scope";
 
 const passwordHasher = new BunPasswordHasher();
+
+/** Kunci advisory untuk perubahan Super Admin (ADR 0013); jangan dipakai ulang untuk hal lain. */
+const SUPER_ADMIN_LOCK_KEY = 91013;
 
 export class PrismaPegawaiRepository implements IPegawaiRepository {
   constructor(private prisma: PrismaClient) {}
@@ -162,6 +166,22 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     return this.toDomain(result);
   }
 
+  /**
+   * Tolak bila `id` adalah Super Admin aktif terakhir. Dipanggil dalam transaksi
+   * sebelum hapus/nonaktif/ganti role; advisory lock mencegah dua Super Admin
+   * saling mencabut pada saat yang sama.
+   */
+  private async assertNotLastSuperAdmin(tx: Prisma.TransactionClient, id: string): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${SUPER_ADMIN_LOCK_KEY})`;
+    const aktif = await tx.pegawai.findMany({
+      where: { role: "SUPER_ADMIN", status: "AKTIF", deletedAt: null, user: { isActive: true, deletedAt: null } },
+      select: { id: true },
+    });
+    if (aktif.length === 1 && aktif[0].id === id) {
+      throw new ConflictError("Super Admin aktif terakhir tidak dapat dihapus, dinonaktifkan, atau diganti role-nya");
+    }
+  }
+
   /** Soft-delete: jangan kembalikan baris yang sudah dihapus. */
   async findById(id: string): Promise<Pegawai | null> {
     const record = await this.prisma.pegawai.findFirst({
@@ -237,6 +257,13 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
       const pegawai = await tx.pegawai.findUnique({ where: { id } });
       if (!pegawai) throw new Error("Pegawai not found");
 
+      if (
+        (data.role !== undefined && data.role !== "SUPER_ADMIN") ||
+        (data.status !== undefined && data.status !== "AKTIF")
+      ) {
+        await this.assertNotLastSuperAdmin(tx, id);
+      }
+
       if (data.email !== undefined && pegawai.email !== data.email) {
         await tx.user.update({
           where: { id: pegawai.userId },
@@ -261,6 +288,7 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     if (!pegawai) return;
 
     await this.prisma.$transaction(async (tx) => {
+      await this.assertNotLastSuperAdmin(tx, id);
       await tx.pegawai.update({
         where: { id },
         data: { deletedAt: new Date() },
@@ -333,9 +361,12 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
     const pegawai = await this.prisma.pegawai.findUnique({ where: { id } });
     if (!pegawai) throw new Error("Pegawai not found");
 
-    await this.prisma.user.update({
-      where: { id: pegawai.userId },
-      data: { isActive },
+    await this.prisma.$transaction(async (tx) => {
+      if (!isActive) await this.assertNotLastSuperAdmin(tx, id);
+      await tx.user.update({
+        where: { id: pegawai.userId },
+        data: { isActive },
+      });
     });
 
     const record = await this.prisma.pegawai.findUnique({

@@ -7,25 +7,15 @@
  */
 
 import { useState, useMemo, useEffect } from "react";
-import {
-  Plus,
-  Search,
-  Pencil,
-  Trash2,
-  Loader2,
-  FileText,
-  Users2,
-  CheckCircle2,
-  FileEdit,
-  Send,
-  X,
-} from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Loader2, FileText } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 import { useSession } from "next-auth/react";
 import { isAuditor } from "@/application/policies/role-policy";
 import Link from "next/link";
 
-import { StatCard } from "@/presentation/components/shared/stat-card";
+import { StatStrip } from "@/presentation/components/shared/stat-strip";
+import { ClampedText } from "@/presentation/components/shared/clamped-text";
+import { ListTable } from "@/presentation/components/shared/list-table";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
@@ -58,7 +48,6 @@ import {
   SelectValue,
 } from "@/presentation/components/registry-ui/select";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -80,6 +69,9 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CreateRKAnggotaSchema, UpdateRKAnggotaSchema, type CreateRKAnggotaInput, type UpdateRKAnggotaInput } from "@/shared/validations/rk-anggota.validation";
 import { FormError } from "@/presentation/components/ui/form-error";
+import { useSearchQueryParam } from "@/presentation/hooks/use-search-query-param";
+import { isAdminRole } from "@/shared/constants/role.constants";
+
 const statusOptions = [
   { value: "DRAFT", label: "Draft" },
   { value: "DIAJUKAN", label: "Diajukan" },
@@ -96,6 +88,8 @@ export default function RKAnggotaPage() {
   const readOnly = sessionStatus === "loading" || isAuditor(session);
 
   const [searchQuery, setSearchQuery] = useState("");
+  // `?q=` dari pencarian global topbar langsung mengisi kotak cari.
+  useSearchQueryParam(setSearchQuery);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [proyekFilter, setProyekFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
@@ -151,7 +145,7 @@ export default function RKAnggotaPage() {
   });
 
   const userRole = session?.user?.pegawai?.role || "";
-  const isAdmin = ["KEPALA", "UMUM"].includes(userRole);
+  const isAdmin = isAdminRole(userRole);
 
   const createProyekId = createForm.watch("proyekId");
   const createProyek = useMemo(() => proyekList.find((p: any) => p.id === createProyekId), [proyekList, createProyekId]);
@@ -214,7 +208,6 @@ export default function RKAnggotaPage() {
   const stats = useMemo(() => {
     const all = statsRKList;
     return {
-      total: all.length,
       draft: all.filter((rk: any) => rk.status === "DRAFT").length,
       disetujui: all.filter((rk: any) => rk.status === "DISETUJUI").length,
       final: all.filter((rk: any) => rk.status === "FINAL").length,
@@ -296,38 +289,6 @@ export default function RKAnggotaPage() {
   return (
     <>
       <div className="space-y-6">
-        {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            title="Total RK"
-            value={stats.total}
-            icon={FileText}
-            iconColor="text-content-secondary"
-            iconBgColor="bg-surface-sunken"
-          />
-          <StatCard
-            title="Draft"
-            value={stats.draft}
-            icon={FileEdit}
-            iconColor="text-content-secondary"
-            iconBgColor="bg-surface-sunken"
-          />
-          <StatCard
-            title="Disetujui"
-            value={stats.disetujui}
-            icon={CheckCircle2}
-            iconColor="text-feedback-success"
-            iconBgColor="bg-feedback-success-bg"
-          />
-          <StatCard
-            title="Final"
-            value={stats.final}
-            icon={CheckCircle2}
-            iconColor="text-feedback-info"
-            iconBgColor="bg-feedback-info-bg"
-          />
-        </div>
-
         {/* Search, Filter & Actions */}
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -381,6 +342,18 @@ export default function RKAnggotaPage() {
           )}
         </div>
 
+        {statsRKList.length > 0 && (
+          <StatStrip
+            label="Ringkasan status RK Anggota"
+            items={[
+              { label: "Draft", value: stats.draft },
+              { label: "Disetujui", value: stats.disetujui },
+              { label: "Final", value: stats.final },
+            ]}
+            note={(statsRKListData?.total ?? 0) > statsRKList.length ? `dari ${statsRKList.length} RK terbaru` : undefined}
+          />
+        )}
+
         {/* Table */}
         <Card variant="surface" className="overflow-hidden">
           {isLoading ? (
@@ -408,25 +381,22 @@ export default function RKAnggotaPage() {
             />
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <ListTable>
                 <TableHeader>
                   <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-20">
-                      Kode
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                       Nama RK Anggota
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                       Proyek
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                       Pegawai
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-28">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28">
                       Status
                     </TableHead>
-                    <TableHead className="px-6 w-12" />
+                    <TableHead className="px-3 w-12" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -437,34 +407,30 @@ export default function RKAnggotaPage() {
                     const pegawai = Array.isArray(rk.anggota) ? rk.anggota[0]?.pegawai : null;
                     return (
                       <TableRow key={rk.id} className="hover:bg-surface-canvas/50">
-                        <TableCell className="px-6 py-4">
-                          <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-primary text-primary-foreground text-xs font-bold whitespace-nowrap">
-                            {rk.code}
-                          </span>
-                        </TableCell>
-                        <TableCell className="px-6 py-4">
-                          <div>
-                            <p className="font-medium text-content-primary">{rk.name}</p>
-                            {rk.description && (
-                              <p className="text-xs text-content-secondary mt-0.5 line-clamp-1">
-                                {rk.description}
-                              </p>
-                            )}
+                        <TableCell className="px-3 py-4">
+                          <div className="min-w-48">
+                            <ClampedText textClassName="font-medium text-content-primary">
+                              {rk.name}
+                              {rk.description && (
+                                <span className="mt-0.5 block text-xs font-normal text-content-secondary">{rk.description}</span>
+                              )}
+                            </ClampedText>
+                            <p className="mt-0.5 text-xs text-content-secondary">{rk.code}</p>
                           </div>
                         </TableCell>
-                        <TableCell className="px-6 py-4">
+                        <TableCell data-label="Proyek" className="px-3 py-4">
                           {proyek ? (
-                            <div className="max-w-[200px]">
-                              <p className="text-sm text-content-primary truncate">{proyek.name}</p>
+                            <div className="min-w-36">
+                              <ClampedText lines={2} textClassName="text-sm text-content-primary">{proyek.name}</ClampedText>
                               <p className="text-xs text-content-secondary">{proyek.code}</p>
                             </div>
                           ) : (
                             <span className="text-xs text-content-secondary">-</span>
                           )}
                         </TableCell>
-                        <TableCell className="px-6 py-4">
+                        <TableCell data-label="Pegawai" className="px-3 py-4">
                           {pegawai ? (
-                            <div className="flex items-center gap-2">
+                            <div className="flex min-w-40 items-center gap-2">
                               <AvatarInitials name={pegawai.namaLengkap} size="sm" />
                               <div className="text-sm">
                                 <p className="font-medium text-content-primary">
@@ -482,10 +448,10 @@ export default function RKAnggotaPage() {
                             <span className="text-xs text-content-secondary">-</span>
                           )}
                         </TableCell>
-                        <TableCell className="px-6 py-4">
+                        <TableCell data-label="Status" className="px-3 py-4">
                           <StatusBadge status={rk.status} />
                         </TableCell>
-                        <TableCell className="px-6 py-4">
+                        <TableCell className="px-3 py-4">
                           {!readOnly && (
                             <TooltipProvider delayDuration={300}>
                               <div className="flex items-center gap-1">
@@ -523,7 +489,7 @@ export default function RKAnggotaPage() {
                     );
                   })}
                 </TableBody>
-              </Table>
+              </ListTable>
             </div>
           )}
 

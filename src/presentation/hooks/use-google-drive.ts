@@ -6,7 +6,7 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { apiDelete, apiGet } from "@/shared/lib/api-client";
+import { ApiError, apiDelete, apiGet } from "@/shared/lib/api-client";
 
 export interface GoogleDriveConnectionInfo {
   connected: boolean;
@@ -21,6 +21,11 @@ export interface GoogleDriveStatusResponse {
 }
 
 export const GOOGLE_DRIVE_STATUS_KEY = ["google-drive", "status"] as const;
+
+/** Unggahan ke Drive gagal di server; berkas yang sudah terunggah masih bisa dicoba lagi. */
+export function isDriveUploadFailure(e: unknown): boolean {
+  return e instanceof ApiError && (e.details as { reason?: string } | undefined)?.reason === "GOOGLE_DRIVE_UPLOAD_FAILED";
+}
 
 /** Hook React Query: useGoogleDriveStatus. */
 export function useGoogleDriveStatus(enabled = true) {
@@ -47,7 +52,7 @@ export function googleDriveConnectUrl(returnTo: string): string {
 }
 
 const OUTCOME_MESSAGE: Record<string, { kind: "success" | "error" | "info"; text: string }> = {
-  terhubung: { kind: "success", text: "Google Drive terhubung. Bukti dukung baru bisa disimpan ke Drive Anda." },
+  terhubung: { kind: "success", text: "Google Drive terhubung. Berkas bukti dukung akan disimpan ke Drive Anda." },
   dibatalkan: { kind: "info", text: "Koneksi Google Drive dibatalkan." },
   "izin-kurang": { kind: "error", text: "Izin Google Drive belum diberikan. Centang izin Drive saat menghubungkan." },
   gagal: { kind: "error", text: "Google Drive gagal dihubungkan. Coba lagi." },

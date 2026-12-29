@@ -242,7 +242,7 @@ kinara-app/
 │   │   │   ├── AuthorizationError.ts
 │   │   │   └── ConflictError.ts
 │   │   └── policies/          # Authorization policies
-│   │       ├── role-policy.ts         # isKepala, isKepalaOrUmum, canAccessIKU/Pegawai, getScopedTimFilters
+│   │       ├── role-policy.ts         # isKepala, isKepalaOrUmum, isSuperAdmin, assertCanManageRoles, canAccessIKU/Pegawai, getScopedTimFilters
 │   │       ├── access-rk-anggota-policy.ts
 │   │       ├── access-aktivitas-policy.ts
 │   │       ├── access-kegiatan-policy.ts
@@ -311,7 +311,7 @@ kinara-app/
 │   │   │   ├── patterns/      # Salinan pola registry @bps (jangan disunting)
 │   │   │   ├── ui/            # Primitif khusus Kinara (Collapsible, FormError)
 │   │   │   ├── layout/        # Komposisi AppShell registry, navigasi, pencarian global
-│   │   │   ├── shared/        # StatCard, StatusBadge, PageHeader, dialog keanggotaan
+│   │   │   ├── shared/        # StatStrip, ListTable, ClampedText, StatusBadge, PageHeader, dialog keanggotaan
 │   │   │   ├── task/          # TaskTableView, TaskKanbanView, TaskGanttView
 │   │   │   ├── pegawai/       # PegawaiForm, PegawaiDetail components
 │   │   │   └── proyek/        # ProyekForm, ProyekDetail components
@@ -390,7 +390,7 @@ session.user = {
   id: string,
   email: string,
   name: string,
-  role: 'KEPALA' | 'UMUM' | 'PEGAWAI' | 'AUDITOR',
+  role: 'SUPER_ADMIN' | 'KEPALA' | 'UMUM' | 'PEGAWAI' | 'AUDITOR',
   pegawai?: {
     id: string,
     nip: string,
@@ -504,6 +504,7 @@ Request masuk ke resource (mis. RK Anggota)
   │
   ├─ 2. Role check (untuk resource organisasi) — src/application/policies/role-policy.ts:
   │       └── isKepala(session) (IKU only) / isKepalaOrUmum(session) (KEPALA + UMUM)
+  │           SUPER_ADMIN lolos keduanya, dan lintas satker untuk IKU (ADR 0013)
   │
   └─ 3. Ownership/Team check (untuk resource hierarki):
           ├── evaluateRKAnggotaAccessPolicy(prisma, pegawaiId, rkAnggotaId)
@@ -516,6 +517,8 @@ Request masuk ke resource (mis. RK Anggota)
 ```
 
 **Matrix Akses:**
+
+SUPER_ADMIN (ADR 0013) memegang semua hak KEPALA dan UMUM di semua satker, dan satu-satunya role yang boleh mengelola akun Super Admin. Super Admin aktif terakhir tidak bisa dihapus, dinonaktifkan, atau diganti role-nya.
 
 | Resource | KEPALA / UMUM | Ketua Tim | Anggota Tim |
 |----------|---------------|-----------|-------------|
@@ -614,7 +617,7 @@ PeriodeKinerja
 
 | Enum | Nilai |
 |------|-------|
-| `OrganizationRole` | KEPALA, UMUM, PEGAWAI, AUDITOR (Ketua Tim dari `AnggotaTim.isKetua`, ADR 0010) |
+| `OrganizationRole` | SUPER_ADMIN, KEPALA, UMUM, PEGAWAI, AUDITOR (Ketua Tim dari `AnggotaTim.isKetua`, ADR 0010) |
 | `JenisJabatan` | JPT, ADMINISTRATOR, PENGAWAS, PELAKSANA, FUNGSIONAL |
 | `StatusPegawai` | AKTIF, CUTI, PENSIUN, PINDAH, NON_AKTIF |
 | `RKStatus` | DRAFT, DIAJUKAN, DISETUJUI, REVISI, FINAL |
@@ -646,7 +649,7 @@ PeriodeKinerja
 | `Jabatan` | Referensi jabatan KIPAPP + `Pegawai.jabatanId` | CRUD `/api/v1/jabatan` |
 | `Bahan` | Library materi per `UnitKerja` | CRUD `/api/v1/bahan` |
 
-Mutasi Wilayah/Jabatan dibatasi **KEPALA** dan **UMUM**. Seed awal: Kaltara + mapping jabatan KIPAPP.
+Mutasi Wilayah/Jabatan dibatasi **KEPALA**, **UMUM**, dan **SUPER_ADMIN**. Seed awal: Kaltara + mapping jabatan KIPAPP.
 
 #### Bahan library
 
@@ -664,13 +667,15 @@ Staging ringan: `kipapp_raw_payload` + `kipapp_import_batch`. Pipeline:
    Scope `rk_proyek` juga didukung.
 4. `POST .../raw-payloads/[id]/reprocess` — replay transform tanpa duplikasi entity (idempotensi hash).
 
+Anggota tim/proyek yang belum terdaftar di Kinara dilewati dan dilaporkan (`PEGAWAI_UNRESOLVED`, status `PARTIAL`); tim, proyek, dan anggota lain tetap masuk. RK milik orang itu gagal sampai ia terdaftar dan impor diulang. Bila tidak ada anggota yang dikenali atau ada baris tanpa NIP valid, impor tidak mengakhiri keanggotaan siapa pun di tim itu. Pegawai terhapus yang ID KIPAPP-nya masih tertaut tetap menggagalkan entri.
+
 #### Aktivitas dual-path (M3)
 
-`Aktivitas` biasanya punya `rkAnggotaId`; sejak M2 boleh null (belum tertaut, dimiliki `pegawaiId`, tanpa `kegiatanId`/`siklusId`). `kegiatanId` opsional. Jika `kegiatanId` terisi, use case memvalidasi `Kegiatan.proyekId === RKAnggota.proyekId` (gagal → error validasi). Tabel `kegiatan_rk_anggota` dihapus; relasi Kegiatan↔RKAnggota **derived** dari baris `aktivitas`.
+`Aktivitas` biasanya punya `rkAnggotaId`; sejak M2 boleh null (belum tertaut, dimiliki `pegawaiId`, tanpa `kegiatanId`/`siklusId`). `kegiatanId` opsional. Jika `kegiatanId` terisi, use case memvalidasi `Kegiatan.proyekId === RKAnggota.proyekId` (gagal → error validasi). Tabel `kegiatan_rk_anggota` dihapus; relasi Kegiatan↔RKAnggota **derived** dari baris `aktivitas`. `GET /api/v1/kegiatan/[id]/rk-anggota` mengembalikan semua RK proyek dengan `aktivitasCount` untuk kegiatan itu; edit di `/kegiatan` hanya menampilkan yang lebih dari 0, tanpa pilihan. `POST` dan `DELETE` di path itu tidak menyimpan apa pun.
 
 #### Proyek multi-PIC
 
-`Proyek.picId` diganti `proyek_pic` (many-to-many + flag `isPrimary`). API proyek memetakan field `pic` dari PIC primary untuk kompatibilitas UI lama.
+`Proyek.picId` diganti `proyek_pic` (many-to-many + flag `isPrimary`). API proyek memetakan field `pic` dari PIC primary untuk kompatibilitas UI lama. Bila KIPAPP punya beberapa admin per proyek, impor mempertahankan PIC utama yang masih admin; selain itu admin pertama menurut urutan KIPAPP. Bila KIPAPP tidak menunjuk admin, PIC utama di Kinara tidak diubah.
 
 ### 5.7 Future work
 
@@ -741,6 +746,7 @@ Development dan test memakai PostgreSQL 16 yang berjalan langsung pada host.
 | `NEXTAUTH_SECRET` | JWT signing secret (min 32 char) | `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | Base URL aplikasi | `http://localhost:3000` |
 | `CRON_SECRET` | Secret header `x-cron-secret` untuk `/api/v1/cron/*` (wajib di production) | `openssl rand -hex 32` |
+| `NEW_REMINDER_BASE_URL`, `NEW_REMINDER_API_KEY`, `NEW_REMINDER_WEBHOOK_SECRET` | WhatsApp lewat new-reminder (opsional; mati bila salah satu kosong) | `https://<host-new-reminder>` |
 | `REDIS_URL` | Redis connection (opsional) | `redis://localhost:6379/0` |
 | `UPLOAD_DIR` | Direktori upload file | `./uploads` |
 | `NODE_ENV` | Environment mode | `development` / `production` |
@@ -788,6 +794,10 @@ Route agregat read-only — `dashboard/metrics`, `search`, `rencana-kinerja` —
 ### 8.2 Cron penugasan
 
 4 endpoint terjadwal: `POST /api/v1/cron/penugasan/{open-cycles, close-cycles, release-scheduled, auto-assess}`. Autentikasi **bukan** via session melainkan header `x-cron-secret`, dibandingkan **constant-time** dengan `isValidCronSecret()` (`crypto.timingSafeEqual`) di `src/interface-adapters/http/cron-auth.ts`. Gagal/tanpa secret → `401 Unauthorized` (fail-closed).
+
+### 8.3 WhatsApp lewat new-reminder
+
+Repository mencatat pesan ke `whatsapp_messages` dalam transaksi peristiwanya (`recordWhatsappMessages`); `SendWhatsappMessages` mengirimnya sesudah respons (`after()`) dan lewat cron `notifikasi/whatsapp`. Callback `/api/webhook/new-reminder` berada di luar session gate dan memeriksa HMAC atas body mentah. Aturan peristiwa dan batasnya ada di [ADR 0014](decisions/0014-notifikasi-whatsapp-lewat-new-reminder.md).
 
 ---
 

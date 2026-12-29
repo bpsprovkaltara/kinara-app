@@ -10,6 +10,8 @@ import {
   MobileAktivitasCard,
   type MobileAktivitasItem,
 } from "./mobile-aktivitas-card";
+import { cn } from "@/shared/utils/cn";
+import { FADE_IN_DOWN, staggerStyle } from "@/presentation/components/shared/motion";
 
 interface MobileAktivitasSectionProps {
   title: string;
@@ -20,6 +22,7 @@ interface MobileAktivitasSectionProps {
   emptyText: string;
   /** `null` sebelum hidrasi: label tenggat disembunyikan dulu. */
   today: Date | null;
+  onOpenBukti: (item: MobileAktivitasItem) => void;
   action?: React.ReactNode;
 }
 
@@ -31,6 +34,7 @@ export function MobileAktivitasSection({
   onRetry,
   emptyText,
   today,
+  onOpenBukti,
   action,
 }: MobileAktivitasSectionProps) {
   return (
@@ -54,10 +58,11 @@ export function MobileAktivitasSection({
       ) : !items || items.length === 0 ? (
         <p className="py-2 text-sm text-content-secondary">{emptyText}</p>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {items.map((item) => (
-            <li key={item.id}>
-              <MobileAktivitasCard item={item} today={today} />
+        <ul className="flex list-none flex-col gap-2 ps-0 *:mt-0">
+          {items.map((item, index) => (
+            // Kartu memudar + turun 4px bertahap (40ms per item, maksimal 6 item).
+            <li key={item.id} className={cn(FADE_IN_DOWN, "fill-mode-backwards")} style={staggerStyle(index)}>
+              <MobileAktivitasCard item={item} today={today} onOpenBukti={onOpenBukti} />
             </li>
           ))}
         </ul>

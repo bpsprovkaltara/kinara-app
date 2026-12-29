@@ -14,6 +14,7 @@ import {
   TipePeriode,
   RentangNilaiAktivitas,
 } from '@/infrastructure/database/prisma/generated-client';
+import { recordWhatsappMessages } from '@/infrastructure/database/services/whatsapp-outbox';
 import {
   IAktivitasRepository,
   CreateAktivitasDTO,
@@ -344,6 +345,30 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
   }
 
   async update(id: string, data: UpdateAktivitasDTO): Promise<Aktivitas> {
+    return this.updateWith(this.prisma, id, data);
+  }
+
+  async kembalikanUntukRevisi(id: string, data: UpdateAktivitasDTO = {}): Promise<Aktivitas> {
+    return this.prisma.$transaction(async (tx) => {
+      // Baris terkunci sejak sini: dari dua permintaan bersamaan, hanya satu yang mengabari.
+      const { count } = await tx.aktivitas.updateMany({
+        where: { id, status: { not: 'REVISI' } },
+        data: { status: 'REVISI' },
+      });
+      const aktivitas = await this.updateWith(tx, id, { ...data, status: 'REVISI' });
+      if (count > 0) {
+        const pegawaiIds = aktivitas.rkAnggota?.anggota?.map((anggota) => anggota.pegawaiId) ?? [];
+        await recordWhatsappMessages(tx, 'AKTIVITAS_DIKEMBALIKAN', pegawaiIds);
+      }
+      return aktivitas;
+    });
+  }
+
+  private async updateWith(
+    db: Pick<PrismaClient, 'aktivitas'>,
+    id: string,
+    data: UpdateAktivitasDTO,
+  ): Promise<Aktivitas> {
     const updateData: any = {};
     if (data.code !== undefined) updateData.code = data.code;
     if (data.name !== undefined) updateData.name = data.name;
@@ -379,7 +404,7 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
     if (data.carryOverCount !== undefined) updateData.carryOverCount = data.carryOverCount;
     if (data.originalDueDate !== undefined) updateData.originalDueDate = data.originalDueDate;
 
-    const r = await this.prisma.aktivitas.update({
+    const r = await db.aktivitas.update({
       where: { id },
       data: updateData,
       include: aktivitasInclude,
@@ -475,6 +500,15 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
   async count(filters: AktivitasFilters = {}): Promise<number> {
     const where = this.buildWhere(filters);
     return this.prisma.aktivitas.count({ where });
+  }
+
+  async countByStatus(filters: AktivitasFilters = {}): Promise<Record<string, number>> {
+    const rows = await this.prisma.aktivitas.groupBy({
+      by: ['status'],
+      where: this.buildWhere({ ...filters, status: undefined }),
+      _count: { _all: true },
+    });
+    return Object.fromEntries(rows.map((row) => [row.status, row._count._all]));
   }
 
   async findNonDoneInSiklus(siklusId: string): Promise<Aktivitas[]> {

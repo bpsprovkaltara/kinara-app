@@ -32,8 +32,14 @@ export function ServiceWorkerRegistrar({ enabled = process.env.NODE_ENV === "pro
     if (!enabled || !("serviceWorker" in navigator)) return;
     let cancelled = false;
     let reloading = false;
+    let controlled = !!navigator.serviceWorker.controller;
 
     const onControllerChange = () => {
+      // Pemasangan pertama (`clients.claim`) bukan pembaruan: muat ulang akan membuang isian pegawai.
+      if (!controlled) {
+        controlled = true;
+        return;
+      }
       if (reloading) return;
       reloading = true;
       window.location.reload();

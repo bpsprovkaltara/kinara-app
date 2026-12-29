@@ -108,6 +108,11 @@ export interface IAktivitasRepository {
   findByIdInScope(id: string, scope: AktivitasListScope): Promise<Aktivitas | null>;
   findAll(filters?: AktivitasFilters): Promise<Aktivitas[]>;
   update(id: string, data: UpdateAktivitasDTO): Promise<Aktivitas>;
+  /**
+   * Seperti `update`, dengan status menjadi REVISI. Kabar WhatsApp untuk anggota RK dicatat dalam
+   * transaksi yang sama, hanya bila statusnya memang berubah.
+   */
+  kembalikanUntukRevisi(id: string, data?: UpdateAktivitasDTO): Promise<Aktivitas>;
   softDelete(id: string): Promise<void>;
   restore(id: string): Promise<Aktivitas>;
   codeExists(
@@ -124,6 +129,8 @@ export interface IAktivitasRepository {
   assertKegiatanProyekMatch(rkAnggotaId: string, kegiatanId: string): Promise<boolean>;
   createMany(data: CreateAktivitasDTO[]): Promise<Aktivitas[]>;
   count(filters?: AktivitasFilters): Promise<number>;
+  /** Jumlah aktivitas per status; `filters.status` diabaikan, filter dan scope lain tetap berlaku. */
+  countByStatus(filters?: AktivitasFilters): Promise<Record<string, number>>;
   findIncompleteBySiklus(siklusId: string): Promise<Aktivitas[]>;
   findNonDoneInSiklus(siklusId: string): Promise<Aktivitas[]>;
   carryOverToSiklus(aktivitasIds: string[], targetSiklusId: string): Promise<number>;

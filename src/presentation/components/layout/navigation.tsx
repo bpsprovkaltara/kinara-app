@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   ListTodo,
   Mail,
+  MessageCircleWarning,
   Paperclip,
   Plug,
   Target,
@@ -25,6 +26,7 @@ import {
 import { isAuditor } from "@/application/policies/role-policy";
 import type { AppSidebarNavGroup } from "@/presentation/components/registry-ui/app-sidebar";
 import { AKTIVITAS_SAYA_PATH, landingPathForRole, RINGKASAN_PATH } from "@/shared/utils/landing-path";
+import { hasKepalaRights, isSuperAdminRole } from "@/shared/constants/role.constants";
 
 type Entry = { href: string; label: string; icon: typeof LayoutDashboard };
 
@@ -43,7 +45,7 @@ export function buildNavGroups(
   isKetuaTim: boolean,
   options: { kotakMasuk?: boolean } = {},
 ): AppSidebarNavGroup[] {
-  const isKepala = role === "KEPALA";
+  const isKepala = hasKepalaRights(role);
   const readOnly = isAuditor({ user: { pegawai: { role } } });
   const isUmum = role === "UMUM";
   // Ketua Tim dibaca dari keanggotaan tim aktif (ADR 0010), bukan dari role.
@@ -93,6 +95,7 @@ export function buildNavGroups(
       toGroup("Admin", [
         { href: "/pegawai", label: "Pegawai", icon: UserCog },
         { href: "/integrasi/kipapp", label: "Integrasi KIPAPP", icon: Plug },
+        ...(isSuperAdminRole(role) ? [{ href: "/integrasi/whatsapp", label: "WhatsApp Gagal", icon: MessageCircleWarning }] : []),
       ]),
     );
   }

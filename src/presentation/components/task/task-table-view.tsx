@@ -18,7 +18,10 @@ import {
   Trash2,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { FADE_IN } from "@/presentation/components/shared/motion";
 import { getStatusTautanBadge } from "@/presentation/components/task/task-status-tautan";
+import { ClampedText } from "@/presentation/components/shared/clamped-text";
+import { ListTable } from "@/presentation/components/shared/list-table";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
@@ -38,7 +41,6 @@ import {
   TooltipTrigger,
 } from "@/presentation/components/registry-ui/tooltip";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -169,7 +171,7 @@ function StatusCell({
           title="Ubah status"
         >
           <StatusBadge status={current} />
-          <ChevronDown className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity -ml-0.5" />
+          <ChevronDown className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-[opacity,transform] duration-200 ease-out group-data-[state=open]:rotate-180 group-data-[state=open]:opacity-100 -ml-0.5" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-40">
@@ -247,23 +249,21 @@ function renderTaskRow(
   const avatarRingClass =
     isMine && tim ? cn("ring-2 ring-offset-1", getTeamColor(tim.id).ring) : undefined;
 
-  const TaskName = onEdit ? "button" : "div";
-
   return (
     <TableRow
       key={task.id}
       className={cn("hover:bg-muted/20 group border-l-4", spineClass)}
     >
-      <TableCell className="px-6 py-3.5">
-        <TaskName
-          type={onEdit ? "button" : undefined}
-          className="block text-left group/link"
-          onClick={onEdit && (() => onEdit(task))}
-        >
-          <div className="flex items-center gap-2 flex-wrap">
-            <p className="font-medium text-foreground group-hover/link:text-content-secondary transition-colors">
-              {task.name}
-            </p>
+      <TableCell className="px-3 py-3.5">
+        <div className="min-w-36">
+          <ClampedText
+            textClassName="font-medium text-foreground"
+            onClick={onEdit && (() => onEdit(task))}
+          >
+            {task.name}
+          </ClampedText>
+          <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+            <p className="text-xs text-content-secondary">{task.code}</p>
             {/* Badge "Saya" hanya muncul saat ketua melihat campuran tugas. */}
             {shouldRenderMineBadge && (
               <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-primary/10 text-content-secondary border border-border">
@@ -281,17 +281,14 @@ function renderTaskRow(
                 {tautanBadge.label}
               </span>
             )}
-          </div>
-          <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-            <p className="text-xs text-muted-foreground">{task.code}</p>
             {/* Chip tim — ditampilkan di bawah nama bila tim ada */}
             {tim && (
               <TimTag name={tim.name} colorKey={tim.id} size="sm" />
             )}
           </div>
-        </TaskName>
+        </div>
       </TableCell>
-      <TableCell className="px-6 py-3.5 text-muted-foreground">
+      <TableCell data-label="Kegiatan / RK" className="px-3 py-3.5 text-muted-foreground">
         {onLinkRk &&
         (task.statusTautan === "BELUM_TERTAUT" || task.statusTautan === "PERLU_TAUTAN_ULANG") &&
         task.pegawaiId &&
@@ -302,20 +299,20 @@ function renderTaskRow(
             onLink={(rkAnggotaId) => void onLinkRk(task.id, rkAnggotaId)}
           />
         ) : (
-          <div>
-            <p className="text-sm text-content-secondary">{kegiatan?.name ?? "-"}</p>
+          <ClampedText className="min-w-24" textClassName="text-sm text-content-secondary">
+            {kegiatan?.name ?? "-"}
             {rk && (
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <span className="mt-0.5 block text-xs">
                 {rk.code} — {rk.name}
-              </p>
+              </span>
             )}
-          </div>
+          </ClampedText>
         )}
       </TableCell>
       {!inlineMode && (
-        <TableCell className="px-6 py-3.5">
+        <TableCell data-label="Pelaksana" className="px-3 py-3.5">
           {pelaksana ? (
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-28 items-center gap-2">
               <AvatarInitials
                 name={pelaksana.namaLengkap}
                 size="sm"
@@ -328,41 +325,39 @@ function renderTaskRow(
           )}
         </TableCell>
       )}
-      <TableCell className="px-6 py-3.5">
+      <TableCell data-label="Status" className="px-3 py-3.5">
         <StatusCell task={task} onStatusChange={onStatusChange} />
       </TableCell>
-      <TableCell className="px-6 py-3.5">
-        <div className="text-sm text-content-secondary">{formatDate(task.startDate)}</div>
+      <TableCell data-label="Tanggal" className="px-3 py-3.5">
+        <div className="whitespace-nowrap text-sm text-content-secondary">{formatDate(task.startDate)}</div>
         {task.dueDate && (
-          <div className="text-xs text-muted-foreground">s.d. {formatDate(task.dueDate)}</div>
+          <div className="whitespace-nowrap text-xs text-content-secondary">s.d. {formatDate(task.dueDate)}</div>
         )}
       </TableCell>
-      <TableCell className="px-6 py-3.5 text-center">
-        {task.output ? (
-          <Badge
-            variant="outline"
-            className="bg-muted/40 text-content-secondary border-border rounded-full text-[11px]"
-          >
-            {JENIS_TASK_LABELS[task.output] ?? task.output.replace(/_/g, " ")}
-          </Badge>
+      <TableCell data-label="Output / Target" className="px-3 py-3.5">
+        {task.output || task.jumlahTarget ? (
+          <div className="flex flex-col items-start gap-1">
+            {task.output && (
+              <Badge
+                variant="outline"
+                className="bg-muted/40 text-content-secondary border-border rounded-xl text-[11px] whitespace-normal"
+              >
+                {JENIS_TASK_LABELS[task.output] ?? task.output.replace(/_/g, " ")}
+              </Badge>
+            )}
+            {task.jumlahTarget ? (
+              <span className="inline-flex items-center gap-1 text-xs text-content-secondary">
+                <Target className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span className="sr-only">Target</span>
+                {Number(task.jumlahTarget)} {task.satuanTarget ?? ""}
+              </span>
+            ) : null}
+          </div>
         ) : (
           <span className="text-muted-foreground">-</span>
         )}
       </TableCell>
-      <TableCell className="px-6 py-3.5 text-center">
-        {task.jumlahTarget ? (
-          <Badge
-            variant="outline"
-            className="bg-primary/5 text-content-secondary border-border rounded-full text-[11px] inline-flex items-center gap-1"
-          >
-            <Target className="h-2.5 w-2.5" />
-            {Number(task.jumlahTarget)} {task.satuanTarget ?? ""}
-          </Badge>
-        ) : (
-          <span className="text-muted-foreground">-</span>
-        )}
-      </TableCell>
-      <TableCell className="px-6 py-3.5">
+      <TableCell data-label="KIPAPP" className="px-3 py-3.5">
         <TaskKipappDeliveryCell
           taskId={task.id}
           taskName={task.name}
@@ -372,20 +367,22 @@ function renderTaskRow(
           disabled={Boolean(sendingKipappTaskId && sendingKipappTaskId !== task.id)}
         />
       </TableCell>
-      <TableCell className="px-6 py-3.5">
+      {/* Menempel di kanan: di layar laptop kolom ini jatuh di luar area gulir tabel.
+          Garisnya shadow, karena border sel sticky menyisakan celah 1px pada border-collapse. */}
+      <TableCell className="sticky right-0 bg-card shadow-[inset_1px_0_0_var(--color-border)] px-2 py-3.5">
         <TooltipProvider delayDuration={300}>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center">
             {onPelaksanaan && (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-primary/5"
+                    className="h-8 w-8 hover:bg-primary/5"
                     aria-label="Pelaksanaan dan bukti dukung"
                     onClick={() => onPelaksanaan(task)}
                   >
-                    <Paperclip className="h-3.5 w-3.5 text-muted-foreground" />
+                    <Paperclip className="h-4 w-4 text-content-secondary" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>Pelaksanaan / bukti dukung</TooltipContent>
@@ -397,11 +394,11 @@ function renderTaskRow(
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-primary/5"
+                    className="h-8 w-8 hover:bg-primary/5"
                     aria-label="Edit aktivitas"
                     onClick={() => onEdit(task)}
                   >
-                    <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                    <Pencil className="h-4 w-4 text-content-secondary" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>Edit</TooltipContent>
@@ -413,11 +410,11 @@ function renderTaskRow(
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-destructive/10"
+                    className="h-8 w-8 hover:bg-destructive/10"
                     aria-label="Hapus aktivitas"
                     onClick={() => onDelete(task)}
                   >
-                    <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                    <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>Hapus</TooltipContent>
@@ -503,38 +500,37 @@ export function TaskTableView({
   }
 
   return (
-    <Card className="border-border overflow-hidden">
+    <Card className={cn("border-border overflow-hidden", FADE_IN)}>
       <div className="overflow-x-auto">
-        <Table>
+        <ListTable>
           <TableHeader>
             <TableRow className="bg-muted/40 hover:bg-muted/40">
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                 Aktivitas
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                 Kegiatan / RK
               </TableHead>
               {!inlineMode && (
-                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
+                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                   Pelaksana
                 </TableHead>
               )}
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                 Status
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                 Tanggal
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6 text-center">
-                Output
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
+                Output / Target
               </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6 text-center">
-                Target
-              </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-6">
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
                 KIPAPP
               </TableHead>
-              <TableHead className="px-6 w-12" />
+              <TableHead className="sticky right-0 w-12 bg-card shadow-[inset_1px_0_0_var(--color-border)] text-muted-foreground text-xs uppercase tracking-wider font-medium px-2">
+                Aksi
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -547,8 +543,8 @@ export function TaskTableView({
             {tasks.length === 0 && onInlineCreate && (
               <TableRow className="hover:bg-transparent">
                 <TableCell
-                  colSpan={8}
-                  className="px-6 py-8 text-center text-sm text-muted-foreground"
+                  colSpan={7}
+                  className="px-3 py-8 text-center text-sm text-muted-foreground"
                 >
                   Belum ada aktivitas. Mulai ketik di baris atas untuk menambah.
                 </TableCell>
@@ -559,8 +555,8 @@ export function TaskTableView({
             {groupedTasks
               ? groupedTasks.map((group) => {
                   const isOpen = !collapsedGroups.has(group.timId);
-                  // Kolom: Aktivitas, Kegiatan/RK, Pelaksana (kondisional), Status, Tanggal, Output, Target, KIPAPP, Aksi
-                  const colCount = inlineMode ? 8 : 9;
+                  // Kolom: Aktivitas, Kegiatan/RK, Pelaksana (kondisional), Status, Tanggal, Output/Target, KIPAPP, Aksi
+                  const colCount = inlineMode ? 7 : 8;
                   return (
                     <TimGroupHeader
                       key={group.timId}
@@ -613,7 +609,7 @@ export function TaskTableView({
                   ),
                 )}
           </TableBody>
-        </Table>
+        </ListTable>
       </div>
 
       <div className="flex items-center justify-between px-6 py-3 border-t border-border">

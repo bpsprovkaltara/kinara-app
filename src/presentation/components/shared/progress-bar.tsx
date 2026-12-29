@@ -42,7 +42,7 @@ export function ProgressBar({
     <div className={cn("flex items-center gap-2", className)}>
       <div className={cn("flex-1 rounded-full bg-muted overflow-hidden", heightClass)}>
         <div
-          className={cn("h-full rounded-full transition-all duration-500", getColor())}
+          className={cn("h-full rounded-full transition-[width,background-color] duration-slow ease-out", getColor())}
           style={{ width: `${percentage}%` }}
         />
       </div>

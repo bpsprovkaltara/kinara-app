@@ -2,11 +2,11 @@
 
 /**
  * Modul: Aksi topbar.
- * Tanggung jawab: tombol cari global dan popover notifikasi di slot kanan AppShell.
+ * Tanggung jawab: popover notifikasi di slot kanan AppShell (kotak cari ada di kiri, lihat global-search.tsx).
  */
 
 import { useState } from "react";
-import { Search, Bell, Loader2 } from "lucide-react";
+import { Bell, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/presentation/components/registry-ui/button";
 import {
@@ -21,6 +21,7 @@ import {
   Notification,
 } from "@/presentation/hooks/use-notifications";
 import { cn } from "@/shared/utils/cn";
+import { FADE_IN, POP_IN, staggerStyle } from "@/presentation/components/shared/motion";
 
 function formatTime(dateStr: string) {
   const date = new Date(dateStr);
@@ -47,10 +48,6 @@ export function TopbarActions({ readOnly = false }: { readOnly?: boolean }) {
     notificationData?.unreadCount ??
     notifications.filter((n: Notification) => !n.isRead).length;
 
-  const handleSearchClick = () => {
-    window.dispatchEvent(new CustomEvent("open-global-search"));
-  };
-
   const handleNotificationClick = async (notif: Notification) => {
     if (!readOnly && !notif.isRead) {
       await markRead.mutateAsync(notif.id);
@@ -63,28 +60,6 @@ export function TopbarActions({ readOnly = false }: { readOnly?: boolean }) {
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={handleSearchClick}
-        className="sm:hidden"
-        aria-label="Cari"
-      >
-        <Search className="h-5 w-5" />
-      </Button>
-
-      <button
-        type="button"
-        onClick={handleSearchClick}
-        className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-lg bg-muted hover:bg-accent text-content-secondary text-sm transition-colors"
-      >
-        <Search className="h-4 w-4" />
-        <span>Cari...</span>
-        <kbd className="text-[11px] bg-background px-1.5 py-0.5 rounded border border-border text-content-secondary font-sans">
-          /
-        </kbd>
-      </button>
-
       <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
         <PopoverTrigger asChild>
           <Button
@@ -97,7 +72,12 @@ export function TopbarActions({ readOnly = false }: { readOnly?: boolean }) {
             {unreadCount > 0 && (
               <span
                 aria-hidden
-                className="absolute top-1 right-1 min-w-[16px] h-4 flex items-center justify-center px-1 rounded-full bg-brand-accent text-brand-accent-fg text-[9px] font-bold border border-background"
+                // Kunci hitungan: badge muncul/berganti angka dengan pop 200ms (POP_IN).
+                key={unreadCount}
+                className={cn(
+                  "absolute top-1 right-1 min-w-[16px] h-4 flex items-center justify-center px-1 rounded-full bg-brand-accent text-brand-accent-fg text-[9px] font-bold border border-background",
+                  POP_IN,
+                )}
               >
                 {unreadCount}
               </span>
@@ -111,7 +91,7 @@ export function TopbarActions({ readOnly = false }: { readOnly?: boolean }) {
               <button
                 type="button"
                 onClick={() => markAllRead.mutate()}
-                className="text-xs text-content-secondary hover:text-foreground font-medium hover:underline transition-colors"
+                className="text-xs text-content-secondary hover:text-foreground font-medium hover:underline transition-colors duration-fast ease-out"
               >
                 Tandai semua dibaca
               </button>
@@ -128,13 +108,17 @@ export function TopbarActions({ readOnly = false }: { readOnly?: boolean }) {
                 Tidak ada notifikasi.
               </div>
             ) : (
-              notifications.map((notif: Notification) => (
+              notifications.map((notif: Notification, index: number) => (
                 <button
                   type="button"
                   key={notif.id}
                   onClick={() => handleNotificationClick(notif)}
+                  // Daftar memudar masuk bertahap: 40ms per item, maksimal 6 item.
+                  style={staggerStyle(index)}
                   className={cn(
-                    "w-full text-left p-4 hover:bg-muted focus-visible:bg-muted transition-colors flex gap-2.5 items-start",
+                    "w-full text-left p-4 hover:bg-muted focus-visible:bg-muted transition-colors duration-fast ease-out flex gap-2.5 items-start",
+                    FADE_IN,
+                    "fill-mode-backwards",
                     !notif.isRead && "bg-warning-bg/50"
                   )}
                 >

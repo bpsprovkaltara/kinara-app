@@ -5,6 +5,7 @@
 
 import type { DeadlineDeliveryStore, ClaimedDeadlineDelivery } from '@/application/services/deadline-notification-service';
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { readNewReminderConfig } from '@/infrastructure/new-reminder/config';
 
 type ClaimedRow = {
   id: string;
@@ -55,6 +56,13 @@ export class PrismaDeadlineDeliveryStore implements DeadlineDeliveryStore {
            OR ("deadline_notification_deliveries"."status" = 'PENDING'
              AND "deadline_notification_deliveries"."lease_until" <= ${now})
         RETURNING "id", "pegawai_id" AS "pegawaiId", "due_date" AS "dueDate"
+      ), whatsapp AS (
+        -- ID digest dipakai lagi: klaim ulang setelah push gagal tidak menambah pesan kedua.
+        INSERT INTO "whatsapp_messages" ("id", "pegawai_id", "event", "next_attempt_at", "created_at", "updated_at")
+        SELECT "id", "pegawaiId", 'TENGGAT_BESOK', waktu.kini, waktu.kini, waktu.kini
+        FROM claimed, (SELECT ${now}::timestamptz AT TIME ZONE 'UTC' AS kini) waktu
+        WHERE ${readNewReminderConfig() !== null}
+        ON CONFLICT ("id") DO NOTHING
       )
       SELECT claimed."id", claimed."pegawaiId", claimed."dueDate", candidates."aktivitasIds"
       FROM claimed

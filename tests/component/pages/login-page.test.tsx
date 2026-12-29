@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
@@ -14,6 +15,19 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
+describe('Halaman login: tampilan', () => {
+  it('menampilkan gambar tenun di peramban tanpa WebGL', () => {
+    const { container } = render(<LoginPage />);
+    expect(container.querySelector('canvas')).toBeNull();
+    expect(existsSync(`public${container.querySelector('picture img')?.getAttribute('src')}`)).toBe(true);
+  });
+
+  it('setiap tautan punya tujuan', () => {
+    render(<LoginPage />);
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/', '/kebijakan-privasi']);
+  });
+});
+
 describe('Halaman login: Google', () => {
   it('tidak menampilkan tombol Google bila provider tidak didaftarkan server', async () => {
     providers = { credentials: { id: 'credentials' } };
@@ -22,11 +36,11 @@ describe('Halaman login: Google', () => {
     expect(screen.queryByRole('button', { name: 'Masuk dengan Google' })).toBeNull();
   });
 
-  it('menampilkan tombol Google dan memulai login Google ke dasbor', async () => {
+  it('menampilkan tombol Google dan memulai login Google ke halaman pertama sesuai peran', async () => {
     providers = { credentials: { id: 'credentials' }, google: { id: 'google' } };
     render(<LoginPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Masuk dengan Google' }));
-    expect(signIn).toHaveBeenCalledWith('google', { redirectTo: '/dashboard' });
+    expect(signIn).toHaveBeenCalledWith('google', { redirectTo: '/' });
   });
 
   it('menjelaskan akun Google yang belum terdaftar', async () => {

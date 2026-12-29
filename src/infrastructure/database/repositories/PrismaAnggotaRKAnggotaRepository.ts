@@ -9,6 +9,7 @@ import {
   AddAnggotaRKAnggotaDTO,
 } from '@/core/repositories/IAnggotaRKAnggotaRepository';
 import { AnggotaRKAnggota } from '@/core/entities/AnggotaRKAnggota';
+import { recordWhatsappMessages } from '@/infrastructure/database/services/whatsapp-outbox';
 
 export class PrismaAnggotaRKAnggotaRepository implements IAnggotaRKAnggotaRepository {
   constructor(private prisma: PrismaClient) {}
@@ -46,6 +47,7 @@ export class PrismaAnggotaRKAnggotaRepository implements IAnggotaRKAnggotaReposi
           data: toAdd.map((pegawaiId) => ({ rkAnggotaId: data.rkAnggotaId, pegawaiId })),
           skipDuplicates: true,
         });
+        await recordWhatsappMessages(tx, 'PENUGASAN_BARU', toAdd);
       }
       return toAdd;
     });

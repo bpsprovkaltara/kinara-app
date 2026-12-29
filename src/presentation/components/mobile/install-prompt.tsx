@@ -16,6 +16,8 @@ import {
   IOS_INSTALL_HINT_DISMISSED_KEY,
   shouldShowIosInstallHint,
 } from "@/shared/utils/pwa";
+import { cn } from "@/shared/utils/cn";
+import { FADE_IN_UP } from "@/presentation/components/shared/motion";
 
 /** Event non-standar Chromium; belum ada di lib DOM TypeScript. */
 interface BeforeInstallPromptEvent extends Event {
@@ -83,7 +85,7 @@ export function InstallPrompt() {
 
   if (installEvent) {
     return (
-      <Card className="flex items-center justify-between gap-3 p-4">
+      <Card className={cn("flex items-center justify-between gap-3 p-4", FADE_IN_UP)}>
         <p className="text-sm text-content-secondary">Pasang Kinara di layar utama agar lebih cepat dibuka.</p>
         <Button size="sm" onClick={install}>
           <Download className="size-4" aria-hidden="true" />
@@ -95,7 +97,7 @@ export function InstallPrompt() {
 
   if (showIosHint) {
     return (
-      <Card className="relative p-4 pr-10" role="note" aria-label="Cara memasang Kinara di iPhone">
+      <Card className={cn("relative p-4 pr-10", FADE_IN_UP)} role="note" aria-label="Cara memasang Kinara di iPhone">
         <p className="text-sm text-content-secondary">
           Pasang Kinara di iPhone: ketuk{" "}
           <Share className="inline size-4 align-text-bottom" aria-label="Bagikan" /> lalu pilih{" "}

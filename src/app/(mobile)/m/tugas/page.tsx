@@ -3,7 +3,7 @@
 /**
  * Modul: Halaman: /m/tugas (Tugas saya)
  * Tanggung jawab: Daftar aktivitas tertaut milik pegawai (dari delegasi atau RK),
- * disaring per status di server dan dipaginasi. Hanya baca pada fase 1.
+ * disaring per status di server dan dipaginasi. Bukti dukung dibuka dari tiap kartu.
  */
 
 import { useEffect, useState } from "react";
@@ -11,7 +11,9 @@ import { useSession } from "next-auth/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { cn } from "@/shared/utils/cn";
+import { isAuditor } from "@/application/policies/role-policy";
 import { useAktivitasList } from "@/presentation/hooks/use-aktivitas";
+import { useBuktiDukungSheet } from "@/presentation/components/mobile/bukti-dukung-sheet";
 import { MobileAktivitasSection } from "@/presentation/components/mobile/mobile-aktivitas-section";
 
 const PAGE_LIMIT = 20;
@@ -31,6 +33,8 @@ type StatusFilter = (typeof TUGAS_STATUS_FILTERS)[number]["value"];
 export default function MobileTugasSayaPage() {
   const { data: session, status: sessionStatus } = useSession();
   const pegawaiId = session?.user?.pegawai?.id;
+  const readOnly = sessionStatus === "loading" || isAuditor(session);
+  const { openBukti, buktiSheet } = useBuktiDukungSheet({ pegawaiId, readOnly });
   const [status, setStatus] = useState<StatusFilter>(undefined);
   const [page, setPage] = useState(1);
   const [today, setToday] = useState<Date | null>(null);
@@ -62,7 +66,7 @@ export default function MobileTugasSayaPage() {
               aria-pressed={active}
               onClick={() => selectStatus(option.value)}
               className={cn(
-                "shrink-0 rounded-full border px-3 py-1.5 text-sm",
+                "shrink-0 rounded-full border px-3 py-1.5 text-sm transition-[color,background-color,border-color,transform] duration-fast ease-out active:scale-[0.98]",
                 active
                   ? "border-brand-primary bg-brand-primary text-brand-primary-fg"
                   : "border-border-default bg-surface-raised text-content-secondary",
@@ -82,6 +86,7 @@ export default function MobileTugasSayaPage() {
         onRetry={() => query.refetch()}
         emptyText="Tidak ada tugas dengan status ini."
         today={today}
+        onOpenBukti={openBukti}
       />
 
       {pagination && pagination.totalPages > 1 ? (
@@ -109,6 +114,7 @@ export default function MobileTugasSayaPage() {
           </Button>
         </div>
       ) : null}
+      {buktiSheet}
     </div>
   );
 }

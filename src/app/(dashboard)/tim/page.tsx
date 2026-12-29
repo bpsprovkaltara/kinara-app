@@ -49,13 +49,15 @@ import { useSession } from "next-auth/react";
 import { isAuditor } from "@/application/policies/role-policy";
 import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 
-import { TimStatsCards } from "@/presentation/components/tim/tim-stats-cards";
+import { TimStats } from "@/presentation/components/tim/tim-stats";
 import { TimListCard } from "@/presentation/components/tim/tim-list-card";
 import { TimCreateDialog } from "@/presentation/components/tim/tim-create-dialog";
 import { TimEditDialog } from "@/presentation/components/tim/tim-edit-dialog";
 import { TimDeleteDialog } from "@/presentation/components/tim/tim-delete-dialog";
 import { TimManageMembersDialog } from "@/presentation/components/tim/tim-manage-members-dialog";
 import { KipappTeamImportDialog } from "@/presentation/components/kipapp/kipapp-team-import-dialog";
+import { useSearchQueryParam } from "@/presentation/hooks/use-search-query-param";
+import { isAdminRole } from "@/shared/constants/role.constants";
 
 type CreateFormValues = CreateTimInput;
 type UpdateFormValues = UpdateTimInput;
@@ -74,6 +76,8 @@ const StatusKeanggotaanDialog = dynamic(() =>
 // --- Main Page Component ---
 export default function TimManagementPage() {
   const [search, setSearch] = useState("");
+  // `?q=` dari pencarian global topbar langsung mengisi kotak cari.
+  useSearchQueryParam(setSearch);
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [page, setPage] = useState(1);
@@ -101,7 +105,7 @@ export default function TimManagementPage() {
   // Hanya Kepala dan UMUM yang boleh membuat, mengubah, atau menghapus tim
   const isAdminUser = useMemo(() => {
     const role = (session?.user as any)?.pegawai?.role;
-    return role === "KEPALA" || role === "UMUM";
+    return isAdminRole(role);
   }, [session]);
 
   // Queries
@@ -192,7 +196,6 @@ export default function TimManagementPage() {
 
   // Statistics
   const stats = useMemo(() => {
-    const total = totalTim;
     const active = timList.filter((t: Tim) => t.isActive).length;
     const totalAnggota = timList.reduce(
       (sum: number, t: Tim) => sum + (t.anggota?.length ?? 0),
@@ -202,8 +205,8 @@ export default function TimManagementPage() {
       (sum: number, t: Tim) => sum + (t.rkKetua?.length ?? 0),
       0,
     );
-    return { total, active, totalAnggota, totalRK };
-  }, [timList, totalTim]);
+    return { active, totalAnggota, totalRK };
+  }, [timList]);
 
   useEffect(() => {
     setPage(1);
@@ -413,14 +416,6 @@ export default function TimManagementPage() {
 
   return (
     <>
-      {/* Stats Overview */}
-      <TimStatsCards
-        total={stats.total}
-        active={stats.active}
-        totalAnggota={stats.totalAnggota}
-        totalRK={stats.totalRK}
-      />
-
       {/* Search, Filter & Actions */}
       <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -467,6 +462,15 @@ export default function TimManagementPage() {
           </Button>
         )}
       </div>
+
+      {timList.length > 0 && (
+        <TimStats
+          active={stats.active}
+          totalAnggota={stats.totalAnggota}
+          totalRK={stats.totalRK}
+          halamanIni={totalPages > 1}
+        />
+      )}
 
       {/* Teams Table */}
       <TimListCard
@@ -641,13 +645,13 @@ export default function TimManagementPage() {
 
       {/* Success Toast Notification */}
       {successToast.visible && (
-        <div className="fixed top-4 right-4 z-[100] animate-in fade-in slide-in-from-top-4 duration-300">
+        <div className="fixed top-4 right-4 z-[100] animate-in fade-in-0 slide-in-from-top-2 duration-200 ease-out">
           <div className="bg-success text-success-foreground px-4 py-3 rounded-lg shadow-lg flex items-center gap-3">
             <CheckCircle2 className="w-5 h-5" />
             <p className="text-sm font-medium">{successToast.message}</p>
             <button
               onClick={() => setSuccessToast(prev => ({ ...prev, visible: false }))}
-              className="ml-2 text-success-foreground/80 hover:text-success-foreground transition-colors"
+              className="ml-2 text-success-foreground/80 hover:text-success-foreground transition-colors duration-fast ease-out"
             >
               <X className="w-4 h-4" />
             </button>

@@ -62,7 +62,7 @@ describe('CreateDriveLampiranUseCase', () => {
     expect(storage.store).not.toHaveBeenCalled();
   });
 
-  it('mengembalikan CONFLICT dengan reason agar klien jatuh ke unggahan lokal', async () => {
+  it('mengembalikan CONFLICT dengan reason agar klien bisa mencoba lagi', async () => {
     for (const [thrown, failure] of [
       [new EvidenceStorageError('RECONNECT_REQUIRED', 'x'), 'RECONNECT_REQUIRED'],
       [new Error('jaringan'), 'UPSTREAM_ERROR'],

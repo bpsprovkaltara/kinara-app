@@ -3,6 +3,7 @@
  */
 
 import { Prisma, PrismaClient, RKStatus } from '@/infrastructure/database/prisma/generated-client';
+import { recordWhatsappMessages } from '@/infrastructure/database/services/whatsapp-outbox';
 import {
   IRKAnggotaRepository,
   CreateRKAnggotaDTO,
@@ -79,6 +80,7 @@ export class PrismaRKAnggotaRepository implements IRKAnggotaRepository {
         },
         include: includeShape,
       });
+      await recordWhatsappMessages(tx, 'PENUGASAN_BARU', data.pegawaiIds);
       return created;
     });
 

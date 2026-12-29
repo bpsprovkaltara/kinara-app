@@ -17,25 +17,25 @@ const KABKOTA_UNITS = [
   {
     name: "BPS Kabupaten Bulungan",
     code: "BPS-BULUNGAN",
-    kodeBps: "6501",
+    kodeBps: "6502",
     jenisSatker: "KABKOTA" as const,
   },
   {
     name: "BPS Kabupaten Malinau",
     code: "BPS-MALINAU",
-    kodeBps: "6502",
+    kodeBps: "6501",
     jenisSatker: "KABKOTA" as const,
   },
   {
     name: "BPS Kabupaten Nunukan",
     code: "BPS-NUNUKAN",
-    kodeBps: "6503",
+    kodeBps: "6504",
     jenisSatker: "KABKOTA" as const,
   },
   {
     name: "BPS Kabupaten Tana Tidung",
     code: "BPS-TANATIDUNG",
-    kodeBps: "6504",
+    kodeBps: "6503",
     jenisSatker: "KABKOTA" as const,
   },
   {

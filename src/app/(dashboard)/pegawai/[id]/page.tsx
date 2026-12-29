@@ -9,6 +9,7 @@
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 
 import {
   Tabs,
@@ -38,11 +39,11 @@ import { menaraReadOnlyUpdatePegawaiSchema, type MenaraReadOnlyUpdatePegawaiInpu
 import { SubmitHandler } from "react-hook-form";
 
 import { PegawaiHeroCard } from "@/presentation/components/pegawai/pegawai-hero-card";
-import { PegawaiStatsCards } from "@/presentation/components/pegawai/pegawai-stats-cards";
 import { PegawaiInfoTab } from "@/presentation/components/pegawai/pegawai-info-tab";
 import { PegawaiKepegawaianTab } from "@/presentation/components/pegawai/pegawai-kepegawaian-tab";
 import { PegawaiEditForm } from "@/presentation/components/pegawai/pegawai-edit-form";
 import { EditPegawaiModal } from "@/presentation/components/pegawai/edit-pegawai-modal";
+import { isSuperAdminRole } from "@/shared/constants/role.constants";
 import { useMenaraSyncStatus } from "@/presentation/hooks/use-menara-sync";
 
 export default function PegawaiDetailPage() {
@@ -65,6 +66,8 @@ export default function PegawaiDetailPage() {
     },
   });
 
+  const { data: session } = useSession();
+
   // Queries
   const { data: pegawaiRes, isLoading, isError } = usePegawai(id);
   const { data: syncResponse } = useMenaraSyncStatus(true);
@@ -76,6 +79,8 @@ export default function PegawaiDetailPage() {
   const updateMutation = useUpdatePegawai();
 
   const pegawai = pegawaiRes?.data;
+  // Akun Super Admin hanya dikelola Super Admin (ditegakkan server).
+  const canManage = !isSuperAdminRole(pegawai?.role) || isSuperAdminRole(session?.user?.pegawai?.role);
 
   function openEdit() {
     if (!pegawai) return;
@@ -148,10 +153,8 @@ export default function PegawaiDetailPage() {
 
         <PegawaiHeroCard
           pegawai={pegawai}
-          onEdit={openEdit}
+          onEdit={canManage ? openEdit : undefined}
         />
-
-        <PegawaiStatsCards pegawai={pegawai} />
 
         {/* Tabs */}
         <Tabs defaultValue="info">

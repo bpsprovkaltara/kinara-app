@@ -19,8 +19,8 @@ import {
 } from '@/presentation/components/registry-ui/card';
 import { Badge } from '@/presentation/components/registry-ui/badge';
 import { Button } from '@/presentation/components/registry-ui/button';
+import { ListTable } from '@/presentation/components/shared/list-table';
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -33,6 +33,10 @@ import {
   type KipappBatchItem,
   type KipappEntryErrorDetail,
 } from '@/presentation/hooks/use-kipapp-integration';
+import {
+  KipappUnregisteredPegawai,
+  splitKipappErrorDetails,
+} from '@/presentation/components/kipapp/kipapp-unregistered-pegawai';
 
 const BATCH_STATUS_BADGE: Record<string, string> = {
   OK: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
@@ -169,7 +173,7 @@ export function KipappBatchHistoryCard() {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <Table>
+            <ListTable>
               <TableHeader>
                 <TableRow>
                   <TableHead>Waktu</TableHead>
@@ -183,7 +187,9 @@ export function KipappBatchHistoryCard() {
               <TableBody>
                 {batches.map((batch) => {
                   const latestPayload = batch.payloads?.[0];
-                  const details = normalizeErrorDetails(batch.errorDetails);
+                  const { unregistered, others: details } = splitKipappErrorDetails(
+                    normalizeErrorDetails(batch.errorDetails),
+                  );
                   const isRowReprocessing =
                     latestPayload !== undefined && reprocessingId === latestPayload.id;
 
@@ -193,8 +199,8 @@ export function KipappBatchHistoryCard() {
                         <div>{formatDateTime(batch.startedAt)}</div>
                         <div className="text-content-secondary">{batch.source}</div>
                       </TableCell>
-                      <TableCell className="font-mono text-xs">{batch.scope}</TableCell>
-                      <TableCell>
+                      <TableCell data-label="Scope" className="font-mono text-xs">{batch.scope}</TableCell>
+                      <TableCell data-label="Status">
                         <Badge
                           variant="outline"
                           className={
@@ -205,15 +211,16 @@ export function KipappBatchHistoryCard() {
                           {batch.status}
                         </Badge>
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-xs">
+                      <TableCell data-label="Ringkasan" className="whitespace-nowrap text-xs">
                         +{batch.inserted} / ~{batch.updated} / ={batch.skipped} / !{batch.failed}
                       </TableCell>
-                      <TableCell className="max-w-xs text-xs">
+                      <TableCell data-label="Rincian Galat" className="min-w-48 break-words text-xs">
                         {batch.errorMessage && (
                           <p className="font-medium text-red-700 dark:text-red-300">
                             {batch.errorMessage}
                           </p>
                         )}
+                        <KipappUnregisteredPegawai messages={unregistered} limit={3} />
                         {details.length > 0 ? (
                           <ul className="space-y-0.5 text-content-secondary">
                             {details.slice(0, 3).map((detail, idx) => (
@@ -229,7 +236,7 @@ export function KipappBatchHistoryCard() {
                               <li>+{details.length - 3} galat lainnya</li>
                             )}
                           </ul>
-                        ) : !batch.errorMessage ? (
+                        ) : !batch.errorMessage && unregistered.length === 0 ? (
                           <span className="text-content-secondary">-</span>
                         ) : null}
                       </TableCell>
@@ -257,7 +264,7 @@ export function KipappBatchHistoryCard() {
                   );
                 })}
               </TableBody>
-            </Table>
+            </ListTable>
           </div>
         )}
       </CardContent>

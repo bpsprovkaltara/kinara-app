@@ -2,28 +2,20 @@
 
 /**
  * Modul: Halaman auth: login
- * Tanggung jawab: Halaman publik (login) dengan UI yang diperhalus.
- * Catatan: Tidak ada perubahan pada logika auth (signIn, NextAuth, Zod).
+ * Tanggung jawab: Halaman publik (login) dengan tampilan yang seirama dengan
+ * halaman depan: warna `landing.css`, logo di sudut yang sama, dan kain tenunnya.
  */
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { getProviders, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import {
-  Eye,
-  EyeOff,
-  Mail,
-  Lock,
-  Loader2,
-  TrendingUp,
-  Users2,
-  CheckCircle2,
-  AlertCircle,
-} from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
-import { Checkbox } from "@/presentation/components/registry-ui/checkbox";
+import { Cloth } from "@/presentation/components/landing/cloth";
+import { useWebGL } from "@/presentation/components/landing/use-webgl";
 import { KinaraMark } from "@/presentation/components/shared/kinara-mark";
 import { cn } from "@/shared/utils/cn";
 import { useForm } from "react-hook-form";
@@ -35,7 +27,11 @@ import {
 import { FormError } from "@/presentation/components/ui/form-error";
 import { googleSignInErrorMessage } from "@/presentation/components/auth/google-sign-in-message";
 
+const field =
+  "h-12 rounded-md border-steel/60 bg-paper px-4 text-base text-navy placeholder:text-steel hover:border-navy";
+
 export default function LoginPage() {
+  const webgl = useWebGL();
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -97,258 +93,86 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-background">
-      {/* Panel kiri — branding Kinara dengan latar bg-sidebar */}
-      <div className="hidden lg:flex lg:w-[55%] xl:w-[50%] bg-sidebar relative overflow-hidden flex-col justify-between p-12 xl:p-16">
-        {/* Aurora blobs: gradien radial berlapis untuk efek ambient yang halus */}
-        {/* Blob 1: amber di kanan atas */}
-        <div
-          className="absolute -top-32 -right-32 w-[480px] h-[480px] rounded-full pointer-events-none animate-aurora"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(217,119,6,0.12) 0%, transparent 70%)",
-            filter: "blur(100px)",
-            animationDelay: "0s",
-          }}
-          aria-hidden="true"
-        />
-        {/* Blob 2: biru navy di kiri bawah di kiri bawah */}
-        <div
-          className="absolute -bottom-48 -left-24 w-[380px] h-[380px] rounded-full pointer-events-none animate-aurora"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(72,101,129,0.25) 0%, transparent 70%)",
-            filter: "blur(120px)",
-            animationDelay: "-7s",
-          }}
-          aria-hidden="true"
-        />
-        {/* Blob 3: amber di tengah-bawah untuk kedalaman tambahan */}
-        <div
-          className="absolute bottom-1/4 right-1/4 w-[280px] h-[280px] rounded-full pointer-events-none animate-aurora"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(217,119,6,0.07) 0%, transparent 70%)",
-            filter: "blur(100px)",
-            animationDelay: "-14s",
-          }}
-          aria-hidden="true"
-        />
-
-        {/* Pola grid di atas aurora: lebih jelas, drift halus, memudar di tepi */}
-        <div
-          className="absolute inset-0 animate-grid-pan"
-          style={{
-            backgroundImage:
-              "linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px)",
-            backgroundSize: "56px 56px",
-            maskImage:
-              "radial-gradient(ellipse 90% 80% at 50% 35%, black 35%, transparent 92%)",
-            WebkitMaskImage:
-              "radial-gradient(ellipse 90% 80% at 50% 35%, black 35%, transparent 92%)",
-          }}
-          aria-hidden="true"
-        />
-
-        {/* Sheen diagonal yang menyapu grid untuk efek shimmer elegan */}
-        <div
-          className="absolute inset-0 pointer-events-none animate-grid-sweep"
-          style={{
-            background:
-              "linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.07) 50%, transparent 65%)",
-            backgroundSize: "200% 200%",
-          }}
-          aria-hidden="true"
-        />
-
-        {/* Atas: Logo + wordmark */}
-        <div
-          className="relative z-10 animate-fade-up"
-          style={{ animationDelay: "0ms" }}
-        >
-          <div className="flex items-center gap-3 mb-2">
-            <KinaraMark className="h-11 w-11 text-white" />
-            {/* Wordmark serif dengan tracking sedikit lebih lebar */}
-            <span className="text-white font-bold text-2xl tracking-wide font-serif">
-              Kinara
-            </span>
-          </div>
-          <p className="text-sidebar-muted text-base mt-1">
-            Kinerja Terencana Kaltara
-          </p>
-        </div>
-
-        {/* Tengah: Value proposition */}
-        <div className="relative z-10 flex-1 flex flex-col justify-center max-w-lg">
-          {/* Heading utama: serif, leading rapat */}
-          <h1
-            className="text-white text-4xl xl:text-5xl font-semibold leading-[1.15] mb-4 font-serif animate-fade-up"
-            style={{ animationDelay: "80ms" }}
+    <div className="landing grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      {/* Tepi kiri sama dengan wadah 86rem di halaman depan, jadi logo tidak bergeser saat pindah halaman. */}
+      <div className="flex flex-col px-5 sm:px-10 lg:pl-[max(2.5rem,calc((100vw-86rem)/2+2.5rem))]">
+        <header className="flex h-20 items-center">
+          <Link
+            href="/"
+            className="flex items-center gap-2.5 text-2xl font-semibold tracking-[-0.03em] text-navy no-underline"
           >
-            Kelola kinerja
-            <br />
-            {/* Aksen amber dengan warna merek */}
-            <span className="text-brand-accent">
-              lebih terukur
-            </span>{" "}
-            dan
-            <br />
-            transparan.
+            <KinaraMark className="h-8 w-8" />
+            Kinara
+          </Link>
+        </header>
+
+        <main className="mx-auto flex w-full max-w-[26rem] flex-1 flex-col justify-center py-10 lg:mx-0">
+          <h1 className="text-[clamp(2.25rem,3.4vw,3rem)] leading-[1.03]">
+            Masuk ke Kinara
           </h1>
-          <p
-            className="text-sidebar-foreground/80 text-lg leading-relaxed mb-10 animate-fade-up"
-            style={{ animationDelay: "160ms" }}
-          >
-            Pantau capaian IKI JPT, kelola proyek tim, dan lacak progress
-            kinerja pegawai dalam satu platform terintegrasi.
-          </p>
 
-          {/* Daftar fitur unggulan dengan efek hover ringan */}
-        </div>
-
-        {/* Bawah: Copyright */}
-        <div className="relative z-10">
-          <p className="text-sidebar-muted text-xs">
-            &copy; 2026 Badan Pusat Statistik. Sistem Manajemen Kinerja
-            Internal.
-          </p>
-        </div>
-      </div>
-
-      {/* Panel kanan — form login */}
-      <div className="flex-1 flex items-center justify-center px-6 py-12 lg:px-12">
-        {/* Glass card: latar putih semi-transparan dengan blur dan border tipis */}
-        <div className="w-full max-w-[400px] bg-card/70 backdrop-blur-sm border border-border/70 shadow-xl rounded-2xl p-8">
-          {/* Logo mobile (hanya tampil di layar kecil) */}
-          <div className="lg:hidden mb-10">
-            <div className="flex items-center gap-3 mb-1">
-              <KinaraMark className="h-9 w-9 text-content-brand" />
-              <span className="text-content-primary font-bold text-lg tracking-wide font-serif">
-                Kinara
-              </span>
-            </div>
-            <p className="text-content-secondary text-sm">Kinerja Terencana Kaltara</p>
-          </div>
-
-          {/* Heading sambutan: serif, ukuran lebih besar */}
-          <div
-            className="mb-8 animate-fade-up"
-            style={{ animationDelay: "0ms" }}
-          >
-            <h2 className="text-3xl font-semibold text-content-primary tracking-tight font-serif">
-              Selamat datang
-            </h2>
-          </div>
-
-          {/* Formulir login */}
-          <form
-            onSubmit={handleSubmit(onSubmit)}
-            className="space-y-5 animate-fade-up"
-            style={{ animationDelay: "80ms" }}
-            noValidate
-          >
-            {/* Email */}
+          <form onSubmit={handleSubmit(onSubmit)} className="mt-9 space-y-5" noValidate>
             <div>
-              <Label htmlFor="email" className="text-content-primary mb-1.5">
+              <Label htmlFor="email" className="mb-2 text-base text-navy">
                 Email
               </Label>
-              {/* Wrapper fokus: ring amber halus saat input aktif */}
-              <div className="relative focus-within:ring-2 focus-within:ring-ring/30 rounded-xl transition-all duration-200">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-content-secondary pointer-events-none" />
-                <Input
-                  id="email"
-                  type="email"
-                  {...register("email")}
-                  placeholder="nama@bps.go.id"
-                  autoComplete="email"
-                  className={cn(
-                    "pl-11 py-3 h-auto rounded-xl border-input bg-card hover:border-border-strong transition-colors",
-                    errors.email && "border-destructive focus-visible:ring-destructive",
-                  )}
-                />
-              </div>
+              <Input
+                id="email"
+                type="email"
+                {...register("email")}
+                placeholder="nama@bps.go.id"
+                autoComplete="email"
+                aria-invalid={!!errors.email}
+                className={cn(field, errors.email && "border-destructive")}
+              />
               <FormError message={errors.email?.message} />
             </div>
 
-            {/* Password */}
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <Label htmlFor="password" className="text-content-primary">
-                  Password
-                </Label>
-                <a
-                  href="#"
-                  className="text-xs text-content-accent hover:underline font-medium transition-colors"
-                >
-                  Lupa password?
-                </a>
-              </div>
-              {/* Wrapper fokus: ring amber halus saat input aktif */}
-              <div className="relative focus-within:ring-2 focus-within:ring-ring/30 rounded-xl transition-all duration-200">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-content-secondary pointer-events-none" />
+              <Label htmlFor="password" className="mb-2 text-base text-navy">
+                Password
+              </Label>
+              <div className="relative">
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
                   {...register("password")}
-                  placeholder="Masukkan password"
                   autoComplete="current-password"
-                  className={cn(
-                    "pl-11 pr-11 py-3 h-auto rounded-xl border-input bg-card hover:border-border-strong transition-colors",
-                    errors.password &&
-                      "border-destructive focus-visible:ring-destructive",
-                  )}
+                  aria-invalid={!!errors.password}
+                  className={cn(field, "pr-12", errors.password && "border-destructive")}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-content-secondary hover:text-content-primary p-1"
+                  className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-md text-steel hover:text-navy"
                   aria-label={
                     showPassword ? "Sembunyikan password" : "Tampilkan password"
                   }
                 >
-                  {showPassword ? (
-                    <EyeOff className="h-[18px] w-[18px]" />
-                  ) : (
-                    <Eye className="h-[18px] w-[18px]" />
-                  )}
+                  {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
                 </button>
               </div>
               <FormError message={errors.password?.message} />
             </div>
 
-            {/* Ingat saya */}
-            <div className="flex items-center gap-2">
-              <Checkbox id="remember" />
-              <Label
-                htmlFor="remember"
-                className="text-sm text-content-secondary font-normal cursor-pointer"
-              >
-                Ingat saya di perangkat ini
-              </Label>
-            </div>
-
-            {/* Pesan error autentikasi */}
             {error && (
               <div
-                className="px-4 py-3 rounded-xl bg-feedback-danger-bg border border-destructive/20"
+                className="flex items-start gap-2.5 rounded-md border border-destructive/20 bg-feedback-danger-bg px-4 py-3"
                 role="alert"
               >
-                <div className="flex items-start gap-2.5">
-                  <AlertCircle className="h-[18px] w-[18px] text-feedback-danger shrink-0 mt-0.5" />
-                  <p className="text-sm text-content-primary">{error}</p>
-                </div>
+                <AlertCircle className="mt-0.5 size-5 shrink-0 text-feedback-danger" />
+                <p className="m-0 text-base text-navy">{error}</p>
               </div>
             )}
 
-            {/* Tombol submit dengan efek angkat saat hover */}
             <Button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3 h-auto rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-semibold transition-all hover:-translate-y-0.5 hover:shadow-lg"
+              className="h-12 w-full rounded-md bg-navy text-base font-semibold text-white hover:bg-steel"
             >
               {isLoading ? (
                 <>
-                  <Loader2 className="h-[18px] w-[18px] animate-spin" />
+                  <Loader2 className="size-5 animate-spin" />
                   Memproses...
                 </>
               ) : (
@@ -358,55 +182,56 @@ export default function LoginPage() {
           </form>
 
           {googleEnabled && (
-            <div className="mt-5 space-y-3">
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t border-border" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-background px-2 text-content-secondary">atau</span>
-                </div>
+            <>
+              <div className="my-5 flex items-center gap-4 text-sm text-steel before:h-px before:flex-1 before:bg-mist after:h-px after:flex-1 after:bg-mist">
+                atau
               </div>
               <Button
                 type="button"
                 variant="outline"
                 disabled={isLoading}
-                className="w-full py-3 h-auto rounded-xl text-sm font-semibold"
+                className="h-12 w-full rounded-md border-steel/60 bg-transparent text-base font-semibold text-navy hover:bg-mist"
                 onClick={() => {
                   setIsLoading(true);
-                  void signIn("google", { redirectTo: "/dashboard" });
+                  // `/` mengarahkan ke halaman pertama sesuai peran, sama dengan login password.
+                  void signIn("google", { redirectTo: "/" });
                 }}
               >
                 Masuk dengan Google
               </Button>
-            </div>
+            </>
           )}
 
-          {/* Footer ketentuan */}
-          <p className="text-center text-xs text-content-secondary mt-8">
+          <p className="mt-8 mb-0 text-sm leading-relaxed text-steel">
             Dengan masuk, Anda menyetujui{" "}
             <a
-              href="#"
-              className="text-content-secondary hover:text-content-primary underline underline-offset-2"
-            >
-              Ketentuan Penggunaan
-            </a>{" "}
-            dan{" "}
-            <a
               href="/kebijakan-privasi"
-              className="text-content-secondary hover:text-content-primary underline underline-offset-2"
+              className="underline underline-offset-4 hover:text-navy"
             >
               Kebijakan Privasi
             </a>
             .
           </p>
+        </main>
+      </div>
 
-          {/* Footer mobile */}
-          <p className="lg:hidden text-center text-xs text-content-secondary mt-6">
-            &copy; 2026 Badan Pusat Statistik
+      <aside className="on-navy flex flex-col bg-navy-deep text-white">
+        <div className="relative min-h-40 flex-1 overflow-clip">
+          {/* Di bawah lg wadah adegan lebih tinggi dari pitanya supaya kain tetap memenuhi lebar. */}
+          <div className="absolute inset-x-0 top-1/2 h-[max(100%,60vw)] -translate-y-1/2 lg:h-full">
+            <Cloth still="/landing/tenun-selesai.webp" ready={webgl} eager view="selesai" ground="#0a1c30" />
+          </div>
+        </div>
+        <div className="px-5 py-10 sm:px-10 lg:py-12">
+          <p className="m-0 hidden max-w-[18ch] text-[clamp(2rem,3.4vw,3.25rem)] leading-[1.05] font-medium tracking-[-0.045em] lg:block">
+            Kelola kinerja lebih terukur dan transparan.
+          </p>
+          <p className="m-0 text-sm text-mist lg:mt-8">
+            Kinerja Terencana Kaltara
+            <span className="mt-1 block">&copy; 2026 Badan Pusat Statistik</span>
           </p>
         </div>
-      </div>
+      </aside>
     </div>
   );
 }

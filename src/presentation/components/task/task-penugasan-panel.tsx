@@ -36,10 +36,9 @@ import {
   DialogTitle,
 } from "@/presentation/components/registry-ui/dialog";
 import { useTimList } from "@/presentation/hooks/use-tim";
-import { useActivePeriode } from "@/presentation/hooks/use-periode";
 import {
   useCloseSiklus,
-  useCreateSiklus,
+  useEnsureWeeklySiklus,
   useReleaseSiklus,
   useSiklusPenugasan,
 } from "@/presentation/hooks/use-siklus-penugasan";
@@ -50,7 +49,6 @@ import {
 } from "@/presentation/hooks/use-aktivitas";
 import { useKategoriPekerjaan } from "@/presentation/hooks/use-kategori-pekerjaan";
 import { useRKAnggotaList } from "@/presentation/hooks/use-rk-anggota";
-import { getWeekBounds } from "@/shared/utils/siklus-dates";
 import {
   AktivitasPelaksanaanSheet,
   type AktivitasPelaksanaanRow,
@@ -87,8 +85,6 @@ export function TaskPenugasanPanel({
   const pegawaiId = session?.user?.pegawai?.id;
 
   const { data: timRes } = useTimList();
-  const { data: periodeRes } = useActivePeriode();
-  const periode = periodeRes?.data?.[0];
 
   const myTims = useMemo(() => {
     const all = timRes?.data ?? [];
@@ -115,7 +111,7 @@ export function TaskPenugasanPanel({
     siklusList.find((s) => s.status === "DIRILIS" || s.status === "BERJALAN") ??
     siklusList.find((s) => s.status === "DRAFT");
 
-  const createSiklus = useCreateSiklus();
+  const ensureSiklus = useEnsureWeeklySiklus();
   const releaseSiklus = useReleaseSiklus();
   const closeSiklus = useCloseSiklus();
   const propose = useProposeAktivitas();
@@ -157,15 +153,9 @@ export function TaskPenugasanPanel({
   }, [rkRes?.data, pegawaiId]);
 
   async function handleBuatSiklus() {
-    if (!effectiveTimId || !periode) return;
-    const { start, end } = getWeekBounds(new Date());
-    await createSiklus.mutateAsync({
-      timId: effectiveTimId,
-      periodeKinerjaId: periode.id,
-      jenis: "MINGGUAN",
-      startDate: start.toISOString().slice(0, 10),
-      endDate: end.toISOString().slice(0, 10),
-    });
+    if (!effectiveTimId) return;
+    // Server menghitung minggu menurut kalender WITA, membuat, dan merilis siklus.
+    await ensureSiklus.mutateAsync({ timId: effectiveTimId, minggu: "INI" });
   }
 
   async function handlePropose() {
@@ -255,19 +245,19 @@ export function TaskPenugasanPanel({
         )}
 
         <div className="flex flex-wrap gap-2">
-          {isKetua && !activeSiklus && periode && (
+          {isKetua && !activeSiklus && (
             <Button
               size="sm"
               variant="secondary"
               onClick={handleBuatSiklus}
-              disabled={createSiklus.isPending}
+              disabled={ensureSiklus.isPending}
             >
-              {createSiklus.isPending ? (
+              {ensureSiklus.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <Plus className="h-4 w-4 mr-1" />
               )}
-              Buat siklus mingguan
+              Buka siklus minggu ini
             </Button>
           )}
           {!isKetua && activeSiklus?.status !== "DRAFT" && (
@@ -333,7 +323,7 @@ export function TaskPenugasanPanel({
               <button
                 key={a.id}
                 type="button"
-                className="w-full text-left text-sm bg-warning-bg rounded-lg px-3 py-2 hover:bg-warning/15"
+                className="w-full text-left text-sm bg-warning-bg rounded-lg px-3 py-2 hover:bg-warning/15 transition-colors duration-fast ease-out"
                 onClick={() => {
                   const row = aktivitasList.find((x) => x.id === a.id);
                   setPelaksanaanAktivitas({

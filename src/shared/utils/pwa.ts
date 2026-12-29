@@ -75,3 +75,18 @@ export function shouldShowIosInstallHint({
 }): boolean {
   return !standalone && !dismissed && isIosDevice(userAgent, maxTouchPoints);
 }
+
+/**
+ * Tujuan ketukan notifikasi di aplikasi mobile. Tautan `/task` (dibuat untuk
+ * delegasi) dibuka di Tugas saya; tautan `/m/...` tetap; tautan halaman web lain
+ * dibuka sebagai versi web (keluar dari scope PWA). Tanpa tautan: `null`.
+ */
+export function mobileNotificationHref(link: string | null | undefined): {
+  href: string;
+  inApp: boolean;
+} | null {
+  if (!link || !link.startsWith("/") || link.startsWith("//")) return null;
+  if (link === "/task" || link.startsWith("/task?")) return { href: `${MOBILE_BASE_PATH}/tugas`, inApp: true };
+  if (link === MOBILE_BASE_PATH || link.startsWith(`${MOBILE_BASE_PATH}/`)) return { href: link, inApp: true };
+  return { href: link, inApp: false };
+}

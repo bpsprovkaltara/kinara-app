@@ -36,6 +36,7 @@ All model primary keys and detailed `@map`, uniqueness and relation definitions 
 | `AktivitasLampiran`, `StagedUpload`, `Bahan`, `ProyekBahan`, `KegiatanBahan`, `TimBahan` | Evidence, staged uploads and linked materials. |
 | `MenaraSyncState`, `KipappRawPayload`, `KipappImportBatch` | Integration state and imported source payloads. |
 | `DeviceToken`, `DeadlineNotificationDelivery`, `Notification` | Push devices and notification delivery. |
+| `WhatsappMessage` | WhatsApp outbox through new-reminder, written in the transaction of the event ([ADR 0014](decisions/0014-notifikasi-whatsapp-lewat-new-reminder.md)). |
 | `ActivityLog`, `LaporanBulanan` | Audit activity and monthly reporting. |
 
 ## Enums
@@ -72,6 +73,8 @@ Migration directories in chronological order:
 - `20261008120000_kipapp_m1_ingest`
 - `20261011120000_aktivitas_ringan_m2`
 - `20261030120000_bahan_created_by_pegawai`
+- `20261228090000_add_whatsapp_messages`
+- `20261229120000_menara_sync_conflicts`
 
 ## Seeding
 
@@ -79,4 +82,4 @@ Migration directories in chronological order:
 
 ## Data access rules
 
-Use the Prisma singleton in `src/infrastructure/database/prisma/client.ts` through repository interfaces/adapters. Queries for active records with a `deletedAt` field filter `deletedAt: null`; domain deletion sets the timestamp where the model uses soft delete. Preserve scoped authorization, pagination and transaction boundaries. Do not hold a database transaction open during Menara or FCM network calls. See [architecture](architecture.md) and `AGENTS.md` for integration and security invariants.
+Use the Prisma singleton in `src/infrastructure/database/prisma/client.ts` through repository interfaces/adapters. Queries for active records with a `deletedAt` field filter `deletedAt: null`; domain deletion sets the timestamp where the model uses soft delete. Preserve scoped authorization, pagination and transaction boundaries. Do not hold a database transaction open during Menara, FCM or new-reminder network calls. See [architecture](architecture.md) and `AGENTS.md` for integration and security invariants.

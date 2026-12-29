@@ -25,6 +25,11 @@ interface Kegiatan {
   rkAnggotaCount?: number;
 }
 
+/** null menghapus isian di server; undefined membiarkannya. */
+type UpdateKegiatanPayload = { id: string } & {
+  [K in keyof Omit<Kegiatan, "id">]?: Kegiatan[K] | null;
+};
+
 interface KegiatanFilters {
   proyekId?: string;
   timId?: string;
@@ -46,6 +51,9 @@ interface KegiatanRKAnggotaJoin {
   id: string;
   kegiatanId: string;
   rkAnggotaId: string;
+  rkAnggota: { code: string; name: string };
+  /** Aktivitas aktif di kegiatan ini yang memakai RK tersebut. */
+  aktivitasCount: number;
 }
 
 /** Hook React Query: useKegiatanList. */
@@ -81,7 +89,7 @@ export function useCreateKegiatan() {
 export function useUpdateKegiatan() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...data }: Partial<Kegiatan> & { id: string }) =>
+    mutationFn: ({ id, ...data }: UpdateKegiatanPayload) =>
       apiPatch<Kegiatan>(`/kegiatan/${id}`, data),
     onSuccess: (_, v) => {
       queryClient.invalidateQueries({ queryKey: keys.lists() });
@@ -99,13 +107,14 @@ export function useDeleteKegiatan() {
   });
 }
 
-/** Hook React Query: useKegiatanRKAnggotaList. */
-export function useKegiatanRKAnggotaList(kegiatanId: string) {
+/** Semua RK Anggota di proyek kegiatan; `aktivitasCount` menandai yang dipakai kegiatan ini. */
+export function useKegiatanRKAnggotaList(kegiatanId: string, options: { staleTime?: number } = {}) {
   return useQuery({
     queryKey: keys.rkAnggota(kegiatanId),
     queryFn: () =>
       apiGet<KegiatanRKAnggotaJoin[]>(`/kegiatan/${kegiatanId}/rk-anggota`),
     enabled: !!kegiatanId,
+    ...options,
   });
 }
 
@@ -123,23 +132,6 @@ export function useAssignRKAnggota() {
       apiPost<KegiatanRKAnggotaJoin[]>(`/kegiatan/${kegiatanId}/rk-anggota`, {
         rkAnggotaIds,
       }),
-    onSuccess: (_, v) => {
-      queryClient.invalidateQueries({ queryKey: keys.rkAnggota(v.kegiatanId) });
-    },
-  });
-}
-
-/** Hook React Query: useUnassignRKAnggota. */
-export function useUnassignRKAnggota() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      kegiatanId,
-      rkAnggotaId,
-    }: {
-      kegiatanId: string;
-      rkAnggotaId: string;
-    }) => apiDelete(`/kegiatan/${kegiatanId}/rk-anggota/${rkAnggotaId}`),
     onSuccess: (_, v) => {
       queryClient.invalidateQueries({ queryKey: keys.rkAnggota(v.kegiatanId) });
     },

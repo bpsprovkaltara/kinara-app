@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 import type { KipappDeliverySummary } from "@/core/services/kipapp-kirim";
 
-interface Aktivitas {
+export interface Aktivitas {
   id: string;
   rkAnggotaId: string | null;
   pegawaiId?: string | null;
@@ -53,6 +53,8 @@ export interface AktivitasLampiran {
   sizeBytes?: number | null;
   storage?: "LOCAL" | "LINK" | "GDRIVE";
   status: LampiranStatus;
+  /** Dihitung server untuk pengguna saat ini; hanya ada pada daftar bukti. */
+  canDelete?: boolean;
   catatanRevisi?: string | null;
   verifiedAt?: string | null;
   createdAt: string;
@@ -81,6 +83,8 @@ interface AktivitasFilters {
   siklusId?: string;
   status?: string;
   search?: string;
+  /** Minta jumlah per status di seluruh hasil filter (`statusCounts`). */
+  includeStatusCounts?: boolean;
   page?: number;
   limit?: number;
 }
@@ -271,6 +275,17 @@ export function useApproveAktivitasLampiran(aktivitasId: string) {
         {},
       ),
     onSuccess: () => invalidateLampiranQueries(queryClient, aktivitasId),
+  });
+}
+
+/** Hook React Query: useDeleteAktivitasLampiran. */
+export function useDeleteAktivitasLampiran(aktivitasId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (lampiranId: string) =>
+      apiDelete<{ fileLeftBehind: boolean }>(`/aktivitas/${aktivitasId}/lampiran/${lampiranId}`),
+    // Juga saat ditolak: status bukti di layar bisa sudah usang.
+    onSettled: () => invalidateLampiranQueries(queryClient, aktivitasId),
   });
 }
 

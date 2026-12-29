@@ -4,14 +4,15 @@
  * Modul: Komponen: catat-aktivitas-sheet.tsx
  * Tanggung jawab: Form cepat "Catat aktivitas" di ponsel. Menyimpan aktivitas
  * belum tertaut (CTT-XXXX) lewat POST /api/v1/aktivitas; pegawai menautkannya ke
- * RK Anggota kemudian di versi web (Rekonsiliasi).
+ * RK Anggota kemudian di versi web (Rekonsiliasi). Foto atau berkas yang dipilih
+ * diserahkan ke panel bukti dukung setelah aktivitasnya tersimpan.
  */
 
-import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
@@ -24,7 +25,10 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/presentation/components/registry-ui/sheet";
-import { useCreateAktivitas } from "@/presentation/hooks/use-aktivitas";
+import { DateField } from "@/presentation/components/shared/date-field";
+import { BuktiPicker, type BuktiBaru } from "./bukti-picker";
+import { MOBILE_BASE_PATH } from "@/shared/utils/pwa";
+import { useCreateAktivitas, type Aktivitas } from "@/presentation/hooks/use-aktivitas";
 import {
   catatAktivitasSchema,
   toCreateCatatanPayload,
@@ -36,15 +40,24 @@ interface CatatAktivitasSheetProps {
   onOpenChange: (open: boolean) => void;
   /** Tanggal default `YYYY-MM-DD` (hari ini di perangkat). */
   defaultTanggal: string;
+  /** Dipanggil setelah aktivitas tersimpan bila pegawai menyertakan bukti dukung. */
+  onSavedWithBukti: (aktivitas: Aktivitas, bukti: BuktiBaru) => void;
 }
 
-export function CatatAktivitasSheet({ open, onOpenChange, defaultTanggal }: CatatAktivitasSheetProps) {
+export function CatatAktivitasSheet({
+  open,
+  onOpenChange,
+  defaultTanggal,
+  onSavedWithBukti,
+}: CatatAktivitasSheetProps) {
+  const [bukti, setBukti] = useState<BuktiBaru | null>(null);
   const createMutation = useCreateAktivitas();
   const form = useForm<CatatAktivitasInput>({
     resolver: zodResolver(catatAktivitasSchema),
     defaultValues: { name: "", description: "", tanggal: defaultTanggal },
   });
   const {
+    control,
     register,
     handleSubmit,
     reset,
@@ -53,14 +66,17 @@ export function CatatAktivitasSheet({ open, onOpenChange, defaultTanggal }: Cata
 
   // Saat dibuka ulang, tanggal kembali ke hari ini (aplikasi bisa terbuka melewati tengah malam).
   useEffect(() => {
-    if (open) reset({ name: "", description: "", tanggal: defaultTanggal });
+    if (!open) return;
+    reset({ name: "", description: "", tanggal: defaultTanggal });
+    setBukti(null);
   }, [open, defaultTanggal, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      await createMutation.mutateAsync(toCreateCatatanPayload(values));
+      const { data: aktivitas } = await createMutation.mutateAsync(toCreateCatatanPayload(values));
       toast.success("Aktivitas tersimpan");
       onOpenChange(false);
+      if (bukti && aktivitas) onSavedWithBukti(aktivitas, bukti);
     } catch (error) {
       // Isian tetap di form supaya bisa dikirim ulang saat sinyal membaik.
       const message = error instanceof Error ? error.message : "Gagal menyimpan aktivitas";
@@ -97,14 +113,43 @@ export function CatatAktivitasSheet({ open, onOpenChange, defaultTanggal }: Cata
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="catat-tanggal">Tanggal</Label>
-            <Input
-              id="catat-tanggal"
-              type="date"
-              aria-invalid={errors.tanggal ? true : undefined}
-              {...register("tanggal")}
+            <Controller
+              name="tanggal"
+              control={control}
+              render={({ field }) => (
+                <DateField
+                  id="catat-tanggal"
+                  label="Tanggal"
+                  value={field.value}
+                  onChange={field.onChange}
+                  invalid={!!errors.tanggal}
+                  className="space-y-1.5"
+                />
+              )}
             />
             {errors.tanggal ? <p className="text-xs text-feedback-danger">{errors.tanggal.message}</p> : null}
+          </div>
+
+          <div role="group" aria-labelledby="catat-bukti-label" className="flex flex-col gap-1.5">
+            <p id="catat-bukti-label" className="text-sm font-medium">
+              Bukti dukung (opsional)
+            </p>
+            {bukti ? (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-border-default py-1 pl-3 pr-1">
+                <p className="min-w-0 truncate text-sm text-content-primary">{bukti.judul}</p>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`Batalkan ${bukti.judul}`}
+                  onClick={() => setBukti(null)}
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </Button>
+              </div>
+            ) : (
+              <BuktiPicker onPick={setBukti} returnTo={`${MOBILE_BASE_PATH}?catat=1`} />
+            )}
           </div>
 
           <SheetFooter className="px-0">

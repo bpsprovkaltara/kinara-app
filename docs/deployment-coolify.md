@@ -30,12 +30,16 @@ ALLOWED_GOOGLE_HD=bps.go.id
 NEXT_PUBLIC_APP_URL=https://<domain>
 CRON_SECRET=<random-secret>
 FIREBASE_SERVICE_ACCOUNT=<base64-service-account-json>
+# WhatsApp through new-reminder (optional; feature stays off unless all three are set)
+NEW_REMINDER_BASE_URL=https://<new-reminder-host>
+NEW_REMINDER_API_KEY=<nrk_... app key>
+NEW_REMINDER_WEBHOOK_SECRET=<whsec_... of the same app>
 UPLOAD_DIR=/app/data/uploads
 UPLOAD_QUOTA_BYTES=104857600
 # KIPAPP Chromium extension (public build-time + runtime client config)
 NEXT_PUBLIC_KIPAPP_EXTENSION_ID=<32-char-chrome-web-store-extension-id>
 NEXT_PUBLIC_KIPAPP_EXTENSION_INSTALL_URL=https://chromewebstore.google.com/detail/<extension-id>
-NEXT_PUBLIC_KIPAPP_MIN_EXTENSION_VERSION=0.1.0
+NEXT_PUBLIC_KIPAPP_MIN_EXTENSION_VERSION=0.2.0
 NEXT_PUBLIC_KIPAPP_URL=https://kipapp.bps.go.id
 # Google Drive for bukti dukung (optional; feature stays off unless all three are set)
 GOOGLE_DRIVE_CLIENT_ID=<oauth-web-client-id>
@@ -51,18 +55,30 @@ MAIL_ALLOWED_DOMAIN=bps.go.id
 MAIL_WEBMAIL_URL=https://<webmail-kantor>
 ```
 
+### First account
+
+A new production database has no accounts, and the seed refuses production databases. After the first healthy deployment, create the first Super Admin once from **Terminal** on the application resource in Coolify:
+
+```sh
+bun run super-admin:create
+```
+
+It asks for NIP, name, login email, satker and password (the password is not displayed and is stored only as a bcrypt hash). Type the NIP exactly as it is recorded in Menara: the Menara sync matches pegawai by NIP and then replaces the temporary jabatan and golongan. If the NIP is already registered, the command promotes that pegawai and replaces the password instead of creating a second record.
+
+The command refuses to run while an active Super Admin exists; further ones are appointed on the Pegawai page. If no Super Admin can sign in any more, for example because Menara marked the only one as inactive, run the same command again with their NIP. See [ADR 0013](decisions/0013-role-super-admin.md).
+
 ### Google sign-in
 
 Google sign-in only signs in pegawai who already exist in Kinara with an active user and an `AKTIF` pegawai; it never creates accounts, and roles still come from `Pegawai.role`. Password login stays. Add `https://<domain>/api/auth/callback/google` as an authorised redirect URI on the OAuth Web client, with scopes `openid`, `email` and `profile`. Set `ALLOWED_GOOGLE_HD` only after confirming that bps.go.id addresses are Google Workspace accounts; otherwise leave it empty and pegawai whose Kinara email is a Google account can use the button.
 
 ### Google Drive for bukti dukung
 
-The Drive upload is off until `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET` and a valid 32-byte `GOOGLE_TOKEN_ENC_KEY` are set and the redirect URI is HTTPS. Before enabling it in production:
+The Drive upload is off until `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET` and a valid 32-byte `GOOGLE_TOKEN_ENC_KEY` are set and the redirect URI is HTTPS. Once it is on, pegawai must connect Drive before uploading a file as bukti dukung; pasted links still work without it. Before enabling it in production:
 
 - In Google Cloud, enable the Google Drive API and create an OAuth **Web application** client whose authorised redirect URI is exactly `https://<domain>/api/v1/google-drive/callback`.
 - Configure the consent screen with the `openid`, `email` and `https://www.googleapis.com/auth/drive.file` scopes only, and **publish it to production**. In Testing status Google limits the app to listed test users and expires Drive refresh tokens after 7 days.
 - Keep `GOOGLE_TOKEN_ENC_KEY` stable. Rotating it makes stored Drive connections unreadable; affected pegawai see "Sambungkan ulang" and reconnect.
-- Smoke test: connect Drive from the bukti dukung drawer on `/task`, upload one file with "Simpan berkas ke Google Drive saya", open the saved link in a private window (it must open as view-only), then press **Putuskan**.
+- Smoke test: connect Drive from the bukti dukung drawer on `/task`, upload one file, open the saved link in a private window (it must open as view-only), delete the bukti with **Hapus** (the file must disappear from Drive), then press **Putuskan**.
 
 See [ADR 0009](decisions/0009-bukti-dukung-di-google-drive-pegawai.md).
 
@@ -77,6 +93,10 @@ Kinara connects outbound to the office IMAP server (TLS, port 993 by default), s
 
 See [ADR 0011](decisions/0011-kotak-masuk-imap-hanya-baca.md).
 
+### WhatsApp through new-reminder
+
+In new-reminder, create an app profile for Kinara whose default callback URL is `https://<domain>/api/webhook/new-reminder`, then set its key and `whsec_` secret here. Without the callback URL, accepted messages show up after four hours as "Belum ada kabar hasil". Smoke test: delegate an activity to a pegawai without the Android app, and check that `/integrasi/whatsapp` (Super Admin) stays empty. See [ADR 0014](decisions/0014-notifikasi-whatsapp-lewat-new-reminder.md).
+
 ## Scheduled tasks
 
 Enable the scheduler only after migration, readiness, login, FCM and upload-volume checks pass. Do not embed secrets in stored commands when Coolify can expand environment variables.
@@ -89,6 +109,24 @@ curl --fail --silent --show-error --request POST \
   "https://<domain>/api/v1/cron/notifikasi/deadline"
 ```
 
+WhatsApp retry, every 5 minutes (`*/5 * * * *`), only when new-reminder is configured:
+
+```sh
+curl --fail --silent --show-error --request POST \
+  --header "x-cron-secret: $CRON_SECRET" \
+  "https://<domain>/api/v1/cron/notifikasi/whatsapp"
+```
+
+Menara sync, every 10 minutes (`*/10 * * * *`), plus a daily full comparison (`30 17 * * *`, 01:30 WITA) with `?mode=snapshot` added to the address:
+
+```sh
+curl --fail-with-body --silent --show-error --request POST \
+  --header "x-cron-secret: $CRON_SECRET" \
+  "http://127.0.0.1:3000/api/v1/cron/integrations/menara"
+```
+
+A pegawai that cannot be synced (unmapped satker, conflicting NIP or email) is skipped and listed on the Pegawai page; everyone else continues. The daily comparison clears the entry after the cause is fixed. The first full sync still requires every satker to be mapped.
+
 Orphaned staged-upload cleanup, hourly (`17 * * * *`):
 
 ```sh
@@ -99,7 +137,21 @@ curl --fail --silent --show-error --request POST \
 
 Cleanup removes unclaimed staged uploads after 24 hours. Schedule it separately from deadlines so storage failures do not block notifications.
 
-Configure existing assignment cron endpoints as separate tasks with the same header: `open-cycles`, `release-scheduled`, `close-cycles`, and `auto-assess` under `/api/v1/cron/penugasan/`. Choose business schedules manually and keep failure and retry separate from deadline tasks.
+Assignment cycles, each as its own task with the same header. Schedules below are in UTC (WITA = UTC+8); the use cases read dates in WITA regardless of the container time zone. Run `close-cycles` before `open-cycles` so a week that starts in a new month does not receive carry-over from the previous month.
+
+| Task | Schedule (UTC) | WITA | Endpoint |
+|---|---|---|---|
+| Close ended cycles | `5 16 * * *` | daily 00:05 | `/api/v1/cron/penugasan/close-cycles` (weekly and monthly) |
+| Open the weekly cycle | `15 16 * * 6` | Sunday 00:15 | `/api/v1/cron/penugasan/open-cycles?jenis=MINGGUAN` |
+| Scheduled releases | `*/30 * * * *` | every 30 minutes | `/api/v1/cron/penugasan/release-scheduled` |
+
+```sh
+curl --fail --silent --show-error --request POST \
+  --header "x-cron-secret: $CRON_SECRET" \
+  "https://<domain>/api/v1/cron/penugasan/close-cycles"
+```
+
+Weekly cycles are created already released, so ketua tim only delegate. If the scheduler is down, the delegation forms create and release the chosen week through `POST /api/v1/siklus-penugasan/ensure-weekly`, which also closes that tim's ended cycles first. Monthly cycles are unchanged: they open as DRAFT through `open-cycles?jenis=BULANAN` or manually, and ketua tim release them. `auto-assess` stays a manual recovery task. Keep failure and retry separate from deadline tasks.
 
 ## Backup, smoke test, and rollback
 

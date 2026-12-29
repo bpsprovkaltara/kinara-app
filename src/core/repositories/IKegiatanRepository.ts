@@ -63,6 +63,8 @@ export interface KegiatanRKAnggotaJoinView {
   kegiatanId: string;
   rkAnggotaId: string;
   rkAnggota: unknown;
+  /** Jumlah aktivitas aktif di kegiatan ini yang memakai RK tersebut; 0 = RK proyek yang belum dipakai. */
+  aktivitasCount: number;
 }
 
 export interface IKegiatanRepository {

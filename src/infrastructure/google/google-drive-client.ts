@@ -141,8 +141,10 @@ export class GoogleDriveClient {
   }
 
   async deleteFile(accessToken: string, fileId: string): Promise<void> {
-    await this.request(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?supportsAllDrives=true`, accessToken, {
+    const response = await this.request(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?supportsAllDrives=true`, accessToken, {
       method: 'DELETE',
     });
+    // 404 tidak membuktikan berkas hilang: pegawai bisa sudah menyambungkan akun Google lain.
+    if (response.status === 404) throw new DriveApiError(404, 'Drive API 404');
   }
 }

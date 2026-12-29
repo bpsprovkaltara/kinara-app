@@ -183,6 +183,7 @@ model Pegawai {
   laporanBulanan            LaporanBulanan[]
   deviceTokens              DeviceToken[]
   deadlineDeliveries        DeadlineNotificationDelivery[]
+  whatsappMessages          WhatsappMessage[]
   stagedUploads             StagedUpload[]
   googleDriveConnections    GoogleDriveConnection[]
   mailInboxConnections      MailInboxConnection[]
@@ -216,6 +217,7 @@ model MenaraSyncState {
   lastFailureAt DateTime?        @map("last_failure_at")
   lastError     String?          @map("last_error")
   summary       Json?
+  conflicts     Json             @default("[]")
   createdAt     DateTime         @default(now()) @map("created_at")
   updatedAt     DateTime         @updatedAt @map("updated_at")
 
@@ -261,6 +263,44 @@ model DeadlineNotificationDelivery {
   @@unique([pegawaiId, dueDate])
   @@index([status, leaseUntil])
   @@map("deadline_notification_deliveries")
+}
+
+enum WhatsappMessageEvent {
+  AKTIVITAS_DIKEMBALIKAN
+  PENUGASAN_BARU
+  TENGGAT_BESOK
+}
+
+enum WhatsappMessageStatus {
+  /// Belum diterima new-reminder; dicoba lagi pada `nextAttemptAt`.
+  PENDING
+  /// Diterima new-reminder; hasil akhirnya datang lewat callback.
+  ACCEPTED
+  SENT
+  FAILED
+  EXPIRED
+  /// Tidak dikirim karena pegawai menerima push Android.
+  SKIPPED
+}
+
+/// Antrean kirim WhatsApp lewat new-reminder. Baris dibuat dalam transaksi peristiwanya (ADR 0014).
+model WhatsappMessage {
+  id             String                @id @default(uuid())
+  pegawaiId      String                @map("pegawai_id")
+  event          WhatsappMessageEvent
+  status         WhatsappMessageStatus @default(PENDING)
+  /// Kode saja; teks bebas dari luar bisa memuat nomor telepon.
+  reason         String?               @db.VarChar(60)
+  notificationId String?               @unique @map("notification_id")
+  attemptCount   Int                   @default(0) @map("attempt_count")
+  nextAttemptAt  DateTime              @default(now()) @map("next_attempt_at")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+  pegawai        Pegawai               @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@index([pegawaiId])
+  @@map("whatsapp_messages")
 }
 
 model PeriodeKinerja {
@@ -964,6 +1004,8 @@ model ActivityLog {
 /// Peran aplikasi berbasis fungsi. Label jabatan yang tampil mengikuti
 /// `UnitKerja.jenisSatker` (lihat `src/shared/constants/role.constants.ts`).
 enum OrganizationRole {
+  /// Pengelola aplikasi: semua hak Kepala dan Bagian Umum di semua satker (ADR 0013)
+  SUPER_ADMIN
   /// Pimpinan satker: Kepala BPS Provinsi atau Kepala BPS Kabupaten/Kota
   KEPALA
   /// Bagian Umum (provinsi) atau Subbagian Umum (kabupaten/kota)

@@ -21,6 +21,8 @@ export const CreateUnitKerjaSchema = z.object({
   phone: z.string().max(50).optional().nullable(),
   email: z.string().email("Format email tidak valid").optional().nullable(),
   timezone: z.string().max(100).optional().nullable(),
+  jenisSatker: z.enum(["PROVINSI", "KABKOTA"]).optional().nullable(),
+  indukId: z.string().uuid("Invalid induk ID").optional().nullable(),
 });
 
 export const UpdateUnitKerjaSchema = CreateUnitKerjaSchema.partial();

@@ -1,9 +1,9 @@
 @import "tailwindcss";
-/* Pengganti resmi tailwindcss-animate untuk Tailwind 4 (animate-in/out pada overlay registry). */
-@import "tw-animate-css";
+/* tw-animate-css (animate-in/out pada overlay registry) diimpor oleh bps-tokens.css. */
 /* Token BPS: salinan registry @bps, jangan disunting (docs/registry-ui.md).
    Sumber tunggal warna, radius, bayangan, dan varian dark untuk seluruh UI. */
 @import "../styles/bps-tokens.css";
+@import "../styles/landing.css";
 
 /* Font Kinara (Geist + Fraunces, dimuat next/font di layout.tsx) menggantikan
    IBM Plex bawaan token BPS. @theme inline menang untuk utility (.font-sans);
@@ -16,38 +16,19 @@
 
 :root {
   --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  /* Bawaan token BPS untuk sidebar adalah biru BPS (sian). Aksen Kinara oranye:
+     garis menu aktif, tombol ciutkan sidebar, dan cincin avatar akun. */
+  --sidebar-active: var(--brand-accent);
 }
 
-/* Animasi khusus halaman login dan empty state Kinara. */
+/* Animasi khusus empty state Kinara. */
 @theme {
   --animate-pulse-once: pulse-once 1.2s ease-out 0.8s 1;
-  --animate-fade-up: fade-up 0.6s ease-out both;
-  --animate-aurora: aurora 22s ease-in-out infinite;
-  --animate-grid-pan: grid-pan 24s linear infinite;
-  --animate-grid-sweep: grid-sweep 9s ease-in-out infinite;
 
   @keyframes pulse-once {
     0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.5); }
     40% { transform: scale(1.15); box-shadow: 0 0 0 6px rgba(217, 119, 6, 0); }
     60% { transform: scale(1.1); box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
-  }
-  @keyframes fade-up {
-    0% { opacity: 0; transform: translateY(12px); }
-    100% { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes aurora {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(4%, -3%) scale(1.08); }
-  }
-  /* Drift halus pola grid agar terasa hidup tanpa mengganggu. */
-  @keyframes grid-pan {
-    0% { background-position: 0px 0px; }
-    100% { background-position: 56px 56px; }
-  }
-  /* Sheen diagonal yang menyapu grid. */
-  @keyframes grid-sweep {
-    0% { background-position: 200% 0; }
-    100% { background-position: -100% 0; }
   }
 }
 
@@ -79,16 +60,90 @@
   }
 }
 
-/* Nonaktifkan animasi masuk, aurora, dan grid untuk pengguna yang memilih reduced-motion */
-@media (prefers-reduced-motion: reduce) {
-  .animate-fade-up,
-  .animate-aurora,
-  .animate-grid-pan,
-  .animate-grid-sweep {
-    animation: none !important;
+/* Tabel daftar (shared/list-table.tsx). TableCell registry memakai whitespace-nowrap,
+   sehingga satu nama panjang mendorong kolom lain keluar layar. Tanpa @layer agar
+   menang atas utility di sel. */
+.list-table-container {
+  container: list-table / inline-size;
+}
+.list-table > :is(thead, tbody) > tr > :is(th, td) {
+  white-space: normal;
+}
+@container list-table (width < 52rem) {
+  .list-table,
+  .list-table > tbody {
+    display: block;
   }
-  .animate-fade-up {
-    opacity: 1 !important;
-    transform: none !important;
+  /* Judul kolom tetap terbaca pembaca layar; di layar diganti label per sel. */
+  .list-table > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .list-table > tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem 1rem;
+    padding: 0.875rem 1rem;
+  }
+  .list-table > tbody > tr > td {
+    display: block;
+    grid-column: 1 / -1;
+    position: static;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    text-align: start;
+    background: none;
+    box-shadow: none;
+  }
+  .list-table > tbody > tr > td:empty {
+    display: none;
+  }
+  .list-table > tbody > tr > td > * {
+    min-width: 0;
+    max-width: 100%;
+    margin-inline: 0;
+  }
+  .list-table > tbody > tr > td:not(:first-child) > * {
+    justify-content: flex-start;
+  }
+  .list-table > tbody > tr > td[data-label] {
+    grid-column: auto;
+  }
+  .list-table > tbody > tr > td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-block-end: 0.125rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: hsl(var(--content-secondary));
+  }
+  .list-table > tbody > tr > td[data-span="full"] {
+    grid-column: 1 / -1;
+  }
+  /* Baris isian: tiap kontrol sudah bernama lewat placeholder-nya. */
+  .list-table > tbody > tr[data-stack="form"] {
+    row-gap: 0;
+  }
+  .list-table > tbody > tr[data-stack="form"] > td[data-label]::before {
+    display: none;
+  }
+  /* Baris dengan kontrol di depan nama (kotak centang, panah rincian). */
+  .list-table > tbody > tr[data-stack="lead"] {
+    position: relative;
+    padding-inline-start: 3rem;
+  }
+  .list-table > tbody > tr[data-stack="lead"] > td:first-child {
+    position: absolute;
+    grid-column: auto;
+    inset-block-start: 0.875rem;
+    inset-inline-start: 1rem;
+  }
+  .list-table > tbody > tr[data-stack="bare"] {
+    display: block;
+    padding: 0;
   }
 }

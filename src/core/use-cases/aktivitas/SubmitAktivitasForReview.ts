@@ -37,8 +37,11 @@ export class SubmitAktivitasForReviewUseCase {
       }
 
       const lampiran = await this.lampiranRepo.findByAktivitasId(aktivitasId);
-      const activeCount = lampiran.filter((l) => l.status !== 'REJECTED').length;
-      if (activeCount < minLampiran) {
+      // Bukti ditolak yang tertinggal membuat verifikasi selalu kembali ke Revisi.
+      if (lampiran.some((l) => l.status === 'REJECTED')) {
+        return err(domainErrorFromMessage('Hapus bukti dukung yang ditolak sebelum mengirim verifikasi'));
+      }
+      if (lampiran.length < minLampiran) {
         return err(domainErrorFromMessage(`Minimal ${minLampiran} bukti dukung diperlukan sebelum submit review`));
       }
 

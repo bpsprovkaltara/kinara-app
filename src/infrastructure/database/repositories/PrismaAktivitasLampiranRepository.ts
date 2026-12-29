@@ -9,6 +9,7 @@ import {
   CreateLampiranDTO,
 } from '@/core/repositories/IAktivitasLampiranRepository';
 import { AktivitasLampiran } from '@/core/entities/AktivitasLampiran';
+import { STATUS_AKTIVITAS_BUKTI_TERKUNCI } from '@/core/services/hapus-bukti-dukung';
 
 export class PrismaAktivitasLampiranRepository implements IAktivitasLampiranRepository {
   constructor(private prisma: PrismaClient) {}
@@ -84,10 +85,20 @@ export class PrismaAktivitasLampiranRepository implements IAktivitasLampiranRepo
     return this.toDomain(row);
   }
 
-  async softDelete(id: string): Promise<void> {
-    await this.prisma.aktivitasLampiran.update({
-      where: { id },
-      data: { deletedAt: new Date() },
+  async softDeleteUnchanged(entity: AktivitasLampiran): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const deleted = await tx.aktivitasLampiran.updateMany({
+        where: {
+          id: entity.id,
+          status: entity.status as StatusLampiran,
+          deletedAt: null,
+          aktivitas: { status: { notIn: [...STATUS_AKTIVITAS_BUKTI_TERKUNCI] } },
+        },
+        data: { deletedAt: new Date() },
+      });
+      if (deleted.count !== 1) return false;
+      await tx.stagedUpload.deleteMany({ where: { lampiranId: entity.id } });
+      return true;
     });
   }
 

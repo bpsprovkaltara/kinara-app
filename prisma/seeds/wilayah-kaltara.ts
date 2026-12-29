@@ -3,10 +3,10 @@ import { JenisWilayah } from "@/infrastructure/database/prisma/generated-client"
 
 const WILAYAH_KALTARA = [
   { kodeBps: "6500", nama: "Kalimantan Utara", jenis: JenisWilayah.PROVINSI, parentKode: null },
-  { kodeBps: "6501", nama: "Bulungan", jenis: JenisWilayah.KABUPATEN, parentKode: "6500" },
-  { kodeBps: "6502", nama: "Malinau", jenis: JenisWilayah.KABUPATEN, parentKode: "6500" },
-  { kodeBps: "6503", nama: "Nunukan", jenis: JenisWilayah.KABUPATEN, parentKode: "6500" },
-  { kodeBps: "6504", nama: "Tana Tidung", jenis: JenisWilayah.KABUPATEN, parentKode: "6500" },
+  { kodeBps: "6501", nama: "Malinau", jenis: JenisWilayah.KABUPATEN, parentKode: "6500" },
+  { kodeBps: "6502", nama: "Bulungan", jenis: JenisWilayah.KABUPATEN, parentKode: "6500" },
+  { kodeBps: "6503", nama: "Tana Tidung", jenis: JenisWilayah.KABUPATEN, parentKode: "6500" },
+  { kodeBps: "6504", nama: "Nunukan", jenis: JenisWilayah.KABUPATEN, parentKode: "6500" },
   { kodeBps: "6571", nama: "Tarakan", jenis: JenisWilayah.KOTA, parentKode: "6500" },
 ] as const;
 

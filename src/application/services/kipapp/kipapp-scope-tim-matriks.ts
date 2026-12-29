@@ -1,6 +1,6 @@
 /**
  * Modul: handler scope `tim_matriks` (respons KIPAPP `/api/v1/timkerja/matriks`).
- * Satu entri = satu Tim beserta roster dan rantai RK Ketua, ditulis dalam satu transaksi.
+ * Satu entri = satu Tim beserta roster dan (selain level 1) rantai RK Ketua, ditulis dalam satu transaksi.
  */
 
 import {
@@ -11,7 +11,8 @@ import { singleUnits, type KipappScopeHandler } from '@/application/services/kip
 import {
   ensureRkKetuaChain,
   resolveOrganisasi,
-  resolvePegawai,
+  isNip18,
+  resolveRegisteredPegawai,
   resolvePeriode,
   upsertAnggotaTim,
   endMissingKipappMemberships,
@@ -63,8 +64,11 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
       pendingTeamChanges,
     );
 
-    const presentPegawaiIds = new Set<string>();
+    // Satu orang bisa muncul dua kali di roster dengan ID KIPAPP berbeda; ketua bila salah satunya ketua.
+    const isKetuaByPegawai = new Map<string, boolean>();
     const seenRkKetua = new Set<string>();
+    const unregistered = new Set<string>();
+    let adaIdentitasTakJelas = false;
     // Event changes keanggotaan DIBUFFER di sini, bukan dicatat segera per anggota — review P2
     // issue #57 (lihat komentar `upsertAnggotaTim` di kipapp-resolvers.ts): mencatat segera akan
     // mengunci kursor singleton sejak anggota pertama, padahal loop di bawah masih perlu
@@ -75,14 +79,31 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
       const jabatan = anggota.jabatanid
         ? await tx.jabatan.findFirst({ where: { kipappJabatanId: anggota.jabatanid } })
         : null;
-      const pegawai = await resolvePegawai(
+      const nip = anggota.nipbaru || anggota.niplama || '';
+      const pegawai = await resolveRegisteredPegawai(
         tx,
-        { kipappPegawaiId: anggota.pegawaiid, nip: anggota.nipbaru || anggota.niplama || '', jabatanId: jabatan?.id },
+        { kipappPegawaiId: anggota.pegawaiid, nip, nama: anggota.nama, jabatanId: jabatan?.id },
         c,
+        unregistered,
       );
-      presentPegawaiIds.add(pegawai.id);
-      await upsertAnggotaTim(tx, tim.id, pegawai.id, isFlagOn(anggota.isketua), c, pendingEvents);
+      if (!pegawai) {
+        adaIdentitasTakJelas ||= !isNip18(nip);
+        continue;
+      }
+      isKetuaByPegawai.set(pegawai.id, isKetuaByPegawai.get(pegawai.id) || isFlagOn(anggota.isketua));
+    }
+    for (const [pegawaiId, isKetua] of isKetuaByPegawai) {
+      await upsertAnggotaTim(tx, tim.id, pegawaiId, isKetua, c, pendingEvents);
+    }
 
+    // Pada tim level 1, KIPAPP mengisi `rkketuaid` matriks dengan ID proyek. RK Ketua tim itu
+    // dibuat dari scope `proyek`, yang membawa ID aslinya.
+    // Baris anggota biasa membawa teks RK miliknya sendiri di bawah `rkketuaid`, jadi nama RK Ketua
+    // hanya diambil dari baris ketua; teks anggota sekadar nama awal bila baris ketua tidak ada.
+    const anggotaBerRkKetua = parseLevel(entry.leveltim) === 1
+      ? []
+      : [...entry.anggota].sort((a, b) => Number(isFlagOn(b.isketua)) - Number(isFlagOn(a.isketua)));
+    for (const anggota of anggotaBerRkKetua) {
       for (const rk of anggota.rencanakinerja ?? []) {
         if (seenRkKetua.has(rk.rkketuaid)) continue;
         seenRkKetua.add(rk.rkketuaid);
@@ -90,7 +111,7 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
           tx,
           {
             kipappRkKetuaId: rk.rkketuaid,
-            name: rk.rencanakinerja,
+            name: isFlagOn(anggota.isketua) ? rk.rencanakinerja : undefined,
             fallbackName: rk.rencanakinerja,
             timId: tim.id,
             periodeId: periode.id,
@@ -106,12 +127,16 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
     // endMissingKipappMemberships bila berjalan) — early return sebelum titik itu akan
     // melewatkan entri TIM_DIUBAH yang dibuffer di upsertTim walau roster kosong (review
     // independen, issue #58).
-    const emptyRosterWarning =
+    // Begitu pula roster yang tidak bisa membuktikan siapa yang keluar: tidak ada anggota yang
+    // dikenali, atau ada baris tanpa NIP valid yang mungkin ID kedua milik anggota sekarang.
+    const alasanTidakMengakhiri =
       entry.anggota.length === 0
-        ? [`Daftar anggota tim KIPAPP ${entry.timkerjaid} kosong; keanggotaan tidak diakhiri`]
-        : undefined;
-    if (entry.anggota.length > 0) {
-      await endMissingKipappMemberships(tx, tim.id, presentPegawaiIds, c, pendingEvents);
+        ? 'kosong'
+        : isKetuaByPegawai.size === 0 || adaIdentitasTakJelas
+          ? 'belum lengkap dikenali'
+          : undefined;
+    if (!alasanTidakMengakhiri) {
+      await endMissingKipappMemberships(tx, tim.id, new Set(isKetuaByPegawai.keys()), c, pendingEvents);
     }
 
     // Kursor changes feed baru disentuh DI SINI — setelah SEMUA mutasi domain roster tim ini
@@ -126,8 +151,11 @@ export const timMatriksHandler: KipappScopeHandler<TimMatriksEntry, TimMatriksEn
     for (const event of pendingTeamChanges) {
       await recordTimTeamChange(tx, event);
     }
-    if (emptyRosterWarning) {
-      return { warnings: emptyRosterWarning };
-    }
+    return {
+      unregistered,
+      ...(alasanTidakMengakhiri
+        ? { warnings: [`Daftar anggota tim KIPAPP ${entry.timkerjaid} ${alasanTidakMengakhiri}; keanggotaan tidak diakhiri`] }
+        : {}),
+    };
   },
 };

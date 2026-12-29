@@ -31,6 +31,15 @@ function formatRange(range: DateRange | undefined): string {
   return `${format(range.from, fromFormat, { locale: id })} – ${format(range.to, 'dd MMM yyyy', { locale: id })}`
 }
 
+// Dua bulan bertumpuk lebih tinggi daripada layar ponsel, sehingga tombol navigasi bulan terpotong.
+const MIN_LEBAR = '(min-width: 640px)'
+const lebar = () => window.matchMedia?.(MIN_LEBAR).matches ?? true
+const pantauLebar = (ubah: () => void) => {
+  const media = window.matchMedia?.(MIN_LEBAR)
+  media?.addEventListener('change', ubah)
+  return () => media?.removeEventListener('change', ubah)
+}
+
 export function DateRangePicker({
   range,
   onChange,
@@ -40,6 +49,7 @@ export function DateRangePicker({
   clearable = true,
   ...triggerProps
 }: DateRangePickerProps) {
+  const duaBulan = React.useSyncExternalStore(pantauLebar, lebar, () => true)
   const isControlled = range !== undefined
   const [internalRange, setInternalRange] = React.useState<DateRange | undefined>(
     range ?? undefined
@@ -63,7 +73,7 @@ export function DateRangePicker({
             variant="outline"
             disabled={disabled}
             className={cn(
-              'w-full justify-start text-left font-medium border-border bg-background hover:bg-muted hover:border-border-strong transition-all shadow-sm group',
+              'w-full justify-start text-left font-medium border-border bg-background hover:bg-muted hover:border-border-strong transition-[color,background-color,border-color,box-shadow] duration-fast ease-out shadow-sm group',
               !actualRange?.from && 'text-muted-foreground font-normal',
               showClear && 'pr-8',
               className
@@ -73,16 +83,14 @@ export function DateRangePicker({
             <span className="flex-1 truncate">{displayText || placeholder}</span>
           </Button>
         </PopoverTrigger>
-        <PopoverContent
-          className="w-auto p-0 border-border shadow-xl animate-in fade-in slide-in-from-top-2 duration-200"
-          align="start"
-        >
+        <PopoverContent className="w-auto p-0 border-border shadow-xl" align="start">
           <Calendar
             mode="range"
             selected={actualRange}
+            defaultMonth={actualRange?.from}
             onSelect={handleSelect}
             autoFocus
-            numberOfMonths={2}
+            numberOfMonths={duaBulan ? 2 : 1}
             className="bg-background rounded-md"
           />
         </PopoverContent>

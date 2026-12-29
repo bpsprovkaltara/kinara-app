@@ -7,20 +7,12 @@
  */
 
 import { useState, useMemo, useEffect } from "react";
-import {
-  Plus,
-  Search,
-  Pencil,
-  Trash2,
-  FileText,
-  Target,
-  Loader2,
-  TrendingUp,
-  X,
-} from "lucide-react";
+import { Plus, Search, Pencil, Trash2, FileText, Target, Loader2 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 
-import { StatCard } from "@/presentation/components/shared/stat-card";
+import { StatStrip } from "@/presentation/components/shared/stat-strip";
+import { ClampedText } from "@/presentation/components/shared/clamped-text";
+import { ListTable } from "@/presentation/components/shared/list-table";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import { Badge } from "@/presentation/components/registry-ui/badge";
@@ -51,7 +43,6 @@ import {
   SelectValue,
 } from "@/presentation/components/registry-ui/select";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -285,7 +276,7 @@ function CreateIKUDialog({
               rows={3}
               placeholder="Deskripsi singkat (opsional)"
               {...register("description")}
-              className="w-full px-4 py-2.5 rounded-xl border border-border-subtle text-sm text-content-primary placeholder:text-content-tertiary hover:border-border-default focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
+              className="w-full px-4 py-2.5 rounded-xl border border-border-subtle text-sm text-content-primary placeholder:text-content-tertiary hover:border-border-default focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-[color,border-color,box-shadow] duration-fast ease-out resize-none"
             />
             <FormError message={errors.description?.message} />
           </div>
@@ -443,7 +434,7 @@ function EditIKUDialog({
               rows={3}
               placeholder="Deskripsi singkat (opsional)"
               {...register("description")}
-              className="w-full px-4 py-2.5 rounded-xl border border-border-subtle text-sm text-content-primary placeholder:text-content-tertiary hover:border-border-default focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
+              className="w-full px-4 py-2.5 rounded-xl border border-border-subtle text-sm text-content-primary placeholder:text-content-tertiary hover:border-border-default focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-[color,border-color,box-shadow] duration-fast ease-out resize-none"
             />
             <FormError message={errors.description?.message} />
           </div>
@@ -583,7 +574,6 @@ export default function IKUPage() {
         ? all.reduce((sum, iku) => sum + iku.target, 0) / all.length
         : 0;
     return {
-      total: all.length,
       avgTarget: avgTarget.toFixed(1),
       withTim: all.filter((iku) => iku.timId).length,
       noTim: all.filter((iku) => !iku.timId).length,
@@ -593,42 +583,6 @@ export default function IKUPage() {
   return (
     <>
       <div className="space-y-6">
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            title="Total IKU"
-            value={stats.total}
-            icon={FileText}
-            iconBgColor="bg-surface-sunken"
-            iconColor="text-content-primary"
-            subtitle="Periode aktif"
-          />
-          <StatCard
-            title="Rata-rata Target"
-            value={`${stats.avgTarget}%`}
-            icon={Target}
-            iconBgColor="bg-feedback-info-bg"
-            iconColor="text-feedback-info"
-            subtitle="Target pencapaian"
-          />
-          <StatCard
-            title="Dengan Tim"
-            value={stats.withTim}
-            icon={TrendingUp}
-            iconBgColor="bg-feedback-success-bg"
-            iconColor="text-feedback-success"
-            subtitle="Assigned ke tim"
-          />
-          <StatCard
-            title="Tanpa Tim"
-            value={stats.noTim}
-            icon={FileText}
-            iconBgColor="bg-surface-sunken"
-            iconColor="text-content-secondary"
-            subtitle="Belum assigned"
-          />
-        </div>
-
         {/* Search, Filter & Actions */}
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -681,6 +635,18 @@ export default function IKUPage() {
           </Button>
         </div>
 
+        {ikuList.length > 0 && (
+          <StatStrip
+            label="Ringkasan IKU"
+            items={[
+              { label: "Rata-rata target", value: `${stats.avgTarget}%` },
+              { label: "Dengan tim", value: stats.withTim },
+              { label: "Tanpa tim", value: stats.noTim },
+            ]}
+            note={totalPages > 1 ? "di halaman ini" : undefined}
+          />
+        )}
+
         {/* Table */}
         <Card variant="surface" className="overflow-hidden">
           {isLoading ? (
@@ -708,50 +674,41 @@ export default function IKUPage() {
             />
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <ListTable>
                 <TableHeader>
                   <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-20">
-                      Kode
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                       Nama IKU
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                       Tim
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-28 text-center">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28 text-center">
                       Target
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-24 text-center">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-24 text-center">
                       RK Ketua
                     </TableHead>
-                    <TableHead className="px-6 w-12" />
+                    <TableHead className="px-3 w-12" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {ikuList.map((iku) => (
                     <TableRow key={iku.id} className="hover:bg-surface-canvas/50">
-                      <TableCell className="px-6 py-4">
-                        <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-primary text-primary-foreground text-xs font-bold whitespace-nowrap">
-                          {iku.code}
-                        </span>
-                      </TableCell>
-                      <TableCell className="px-6 py-4">
-                        <div>
-                          <p className="font-medium text-content-primary">
+                      <TableCell className="px-3 py-4">
+                        <div className="min-w-48">
+                          <ClampedText textClassName="font-medium text-content-primary">
                             {iku.name}
-                          </p>
-                          {iku.description && (
-                            <p className="text-xs text-content-secondary mt-0.5 line-clamp-1">
-                              {iku.description}
-                            </p>
-                          )}
+                            {iku.description && (
+                              <span className="mt-0.5 block text-xs font-normal text-content-secondary">{iku.description}</span>
+                            )}
+                          </ClampedText>
+                          <p className="mt-0.5 text-xs text-content-secondary">{iku.code}</p>
                         </div>
                       </TableCell>
-                      <TableCell className="px-6 py-4">
+                      <TableCell data-label="Tim" className="px-3 py-4">
                         {iku.tim?.name ? (
-                          <p className="text-sm text-content-primary">
+                          <p className="min-w-28 text-sm text-content-primary">
                             {iku.tim.name}
                           </p>
                         ) : (
@@ -760,7 +717,7 @@ export default function IKUPage() {
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-center">
+                      <TableCell data-label="Target" className="px-3 py-4 text-center">
                         <Badge
                           variant="outline"
                           className="bg-feedback-info-bg text-feedback-info border-feedback-info/30 rounded-full text-xs font-semibold"
@@ -768,7 +725,7 @@ export default function IKUPage() {
                           {iku.target}%
                         </Badge>
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-center">
+                      <TableCell data-label="RK Ketua" className="px-3 py-4 text-center">
                         <Badge
                           variant="outline"
                           className="bg-surface-sunken text-content-secondary border-border-default rounded-full text-[11px]"
@@ -776,7 +733,7 @@ export default function IKUPage() {
                           {iku._count?.rkKetua ?? 0}
                         </Badge>
                       </TableCell>
-                      <TableCell className="px-6 py-4">
+                      <TableCell className="px-3 py-4">
                         <TooltipProvider delayDuration={300}>
                           <div className="flex items-center gap-1">
                             <Tooltip>
@@ -811,7 +768,7 @@ export default function IKUPage() {
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </ListTable>
             </div>
           )}
 

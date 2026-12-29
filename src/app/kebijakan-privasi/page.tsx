@@ -1,8 +1,9 @@
 /**
  * Modul: Halaman publik: /kebijakan-privasi
  * Tanggung jawab: Kebijakan privasi Kinara yang bisa dibuka tanpa login, untuk layar
- *   persetujuan Google OAuth. Isinya harus mengikuti perilaku kode login Google dan
- *   unggah Google Drive; ubah halaman ini bila scope atau penyimpanan token berubah.
+ *   persetujuan Google OAuth dan Chrome Web Store. Isinya harus mengikuti perilaku kode login
+ *   Google, unggah Google Drive, dan ekstensi KIPAPP; ubah halaman ini bila scope, izin
+ *   ekstensi, atau penyimpanan token berubah.
  *   Teks dalam kurung siku adalah isian yang wajib dilengkapi pengelola sebelum dipakai.
  */
 
@@ -61,7 +62,7 @@ export default function KebijakanPrivasiPage() {
 
       <Bagian judul="Google Drive untuk bukti dukung">
         <p>
-          Bila Anda menghubungkan Google Drive, Kinara hanya meminta izin <code>drive.file</code>. Dengan izin ini Kinara
+          Google Drive perlu dihubungkan untuk mengunggah berkas bukti dukung; menempel tautan tidak memerlukannya. Kinara hanya meminta izin <code>drive.file</code>. Dengan izin ini Kinara
           hanya dapat melihat dan mengelola berkas yang dibuat Kinara di Drive Anda, bukan berkas Drive Anda yang lain.
         </p>
         <ul className="list-disc space-y-1 pl-5">
@@ -75,6 +76,10 @@ export default function KebijakanPrivasiPage() {
             unggah data pribadi responden atau pegawai lain.
           </li>
           <li>Tautan berkas disimpan di Kinara sebagai bukti dukung aktivitas Anda.</li>
+          <li>
+            Bila bukti dukung dihapus di Kinara, berkasnya dihapus permanen dari Drive Anda. Bukti yang ditolak juga bisa
+            dihapus anggota lain pada rencana kinerja yang sama. Kinara tetap menyimpan catatan penghapusannya.
+          </li>
           <li>
             Kinara menyimpan token pembaruan (refresh token) Google dalam bentuk terenkripsi untuk mengunggah atas nama
             Anda. Token akses jangka pendek hanya disimpan di memori server.
@@ -91,6 +96,35 @@ export default function KebijakanPrivasiPage() {
         <p>
           Memutus koneksi tidak menghapus berkas yang sudah ada di Drive Anda, dan tautan bukti dukung yang sudah tersimpan
           tetap bisa dibuka sampai Anda menghapus atau berhenti membagikan berkasnya.
+        </p>
+      </Bagian>
+
+      <Bagian judul="Ekstensi Kinara KIPAPP Bridge">
+        <p>
+          Ekstensi peramban ini punya satu tujuan: mengimpor data kinerja dari KIPAPP ke Kinara. Ekstensi hanya bekerja di
+          situs KIPAPP (<code>kipapp.bps.go.id</code>) dan hanya menerima perintah dari situs Kinara. Ekstensi tidak
+          membaca situs lain atau riwayat penelusuran Anda.
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            <strong>Sesi KIPAPP.</strong> Ekstensi membaca token login dari permintaan halaman KIPAPP yang Anda buka.
+            Token disimpan sementara di memori peramban, hilang saat peramban ditutup, hanya dipakai untuk mengambil data
+            dari KIPAPP, dan tidak pernah dikirim ke Kinara. Ekstensi tidak membaca kata sandi Anda.
+          </li>
+          <li>
+            <strong>Identitas.</strong> NIP pada sesi KIPAPP dikirim ke halaman Kinara untuk memastikan akun KIPAPP dan
+            akun Kinara milik orang yang sama.
+          </li>
+          <li>
+            <strong>Data kinerja.</strong> Saat Anda menekan tombol impor, data tim, proyek, dan rencana kinerja yang
+            boleh dilihat akun KIPAPP Anda dikirim ke Kinara dan disimpan di sana. Data itu memuat nama, NIP, dan jabatan
+            anggotanya.
+          </li>
+        </ul>
+        <p>
+          Data dari ekstensi tidak dijual, tidak dipakai untuk iklan, dan tidak diberikan kepada pihak lain. Penggunaannya
+          mengikuti <em>Chrome Web Store User Data Policy</em>, termasuk persyaratan Penggunaan Terbatas (
+          <em>Limited Use</em>). Anda bisa menghentikannya kapan saja dengan menghapus ekstensi dari peramban.
         </p>
       </Bagian>
 

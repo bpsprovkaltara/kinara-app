@@ -7,10 +7,13 @@
  * - KEPALA / Kepala Prov (jenisSatker = PROVINSI atau memiliki turunan):
  *   write = [unit sendiri], read = [unit sendiri, ...semua turunan langsung]
  *
+ * - Super Admin: write & read = semua satker aktif
+ *
  * Digunakan di route IKU untuk memfilter akses lintas satker.
  */
 
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { isSuperAdmin } from '@/application/policies/role-policy';
 
 export interface UnitScope {
   /** Unit yang boleh di-CRUD (write). */
@@ -83,4 +86,15 @@ type SessionWithUnitKerja = {
  */
 export function getUnitKerjaIdFromSession(session: SessionWithUnitKerja): string | undefined {
   return session?.user?.pegawai?.unitKerja?.id ?? undefined;
+}
+
+/** Lingkup unit untuk aktor session: Super Admin membaca dan menulis semua satker aktif. */
+export async function unitScopeForSession(
+  prisma: PrismaClient,
+  session: SessionWithUnitKerja & Parameters<typeof isSuperAdmin>[0],
+): Promise<UnitScope> {
+  if (!isSuperAdmin(session)) return unitScopeOf(prisma, getUnitKerjaIdFromSession(session));
+  const units = await prisma.unitKerja.findMany({ where: { deletedAt: null }, select: { id: true } });
+  const unitIds = units.map((unit) => unit.id);
+  return { writeUnitIds: unitIds, readUnitIds: unitIds, isProvinsi: true };
 }

@@ -65,12 +65,12 @@ describe('KIPAPP import proyek', () => {
     // dalam suite penuh di WSL; batas default 5000 ms membuatnya flaky.
   }, 15_000);
 
-  it('fails only the entry whose NIP is absent from Menara, with sync guidance', async () => {
+  it('reports a member absent from Menara with sync guidance without failing the project', async () => {
     const payload = JSON.parse(readFileSync(fixturePath, 'utf-8'));
     payload[0].anggota = [{ ...payload[0].anggota[0], pegawaiid: 'missing-menara-test', nipbaru: '198001012000011999' }];
     const result = await service.importPayload({ scope: 'proyek', source: 'test', payload, externalKey: 'missing-menara-test' });
     expect(result.status).toBe('PARTIAL');
     expect(result.errorDetails).toEqual([expect.objectContaining({ entryIndex: 0, code: 'PEGAWAI_UNRESOLVED' })]);
-    expect(result.errorMessage).toMatch(/belum tersedia dari Menara.*sync Menara/i);
+    expect(result.errorMessage).toMatch(/belum terdaftar di Kinara.*sync Menara/i);
   });
 });

@@ -5,7 +5,7 @@
  */
 
 export const KIPAPP_BRIDGE_PROTOCOL_VERSION = 1 as const;
-export const KIPAPP_EXTENSION_VERSION = '0.1.0';
+export const KIPAPP_EXTENSION_VERSION = '0.2.0';
 export const DEFAULT_KIPAPP_BASE_URL = 'https://kipapp.bps.go.id';
 
 export const KIPAPP_BRIDGE_COMMANDS = [
@@ -113,6 +113,7 @@ export type KipappBridgeRequest =
 
 export const DEFAULT_ALLOWED_KINARA_ORIGINS: readonly string[] = [
   'http://localhost:3000',
+  'https://kinara.kaltarastats.id',
   'https://kinara.bps.go.id',
   'https://*.kinara.bps.go.id',
 ];

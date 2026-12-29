@@ -31,18 +31,20 @@ describe('resolver KIPAPP M1', () => {
     expect(again).toEqual({ inserted: 0, updated: 0, skipped: 1 });
   });
 
-  it('menolak NIP yang sudah tertaut ke ID KIPAPP lain', async () => {
-    await prisma.pegawai.update({ where: { nip: conflicting.nipbaru }, data: { kipappPegawaiId: `lain-${graph.prefix}` } });
-    await expect(
-      prisma.$transaction((tx) => resolvePegawai(tx, { kipappPegawaiId: conflicting.pegawaiid, nip: conflicting.nipbaru }, emptyEntityCounters())),
-    ).rejects.toMatchObject({ code: 'OWNERSHIP_CONFLICT' });
+  it('ID KIPAPP kedua untuk NIP yang sama → pegawai yang sama, tautan pertama tidak ditimpa', async () => {
+    const before = await prisma.pegawai.update({ where: { nip: conflicting.nipbaru }, data: { kipappPegawaiId: `lain-${graph.prefix}` } });
+    const c = emptyEntityCounters();
+    const found = await prisma.$transaction((tx) => resolvePegawai(tx, { kipappPegawaiId: conflicting.pegawaiid, nip: conflicting.nipbaru }, c));
+    expect(found.id).toBe(before.id);
+    expect(c).toEqual({ inserted: 0, updated: 0, skipped: 1 });
+    expect((await prisma.pegawai.findUniqueOrThrow({ where: { id: before.id } })).kipappPegawaiId).toBe(`lain-${graph.prefix}`);
   });
 
   it('NIP tidak valid atau belum ada di Menara → PEGAWAI_UNRESOLVED', async () => {
     for (const nip of ['123', `1980${graph.prefix.padStart(10, '0')}9999`]) {
       await expect(
         prisma.$transaction((tx) => resolvePegawai(tx, { kipappPegawaiId: `x${graph.prefix}`, nip }, emptyEntityCounters())),
-      ).rejects.toMatchObject({ code: 'PEGAWAI_UNRESOLVED', message: expect.stringMatching(/sync Menara/) });
+      ).rejects.toMatchObject({ code: 'PEGAWAI_UNRESOLVED', message: expect.stringMatching(/belum terdaftar di Kinara/) });
     }
   });
 
@@ -121,6 +123,27 @@ describe('resolver KIPAPP M1', () => {
     await expect(
       prisma.$transaction((tx) => resolveOrganisasi(tx, { unitkerjaid: `uk-lain-${rnd}`, kodeunitkerja: code }, emptyEntityCounters())),
     ).rejects.toMatchObject({ code: 'OWNERSHIP_CONFLICT' });
+  });
+
+  it.each([
+    ['tanpa kode (tim_matriks)', {}],
+    ['dengan kode KIPAPP (proyek)', { kodeunitkerja: '92000' }],
+  ])('organisasi: satker BPS-KALTARA lokal yang belum berjangkar ditautkan, bukan diduplikasi — %s', async (_label, extra) => {
+    class Rollback extends Error {}
+    // Unit `100` dipakai bersama tes lain, jadi seluruh skenario dibatalkan di akhir.
+    await expect(prisma.$transaction(async (tx) => {
+      await tx.unitKerja.updateMany({ where: { kipappUnitKerjaId: '100' }, data: { kipappUnitKerjaId: null } });
+      const local =
+        (await tx.unitKerja.findFirst({ where: { code: 'BPS-KALTARA', deletedAt: null } })) ??
+        (await tx.unitKerja.create({ data: { name: 'Satker Lokal', code: 'BPS-KALTARA' } }));
+      const before = await tx.unitKerja.count();
+
+      const { unitKerja } = await resolveOrganisasi(tx, { unitkerjaid: '100', ...extra }, emptyEntityCounters());
+
+      expect(unitKerja).toMatchObject({ id: local.id, name: local.name, kipappUnitKerjaId: '100' });
+      expect(await tx.unitKerja.count()).toBe(before);
+      throw new Rollback();
+    })).rejects.toBeInstanceOf(Rollback);
   });
 
   it('rantai RK Ketua: IKU stub dengan periode berbeda → HIERARCHY_CONFLICT', async () => {

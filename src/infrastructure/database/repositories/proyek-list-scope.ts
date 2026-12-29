@@ -6,6 +6,7 @@
  */
 
 import type { Prisma } from '@/infrastructure/database/prisma/generated-client';
+import { isAdminRole } from '@/shared/constants/role.constants';
 
 /** Konteks scope domain (bebas tipe Prisma) yang dikirim dari route. */
 export interface ProyekListScope {
@@ -14,8 +15,6 @@ export interface ProyekListScope {
   unitKerjaId: string | null;
 }
 
-const ADMIN_ROLES = new Set(['KEPALA', 'UMUM']);
-
 /**
  * Membangun klausa WHERE Prisma untuk membatasi daftar Proyek
  * sesuai scope aktor (admin: semua; pegawai: terlibat langsung).
@@ -23,7 +22,7 @@ const ADMIN_ROLES = new Set(['KEPALA', 'UMUM']);
 export function buildProyekScopeWhere(
   scope: ProyekListScope,
 ): Prisma.ProyekWhereInput {
-  if (ADMIN_ROLES.has(scope.role)) return {};
+  if (isAdminRole(scope.role)) return {};
 
   // Pegawai biasa: hanya proyek yang ia terlibat sebagai PIC, anggota RK, atau anggota tim ketua
   const pegawaiId = scope.pegawaiId;

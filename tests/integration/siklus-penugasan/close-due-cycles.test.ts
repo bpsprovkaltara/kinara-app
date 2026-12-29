@@ -196,24 +196,62 @@ describe('CloseDueCyclesForActiveTims', () => {
     });
     const aktId = akt.value.aktivitas!.id;
 
-    // Jumlah siklus sebelum close
-    const beforeCount = await prisma.siklusPenugasan.count({
-      where: { timId, jenis: 'MINGGUAN', deletedAt: null },
-    });
-
     // Close pada 2 Agt (endDate = 1 Agt sudah lewat)
     const closeUseCase = buildCloseDueUseCase();
     const result = await closeUseCase.execute(new Date('2026-08-02'), 'MINGGUAN');
     expect(result.ok).toBe(true);
 
-    // Siklus baru tidak dibuat (next Sunday = 2 Agt, bulan Agustus ≠ Juli)
-    const afterCount = await prisma.siklusPenugasan.count({
-      where: { timId, jenis: 'MINGGUAN', deletedAt: null },
+    // Siklus minggu 2 Agt tidak dibuat (bulan Agustus ≠ Juli)
+    const augustWeek = await prisma.siklusPenugasan.count({
+      where: { timId, jenis: 'MINGGUAN', startDate: new Date('2026-08-02'), deletedAt: null },
     });
-    expect(afterCount).toBe(beforeCount); // tidak bertambah
+    expect(augustWeek).toBe(0);
 
     // Tugas tetap di siklus aslinya (carry-over tidak terjadi karena tidak ada siklus berikut)
     const after = await aktivitasRepo.findById(aktId);
     expect(after?.siklusId).toBe(s4.value.siklus!.id);
+  });
+
+  it('siklus DRAFT yang tak pernah dirilis ikut ditutup dan minggu berikutnya dirilis', async () => {
+    const siklusRepo = new PrismaSiklusPenugasanRepository(prisma);
+    const createSiklus = new CreateSiklusPenugasanUseCase(siklusRepo);
+    const created = await createSiklus.execute({
+      timId,
+      periodeKinerjaId: periodeId,
+      jenis: 'MINGGUAN',
+      startDate: new Date('2026-09-06'),
+      endDate: new Date('2026-09-12'),
+    });
+    expect(created.ok).toBe(true);
+    const draftId = created.value.siklus!.id;
+
+    // 13 Sep 00.05 WITA = 12 Sep 16.05 UTC
+    const result = await buildCloseDueUseCase().execute(new Date('2026-09-12T16:05:00Z'), 'MINGGUAN');
+    expect(result.ok).toBe(true);
+
+    const draftAfter = await prisma.siklusPenugasan.findUniqueOrThrow({ where: { id: draftId } });
+    expect(draftAfter.status).toBe('DITUTUP');
+    const next = await prisma.siklusPenugasan.findFirstOrThrow({
+      where: { timId, jenis: 'MINGGUAN', startDate: new Date('2026-09-13'), deletedAt: null },
+    });
+    expect(next.status).toBe('DIRILIS');
+  });
+
+  it('Sabtu siang WITA: siklus yang berakhir hari itu belum ditutup', async () => {
+    const siklusRepo = new PrismaSiklusPenugasanRepository(prisma);
+    const created = await new CreateSiklusPenugasanUseCase(siklusRepo).execute({
+      timId,
+      periodeKinerjaId: periodeId,
+      jenis: 'MINGGUAN',
+      startDate: new Date('2026-10-04'),
+      endDate: new Date('2026-10-10'),
+    });
+    expect(created.ok).toBe(true);
+    await new ReleaseSiklusPenugasanUseCase(siklusRepo).execute(created.value.siklus!.id, ketuaPegawaiId);
+
+    // Sabtu 10 Okt 12.00 WITA = 04.00 UTC
+    await buildCloseDueUseCase().execute(new Date('2026-10-10T04:00:00Z'), 'MINGGUAN');
+    const row = await prisma.siklusPenugasan.findUniqueOrThrow({ where: { id: created.value.siklus!.id } });
+    expect(row.status).toBe('DIRILIS');
   });
 });

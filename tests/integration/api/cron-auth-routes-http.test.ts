@@ -14,6 +14,7 @@ beforeAll(async () => {
   Object.assign(routes, {
     'integrations/menara': (await import('@/app/api/v1/cron/integrations/menara/route')).POST,
     'notifikasi/deadline': (await import('@/app/api/v1/cron/notifikasi/deadline/route')).POST,
+    'notifikasi/whatsapp': (await import('@/app/api/v1/cron/notifikasi/whatsapp/route')).POST,
     'penugasan/auto-assess': (await import('@/app/api/v1/cron/penugasan/auto-assess/route')).POST,
     'penugasan/close-cycles': (await import('@/app/api/v1/cron/penugasan/close-cycles/route')).POST,
     'penugasan/open-cycles': (await import('@/app/api/v1/cron/penugasan/open-cycles/route')).POST,

@@ -72,12 +72,14 @@ describe('GoogleDriveClient', () => {
   });
 
   it('membagikan lihat saja tanpa ditemukan pencarian, menghapus, dan memetakan status gagal', async () => {
-    const { fetchImpl, calls } = queueFetch([jsonResponse({ id: 'perm' }), new Response(null, { status: 204 }), jsonResponse({}, 403)]);
+    const { fetchImpl, calls } = queueFetch([jsonResponse({ id: 'perm' }), new Response(null, { status: 204 }), jsonResponse({}, 403), jsonResponse({}, 404)]);
     const client = new GoogleDriveClient(fetchImpl);
     await client.shareAnyoneReader('at', 'file-1');
     expect(JSON.parse(String(calls[0].body))).toEqual({ type: 'anyone', role: 'reader', allowFileDiscovery: false });
     await client.deleteFile('at', 'file-1');
     expect(calls[1].method).toBe('DELETE');
     await expect(client.shareAnyoneReader('at', 'file-1')).rejects.toMatchObject({ status: 403 });
+    // 404 berarti akun ini tidak melihat berkasnya, bukan bukti berkas sudah hilang.
+    await expect(client.deleteFile('at', 'file-1')).rejects.toMatchObject({ status: 404 });
   });
 });

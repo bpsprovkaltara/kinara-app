@@ -4,8 +4,8 @@ import type { IMenaraSyncRepository } from '@/core/repositories/IMenaraSyncRepos
 
 const repo = (overrides: Partial<IMenaraSyncRepository> = {}): IMenaraSyncRepository => ({
   acquireLease: vi.fn().mockResolvedValue({ token: 'lease', cursor: '4' }),
-  renewLease: vi.fn().mockResolvedValue(undefined), applyIncrementalPage: vi.fn().mockResolvedValue({ created: 0, adopted: 0, updated: 1, deactivated: 0, unchanged: 0, unknownTombstones: 0 }),
-  inspectSnapshot: vi.fn().mockResolvedValue({ unmatchedUnits: [], identityConflicts: [] }), applySnapshotPage: vi.fn().mockResolvedValue({ created: 0, adopted: 0, updated: 0, deactivated: 0, unchanged: 0, unknownTombstones: 0 }),
+  renewLease: vi.fn().mockResolvedValue(undefined), applyIncrementalPage: vi.fn().mockResolvedValue({ created: 0, adopted: 0, updated: 1, deactivated: 0, unchanged: 0, unknownTombstones: 0, conflicts: 0 }),
+  inspectSnapshot: vi.fn().mockResolvedValue({ unmatchedUnits: [], identityConflicts: [] }), applySnapshotPage: vi.fn().mockResolvedValue({ created: 0, adopted: 0, updated: 0, deactivated: 0, unchanged: 0, unknownTombstones: 0, conflicts: 0 }),
   reconcileSnapshot: vi.fn().mockResolvedValue(0), complete: vi.fn().mockResolvedValue(undefined), fail: vi.fn().mockResolvedValue(undefined), ...overrides,
 });
 

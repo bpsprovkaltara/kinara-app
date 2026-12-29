@@ -12,8 +12,10 @@ import { UserPlus, Loader2, Activity, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
+import { ClampedText } from "@/presentation/components/shared/clamped-text";
+import { ListTable } from "@/presentation/components/shared/list-table";
+import { DateField } from "@/presentation/components/shared/date-field";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -196,15 +198,15 @@ export function KegiatanExpandedRow({
           <p className="text-xs text-muted-foreground">Belum ada aktivitas.</p>
         ) : (
           <div className="rounded-xl border border-border overflow-hidden bg-card">
-            <Table>
+            <ListTable>
               <TableHeader>
                 <TableRow className="bg-muted/50 hover:bg-muted/50">
-                  <TableHead className="text-muted-foreground text-xs px-4 py-2">Aktivitas</TableHead>
-                  <TableHead className="text-muted-foreground text-xs px-4 py-2">Status</TableHead>
-                  <TableHead className="text-muted-foreground text-xs px-4 py-2">Pelaksana</TableHead>
-                  <TableHead className="text-muted-foreground text-xs px-4 py-2">Target</TableHead>
-                  <TableHead className="text-muted-foreground text-xs px-4 py-2">Tenggat</TableHead>
-                  <TableHead className="text-muted-foreground text-xs px-4 py-2 text-right">Aksi</TableHead>
+                  <TableHead className="text-muted-foreground text-xs px-3 py-2">Aktivitas</TableHead>
+                  <TableHead className="text-muted-foreground text-xs px-3 py-2">Status</TableHead>
+                  <TableHead className="text-muted-foreground text-xs px-3 py-2">Pelaksana</TableHead>
+                  <TableHead className="text-muted-foreground text-xs px-3 py-2">Target</TableHead>
+                  <TableHead className="text-muted-foreground text-xs px-3 py-2">Tenggat</TableHead>
+                  <TableHead className="text-muted-foreground text-xs px-3 py-2 text-right">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -213,27 +215,27 @@ export function KegiatanExpandedRow({
                   const rka = rkAnggotaList.find((r) => r.id === krga?.rkAnggotaId);
                   return (
                     <TableRow key={akt.id} className="hover:bg-muted/30">
-                      <TableCell className="px-4 py-2.5">
-                        <p className="text-sm font-medium text-foreground">{akt.name}</p>
+                      <TableCell className="px-3 py-2.5">
+                        <ClampedText className="min-w-48" textClassName="text-sm font-medium text-foreground">{akt.name}</ClampedText>
                         {akt.code && <p className="text-xs font-mono text-muted-foreground">{akt.code}</p>}
                       </TableCell>
-                      <TableCell className="px-4 py-2.5">
+                      <TableCell data-label="Status" className="px-3 py-2.5">
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusColors[akt.status] ?? "bg-muted text-muted-foreground"}`}>
                           {akt.status}
                         </span>
                       </TableCell>
-                      <TableCell className="px-4 py-2.5 text-xs text-muted-foreground">
+                      <TableCell data-label="Pelaksana" className="px-3 py-2.5 text-xs text-muted-foreground">
                         {akt.rkAnggota?.rkAnggota?.anggota?.[0]?.pegawai?.namaLengkap ?? rka?.name ?? "-"}
                       </TableCell>
-                      <TableCell className="px-4 py-2.5 text-xs text-muted-foreground">
+                      <TableCell data-label="Target" className="px-3 py-2.5 text-xs text-muted-foreground">
                         {akt.jumlahTarget ? `${Number(akt.jumlahTarget)} ${akt.satuanTarget ?? ""}` : "-"}
                       </TableCell>
-                      <TableCell className="px-4 py-2.5 text-xs text-muted-foreground">
+                      <TableCell data-label="Tenggat" className="px-3 py-2.5 text-xs text-muted-foreground">
                         {akt.dueDate ? new Date(akt.dueDate).toLocaleDateString("id-ID") : "-"}
                       </TableCell>
-                      <TableCell className="px-4 py-2.5 text-right">
+                      <TableCell className="px-3 py-2.5 text-right">
                         {!readOnly && (
-                          <>
+                          <div className="flex justify-end">
                           <Button
                             variant="ghost" size="sm" className="h-7 w-7 p-0"
                             aria-label={`Edit aktivitas ${akt.name}`}
@@ -259,14 +261,14 @@ export function KegiatanExpandedRow({
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>
-                          </>
+                          </div>
                         )}
                       </TableCell>
                     </TableRow>
                   );
                 })}
               </TableBody>
-            </Table>
+            </ListTable>
           </div>
         )}
       </div>
@@ -336,7 +338,7 @@ export function KegiatanExpandedRow({
                 placeholder="Nama aktivitas"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <Label>Output</Label>
                 <Select value={aktForm.output} onValueChange={(v) => setAktForm((f) => ({ ...f, output: v }))}>
@@ -352,10 +354,14 @@ export function KegiatanExpandedRow({
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <Label>Tenggat</Label>
-                <Input type="date" className="rounded-xl border-border mt-1" value={aktForm.dueDate} onChange={(e) => setAktForm((f) => ({ ...f, dueDate: e.target.value }))} />
-              </div>
+              <DateField
+                id="tambah-aktivitas-tenggat"
+                label="Tenggat"
+                value={aktForm.dueDate}
+                onChange={(v) => setAktForm((f) => ({ ...f, dueDate: v }))}
+                className="space-y-1"
+                triggerClassName="rounded-xl"
+              />
             </div>
           </div>
           <DialogFooter>
@@ -379,7 +385,7 @@ export function KegiatanExpandedRow({
               <Label>Nama Aktivitas</Label>
               <Input className="rounded-xl border-border mt-1" value={aktForm.name} onChange={(e) => setAktForm((f) => ({ ...f, name: e.target.value }))} />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <Label>Status</Label>
                 <Select value={aktForm.status} onValueChange={(v) => setAktForm((f) => ({ ...f, status: v }))}>
@@ -392,10 +398,14 @@ export function KegiatanExpandedRow({
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <Label>Tenggat</Label>
-                <Input type="date" className="rounded-xl border-border mt-1" value={aktForm.dueDate} onChange={(e) => setAktForm((f) => ({ ...f, dueDate: e.target.value }))} />
-              </div>
+              <DateField
+                id="ubah-aktivitas-tenggat"
+                label="Tenggat"
+                value={aktForm.dueDate}
+                onChange={(v) => setAktForm((f) => ({ ...f, dueDate: v }))}
+                className="space-y-1"
+                triggerClassName="rounded-xl"
+              />
             </div>
           </div>
           <DialogFooter>

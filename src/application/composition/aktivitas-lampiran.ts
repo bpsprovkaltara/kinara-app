@@ -9,6 +9,9 @@ import { PrismaAktivitasRepository } from '@/infrastructure/database/repositorie
 import { PrismaKategoriPekerjaanRepository } from '@/infrastructure/database/repositories/PrismaKategoriPekerjaanRepository';
 import { CreateAktivitasLampiranUseCase } from '@/core/use-cases/aktivitas-lampiran/CreateAktivitasLampiran';
 import { ListAktivitasLampiranUseCase } from '@/core/use-cases/aktivitas-lampiran/ListAktivitasLampiran';
+import { DeleteAktivitasLampiranUseCase } from '@/core/use-cases/aktivitas-lampiran/DeleteAktivitasLampiran';
+import { StoredEvidenceFileRemover } from '@/infrastructure/uploads/evidence-file-remover';
+import { resolveDriveEvidenceStorage } from '@/application/composition/google-drive';
 import { ApproveAktivitasLampiranUseCase } from '@/core/use-cases/aktivitas-lampiran/ApproveAktivitasLampiran';
 import { RejectAktivitasLampiranUseCase } from '@/core/use-cases/aktivitas-lampiran/RejectAktivitasLampiran';
 import { SubmitAktivitasForReviewUseCase } from '@/core/use-cases/aktivitas/SubmitAktivitasForReview';
@@ -30,7 +33,15 @@ export function resolveCreateAktivitasLampiranUseCase() {
 }
 
 export function resolveListAktivitasLampiranUseCase() {
-  return new ListAktivitasLampiranUseCase(lampiranRepo());
+  return new ListAktivitasLampiranUseCase(aktivitasRepo(), lampiranRepo());
+}
+
+export function resolveDeleteAktivitasLampiranUseCase() {
+  return new DeleteAktivitasLampiranUseCase(
+    aktivitasRepo(),
+    lampiranRepo(),
+    new StoredEvidenceFileRemover(resolveDriveEvidenceStorage()),
+  );
 }
 
 export function resolveApproveAktivitasLampiranUseCase() {

@@ -8,18 +8,11 @@
 
 import { use } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  Printer,
-  Loader2,
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  Target,
-} from "lucide-react";
+import { ArrowLeft, Printer, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { Card } from "@/presentation/components/registry-ui/card";
 import { Badge } from "@/presentation/components/registry-ui/badge";
+import { StatStrip } from "@/presentation/components/shared/stat-strip";
 import { useLaporanBulanan } from "@/presentation/hooks/use-laporan-bulanan";
 import type {
   LaporanTimSnapshot,
@@ -135,51 +128,20 @@ export default function LaporanBulananDetailPage({
           </p>
         </div>
 
-        {/* Ringkasan statistik */}
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {[
-            {
-              label: "Total Aktivitas",
-              value: laporan.totalAktivitas,
-              icon: <Target className="h-4 w-4 text-content-secondary" />,
-            },
-            {
-              label: "Selesai",
-              value: laporan.aktivitasSelesai,
-              icon: <CheckCircle2 className="h-4 w-4 text-feedback-success" />,
-            },
-            {
-              label: "% Penyelesaian",
-              value: `${laporan.persenPenyelesaian.toFixed(1)}%`,
-              icon: <Clock className="h-4 w-4 text-feedback-info" />,
-            },
-            {
-              label: "Total Proyek",
-              value: laporan.totalProyek,
-              icon: <Target className="h-4 w-4 text-brand-primary" />,
-            },
-          ].map((stat) => (
-            <Card key={stat.label} className="p-4 print-card">
-              <div className="flex items-center gap-2 mb-1">
-                {stat.icon}
-                <span className="text-xs text-content-secondary">{stat.label}</span>
-              </div>
-              <p className="text-2xl font-bold text-content-primary">{stat.value}</p>
-            </Card>
-          ))}
-        </div>
-
-        {/* Progress bar global */}
-        <Card className="p-4 print-card">
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm font-medium text-content-primary">Progress Keseluruhan</span>
-            <span className="text-sm font-bold text-content-primary">
-              {laporan.persenPenyelesaian.toFixed(1)}%
-            </span>
-          </div>
-          <div className="h-3 w-full bg-muted rounded-full overflow-hidden">
+        {/* Ringkasan statistik dan progres */}
+        <Card className="p-4 print-card space-y-3">
+          <StatStrip
+            label="Ringkasan laporan"
+            items={[
+              { label: "Total Aktivitas", value: laporan.totalAktivitas },
+              { label: "Selesai", value: laporan.aktivitasSelesai },
+              { label: "Penyelesaian", value: `${laporan.persenPenyelesaian.toFixed(1)}%` },
+              { label: "Total Proyek", value: laporan.totalProyek },
+            ]}
+          />
+          <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
             <div
-              className="h-full bg-feedback-success rounded-full transition-all"
+              className="h-full bg-feedback-success rounded-full transition-[width] duration-slow ease-out"
               style={{ width: `${Math.min(laporan.persenPenyelesaian, 100)}%` }}
             />
           </div>
@@ -266,12 +228,12 @@ export default function LaporanBulananDetailPage({
               {((snapshot as unknown as LaporanPegawaiSnapshot).aktivitasList ?? []).map((a) => (
                 <div key={a.aktivitasId} className="flex items-start justify-between gap-3 py-2 border-b border-border-subtle last:border-0">
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-content-primary truncate">
+                    <p className="text-sm font-medium text-content-primary [overflow-wrap:anywhere]">
                       [{a.code}] {a.name}
                     </p>
                     <p className="text-xs text-content-secondary">{a.proyekName} / {a.rkAnggotaName}</p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center justify-end gap-2 shrink-0 max-sm:max-w-28">
                     <StatusBadge status={a.status} />
                     {a.dueDate && (
                       <span className="text-xs text-content-secondary">{a.dueDate}</span>

@@ -151,3 +151,23 @@ export function useScheduleReleaseSiklus() {
     onError: () => toast.error('Gagal menjadwalkan rilis'),
   });
 }
+
+/**
+ * Hook React Query: useEnsureWeeklySiklus.
+ * Memastikan siklus mingguan minggu ini/depan ada dan dirilis (dibuat di server
+ * bila belum ada), lalu mengembalikan siklusnya. Tanpa toast sukses: dipanggil
+ * diam-diam oleh form delegasi sebelum tugas disimpan.
+ */
+export function useEnsureWeeklySiklus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { timId: string; minggu: 'INI' | 'DEPAN' }) =>
+      apiPost<SiklusPenugasanDTO & { created: boolean; closedCount: number }>(
+        '/siklus-penugasan/ensure-weekly',
+        data,
+      ),
+    onSuccess: (_res, variables) => {
+      invalidateSiklusPenugasanForTim(qc, variables.timId);
+    },
+  });
+}

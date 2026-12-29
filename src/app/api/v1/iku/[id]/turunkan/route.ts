@@ -16,6 +16,7 @@ import { ok } from "@/interface-adapters/http/api-response";
 import { withErrorMapping } from "@/interface-adapters/http/with-error-mapping";
 import { getUnitKerjaIdFromSession } from "@/application/policies/unit-scope-policy";
 import { unwrap } from '@/interface-adapters/http/unwrap';
+import { isKepala, isSuperAdmin } from '@/application/policies/role-policy';
 
 /** POST /api/v1/iku/[id]/turunkan — Turunkan IKU induk ke semua Kab/Kota */
 export async function POST(
@@ -31,8 +32,7 @@ export async function POST(
     }
 
     // Hanya Kepala yang boleh menurunkan IKU
-    const role = session.user?.pegawai?.role;
-    if (role !== "KEPALA") {
+    if (!isKepala(session)) {
       throw new AuthorizationError("Hanya Kepala yang dapat menurunkan IKU");
     }
 
@@ -57,6 +57,7 @@ export async function POST(
       ikuId: id,
       actorPegawaiId: pegawaiId,
       actorUnitKerjaId: unitKerjaId,
+      actorSemuaSatker: isSuperAdmin(session),
     }));
 
 

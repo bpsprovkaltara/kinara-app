@@ -10,22 +10,12 @@ import { useState, useMemo, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { canAccessIKU, isAuditor, isKepala } from "@/application/policies/role-policy";
 import type { Tim } from "@/presentation/hooks/use-tim";
-import {
-  Plus,
-  Search,
-  Pencil,
-  Eye,
-  Trash2,
-  FileText,
-  CheckCircle2,
-  Clock,
-  Send,
-  Loader2,
-  X,
-} from "lucide-react";
+import { Plus, Search, Pencil, Trash2, FileText, Send, Loader2 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 
-import { StatCard } from "@/presentation/components/shared/stat-card";
+import { StatStrip } from "@/presentation/components/shared/stat-strip";
+import { ClampedText } from "@/presentation/components/shared/clamped-text";
+import { ListTable } from "@/presentation/components/shared/list-table";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { Badge } from "@/presentation/components/registry-ui/badge";
@@ -56,7 +46,6 @@ import {
   SelectValue,
 } from "@/presentation/components/registry-ui/select";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -77,6 +66,8 @@ import {
 import { Combobox } from "@/presentation/components/registry-ui/combobox";
 import { useIKUList } from "@/presentation/hooks/use-iku";
 import { useTimList } from "@/presentation/hooks/use-tim";
+import { useSearchQueryParam } from "@/presentation/hooks/use-search-query-param";
+import { hasKepalaRights } from "@/shared/constants/role.constants";
 
 const statusOptions = [
   { value: "DRAFT", label: "Draft", color: "bg-border-strong" },
@@ -235,7 +226,7 @@ function CreateRKKetuaDialog({
               rows={3}
               placeholder="Deskripsi singkat (opsional)"
               {...form.register("description")}
-              className="w-full px-4 py-2.5 rounded-xl border border-border-subtle text-sm text-content-primary placeholder:text-content-tertiary hover:border-border-default focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
+              className="w-full px-4 py-2.5 rounded-xl border border-border-subtle text-sm text-content-primary placeholder:text-content-tertiary hover:border-border-default focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-[color,border-color,box-shadow] duration-fast ease-out resize-none"
             />
             <FormError message={form.formState.errors.description?.message} />
           </div>
@@ -280,7 +271,7 @@ function EditRKKetuaDialog({
   // Hanya Kepala yang berwenang menyetujui atau meminta revisi RK Ketua
   const canApprove = useMemo(() => {
     const role = (session?.user as any)?.pegawai?.role;
-    return role === "KEPALA";
+    return hasKepalaRights(role);
   }, [session]);
 
   const filteredStatusOptions = useMemo(() => {
@@ -359,7 +350,7 @@ function EditRKKetuaDialog({
               rows={3}
               placeholder="Deskripsi singkat (opsional)"
               {...form.register("description")}
-              className="w-full px-4 py-2.5 rounded-xl border border-border-subtle text-sm text-content-primary placeholder:text-content-tertiary hover:border-border-default focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-all resize-none"
+              className="w-full px-4 py-2.5 rounded-xl border border-border-subtle text-sm text-content-primary placeholder:text-content-tertiary hover:border-border-default focus:border-ring focus:ring-1 focus:ring-ring outline-none transition-[color,border-color,box-shadow] duration-fast ease-out resize-none"
             />
             <FormError message={form.formState.errors.description?.message} />
           </div>
@@ -477,6 +468,8 @@ export default function RKKetuaPage() {
   const [editItem, setEditItem] = useState<RKKetua | null>(null);
   const [deleteItem, setDeleteItem] = useState<RKKetua | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  // `?q=` dari pencarian global topbar langsung mengisi kotak cari.
+  useSearchQueryParam(setSearchQuery);
   const [filterIkuId, setFilterIkuId] = useState<string>("all");
   const [filterTimId, setFilterTimId] = useState<string>("all");
   const updateMutation = useUpdateRKKetua();
@@ -524,7 +517,6 @@ export default function RKKetuaPage() {
   const stats = useMemo(() => {
     const all = rkKetuaList;
     return {
-      total: all.length,
       draft: all.filter((r) => r.status === "DRAFT").length,
       diajukan: all.filter((r) => r.status === "DIAJUKAN").length,
       disetujui: all.filter((r) => r.status === "DISETUJUI" || r.status === "FINAL").length,
@@ -534,42 +526,6 @@ export default function RKKetuaPage() {
   return (
     <>
       <div className="space-y-6">
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            title="Total RK Ketua"
-            value={stats.total}
-            icon={FileText}
-            iconBgColor="bg-surface-sunken"
-            iconColor="text-content-primary"
-            subtitle="Periode aktif"
-          />
-          <StatCard
-            title="Draft"
-            value={stats.draft}
-            icon={Clock}
-            iconBgColor="bg-surface-sunken"
-            iconColor="text-content-secondary"
-            subtitle="Belum diajukan"
-          />
-          <StatCard
-            title="Diajukan"
-            value={stats.diajukan}
-            icon={Send}
-            iconBgColor="bg-surface-sunken"
-            iconColor="text-content-primary"
-            subtitle="Menunggu persetujuan"
-          />
-          <StatCard
-            title="Disetujui / Final"
-            value={stats.disetujui}
-            icon={CheckCircle2}
-            iconBgColor="bg-feedback-success-bg"
-            iconColor="text-feedback-success"
-            subtitle="Sudah berjalan"
-          />
-        </div>
-
         {/* Search, Filter & Actions */}
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -623,6 +579,18 @@ export default function RKKetuaPage() {
           )}
         </div>
 
+        {rkKetuaList.length > 0 && (
+          <StatStrip
+            label="Ringkasan status RK Ketua"
+            items={[
+              { label: "Draft", value: stats.draft },
+              { label: "Diajukan", value: stats.diajukan },
+              { label: "Disetujui / Final", value: stats.disetujui },
+            ]}
+            note={total > rkKetuaList.length ? `dari ${rkKetuaList.length} RK yang dimuat` : undefined}
+          />
+        )}
+
         {/* Table */}
         <Card variant="surface" className="overflow-hidden">
           {isLoading ? (
@@ -650,67 +618,60 @@ export default function RKKetuaPage() {
             />
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <ListTable>
                 <TableHeader>
                   <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-20">
-                      Kode
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                       Nama RK Ketua
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                       IKU
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
                       Tim
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-28">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28">
                       Status
                     </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-6 w-24 text-center">
+                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-24 text-center">
                       Proyek
                     </TableHead>
-                    <TableHead className="px-6 w-12" />
+                    <TableHead className="px-3 w-12" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredData.map((rk) => (
                     <TableRow key={rk.id} className="hover:bg-surface-canvas/50">
-                      <TableCell className="px-6 py-4">
-                        <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-primary text-primary-foreground text-xs font-bold whitespace-nowrap">
-                          {rk.code}
-                        </span>
-                      </TableCell>
-                      <TableCell className="px-6 py-4">
-                        <div>
-                          <p className="font-medium text-content-primary">{rk.name}</p>
-                          {rk.description && (
-                            <p className="text-xs text-content-secondary mt-0.5 line-clamp-1">
-                              {rk.description}
-                            </p>
-                          )}
+                      <TableCell className="px-3 py-4">
+                        <div className="min-w-48">
+                          <ClampedText textClassName="font-medium text-content-primary">
+                            {rk.name}
+                            {rk.description && (
+                              <span className="mt-0.5 block text-xs font-normal text-content-secondary">{rk.description}</span>
+                            )}
+                          </ClampedText>
+                          <p className="mt-0.5 text-xs text-content-secondary">{rk.code}</p>
                         </div>
                       </TableCell>
-                      <TableCell className="px-6 py-4">
-                        <div className="max-w-[200px]">
-                          <p className="text-sm text-content-primary truncate">
+                      <TableCell data-label="IKU" className="px-3 py-4">
+                        <div className="min-w-36">
+                          <ClampedText lines={2} textClassName="text-sm text-content-primary">
                             {rk.iku?.name ?? "-"}
-                          </p>
+                          </ClampedText>
                           {rk.iku?.code && (
                             <p className="text-xs text-content-secondary">{rk.iku.code}</p>
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="px-6 py-4">
-                        <p className="text-sm text-content-primary">
+                      <TableCell data-label="Tim" className="px-3 py-4">
+                        <p className="min-w-24 text-sm text-content-primary">
                           {rk.tim?.name ?? "-"}
                         </p>
                       </TableCell>
-                      <TableCell className="px-6 py-4">
+                      <TableCell data-label="Status" className="px-3 py-4">
                         <StatusBadge status={rk.status} />
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-center">
+                      <TableCell data-label="Proyek" className="px-3 py-4 text-center">
                         <Badge
                           variant="outline"
                           className="bg-surface-sunken text-content-secondary border-border-default rounded-full text-[11px]"
@@ -718,7 +679,7 @@ export default function RKKetuaPage() {
                           {rk._count?.proyek ?? 0}
                         </Badge>
                       </TableCell>
-                      <TableCell className="px-6 py-4">
+                      <TableCell className="px-3 py-4">
                         {!readOnly && (
                           <TooltipProvider delayDuration={300}>
                             <div className="flex items-center gap-1">
@@ -764,7 +725,7 @@ export default function RKKetuaPage() {
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </ListTable>
             </div>
           )}
 

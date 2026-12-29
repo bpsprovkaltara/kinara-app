@@ -120,7 +120,10 @@ export async function packageExtension(
   mkdirSync(unpackedDir, { recursive: true });
 
   const manifestRaw = readFileSync(join(extensionDir, 'manifest.json'));
-  const manifest = JSON.parse(manifestRaw.toString('utf-8')) as { version: string };
+  const manifest = JSON.parse(manifestRaw.toString('utf-8')) as {
+    version: string;
+    icons: Record<string, string>;
+  };
 
   const buildResult = await Bun.build({
     entrypoints: [join(extensionDir, 'src', 'background.ts')],
@@ -143,6 +146,11 @@ export async function packageExtension(
     { name: 'manifest.json', content: manifestRaw },
     { name: 'background.js', content: backgroundJs },
   ];
+  for (const name of new Set(Object.values(manifest.icons))) {
+    const content = readFileSync(join(extensionDir, name));
+    writeFileSync(join(unpackedDir, name), content);
+    entries.push({ name, content });
+  }
 
   const zipPath = join(outDir, `kinara-kipapp-bridge-v${manifest.version}.zip`);
   writeFileSync(zipPath, createZipArchive(entries));

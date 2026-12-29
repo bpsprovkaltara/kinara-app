@@ -42,9 +42,16 @@ export const ROLE_CASES: RoleCase[] = [
     key: 'kepala',
     email: email('kepala'),
     landingPath: '/dashboard',
-    dashboardText: 'Indikator Kinerja Individu JPT',
-    nav: { visible: ['IKU', 'Pegawai'], hidden: [] },
-    // KEPALA role tertinggi: tidak ada halaman role lain yang tertutup baginya.
+    dashboardText: 'Ringkasan Capaian',
+    nav: { visible: ['IKU', 'Pegawai'], hidden: ['WhatsApp Gagal'] },
+    denied: { label: 'daftar WhatsApp gagal (khusus Super Admin)', method: 'GET', path: '/api/v1/integrations/whatsapp/failures' },
+  },
+  {
+    key: 'superadmin',
+    email: email('superadmin'),
+    landingPath: '/dashboard',
+    dashboardText: 'Ringkasan Capaian',
+    nav: { visible: ['IKU', 'Pegawai', 'Integrasi KIPAPP', 'WhatsApp Gagal'], hidden: [] },
     denied: null,
   },
   {
@@ -67,7 +74,7 @@ export const ROLE_CASES: RoleCase[] = [
     key: 'auditor',
     email: email('auditor'),
     landingPath: '/dashboard',
-    dashboardText: 'Indikator Kinerja Individu JPT',
+    dashboardText: 'Ringkasan Capaian',
     nav: { visible: ['Aktivitas Saya'], hidden: ['IKU', 'Pegawai'] },
     denied: ikuPage,
   },
