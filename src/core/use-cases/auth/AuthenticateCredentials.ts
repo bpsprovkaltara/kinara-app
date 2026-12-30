@@ -8,6 +8,7 @@ import type { PrismaClient } from '@/infrastructure/database/prisma/generated-cl
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { loginSchema } from '@/shared/validations/auth.validation';
 import type { PasswordHasher } from '@/core/ports/PasswordHasher';
+import { LOGIN_ELIGIBLE_EMPLOYEE_STATUSES } from '@/core/policies/login-eligibility';
 import type { MobileIdentity } from '@/infrastructure/auth/mobile-jwt';
 
 // Hash bcrypt cost 10, sama dengan hasher produksi, untuk meredam account enumeration.
@@ -27,7 +28,8 @@ export async function authenticateCredentials(
     where: { email },
     include: { pegawai: { include: { unitKerja: { select: { id: true, code: true, name: true } } } } },
   });
-  const isEligible = Boolean(user && !user.deletedAt && user.isActive && user.pegawai && !user.pegawai.deletedAt && user.pegawai.status === 'AKTIF');
+  const isEligible = Boolean(user && !user.deletedAt && user.isActive && user.pegawai && !user.pegawai.deletedAt &&
+    LOGIN_ELIGIBLE_EMPLOYEE_STATUSES.some((status) => status === user.pegawai?.status));
 
   // Dummy compare menyamakan jalur CPU untuk akun yang tidak ditemukan/tidak layak.
   const passwordsMatch = await passwordHasher.verify(parsed.data.password, isEligible && user ? user.password : DUMMY_PASSWORD_HASH);

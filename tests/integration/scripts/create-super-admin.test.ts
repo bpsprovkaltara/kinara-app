@@ -17,7 +17,7 @@ let seq = 0;
 const nipBaru = () => `19000101${'2015031'}${String(++seq).padStart(3, '0')}`;
 const emailBaru = () => `test-sa-${Date.now()}-${++seq}@example.com`;
 let semula: string[] = [];
-const nonaktifkanSemua = () => prisma.pegawai.updateMany({ where: aktif, data: { status: 'NON_AKTIF' } });
+const nonaktifkanSemua = () => prisma.pegawai.updateMany({ where: { role: 'SUPER_ADMIN' }, data: { status: 'NON_AKTIF' } });
 
 beforeAll(async () => {
   expect(new URL(process.env.DATABASE_URL ?? 'postgresql://invalid/none').pathname.slice(1)).toMatch(/^kinara_[a-z0-9_]+_test$/);
@@ -62,6 +62,9 @@ it('perintah membuat satker dan akun baru, lalu menolak saat dijalankan lagi', a
   const lagi = await jalankan([nipBaru()]);
   expect(lagi.code).toBe(1);
   expect(lagi.err).toContain('Sudah ada Super Admin aktif');
+
+  await prisma.pegawai.update({ where: { nip }, data: { status: 'CUTI' } });
+  expect((await jalankan([nipBaru()])).err).toContain('Sudah ada Super Admin aktif');
 });
 
 it('perintah menunjuk pegawai yang NIP-nya sudah ada tanpa mengubah profilnya', async () => {

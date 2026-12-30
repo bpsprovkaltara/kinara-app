@@ -43,7 +43,7 @@ describe('authConfig Google provider', () => {
     db.user.findFirst.mockResolvedValueOnce({ id: 'user-1' });
     expect(await signIn({ account: googleAccount, profile })).toBe(true);
     expect(db.user.findFirst.mock.calls.at(-1)![0].where).toMatchObject({
-      email: { equals: 'Pegawai@bps.go.id', mode: 'insensitive' }, isActive: true, pegawai: { status: 'AKTIF', deletedAt: null },
+      email: { equals: 'Pegawai@bps.go.id', mode: 'insensitive' }, isActive: true, pegawai: { status: { in: ['AKTIF', 'CUTI'] }, deletedAt: null },
     });
 
     db.account.findUnique.mockResolvedValueOnce({ userId: 'user-linked' });

@@ -82,6 +82,26 @@ describe('sinkronisasi Menara', () => {
     expect(await status(1)).toBe('PENSIUN');
   });
 
+  it.each([
+    ['PENSIUN', 'MENARA_UNIT_UNMAPPED', { unitKerjaId: unitAsing.id, unitKerja: unitAsing }],
+    ['PINDAH', 'MENARA_EMAIL_CONFLICT', { email: 'sync-2@test.id' }],
+    ['NON_AKTIF', 'MENARA_NIP_BPS_CONFLICT', { nipBps: '340000002' }],
+  ] as const)('mencabut kelayakan pegawai CUTI yang menjadi %s walau %s', async (statusBaru, code, over) => {
+    const cuti = pegawai(1, { status: 'CUTI' });
+    await changes(cuti, pegawai(2, { nipBps: '340000002' }));
+    expect(await status(1)).toBe('CUTI');
+
+    expect(await changes({ ...cuti, status: statusBaru, ...over })).toMatchObject({ conflicts: 1, deactivated: 1 });
+    expect(await status(1)).toBe(statusBaru);
+    expect((await state()).conflicts).toEqual([{ menaraPegawaiId: cuti.id, nip: cuti.nip, code }]);
+  });
+
+  it('mempertahankan status lokal saat record CUTI masih berkonflik', async () => {
+    const cuti = pegawai(1, { status: 'CUTI', email: 'sync-2@test.id' });
+    expect(await changes(cuti)).toMatchObject({ conflicts: 1, deactivated: 0 });
+    expect(await status(1)).toBe('AKTIF');
+  });
+
   it('tetap mencabut akses pegawai yang dihapus walau payload-nya masih AKTIF dan satkernya belum dipetakan', async () => {
     await changes(pegawai(1, { deleted: true, unitKerjaId: unitAsing.id, unitKerja: unitAsing }));
     expect(await status(1)).toBe('NON_AKTIF');
@@ -96,11 +116,11 @@ describe('sinkronisasi Menara', () => {
     expect((await state()).conflicts).toEqual([{ menaraPegawaiId: baru.id, nip: baru.nip, code: 'MENARA_NIP_BPS_CONFLICT' }]);
   });
 
-  it('pegawai lokal yang belum tertaut kehilangan akses, dan konfliknya bertahan selama ia masih aktif', async () => {
-    const lokal = async (data: { menaraPegawaiId?: null; status?: 'AKTIF' }) => prisma.pegawai.update({ where: { nip: pegawai(1).nip }, data });
+  it.each(['AKTIF', 'CUTI'] as const)('pegawai lokal %s yang belum tertaut kehilangan akses, dan konfliknya bertahan selama ia bisa masuk', async (statusLokal) => {
+    const lokal = async (data: { menaraPegawaiId?: null; status?: 'AKTIF' | 'CUTI' }) => prisma.pegawai.update({ where: { nip: pegawai(1).nip }, data });
     const asing = pegawai(1, { unitKerjaId: unitAsing.id, unitKerja: unitAsing });
-    await lokal({ menaraPegawaiId: null });
-    await changes(asing);
+    await lokal({ menaraPegawaiId: null, status: statusLokal });
+    await changes({ ...asing, status: statusLokal });
     await snapshot([pegawai(2)]);
     expect((await state()).conflicts).toHaveLength(1);
 
@@ -119,13 +139,16 @@ describe('sinkronisasi Menara', () => {
     expect(await nomorHp()).toBeNull();
   });
 
-  it('tidak pernah menyalakan akun login yang dimatikan admin', async () => {
-    const akun = () => prisma.user.findUniqueOrThrow({ where: { email: 'sync-1@test.id' } });
-    expect((await akun()).isActive).toBe(false);
+  it('membuat akun aktif berperan PEGAWAI dan mempertahankan deaktivasi oleh admin', async () => {
+    const akun = () => prisma.user.findUniqueOrThrow({
+      where: { email: 'sync-1@test.id' },
+      select: { isActive: true, pegawai: { select: { role: true, status: true } } },
+    });
+    expect(await akun()).toMatchObject({ isActive: true, pegawai: { role: 'PEGAWAI', status: 'AKTIF' } });
+    await prisma.user.update({ where: { email: 'sync-1@test.id' }, data: { isActive: false } });
     await changes(pegawai(1, { status: 'PENSIUN' }));
-    await changes(pegawai(1));
-    expect(await status(1)).toBe('AKTIF');
-    expect((await akun()).isActive).toBe(false);
+    await changes(pegawai(1, { status: 'CUTI' }));
+    expect(await akun()).toMatchObject({ isActive: false, pegawai: { role: 'PEGAWAI', status: 'CUTI' } });
   });
 
   it('menolak sync kedua selama yang pertama masih berjalan', async () => {

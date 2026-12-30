@@ -11,6 +11,7 @@ import { prisma } from '@/infrastructure/database/prisma/client';
 import { headers } from 'next/headers';
 import { resolveAuthSession } from './bearer-auth';
 import { guardAdapter } from './google-sign-in';
+import { LOGIN_ELIGIBLE_EMPLOYEE_STATUSES } from '@/core/policies/login-eligibility';
 
 const nextAuth = NextAuth({
   adapter: guardAdapter(PrismaAdapter(prisma as any), prisma),
@@ -32,7 +33,7 @@ export async function auth() {
   // Cookie dan Bearer wajib memeriksa eligibility terkini agar deaktivasi Menara
   // segera mencabut akses meskipun JWT Auth.js masih berlaku.
   const current = await prisma.user.findFirst({
-    where: { id: session.user.id, deletedAt: null, isActive: true, pegawai: { deletedAt: null, status: 'AKTIF' } },
+    where: { id: session.user.id, deletedAt: null, isActive: true, pegawai: { deletedAt: null, status: { in: [...LOGIN_ELIGIBLE_EMPLOYEE_STATUSES] } } },
     select: { id: true, email: true, name: true, image: true, pegawai: { select: { id: true, nip: true, nipBps: true, kipappPegawaiId: true, namaLengkap: true, jabatan: true, role: true, unitKerja: { select: { id: true, code: true, name: true } } } } },
   });
   if (!current?.pegawai) return null;
