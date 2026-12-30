@@ -103,7 +103,42 @@ export async function acquireForImport(
   });
 }
 
-/** Reprocess eksplisit memakai raw apa pun statusnya (termasuk PARTIAL/ERROR). */
+/**
+ * Menolak raw lama bila tim yang sama sudah punya impor yang lebih baru: memutarnya ulang akan
+ * mengembalikan nama lama dan menghidupkan anggota yang sudah keluar. Dibandingkan per `timkerjaid`
+ * karena impor satker dan impor ketua memakai `externalKey` berbeda.
+ */
+async function assertNoNewerImport(tx: Tx, rawPayloadId: string, ttlMs: number): Promise<void> {
+  const ttl = Prisma.sql`(${ttlMs} * INTERVAL '1 millisecond')`;
+  // Waktu aktivitas terakhir: selesai diproses, atau lease terakhir diperpanjang bila masih berjalan/terputus.
+  // Bukan `received_at`: raw yang dipakai ulang menyimpan waktu terima lama, dan nilainya memakai jam aplikasi.
+  // Status tidak disaring: impor yang masih berjalan, terputus, atau ERROR bisa sudah menyimpan sebagian entri.
+  const [row] = await tx.$queryRaw<{ superseded: boolean }[]>`
+    WITH target AS (
+      SELECT "id", "scope", "payload", COALESCE("processed_at", "lease_expires_at" - ${ttl}) AS "applied_at"
+      FROM "kipapp_raw_payload" WHERE "id" = ${rawPayloadId}
+    )
+    SELECT EXISTS (
+      SELECT 1 FROM target
+      JOIN "kipapp_raw_payload" newer
+        ON newer."scope" = target."scope" AND newer."id" <> target."id"
+        AND COALESCE(newer."processed_at", newer."lease_expires_at" - ${ttl}) > target."applied_at"
+      WHERE EXISTS (
+        SELECT jsonb_path_query(newer."payload", '$[*].timkerjaid') #>> '{}'
+        INTERSECT
+        SELECT jsonb_path_query(target."payload", '$[*].timkerjaid') #>> '{}'
+      )
+    ) AS "superseded"
+  `;
+  if (row.superseded) {
+    throw new ConflictError(
+      'Sudah ada impor yang lebih baru untuk tim yang sama. Jalankan Impor lagi dari KIPAPP, bukan memproses ulang data lama.',
+      { rawPayloadId },
+    );
+  }
+}
+
+/** Reprocess eksplisit memakai raw apa pun statusnya (termasuk PARTIAL/ERROR), selama belum ada impor yang lebih baru. */
 export async function acquireForReprocess(
   prisma: PrismaClient,
   rawPayloadId: string,
@@ -112,6 +147,7 @@ export async function acquireForReprocess(
   return prisma.$transaction(async (tx) => {
     const raw = await tx.kipappRawPayload.findUnique({ where: { id: rawPayloadId } });
     if (!raw) return null;
+    await assertNoNewerImport(tx, raw.id, ttlMs);
     const token = await claimRaw(tx, raw.id, ttlMs);
     await resetBatchAttempt(tx, raw.batchId);
     return { rawPayloadId: raw.id, batchId: raw.batchId, token, scope: raw.scope, payload: raw.payload, reused: true };

@@ -172,8 +172,12 @@ describe('extension KIPAPP HTTP adapter — FETCH_IMPORT_SCOPE', () => {
     expect(await adapter.fetchImportScope({ scope: 'rk_proyek', tahun: 2026 })).toEqual(failure('NETWORK_ERROR'));
   });
 
-  it('menghapus token dan meminta login ulang saat KIPAPP menjawab 401', async () => {
-    const { adapter, session } = setup(fakeKipapp({ '/api/v1/tahun': () => jsonResponse({ error: 'x' }, 401) }));
+  it.each([
+    ['401', () => jsonResponse({ error: 'x' }, 401)],
+    ['403', () => jsonResponse({ error: 'x' }, 403)],
+    ['halaman login', () => new Response('<html>', { headers: { 'content-type': 'text/html' } })],
+  ])('menghapus token dan meminta login ulang saat KIPAPP menjawab %s', async (_label, jawaban) => {
+    const { adapter, session } = setup(fakeKipapp({ '/api/v1/tahun': jawaban }));
     expect(await adapter.fetchImportScope({ scope: 'proyek', tahun: 2026 })).toEqual(failure('UNAUTHENTICATED_KIPAPP'));
     expect(session.clear).toHaveBeenCalledTimes(1);
   });

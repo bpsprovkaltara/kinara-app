@@ -146,6 +146,18 @@ describe('resolver KIPAPP M1', () => {
     })).rejects.toBeInstanceOf(Rollback);
   });
 
+  it.each([
+    ['unit kerja selain provinsi', { unitkerjaid: '777', kodewilayah: '6571' }],
+    ['unit kerja selain provinsi, dengan kode', { unitkerjaid: '777', kodewilayah: '6571', kodeunitkerja: '92800', namaunitkerja: 'BPS Kabupaten/Kota' }],
+  ])('organisasi: satker kab/kota yang belum tertaut ditolak jelas, bukan dibuat sebagai BPS provinsi — %s', async (_label, entry) => {
+    const before = await prisma.unitKerja.count();
+    await expect(prisma.$transaction((tx) => resolveOrganisasi(tx, entry, emptyEntityCounters()))).rejects.toMatchObject({
+      code: 'PARENT_MISSING',
+      message: expect.stringMatching(/6571.*belum didukung/),
+    });
+    expect(await prisma.unitKerja.count()).toBe(before);
+  });
+
   it('rantai RK Ketua: IKU stub dengan periode berbeda → HIERARCHY_CONFLICT', async () => {
     const mk = async (label: string) => {
       const year = 3000 + Math.floor(Math.random() * 6000);

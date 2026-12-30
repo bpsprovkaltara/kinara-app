@@ -217,6 +217,23 @@ describe('halaman Integrasi KIPAPP (/integrasi/kipapp)', () => {
     });
   });
 
+  it('sesi KIPAPP habis di tengah impor: tombol login langsung muncul di halaman tanpa berpindah tab', async () => {
+    const bridge = new FakeKipappBridge({ state: 'connected', version: '0.2.0', activeProfile: MATCHING_PROFILE });
+    bridge.setFetchImportScopeHandler(async () => {
+      bridge.setUnauthenticatedKipapp();
+      return { ok: false, error: { code: 'UNAUTHENTICATED_KIPAPP', message: 'Sesi KIPAPP habis.' } };
+    });
+    renderIntegrasiPage(bridge);
+    expect(await screen.findByText('Akun KIPAPP terverifikasi')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Buka & Login KIPAPP/i })).toBeNull();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Impor dari KIPAPP/i }));
+    });
+
+    expect(await screen.findByRole('link', { name: /Buka & Login KIPAPP/i })).toBeTruthy();
+  });
+
   it('opsi lanjutan Impor 1 Scope Spesifik via Ekstensi hanya menjalankan 1 scope terpilih', async () => {
     const bridge = new FakeKipappBridge({
       state: 'connected',

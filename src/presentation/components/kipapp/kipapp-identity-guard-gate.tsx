@@ -74,12 +74,21 @@ export function KipappIdentityGuardGate({
               Sesi KIPAPP di peramban belum aktif atau sudah kedaluwarsa.
             </p>
             <p className="text-content-secondary">
-              Silakan buka dan login ke KIPAPP terlebih dahulu, atau muat ulang tab KIPAPP bila sudah login, lalu kembali ke tab ini. Status akun akan diverifikasi ulang secara otomatis.
+              Tekan tombol di bawah. KIPAPP terbuka di tab baru; login bila diminta. Setelah akun Anda terbaca, tab itu tertutup sendiri dan Anda kembali ke Kinara. Bila tidak tertutup, kembali saja ke tab ini.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild size="sm">
-              <a href={guard.kipappUrl} target="_blank" rel="noopener noreferrer">
+              <a
+                href={guard.kipappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(event) => {
+                  // Klik dengan tombol pengubah (tab latar, jendela baru) tetap memakai perilaku peramban.
+                  if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+                  if (guard.openKipappLogin()) event.preventDefault();
+                }}
+              >
                 <LogIn className="mr-2 h-4 w-4" aria-hidden />
                 Buka &amp; Login KIPAPP
                 <ExternalLink className="ml-1.5 h-3.5 w-3.5" aria-hidden />

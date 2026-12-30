@@ -16,7 +16,7 @@ import {
 type Row = { id: string; fail?: 'entry' | 'prisma' | 'fatal' | 'after-write' | 'pool' | 'validation' };
 
 const fakePrisma = {
-  $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({}),
+  $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({ $queryRaw: async () => [] }),
 } as unknown as PrismaClient;
 
 const handler: KipappScopeHandler<Row, Row> = {

@@ -184,6 +184,28 @@ describe('halaman /task — status ringkas KIPAPP untuk pegawai biasa', () => {
     expect(await screen.findByText(/Aksi Impor dan Kirim diblokir/i)).toBeTruthy();
   });
 
+  const KIRIM_SEMUA = { name: 'Kirim semua yang siap dikirim' };
+
+  it('menyembunyikan Kirim dan menjelaskannya bila ekstensi terpasang belum bisa mengirim, walau belum login KIPAPP', async () => {
+    const bridge = new FakeKipappBridge({
+      state: 'connected',
+      version: '0.2.0',
+      capabilities: ['PING', 'GET_ACTIVE_PROFILE', 'FETCH_IMPORT_SCOPE'],
+    });
+    renderTaskPage(bridge);
+
+    await openStatus('KIPAPP: Kirim belum tersedia');
+    expect(await screen.findByText(/pelaksanaan masih diisi langsung di KIPAPP/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Login KIPAPP/i })).toBeNull();
+    expect(screen.queryByRole('button', KIRIM_SEMUA)).toBeNull();
+  });
+
+  it('tetap menawarkan Kirim bila ekstensi mendukungnya', async () => {
+    renderTaskPage(new FakeKipappBridge({ state: 'connected', version: '0.2.0', activeProfile: ACTIVE_PROFILE }));
+    await waitFor(() => expect(screen.queryByText(/^KIPAPP:/)).toBeNull());
+    expect(screen.getByRole('button', KIRIM_SEMUA)).toBeTruthy();
+  });
+
   it('tidak menampilkan status apa pun saat ekstensi sudah terhubung dan akun cocok', async () => {
     const bridge = new FakeKipappBridge({
       state: 'connected',

@@ -53,6 +53,10 @@ const STATUS_META: Record<
     label: 'Belum terpasang',
     badgeClass: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
   },
+  not_configured: {
+    label: 'Belum tersedia',
+    badgeClass: 'bg-muted text-content-secondary border-border-default',
+  },
   update_required: {
     label: 'Perlu pembaruan',
     badgeClass: 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800',
@@ -117,6 +121,15 @@ export function KipappConnectionDetail({ connection }: { connection: KipappConne
               Periksa Ulang
             </Button>
           </div>
+        </div>
+      )}
+
+      {status === 'not_configured' && (
+        <div className="space-y-1 rounded-lg border border-border-default bg-muted/40 p-4 text-sm">
+          <p className="font-medium text-foreground">Sinkronisasi KIPAPP belum diaktifkan di Kinara ini.</p>
+          <p className="text-content-secondary">
+            Tidak ada yang perlu Anda pasang. Pengelola Kinara akan mengaktifkannya setelah ekstensi terbit.
+          </p>
         </div>
       )}
 

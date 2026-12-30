@@ -665,7 +665,7 @@ Staging ringan: `kipapp_raw_payload` + `kipapp_import_batch`. Pipeline:
 2. Scope `tim_matriks` → Wilayah, UnitKerja, Tim, Pegawai, IKU, RKKetua, …
 3. Scope `proyek` → Proyek, ProyekPIC, RKAnggota, Kegiatan, …
    Scope `rk_proyek` juga didukung.
-4. `POST .../raw-payloads/[id]/reprocess` — replay transform tanpa duplikasi entity (idempotensi hash).
+4. `POST .../raw-payloads/[id]/reprocess` — replay transform tanpa duplikasi entity (idempotensi hash). Ditolak 409 bila tim yang sama sudah punya impor lebih baru, supaya data lama tidak menimpa yang baru.
 
 Anggota tim/proyek yang belum terdaftar di Kinara dilewati dan dilaporkan (`PEGAWAI_UNRESOLVED`, status `PARTIAL`); tim, proyek, dan anggota lain tetap masuk. RK milik orang itu gagal sampai ia terdaftar dan impor diulang. Bila tidak ada anggota yang dikenali atau ada baris tanpa NIP valid, impor tidak mengakhiri keanggotaan siapa pun di tim itu. Pegawai terhapus yang ID KIPAPP-nya masih tertaut tetap menggagalkan entri.
 

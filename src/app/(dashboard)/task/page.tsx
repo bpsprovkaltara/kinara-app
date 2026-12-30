@@ -568,7 +568,7 @@ export default function TaskPage() {
           siklusOptions={siklusOptions}
           kipappReadyCount={readyToSendKipappItems.length}
           onBulkKirimKipapp={
-            readOnly ? undefined : () => void kipappBulk.startBulk(readyToSendKipappItems)
+            readOnly || !kipappGuard.connection.canKirim ? undefined : () => void kipappBulk.startBulk(readyToSendKipappItems)
           }
           isBulkKirimRunning={kipappBulk.isRunning}
         />
@@ -603,7 +603,7 @@ export default function TaskPage() {
             linkingTaskId={tautkanMutation.isPending ? tautkanMutation.variables?.id : null}
             allowMemberLink={isKetuaTim}
             onKirimKipapp={
-              readOnly || kipappBulk.isRunning
+              readOnly || kipappBulk.isRunning || !kipappGuard.connection.canKirim
                 ? undefined
                 : (id) => void kipappKirim.kirimSingle(id)
             }

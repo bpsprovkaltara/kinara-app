@@ -213,10 +213,12 @@ export function createKipappAdapter(options: KipappAdapterOptions = {}): KipappA
       };
     }
 
-    if (response.status === 401) await session?.clear();
-
     const httpError = mapHttpError<unknown>(response, `Permintaan ${contextLabel} KIPAPP`, 'NETWORK_ERROR');
-    if (httpError) return httpError;
+    if (httpError) {
+      // Token yang ditolak harus dilupakan; kalau tidak, Kinara tetap menganggap akun sudah login dan pengguna buntu.
+      if (!httpError.ok && httpError.error.code === 'UNAUTHENTICATED_KIPAPP') await session?.clear();
+      return httpError;
+    }
 
     try {
       const payload: unknown = await response.json();

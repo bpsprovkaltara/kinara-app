@@ -193,6 +193,8 @@ export function useKipappImportOrchestrator(
               status: 'error',
               errorMessage: fetchResult.error.message,
             });
+            // Sesi bisa habis di tengah impor; periksa ulang supaya tombol login langsung muncul.
+            if (fetchResult.error.code === 'UNAUTHENTICATED_KIPAPP') void guard.verifyIdentity();
             markRemainingSkipped(remaining);
             finalStatus = 'error';
             setOverallStatus('error');

@@ -10,6 +10,7 @@
 import {
   AlertTriangle,
   ChevronDown,
+  Info,
   Loader2,
   Monitor,
   ShieldAlert,
@@ -51,6 +52,8 @@ function summarize(guard: KipappIdentityGuardState, guardBlocked: boolean): Stat
       return CHECKING;
     case 'not_installed':
       return { label: 'ekstensi belum terpasang', icon: AlertTriangle, iconClass: 'text-warning' };
+    case 'not_configured':
+      return { label: 'belum tersedia', icon: Info, iconClass: 'text-content-secondary' };
     case 'update_required':
       return { label: 'ekstensi perlu diperbarui', icon: AlertTriangle, iconClass: 'text-warning' };
     case 'unsupported_browser':
@@ -62,6 +65,11 @@ function summarize(guard: KipappIdentityGuardState, guardBlocked: boolean): Stat
         icon: Monitor,
         iconClass: 'text-content-secondary',
       };
+  }
+
+  // Didahulukan dari status login: login tidak menolong bila ekstensi belum bisa mengirim.
+  if (!guard.connection.canKirim) {
+    return { label: 'Kirim belum tersedia', icon: Info, iconClass: 'text-content-secondary' };
   }
 
   switch (guard.status) {
@@ -111,7 +119,14 @@ export function KipappStatusPopover({ guard, guardBlocked = false }: KipappStatu
         aria-label="Status ekstensi KIPAPP"
         className="w-96 max-w-[calc(100vw-2rem)] rounded-lg border-0 p-0"
       >
-        {guard.connection.status === 'connected' ? (
+        {guard.connection.status === 'connected' && !guard.connection.canKirim ? (
+          <div className="space-y-1 rounded-lg border border-border-default bg-muted/40 p-4 text-sm">
+            <p className="font-medium text-foreground">Kirim ke KIPAPP belum tersedia.</p>
+            <p className="text-content-secondary">
+              Ekstensi yang terpasang baru bisa mengimpor. Catat aktivitas seperti biasa di Kinara; pelaksanaan masih diisi langsung di KIPAPP.
+            </p>
+          </div>
+        ) : guard.connection.status === 'connected' ? (
           <KipappIdentityGuardGate guard={guard} />
         ) : (
           <KipappConnectionDetail connection={guard.connection} />

@@ -32,6 +32,7 @@ import { lockTimRowByKipappId } from '@/application/services/sync-api/tim-row-lo
 
 const NAME_MAX = 500;
 const DEFAULT_KIPAPP_UNIT_KERJA_ID = '100';
+const DEFAULT_KODE_WILAYAH = '6500';
 const DEFAULT_UNIT_KERJA_CODE = 'BPS-KALTARA';
 
 /**
@@ -115,7 +116,7 @@ export async function resolveOrganisasi(
   entry: { kodewilayah?: string; unitkerjaid?: string; kodeunitkerja?: string; namaunitkerja?: string },
   c: EntityCounters,
 ) {
-  const kodeBps = entry.kodewilayah ?? '6500';
+  const kodeBps = entry.kodewilayah ?? DEFAULT_KODE_WILAYAH;
   let wilayah = await tx.wilayah.findUnique({ where: { kodeBps } });
   if (wilayah?.deletedAt) throw tombstoneError('Wilayah', kodeBps);
   if (!wilayah) {
@@ -155,6 +156,13 @@ export async function resolveOrganisasi(
   }
 
   if (!existing) {
+    // Nama dan jenis bawaan di bawah hanya benar untuk satker provinsi; satker lain harus ditautkan dulu.
+    if (kipappUnitKerjaId !== DEFAULT_KIPAPP_UNIT_KERJA_ID || kodeBps !== DEFAULT_KODE_WILAYAH) {
+      throw new KipappEntryError(
+        'PARENT_MISSING',
+        `Satker KIPAPP ${kipappUnitKerjaId} (wilayah ${kodeBps}) belum tertaut ke Unit Kerja di Kinara; impor satker ini belum didukung`,
+      );
+    }
     const code = entry.kodeunitkerja ?? DEFAULT_UNIT_KERJA_CODE;
     const unitKerja = await tx.unitKerja.create({
       data: {

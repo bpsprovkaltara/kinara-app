@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { FakeKipappBridge } from '@/shared/kipapp-bridge/fake-bridge';
 import type { KipappActiveProfile, KipappBridgeResponse } from '@/shared/kipapp-bridge/protocol';
 import type { KipappExtensionConfig } from '@/shared/config/kipapp-extension';
@@ -232,5 +232,52 @@ describe('Identity Guard — KipappConnectionCard & useKipappIdentityGuard', () 
     await act(async () => jawabSusulan.forEach((jawab) => jawab({ ok: true, data: akunLain })));
     expect(await screen.findByText('Akun KIPAPP tidak cocok')).toBeTruthy();
     expect(onAction).not.toHaveBeenCalled();
+  });
+
+  /** Klik login dengan tab KIPAPP tiruan; pemantau memeriksa tiap 2 detik. */
+  async function klikLogin(bukaTab: () => { close: () => void } | null) {
+    const bridge = new FakeKipappBridge({ state: 'connected', version: '0.1.0' });
+    bridge.setUnauthenticatedKipapp();
+    renderHarness(bridge);
+    const link = await screen.findByRole('link', { name: /Buka & Login KIPAPP/i });
+    const asli = window.open;
+    const open = mock(bukaTab);
+    window.open = open as unknown as typeof window.open;
+    try {
+      const click = createEvent.click(link);
+      // Cegah happy-dom menavigasi sungguhan; yang diuji ialah apakah komponen mengambil alih klik.
+      const diambilAlih = !fireEvent(link, click);
+      return { bridge, open, diambilAlih };
+    } finally {
+      window.open = asli;
+    }
+  }
+
+  it('login: tab KIPAPP dibuka, tetap terbuka selama belum login, lalu tertutup sendiri setelah akun cocok', async () => {
+    const close = mock(() => {});
+    const { bridge, open, diambilAlih } = await klikLogin(() => ({ close }));
+    expect(diambilAlih).toBe(true);
+    expect(open).toHaveBeenCalledWith('https://kipapp.bps.go.id', '_blank');
+
+    await act(async () => { await new Promise((r) => setTimeout(r, 2_200)); });
+    expect(close).not.toHaveBeenCalled();
+
+    // Tanpa event focus: pengguna masih berada di tab KIPAPP.
+    bridge.setActiveProfile(KIPAPP_COCOK);
+    expect(await screen.findByText('Akun KIPAPP terverifikasi', {}, { timeout: 4_000 })).toBeTruthy();
+    await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+  }, 12_000);
+
+  it('login: tab KIPAPP dibiarkan terbuka bila yang masuk akun lain, supaya bisa keluar dari akun itu', async () => {
+    const close = mock(() => {});
+    const { bridge } = await klikLogin(() => ({ close }));
+    bridge.setActiveProfile({ ...KIPAPP_COCOK, kipappPegawaiId: '999888', nip: '199205102015031001', nipBps: '340099888' });
+    expect(await screen.findByText('Akun KIPAPP tidak cocok', {}, { timeout: 4_000 })).toBeTruthy();
+    expect(close).not.toHaveBeenCalled();
+  }, 12_000);
+
+  it('login: tautan biasa tetap bekerja bila peramban menolak membuka tab', async () => {
+    const { diambilAlih } = await klikLogin(() => null);
+    expect(diambilAlih).toBe(false);
   });
 });
