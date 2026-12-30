@@ -101,12 +101,14 @@ beforeEach(async () => {
 afterEach(() => {
   setSystemTime();
   vi.stubEnv('ACCOUNTS_SSO_ENABLED', 'true');
+  vi.stubEnv('ACCOUNTS_ALLOW_PASSWORD_LOGIN', 'true');
   Object.assign(accounts.keadaan, { sesi: null, macet: false, rusak: null });
   accounts.panggilan.length = 0;
 });
 
 afterAll(async () => {
   vi.unstubAllEnvs();
+  await prisma.activityLog.deleteMany({ where: { actor: { email: { startsWith: EMAIL } } } });
   await prisma.user.deleteMany({ where: { email: { startsWith: EMAIL } } });
   await prisma.unitKerja.delete({ where: { id: unitKerjaId } });
   await accounts.stop();
@@ -495,6 +497,29 @@ describe('cookie state dan PKCE hilang', () => {
     const sah = new URL(tujuan(await peramban.minta(start)));
     expect(await callback(peramban, accounts.approve(sah, klaim))).toBe('/auth/sso/complete?rid=permintaan-1&next=%2Ftask');
   });
+
+  it('halaman /auth/sso/complete memeriksa sesi ke database sebelum melapor berhasil', async () => {
+    const { default: SsoCompletePage } = await import('@/app/auth/sso/complete/page');
+    const params = Promise.resolve({ rid: 'permintaan-1', next: '/task' });
+
+    // Tanpa sesi: langsung redirect, tidak pernah merender SsoCompleteClient.
+    pasangHeader({});
+    await expect(SsoCompletePage({ searchParams: params })).rejects.toMatchObject({
+      digest: expect.stringContaining('NEXT_REDIRECT;replace;/task'),
+    });
+
+    // Dengan sesi SSO sah: merender komponen selesai.
+    await masukSso(peramban);
+    pasangHeader({ cookie: peramban.cookie() });
+    expect(await SsoCompletePage({ searchParams: params })).toBeTruthy();
+
+    // Setelah pegawai nonaktif, cookie lama ditolak database dan halaman redirect.
+    await ubahPegawai({ status: 'NON_AKTIF' });
+    pasangHeader({ cookie: peramban.cookie() });
+    await expect(SsoCompletePage({ searchParams: params })).rejects.toMatchObject({
+      digest: expect.stringContaining('NEXT_REDIRECT;replace;/task'),
+    });
+  });
 });
 
 describe('keluar', () => {
@@ -687,5 +712,69 @@ describe('cookie sesi yang tidak lagi layak dibuang', () => {
     await nonaktifkan();
     expect(tujuan(await masukSso(peramban))).toBe('/login?sso_error=no_access');
     expect(peramban.cookie()).not.toContain('session-token');
+  });
+});
+
+describe('akses admin darurat dan audit masuk lokal', () => {
+  const masukSandiUntuk = (p: Peramban, email: string, password = 'Test123!') =>
+    p.kirim('/api/auth/callback/credentials', { email, password, callbackUrl: '/dashboard' });
+
+  const cariAudit = (userId: string) =>
+    prisma.activityLog.findMany({ where: { actorId: userId, verb: 'emergency_local_login' } });
+
+  it('mencatat audit pada keberhasilan masuk kata sandi saat SSO aktif, bukan saat gagal atau masuk SSO', async () => {
+    await masukSso(peramban);
+    expect(await cariAudit(user.id)).toHaveLength(0);
+
+    await masukSandiUntuk(new Peramban(app), user.email, 'Salah123!');
+    expect(await cariAudit(user.id)).toHaveLength(0);
+
+    const p = new Peramban(app);
+    expect(tujuan(await masukSandiUntuk(p, user.email))).toBe('/dashboard');
+    const logs = await cariAudit(user.id);
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({ entityType: 'user', entityId: user.id, actorId: user.id, verb: 'emergency_local_login' });
+    expect(JSON.stringify(logs[0])).not.toContain('Test123!');
+  });
+
+  it('ACCOUNTS_ALLOW_PASSWORD_LOGIN=emergency_only menolak pegawai tertaut Menara di web, meloloskan admin lokal, dan tidak mengubah login mobile', async () => {
+    const adminLokal = await createTestUser(prisma, { email: `${EMAIL}admin-${randomUUID()}@example.com` });
+    await createTestPegawai(prisma, adminLokal.id, { unitKerjaId, menaraPegawaiId: null, role: 'SUPER_ADMIN' });
+    vi.stubEnv('ACCOUNTS_ALLOW_PASSWORD_LOGIN', 'emergency_only');
+
+    // Pegawai tertaut Menara ditolak di login web tanpa sesi maupun log audit.
+    const ditolak = new Peramban(app);
+    await masukSandiUntuk(ditolak, user.email);
+    expect(await ditolak.sesi()).toBeNull();
+    expect(await cariAudit(user.id)).toHaveLength(0);
+
+    // Admin lokal tanpa menaraPegawaiId boleh masuk dan tercatat di audit.
+    const pAdmin = new Peramban(app);
+    expect(tujuan(await masukSandiUntuk(pAdmin, adminLokal.email))).toBe('/dashboard');
+    expect((await pAdmin.sesi()).user.id).toBe(adminLokal.id);
+    expect(await cariAudit(adminLokal.id)).toHaveLength(1);
+
+    // Mobile login (Bearer) untuk pegawai tertaut Menara TIDAK berubah.
+    const resMobile = await masukMobile(new Request(`${ORIGIN}/api/v1/auth/login`, {
+      method: 'POST',
+      body: JSON.stringify({ email: user.email, password: 'Test123!' }),
+    }));
+    expect(resMobile.status).toBe(200);
+    expect(await cariAudit(user.id)).toHaveLength(0);
+
+    // Nilai kebijakan salah ketik gagal tertutup, juga untuk admin lokal.
+    vi.stubEnv('ACCOUNTS_ALLOW_PASSWORD_LOGIN', 'salah_ketik');
+    const gagalTertutup = new Peramban(app);
+    await masukSandiUntuk(gagalTertutup, adminLokal.email);
+    expect(await gagalTertutup.sesi()).toBeNull();
+  });
+
+  it('saat SSO mati, masuk kata sandi meloloskan pegawai tertaut Menara tanpa audit darurat', async () => {
+    vi.stubEnv('ACCOUNTS_SSO_ENABLED', 'false');
+    vi.stubEnv('ACCOUNTS_ALLOW_PASSWORD_LOGIN', 'emergency_only');
+
+    expect(tujuan(await masukSandi(peramban))).toBe('/dashboard');
+    expect((await peramban.sesi()).user.id).toBe(user.id);
+    expect(await cariAudit(user.id)).toHaveLength(0);
   });
 });

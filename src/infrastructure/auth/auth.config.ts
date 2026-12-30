@@ -18,7 +18,12 @@ import {
   loadSessionPegawai,
 } from '@/infrastructure/auth/google-sign-in';
 import { accountsProvider, findEligibleUserByMenaraId, verifiedMenaraId } from '@/infrastructure/auth/accounts-sso';
-import { isAccountsSsoEnabled, isWebSessionRejected, SSO_SESSION_SECONDS } from '@/shared/config/accounts-sso';
+import {
+  isAccountsSsoEnabled,
+  isPasswordEmergencyOnly,
+  isWebSessionRejected,
+  SSO_SESSION_SECONDS,
+} from '@/shared/config/accounts-sso';
 
 const passwordHasher = new BunPasswordHasher();
 const ssoEnabled = isAccountsSsoEnabled();
@@ -52,12 +57,32 @@ export const authConfig: NextAuthConfig = {
       async authorize(credentials) {
         // NextAuth ikut mengirim csrfToken/callbackUrl; loginSchema bersifat .strict(),
         // jadi hanya field login yang diteruskan.
-        return authenticateCredentials({ email: credentials?.email, password: credentials?.password }, passwordHasher);
+        const emergencyOnly = isAccountsSsoEnabled() && isPasswordEmergencyOnly();
+        const input = { email: credentials?.email, password: credentials?.password };
+        return emergencyOnly
+          ? authenticateCredentials(input, passwordHasher, prisma, { emergencyOnly: true })
+          : authenticateCredentials(input, passwordHasher);
       },
     }),
     ...googleProviders(),
     ...(ssoEnabled ? [accountsProvider()] : []),
   ],
+  events: {
+    // Sesudah sesi terbit, jadi percobaan masuk yang gagal di tengah jalan tidak tercatat.
+    async signIn({ user, account }) {
+      if (account?.provider === 'credentials' && isAccountsSsoEnabled() && user.id) {
+        await prisma.activityLog.create({
+          data: {
+            entityType: 'user',
+            entityId: user.id,
+            actorId: user.id,
+            verb: 'emergency_local_login',
+            epoch: Date.now(),
+          },
+        });
+      }
+    },
+  },
   pages: {
     signIn: '/login',
     signOut: '/login',

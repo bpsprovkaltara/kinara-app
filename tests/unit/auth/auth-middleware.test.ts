@@ -109,7 +109,7 @@ describe('isSessionPagePath', () => {
       readdirSync(`src/app/${grup}`, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => `/${e.name}`));
 
     expect(segmen.filter((path) => !isSessionPagePath(path))).toEqual([]);
-    for (const path of ['/', '/login', '/kebijakan-privasi', '/auth/sso/start', '/manifest.webmanifest']) {
+    for (const path of ['/', '/login', '/kebijakan-privasi', '/auth/sso/start', '/auth/sso/complete', '/manifest.webmanifest']) {
       expect(isSessionPagePath(path)).toBe(false);
     }
   });

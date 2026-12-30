@@ -394,6 +394,8 @@ Tombol Keluar membuka `GET /auth/sso/logout`, yang menghapus sesi Kinara lalu, u
 
 Menyalakan SSO mengakhiri semua sesi web yang terbit sebelumnya: token tanpa `authMethod` ditolak callback `jwt` dan middleware. Bearer mobile tidak terkena.
 
+**Halaman masuk SSO-first dan akses admin darurat.** Saat SSO aktif, `/login` hanya menampilkan tombol utama *"Masuk dengan SSO BPS Kaltara"* yang membuka `/auth/sso/start?mode=tab&rid=…` di tab penuh baru (dengan cadangan di tab yang sama bila diblokir). Setelah callback selesai, tab baru mendarat di `/auth/sso/complete`, yang memeriksa sesi ke database di server sebelum mengirim `sso:done` lewat `BroadcastChannel('bps-sso-auth')` (cadangan `localStorage`), menunggu `sso:ack` ber-`requestId` sama paling lama 1 detik, lalu menutup diri. Formulir kata sandi lokal dibuka melalui *"Akses admin darurat"* (`/login?local=1`), tunduk pada `ACCOUNTS_ALLOW_PASSWORD_LOGIN` (`true` atau `emergency_only` yang menolak akun pegawai tertaut Menara di web tanpa mengubah login mobile), dan setiap keberhasilannya mencatat `emergency_local_login` ke `activity_logs` melalui `events.signIn`.
+
 Pengguna yang sudah masuk dialihkan dari `/login` oleh `(auth)/login/layout.tsx`, yang memeriksa database, bukan oleh middleware: token pegawai yang tidak lagi layak masih terbaca di sana.
 
 **Struktur JWT Session:**
@@ -757,7 +759,7 @@ Development dan test memakai PostgreSQL 16 yang berjalan langsung pada host.
 | `DATABASE_URL` | PostgreSQL connection string | `postgresql://postgres:postgres@localhost:5432/kinara?schema=public` |
 | `NEXTAUTH_SECRET` | JWT signing secret (min 32 char) | `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | Base URL aplikasi | `http://localhost:3000` |
-| `ACCOUNTS_SSO_ENABLED`, `ACCOUNTS_URL`, `ACCOUNTS_CLIENT_ID`, `ACCOUNTS_CLIENT_SECRET` | Masuk SSO Accounts (opsional; aktif hanya bila `true`) | `https://<host-accounts>` |
+| `ACCOUNTS_SSO_ENABLED`, `ACCOUNTS_URL`, `ACCOUNTS_CLIENT_ID`, `ACCOUNTS_CLIENT_SECRET`, `ACCOUNTS_ALLOW_PASSWORD_LOGIN` | Masuk SSO Accounts dan kebijakan kata sandi darurat (`true` \| `emergency_only`) | `https://<host-accounts>` |
 | `CRON_SECRET` | Secret header `x-cron-secret` untuk `/api/v1/cron/*` (wajib di production) | `openssl rand -hex 32` |
 | `NEW_REMINDER_BASE_URL`, `NEW_REMINDER_API_KEY`, `NEW_REMINDER_WEBHOOK_SECRET` | WhatsApp lewat new-reminder (opsional; mati bila salah satu kosong) | `https://<host-new-reminder>` |
 | `REDIS_URL` | Redis connection (opsional) | `redis://localhost:6379/0` |
