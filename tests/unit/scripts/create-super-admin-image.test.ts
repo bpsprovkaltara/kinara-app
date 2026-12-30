@@ -1,15 +1,18 @@
 /**
  * Image produksi tidak membawa `src/`. Setiap berkas yang diimpor perintah
- * `super-admin:create` harus disalin di Dockerfile, kalau tidak perintah baru
- * gagal di terminal produksi.
+ * operator harus disalin di Dockerfile, kalau tidak perintah baru gagal di
+ * terminal produksi.
  */
 import { expect, it } from 'bun:test';
 import { dirname, relative, resolve } from 'node:path';
 
-it('Dockerfile menyalin perintah super-admin:create beserta semua impornya', async () => {
+it.each([
+  ['scripts/create-super-admin.ts', 6],
+  ['scripts/list-inactive-accounts.ts', 4],
+])('Dockerfile menyalin %s beserta semua impornya', async (script, jumlahBerkas) => {
   const dockerfile = await Bun.file('Dockerfile').text();
   const runner = dockerfile.slice(dockerfile.indexOf('FROM base AS runner'));
-  const queue = ['scripts/create-super-admin.ts'];
+  const queue = [script];
   const seen = new Set<string>();
   while (queue.length > 0) {
     const file = queue.pop()!;
@@ -28,5 +31,5 @@ it('Dockerfile menyalin perintah super-admin:create beserta semua impornya', asy
       queue.push(target.endsWith('generated-client') ? target : `${target}.ts`);
     }
   }
-  expect(seen.size).toBe(5);
+  expect(seen.size).toBe(jumlahBerkas);
 });

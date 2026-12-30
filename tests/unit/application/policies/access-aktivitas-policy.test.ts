@@ -237,12 +237,12 @@ describe("evaluateAktivitasQuickStatusAccess — aktivitas belum tertaut", () =>
     return { aktivitas: { findFirst: async () => row } } as any;
   }
 
-  it("mengizinkan pemilik AKTIF", async () => {
-    const row = { rkAnggotaId: null, pegawaiId: "owner-1", pegawai: { status: "AKTIF", deletedAt: null }, rkAnggota: null };
+  it.each(["AKTIF", "CUTI"])("mengizinkan pemilik %s", async (status) => {
+    const row = { rkAnggotaId: null, pegawaiId: "owner-1", pegawai: { status, deletedAt: null }, rkAnggota: null };
     expect((await evaluateAktivitasQuickStatusAccess(prismaFor(row), "owner-1", "akt-1")).allowed).toBe(true);
   });
 
-  it("menolak pemilik yang tidak AKTIF", async () => {
+  it("menolak pemilik yang tidak bisa login", async () => {
     const row = { rkAnggotaId: null, pegawaiId: "owner-1", pegawai: { status: "NON_AKTIF", deletedAt: null }, rkAnggota: null };
     expect((await evaluateAktivitasQuickStatusAccess(prismaFor(row), "owner-1", "akt-1")).allowed).toBe(false);
   });

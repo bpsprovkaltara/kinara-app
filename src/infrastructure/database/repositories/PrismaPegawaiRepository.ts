@@ -14,6 +14,7 @@ import {
 } from "@/core/repositories/IPegawaiRepository";
 import { Pegawai } from "@/core/entities/Pegawai";
 import { ConflictError } from "@/core/errors/domain-error";
+import { LOGIN_ELIGIBLE_EMPLOYEE_STATUSES } from "@/core/policies/login-eligibility";
 import { BunPasswordHasher } from '@/infrastructure/auth/BunPasswordHasher';
 import { buildPegawaiScopeWhere } from "./pegawai-list-scope";
 
@@ -167,14 +168,14 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
   }
 
   /**
-   * Tolak bila `id` adalah Super Admin aktif terakhir. Dipanggil dalam transaksi
+   * Tolak bila `id` adalah Super Admin terakhir yang bisa login (`AKTIF` atau `CUTI`). Dipanggil dalam transaksi
    * sebelum hapus/nonaktif/ganti role; advisory lock mencegah dua Super Admin
    * saling mencabut pada saat yang sama.
    */
   private async assertNotLastSuperAdmin(tx: Prisma.TransactionClient, id: string): Promise<void> {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${SUPER_ADMIN_LOCK_KEY})`;
     const aktif = await tx.pegawai.findMany({
-      where: { role: "SUPER_ADMIN", status: "AKTIF", deletedAt: null, user: { isActive: true, deletedAt: null } },
+      where: { role: "SUPER_ADMIN", status: { in: [...LOGIN_ELIGIBLE_EMPLOYEE_STATUSES] }, deletedAt: null, user: { isActive: true, deletedAt: null } },
       select: { id: true },
     });
     if (aktif.length === 1 && aktif[0].id === id) {
@@ -259,7 +260,7 @@ export class PrismaPegawaiRepository implements IPegawaiRepository {
 
       if (
         (data.role !== undefined && data.role !== "SUPER_ADMIN") ||
-        (data.status !== undefined && data.status !== "AKTIF")
+        (data.status !== undefined && !LOGIN_ELIGIBLE_EMPLOYEE_STATUSES.some((status) => status === data.status))
       ) {
         await this.assertNotLastSuperAdmin(tx, id);
       }
