@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { FakeKipappBridge } from '@/shared/kipapp-bridge/fake-bridge';
+import type { KipappActiveProfile, KipappBridgeResponse } from '@/shared/kipapp-bridge/protocol';
 import type { KipappExtensionConfig } from '@/shared/config/kipapp-extension';
 import { KipappBridgeProvider } from '@/presentation/providers/kipapp-bridge-provider';
 
@@ -12,6 +13,15 @@ const KINARA_PEGAWAI = {
   namaLengkap: 'Dr. Mustaqim SST., SE., M.Si.',
   jabatan: 'Kepala BPS Provinsi',
   role: 'KEPALA',
+};
+
+const KIPAPP_COCOK: KipappActiveProfile = {
+  kipappPegawaiId: '119403',
+  nip: '197712082000121002',
+  nipBps: '340016185',
+  nama: 'Dr. Mustaqim SST., SE., M.Si.',
+  jabatan: 'Kepala BPS Provinsi',
+  unitKerja: 'BPS Provinsi Kalimantan Utara',
 };
 
 let currentSessionPegawai: typeof KINARA_PEGAWAI | undefined = KINARA_PEGAWAI;
@@ -179,5 +189,48 @@ describe('Identity Guard — KipappConnectionCard & useKipappIdentityGuard', () 
       fireEvent.click(actionButton);
     });
     expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  /** Verifikasi sekali, lalu tahan jawaban profil: klik aksi, dan mulai pemeriksaan otomatis sebelum klik itu terjawab. */
+  async function klikLaluDisusul(onAction: () => void) {
+    const cocok = { ok: true as const, data: KIPAPP_COCOK };
+    const jawab: Array<(response: KipappBridgeResponse<KipappActiveProfile>) => void> = [];
+    let tahan = false;
+    const bridge = new FakeKipappBridge({ state: 'connected', version: '0.1.0' });
+    bridge.setActiveProfileHandler(async () => (tahan ? new Promise((resolve) => jawab.push(resolve)) : cocok));
+    renderHarness(bridge, onAction);
+    expect(await screen.findByText('Akun KIPAPP terverifikasi')).toBeTruthy();
+
+    tahan = true;
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Jalankan Aksi KIPAPP' }));
+    });
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    const [jawabKlik, ...jawabSusulan] = jawab;
+    expect(jawabSusulan.length).toBeGreaterThan(0);
+    await act(async () => jawabKlik(cocok));
+    return { cocok, jawabSusulan };
+  }
+
+  it('aksi tetap berjalan bila pemeriksaan otomatis menyusul di tengah klik dan akunnya cocok', async () => {
+    const onAction = mock(() => {});
+    const { cocok, jawabSusulan } = await klikLaluDisusul(onAction);
+
+    // Keputusan menunggu pemeriksaan terbaru, bukan jawaban yang sudah usang.
+    expect(onAction).not.toHaveBeenCalled();
+    await act(async () => jawabSusulan.forEach((jawab) => jawab(cocok)));
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('aksi ditolak bila pemeriksaan yang menyusul menemukan akun lain', async () => {
+    const onAction = mock(() => {});
+    const { jawabSusulan } = await klikLaluDisusul(onAction);
+
+    const akunLain = { ...KIPAPP_COCOK, kipappPegawaiId: '999888', nip: '199205102015031001', nipBps: '340099888' };
+    await act(async () => jawabSusulan.forEach((jawab) => jawab({ ok: true, data: akunLain })));
+    expect(await screen.findByText('Akun KIPAPP tidak cocok')).toBeTruthy();
+    expect(onAction).not.toHaveBeenCalled();
   });
 });

@@ -45,6 +45,13 @@ export type KipappIdentityGuardCheckResult =
       activeProfile: KipappActiveProfile | null;
     };
 
+const NOT_CONNECTED: KipappIdentityGuardCheckResult = {
+  ok: false,
+  status: 'not_connected',
+  message: 'Ekstensi jembatan KIPAPP belum terhubung.',
+  activeProfile: null,
+};
+
 export interface UseKipappIdentityGuardOptions {
   /** Override opsional identitas pegawai Kinara (default membaca `useSession()`). */
   kinaraIdentity?: KinaraPegawaiIdentity | null;
@@ -98,25 +105,22 @@ export function useKipappIdentityGuard(
   );
 
   const requestSeqRef = useRef(0);
+  /** Pemeriksaan terbaru; `null` setelah ekstensi terputus. */
+  const latestCheckRef = useRef<Promise<KipappIdentityGuardCheckResult> | null>(null);
   const [status, setStatus] = useState<KipappIdentityGuardStatus>('idle');
   const [activeProfile, setActiveProfile] = useState<KipappActiveProfile | null>(null);
   const [matchedBy, setMatchedBy] = useState<IdentityMatchBy | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isChecking, setIsChecking] = useState(false);
 
-  const verifyIdentity = useCallback(async (): Promise<KipappIdentityGuardCheckResult> => {
+  const runCheck = useCallback(async (): Promise<KipappIdentityGuardCheckResult> => {
     if (connection.status !== 'connected') {
       setStatus('idle');
       setActiveProfile(null);
       setMatchedBy(null);
       setErrorMessage(null);
       setIsChecking(false);
-      return {
-        ok: false,
-        status: 'not_connected',
-        message: 'Ekstensi jembatan KIPAPP belum terhubung.',
-        activeProfile: null,
-      };
+      return NOT_CONNECTED;
     }
 
     const seq = ++requestSeqRef.current;
@@ -125,14 +129,8 @@ export function useKipappIdentityGuard(
 
     try {
       const response = await bridge.getActiveProfile();
-      if (seq !== requestSeqRef.current) {
-        return {
-          ok: false,
-          status: 'error',
-          message: 'Pemeriksaan identitas KIPAPP digantikan permintaan lebih baru.',
-          activeProfile: null,
-        };
-      }
+      // Pemeriksaan otomatis bisa menyusul di tengah klik Impor atau Kirim: ikuti hasilnya, jangan gagalkan aksinya.
+      if (seq !== requestSeqRef.current) return latestCheckRef.current ?? NOT_CONNECTED;
 
       if (!response.ok) {
         if (response.error.code === 'UNAUTHENTICATED_KIPAPP') {
@@ -206,14 +204,7 @@ export function useKipappIdentityGuard(
         activeProfile: profile,
       };
     } catch (err) {
-      if (seq !== requestSeqRef.current) {
-        return {
-          ok: false,
-          status: 'error',
-          message: 'Pemeriksaan identitas KIPAPP dibatalkan.',
-          activeProfile: null,
-        };
-      }
+      if (seq !== requestSeqRef.current) return latestCheckRef.current ?? NOT_CONNECTED;
       const message =
         err instanceof Error && err.message
           ? err.message
@@ -235,10 +226,17 @@ export function useKipappIdentityGuard(
     }
   }, [bridge, connection.status, kinaraIdentity]);
 
+  const verifyIdentity = useCallback(() => {
+    const check = runCheck();
+    latestCheckRef.current = check;
+    return check;
+  }, [runCheck]);
+
   // Otomatis verifikasi profil KIPAPP ketika ekstensi terhubung atau identitas Kinara berubah.
   useEffect(() => {
     if (connection.status !== 'connected') {
       requestSeqRef.current += 1;
+      latestCheckRef.current = null;
       setStatus('idle');
       setActiveProfile(null);
       setMatchedBy(null);
@@ -272,14 +270,7 @@ export function useKipappIdentityGuard(
   }, [connection.status, verifyIdentity]);
 
   const assertCanProceed = useCallback(async (): Promise<KipappIdentityGuardCheckResult> => {
-    if (connection.status !== 'connected') {
-      return {
-        ok: false,
-        status: 'not_connected',
-        message: 'Ekstensi jembatan KIPAPP belum terhubung.',
-        activeProfile: null,
-      };
-    }
+    if (connection.status !== 'connected') return NOT_CONNECTED;
     return verifyIdentity();
   }, [connection.status, verifyIdentity]);
 

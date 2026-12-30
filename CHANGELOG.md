@@ -47,6 +47,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Pegawai types strengthened to prevent runtime data mismatches
 
 ### Fixed
+- KIPAPP Impor and Kirim stopped with "digantikan permintaan lebih baru" when an automatic identity check, such as on returning to the tab, started right after the click; they now wait for the newest check
 - Links to a project's Kegiatan tab (`/proyek/[id]?tab=kegiatan`) opened the Anggota Proyek tab
 - The first visit to `/m` reloaded the page once the service worker was installed, discarding a form being filled in
 - An aktivitas with a rejected bukti dukung could never be verified as Selesai
