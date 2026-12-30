@@ -8,6 +8,6 @@ set -euo pipefail
 DATABASE_URL="$(bun scripts/e2e-prepare-db.ts)"
 export DATABASE_URL
 NODE_ENV=development bun run db:seed
-bun run build
+[[ "${E2E_SKIP_BUILD:-}" == 1 ]] || bun run build
 # Loopback saja karena akun dan database ini khusus pengujian.
 exec bun run start --port "$PORT" --hostname 127.0.0.1
