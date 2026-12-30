@@ -399,16 +399,9 @@ describe('pemeriksaan senyap berhenti tanpa loop', () => {
     },
   );
 
-  it('login mobile, Bearer, API sinkronisasi, dan cron tidak pernah dialihkan', async () => {
-    expect(await peramban.minta('/api/v1/auth/login', { method: 'POST' })).toBeNull();
-    expect(await peramban.minta('/api/v1/sync/tim', { headers: { authorization: 'Bearer knr_x' } })).toBeNull();
-    expect(await peramban.minta('/api/v1/cron/notifikasi', { method: 'POST' })).toBeNull();
-    for (const headers of [{}, { authorization: 'Bearer buruk' }] as Record<string, string>[]) {
-      expect((await peramban.minta('/api/v1/tim', { headers }))!.status).toBe(401);
-    }
-    // Bearer pada halaman: diteruskan atau ditolak seperti sebelumnya, tidak dialihkan ke SSO.
+  it('Bearer pada halaman tidak pernah dialihkan ke SSO', async () => {
     for (const path of ['/task', '/login']) {
-      expect((await peramban.minta(path, { headers: { authorization: 'Bearer buruk' } }))!.status).toBe(401);
+      expect(await peramban.minta(path, { headers: { authorization: 'Bearer buruk' } })).toBeNull();
     }
   });
 
@@ -598,7 +591,7 @@ describe('cookie yang terbit sebelum SSO dinyalakan', () => {
     const tamu = new Peramban(app);
     expect(await tamu.minta('/login')).toBeNull();
     expect(await tamu.minta('/task')).toBeNull();
-    expect(tujuan(await tamu.minta('/dashboard'))).toBe('/login');
+    expect(await tamu.minta('/dashboard')).toBeNull();
   });
 
   it('ditolak proxy, auth(), dan /api/auth/session tanpa diperpanjang', async () => {
@@ -608,7 +601,7 @@ describe('cookie yang terbit sebelum SSO dinyalakan', () => {
 
     pasangHeader({ cookie });
     expect(await getSafeSession()).toBeNull();
-    expect((await peramban.minta('/api/v1/tim'))!.status).toBe(401);
+    expect(tujuan(await peramban.minta('/task'))).toBe('/login?next=%2Ftask');
     expect(peramban.cookie()).not.toContain('session-token');
 
     // Langsung ke Auth.js (di luar matcher proxy): cookie dihapus, bukan ditulis ulang.
@@ -652,7 +645,6 @@ describe('cookie yang terbit sebelum SSO dinyalakan', () => {
     for (const token of [lama, await masuk()]) {
       pasangHeader({ authorization: `Bearer ${token}` });
       expect(await (await getMe()).json()).toMatchObject({ data: { id: user.id } });
-      expect(await peramban.minta('/api/v1/auth/me', { headers: { authorization: `Bearer ${token}` } })).toBeNull();
     }
   });
 });

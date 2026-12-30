@@ -274,8 +274,8 @@ Branching, commit conventions, and PR workflow: [docs/development.md](./docs/dev
 ## Security
 
 - Never commit secrets — Gitleaks runs on every push and PR.
-- Cron endpoints are fail-closed via `isValidCronSecret()`; middleware alone is
-  not enough.
+- Cron endpoints are fail-closed via `isValidCronSecret()`; no
+  middleware guards the API.
 - Uploads only via `POST /api/v1/upload` and only served via
   `/api/v1/uploads/[...path]`. Client-supplied names, extensions, and MIME types
   are not trusted: allowlist, 10 MiB cap, and file signature verification apply.

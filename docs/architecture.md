@@ -75,7 +75,7 @@ graph TD
     end
 
     subgraph INFRA["Infrastructure — src/infrastructure/"]
-        Auth["auth/ — NextAuth v5 config + middleware"]
+        Auth["auth/ — NextAuth v5 config + pengalihan SSO"]
         Repos["database/repositories/ — Prisma*Repository"]
     end
 
@@ -284,7 +284,7 @@ kinara-app/
 │   │   │   ├── auth.ts        # NextAuth instance; PrismaAdapter hanya saat SSO Accounts mati
 │   │   │   ├── accounts-sso.ts # Provider OIDC Accounts, verifikasi ID token, pencarian menara_id
 │   │   │   ├── sso-flow.ts    # Mulai, callback, dan keluar SSO di sisi web
-│   │   │   └── middleware.ts  # Route protection middleware
+│   │   │   └── middleware.ts  # Pengalihan halaman SSO (src/proxy.ts)
 │   │   └── database/
 │   │       ├── prisma/
 │   │       │   └── client.ts  # Prisma singleton (hindari connection exhaustion)
@@ -354,7 +354,6 @@ kinara-app/
 │
 ├── docker-compose.yml         # Infrastruktur production/staging saja
 ├── Dockerfile                 # Production container image
-├── proxy.ts                   # Proxy auth dari infrastructure/auth/middleware
 ├── next.config.ts
 ├── prisma/
 ├── package.json
@@ -422,15 +421,12 @@ session.user = {
 ```mermaid
 sequenceDiagram
     participant Browser
-    participant MW as NextAuth middleware
     participant Route as /api/v1/iku POST
     participant UC as CreateIKUUseCase
     participant Repo as PrismaIKURepository
     participant DB as PostgreSQL
 
-    Browser->>MW: POST /api/v1/iku + JWT cookie
-    MW->>MW: Verify JWT, attach session
-    MW->>Route: Forward
+    Browser->>Route: POST /api/v1/iku + JWT cookie
     Route->>Route: auth() — 401 if missing session
     Route->>Route: isKepala()/isKepalaOrUmum() (role-policy) — 403 if insufficient
     Route->>Route: CreateIKUSchema.safeParse(body) — 400 if invalid
@@ -456,10 +452,7 @@ Client Browser
   ├─ 2. TanStack Query mutation → apiPost('/api/v1/iku', data)
   │       └── src/shared/lib/api-client.ts
   │
-  ├─ 3. Next.js Proxy intercepts request
-  │       └── proxy.ts → src/infrastructure/auth/middleware.ts
-  │       ├── Ada session? Lanjut
-  │       └── Tidak ada session? → 401 JSON atau redirect /login
+  ├─ 3. API tidak melewati proxy (src/proxy.ts hanya mengalihkan halaman saat SSO aktif)
   │
   ├─ 4. API Route Handler (src/app/api/v1/iku/route.ts)
   │       ├─ a. const session = await auth()  [auth check]
@@ -797,7 +790,7 @@ Evolusi arsitektur V2 sudah berjalan bertahap. Status saat ini:
 | Policy `role-policy` (`isKepala`, `isKepalaOrUmum`, …) | ✅ Done | `src/application/policies/role-policy.ts` (gantikan `hasAdminRole`) |
 | Policy `access-kegiatan`, `access-siklus`, `unit-scope` | ✅ Done | `src/application/policies/` |
 | Infra list-scope builders | ✅ Done | `*-list-scope.ts` (proyek/rk-anggota/rk-ketua/aktivitas/pegawai/kegiatan/tim) |
-| Cron auth timing-safe `cron-auth` | ✅ Done | `isValidCronSecret` / `crypto.timingSafeEqual`; middleware **mengecualikan** `/api/v1/cron` dari session gate |
+| Cron auth timing-safe `cron-auth` | ✅ Done | `isValidCronSecret` / `crypto.timingSafeEqual`; API tidak melewati proxy |
 
 > [!NOTE]
 > **Fase 3 konformansi route ~90%** — mayoritas route `api/v1` memakai composition + `withErrorMapping` + `unwrap`. Outlier yang masih ada: upload FS, sebagian KIPAPP raw prisma di batches, dan `CloseSiklus`/`GenerateLaporan` yang masih menerima PrismaClient untuk builder snapshot. Soft-delete uniqueness aktif memakai **partial unique index** (`WHERE deleted_at IS NULL`) — jangan andalkan `@@unique([..., deletedAt])` (NULL tidak collides di PostgreSQL).

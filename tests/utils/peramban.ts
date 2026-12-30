@@ -80,11 +80,14 @@ export class Peramban {
           ...init.headers,
         },
       });
-    const gerbang = await this.app.proxy(buat());
-    this.simpan(gerbang);
-    pasangHeader({ cookie: this.cookie() });
-    if (!gerbang.headers.has('x-middleware-next')) return gerbang;
     const { pathname } = new URL(path, ORIGIN);
+    // Matcher `src/proxy.ts` tidak mencakup API.
+    if (!pathname.startsWith('/api/')) {
+      const gerbang = await this.app.proxy(buat());
+      this.simpan(gerbang);
+      if (!gerbang.headers.has('x-middleware-next')) return gerbang;
+    }
+    pasangHeader({ cookie: this.cookie() });
     const auth = pathname.startsWith('/api/auth/') && (init.method === 'POST' ? this.app.POST : this.app.GET);
     const penangan = auth || this.app.rute[pathname];
     if (!penangan) return null;
