@@ -8,6 +8,7 @@ import { flushSync } from 'react-dom';
 import { Button } from '@/presentation/components/registry-ui/button';
 import { cn } from '@/shared/utils/cn';
 import { KinaraMark } from '@/presentation/components/shared/kinara-mark';
+import { KinaraWordmark } from '@/presentation/components/shared/kinara-wordmark';
 import { Cloth } from './cloth';
 import { EASE, fade, group, inView, MotionRoot, nudge, rise, Swap } from './motion';
 import { useWebGL } from './use-webgl';
@@ -503,9 +504,8 @@ export function LandingPage() {
             animate={{ opacity: 1, transition: { duration: 0.6, ease: EASE } }}
             className={cn(wrap, 'relative flex h-20 items-center justify-between')}
           >
-            <a href="#awal" className="flex items-center gap-2.5 text-2xl font-semibold tracking-[-0.03em] text-navy no-underline">
-              <KinaraMark className="h-8 w-8" />
-              Kinara
+            <a href="#awal" className="text-navy no-underline">
+              <KinaraWordmark className="h-7" />
             </a>
             <Button asChild variant="ghost" className="h-11 rounded-md px-5 text-base font-medium text-navy hover:bg-mist">
               <Link href="/login">Masuk</Link>

@@ -17,6 +17,7 @@ import type { AppSidebarNavItem } from "@/presentation/components/registry-ui/ap
 import { SidebarAccount } from "@/presentation/components/registry-ui/sidebar-account";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { KinaraMark } from "@/presentation/components/shared/kinara-mark";
+import { KinaraWordmark } from "@/presentation/components/shared/kinara-wordmark";
 import { useIsKetuaTim } from "@/presentation/hooks/use-anggota-tim";
 import { buildNavGroups, findActiveNavId } from "./navigation";
 import { isAuditor } from "@/application/policies/role-policy";
@@ -117,17 +118,18 @@ function renderNavLink(item: AppSidebarNavItem, children: React.ReactNode) {
 }
 
 function KinaraLogo({ compact = false }: { compact?: boolean }) {
-  return (
-    <div className="flex items-center gap-3">
-      <KinaraMark className="h-9 w-9 text-white" />
-      {compact ? (
+  if (compact) {
+    return (
+      <>
+        <KinaraMark className="h-9 w-9 text-sidebar-foreground" />
         <span className="sr-only">Kinara</span>
-      ) : (
-        <div className="overflow-hidden whitespace-nowrap">
-          <span className="text-sidebar-foreground font-bold text-lg tracking-tight">Kinara</span>
-          <p className="text-sidebar-muted text-[11px] leading-tight">Capaian Kinerja Pegawai</p>
-        </div>
-      )}
+      </>
+    );
+  }
+  return (
+    <div className="overflow-hidden whitespace-nowrap">
+      <KinaraWordmark className="h-6 text-sidebar-foreground" />
+      <p className="mt-1 text-sidebar-muted text-[11px] leading-tight">Capaian Kinerja Pegawai</p>
     </div>
   );
 }

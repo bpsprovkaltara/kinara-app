@@ -6,7 +6,7 @@
 
 import Link from "next/link";
 import { googleSignInErrorMessage } from "@/presentation/components/auth/google-sign-in-message";
-import { KinaraMark } from "@/presentation/components/shared/kinara-mark";
+import { KinaraWordmark } from "@/presentation/components/shared/kinara-wordmark";
 import {
   isAccountsSsoEnabled,
   parseSsoError,
@@ -38,10 +38,9 @@ export default async function LoginPage({
         <header className="flex h-20 items-center">
           <Link
             href="/"
-            className="flex items-center gap-2.5 text-2xl font-semibold tracking-[-0.03em] text-navy no-underline"
+            className="text-navy no-underline"
           >
-            <KinaraMark className="h-8 w-8" />
-            Kinara
+            <KinaraWordmark className="h-7" />
           </Link>
         </header>
 

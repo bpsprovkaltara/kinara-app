@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSafeSession } from "@/infrastructure/auth/safe-session";
-import { KinaraMark } from "@/presentation/components/shared/kinara-mark";
+import { KinaraWordmark } from "@/presentation/components/shared/kinara-wordmark";
 import { parseSsoError, sanitizeRequestId } from "@/shared/config/accounts-sso";
 import { sanitizeInternalPath } from "@/shared/validations/internal-path.validation";
 import { SsoCompleteClient } from "./sso-complete-client";
@@ -32,10 +32,9 @@ export default async function SsoCompletePage({
       <header className="flex h-20 items-center">
         <Link
           href="/"
-          className="flex items-center gap-2.5 text-2xl font-semibold tracking-[-0.03em] text-navy no-underline"
+          className="text-navy no-underline"
         >
-          <KinaraMark className="h-8 w-8" />
-          Kinara
+          <KinaraWordmark className="h-7" />
         </Link>
       </header>
 
