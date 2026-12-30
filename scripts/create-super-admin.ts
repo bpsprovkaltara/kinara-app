@@ -11,6 +11,7 @@
  */
 import { createInterface } from 'node:readline';
 import type { PrismaClient } from '../src/infrastructure/database/prisma/generated-client';
+import { LOGIN_ELIGIBLE_EMPLOYEE_STATUSES } from '../src/core/policies/login-eligibility';
 import { prisma } from '../src/infrastructure/database/prisma/client';
 import { BunPasswordHasher } from '../src/infrastructure/auth/BunPasswordHasher';
 import { validatePasswordStrength } from '../src/shared/utils/password';
@@ -38,7 +39,7 @@ export function tanggalMasukDariNip(nip: string): Date {
 /** Gagal bila masih ada Super Admin yang bisa login. */
 export async function assertNoActiveSuperAdmin(db: Pick<PrismaClient, 'pegawai'>): Promise<void> {
   const ada = await db.pegawai.count({
-    where: { role: 'SUPER_ADMIN', status: 'AKTIF', deletedAt: null, user: { isActive: true, deletedAt: null } },
+    where: { role: 'SUPER_ADMIN', status: { in: [...LOGIN_ELIGIBLE_EMPLOYEE_STATUSES] }, deletedAt: null, user: { isActive: true, deletedAt: null } },
   });
   if (ada > 0) {
     throw new SetupError('Sudah ada Super Admin aktif. Tambahkan Super Admin lain lewat menu Pegawai di Kinara.');

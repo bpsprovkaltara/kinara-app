@@ -67,9 +67,19 @@ It asks for NIP, name, login email, satker and password (the password is not dis
 
 The command refuses to run while an active Super Admin exists; further ones are appointed on the Pegawai page. If no Super Admin can sign in any more, for example because Menara marked the only one as inactive, run the same command again with their NIP. See [ADR 0013](decisions/0013-role-super-admin.md).
 
+### Inactive accounts from earlier Menara syncs
+
+New pegawai from the Menara sync get an active account, and their employment status decides whether they can sign in. Accounts created by earlier syncs may still be inactive. List them once from **Terminal**:
+
+```sh
+bun run accounts:inactive
+```
+
+The command only reads. It lists inactive accounts of `AKTIF` and `CUTI` pegawai linked to Menara. An inactive account may also have been switched off on purpose, so review each one and activate it on the Pegawai page.
+
 ### Google sign-in
 
-Google sign-in only signs in pegawai who already exist in Kinara with an active user and an `AKTIF` pegawai; it never creates accounts, and roles still come from `Pegawai.role`. Password login stays. Add `https://<domain>/api/auth/callback/google` as an authorised redirect URI on the OAuth Web client, with scopes `openid`, `email` and `profile`. Set `ALLOWED_GOOGLE_HD` only after confirming that bps.go.id addresses are Google Workspace accounts; otherwise leave it empty and pegawai whose Kinara email is a Google account can use the button.
+Google sign-in only signs in pegawai who already exist in Kinara with an active user and an `AKTIF` or `CUTI` pegawai; it never creates accounts, and roles still come from `Pegawai.role`. Password login stays. Add `https://<domain>/api/auth/callback/google` as an authorised redirect URI on the OAuth Web client, with scopes `openid`, `email` and `profile`. Set `ALLOWED_GOOGLE_HD` only after confirming that bps.go.id addresses are Google Workspace accounts; otherwise leave it empty and pegawai whose Kinara email is a Google account can use the button.
 
 ### Google Drive for bukti dukung
 

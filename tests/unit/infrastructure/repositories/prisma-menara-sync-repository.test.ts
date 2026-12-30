@@ -41,7 +41,7 @@ describe('PrismaMenaraSyncRepository', () => {
     expect(tx.pegawai.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'legacy' }, data: expect.objectContaining({ menaraPegawaiId: 'm-1', status: 'NON_AKTIF', deletedAt: null }) }));
   });
 
-  it('membuat User nonaktif dengan password hash untuk pegawai baru', async () => {
+  it('membuat User aktif dengan password hash untuk pegawai baru', async () => {
     const tx = {
       $queryRaw: vi.fn().mockResolvedValue([{ id: 'menara' }]), $executeRaw: vi.fn().mockResolvedValue(1),
       menaraSyncState: syncState(),
@@ -52,7 +52,7 @@ describe('PrismaMenaraSyncRepository', () => {
     const repository = new PrismaMenaraSyncRepository({ $transaction: vi.fn(async (callback) => callback(tx)) } as never);
     const result = await repository.applySnapshotPage('lease', [employee]);
     expect(result.created).toBe(1);
-    expect(tx.user.create).toHaveBeenCalledWith({ data: expect.objectContaining({ email: employee.email, isActive: false, password: expect.stringMatching(/^\$2[aby]\$/) }) });
+    expect(tx.user.create).toHaveBeenCalledWith({ data: expect.objectContaining({ email: employee.email, isActive: true, password: expect.stringMatching(/^\$2[aby]\$/) }) });
     expect(tx.pegawai.create).toHaveBeenCalledWith({ data: expect.objectContaining({ userId: 'user-1', menaraPegawaiId: employee.id }) });
   });
 

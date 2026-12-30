@@ -5,6 +5,7 @@
 import { randomBytes } from 'node:crypto';
 import type { Prisma, PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import type { IMenaraSyncRepository, MenaraPegawaiRecord, MenaraSyncConflict, SyncCounters, SyncInspection } from '@/core/repositories/IMenaraSyncRepository';
+import { LOGIN_ELIGIBLE_EMPLOYEE_STATUSES } from '@/core/policies/login-eligibility';
 import { BunPasswordHasher } from '@/infrastructure/auth/BunPasswordHasher';
 import { MenaraLeaseConflictError, PrismaMenaraSyncLeaseRepository } from './PrismaMenaraSyncLeaseRepository';
 
@@ -88,9 +89,9 @@ export class PrismaMenaraSyncRepository implements IMenaraSyncRepository {
     return this.prisma.$transaction(async (tx) => {
       await this.assertLease(tx, token);
       const result = await tx.pegawai.updateMany({ where: { menaraPegawaiId: { not: null, notIn: seenIds }, deletedAt: null, status: { not: 'NON_AKTIF' } }, data: { status: 'NON_AKTIF' } });
-      // Konflik pegawai yang hilang dari Menara baru boleh dibuang bila tak ada lagi yang aktif dengan NIP itu.
+      // Konflik pegawai yang hilang dari Menara baru boleh dibuang bila tak ada lagi yang bisa masuk dengan NIP itu.
       const seen = new Set(seenIds);
-      const masihAktif = new Set((await tx.pegawai.findMany({ where: { menaraPegawaiId: null, status: 'AKTIF' }, select: { nip: true } })).map((item) => item.nip));
+      const masihAktif = new Set((await tx.pegawai.findMany({ where: { menaraPegawaiId: null, status: { in: [...LOGIN_ELIGIBLE_EMPLOYEE_STATUSES] } }, select: { nip: true } })).map((item) => item.nip));
       await this.replaceConflicts(tx, (open) => open.filter((item) => seen.has(item.menaraPegawaiId) || masihAktif.has(item.nip)));
       await this.assertLease(tx, token); return result.count;
     });
@@ -108,8 +109,14 @@ export class PrismaMenaraSyncRepository implements IMenaraSyncRepository {
         if (!isRecordConflict(error)) throw error;
         conflicts.set(record.id, { menaraPegawaiId: record.id, nip: record.nip, code: error.code });
         // Unit, email, atau NIP BPS yang bermasalah tidak boleh menunda pencabutan akses.
-        if (!(error instanceof MenaraIdentityConflictError) && record.status !== 'AKTIF') {
-          const revoked = await tx.pegawai.updateMany({ where: { OR: [{ menaraPegawaiId: record.id }, { menaraPegawaiId: null, nip: record.nip }], status: 'AKTIF' }, data: { status: record.status } });
+        if (!(error instanceof MenaraIdentityConflictError) && !LOGIN_ELIGIBLE_EMPLOYEE_STATUSES.some((status) => status === record.status)) {
+          const revoked = await tx.pegawai.updateMany({
+            where: {
+              OR: [{ menaraPegawaiId: record.id }, { menaraPegawaiId: null, nip: record.nip }],
+              status: { in: [...LOGIN_ELIGIBLE_EMPLOYEE_STATUSES] },
+            },
+            data: { status: record.status },
+          });
           result.deactivated += revoked.count;
         }
       }
@@ -150,7 +157,7 @@ export class PrismaMenaraSyncRepository implements IMenaraSyncRepository {
     }
     await this.assertUniqueFieldsFree(tx, record);
     if (!preparedPassword) throw new Error('PASSWORD_NOT_PREPARED');
-    const user = await tx.user.create({ data: { email: record.email, password: preparedPassword, name: record.namaLengkap, isActive: false } });
+    const user = await tx.user.create({ data: { email: record.email, password: preparedPassword, name: record.namaLengkap, isActive: true } });
     await tx.pegawai.create({ data: { ...data, userId: user.id, menaraPegawaiId: record.id } }); return ['created'];
   }
 
