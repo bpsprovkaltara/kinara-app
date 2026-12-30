@@ -10,6 +10,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarCheck, ExternalLink, ListTodo } from "lucide-react";
+import { KinaraWordmark } from "@/presentation/components/shared/kinara-wordmark";
 import { cn } from "@/shared/utils/cn";
 import { useGoogleDriveOutcomeToast } from "@/presentation/hooks/use-google-drive";
 import { MOBILE_BASE_PATH } from "@/shared/utils/pwa";
@@ -37,7 +38,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-surface-canvas">
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border-subtle bg-surface-raised/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur">
-        <span className="font-display text-lg font-semibold text-content-brand">Kinara</span>
+        <KinaraWordmark className="h-[22px] text-content-brand" />
         <div className="flex items-center gap-2">
           <a
             href="/dashboard"

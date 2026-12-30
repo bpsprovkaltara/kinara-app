@@ -25,6 +25,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Optional "Masuk dengan Google" for existing active pegawai (no account creation, roles unchanged, password login kept; off until `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set)
 
 ### Changed
+- Logo Kinara kini menyatu dengan namanya: K dari simbol langsung disambung "inara" setebal batang K. Dipakai di halaman depan, login, sidebar, dan aplikasi ponsel `/m`; simbolnya saja tetap dipakai di sidebar terlipat dan ikon aplikasi
 - Pegawai on leave (`CUTI`) can sign in and keep their session, on the web and with a mobile Bearer token. The Menara sync creates new accounts active, and a sync conflict no longer delays revoking access from a `CUTI` pegawai who leaves
 - "Buka & Login KIPAPP" closes the KIPAPP tab by itself once the account matches and brings the user back to Kinara
 - Kirim to KIPAPP is hidden, with an explanation, while the installed extension cannot send; employees are no longer told to install the extension when this Kinara has no extension ID

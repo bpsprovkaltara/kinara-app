@@ -17,7 +17,8 @@ Do not create a marketing landing page when implementing an app screen. The firs
 - Kinara components: `src/presentation/components/shared/`, `layout/`, `ui/` and the module folders
 - Class merger: `src/shared/utils/cn.ts` (re-exports the registry copy in `src/shared/lib/utils.ts`)
 - Icons: `lucide-react`
-- Fonts: Geist Sans (`geist/font/sans`) for UI, Fraunces (`next/font/google`, `font-display`) for the wordmark in the mobile shell
+- Fonts: Geist Sans (`geist/font/sans`) for UI, Fraunces (`next/font/google`, `font-display`) for display headings
+- Logo: `KinaraWordmark` (`shared/kinara-wordmark.tsx`) wherever the name fits, sized by height; its K is `KinaraMark` (`shared/kinara-mark.tsx`), which stands alone only where just an icon fits (collapsed sidebar, favicon, installed app icon)
 
 There is no `tailwind.config.ts`. Tailwind 4 reads the theme from `@theme` blocks in `bps-tokens.css` and `globals.css`.
 
