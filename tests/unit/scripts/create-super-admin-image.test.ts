@@ -7,7 +7,7 @@ import { expect, it } from 'bun:test';
 import { dirname, relative, resolve } from 'node:path';
 
 it.each([
-  ['scripts/create-super-admin.ts', 5],
+  ['scripts/create-super-admin.ts', 6],
   ['scripts/list-inactive-accounts.ts', 4],
 ])('Dockerfile menyalin %s beserta semua impornya', async (script, jumlahBerkas) => {
   const dockerfile = await Bun.file('Dockerfile').text();

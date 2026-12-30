@@ -194,7 +194,7 @@ describe('Super Admin (ADR 0013)', () => {
   /** Jalankan `fn` saat hanya `keep` yang Super Admin aktif; akun seed dipulihkan sesudahnya. */
   async function withOnly(keep: Actor[], fn: () => Promise<void>) {
     const others = await prisma.pegawai.findMany({
-      where: { role: 'SUPER_ADMIN', status: 'AKTIF', deletedAt: null, id: { notIn: keep.map((actor) => actor.id) } },
+      where: { role: 'SUPER_ADMIN', status: { in: ['AKTIF', 'CUTI'] }, deletedAt: null, id: { notIn: keep.map((actor) => actor.id) } },
       select: { id: true },
     });
     const where = { id: { in: others.map((row) => row.id) } };
@@ -245,12 +245,13 @@ describe('Super Admin (ADR 0013)', () => {
     }
   });
 
-  it('Super Admin aktif terakhir tidak bisa dihapus, dinonaktifkan, atau diganti role-nya', async () => {
+  it.each(['AKTIF', 'CUTI'] as const)('Super Admin %s terakhir tidak bisa dihapus, dinonaktifkan, atau diganti role-nya', async (statusSemula) => {
     const admin = await createActor(prisma, fx.unitKerja, 'SUPER_ADMIN');
     const params = { id: admin.id };
     await withOnly([admin], async () => {
       as(admin);
-      const status = await invoke(r.patch, { method: 'PATCH', params, body: formPayload({ nip: admin.nip, role: 'SUPER_ADMIN', status: 'CUTI' }) });
+      await prisma.pegawai.update({ where: { id: admin.id }, data: { status: statusSemula } });
+      const status = await invoke(r.patch, { method: 'PATCH', params, body: formPayload({ nip: admin.nip, role: 'SUPER_ADMIN', status: 'PENSIUN' }) });
       expect(status.status).toBe(409);
       expect(status.json.code).toBe('CONFLICT');
       expect((await invoke(r.toggleActive, { method: 'PATCH', params, body: { isActive: false } })).status).toBe(409);
@@ -260,7 +261,10 @@ describe('Super Admin (ADR 0013)', () => {
       delete process.env.MENARA_READ_ONLY;
 
       const row = await prisma.pegawai.findUniqueOrThrow({ where: { id: admin.id }, include: { user: true } });
-      expect(row).toMatchObject({ role: 'SUPER_ADMIN', status: 'AKTIF', deletedAt: null, user: { isActive: true } });
+      expect(row).toMatchObject({ role: 'SUPER_ADMIN', status: statusSemula, deletedAt: null, user: { isActive: true } });
+
+      const cuti = await invoke(r.patch, { method: 'PATCH', params, body: formPayload({ nip: admin.nip, role: 'SUPER_ADMIN', status: 'CUTI' }) });
+      expect(cuti.status).toBe(200);
     });
   });
 
