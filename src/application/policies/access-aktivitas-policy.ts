@@ -9,6 +9,7 @@ import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { resolveStatusTautan } from '@/core/services/aktivitas-status-tautan';
 import { isKetuaOfPegawai } from './team-membership';
+import { LOGIN_ELIGIBLE_EMPLOYEE_STATUSES } from '@/core/policies/login-eligibility';
 import { isAdminRole } from '@/shared/constants/role.constants';
 
 export type AccessDecision = {
@@ -131,7 +132,7 @@ export async function evaluateAktivitasAccessPolicy(
 
 /**
  * Quick status sengaja lebih ketat daripada policy aktivitas umum: hanya
- * Pegawai AKTIF dengan membership RK aktif yang dapat mengubah statusnya.
+ * Pegawai AKTIF atau CUTI dengan membership RK aktif yang dapat mengubah statusnya.
  * Peran ketua/admin tidak memberikan bypass.
  */
 export async function evaluateAktivitasQuickStatusAccess(
@@ -151,7 +152,7 @@ export async function evaluateAktivitasQuickStatusAccess(
             where: {
               pegawaiId,
               deletedAt: null,
-              pegawai: { status: 'AKTIF', deletedAt: null },
+              pegawai: { status: { in: [...LOGIN_ELIGIBLE_EMPLOYEE_STATUSES] }, deletedAt: null },
             },
             select: { pegawaiId: true },
           },
@@ -162,12 +163,12 @@ export async function evaluateAktivitasQuickStatusAccess(
 
   if (!aktivitas) return { allowed: false, reason: 'Aktivitas not found' };
 
-  // Belum tertaut (M2 §4.2): hanya pemilik AKTIF; ketua/admin tetap tanpa bypass.
+  // Belum tertaut (M2 §4.2): hanya pemilik AKTIF atau CUTI; ketua/admin tetap tanpa bypass.
   const isOwner =
     aktivitas.rkAnggotaId === null
       ? aktivitas.pegawaiId === pegawaiId &&
-        aktivitas.pegawai?.status === 'AKTIF' &&
-        aktivitas.pegawai.deletedAt === null
+        LOGIN_ELIGIBLE_EMPLOYEE_STATUSES.some((status) => status === aktivitas.pegawai?.status) &&
+        aktivitas.pegawai?.deletedAt === null
       : (aktivitas.rkAnggota?.anggota.some((anggota) => anggota.pegawaiId === pegawaiId) ?? false);
   return {
     allowed: isOwner,

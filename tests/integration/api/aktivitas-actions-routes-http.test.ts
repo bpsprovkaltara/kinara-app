@@ -82,6 +82,31 @@ describe('PATCH /api/v1/aktivitas/[id]/status', () => {
   });
 });
 
+describe('Pegawai CUTI pada aktivitas tertaut', () => {
+  it('tetap mengubah status cepat dan menghapus bukti ditolak dari rekan; pegawai NON_AKTIF ditolak', async () => {
+    const akt = await newAktivitas('TODO');
+    const params = { id: akt.id };
+    const buktiBaru = () => prisma.aktivitasLampiran.create({
+      data: { aktivitasId: akt.id, jenis: 'LINK', judul: 'Bukti cuti', url: 'https://example.com/x', status: 'REJECTED', uploadedById: fx.ketua.id },
+    });
+    const ubah = () => invoke(r.status, { method: 'PATCH', params, body: { status: 'IN_PROGRESS' } });
+    const hapus = async () => invoke(r.deleteLampiran, { method: 'DELETE', params: { ...params, lampiranId: (await buktiBaru()).id } });
+    const jadikan = (status: 'AKTIF' | 'CUTI' | 'NON_AKTIF') => prisma.pegawai.update({ where: { id: fx.anggota.id }, data: { status } });
+
+    as(fx.anggota);
+    try {
+      await jadikan('CUTI');
+      expect((await ubah()).status).toBe(200);
+      expect((await hapus()).status).toBe(200);
+      await jadikan('NON_AKTIF');
+      expect((await ubah()).status).toBe(403);
+      expect((await hapus()).status).toBe(403);
+    } finally {
+      await jadikan('AKTIF');
+    }
+  });
+});
+
 describe('Lampiran, submit review, dan verifikasi', () => {
   it('submit review menuntut bukti; ketua memverifikasi menjadi DONE dengan rentang nilai', async () => {
     const akt = await newAktivitas();

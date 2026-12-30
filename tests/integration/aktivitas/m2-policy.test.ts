@@ -82,10 +82,13 @@ describe('Policy aktivitas belum tertaut (kinara_test)', () => {
     expect(decision.allowed).toBe(expected);
   });
 
-  it('quick status hanya pemilik AKTIF', async () => {
+  it('quick status hanya pemilik yang AKTIF atau CUTI', async () => {
     expect((await evaluateAktivitasQuickStatusAccess(prisma, owner.id, aktivitasId)).allowed).toBe(true);
     expect((await evaluateAktivitasQuickStatusAccess(prisma, ketua.id, aktivitasId)).allowed).toBe(false);
     expect((await evaluateAktivitasQuickStatusAccess(prisma, admin.id, aktivitasId)).allowed).toBe(false);
+
+    await prisma.pegawai.update({ where: { id: owner.id }, data: { status: 'CUTI' } });
+    expect((await evaluateAktivitasQuickStatusAccess(prisma, owner.id, aktivitasId)).allowed).toBe(true);
 
     await prisma.pegawai.update({ where: { id: owner.id }, data: { status: 'NON_AKTIF' } });
     expect((await evaluateAktivitasQuickStatusAccess(prisma, owner.id, aktivitasId)).allowed).toBe(false);
