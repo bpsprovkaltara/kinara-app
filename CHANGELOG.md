@@ -55,6 +55,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Fixed
 - A pegawai who may no longer sign in but still has a session cookie can open `/login` again instead of being sent back to the front page
+- Stale session cookies are now actually removed over HTTPS; the browser ignored the removal of `__Secure-` cookies
 - KIPAPP imports run by several people at once no longer reject each other's entries; writes now queue
 - Reprocessing an old KIPAPP payload no longer restores former team names and members: it is refused with 409 when the same team has a newer import
 - A KIPAPP import from a kabupaten/kota office not linked to a Unit Kerja fails with a clear message instead of creating it as BPS Provinsi

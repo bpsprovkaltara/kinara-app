@@ -18,7 +18,6 @@ import {
 } from './session-cookies';
 import {
   isAccountsSsoEnabled,
-  isDocumentNavigation,
   isWebSessionRejected,
   SSO_PROBE_COOKIE,
 } from '@/shared/config/accounts-sso';
@@ -72,20 +71,19 @@ async function resolveMiddlewareSession(request: NextRequest) {
 const NO_SILENT_CHECK = ['logged_out', 'local', 'sso_error', 'error'];
 
 /**
- * Alamat pemeriksaan senyap untuk kunjungan ke `/login`, atau `null` bila tidak perlu. Berjalan juga
- * saat ada cookie sesi: hanya database yang tahu apakah masih sah, dan itu diperiksa di tujuannya.
+ * Alamat `/auth/sso/start` untuk kunjungan GET ke `/login`, atau `null` bila tidak perlu. Berjalan juga
+ * saat ada sesi: hanya database yang tahu apakah masih sah, dan hanya route handler yang bisa menghapus
+ * cookie-nya. Termasuk permintaan router Next.js, yang mengulang sebagai navigasi dokumen setelah 204.
  */
-function silentCheckUrl(request: NextRequest): URL | null {
-  const { pathname, searchParams } = request.nextUrl;
-  if (
-    pathname !== '/login' ||
-    !isDocumentNavigation(request) ||
-    request.cookies.has(SSO_PROBE_COOKIE) ||
-    NO_SILENT_CHECK.some((name) => searchParams.has(name))
-  ) return null;
+function ssoStartUrl(request: NextRequest, hasSession: boolean): URL | null {
+  const { pathname, search, searchParams } = request.nextUrl;
+  if (pathname !== '/login' || request.method !== 'GET') return null;
+  const blocked = request.cookies.has(SSO_PROBE_COOKIE) || NO_SILENT_CHECK.some((name) => searchParams.has(name));
+  if (blocked && !hasSession) return null;
   const url = new URL('/auth/sso/start?mode=silent', request.url);
   const next = searchParams.get('next');
   if (next) url.searchParams.set('next', next);
+  if (blocked) url.searchParams.set('back', search);
   return url;
 }
 
@@ -134,8 +132,8 @@ export async function authMiddleware(request: NextRequest) {
     return response;
   }
 
-  const silent = ssoBrowser ? silentCheckUrl(request) : null;
-  const response = silent ? NextResponse.redirect(silent) : NextResponse.next();
+  const start = ssoBrowser ? ssoStartUrl(request, !!session) : null;
+  const response = start ? NextResponse.redirect(start) : NextResponse.next();
   if (staleSession) clearAuthSessionCookiesOnResponse(response, request);
   return response;
 }

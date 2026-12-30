@@ -5,10 +5,10 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'bun:test';
 
-type Decision = { kind: 'next' | 'redirect' | 'json'; status?: number; location?: string; deleted: string[]; cookies: { delete: (n: string) => void } };
+type Decision = { kind: 'next' | 'redirect' | 'json'; status?: number; location?: string; deleted: string[]; cookies: { set: (c: { name: string }) => void } };
 function decision(kind: Decision['kind'], extra: Partial<Decision> = {}): Decision {
   const deleted: string[] = [];
-  return { kind, deleted, cookies: { delete: (name: string) => deleted.push(name) }, ...extra };
+  return { kind, deleted, cookies: { set: ({ name }) => deleted.push(name) }, ...extra };
 }
 
 vi.mock('next/server', () => ({

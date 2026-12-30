@@ -1,6 +1,6 @@
 /**
  * Modul: session-cookies
- * Tanggung jawab: Nama cookie Auth.js v5 dan helper hapus cookie di middleware.
+ * Tanggung jawab: Nama cookie Auth.js v5 dan helper hapus cookie sesi.
  *
  * Auth.js dapat memecah JWT besar menjadi cookie bertingkat (authjs.session-token.0, …).
  * Helper `isAuthSessionCookieName` mencakup prefix tersebut.
@@ -52,6 +52,19 @@ export function hasAuthSessionCookie(
   return [...cookies].some((cookie) => isAuthSessionCookieName(cookie.name));
 }
 
+/** Atribut penghapusan: cookie `__Secure-` yang dihapus tanpa `Secure` diabaikan peramban. */
+export function expiredSessionCookie(name: string) {
+  return {
+    name,
+    value: "",
+    path: "/",
+    maxAge: 0,
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: name.startsWith("__Secure-") || isSecureAuthCookie(),
+  };
+}
+
 /**
  * Set header Set-Cookie delete untuk semua cookie session pada response middleware.
  * Dipanggil saat JWT tidak valid agar browser tidak mengirim ulang cookie rusak.
@@ -62,7 +75,7 @@ export function clearAuthSessionCookiesOnResponse(
 ): NextResponse {
   for (const cookie of request.cookies.getAll()) {
     if (isAuthSessionCookieName(cookie.name)) {
-      response.cookies.delete(cookie.name);
+      response.cookies.set(expiredSessionCookie(cookie.name));
     }
   }
   return response;

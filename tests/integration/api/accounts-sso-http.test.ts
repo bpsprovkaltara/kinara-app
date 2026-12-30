@@ -102,6 +102,7 @@ afterEach(() => {
   setSystemTime();
   vi.stubEnv('ACCOUNTS_SSO_ENABLED', 'true');
   Object.assign(accounts.keadaan, { sesi: null, macet: false, rusak: null });
+  accounts.panggilan.length = 0;
 });
 
 afterAll(async () => {
@@ -275,7 +276,9 @@ describe('sesi yang tidak lagi layak', () => {
     await ubahPegawai({ status: 'PENSIUN' });
     expect(peramban.cookie()).toContain('session-token');
 
-    for (const path of ['/login', '/dashboard']) expect(await buka(peramban, path)).toBe('/login');
+    expect(await buka(peramban, '/login')).toBe('/login');
+    // Cookie-nya sudah dibuang, jadi berikutnya diperlakukan seperti tamu.
+    expect(await buka(peramban, '/dashboard')).toBe('/login?next=%2Fdashboard');
   });
 
   it('/login tetap mengalihkan pengguna yang layak ke halaman perannya dan terbuka bagi tamu', async () => {
@@ -375,16 +378,24 @@ describe('pemeriksaan senyap berhenti tanpa loop', () => {
     expect(await peramban.minta(`/login?${query}`)).toBeNull();
   });
 
-  it('tidak dipicu halaman depan, permintaan non-GET, fetch, atau prefetch', async () => {
+  it('tidak dipicu halaman depan, POST, atau HEAD', async () => {
     expect(await peramban.minta('/')).toBeNull();
     expect(await peramban.minta('/kebijakan-privasi')).toBeNull();
-    expect(await peramban.minta('/login', { method: 'POST' })).toBeNull();
-    for (const headers of [{ 'sec-fetch-dest': 'empty' }, { 'sec-purpose': 'prefetch' }] as Record<string, string>[]) {
-      expect(await peramban.minta('/login', { headers })).toBeNull();
-      expect((await peramban.minta(mulaiDi('/task', 'silent'), { headers }))!.status).toBe(204);
-    }
-    expect(peramban.cookie()).toBe('');
+    for (const method of ['POST', 'HEAD']) expect(await peramban.minta('/login', { method })).toBeNull();
   });
+
+  // Router Next.js mengulang sebagai navigasi dokumen saat menerima 204, jadi <Link href="/login">
+  // dan redirect di navigasi klien tetap memicu pemeriksaan; prefetch berhenti di 204.
+  it.each([{ 'sec-fetch-dest': 'empty' }, { 'sec-purpose': 'prefetch' }] as Record<string, string>[])(
+    'permintaan %j dialihkan ke titik mulai yang menjawab 204 tanpa cookie dan tanpa memanggil Accounts',
+    async (headers) => {
+      const mulaiSenyap = tujuan(await peramban.minta('/login?next=%2Ftask', { headers }));
+      expect(mulaiSenyap).toBe('/auth/sso/start?mode=silent&next=%2Ftask');
+      expect((await peramban.minta(mulaiSenyap, { headers }))!.status).toBe(204);
+      expect(peramban.cookie()).toBe('');
+      expect(accounts.panggilan).toEqual([]);
+    },
+  );
 
   it('login mobile, Bearer, API sinkronisasi, dan cron tidak pernah dialihkan', async () => {
     expect(await peramban.minta('/api/v1/auth/login', { method: 'POST' })).toBeNull();
@@ -417,7 +428,9 @@ describe('Accounts tidak sehat', () => {
     expect(tujuan(await masukSandi(peramban))).toBe('/dashboard');
   }, 10_000);
 
-  it.each([true, '/token'])('mengembalikan pengguna dalam 5 detik bila macet saat callback (%j)', async (macet) => {
+  it.each([true, '/token', '/jwks'])('mengembalikan pengguna dalam 5 detik bila macet saat callback (%j)', async (macet) => {
+    setSystemTime(new Date());
+    majukan(11 * 60_000); // Simpanan kunci JWKS di aplikasi habis setelah 10 menit.
     const url = accounts.approve(await keAccounts(peramban, '/task'), klaim);
     accounts.keadaan.macet = macet;
     const awal = performance.now();
@@ -517,6 +530,21 @@ describe('keluar', () => {
     }
   });
 
+  it('ID token yang sudah habis tidak dikirim ke Accounts', async () => {
+    setSystemTime(new Date());
+    await masukSso(peramban);
+    majukan(11 * JAM);
+    await peramban.sesi(); // Cookie masih diperpanjang walaupun sesi SSO-nya berakhir pada jam ke-12.
+    majukan(JAM + 1000);
+    // Langsung ke route handler: di sini tidak ada proxy yang menghapus cookie lebih dulu.
+    const cookie = peramban.cookie();
+    pasangHeader({ cookie });
+    const { NextRequest } = await import('next/server');
+    const res = await keluar(new NextRequest(`${ORIGIN}/auth/sso/logout`, { headers: { cookie, 'sec-fetch-site': 'same-origin' } }));
+
+    expect(tujuan(res)).toBe('/login?logged_out=1');
+  });
+
   it('tidak bisa dipicu situs lain atau prefetch', async () => {
     await masukSso(peramban);
     expect(tujuan(await keluarDari(peramban, { 'sec-fetch-site': 'cross-site' }))).toBe('/');
@@ -601,5 +629,63 @@ describe('cookie yang terbit sebelum SSO dinyalakan', () => {
       expect(await (await getMe()).json()).toMatchObject({ data: { id: user.id } });
       expect(await peramban.minta('/api/v1/auth/me', { headers: { authorization: `Bearer ${token}` } })).toBeNull();
     }
+  });
+});
+
+describe('cookie sesi yang tidak lagi layak dibuang', () => {
+  const nonaktifkan = () => ubahPegawai({ status: 'NON_AKTIF' });
+  const masukCara = [['SSO', masukSso], ['kata sandi', masukSandi]] as const;
+
+  describe.each(masukCara)('sesi %s', (_cara, masuk) => {
+    it.each(['/dashboard', '/login'])('hilang saat membuka %s dan tidak hidup lagi sesudah aktif kembali', async (path) => {
+      await masuk(peramban);
+      await nonaktifkan();
+
+      await buka(peramban, path);
+      expect(peramban.cookie()).not.toContain('session-token');
+
+      await ubahPegawai({ status: 'AKTIF' });
+      expect(await peramban.sesi()).toBeNull();
+      expect(await buka(peramban, '/dashboard')).toStartWith('/login');
+    });
+  });
+
+  it.each(['/login?logged_out=1', '/login?local=1', '/login?sso_error=sso_denied', '/login?error=AccessDenied'])(
+    'juga di %s, tanpa memanggil Accounts',
+    async (path) => {
+      await masukSandi(peramban);
+      await nonaktifkan();
+
+      expect(await buka(peramban, path)).toBe(path);
+      expect(peramban.cookie()).not.toContain('session-token');
+      expect(accounts.panggilan).toEqual([]);
+    },
+  );
+
+  it('juga saat penahan pemeriksaan senyap masih aktif', async () => {
+    await peramban.minta(mulaiDi('/task', 'silent'));
+    await masukSandi(peramban);
+    await nonaktifkan();
+    expect(peramban.cookie()).toContain('sso_probe=1');
+
+    expect(await buka(peramban, '/login')).toBe('/login');
+    expect(peramban.cookie()).not.toContain('session-token');
+  });
+
+  it('sesi yang sah di /login?logged_out=1 tetap masuk', async () => {
+    await masukSso(peramban);
+
+    expect(await buka(peramban, '/login?logged_out=1')).toBe('/task');
+    expect((await peramban.sesi()).user.id).toBe(user.id);
+  });
+
+  it('dibuang saat akun ditolak di callback, tetapi sesi sah tidak ikut terhapus', async () => {
+    await masukSandi(peramban);
+    expect(tujuan(await masukSso(peramban, { ...klaim, menara_id: 'menara-lain' }))).toBe('/login?sso_error=no_access');
+    expect((await peramban.sesi()).user.id).toBe(user.id);
+
+    await nonaktifkan();
+    expect(tujuan(await masukSso(peramban))).toBe('/login?sso_error=no_access');
+    expect(peramban.cookie()).not.toContain('session-token');
   });
 });

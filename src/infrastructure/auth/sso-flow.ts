@@ -15,7 +15,7 @@ import {
 import { isAccountsUnavailable } from './accounts-sso';
 import { signIn, signOut } from './auth';
 import { getSafeSession } from './safe-session';
-import { getAuthSecret, isSecureAuthCookie } from './session-cookies';
+import { expiredSessionCookie, getAuthSecret, isAuthSessionCookieName, isSecureAuthCookie } from './session-cookies';
 
 export type SsoMode = 'silent' | 'redirect' | 'tab';
 
@@ -49,6 +49,15 @@ const secret = () => getAuthSecret()!;
 
 async function setCookie(name: string, value: string, maxAge: number) {
   (await cookies()).set(name, value, { httpOnly: true, sameSite: 'lax', path: '/', secure: isSecureAuthCookie(), maxAge });
+}
+
+/**
+ * Hapus cookie sesi (semua potongan) yang ditolak database. Hanya route handler yang bisa: `auth()`
+ * tanpa argumen membuang Set-Cookie, jadi tanpa ini sesi hidup lagi saat akunnya diaktifkan kembali.
+ */
+export async function clearSessionCookies() {
+  const jar = await cookies();
+  for (const { name } of jar.getAll()) if (isAuthSessionCookieName(name)) jar.set(expiredSessionCookie(name));
 }
 
 async function readContext(name: string): Promise<SsoContext | null> {
@@ -133,7 +142,11 @@ export async function finishSso(req: Request, authJsCallback: () => Promise<Resp
 
   const res = await authJsCallback();
   const noAccess = authJsSsoError(res);
-  if (noAccess) return toLogin(ctx, noAccess);
+  if (noAccess) {
+    // Sesi sah pengguna lain di peramban yang sama tidak ikut terhapus.
+    if (!(await getSafeSession())) await clearSessionCookies();
+    return toLogin(ctx, noAccess);
+  }
   const failed = isAuthJsFailure(res);
   if (failed && !(await getSafeSession())) {
     if (isAccountsUnavailable()) return toLogin(ctx, 'sso_unavailable');

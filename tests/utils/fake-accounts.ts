@@ -13,6 +13,8 @@ export async function startFakeAccounts() {
   const jwk = { ...(await exportJWK(publicKey)), kid: 'uji', alg: 'RS256', use: 'sig' };
   const grants = new Map<string, Grant>();
   const idTokens: string[] = [];
+  /** Alamat yang dipanggil aplikasi. */
+  const panggilan: string[] = [];
   /** Sesi peramban di Accounts dan gangguan server, diatur oleh tes. */
   const keadaan: { sesi: Klaim | null; macet: boolean | string; rusak: string | null } = {
     sesi: null,
@@ -28,6 +30,7 @@ export async function startFakeAccounts() {
 
   async function handle(req: Request): Promise<Response> {
     const { pathname } = new URL(req.url);
+    panggilan.push(pathname);
     const { macet, rusak } = keadaan;
     if (macet === true || (macet && pathname.endsWith(macet))) return new Promise<Response>(() => {});
     if (rusak && pathname.endsWith(rusak)) return new Response(null, { status: 500 });
@@ -95,6 +98,7 @@ export async function startFakeAccounts() {
     keadaan,
     /** ID token yang sudah diterbitkan, terbaru di akhir. */
     idTokens,
+    panggilan,
     approve,
     tolak,
     /** `prompt=none`: langsung dijawab menurut sesi Accounts, tanpa interaksi. */
