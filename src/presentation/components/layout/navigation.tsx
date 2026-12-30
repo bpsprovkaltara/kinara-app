@@ -13,6 +13,7 @@ import {
   FolderKanban,
   LayoutDashboard,
   ListTodo,
+  Mail,
   MessageCircleWarning,
   Paperclip,
   Plug,
@@ -39,7 +40,11 @@ const toGroup = (title: string, entries: Entry[]): AppSidebarNavGroup => ({
  * Urutan mengikuti frekuensi pakai: kerja harian dulu, perencanaan periode,
  * lalu pemantauan dan admin. Halaman pertama setelah login berada paling atas.
  */
-export function buildNavGroups(role: string | undefined, isKetuaTim: boolean): AppSidebarNavGroup[] {
+export function buildNavGroups(
+  role: string | undefined,
+  isKetuaTim: boolean,
+  options: { kotakMasuk?: boolean } = {},
+): AppSidebarNavGroup[] {
   const isKepala = hasKepalaRights(role);
   const readOnly = isAuditor({ user: { pegawai: { role } } });
   const isUmum = role === "UMUM";
@@ -51,6 +56,8 @@ export function buildNavGroups(role: string | undefined, isKetuaTim: boolean): A
   const kerjaHarian: Entry[] = [
     ...(isKetuaTim && !readOnly ? [{ href: "/delegasi-tugas", label: "Delegasi Tugas", icon: UserPlus }] : []),
     { href: "/bahan", label: "Bahan", icon: Paperclip },
+    // Kotak Masuk butuh koneksi tulis (kata sandi surel), jadi disembunyikan untuk AUDITOR.
+    ...(options.kotakMasuk && !readOnly ? [{ href: "/kotak-masuk", label: "Kotak Masuk", icon: Mail }] : []),
   ];
   const mulaiDiAktivitas = landingPathForRole(role) === AKTIVITAS_SAYA_PATH;
 

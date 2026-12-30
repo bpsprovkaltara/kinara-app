@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ## [Unreleased]
 
 ### Added
+- Optional Kotak Masuk at `/kotak-masuk`: pegawai connect their office mailbox (IMAP over TLS, e.g. Zimbra BPS) to read INBOX in Kinara, with search, unread filter, sanitized HTML in a sandboxed iframe, remote images hidden until allowed, and attachment downloads; the password is verified then stored encrypted, message content is not stored, replying stays in webmail (off until `MAIL_IMAP_HOST`/`MAIL_CRED_ENC_KEY` are set; ADR 0011)
 - WhatsApp through new-reminder for returned activities, new assignments and activities due tomorrow, only for pegawai without Android push; failures are listed for Super Admin at `/integrasi/whatsapp` (off until the three `NEW_REMINDER_*` variables are set; ADR 0014)
 - Bukti dukung in the `/m` mobile app: each activity card opens a panel to take a photo or pick a file, which uploads right away; it also lists status and rejection notes and deletes what the server allows. A failed upload stays on screen with "Coba lagi". Catat aktivitas can include one photo or file, uploaded after the activity is saved
 - Bukti dukung can be deleted: the uploader deletes a pending one, the uploader or an RK member deletes a rejected one; the record is kept, the file is permanently removed from Google Drive or Kinara and its quota is freed (ADR 0012)

@@ -47,6 +47,12 @@ GOOGLE_DRIVE_CLIENT_SECRET=<oauth-web-client-secret>
 GOOGLE_TOKEN_ENC_KEY=<openssl rand -base64 32>
 # Optional override; defaults to ${AUTH_URL}/api/v1/google-drive/callback
 GOOGLE_DRIVE_REDIRECT_URI=https://<domain>/api/v1/google-drive/callback
+# Kotak Masuk (optional; off unless host and key are set)
+MAIL_IMAP_HOST=<imap-host-kantor>
+MAIL_IMAP_PORT=993
+MAIL_CRED_ENC_KEY=<openssl rand -base64 32>
+MAIL_ALLOWED_DOMAIN=bps.go.id
+MAIL_WEBMAIL_URL=https://<webmail-kantor>
 ```
 
 ### First account
@@ -75,6 +81,17 @@ The Drive upload is off until `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SEC
 - Smoke test: connect Drive from the bukti dukung drawer on `/task`, upload one file, open the saved link in a private window (it must open as view-only), delete the bukti with **Hapus** (the file must disappear from Drive), then press **Putuskan**.
 
 See [ADR 0009](decisions/0009-bukti-dukung-di-google-drive-pegawai.md).
+
+### Kotak Masuk (IMAP, read-only)
+
+Kinara connects outbound to the office IMAP server (TLS, port 993 by default), so Cloudflare Tunnel needs no change. Before enabling it:
+
+- Confirm with the mail admin that IMAP over TLS is allowed from the Kinara server and whether accounts lock after failed logins.
+- Confirm whether the mailbox password is the same as the BPS SSO password. Kinara stores it encrypted with `MAIL_CRED_ENC_KEY`; anyone with both the database and that key can read it.
+- Keep `MAIL_CRED_ENC_KEY` stable and separate from `GOOGLE_TOKEN_ENC_KEY`. Rotating it makes stored connections unreadable; pegawai see "Hubungkan ulang".
+- Smoke test: open `/kotak-masuk`, connect one mailbox, open one message, download one attachment, then press **Putuskan**.
+
+See [ADR 0011](decisions/0011-kotak-masuk-imap-hanya-baca.md).
 
 ### WhatsApp through new-reminder
 

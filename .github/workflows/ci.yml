@@ -621,6 +621,9 @@ jobs:
           docker exec "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE kinara_e2e_test'
           auth_secret="$(node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("hex"))')"
           echo "::add-mask::${auth_secret}"
+          # Kotak Masuk hidup agar menunya tampil; host .invalid tidak pernah dihubungi (API ditiru di spec).
+          mail_key="$(node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("base64"))')"
+          echo "::add-mask::${mail_key}"
           docker run -d --name "$CI_CONTAINER" --network "$TEST_NETWORK" -p 127.0.0.1::3000 \
             -e NODE_ENV=production \
             -e DATABASE_URL="postgresql://postgres:postgres@postgres:5432/kinara_e2e_test" \
@@ -631,6 +634,8 @@ jobs:
             -e MENARA_BASE_URL="" \
             -e MENARA_API_KEY="" \
             -e MENARA_READ_ONLY=true \
+            -e MAIL_IMAP_HOST=imap.e2e.invalid \
+            -e MAIL_CRED_ENC_KEY="$mail_key" \
             "$CI_IMAGE"
           addr=""
           for i in $(seq 1 60); do

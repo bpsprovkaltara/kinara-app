@@ -87,6 +87,17 @@ describe('buildNavGroups', () => {
     }
   });
 
+  it('menampilkan Kotak Masuk hanya bila fitur hidup, dan tidak untuk AUDITOR', () => {
+    const items = (role: string | undefined, kotakMasuk?: boolean) =>
+      buildNavGroups(role, false, kotakMasuk === undefined ? undefined : { kotakMasuk })[0].items.map((item) => item.label);
+    expect(items('PEGAWAI')).not.toContain('Kotak Masuk');
+    expect(items('PEGAWAI', false)).not.toContain('Kotak Masuk');
+    expect(items('PEGAWAI', true)).toEqual(['Aktivitas Saya', 'Bahan', 'Kotak Masuk', 'Ringkasan']);
+    expect(items('KEPALA', true)).toContain('Kotak Masuk');
+    expect(items('AUDITOR', true)).not.toContain('Kotak Masuk');
+    expect(findActiveNavId('/kotak-masuk', buildNavGroups('PEGAWAI', false, { kotakMasuk: true }))).toBe('/kotak-masuk');
+  });
+
   it('memakai href sebagai id item dan memberi ikon pada tiap item', () => {
     for (const item of buildNavGroups('KEPALA', true).flatMap((group) => group.items)) {
       expect(item.id).toBe(item.href);

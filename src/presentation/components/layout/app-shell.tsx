@@ -62,6 +62,7 @@ const PAGE_TITLES: PageTitleEntry[] = [
     detail: ["Detail Pegawai", "Informasi detail profil dan kinerja pegawai"],
   },
   { prefix: "/bahan", title: "Bahan", description: "Tautan, dokumen, dan informasi penting unit kerja", ownHeader: true },
+  { prefix: "/kotak-masuk", title: "Kotak Masuk", description: "Surel kantor untuk dibaca di Kinara", ownHeader: true },
   {
     prefix: "/capaian",
     title: "Capaian Kinerja",
@@ -188,10 +189,12 @@ interface AppShellProps {
   children: React.ReactNode;
   /** Status ketua tim dari server; mengisi cache React Query sejak render pertama. */
   initialIsKetuaTim?: boolean;
+  /** Feature switch Kotak Masuk dari server; menu tampil hanya bila konfigurasi IMAP lengkap. */
+  kotakMasukEnabled?: boolean;
 }
 
 /** Komponen: AppShell. */
-export function AppShell({ children, initialIsKetuaTim }: AppShellProps) {
+export function AppShell({ children, initialIsKetuaTim, kotakMasukEnabled = false }: AppShellProps) {
   const pathname = usePathname() || "";
   const { data: session } = useSession();
   const { isKetuaTim, isKetuaTimPending } = useIsKetuaTim(initialIsKetuaTim);
@@ -199,8 +202,8 @@ export function AppShell({ children, initialIsKetuaTim }: AppShellProps) {
 
   // Grup baru dirender setelah status ketua tim diketahui, supaya menu tidak berkedip.
   const groups = useMemo(
-    () => (session && !isKetuaTimPending ? buildNavGroups(role, isKetuaTim) : []),
-    [session, isKetuaTimPending, role, isKetuaTim],
+    () => (session && !isKetuaTimPending ? buildNavGroups(role, isKetuaTim, { kotakMasuk: kotakMasukEnabled }) : []),
+    [session, isKetuaTimPending, role, isKetuaTim, kotakMasukEnabled],
   );
 
   const [collapsed, setCollapsed] = useState(false);
