@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { Building2, LogOut } from "lucide-react";
 import { AppShell as RegistryAppShell } from "@/presentation/components/registry-ui/app-shell";
 import type { AppSidebarNavItem } from "@/presentation/components/registry-ui/app-sidebar";
@@ -150,14 +150,10 @@ function AccountFooter({ collapsed }: { collapsed: boolean }) {
       type="button"
       variant="ghost"
       size="icon"
-      // URL tujuan dari signOut dibentuk server (AUTH_URL atau alamat bind), yang
-      // belum tentu bisa dibuka browser; pindah halaman dengan path relatif.
-      onClick={async () => {
-        await signOut({ redirect: false });
-        // Muat ulang penuh, bukan router.push: cache data pengguna lama ikut terbuang.
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        window.location.assign("/login");
-      }}
+      // Muat ulang penuh, bukan router.push: cache data pengguna lama ikut terbuang, dan rute
+      // keluar bisa mengalihkan ke Accounts.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      onClick={() => window.location.assign("/auth/sso/logout")}
       aria-label="Keluar"
       className="size-8 text-sidebar-muted hover:bg-white/10 hover:text-sidebar-foreground"
     >

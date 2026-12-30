@@ -100,3 +100,17 @@ describe('authMiddleware', () => {
     expect(noSecret.deleted).toEqual(['authjs.session-token']);
   });
 });
+
+describe('isSessionPagePath', () => {
+  it('mencakup setiap halaman ber-sesi di app, dan bukan halaman publik', async () => {
+    const { readdirSync } = await import('node:fs');
+    const { isSessionPagePath } = await import('@/infrastructure/auth/protected-paths');
+    const segmen = ['(dashboard)', '(mobile)'].flatMap((grup) =>
+      readdirSync(`src/app/${grup}`, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => `/${e.name}`));
+
+    expect(segmen.filter((path) => !isSessionPagePath(path))).toEqual([]);
+    for (const path of ['/', '/login', '/kebijakan-privasi', '/auth/sso/start', '/manifest.webmanifest']) {
+      expect(isSessionPagePath(path)).toBe(false);
+    }
+  });
+});

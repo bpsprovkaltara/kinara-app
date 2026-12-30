@@ -16,8 +16,19 @@ import {
   hasAuthSessionCookie,
   isSecureAuthCookie,
 } from './session-cookies';
-import { isSsoSessionExpired } from '@/shared/config/accounts-sso';
-import { isCronApiPath, isPublicMobileLogin, isSessionProtectedPath, isSyncApiPath } from './protected-paths';
+import {
+  isAccountsSsoEnabled,
+  isDocumentNavigation,
+  isWebSessionRejected,
+  SSO_PROBE_COOKIE,
+} from '@/shared/config/accounts-sso';
+import {
+  isCronApiPath,
+  isPublicMobileLogin,
+  isSessionPagePath,
+  isSessionProtectedPath,
+  isSyncApiPath,
+} from './protected-paths';
 
 export { isCronApiPath, isSessionProtectedPath } from './protected-paths';
 
@@ -47,7 +58,7 @@ async function resolveMiddlewareSession(request: NextRequest) {
     secureCookie: isSecureAuthCookie(),
   });
 
-  if (!token || isSsoSessionExpired(token)) {
+  if (!token || isWebSessionRejected(token)) {
     return { session: null, staleSession: true };
   }
 
@@ -55,6 +66,27 @@ async function resolveMiddlewareSession(request: NextRequest) {
     session: { user: { id: String(token.id ?? token.sub ?? '') }, expires: new Date(Number(token.exp ?? 0) * 1000).toISOString() },
     staleSession: false,
   };
+}
+
+// Tanda di alamat /login bahwa pemeriksaan sesi Accounts tidak boleh berjalan otomatis.
+const NO_SILENT_CHECK = ['logged_out', 'local', 'sso_error', 'error'];
+
+/**
+ * Alamat pemeriksaan senyap untuk kunjungan ke `/login`, atau `null` bila tidak perlu. Berjalan juga
+ * saat ada cookie sesi: hanya database yang tahu apakah masih sah, dan itu diperiksa di tujuannya.
+ */
+function silentCheckUrl(request: NextRequest): URL | null {
+  const { pathname, searchParams } = request.nextUrl;
+  if (
+    pathname !== '/login' ||
+    !isDocumentNavigation(request) ||
+    request.cookies.has(SSO_PROBE_COOKIE) ||
+    NO_SILENT_CHECK.some((name) => searchParams.has(name))
+  ) return null;
+  const url = new URL('/auth/sso/start?mode=silent', request.url);
+  const next = searchParams.get('next');
+  if (next) url.searchParams.set('next', next);
+  return url;
 }
 
 export async function authMiddleware(request: NextRequest) {
@@ -80,24 +112,30 @@ export async function authMiddleware(request: NextRequest) {
   }
   const { session, staleSession } = sessionResolution;
 
-  const isProtectedRoute = isSessionProtectedPath(request.nextUrl.pathname);
+  // Hanya peramban: Bearer mobile tidak pernah dialihkan ke SSO.
+  const ssoBrowser = isAccountsSsoEnabled() && !request.headers.has('authorization');
+  const { pathname, search } = request.nextUrl;
+  const isProtectedRoute = isSessionProtectedPath(pathname) || (ssoBrowser && isSessionPagePath(pathname));
 
   // Pengguna yang sudah login dialihkan dari `/login` oleh layout halaman itu, bukan di sini:
   // token yang terbaca belum tentu masih layak, dan hanya database yang tahu.
 
   // Redirect unauthenticated users to login
   if (isProtectedRoute && !session) {
-    if (request.nextUrl.pathname.startsWith('/api')) {
+    if (pathname.startsWith('/api')) {
       const response = NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
       if (staleSession) clearAuthSessionCookiesOnResponse(response, request);
       return response;
     }
-    const response = NextResponse.redirect(new URL('/login', request.url));
+    const login = new URL('/login', request.url);
+    if (ssoBrowser) login.searchParams.set('next', pathname + search);
+    const response = NextResponse.redirect(login);
     if (staleSession) clearAuthSessionCookiesOnResponse(response, request);
     return response;
   }
 
-  const response = NextResponse.next();
+  const silent = ssoBrowser ? silentCheckUrl(request) : null;
+  const response = silent ? NextResponse.redirect(silent) : NextResponse.next();
   if (staleSession) clearAuthSessionCookiesOnResponse(response, request);
   return response;
 }

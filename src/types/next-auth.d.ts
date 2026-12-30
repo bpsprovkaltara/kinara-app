@@ -45,7 +45,7 @@ declare module 'next-auth/jwt' {
     id: string;
     pegawai?: SessionPegawai;
     /** Hanya ada pada sesi dari SSO Accounts. */
-    authMethod?: 'sso';
+    authMethod?: 'sso' | 'password';
     /** Batas absolut sesi SSO (epoch ms), ditetapkan saat masuk dan tidak pernah diperbarui. */
     ssoExpiresAt?: number;
     /** ID token mentah untuk keluar dari Accounts; tidak boleh sampai ke objek session. */

@@ -88,7 +88,7 @@ Google sign-in only signs in pegawai who already exist in Kinara with an active 
 
 ### Accounts SSO
 
-`ACCOUNTS_SSO_ENABLED=true` adds the `accounts` OpenID Connect provider and turns direct Google sign-in off, even while `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` stay set. `ACCOUNTS_URL` has no trailing slash. Register `https://<domain>/api/auth/callback/accounts` as the return address in Accounts. Restart Kinara after changing the switch. SSO sessions that are already open stay valid until their own 12-hour limit. Mobile login and Bearer tokens do not change.
+`ACCOUNTS_SSO_ENABLED=true` adds the `accounts` OpenID Connect provider and turns direct Google sign-in off, even while `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` stay set. `ACCOUNTS_URL` has no trailing slash. Register `https://<domain>/api/auth/callback/accounts` as the return address and `https://<domain>/login` as the post-logout address in Accounts. Restart Kinara after changing the switch. Turning it on signs every web user out once: session cookies issued while it was off are rejected, so each person signs in again (mobile login and Bearer tokens do not change). Turning it off keeps open SSO sessions valid until their own 12-hour limit.
 
 ### Google Drive for bukti dukung
 

@@ -283,6 +283,7 @@ kinara-app/
 │   │   │   ├── auth.config.ts # NextAuth config, Credentials provider, JWT callbacks
 │   │   │   ├── auth.ts        # NextAuth instance; PrismaAdapter hanya saat SSO Accounts mati
 │   │   │   ├── accounts-sso.ts # Provider OIDC Accounts, verifikasi ID token, pencarian menara_id
+│   │   │   ├── sso-flow.ts    # Mulai, callback, dan keluar SSO di sisi web
 │   │   │   └── middleware.ts  # Route protection middleware
 │   │   └── database/
 │   │       ├── prisma/
@@ -386,6 +387,12 @@ Browser → POST /api/auth/[...nextauth]
 ```
 
 **Masuk lewat SSO Accounts** (`ACCOUNTS_SSO_ENABLED=true`): provider OIDC `accounts` memakai Authorization Code dengan PKCE, `state` dan `nonce`. Kinara memverifikasi tanda tangan ID token, lalu mencari user aktif yang `Pegawai.menaraPegawaiId`-nya sama dengan klaim `menara_id` dan berstatus `AKTIF` atau `CUTI`. Email, nama dan `sub` tidak dipakai, PrismaAdapter tidak dipasang, dan akun tidak pernah dibuat atau ditautkan; yang tidak layak kembali ke `/login?sso_error=no_access`. Login Google langsung mati. Sesi berakhir 12 jam setelah masuk walaupun terus dipakai (`ssoExpiresAt` di token, diperiksa callback `jwt` dan middleware). ID token hanya ada di cookie sesi terenkripsi.
+
+**Pemeriksaan senyap dan keluar.** Saat SSO aktif, halaman ber-sesi tanpa sesi dialihkan ke `/login?next=…`, lalu kunjungan `/login` ke `/auth/sso/start?mode=silent` (`prompt=none`); `next` hanya menerima path internal. Sesi yang masih sah menurut database langsung ke tujuannya. Penanda `sso_probe` (60 detik) dan `logged_out`, `local`, `sso_error` atau `error` di alamat mencegah pengalihan berulang. Callback dibungkus `sso-flow.ts`: `login_required`/`interaction_required` kembali ke `/login` tanpa pesan, `access_denied` menjadi `sso_denied`, cookie `state`/PKCE yang hilang diulang satu kali, dan seluruh panggilan ke Accounts dibatasi 4 detik (`sso_unavailable`). Konteks tiap proses masuk ada di cookie `sso_ctx_<akhiran state>`, paling banyak empat.
+
+Tombol Keluar membuka `GET /auth/sso/logout`, yang menghapus sesi Kinara lalu, untuk sesi SSO, memanggil `end-session` Accounts dan kembali ke `/login?logged_out=1`. Aplikasi lain yang sudah terbuka tetap terbuka sampai batas sesinya; ini disengaja. Saat SSO mati tujuannya tetap `/login`.
+
+Menyalakan SSO mengakhiri semua sesi web yang terbit sebelumnya: token tanpa `authMethod` ditolak callback `jwt` dan middleware. Bearer mobile tidak terkena.
 
 Pengguna yang sudah masuk dialihkan dari `/login` oleh `(auth)/login/layout.tsx`, yang memeriksa database, bukan oleh middleware: token pegawai yang tidak lagi layak masih terbaca di sana.
 

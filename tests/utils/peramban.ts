@@ -1,6 +1,6 @@
 /**
  * Peramban tiruan untuk batas HTTP autentikasi: setiap permintaan melewati `authMiddleware` asli
- * lalu handler Auth.js asli, dengan toples cookie sendiri. Impor berkas ini sebelum modul aplikasi:
+ * lalu handler Auth.js atau route handler asli, dengan toples cookie sendiri. Impor berkas ini sebelum modul aplikasi:
  * `next/server` dikembalikan ke aslinya dan `next/headers` membaca permintaan terakhir.
  */
 import { mock } from 'bun:test';
@@ -11,14 +11,25 @@ export const ORIGIN = 'http://localhost:3000';
 
 let headerPermintaan = new Headers();
 mock.module('next/server', () => ({ NextRequest, NextResponse, after: (kerja: () => unknown) => kerja() }));
+/** Cookie yang ditulis route handler lewat `cookies()`; Next.js menggabungkannya ke respons. */
+let cookieBalasan = new NextResponse();
 mock.module('next/headers', () => ({
   headers: async () => headerPermintaan,
-  cookies: async () => new NextRequest(ORIGIN, { headers: headerPermintaan }).cookies,
+  cookies: async () => {
+    const permintaan = new NextRequest(ORIGIN, { headers: headerPermintaan }).cookies;
+    return {
+      get: (nama: string) => permintaan.get(nama),
+      getAll: () => permintaan.getAll(),
+      has: (nama: string) => permintaan.has(nama),
+      set: (...isi: Parameters<NextResponse['cookies']['set']>) => cookieBalasan.cookies.set(...isi),
+    };
+  },
 }));
 
 type Penangan = (req: NextRequest) => Response | Promise<Response>;
-export type Aplikasi = { proxy: Penangan; GET: Penangan; POST: Penangan };
-type Permintaan = { method?: string; body?: URLSearchParams | string };
+/** `rute`: route handler GET lain menurut path-nya. */
+export type Aplikasi = { proxy: Penangan; GET: Penangan; POST: Penangan; rute: Record<string, Penangan> };
+type Permintaan = { method?: string; body?: URLSearchParams | string; headers?: Record<string, string> };
 
 /** Pasang header yang dibaca `auth()` lewat `next/headers`. */
 export function pasangHeader(isi: Record<string, string>): void {
@@ -35,6 +46,11 @@ export class Peramban {
       .filter(([, c]) => c.habis > Date.now())
       .map(([nama, c]) => `${nama}=${c.nilai}`)
       .join('; ');
+  }
+
+  /** Cookie `state`/PKCE Auth.js habis masa berlakunya. */
+  habiskanState(): void {
+    for (const nama of this.toples.keys()) if (/authjs\.(state|pkce)/.test(nama)) this.toples.delete(nama);
   }
 
   private simpan(res: Response): void {
@@ -59,15 +75,22 @@ export class Peramban {
         ...init,
         headers: {
           cookie: this.cookie(),
+          'sec-fetch-site': 'same-origin',
           'content-type': typeof init.body === 'string' ? 'application/json' : 'application/x-www-form-urlencoded',
+          ...init.headers,
         },
       });
     const gerbang = await this.app.proxy(buat());
     this.simpan(gerbang);
     pasangHeader({ cookie: this.cookie() });
     if (!gerbang.headers.has('x-middleware-next')) return gerbang;
-    if (!new URL(path, ORIGIN).pathname.startsWith('/api/auth/')) return null;
-    const res = await (init.method === 'POST' ? this.app.POST : this.app.GET)(buat());
+    const { pathname } = new URL(path, ORIGIN);
+    const auth = pathname.startsWith('/api/auth/') && (init.method === 'POST' ? this.app.POST : this.app.GET);
+    const penangan = auth || this.app.rute[pathname];
+    if (!penangan) return null;
+    cookieBalasan = new NextResponse();
+    const res = await penangan(buat());
+    this.simpan(cookieBalasan);
     this.simpan(res);
     return res;
   }

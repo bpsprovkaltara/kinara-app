@@ -28,7 +28,9 @@ const { authMiddleware } = await import('@/infrastructure/auth/middleware');
 const { getSafeSession } = await import('@/infrastructure/auth/safe-session');
 const { POST: masukMobile } = await import('@/app/api/v1/auth/login/route');
 const { GET: getMe } = await import('@/app/api/v1/auth/me/route');
-const app: Aplikasi = { proxy: authMiddleware, GET, POST };
+const { GET: mulai } = await import('@/app/auth/sso/start/route');
+const { GET: keluar } = await import('@/app/auth/sso/logout/route');
+const app: Aplikasi = { proxy: authMiddleware, GET, POST, rute: { '/auth/sso/start': mulai, '/auth/sso/logout': keluar } };
 
 const JAM = 60 * 60 * 1000;
 const EMAIL = `test-sso-202-${randomUUID()}-`;
@@ -57,15 +59,21 @@ async function buka(p: Peramban, path: string): Promise<string> {
   const { default: LoginLayout } = await import('@/app/(auth)/login/layout');
   const { default: HomePage } = await import('@/app/page');
   const { default: DashboardLayout } = await import('@/app/(dashboard)/layout');
-  for (let lompatan = 0; lompatan < 6; lompatan++) {
+  for (let lompatan = 0; lompatan < 8; lompatan++) {
     const res = await p.minta(path);
     if (res) {
       path = tujuan(res);
+      if (path.startsWith(`${accounts.origin}/`)) {
+        const authorize = new URL(path);
+        expect(authorize.searchParams.get('prompt')).toBe('none');
+        path = accounts.jawabSenyap(authorize).href.slice(ORIGIN.length);
+      }
       continue;
     }
+    const { pathname } = new URL(path, ORIGIN);
     try {
-      if (path === '/') await HomePage();
-      else if (path === '/login') await LoginLayout({ children: null });
+      if (pathname === '/') await HomePage();
+      else if (pathname === '/login') await LoginLayout({ children: null });
       else await DashboardLayout({ children: null });
       return path;
     } catch (galat) {
@@ -92,6 +100,8 @@ beforeEach(async () => {
 
 afterEach(() => {
   setSystemTime();
+  vi.stubEnv('ACCOUNTS_SSO_ENABLED', 'true');
+  Object.assign(accounts.keadaan, { sesi: null, macet: false, rusak: null });
 });
 
 afterAll(async () => {
@@ -155,7 +165,7 @@ describe('masuk lewat Accounts', () => {
 describe('masuk ditolak tanpa sesi dan tanpa baris baru', () => {
   async function expectDitolak(res: Response, lokasi?: string) {
     if (lokasi) expect(tujuan(res)).toBe(lokasi);
-    else expect(tujuan(res)).toStartWith('/login?error=');
+    else expect(tujuan(res)).toBe('/login?sso_error=sso_denied');
     expect(peramban.cookie()).not.toContain('session-token');
     expect(await peramban.sesi()).toBeNull();
     expect(await hitungBaris()).toEqual(baris);
@@ -232,7 +242,7 @@ describe('umur dan isi sesi', () => {
     pasangHeader({ cookie });
     expect(await getSafeSession()).toBeNull();
     // Proxy membaca token langsung: ia menolak dan menghapus cookie sebelum Auth.js dipanggil.
-    expect(tujuan(await peramban.minta('/dashboard'))).toBe('/login');
+    expect(tujuan(await peramban.minta('/dashboard'))).toBe('/login?next=%2Fdashboard');
     expect(peramban.cookie()).not.toContain('session-token');
   });
 
@@ -242,7 +252,7 @@ describe('umur dan isi sesi', () => {
     majukan(12 * JAM - 1000);
     expect(await peramban.minta('/dashboard')).toBeNull();
     majukan(2000);
-    expect(tujuan(await peramban.minta('/dashboard'))).toBe('/login');
+    expect(tujuan(await peramban.minta('/dashboard'))).toBe('/login?next=%2Fdashboard');
   });
 
   it('menyimpan ID token hanya di cookie terenkripsi', async () => {
@@ -295,9 +305,301 @@ it('login mobile dan Bearer tetap berlaku 30 hari dan mendahului cookie saat SSO
   const { data } = await res.json();
   expect(Date.parse(data.expiresAt) - Date.now()).toBeGreaterThan(29 * 24 * JAM);
 
-  await masukSso(peramban);
+  // Cookie milik pengguna lain: identitas Bearer harus menang.
+  const lain = await createTestUser(prisma, { email: `${EMAIL}${randomUUID()}@example.com` });
+  await createTestPegawai(prisma, lain.id, { unitKerjaId, menaraPegawaiId: `${menaraId}-lain` });
+  await masukSso(peramban, { ...klaim, menara_id: `${menaraId}-lain` });
+  expect((await peramban.sesi()).user.id).toBe(lain.id);
   pasangHeader({ cookie: peramban.cookie(), authorization: `Bearer ${data.token}` });
   expect(await (await getMe()).json()).toMatchObject({ data: { id: user.id } });
   pasangHeader({ cookie: peramban.cookie(), authorization: 'Bearer invalid' });
   await expect(getMe()).rejects.toThrow();
+});
+
+describe('pemeriksaan senyap', () => {
+  it.each(['/task?periode=2026', '/dashboard'])('membawa pengguna Accounts langsung ke %s', async (path) => {
+    accounts.keadaan.sesi = klaim;
+
+    expect(await buka(peramban, path)).toBe(path);
+    expect((await peramban.sesi()).user.id).toBe(user.id);
+    expect(peramban.cookie()).not.toContain('sso_ctx_');
+    expect(peramban.cookie()).not.toContain('sso_probe');
+  });
+
+  it('membawa pengguna dari halaman masuk ke halaman perannya', async () => {
+    accounts.keadaan.sesi = klaim;
+
+    expect(await buka(peramban, '/login')).toBe('/task');
+  });
+});
+
+const mulaiDi = (next: string, mode = 'redirect') => `/auth/sso/start?${new URLSearchParams({ mode, next })}`;
+const keLogin = (next: string, galat?: string) =>
+  `/login?${new URLSearchParams({ ...(galat && { sso_error: galat }), next })}`;
+/** Buka titik mulai SSO dan kembalikan alamat authorize Accounts yang dituju. */
+async function keAccounts(p: Peramban, next = '/task?periode=2026', mode?: string): Promise<URL> {
+  return new URL(tujuan(await p.minta(mulaiDi(next, mode))));
+}
+const callback = async (p: Peramban, url: URL) => tujuan(await p.minta(url.href));
+
+describe('pemeriksaan senyap berhenti tanpa loop', () => {
+  it('tanpa sesi Accounts: halaman masuk bersih, tidak diulang selama 60 detik', async () => {
+    setSystemTime(new Date());
+    expect(await buka(peramban, '/task')).toBe(keLogin('/task'));
+    expect(await peramban.sesi()).toBeNull();
+    expect(await peramban.minta('/login')).toBeNull();
+
+    majukan(61_000);
+    expect(tujuan(await peramban.minta('/login'))).toBe('/auth/sso/start?mode=silent');
+  });
+
+  it.each(['login_required', 'interaction_required', 'account_selection_required', 'consent_required'])(
+    '%s tampil tanpa pesan galat dan membawa tujuan',
+    async (error) => {
+      const url = await keAccounts(peramban, '/task', 'silent');
+      expect(await callback(peramban, accounts.tolak(url, error))).toBe(keLogin('/task'));
+    },
+  );
+
+  it('access_denied menjelaskan kegagalan dan tetap membawa tujuan', async () => {
+    const url = await keAccounts(peramban, '/task', 'silent');
+    expect(await callback(peramban, accounts.tolak(url, 'access_denied'))).toBe(keLogin('/task', 'sso_denied'));
+  });
+
+  it('jawaban belum masuk tanpa cookie konteks maupun penanda tidak kembali ke /login yang bersih', async () => {
+    const url = accounts.tolak(await keAccounts(peramban, '/task', 'silent'), 'login_required');
+    expect(await callback(new Peramban(app), url)).toBe('/login?sso_error=sso_denied');
+  });
+
+  it.each(['logged_out=1', 'local=1', 'sso_error=sso_denied', 'error=AccessDenied'])('tidak berjalan di /login?%s', async (query) => {
+    expect(await peramban.minta(`/login?${query}`)).toBeNull();
+  });
+
+  it('tidak dipicu halaman depan, permintaan non-GET, fetch, atau prefetch', async () => {
+    expect(await peramban.minta('/')).toBeNull();
+    expect(await peramban.minta('/kebijakan-privasi')).toBeNull();
+    expect(await peramban.minta('/login', { method: 'POST' })).toBeNull();
+    for (const headers of [{ 'sec-fetch-dest': 'empty' }, { 'sec-purpose': 'prefetch' }] as Record<string, string>[]) {
+      expect(await peramban.minta('/login', { headers })).toBeNull();
+      expect((await peramban.minta(mulaiDi('/task', 'silent'), { headers }))!.status).toBe(204);
+    }
+    expect(peramban.cookie()).toBe('');
+  });
+
+  it('login mobile, Bearer, API sinkronisasi, dan cron tidak pernah dialihkan', async () => {
+    expect(await peramban.minta('/api/v1/auth/login', { method: 'POST' })).toBeNull();
+    expect(await peramban.minta('/api/v1/sync/tim', { headers: { authorization: 'Bearer knr_x' } })).toBeNull();
+    expect(await peramban.minta('/api/v1/cron/notifikasi', { method: 'POST' })).toBeNull();
+    for (const headers of [{}, { authorization: 'Bearer buruk' }] as Record<string, string>[]) {
+      expect((await peramban.minta('/api/v1/tim', { headers }))!.status).toBe(401);
+    }
+    // Bearer pada halaman: diteruskan atau ditolak seperti sebelumnya, tidak dialihkan ke SSO.
+    for (const path of ['/task', '/login']) {
+      expect((await peramban.minta(path, { headers: { authorization: 'Bearer buruk' } }))!.status).toBe(401);
+    }
+  });
+
+  it.each(['//jahat.example', 'https://jahat.example/x', '/\\jahat.example', '/\t/jahat.example', '/login', '/auth/sso/start'])(
+    'menolak tujuan %j',
+    async (next) => {
+      const url = await keAccounts(peramban, next);
+      expect(await callback(peramban, accounts.approve(url, klaim))).toBe('/');
+    },
+  );
+});
+
+describe('Accounts tidak sehat', () => {
+  it('mengembalikan pengguna dalam 5 detik bila Accounts tidak menjawab, kata sandi tetap bisa', async () => {
+    accounts.keadaan.macet = true;
+    const awal = performance.now();
+    expect(tujuan(await peramban.minta(mulaiDi('/task')))).toBe(keLogin('/task', 'sso_unavailable'));
+    expect(performance.now() - awal).toBeLessThan(5000);
+    expect(tujuan(await masukSandi(peramban))).toBe('/dashboard');
+  }, 10_000);
+
+  it.each([true, '/token'])('mengembalikan pengguna dalam 5 detik bila macet saat callback (%j)', async (macet) => {
+    const url = accounts.approve(await keAccounts(peramban, '/task'), klaim);
+    accounts.keadaan.macet = macet;
+    const awal = performance.now();
+    expect(await callback(peramban, url)).toBe(keLogin('/task', 'sso_unavailable'));
+    expect(performance.now() - awal).toBeLessThan(5000);
+  }, 10_000);
+
+  it.each(['/token', '/jwks'])('menyebut gangguan layanan tanpa mengulang bila %s rusak', async (alamat) => {
+    setSystemTime(new Date());
+    majukan(11 * 60_000); // Simpanan kunci JWKS di aplikasi habis setelah 10 menit.
+    const url = accounts.approve(await keAccounts(peramban, '/task'), klaim);
+    accounts.keadaan.rusak = alamat;
+    expect(await callback(peramban, url)).toBe(keLogin('/task', 'sso_unavailable'));
+  });
+});
+
+describe('cookie state dan PKCE hilang', () => {
+  it('mengulang satu kali lalu pengguna masuk tanpa pesan galat', async () => {
+    const url = await keAccounts(peramban);
+    peramban.habiskanState();
+    const ulang = new URL(await callback(peramban, accounts.approve(url, klaim)));
+
+    expect(ulang.origin).toBe(accounts.origin);
+    expect(ulang.searchParams.has('prompt')).toBe(false);
+    expect(await callback(peramban, accounts.approve(ulang, klaim))).toBe('/task?periode=2026');
+    expect((await peramban.sesi()).user.id).toBe(user.id);
+  });
+
+  it('berhenti di halaman masuk pada kegagalan kedua', async () => {
+    const url = await keAccounts(peramban);
+    peramban.habiskanState();
+    const ulang = new URL(await callback(peramban, accounts.approve(url, klaim)));
+    peramban.habiskanState();
+    expect(await callback(peramban, accounts.approve(ulang, klaim))).toBe(keLogin('/task?periode=2026', 'sso_denied'));
+    expect(await peramban.sesi()).toBeNull();
+  });
+
+  it('dua tab yang masuk bersamaan sama-sama sampai di tujuannya', async () => {
+    const pertama = await keAccounts(peramban, '/task');
+    const kedua = await keAccounts(peramban, '/proyek');
+    const ulang = new URL(await callback(peramban, accounts.approve(pertama, klaim)));
+    expect(await callback(peramban, accounts.approve(ulang, klaim))).toBe('/task');
+    // Sesi sudah ada, jadi tab kedua tidak perlu mengulang.
+    expect(await callback(peramban, accounts.approve(kedua, klaim))).toBe('/proyek');
+  });
+
+  it('menyimpan paling banyak empat cookie konteks', async () => {
+    for (let i = 0; i < 6; i++) await keAccounts(peramban);
+    const url = await keAccounts(peramban, '/proyek');
+    expect(peramban.cookie().match(/sso_ctx_/g)).toHaveLength(4);
+    expect(await callback(peramban, accounts.approve(url, klaim))).toBe('/proyek');
+  });
+
+  it('mode tab menuju /auth/sso/complete, juga saat ditolak, tanpa membuat sesi', async () => {
+    const start = `/auth/sso/start?mode=tab&rid=permintaan-1&next=%2Ftask`;
+    const url = new URL(tujuan(await peramban.minta(start)));
+    expect(url.searchParams.has('prompt')).toBe(false);
+    expect(await callback(peramban, accounts.tolak(url, 'access_denied')))
+      .toBe('/auth/sso/complete?rid=permintaan-1&next=%2Ftask&error=sso_denied');
+    expect(await peramban.sesi()).toBeNull();
+
+    const sah = new URL(tujuan(await peramban.minta(start)));
+    expect(await callback(peramban, accounts.approve(sah, klaim))).toBe('/auth/sso/complete?rid=permintaan-1&next=%2Ftask');
+  });
+});
+
+describe('keluar', () => {
+  const keluarDari = (p: Peramban, headers?: Record<string, string>) => p.minta('/auth/sso/logout', { headers });
+
+  it('mengakhiri sesi Kinara dan Accounts tanpa langsung masuk lagi', async () => {
+    await masukSso(peramban);
+    const url = new URL(tujuan(await keluarDari(peramban)));
+
+    expect(url.origin + url.pathname).toBe(`${accounts.origin}/api/auth/oauth2/end-session`);
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      id_token_hint: accounts.idTokens.at(-1)!,
+      post_logout_redirect_uri: `${ORIGIN}/login?logged_out=1`,
+    });
+    expect(peramban.cookie()).not.toContain('session-token');
+    expect(await peramban.sesi()).toBeNull();
+    expect(await peramban.minta('/login?logged_out=1')).toBeNull();
+  });
+
+  it('sesi kata sandi hanya mengakhiri sesi lokal', async () => {
+    await masukSandi(peramban);
+    expect(tujuan(await keluarDari(peramban))).toBe('/login?logged_out=1');
+    expect(peramban.cookie()).not.toContain('session-token');
+  });
+
+  it('saat SSO mati tujuannya tetap /login, juga untuk sesi yang masuk lewat SSO', async () => {
+    for (const masuk of [masukSandi, masukSso]) {
+      await masuk(peramban);
+      vi.stubEnv('ACCOUNTS_SSO_ENABLED', 'false');
+      expect(tujuan(await keluarDari(peramban))).toBe('/login');
+      expect(peramban.cookie()).not.toContain('session-token');
+      vi.stubEnv('ACCOUNTS_SSO_ENABLED', 'true');
+    }
+  });
+
+  it('tidak bisa dipicu situs lain atau prefetch', async () => {
+    await masukSso(peramban);
+    expect(tujuan(await keluarDari(peramban, { 'sec-fetch-site': 'cross-site' }))).toBe('/');
+    expect(tujuan(await keluarDari(peramban, { 'sec-fetch-site': '' }))).toBe('/');
+    expect((await keluarDari(peramban, { 'sec-fetch-dest': 'empty' }))!.status).toBe(204);
+    expect((await peramban.sesi()).user.id).toBe(user.id);
+    // Peramban lama tanpa Sec-Fetch-Site: dikenali dari halaman asalnya.
+    const lama = { 'sec-fetch-site': '', referer: `${ORIGIN}/task` };
+    expect(tujuan(await keluarDari(peramban, lama))).toStartWith(accounts.origin);
+  });
+});
+
+describe('cookie yang terbit sebelum SSO dinyalakan', () => {
+  async function masukSebelumSso(): Promise<void> {
+    vi.stubEnv('ACCOUNTS_SSO_ENABLED', 'false');
+    expect(tujuan(await masukSandi(peramban))).toBe('/dashboard');
+  }
+  const nyalakan = () => vi.stubEnv('ACCOUNTS_SSO_ENABLED', 'true');
+
+  it('tetap berlaku selama SSO mati, tanpa pengalihan SSO', async () => {
+    await masukSebelumSso();
+    expect(await buka(peramban, '/dashboard')).toBe('/dashboard');
+    expect((await peramban.sesi()).user.id).toBe(user.id);
+    expect(await getSafeSession()).not.toBeNull();
+
+    const tamu = new Peramban(app);
+    expect(await tamu.minta('/login')).toBeNull();
+    expect(await tamu.minta('/task')).toBeNull();
+    expect(tujuan(await tamu.minta('/dashboard'))).toBe('/login');
+  });
+
+  it('ditolak proxy, auth(), dan /api/auth/session tanpa diperpanjang', async () => {
+    await masukSebelumSso();
+    const cookie = peramban.cookie();
+    nyalakan();
+
+    pasangHeader({ cookie });
+    expect(await getSafeSession()).toBeNull();
+    expect((await peramban.minta('/api/v1/tim'))!.status).toBe(401);
+    expect(peramban.cookie()).not.toContain('session-token');
+
+    // Langsung ke Auth.js (di luar matcher proxy): cookie dihapus, bukan ditulis ulang.
+    const res = await GET(new (await import('next/server')).NextRequest(`${ORIGIN}/api/auth/session`, { headers: { cookie } }));
+    expect(await res.json()).toBeNull();
+    expect(res.headers.getSetCookie().join()).toMatch(/session-token=;/);
+  });
+
+  it.each(['/task', '/login'])('dari %s pemiliknya masuk lagi lewat pemeriksaan senyap', async (path) => {
+    await masukSebelumSso();
+    nyalakan();
+    accounts.keadaan.sesi = klaim;
+
+    expect(await buka(peramban, path)).toBe('/task');
+    expect((await peramban.sesi()).user.id).toBe(user.id);
+    // Sesi baru dari SSO, bukan cookie lama yang diteruskan.
+    const { getToken } = await import('next-auth/jwt');
+    const headers = new Headers({ cookie: peramban.cookie() });
+    expect(await getToken({ req: { headers }, secret: env.AUTH_SECRET })).toMatchObject({ authMethod: 'sso' });
+  });
+
+  it('tanpa sesi Accounts berhenti di halaman masuk, lalu bisa masuk dengan kata sandi', async () => {
+    await masukSebelumSso();
+    nyalakan();
+
+    expect(await buka(peramban, '/dashboard')).toBe(keLogin('/dashboard'));
+    expect(tujuan(await masukSandi(peramban))).toBe('/dashboard');
+    expect(await buka(peramban, '/dashboard')).toBe('/dashboard');
+    expect((await peramban.sesi()).user.id).toBe(user.id);
+  });
+
+  it('token Bearer mobile tidak terkena, terbit sebelum maupun sesudah SSO dinyalakan', async () => {
+    const masuk = async () => (await (await masukMobile(new Request(`${ORIGIN}/api/v1/auth/login`, {
+      method: 'POST',
+      body: JSON.stringify({ email: user.email, password: 'Test123!' }),
+    }))).json()).data.token as string;
+    vi.stubEnv('ACCOUNTS_SSO_ENABLED', 'false');
+    const lama = await masuk();
+    nyalakan();
+
+    for (const token of [lama, await masuk()]) {
+      pasangHeader({ authorization: `Bearer ${token}` });
+      expect(await (await getMe()).json()).toMatchObject({ data: { id: user.id } });
+      expect(await peramban.minta('/api/v1/auth/me', { headers: { authorization: `Bearer ${token}` } })).toBeNull();
+    }
+  });
 });

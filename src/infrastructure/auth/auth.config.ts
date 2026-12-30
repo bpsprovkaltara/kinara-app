@@ -18,7 +18,7 @@ import {
   loadSessionPegawai,
 } from '@/infrastructure/auth/google-sign-in';
 import { accountsProvider, findEligibleUserByMenaraId, verifiedMenaraId } from '@/infrastructure/auth/accounts-sso';
-import { isAccountsSsoEnabled, isSsoSessionExpired, SSO_SESSION_SECONDS } from '@/shared/config/accounts-sso';
+import { isAccountsSsoEnabled, isWebSessionRejected, SSO_SESSION_SECONDS } from '@/shared/config/accounts-sso';
 
 const passwordHasher = new BunPasswordHasher();
 const ssoEnabled = isAccountsSsoEnabled();
@@ -89,14 +89,14 @@ export const authConfig: NextAuthConfig = {
       );
     },
     async jwt({ token, user, account }) {
-      // `null` menghapus cookie sesi.
-      if (isSsoSessionExpired(token)) return null;
+      // `null` menghapus cookie sesi. Saat masuk, `token` belum bertanda.
+      if (!user && isWebSessionRejected(token)) return null;
       if (user) {
         token.id = user.id;
         // Login Google memberi baris User dari adapter tanpa pegawai; muat dengan shape yang sama.
         token.pegawai = user.pegawai ?? (user.id ? (await loadSessionPegawai(prisma, user.id)) ?? undefined : undefined);
+        if (isAccountsSsoEnabled()) token.authMethod = account?.provider === 'accounts' ? 'sso' : 'password';
         if (account?.provider === 'accounts') {
-          token.authMethod = 'sso';
           token.ssoExpiresAt = Date.now() + SSO_SESSION_SECONDS * 1000;
           // Petunjuk keluar untuk Accounts. Jangan pernah disalin ke objek session.
           token.idToken = account.id_token;

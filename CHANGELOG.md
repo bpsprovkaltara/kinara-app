@@ -24,6 +24,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Public privacy policy page at `/kebijakan-privasi` for the Google OAuth consent screen, linked from the login footer
 - Optional "Masuk dengan Google" for existing active pegawai (no account creation, roles unchanged, password login kept; off until `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set)
 - Optional sign-in through Accounts SSO, matched by the `menara_id` claim instead of email. While it is on, direct Google sign-in is off and web sessions last 12 hours; mobile login and Bearer tokens are unchanged (off until `ACCOUNTS_SSO_ENABLED=true`)
+- While Accounts SSO is on, a visitor without a Kinara session is signed in automatically when already signed in to Accounts, and "Keluar" signs out of Kinara and Accounts. Turning SSO on signs every web user out once
 
 ### Changed
 - Pegawai on leave (`CUTI`) can sign in and keep their session, on the web and with a mobile Bearer token. The Menara sync creates new accounts active, and a sync conflict no longer delays revoking access from a `CUTI` pegawai who leaves
