@@ -16,7 +16,7 @@ import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
 import { Cloth } from "@/presentation/components/landing/cloth";
 import { useWebGL } from "@/presentation/components/landing/use-webgl";
-import { KinaraMark } from "@/presentation/components/shared/kinara-mark";
+import { KinaraWordmark } from "@/presentation/components/shared/kinara-wordmark";
 import { cn } from "@/shared/utils/cn";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -99,10 +99,9 @@ export default function LoginPage() {
         <header className="flex h-20 items-center">
           <Link
             href="/"
-            className="flex items-center gap-2.5 text-2xl font-semibold tracking-[-0.03em] text-navy no-underline"
+            className="text-navy no-underline"
           >
-            <KinaraMark className="h-8 w-8" />
-            Kinara
+            <KinaraWordmark className="h-7" />
           </Link>
         </header>
 
