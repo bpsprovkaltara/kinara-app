@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ## [Unreleased]
 
 ### Added
+- `bun run accounts:inactive` lists, read-only, the inactive accounts of `AKTIF` and `CUTI` pegawai linked to Menara, for review and activation on the Pegawai page
 - Optional Kotak Masuk at `/kotak-masuk`: pegawai connect their office mailbox (IMAP over TLS, e.g. Zimbra BPS) to read INBOX in Kinara, with search, unread filter, sanitized HTML in a sandboxed iframe, remote images hidden until allowed, and attachment downloads; the password is verified then stored encrypted, message content is not stored, replying stays in webmail (off until `MAIL_IMAP_HOST`/`MAIL_CRED_ENC_KEY` are set; ADR 0011)
 - WhatsApp through new-reminder for returned activities, new assignments and activities due tomorrow, only for pegawai without Android push; failures are listed for Super Admin at `/integrasi/whatsapp` (off until the three `NEW_REMINDER_*` variables are set; ADR 0014)
 - Bukti dukung in the `/m` mobile app: each activity card opens a panel to take a photo or pick a file, which uploads right away; it also lists status and rejection notes and deletes what the server allows. A failed upload stays on screen with "Coba lagi". Catat aktivitas can include one photo or file, uploaded after the activity is saved
@@ -24,6 +25,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Optional "Masuk dengan Google" for existing active pegawai (no account creation, roles unchanged, password login kept; off until `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set)
 
 ### Changed
+- Pegawai on leave (`CUTI`) can sign in and keep their session, on the web and with a mobile Bearer token. The Menara sync creates new accounts active, and a sync conflict no longer delays revoking access from a `CUTI` pegawai who leaves
 - "Buka & Login KIPAPP" closes the KIPAPP tab by itself once the account matches and brings the user back to Kinara
 - Kirim to KIPAPP is hidden, with an explanation, while the installed extension cannot send; employees are no longer told to install the extension when this Kinara has no extension ID
 - Halaman depan kini bergerak: judul hero naik per baris, benang di bagian aktivitas ditarik dari pekerjaan sampai IKU dan ditarik ulang saat pilihan berganti, tiap bagian muncul pelan saat digulir, tahap bukti terisi garis emas, dan baris laporan bulanan muncul satu per satu. Memakai Motion; pengunjung yang meminta gerak dikurangi hanya melihat pudar

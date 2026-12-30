@@ -8,6 +8,7 @@
 import type { Adapter, AdapterUser } from 'next-auth/adapters';
 import type { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import type { SessionPegawai } from '@/types/next-auth';
+import { LOGIN_ELIGIBLE_EMPLOYEE_STATUSES } from '@/core/policies/login-eligibility';
 
 type Env = Record<string, string | undefined>;
 type AuthDb = Pick<PrismaClient, 'user' | 'account'>;
@@ -27,8 +28,8 @@ export function getGoogleSignInConfig(env: Env = process.env): GoogleSignInConfi
   return { clientId, clientSecret, allowedDomain: env.ALLOWED_GOOGLE_HD?.trim().toLowerCase() || null };
 }
 
-/** Syarat yang sama dengan facade `auth()`: user aktif dan pegawai AKTIF, keduanya tidak terhapus. */
-const ELIGIBLE = { deletedAt: null, isActive: true, pegawai: { deletedAt: null, status: 'AKTIF' as const } };
+/** Syarat yang sama dengan facade `auth()`: user aktif dan pegawai layak, keduanya tidak terhapus. */
+const ELIGIBLE = { deletedAt: null, isActive: true, pegawai: { deletedAt: null, status: { in: [...LOGIN_ELIGIBLE_EMPLOYEE_STATUSES] } } };
 
 export interface GoogleSignInAttempt {
   providerAccountId: string;
