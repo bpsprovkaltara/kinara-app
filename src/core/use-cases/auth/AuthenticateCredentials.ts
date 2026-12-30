@@ -15,11 +15,17 @@ import type { MobileIdentity } from '@/infrastructure/auth/mobile-jwt';
 const DUMMY_PASSWORD_HASH = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 type AuthDatabase = Pick<PrismaClient, 'user'>;
 
+export interface AuthenticateCredentialsOptions {
+  /** Tolak akun pegawai yang tertaut Menara (kebijakan `emergency_only` saat SSO aktif). */
+  emergencyOnly?: boolean;
+}
+
 /** Memvalidasi credentials dan mengembalikan identitas session tanpa password. */
 export async function authenticateCredentials(
   input: unknown,
   passwordHasher: PasswordHasher,
   database: AuthDatabase = prisma,
+  options?: AuthenticateCredentialsOptions,
 ): Promise<MobileIdentity | null> {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) return null;
@@ -28,7 +34,9 @@ export async function authenticateCredentials(
     where: { email },
     include: { pegawai: { include: { unitKerja: { select: { id: true, code: true, name: true } } } } },
   });
+  const blockedByEmergencyOnly = Boolean(options?.emergencyOnly && user?.pegawai?.menaraPegawaiId);
   const isEligible = Boolean(user && !user.deletedAt && user.isActive && user.pegawai && !user.pegawai.deletedAt &&
+    !blockedByEmergencyOnly &&
     LOGIN_ELIGIBLE_EMPLOYEE_STATUSES.some((status) => status === user.pegawai?.status));
 
   // Dummy compare menyamakan jalur CPU untuk akun yang tidak ditemukan/tidak layak.

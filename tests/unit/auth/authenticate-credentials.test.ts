@@ -8,7 +8,8 @@ const passwordHasher: PasswordHasher = {
   verify: async (password, hash) => hash === `hash:${password}`,
 };
 const passwordHash = 'hash:Password123!';
-const authenticateCredentials = (input: unknown, database: never) => authenticate(input, passwordHasher, database);
+const authenticateCredentials = (input: unknown, database: never, options?: { emergencyOnly?: boolean }) =>
+  authenticate(input, passwordHasher, database, options);
 
 function databaseWith(user: unknown) {
   return { user: { findUnique: vi.fn().mockResolvedValue(user) } } as never;
@@ -56,5 +57,23 @@ describe('authenticateCredentials', () => {
   it('menolak password salah dan input tambahan', async () => {
     expect(await authenticateCredentials({ email: 'pegawai@example.test', password: 'wrong-password' }, databaseWith(eligibleUser()))).toBeNull();
     expect(await authenticateCredentials({ email: 'pegawai@example.test', password: 'Password123!', admin: true }, databaseWith(eligibleUser()))).toBeNull();
+  });
+
+  it('mode emergencyOnly menolak pegawai tertaut Menara namun meloloskan akun lokal non-Menara', async () => {
+    const verify = vi.fn(passwordHasher.verify);
+    const hasher: PasswordHasher = { hash: passwordHasher.hash, verify };
+    const menaraLinked = { ...eligibleUser(), pegawai: { ...eligibleUser().pegawai, menaraPegawaiId: 'mnr-1' } };
+    const localAdmin = { ...eligibleUser(), pegawai: { ...eligibleUser().pegawai, menaraPegawaiId: null } };
+
+    // Default (termasuk login mobile): pegawai tertaut Menara tetap lolos.
+    expect(await authenticate({ email: 'pegawai@example.test', password: 'Password123!' }, hasher, databaseWith(menaraLinked))).not.toBeNull();
+
+    // emergencyOnly: pegawai tertaut Menara ditolak tetapi tetap menjalankan hash verify pembanding.
+    verify.mockClear();
+    expect(await authenticate({ email: 'pegawai@example.test', password: 'Password123!' }, hasher, databaseWith(menaraLinked), { emergencyOnly: true })).toBeNull();
+    expect(verify).toHaveBeenCalledTimes(1);
+
+    // emergencyOnly: akun lokal tanpa menaraPegawaiId tetap boleh masuk.
+    expect(await authenticate({ email: 'pegawai@example.test', password: 'Password123!' }, hasher, databaseWith(localAdmin), { emergencyOnly: true })).not.toBeNull();
   });
 });

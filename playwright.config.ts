@@ -24,7 +24,36 @@ function parsePositiveWorkers(raw: string | undefined, fallback: number): number
 const port = (process.env.E2E_PORT ??= freePort());
 // Origin konsisten untuk Playwright dan cookie Auth.js.
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}`;
+const mailKey = randomBytes(32).toString('base64');
+const ssoPort = (process.env.E2E_SSO_PORT ??= freePort());
 const testSecret = 'e2e-test-secret-key-minimum-32-chars';
+
+function server(origin: string, serverPort: string) {
+  return {
+    url: `${origin}/api/health`,
+    // Jangan pernah menguji server worktree lain yang kebetulan hidup.
+    reuseExistingServer: false,
+    timeout: 300_000,
+    env: {
+      ...process.env,
+      PORT: serverPort,
+      AUTH_URL: origin,
+      NEXTAUTH_URL: origin,
+      NEXT_PUBLIC_APP_URL: origin,
+      AUTH_SECRET: testSecret,
+      NEXTAUTH_SECRET: testSecret,
+      AUTH_TRUST_HOST: 'true',
+      // Tanpa Redis dan Menara sungguhan: cache BYPASS, profil pegawai read-only.
+      REDIS_URL: '',
+      MENARA_BASE_URL: '',
+      MENARA_API_KEY: '',
+      MENARA_READ_ONLY: 'true',
+      // Kotak Masuk hidup agar menu tampil; host .invalid tidak pernah dihubungi (API ditiru di spec).
+      MAIL_IMAP_HOST: 'imap.e2e.invalid',
+      MAIL_CRED_ENC_KEY: mailKey,
+    },
+  };
+}
 
 /**
  * Chromium headless. Project `setup` login sekali per role lewat form dan
@@ -58,36 +87,22 @@ export default defineConfig({
     { name: 'setup', testMatch: /auth\.setup\.ts/ },
     // visual-baseline punya spec sendiri: cegah dobel-match bila dijalankan
     // tanpa filter --project (mis. `playwright test <file>`).
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'], testIgnore: /visual-baseline\.spec\.ts/ },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      dependencies: ['setup'],
+      // Image CI berjalan tanpa SSO dan tanpa Accounts tiruan.
+      testIgnore: process.env.E2E_BASE_URL ? /(visual-baseline|accounts-sso)\.spec\.ts/ : /visual-baseline\.spec\.ts/,
+    },
     // Sengaja dijalankan: `bun run test:e2e:baseline` (--project=visual-baseline).
     // `bun run test:e2e` memilih project secara eksplisit (setup+chromium) agar
     // project ini TIDAK ikut rutin (acceptance criteria #60).
     { name: 'visual-baseline', testMatch: /visual-baseline\.spec\.ts/, use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
   ],
   // E2E_BASE_URL: uji server luar (mis. image produksi di CI), tanpa webServer lokal.
-  webServer: process.env.E2E_BASE_URL ? undefined : {
-    command: 'bash scripts/e2e-server.sh',
-    url: `${baseURL}/api/health`,
-    // Jangan pernah menguji server worktree lain yang kebetulan hidup.
-    reuseExistingServer: false,
-    timeout: 300_000,
-    env: {
-      ...process.env,
-      PORT: port,
-      AUTH_URL: baseURL,
-      NEXTAUTH_URL: baseURL,
-      NEXT_PUBLIC_APP_URL: baseURL,
-      AUTH_SECRET: testSecret,
-      NEXTAUTH_SECRET: testSecret,
-      AUTH_TRUST_HOST: 'true',
-      // Tanpa Redis dan Menara sungguhan: cache BYPASS, profil pegawai read-only.
-      REDIS_URL: '',
-      MENARA_BASE_URL: '',
-      MENARA_API_KEY: '',
-      MENARA_READ_ONLY: 'true',
-      // Kotak Masuk hidup agar menu tampil; host .invalid tidak pernah dihubungi (API ditiru di spec).
-      MAIL_IMAP_HOST: 'imap.e2e.invalid',
-      MAIL_CRED_ENC_KEY: randomBytes(32).toString('base64'),
-    },
-  },
+  webServer: process.env.E2E_BASE_URL ? undefined : [
+    { ...server(baseURL, port), command: 'bash scripts/e2e-server.sh' },
+    // Sesudah server pertama siap: memakai build dan DB yang sama, dengan SSO aktif.
+    { ...server(`http://localhost:${ssoPort}`, ssoPort), command: 'bun scripts/e2e-sso-server.ts' },
+  ],
 });

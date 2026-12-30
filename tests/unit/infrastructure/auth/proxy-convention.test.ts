@@ -4,8 +4,9 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 
 describe('Next.js proxy convention', () => {
-  it('menggunakan proxy.ts dan tidak lagi menyediakan middleware.ts di root', () => {
-    expect(existsSync(resolve(process.cwd(), 'proxy.ts'))).toBe(true);
-    expect(existsSync(resolve(process.cwd(), 'middleware.ts'))).toBe(false);
+  it('menaruh proxy.ts sejajar dengan src/app, satu-satunya tempat yang dibaca Next.js', () => {
+    expect(existsSync(resolve(process.cwd(), 'src/proxy.ts'))).toBe(true);
+    expect(existsSync(resolve(process.cwd(), 'src/app/layout.tsx'))).toBe(true);
+    expect(existsSync(resolve(process.cwd(), 'proxy.ts'))).toBe(false);
   });
 });

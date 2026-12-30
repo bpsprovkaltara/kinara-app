@@ -28,6 +28,8 @@ Check connectivity from the application host, database service health, connectio
 
 Verify the configured public/auth URLs, secret availability, database health and status of a known test account without exposing credentials. Do not print environment variables or put passwords in shell history. Review authentication errors in redacted logs.
 
+When Accounts SSO is active and Accounts is unreachable, an emergency local admin can sign in through **Akses admin darurat** (`/login?local=1`). Remember that switching `ACCOUNTS_SSO_ENABLED=false` does not assign known passwords to accounts auto-created by Menara sync; see the SSO rollback and password-reset steps in [Coolify deployment](deployment-coolify.md#accounts-sso) before turning SSO off.
+
 ## API errors or slow responses
 
 Review recent redacted application logs and health. Check database reachability and migration status through the deployment tooling. For slow queries, inspect activity and indexes with the database operator; canceling queries or modifying indexes requires an explicit operational decision. See [database](database.md).

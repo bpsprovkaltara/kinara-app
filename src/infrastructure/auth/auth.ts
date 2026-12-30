@@ -1,7 +1,7 @@
 /**
  * NextAuth Instance
  *
- * Main auth instance with Prisma adapter.
+ * Main auth instance; Prisma adapter hanya untuk login Google langsung.
  */
 
 import NextAuth from 'next-auth';
@@ -11,10 +11,13 @@ import { prisma } from '@/infrastructure/database/prisma/client';
 import { headers } from 'next/headers';
 import { resolveAuthSession } from './bearer-auth';
 import { guardAdapter } from './google-sign-in';
+import { isAccountsSsoEnabled } from '@/shared/config/accounts-sso';
 import { LOGIN_ELIGIBLE_EMPLOYEE_STATUSES } from '@/core/policies/login-eligibility';
 
 const nextAuth = NextAuth({
-  adapter: guardAdapter(PrismaAdapter(prisma as any), prisma),
+  // Tanpa adapter saat SSO aktif: adapter mencari dan menautkan akun lewat email dan `sub`, padahal
+  // keduanya berubah saat tautan di Accounts di-reset. Login password tidak memakai adapter.
+  ...(isAccountsSsoEnabled() ? {} : { adapter: guardAdapter(PrismaAdapter(prisma as any), prisma) }),
   ...authConfig,
 });
 
