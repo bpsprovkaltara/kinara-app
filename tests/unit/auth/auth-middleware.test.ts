@@ -73,10 +73,10 @@ describe('authMiddleware', () => {
     expect(await run(request('/api/v1/aktivitas', { authorization: 'Bearer x' }))).toMatchObject({ kind: 'json', status: 401 });
   });
 
-  it('cookie valid: akses diteruskan dan /login dialihkan ke / (tujuan dipilih per peran)', async () => {
+  it('cookie valid: akses diteruskan, juga ke /login yang memeriksa kelayakan sendiri', async () => {
     getToken.mockResolvedValue({ sub: 'u-1', exp: Math.floor(Date.now() / 1000) + 3600 });
     expect((await run(request('/dashboard', { cookies: ['__Secure-authjs.session-token'] }))).kind).toBe('next');
-    expect(await run(request('/login', { cookies: ['authjs.session-token'] }))).toMatchObject({ kind: 'redirect', location: '/' });
+    expect((await run(request('/login', { cookies: ['authjs.session-token'] }))).kind).toBe('next');
   });
 
   it('cookie stale (token tak terbaca atau secret hilang) dihapus dari response', async () => {

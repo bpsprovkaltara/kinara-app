@@ -16,6 +16,7 @@ import {
   hasAuthSessionCookie,
   isSecureAuthCookie,
 } from './session-cookies';
+import { isSsoSessionExpired } from '@/shared/config/accounts-sso';
 import { isCronApiPath, isPublicMobileLogin, isSessionProtectedPath, isSyncApiPath } from './protected-paths';
 
 export { isCronApiPath, isSessionProtectedPath } from './protected-paths';
@@ -46,7 +47,7 @@ async function resolveMiddlewareSession(request: NextRequest) {
     secureCookie: isSecureAuthCookie(),
   });
 
-  if (!token) {
+  if (!token || isSsoSessionExpired(token)) {
     return { session: null, staleSession: true };
   }
 
@@ -79,14 +80,10 @@ export async function authMiddleware(request: NextRequest) {
   }
   const { session, staleSession } = sessionResolution;
 
-  const isAuthPage = request.nextUrl.pathname.startsWith('/login');
   const isProtectedRoute = isSessionProtectedPath(request.nextUrl.pathname);
 
-  // Pengguna yang sudah login dialihkan ke `/`; halaman itu memilih tujuan sesuai peran
-  // dari session server, karena token di middleware tidak membawa peran.
-  if (isAuthPage && session) {
-    return NextResponse.redirect(new URL('/', request.url));
-  }
+  // Pengguna yang sudah login dialihkan dari `/login` oleh layout halaman itu, bukan di sini:
+  // token yang terbaca belum tentu masih layak, dan hanya database yang tahu.
 
   // Redirect unauthenticated users to login
   if (isProtectedRoute && !session) {

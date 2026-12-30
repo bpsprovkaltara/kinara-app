@@ -281,7 +281,8 @@ kinara-app/
 │   ├── infrastructure/        # [INFRASTRUCTURE LAYER] External dependencies
 │   │   ├── auth/
 │   │   │   ├── auth.config.ts # NextAuth config, Credentials provider, JWT callbacks
-│   │   │   ├── auth.ts        # NextAuth instance dengan PrismaAdapter
+│   │   │   ├── auth.ts        # NextAuth instance; PrismaAdapter hanya saat SSO Accounts mati
+│   │   │   ├── accounts-sso.ts # Provider OIDC Accounts, verifikasi ID token, pencarian menara_id
 │   │   │   └── middleware.ts  # Route protection middleware
 │   │   └── database/
 │   │       ├── prisma/
@@ -383,6 +384,10 @@ Browser → POST /api/auth/[...nextauth]
   │
   └─ 7. Redirect → /dashboard
 ```
+
+**Masuk lewat SSO Accounts** (`ACCOUNTS_SSO_ENABLED=true`): provider OIDC `accounts` memakai Authorization Code dengan PKCE, `state` dan `nonce`. Kinara memverifikasi tanda tangan ID token, lalu mencari user aktif yang `Pegawai.menaraPegawaiId`-nya sama dengan klaim `menara_id` dan berstatus `AKTIF` atau `CUTI`. Email, nama dan `sub` tidak dipakai, PrismaAdapter tidak dipasang, dan akun tidak pernah dibuat atau ditautkan; yang tidak layak kembali ke `/login?sso_error=no_access`. Login Google langsung mati. Sesi berakhir 12 jam setelah masuk walaupun terus dipakai (`ssoExpiresAt` di token, diperiksa callback `jwt` dan middleware). ID token hanya ada di cookie sesi terenkripsi.
+
+Pengguna yang sudah masuk dialihkan dari `/login` oleh `(auth)/login/layout.tsx`, yang memeriksa database, bukan oleh middleware: token pegawai yang tidak lagi layak masih terbaca di sana.
 
 **Struktur JWT Session:**
 ```typescript
@@ -745,6 +750,7 @@ Development dan test memakai PostgreSQL 16 yang berjalan langsung pada host.
 | `DATABASE_URL` | PostgreSQL connection string | `postgresql://postgres:postgres@localhost:5432/kinara?schema=public` |
 | `NEXTAUTH_SECRET` | JWT signing secret (min 32 char) | `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | Base URL aplikasi | `http://localhost:3000` |
+| `ACCOUNTS_SSO_ENABLED`, `ACCOUNTS_URL`, `ACCOUNTS_CLIENT_ID`, `ACCOUNTS_CLIENT_SECRET` | Masuk SSO Accounts (opsional; aktif hanya bila `true`) | `https://<host-accounts>` |
 | `CRON_SECRET` | Secret header `x-cron-secret` untuk `/api/v1/cron/*` (wajib di production) | `openssl rand -hex 32` |
 | `NEW_REMINDER_BASE_URL`, `NEW_REMINDER_API_KEY`, `NEW_REMINDER_WEBHOOK_SECRET` | WhatsApp lewat new-reminder (opsional; mati bila salah satu kosong) | `https://<host-new-reminder>` |
 | `REDIS_URL` | Redis connection (opsional) | `redis://localhost:6379/0` |

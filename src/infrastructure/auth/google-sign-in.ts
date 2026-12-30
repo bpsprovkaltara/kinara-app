@@ -29,7 +29,7 @@ export function getGoogleSignInConfig(env: Env = process.env): GoogleSignInConfi
 }
 
 /** Syarat yang sama dengan facade `auth()`: user aktif dan pegawai layak, keduanya tidak terhapus. */
-const ELIGIBLE = { deletedAt: null, isActive: true, pegawai: { deletedAt: null, status: { in: [...LOGIN_ELIGIBLE_EMPLOYEE_STATUSES] } } };
+export const ELIGIBLE = { deletedAt: null, isActive: true, pegawai: { deletedAt: null, status: { in: [...LOGIN_ELIGIBLE_EMPLOYEE_STATUSES] } } };
 
 export interface GoogleSignInAttempt {
   providerAccountId: string;
@@ -64,18 +64,17 @@ export async function isGoogleSignInAllowed(
   return user !== null;
 }
 
+/** Kolom pegawai yang dibawa JWT dan session. */
+export const SESSION_PEGAWAI_SELECT = {
+  id: true, nip: true, nipBps: true, kipappPegawaiId: true, namaLengkap: true, jabatan: true, role: true,
+  unitKerja: { select: { id: true, code: true, name: true } },
+} as const;
+
 /** Shape pegawai untuk JWT, sama dengan hasil login password. */
 export async function loadSessionPegawai(db: Pick<PrismaClient, 'user'>, userId: string): Promise<SessionPegawai | null> {
   const user = await db.user.findFirst({
     where: { id: userId, ...ELIGIBLE },
-    select: {
-      pegawai: {
-        select: {
-          id: true, nip: true, nipBps: true, kipappPegawaiId: true, namaLengkap: true, jabatan: true, role: true,
-          unitKerja: { select: { id: true, code: true, name: true } },
-        },
-      },
-    },
+    select: { pegawai: { select: SESSION_PEGAWAI_SELECT } },
   });
   return user?.pegawai ?? null;
 }

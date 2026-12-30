@@ -17,11 +17,15 @@ import {
   isGoogleSignInAllowed,
   loadSessionPegawai,
 } from '@/infrastructure/auth/google-sign-in';
+import { accountsProvider, findEligibleUserByMenaraId, verifiedMenaraId } from '@/infrastructure/auth/accounts-sso';
+import { isAccountsSsoEnabled, isSsoSessionExpired, SSO_SESSION_SECONDS } from '@/shared/config/accounts-sso';
 
 const passwordHasher = new BunPasswordHasher();
-const googleSignIn = getGoogleSignInConfig();
+const ssoEnabled = isAccountsSsoEnabled();
+// SSO Accounts menggantikan login Google langsung, yang mencocokkan akun lewat email.
+const googleSignIn = ssoEnabled ? null : getGoogleSignInConfig();
 
-/** Google hanya didaftarkan bila AUTH_GOOGLE_ID dan AUTH_GOOGLE_SECRET terisi. */
+/** Google hanya didaftarkan bila SSO Accounts mati serta AUTH_GOOGLE_ID dan AUTH_GOOGLE_SECRET terisi. */
 function googleProviders(): Provider[] {
   if (!googleSignIn) return [];
   return [
@@ -52,6 +56,7 @@ export const authConfig: NextAuthConfig = {
       },
     }),
     ...googleProviders(),
+    ...(ssoEnabled ? [accountsProvider()] : []),
   ],
   pages: {
     signIn: '/login',
@@ -59,7 +64,16 @@ export const authConfig: NextAuthConfig = {
     error: '/login',
   },
   callbacks: {
-    async signIn({ account, profile }) {
+    async signIn({ user, account, profile }) {
+      if (account?.provider === 'accounts') {
+        const menaraId = await verifiedMenaraId(account.id_token ?? '');
+        const found = menaraId && (await findEligibleUserByMenaraId(prisma, menaraId));
+        // Tidak pernah membuat akun saat masuk.
+        if (!found) return '/login?sso_error=no_access';
+        // Auth.js meneruskan objek `user` yang sama ke callback `jwt`.
+        Object.assign(user, found);
+        return true;
+      }
       if (account?.provider !== 'google') return true;
       if (!googleSignIn || !profile) return false;
       // false -> Auth.js mengarahkan ke /login?error=AccessDenied tanpa membuat atau menautkan akun.
@@ -74,11 +88,22 @@ export const authConfig: NextAuthConfig = {
         googleSignIn.allowedDomain,
       );
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user, account }) {
+      // `null` menghapus cookie sesi.
+      if (isSsoSessionExpired(token)) return null;
       if (user) {
         token.id = user.id;
         // Login Google memberi baris User dari adapter tanpa pegawai; muat dengan shape yang sama.
         token.pegawai = user.pegawai ?? (user.id ? (await loadSessionPegawai(prisma, user.id)) ?? undefined : undefined);
+        if (account?.provider === 'accounts') {
+          token.authMethod = 'sso';
+          token.ssoExpiresAt = Date.now() + SSO_SESSION_SECONDS * 1000;
+          // Petunjuk keluar untuk Accounts. Jangan pernah disalin ke objek session.
+          token.idToken = account.id_token;
+        }
+      } else if (token.authMethod === 'sso' && !(await loadSessionPegawai(prisma, token.id))) {
+        // Cookie dihapus supaya sesi yang gugur tidak hidup lagi saat pegawai diaktifkan kembali.
+        return null;
       }
       return token;
     },
@@ -92,7 +117,7 @@ export const authConfig: NextAuthConfig = {
   },
   session: {
     strategy: 'jwt',
-    maxAge: 30 * 24 * 60 * 60, // 30 days
+    maxAge: ssoEnabled ? SSO_SESSION_SECONDS : 30 * 24 * 60 * 60, // 12 jam atau 30 hari
   },
   // Sama dengan secureCookie yang dipakai getToken di proxy dan safe-session.
   useSecureCookies: isSecureAuthCookie(),

@@ -23,6 +23,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - IKU, RK Anggota, RK Ketua, and Tim dashboard pages
 - Public privacy policy page at `/kebijakan-privasi` for the Google OAuth consent screen, linked from the login footer
 - Optional "Masuk dengan Google" for existing active pegawai (no account creation, roles unchanged, password login kept; off until `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set)
+- Optional sign-in through Accounts SSO, matched by the `menara_id` claim instead of email. While it is on, direct Google sign-in is off and web sessions last 12 hours; mobile login and Bearer tokens are unchanged (off until `ACCOUNTS_SSO_ENABLED=true`)
 
 ### Changed
 - Pegawai on leave (`CUTI`) can sign in and keep their session, on the web and with a mobile Bearer token. The Menara sync creates new accounts active, and a sync conflict no longer delays revoking access from a `CUTI` pegawai who leaves
@@ -52,6 +53,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Pegawai types strengthened to prevent runtime data mismatches
 
 ### Fixed
+- A pegawai who may no longer sign in but still has a session cookie can open `/login` again instead of being sent back to the front page
 - KIPAPP imports run by several people at once no longer reject each other's entries; writes now queue
 - Reprocessing an old KIPAPP payload no longer restores former team names and members: it is refused with 409 when the same team has a newer import
 - A KIPAPP import from a kabupaten/kota office not linked to a Unit Kerja fails with a clear message instead of creating it as BPS Provinsi

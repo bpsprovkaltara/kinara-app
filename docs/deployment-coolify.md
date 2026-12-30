@@ -27,6 +27,11 @@ AUTH_GOOGLE_ID=<oauth-web-client-id>
 AUTH_GOOGLE_SECRET=<oauth-web-client-secret>
 # Optional: require this Google Workspace domain (hd claim)
 ALLOWED_GOOGLE_HD=bps.go.id
+# Accounts SSO (optional; only the literal "true" turns it on, then the other three are required)
+ACCOUNTS_SSO_ENABLED=false
+ACCOUNTS_URL=https://<accounts-domain>
+ACCOUNTS_CLIENT_ID=kinara
+ACCOUNTS_CLIENT_SECRET=<client-secret>
 NEXT_PUBLIC_APP_URL=https://<domain>
 CRON_SECRET=<random-secret>
 FIREBASE_SERVICE_ACCOUNT=<base64-service-account-json>
@@ -80,6 +85,10 @@ The command only reads. It lists inactive accounts of `AKTIF` and `CUTI` pegawai
 ### Google sign-in
 
 Google sign-in only signs in pegawai who already exist in Kinara with an active user and an `AKTIF` or `CUTI` pegawai; it never creates accounts, and roles still come from `Pegawai.role`. Password login stays. Add `https://<domain>/api/auth/callback/google` as an authorised redirect URI on the OAuth Web client, with scopes `openid`, `email` and `profile`. Set `ALLOWED_GOOGLE_HD` only after confirming that bps.go.id addresses are Google Workspace accounts; otherwise leave it empty and pegawai whose Kinara email is a Google account can use the button.
+
+### Accounts SSO
+
+`ACCOUNTS_SSO_ENABLED=true` adds the `accounts` OpenID Connect provider and turns direct Google sign-in off, even while `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` stay set. `ACCOUNTS_URL` has no trailing slash. Register `https://<domain>/api/auth/callback/accounts` as the return address in Accounts. Restart Kinara after changing the switch. SSO sessions that are already open stay valid until their own 12-hour limit. Mobile login and Bearer tokens do not change.
 
 ### Google Drive for bukti dukung
 
