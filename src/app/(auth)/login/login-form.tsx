@@ -10,6 +10,7 @@ import { getProviders, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/presentation/components/registry-ui/button";
+import { step } from "@/presentation/components/landing/enter";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
 import { cn } from "@/shared/utils/cn";
@@ -103,12 +104,13 @@ export function LoginForm({
 
   return (
     <>
-      <h1 className="text-[clamp(2.25rem,3.4vw,3rem)] leading-[1.03]">
+      {/* Judul dan isian naik bergiliran (CSS `.enter`), juga saat dibuka dari "Akses admin darurat". */}
+      <h1 className="enter text-[clamp(2.25rem,3.4vw,3rem)] leading-[1.03]" style={step(0)}>
         Masuk ke Kinara
       </h1>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-9 space-y-5" noValidate>
-        <div>
+        <div className="enter" style={step(1)}>
           <Label htmlFor="email" className="mb-2 text-base text-navy">
             Email
           </Label>
@@ -124,7 +126,7 @@ export function LoginForm({
           <FormError message={errors.email?.message} />
         </div>
 
-        <div>
+        <div className="enter" style={step(2)}>
           <Label htmlFor="password" className="mb-2 text-base text-navy">
             Password
           </Label>
@@ -164,7 +166,8 @@ export function LoginForm({
         <Button
           type="submit"
           disabled={isLoading}
-          className="h-12 w-full rounded-md bg-navy text-base font-semibold text-white hover:bg-steel"
+          style={step(3)}
+          className="enter h-12 w-full rounded-md bg-navy text-base font-semibold text-white hover:bg-steel"
         >
           {isLoading ? (
             <>

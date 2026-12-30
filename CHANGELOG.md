@@ -28,6 +28,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - While Accounts SSO is on, `/login` shows the SSO-first button that opens Accounts in a new tab and closes it automatically via `/auth/sso/complete` and `BroadcastChannel('bps-sso-auth')`, shows Indonesian SSO error messages, and moves local password login behind "Akses admin darurat" (`/login?local=1`) with `ACCOUNTS_ALLOW_PASSWORD_LOGIN` (`true` or `emergency_only`) and `emergency_local_login` entries in `activity_logs`
 
 ### Changed
+- Halaman depan dan login: judul pembuka, kartu masuk SSO (judul, tombol SSO, tautan akses admin darurat) dan formulir lokal naik masuk lewat CSS, jadi teksnya langsung terlihat tanpa menunggu skrip animasi; gambar kain memudar masuk setelah terunduh. Mati bila pengguna meminta gerak dikurangi.
 - Logo Kinara kini menyatu dengan namanya: K dari simbol langsung disambung "inara" setebal batang K. Dipakai di halaman depan, login, sidebar, dan aplikasi ponsel `/m`; simbolnya saja tetap dipakai di sidebar terlipat dan ikon aplikasi
 - Pegawai on leave (`CUTI`) can sign in and keep their session, on the web and with a mobile Bearer token. The Menara sync creates new accounts active, and a sync conflict no longer delays revoking access from a `CUTI` pegawai who leaves
 - "Buka & Login KIPAPP" closes the KIPAPP tab by itself once the account matches and brings the user back to Kinara
