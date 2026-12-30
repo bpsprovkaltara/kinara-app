@@ -116,11 +116,11 @@ describe('sinkronisasi Menara', () => {
     expect((await state()).conflicts).toEqual([{ menaraPegawaiId: baru.id, nip: baru.nip, code: 'MENARA_NIP_BPS_CONFLICT' }]);
   });
 
-  it('pegawai lokal yang belum tertaut kehilangan akses, dan konfliknya bertahan selama ia masih aktif', async () => {
-    const lokal = async (data: { menaraPegawaiId?: null; status?: 'AKTIF' }) => prisma.pegawai.update({ where: { nip: pegawai(1).nip }, data });
+  it.each(['AKTIF', 'CUTI'] as const)('pegawai lokal %s yang belum tertaut kehilangan akses, dan konfliknya bertahan selama ia bisa masuk', async (statusLokal) => {
+    const lokal = async (data: { menaraPegawaiId?: null; status?: 'AKTIF' | 'CUTI' }) => prisma.pegawai.update({ where: { nip: pegawai(1).nip }, data });
     const asing = pegawai(1, { unitKerjaId: unitAsing.id, unitKerja: unitAsing });
-    await lokal({ menaraPegawaiId: null });
-    await changes(asing);
+    await lokal({ menaraPegawaiId: null, status: statusLokal });
+    await changes({ ...asing, status: statusLokal });
     await snapshot([pegawai(2)]);
     expect((await state()).conflicts).toHaveLength(1);
 

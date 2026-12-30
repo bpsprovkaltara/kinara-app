@@ -89,9 +89,9 @@ export class PrismaMenaraSyncRepository implements IMenaraSyncRepository {
     return this.prisma.$transaction(async (tx) => {
       await this.assertLease(tx, token);
       const result = await tx.pegawai.updateMany({ where: { menaraPegawaiId: { not: null, notIn: seenIds }, deletedAt: null, status: { not: 'NON_AKTIF' } }, data: { status: 'NON_AKTIF' } });
-      // Konflik pegawai yang hilang dari Menara baru boleh dibuang bila tak ada lagi yang aktif dengan NIP itu.
+      // Konflik pegawai yang hilang dari Menara baru boleh dibuang bila tak ada lagi yang bisa masuk dengan NIP itu.
       const seen = new Set(seenIds);
-      const masihAktif = new Set((await tx.pegawai.findMany({ where: { menaraPegawaiId: null, status: 'AKTIF' }, select: { nip: true } })).map((item) => item.nip));
+      const masihAktif = new Set((await tx.pegawai.findMany({ where: { menaraPegawaiId: null, status: { in: [...LOGIN_ELIGIBLE_EMPLOYEE_STATUSES] } }, select: { nip: true } })).map((item) => item.nip));
       await this.replaceConflicts(tx, (open) => open.filter((item) => seen.has(item.menaraPegawaiId) || masihAktif.has(item.nip)));
       await this.assertLease(tx, token); return result.count;
     });
