@@ -10,13 +10,14 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { Building2, LogOut } from "lucide-react";
 import { AppShell as RegistryAppShell } from "@/presentation/components/registry-ui/app-shell";
 import type { AppSidebarNavItem } from "@/presentation/components/registry-ui/app-sidebar";
 import { SidebarAccount } from "@/presentation/components/registry-ui/sidebar-account";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { KinaraMark } from "@/presentation/components/shared/kinara-mark";
+import { KinaraWordmark } from "@/presentation/components/shared/kinara-wordmark";
 import { useIsKetuaTim } from "@/presentation/hooks/use-anggota-tim";
 import { buildNavGroups, findActiveNavId } from "./navigation";
 import { isAuditor } from "@/application/policies/role-policy";
@@ -117,17 +118,18 @@ function renderNavLink(item: AppSidebarNavItem, children: React.ReactNode) {
 }
 
 function KinaraLogo({ compact = false }: { compact?: boolean }) {
-  return (
-    <div className="flex items-center gap-3">
-      <KinaraMark className="h-9 w-9 text-white" />
-      {compact ? (
+  if (compact) {
+    return (
+      <>
+        <KinaraMark className="h-9 w-9 text-sidebar-foreground" />
         <span className="sr-only">Kinara</span>
-      ) : (
-        <div className="overflow-hidden whitespace-nowrap">
-          <span className="text-sidebar-foreground font-bold text-lg tracking-tight">Kinara</span>
-          <p className="text-sidebar-muted text-[11px] leading-tight">Capaian Kinerja Pegawai</p>
-        </div>
-      )}
+      </>
+    );
+  }
+  return (
+    <div className="overflow-hidden whitespace-nowrap">
+      <KinaraWordmark className="h-6 text-sidebar-foreground" />
+      <p className="mt-1 text-sidebar-muted text-[11px] leading-tight">Capaian Kinerja Pegawai</p>
     </div>
   );
 }
@@ -150,14 +152,10 @@ function AccountFooter({ collapsed }: { collapsed: boolean }) {
       type="button"
       variant="ghost"
       size="icon"
-      // URL tujuan dari signOut dibentuk server (AUTH_URL atau alamat bind), yang
-      // belum tentu bisa dibuka browser; pindah halaman dengan path relatif.
-      onClick={async () => {
-        await signOut({ redirect: false });
-        // Muat ulang penuh, bukan router.push: cache data pengguna lama ikut terbuang.
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        window.location.assign("/login");
-      }}
+      // Muat ulang penuh, bukan router.push: cache data pengguna lama ikut terbuang, dan rute
+      // keluar bisa mengalihkan ke Accounts.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      onClick={() => window.location.assign("/auth/sso/logout")}
       aria-label="Keluar"
       className="size-8 text-sidebar-muted hover:bg-white/10 hover:text-sidebar-foreground"
     >

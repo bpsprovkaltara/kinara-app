@@ -75,7 +75,7 @@ graph TD
     end
 
     subgraph INFRA["Infrastructure — src/infrastructure/"]
-        Auth["auth/ — NextAuth v5 config + middleware"]
+        Auth["auth/ — NextAuth v5 config + pengalihan SSO"]
         Repos["database/repositories/ — Prisma*Repository"]
     end
 
@@ -281,8 +281,10 @@ kinara-app/
 │   ├── infrastructure/        # [INFRASTRUCTURE LAYER] External dependencies
 │   │   ├── auth/
 │   │   │   ├── auth.config.ts # NextAuth config, Credentials provider, JWT callbacks
-│   │   │   ├── auth.ts        # NextAuth instance dengan PrismaAdapter
-│   │   │   └── middleware.ts  # Route protection middleware
+│   │   │   ├── auth.ts        # NextAuth instance; PrismaAdapter hanya saat SSO Accounts mati
+│   │   │   ├── accounts-sso.ts # Provider OIDC Accounts, verifikasi ID token, pencarian menara_id
+│   │   │   ├── sso-flow.ts    # Mulai, callback, dan keluar SSO di sisi web
+│   │   │   └── middleware.ts  # Pengalihan halaman SSO (src/proxy.ts)
 │   │   └── database/
 │   │       ├── prisma/
 │   │       │   └── client.ts  # Prisma singleton (hindari connection exhaustion)
@@ -352,7 +354,6 @@ kinara-app/
 │
 ├── docker-compose.yml         # Infrastruktur production/staging saja
 ├── Dockerfile                 # Production container image
-├── proxy.ts                   # Proxy auth dari infrastructure/auth/middleware
 ├── next.config.ts
 ├── prisma/
 ├── package.json
@@ -384,6 +385,18 @@ Browser → POST /api/auth/[...nextauth]
   └─ 7. Redirect → /dashboard
 ```
 
+**Masuk lewat SSO Accounts** (`ACCOUNTS_SSO_ENABLED=true`): provider OIDC `accounts` memakai Authorization Code dengan PKCE, `state` dan `nonce`. Kinara memverifikasi tanda tangan ID token, lalu mencari user aktif yang `Pegawai.menaraPegawaiId`-nya sama dengan klaim `menara_id` dan berstatus `AKTIF` atau `CUTI`. Email, nama dan `sub` tidak dipakai, PrismaAdapter tidak dipasang, dan akun tidak pernah dibuat atau ditautkan; yang tidak layak kembali ke `/login?sso_error=no_access`. Login Google langsung mati. Sesi berakhir 12 jam setelah masuk walaupun terus dipakai (`ssoExpiresAt` di token, diperiksa callback `jwt` dan middleware). ID token hanya ada di cookie sesi terenkripsi.
+
+**Pemeriksaan senyap dan keluar.** Saat SSO aktif, halaman ber-sesi tanpa sesi dialihkan ke `/login?next=…`, lalu kunjungan `/login` ke `/auth/sso/start?mode=silent` (`prompt=none`); `next` hanya menerima path internal. Sesi yang masih sah menurut database langsung ke tujuannya; cookie sesi yang ditolak database dihapus di route itu, juga saat pemeriksaan senyap tidak berjalan (proxy menitipkan alamat `/login` lewat `back`). Permintaan router Next.js ikut dialihkan dan dijawab 204, lalu diulang sebagai navigasi dokumen. Penanda `sso_probe` (60 detik) dan `logged_out`, `local`, `sso_error` atau `error` di alamat mencegah pengalihan berulang. Callback dibungkus `sso-flow.ts`: `login_required`/`interaction_required` kembali ke `/login` tanpa pesan, `access_denied` menjadi `sso_denied`, cookie `state`/PKCE yang hilang diulang satu kali, dan seluruh panggilan ke Accounts dibatasi 4 detik (`sso_unavailable`). Konteks tiap proses masuk ada di cookie `sso_ctx_<akhiran state>`, paling banyak empat.
+
+Tombol Keluar membuka `GET /auth/sso/logout`, yang menghapus sesi Kinara lalu, untuk sesi SSO, memanggil `end-session` Accounts dan kembali ke `/login?logged_out=1`. Aplikasi lain yang sudah terbuka tetap terbuka sampai batas sesinya; ini disengaja. Saat SSO mati tujuannya tetap `/login`.
+
+Menyalakan SSO mengakhiri semua sesi web yang terbit sebelumnya: token tanpa `authMethod` ditolak callback `jwt` dan middleware. Bearer mobile tidak terkena.
+
+**Halaman masuk SSO-first dan akses admin darurat.** Saat SSO aktif, `/login` hanya menampilkan tombol utama *"Masuk dengan SSO BPS Kaltara"* yang membuka `/auth/sso/start?mode=tab&rid=…` di tab penuh baru (dengan cadangan di tab yang sama bila diblokir). Setelah callback selesai, tab baru mendarat di `/auth/sso/complete`, yang memeriksa sesi ke database di server sebelum mengirim `sso:done` lewat `BroadcastChannel('bps-sso-auth')` (cadangan `localStorage`), menunggu `sso:ack` ber-`requestId` sama paling lama 1 detik, lalu menutup diri. Formulir kata sandi lokal dibuka melalui *"Akses admin darurat"* (`/login?local=1`), tunduk pada `ACCOUNTS_ALLOW_PASSWORD_LOGIN` (`true` atau `emergency_only` yang menolak akun pegawai tertaut Menara di web tanpa mengubah login mobile), dan setiap keberhasilannya mencatat `emergency_local_login` ke `activity_logs` melalui `events.signIn`.
+
+Pengguna yang sudah masuk dialihkan dari `/login` oleh `(auth)/login/layout.tsx`, yang memeriksa database, bukan oleh middleware: token pegawai yang tidak lagi layak masih terbaca di sana.
+
 **Struktur JWT Session:**
 ```typescript
 session.user = {
@@ -408,15 +421,12 @@ session.user = {
 ```mermaid
 sequenceDiagram
     participant Browser
-    participant MW as NextAuth middleware
     participant Route as /api/v1/iku POST
     participant UC as CreateIKUUseCase
     participant Repo as PrismaIKURepository
     participant DB as PostgreSQL
 
-    Browser->>MW: POST /api/v1/iku + JWT cookie
-    MW->>MW: Verify JWT, attach session
-    MW->>Route: Forward
+    Browser->>Route: POST /api/v1/iku + JWT cookie
     Route->>Route: auth() — 401 if missing session
     Route->>Route: isKepala()/isKepalaOrUmum() (role-policy) — 403 if insufficient
     Route->>Route: CreateIKUSchema.safeParse(body) — 400 if invalid
@@ -442,10 +452,7 @@ Client Browser
   ├─ 2. TanStack Query mutation → apiPost('/api/v1/iku', data)
   │       └── src/shared/lib/api-client.ts
   │
-  ├─ 3. Next.js Proxy intercepts request
-  │       └── proxy.ts → src/infrastructure/auth/middleware.ts
-  │       ├── Ada session? Lanjut
-  │       └── Tidak ada session? → 401 JSON atau redirect /login
+  ├─ 3. API tidak melewati proxy (src/proxy.ts hanya mengalihkan halaman saat SSO aktif)
   │
   ├─ 4. API Route Handler (src/app/api/v1/iku/route.ts)
   │       ├─ a. const session = await auth()  [auth check]
@@ -745,6 +752,7 @@ Development dan test memakai PostgreSQL 16 yang berjalan langsung pada host.
 | `DATABASE_URL` | PostgreSQL connection string | `postgresql://postgres:postgres@localhost:5432/kinara?schema=public` |
 | `NEXTAUTH_SECRET` | JWT signing secret (min 32 char) | `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | Base URL aplikasi | `http://localhost:3000` |
+| `ACCOUNTS_SSO_ENABLED`, `ACCOUNTS_URL`, `ACCOUNTS_CLIENT_ID`, `ACCOUNTS_CLIENT_SECRET`, `ACCOUNTS_ALLOW_PASSWORD_LOGIN` | Masuk SSO Accounts dan kebijakan kata sandi darurat (`true` \| `emergency_only`) | `https://<host-accounts>` |
 | `CRON_SECRET` | Secret header `x-cron-secret` untuk `/api/v1/cron/*` (wajib di production) | `openssl rand -hex 32` |
 | `NEW_REMINDER_BASE_URL`, `NEW_REMINDER_API_KEY`, `NEW_REMINDER_WEBHOOK_SECRET` | WhatsApp lewat new-reminder (opsional; mati bila salah satu kosong) | `https://<host-new-reminder>` |
 | `REDIS_URL` | Redis connection (opsional) | `redis://localhost:6379/0` |
@@ -782,7 +790,7 @@ Evolusi arsitektur V2 sudah berjalan bertahap. Status saat ini:
 | Policy `role-policy` (`isKepala`, `isKepalaOrUmum`, …) | ✅ Done | `src/application/policies/role-policy.ts` (gantikan `hasAdminRole`) |
 | Policy `access-kegiatan`, `access-siklus`, `unit-scope` | ✅ Done | `src/application/policies/` |
 | Infra list-scope builders | ✅ Done | `*-list-scope.ts` (proyek/rk-anggota/rk-ketua/aktivitas/pegawai/kegiatan/tim) |
-| Cron auth timing-safe `cron-auth` | ✅ Done | `isValidCronSecret` / `crypto.timingSafeEqual`; middleware **mengecualikan** `/api/v1/cron` dari session gate |
+| Cron auth timing-safe `cron-auth` | ✅ Done | `isValidCronSecret` / `crypto.timingSafeEqual`; API tidak melewati proxy |
 
 > [!NOTE]
 > **Fase 3 konformansi route ~90%** — mayoritas route `api/v1` memakai composition + `withErrorMapping` + `unwrap`. Outlier yang masih ada: upload FS, sebagian KIPAPP raw prisma di batches, dan `CloseSiklus`/`GenerateLaporan` yang masih menerima PrismaClient untuk builder snapshot. Soft-delete uniqueness aktif memakai **partial unique index** (`WHERE deleted_at IS NULL`) — jangan andalkan `@@unique([..., deletedAt])` (NULL tidak collides di PostgreSQL).

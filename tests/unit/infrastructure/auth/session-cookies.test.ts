@@ -10,7 +10,8 @@
 import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { encode, getToken } from 'next-auth/jwt';
 import { defaultCookies } from '../../../../node_modules/@auth/core/lib/utils/cookie.js';
-import { isSecureAuthCookie } from '@/infrastructure/auth/session-cookies';
+import { clearAuthSessionCookiesOnResponse, isSecureAuthCookie } from '@/infrastructure/auth/session-cookies';
+import { NextResponse } from '../../../../node_modules/next/dist/server/web/spec-extension/response';
 import { authConfig } from '@/infrastructure/auth/auth.config';
 
 const SECRET = 'test-auth-secret-minimum-32-characters-long';
@@ -82,5 +83,35 @@ describe('session cookie vs defaultCookies Auth.js (#44)', () => {
 
   it('authConfig.useSecureCookies memakai keputusan yang sama dengan pembaca', () => {
     expect(authConfig.useSecureCookies).toBe(isSecureAuthCookie());
+  });
+});
+
+describe('penghapusan cookie sesi', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  function hapus(...nama: string[]): string[] {
+    const response = new NextResponse();
+    const request = { cookies: { getAll: () => nama.map((name) => ({ name, value: 'v' })) } };
+    clearAuthSessionCookiesOnResponse(response as never, request as never);
+    return response.headers.getSetCookie();
+  }
+
+  it('menyertakan Secure untuk __Secure-, tanpa itu peramban mengabaikan penghapusannya', () => {
+    vi.stubEnv('AUTH_URL', '');
+    vi.stubEnv('NEXTAUTH_URL', '');
+    const [aman, biasa, ...lain] = hapus('__Secure-authjs.session-token.0', 'authjs.session-token', 'lain');
+
+    expect(aman).toStartWith('__Secure-authjs.session-token.0=;');
+    for (const atribut of ['Path=/', 'Max-Age=0', 'HttpOnly', 'SameSite=lax', 'Secure']) {
+      expect(aman.split('; ')).toContain(atribut);
+    }
+    expect(biasa.split('; ')).not.toContain('Secure');
+    expect(lain).toEqual([]);
+  });
+
+  it('juga menyertakan Secure saat aplikasi beralamat https', () => {
+    vi.stubEnv('AUTH_URL', 'https://kinara.example.test');
+
+    expect(hapus('authjs.session-token')[0].split('; ')).toContain('Secure');
   });
 });

@@ -46,7 +46,7 @@ Until web push lands (phase 4), new assignments reach PWA users in the app itsel
 | Offline page | `public/offline.html` | Static, shown when a navigation fails offline |
 | iOS meta | `src/app/(mobile)/m/layout.tsx` | `appleWebApp`, Apple touch icon, `theme-color`, `viewport-fit=cover` |
 
-`proxy.ts` skips the auth proxy for `/manifest.webmanifest`, `/sw.js`, `/offline.html` and `/icons/`, because a phone fetches them before or without a session. `next.config.ts` sends `/sw.js` with `Cache-Control: no-cache, no-store, must-revalidate` so updates are picked up.
+`src/proxy.ts` skips the auth proxy for `/manifest.webmanifest`, `/sw.js`, `/offline.html` and `/icons/`, because a phone fetches them before or without a session. `next.config.ts` sends `/sw.js` with `Cache-Control: no-cache, no-store, must-revalidate` so updates are picked up.
 
 ## Service worker rules
 

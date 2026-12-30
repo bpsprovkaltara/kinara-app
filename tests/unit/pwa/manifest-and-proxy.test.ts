@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import manifest from '@/app/manifest';
-import { config as proxyConfig } from '../../../proxy';
+import { config as proxyConfig } from '@/proxy';
 import { isTabActive } from '@/presentation/components/mobile/mobile-shell';
 
 const ROOT = path.resolve(import.meta.dir, '../../..');
@@ -47,10 +47,11 @@ describe('matcher proxy untuk berkas PWA', () => {
     }
   });
 
-  it('tetap menjalankan proxy untuk halaman aplikasi dan API', () => {
-    for (const p of ['/m', '/m/tugas', '/dashboard', '/api/v1/aktivitas', '/login']) {
+  it('menjalankan proxy untuk halaman aplikasi, bukan API', () => {
+    for (const p of ['/m', '/m/tugas', '/dashboard', '/login']) {
       expect(proxyRuns(p)).toBe(true);
     }
+    expect(proxyRuns('/api/v1/aktivitas')).toBe(false);
   });
 });
 

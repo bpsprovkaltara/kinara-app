@@ -40,7 +40,7 @@ export interface GroupResult {
   failures: string[];
 }
 
-const SOURCE = ['src/**/*.{ts,tsx}', 'proxy.ts'];
+const SOURCE = ['src/**/*.{ts,tsx}'];
 const NOT_SOURCE = ['src/infrastructure/database/prisma/generated-client/**', 'src/**/*.d.ts'];
 const SERVER_CODE = [
   'src/{core,application,infrastructure,interface-adapters,shared,shared-kernel}/**/*.{ts,tsx}',

@@ -23,9 +23,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - IKU, RK Anggota, RK Ketua, and Tim dashboard pages
 - Public privacy policy page at `/kebijakan-privasi` for the Google OAuth consent screen, linked from the login footer
 - Optional "Masuk dengan Google" for existing active pegawai (no account creation, roles unchanged, password login kept; off until `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set)
+- Optional sign-in through Accounts SSO, matched by the `menara_id` claim instead of email. While it is on, direct Google sign-in is off and web sessions last 12 hours; mobile login and Bearer tokens are unchanged (off until `ACCOUNTS_SSO_ENABLED=true`)
+- While Accounts SSO is on, a visitor without a Kinara session is signed in automatically when already signed in to Accounts, and "Keluar" signs out of Kinara and Accounts. Turning SSO on signs every web user out once
+- While Accounts SSO is on, `/login` shows the SSO-first button that opens Accounts in a new tab and closes it automatically via `/auth/sso/complete` and `BroadcastChannel('bps-sso-auth')`, shows Indonesian SSO error messages, and moves local password login behind "Akses admin darurat" (`/login?local=1`) with `ACCOUNTS_ALLOW_PASSWORD_LOGIN` (`true` or `emergency_only`) and `emergency_local_login` entries in `activity_logs`
 
 ### Changed
-- Halaman depan dan login: judul pembuka, isian login dan tombolnya naik masuk lewat CSS, jadi teksnya langsung terlihat tanpa menunggu skrip animasi; gambar kain memudar masuk setelah terunduh. Mati bila pengguna meminta gerak dikurangi.
+- Halaman depan dan login: judul pembuka, kartu masuk SSO (judul, tombol SSO, tautan akses admin darurat) dan formulir lokal naik masuk lewat CSS, jadi teksnya langsung terlihat tanpa menunggu skrip animasi; gambar kain memudar masuk setelah terunduh. Mati bila pengguna meminta gerak dikurangi.
+- Logo Kinara kini menyatu dengan namanya: K dari simbol langsung disambung "inara" setebal batang K. Dipakai di halaman depan, login, sidebar, dan aplikasi ponsel `/m`; simbolnya saja tetap dipakai di sidebar terlipat dan ikon aplikasi
 - Pegawai on leave (`CUTI`) can sign in and keep their session, on the web and with a mobile Bearer token. The Menara sync creates new accounts active, and a sync conflict no longer delays revoking access from a `CUTI` pegawai who leaves
 - "Buka & Login KIPAPP" closes the KIPAPP tab by itself once the account matches and brings the user back to Kinara
 - Kirim to KIPAPP is hidden, with an explanation, while the installed extension cannot send; employees are no longer told to install the extension when this Kinara has no extension ID
@@ -53,6 +57,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Pegawai types strengthened to prevent runtime data mismatches
 
 ### Fixed
+- A pegawai who may no longer sign in but still has a session cookie can open `/login` again instead of being sent back to the front page
+- Stale session cookies are now actually removed over HTTPS; the browser ignored the removal of `__Secure-` cookies
 - KIPAPP imports run by several people at once no longer reject each other's entries; writes now queue
 - Reprocessing an old KIPAPP payload no longer restores former team names and members: it is refused with 409 when the same team has a newer import
 - A KIPAPP import from a kabupaten/kota office not linked to a Unit Kerja fails with a clear message instead of creating it as BPS Provinsi

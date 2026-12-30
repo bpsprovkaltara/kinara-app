@@ -20,6 +20,11 @@ const googleAccount = { provider: 'google', providerAccountId: 'sub-1', type: 'o
 const profile = { email: 'Pegawai@bps.go.id', email_verified: true, hd: 'bps.go.id' };
 
 describe('authConfig Google provider', () => {
+  it('tanpa ACCOUNTS_SSO_ENABLED tidak mendaftarkan Accounts dan sesi tetap 30 hari', () => {
+    expect(authConfig.providers.map((p) => (p as { id?: string }).id)).toEqual(['credentials', 'google']);
+    expect(authConfig.session?.maxAge).toBe(30 * 24 * 60 * 60);
+  });
+
   it('mendaftarkan Google dengan scope login saja, pilih akun, dan petunjuk domain', () => {
     const google = authConfig.providers.find((p) => (p as { id?: string }).id === 'google') as unknown as {
       options: { clientId: string; allowDangerousEmailAccountLinking: boolean; authorization: { params: Record<string, string> } };

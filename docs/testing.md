@@ -27,7 +27,7 @@ Coverage of the three lanes is merged by `scripts/coverage-gate.ts`. Unit tests 
 
 ## Coverage
 
-Coverage comes from `bun test --coverage`. Bun reports lines and functions in lcov. The gate includes all `src/` and `proxy.ts` except the generated Prisma client and `*.d.ts` files (`NOT_SOURCE` in [coverage-gate.ts](../scripts/coverage-gate.ts)). Bun omits files that tests never load, so the gate estimates their size and counts them at 0%.
+Coverage comes from `bun test --coverage`. Bun reports lines and functions in lcov. The gate includes all `src/` except the generated Prisma client and `*.d.ts` files (`NOT_SOURCE` in [coverage-gate.ts](../scripts/coverage-gate.ts)). Bun omits files that tests never load, so the gate estimates their size and counts them at 0%.
 
 The global floor may only increase toward the 80% target in [issue #43](https://github.com/bpsprovkaltara/kinara-app/issues/43). The component lane covers interactive forms, shared controls, dashboard sections and the IKU, Pegawai, Proyek and Tim pages. The presentation gate measures `src/presentation/`. App pages count toward the global gate.
 
@@ -100,6 +100,7 @@ A team lead is not a role; Kinara records `AnggotaTim.isKetua`. Development seed
 - `playwright.config.ts` chooses a free port and starts `scripts/e2e-server.sh` with `reuseExistingServer: false`; `E2E_BASE_URL` bypasses the managed server.
 - The script creates `kinara_<slug>_e2e_test` from the shared test template (`scripts/e2e-prepare-db.ts`), seeds it, creates a Webpack production build, and starts it on loopback. Redis and Menara are disabled; auth secrets are test-only.
 - Setup in `tests/e2e/auth.setup.ts` logs in once per role and stores ignored `.auth/<role>.json` state.
+- `tests/e2e/accounts-sso.spec.ts` uses a second server (`scripts/e2e-sso-server.ts`, `E2E_SSO_PORT`) with SSO on, a fake Accounts and the same build and database. It is the only test that proves `src/proxy.ts` is part of the build. Set `E2E_ACCOUNTS_URL` and `E2E_ACCOUNTS_SECRET` to use a real local Accounts. Skipped with `E2E_BASE_URL`. `E2E_SKIP_BUILD=1` reuses an existing `.next`.
 - `tests/e2e/login.spec.ts` alone exercises login forms: active users enter, bad passwords and inactive/unassigned accounts are rejected, and anonymous dashboard requests redirect.
 - `tests/e2e/role-matrix.spec.ts` checks each role dashboard/menu, axe scan and a 403 for another role's page/API; see `tests/e2e/roles.ts`. KEPALA has no denied case because it is the highest role.
 - `tests/e2e/aktivitas-saya.spec.ts` checks that Aktivitas Saya leaves room for the list: the KIPAPP status stays one button above it (on the toggle's row at laptop width) with details that open inside the screen at laptop and 390px width, the status filter's counts add up to the whole list and filter it, toolbar actions fit a 390px screen, and axe passes. It saves its screenshots to `test-results/ui-screenshots/`.

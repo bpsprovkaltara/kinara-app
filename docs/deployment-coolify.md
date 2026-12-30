@@ -27,6 +27,13 @@ AUTH_GOOGLE_ID=<oauth-web-client-id>
 AUTH_GOOGLE_SECRET=<oauth-web-client-secret>
 # Optional: require this Google Workspace domain (hd claim)
 ALLOWED_GOOGLE_HD=bps.go.id
+# Accounts SSO (optional; only the literal "true" turns it on, then the other three are required)
+ACCOUNTS_SSO_ENABLED=false
+ACCOUNTS_URL=https://<accounts-domain>
+ACCOUNTS_CLIENT_ID=kinara
+ACCOUNTS_CLIENT_SECRET=<client-secret>
+# Web password policy while SSO is on: "true" (transition default) or "emergency_only" (non-Menara local admins only)
+ACCOUNTS_ALLOW_PASSWORD_LOGIN=true
 NEXT_PUBLIC_APP_URL=https://<domain>
 CRON_SECRET=<random-secret>
 FIREBASE_SERVICE_ACCOUNT=<base64-service-account-json>
@@ -80,6 +87,16 @@ The command only reads. It lists inactive accounts of `AKTIF` and `CUTI` pegawai
 ### Google sign-in
 
 Google sign-in only signs in pegawai who already exist in Kinara with an active user and an `AKTIF` or `CUTI` pegawai; it never creates accounts, and roles still come from `Pegawai.role`. Password login stays. Add `https://<domain>/api/auth/callback/google` as an authorised redirect URI on the OAuth Web client, with scopes `openid`, `email` and `profile`. Set `ALLOWED_GOOGLE_HD` only after confirming that bps.go.id addresses are Google Workspace accounts; otherwise leave it empty and pegawai whose Kinara email is a Google account can use the button.
+
+### Accounts SSO
+
+`ACCOUNTS_SSO_ENABLED=true` adds the `accounts` OpenID Connect provider, switches `/login` to the SSO-first view, and turns direct Google sign-in off even while `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` stay set. `ACCOUNTS_URL` has no trailing slash. Register `https://<domain>/api/auth/callback/accounts` as the return address and `https://<domain>/login` as the post-logout address in Accounts. Redeploy (recreate the container) after changing the switch; `docker restart` keeps the old value. Turning it on signs every web user out once: session cookies issued while it was off are rejected, so each person signs in again (mobile login and Bearer tokens do not change).
+
+While SSO is on, the local email/password form sits behind **Akses admin darurat** (`/login?local=1`). Every successful web password sign-in while SSO is active writes an `emergency_local_login` entry to `activity_logs` (without passwords or extra PII). **Prepare the break-glass account before cutover:** have at least one active Super Admin with a known password whose pegawai has no `menaraPegawaiId`, and test it at `/login?local=1`. Its NIP must not exist in Menara, because the sync links pegawai by NIP and a linked account is rejected under `emergency_only`. Test it again before setting that value.
+
+Set `ACCOUNTS_ALLOW_PASSWORD_LOGIN=emergency_only` once cutover settles to reject web password sign-in for Menara-linked pegawai while keeping local break-glass accounts working (mobile `POST /api/v1/auth/login` is unchanged). Any value other than `true`, empty, or `emergency_only` fails closed.
+
+**Rollback and password reset:** turning `ACCOUNTS_SSO_ENABLED=false` returns `/login` to the full local form and keeps open SSO sessions valid until their own 12-hour limit, **but does not give usable passwords to accounts created automatically by the Menara sync** (they hold random passwords unknown to the pegawai). Before rolling back SSO, reset passwords for affected pegawai from the **Pegawai** page (`PATCH /api/v1/pegawai/[id]/reset-password`, requires Kepala, Bagian Umum, or Super Admin). Use the break-glass account above if no other admin can sign in. `bun run super-admin:create` is not a way out: it refuses to run while any active Super Admin exists, even one whose password nobody knows.
 
 ### Google Drive for bukti dukung
 
