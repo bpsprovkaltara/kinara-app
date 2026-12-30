@@ -24,6 +24,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Optional "Masuk dengan Google" for existing active pegawai (no account creation, roles unchanged, password login kept; off until `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set)
 
 ### Changed
+- Halaman depan dan login: judul pembuka, isian login dan tombolnya naik masuk lewat CSS, jadi teksnya langsung terlihat tanpa menunggu skrip animasi; gambar kain memudar masuk setelah terunduh. Mati bila pengguna meminta gerak dikurangi.
 - "Buka & Login KIPAPP" closes the KIPAPP tab by itself once the account matches and brings the user back to Kinara
 - Kirim to KIPAPP is hidden, with an explanation, while the installed extension cannot send; employees are no longer told to install the extension when this Kinara has no extension ID
 - Halaman depan kini bergerak: judul hero naik per baris, benang di bagian aktivitas ditarik dari pekerjaan sampai IKU dan ditarik ulang saat pilihan berganti, tiap bagian muncul pelan saat digulir, tahap bukti terisi garis emas, dan baris laporan bulanan muncul satu per satu. Memakai Motion; pengunjung yang meminta gerak dikurangi hanya melihat pudar

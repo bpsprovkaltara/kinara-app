@@ -15,6 +15,7 @@ import { Button } from "@/presentation/components/registry-ui/button";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
 import { Cloth } from "@/presentation/components/landing/cloth";
+import { step } from "@/presentation/components/landing/enter";
 import { useWebGL } from "@/presentation/components/landing/use-webgl";
 import { KinaraMark } from "@/presentation/components/shared/kinara-mark";
 import { cn } from "@/shared/utils/cn";
@@ -96,7 +97,7 @@ export default function LoginPage() {
     <div className="landing grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       {/* Tepi kiri sama dengan wadah 86rem di halaman depan, jadi logo tidak bergeser saat pindah halaman. */}
       <div className="flex flex-col px-5 sm:px-10 lg:pl-[max(2.5rem,calc((100vw-86rem)/2+2.5rem))]">
-        <header className="flex h-20 items-center">
+        <header className="enter-fade flex h-20 items-center">
           <Link
             href="/"
             className="flex items-center gap-2.5 text-2xl font-semibold tracking-[-0.03em] text-navy no-underline"
@@ -107,12 +108,13 @@ export default function LoginPage() {
         </header>
 
         <main className="mx-auto flex w-full max-w-[26rem] flex-1 flex-col justify-center py-10 lg:mx-0">
-          <h1 className="text-[clamp(2.25rem,3.4vw,3rem)] leading-[1.03]">
+          {/* Judul dan isian naik bergiliran (CSS `.enter`), sehingga pindah dari halaman depan terasa bersambung. */}
+          <h1 className="enter text-[clamp(2.25rem,3.4vw,3rem)] leading-[1.03]" style={step(0)}>
             Masuk ke Kinara
           </h1>
 
           <form onSubmit={handleSubmit(onSubmit)} className="mt-9 space-y-5" noValidate>
-            <div>
+            <div className="enter" style={step(1)}>
               <Label htmlFor="email" className="mb-2 text-base text-navy">
                 Email
               </Label>
@@ -128,7 +130,7 @@ export default function LoginPage() {
               <FormError message={errors.email?.message} />
             </div>
 
-            <div>
+            <div className="enter" style={step(2)}>
               <Label htmlFor="password" className="mb-2 text-base text-navy">
                 Password
               </Label>
@@ -168,7 +170,8 @@ export default function LoginPage() {
             <Button
               type="submit"
               disabled={isLoading}
-              className="h-12 w-full rounded-md bg-navy text-base font-semibold text-white hover:bg-steel"
+              style={step(3)}
+              className="enter h-12 w-full rounded-md bg-navy text-base font-semibold text-white hover:bg-steel"
             >
               {isLoading ? (
                 <>
@@ -202,7 +205,7 @@ export default function LoginPage() {
             </>
           )}
 
-          <p className="mt-8 mb-0 text-sm leading-relaxed text-steel">
+          <p className="enter-fade mt-8 mb-0 text-sm leading-relaxed text-steel">
             Dengan masuk, Anda menyetujui{" "}
             <a
               href="/kebijakan-privasi"
@@ -222,7 +225,7 @@ export default function LoginPage() {
             <Cloth still="/landing/tenun-selesai.webp" ready={webgl} eager view="selesai" ground="#0a1c30" />
           </div>
         </div>
-        <div className="px-5 py-10 sm:px-10 lg:py-12">
+        <div className="enter px-5 py-10 sm:px-10 lg:py-12" style={step(2)}>
           <p className="m-0 hidden max-w-[18ch] text-[clamp(2rem,3.4vw,3.25rem)] leading-[1.05] font-medium tracking-[-0.045em] lg:block">
             Kelola kinerja lebih terukur dan transparan.
           </p>

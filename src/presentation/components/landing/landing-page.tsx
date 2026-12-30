@@ -10,6 +10,7 @@ import { cn } from '@/shared/utils/cn';
 import { KinaraMark } from '@/presentation/components/shared/kinara-mark';
 import { Cloth } from './cloth';
 import { EASE, fade, group, inView, MotionRoot, nudge, rise, Swap } from './motion';
+import { step } from './enter';
 import { useWebGL } from './use-webgl';
 
 const wrap = 'mx-auto max-w-[86rem] px-5 sm:px-10';
@@ -498,11 +499,8 @@ export function LandingPage() {
       <main>
         <section id="awal" className="relative min-h-dvh overflow-clip">
           <Cloth still="/landing/tenun-mulai.webp" upright="/landing/tenun-mulai-ponsel.webp" eager ready={ready} view="mulai" />
-          <m.header
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: { duration: 0.6, ease: EASE } }}
-            className={cn(wrap, 'relative flex h-20 items-center justify-between')}
-          >
+          {/* Gerak pembuka memakai CSS (`.enter`), jadi teks sudah terlihat sejak HTML pertama, tanpa menunggu skrip. */}
+          <header className={cn(wrap, 'enter-fade relative flex h-20 items-center justify-between')}>
             <a href="#awal" className="flex items-center gap-2.5 text-2xl font-semibold tracking-[-0.03em] text-navy no-underline">
               <KinaraMark className="h-8 w-8" />
               Kinara
@@ -510,27 +508,27 @@ export function LandingPage() {
             <Button asChild variant="ghost" className="h-11 rounded-md px-5 text-base font-medium text-navy hover:bg-mist">
               <Link href="/login">Masuk</Link>
             </Button>
-          </m.header>
+          </header>
           {/* Judul naik per baris, lalu keterangan dan tombolnya menyusul. */}
-          <m.div initial="hidden" animate="show" variants={group(0.14, 0.1)} className={cn(wrap, 'relative pt-[5dvh] lg:pt-[3dvh]')}>
+          <div className={cn(wrap, 'relative pt-[5dvh] lg:pt-[3dvh]')}>
             <h1 className="max-w-[17ch] text-[clamp(2.5rem,5.9vw,5.75rem)] leading-[1]">
-              <m.span variants={rise} className="inline-block">
+              <span className="enter inline-block" style={step(0)}>
                 Kerja setiap hari,
-              </m.span>{' '}
+              </span>{' '}
               <br className="hidden sm:block" />
-              <m.span variants={rise} className="inline-block">
+              <span className="enter inline-block" style={step(1)}>
                 ditenun menjadi capaian.
-              </m.span>
+              </span>
             </h1>
-            <m.p variants={rise} className="mt-6 mb-0 max-w-[36ch] text-lg leading-relaxed text-steel sm:text-xl sm:leading-relaxed">
+            <p className="enter mt-6 mb-0 max-w-[36ch] text-lg leading-relaxed text-steel sm:text-xl sm:leading-relaxed" style={step(2)}>
               Kinara, Kinerja Terencana Kaltara. Pengelolaan kinerja pegawai BPS Provinsi Kalimantan Utara.
-            </m.p>
-            <m.div variants={rise} className="mt-8">
+            </p>
+            <div className="enter mt-8" style={step(3)}>
               <Button asChild className="h-12 rounded-md bg-navy px-7 text-base font-semibold text-white hover:bg-steel">
                 <Link href="/login">Masuk ke Kinara</Link>
               </Button>
-            </m.div>
-          </m.div>
+            </div>
+          </div>
         </section>
         <Cascade />
         <Views />
