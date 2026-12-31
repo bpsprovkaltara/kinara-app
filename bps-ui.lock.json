@@ -162,6 +162,12 @@
         "src/presentation/components/registry-ui/link-button.tsx": "25452a83729a6ca4"
       }
     },
+    "list-toolbar": {
+      "hash": "703111cc79ef730d",
+      "files": {
+        "src/presentation/components/patterns/list-toolbar.tsx": "b5b269ba91533748"
+      }
+    },
     "page-skeleton": {
       "hash": "fcd9a90f20174600",
       "files": {

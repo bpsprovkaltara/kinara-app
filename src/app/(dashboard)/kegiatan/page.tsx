@@ -7,19 +7,12 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Search,
-  Loader2,
-  ClipboardList,
-  ExternalLink,
-  X,
-  Plus,
-  Pencil,
-  Trash2,
-} from "lucide-react";
+import { Loader2, ClipboardList, ExternalLink, Plus, Pencil, Trash2 } from "lucide-react";
+import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
+import { selectFilters } from "@/presentation/components/shared/select-filters";
+import { DataTableCard } from "@/presentation/components/patterns/data-table-card";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { cn } from "@/shared/utils/cn";
 
 import { ClampedText } from "@/presentation/components/shared/clamped-text";
 import { ListTable } from "@/presentation/components/shared/list-table";
@@ -27,15 +20,6 @@ import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
-import { Card } from "@/presentation/components/registry-ui/card";
-import { Input } from "@/presentation/components/registry-ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/presentation/components/registry-ui/select";
 import {
   TableBody,
   TableCell,
@@ -53,7 +37,6 @@ import {
 import { useSession } from "next-auth/react";
 import { isAuditor } from "@/application/policies/role-policy";
 import { useProyekList } from "@/presentation/hooks/use-proyek";
-import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 import { useSearchQueryParam } from "@/presentation/hooks/use-search-query-param";
 
 const PAGE_LIMIT = 20;
@@ -67,7 +50,6 @@ export default function KegiatanPage() {
   const [searchQuery, setSearchQuery] = useState(initial.search);
   // `?q=` dari pencarian global topbar langsung mengisi kotak cari.
   useSearchQueryParam(setSearchQuery);
-  const debouncedSearch = useDebouncedValue(searchQuery.trim(), 300);
   const [page, setPage] = useState(initial.page);
   const [proyekFilter, setProyekFilter] = useState<string>(initial.proyekId || "all");
 
@@ -83,9 +65,9 @@ export default function KegiatanPage() {
       limit: PAGE_LIMIT,
     };
     if (proyekFilter !== "all") filters.proyekId = proyekFilter;
-    if (debouncedSearch) filters.search = debouncedSearch;
+    if (searchQuery) filters.search = searchQuery;
     return filters;
-  }, [debouncedSearch, page, proyekFilter]);
+  }, [searchQuery, page, proyekFilter]);
 
   const { data: kegiatanRes, isLoading } = useKegiatanList(apiFilters);
   const { data: proyekRes } = useProyekList({ limit: "100" });
@@ -100,7 +82,7 @@ export default function KegiatanPage() {
   const hasFilter = proyekFilter !== "all";
 
   // Kembali ke halaman 1 hanya bila filter berubah, bukan saat halaman pertama dipasang.
-  const filterKey = `${proyekFilter}|${debouncedSearch}`;
+  const filterKey = `${proyekFilter}|${searchQuery}`;
   const lastFilterKey = useRef(filterKey);
   useEffect(() => {
     if (lastFilterKey.current === filterKey) return;
@@ -109,7 +91,7 @@ export default function KegiatanPage() {
   }, [filterKey]);
 
   const listQuery = kegiatanListQuery({
-    search: debouncedSearch,
+    search: searchQuery,
     proyekId: proyekFilter === "all" ? "" : proyekFilter,
     page,
   });
@@ -143,58 +125,56 @@ export default function KegiatanPage() {
   return (
     <>
       <div className="space-y-6">
-        {/* Filters + Add button */}
-        <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-content-secondary" />
-              <Input
-                placeholder="Cari kegiatan..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 w-full sm:w-64 border-border-subtle rounded-lg"
-              />
-            </div>
-            <Select value={proyekFilter} onValueChange={setProyekFilter}>
-              <SelectTrigger aria-label="Filter proyek"
-                className={cn(
-                  "w-full sm:w-[220px] border-border-subtle rounded-lg transition-colors",
-                  proyekFilter !== "all" && "border-primary bg-surface-sunken"
-                )}
-              >
-                <SelectValue placeholder="Semua Proyek" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua Proyek</SelectItem>
-                {proyekList.map((p: any) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.code} — {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {(hasFilter || searchQuery) && (
-              <button
-                onClick={() => {
+        <ListToolbar
+          search={{
+            label: "Cari kegiatan",
+            placeholder: "Cari kegiatan...",
+            defaultValue: searchQuery,
+            live: true,
+            onSubmit: setSearchQuery,
+          }}
+          {...selectFilters([
+            {
+              key: "proyek",
+              label: "Proyek",
+              allLabel: "Semua Proyek",
+              value: proyekFilter,
+              onChange: setProyekFilter,
+              options: proyekList.map((p: any) => ({ value: p.id, label: `${p.code} — ${p.name}` })),
+            },
+          ])}
+          onReset={
+            proyekFilter !== "all" || searchQuery
+              ? () => {
                   setProyekFilter("all");
                   setSearchQuery("");
-                }}
-                className="inline-flex items-center gap-1 text-xs text-content-secondary hover:text-feedback-danger transition-colors whitespace-nowrap"
-              >
-                <X className="h-3 w-3" /> Reset filter
-              </button>
-            )}
-          </div>
-          {!readOnly && (
-            <Button size="sm" onClick={openCreate} disabled={proyekList.length === 0}>
-              <Plus className="h-4 w-4 mr-1.5" />
-              Tambah Kegiatan
-            </Button>
-          )}
-        </div>
+                }
+              : undefined
+          }
+          actions={
+            !readOnly && (
+              <Button size="sm" onClick={openCreate} disabled={proyekList.length === 0}>
+                <Plus className="h-4 w-4 mr-1.5" />
+                Tambah Kegiatan
+              </Button>
+            )
+          }
+        />
 
-        {/* Table */}
-        <Card variant="surface" className="overflow-hidden">
+        <DataTableCard
+          footer={
+            kegiatanList.length > 0 && (
+              <ListPagination
+                currentCount={kegiatanList.length}
+                itemLabel="kegiatan"
+                page={page}
+                total={totalKegiatan}
+                totalPages={totalPages}
+                onPageChange={setPage}
+              />
+            )
+          }
+        >
           {isLoading ? (
             <div className="flex items-center justify-center py-16">
               <Loader2 className="h-6 w-6 animate-spin text-content-secondary" />
@@ -228,141 +208,128 @@ export default function KegiatanPage() {
               }
             />
           ) : (
-            <div className="overflow-x-auto">
-              <ListTable>
-                <TableHeader>
-                  <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
-                      Nama Kegiatan
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
-                      Proyek
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28">
-                      Mulai
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28">
-                      Selesai
-                    </TableHead>
-                    <TableHead className="px-3 w-28 text-right text-content-secondary text-xs uppercase tracking-wider font-medium">
-                      Aksi
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {kegiatanList.map((k: any) => {
-                    const proyek =
-                      k.proyek ??
-                      proyekList.find((p: any) => p.id === k.proyekId);
-                    return (
-                      <TableRow key={k.id} className="hover:bg-surface-canvas/50">
-                        <TableCell className="px-3 py-4">
-                          <div className="min-w-48">
-                            <ClampedText textClassName="font-medium text-content-primary">
-                              {k.name}
-                              {k.description && (
-                                <span className="mt-0.5 block text-xs font-normal text-content-secondary">{k.description}</span>
-                              )}
+            <ListTable>
+              <TableHeader>
+                <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
+                    Nama Kegiatan
+                  </TableHead>
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
+                    Proyek
+                  </TableHead>
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28">
+                    Mulai
+                  </TableHead>
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28">
+                    Selesai
+                  </TableHead>
+                  <TableHead className="px-3 w-28 text-right text-content-secondary text-xs uppercase tracking-wider font-medium">
+                    Aksi
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {kegiatanList.map((k: any) => {
+                  const proyek =
+                    k.proyek ??
+                    proyekList.find((p: any) => p.id === k.proyekId);
+                  return (
+                    <TableRow key={k.id} className="hover:bg-surface-canvas/50">
+                      <TableCell className="px-3 py-4">
+                        <div className="min-w-48">
+                          <ClampedText textClassName="font-medium text-content-primary">
+                            {k.name}
+                            {k.description && (
+                              <span className="mt-0.5 block text-xs font-normal text-content-secondary">{k.description}</span>
+                            )}
+                          </ClampedText>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-3">
+                            {k.code && <span className="text-xs text-content-secondary">{k.code}</span>}
+                            <KegiatanBahanLink kegiatan={k} query={listQuery} returnTo={`/kegiatan${listQuery}`} />
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell data-label="Proyek" className="px-3 py-4">
+                        {proyek ? (
+                          <div className="min-w-40">
+                            <ClampedText lines={2} textClassName="text-sm text-content-primary">
+                              {proyek.name}
                             </ClampedText>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-x-3">
-                              {k.code && <span className="text-xs text-content-secondary">{k.code}</span>}
-                              <KegiatanBahanLink kegiatan={k} query={listQuery} returnTo={`/kegiatan${listQuery}`} />
-                            </div>
+                            <p className="text-xs text-content-secondary">{proyek.code}</p>
                           </div>
-                        </TableCell>
-                        <TableCell data-label="Proyek" className="px-3 py-4">
-                          {proyek ? (
-                            <div className="min-w-40">
-                              <ClampedText lines={2} textClassName="text-sm text-content-primary">
-                                {proyek.name}
-                              </ClampedText>
-                              <p className="text-xs text-content-secondary">{proyek.code}</p>
-                            </div>
-                          ) : (
-                            <span className="text-xs text-content-secondary">—</span>
+                        ) : (
+                          <span className="text-xs text-content-secondary">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell data-label="Mulai" className="px-3 py-4">
+                        {k.startDate ? (
+                          <span className="text-sm text-content-secondary">
+                            {new Date(k.startDate).toLocaleDateString("id-ID", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-content-secondary">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell data-label="Selesai" className="px-3 py-4">
+                        {k.endDate ? (
+                          <span className="text-sm text-content-secondary">
+                            {new Date(k.endDate).toLocaleDateString("id-ID", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-content-secondary">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="px-3 py-4">
+                        <div className="flex items-center justify-end gap-1">
+                          {!readOnly && (
+                            <>
+                            <Button aria-label="Edit kegiatan"
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 hover:bg-surface-sunken"
+                              onClick={() => openEdit(k)}
+                            >
+                              <Pencil className="h-3.5 w-3.5 text-content-secondary" />
+                            </Button>
+                            <Button aria-label="Hapus kegiatan"
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-feedback-danger hover:text-feedback-danger hover:bg-feedback-danger-bg"
+                              onClick={() => openDelete(k)}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                            </>
                           )}
-                        </TableCell>
-                        <TableCell data-label="Mulai" className="px-3 py-4">
-                          {k.startDate ? (
-                            <span className="text-sm text-content-secondary">
-                              {new Date(k.startDate).toLocaleDateString("id-ID", {
-                                day: "numeric",
-                                month: "short",
-                                year: "numeric",
-                              })}
-                            </span>
-                          ) : (
-                            <span className="text-xs text-content-secondary">—</span>
+                          {proyek && (
+                            <Button aria-label="Buka proyek"
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-surface-sunken"
+                              asChild
+                            >
+                              <Link href={`/proyek/${proyek.id}?tab=kegiatan`} title="Buka Proyek">
+                                <ExternalLink className="h-3.5 w-3.5 text-content-secondary" />
+                              </Link>
+                            </Button>
                           )}
-                        </TableCell>
-                        <TableCell data-label="Selesai" className="px-3 py-4">
-                          {k.endDate ? (
-                            <span className="text-sm text-content-secondary">
-                              {new Date(k.endDate).toLocaleDateString("id-ID", {
-                                day: "numeric",
-                                month: "short",
-                                year: "numeric",
-                              })}
-                            </span>
-                          ) : (
-                            <span className="text-xs text-content-secondary">—</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="px-3 py-4">
-                          <div className="flex items-center justify-end gap-1">
-                            {!readOnly && (
-                              <>
-                              <Button aria-label="Edit kegiatan"
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 hover:bg-surface-sunken"
-                                onClick={() => openEdit(k)}
-                              >
-                                <Pencil className="h-3.5 w-3.5 text-content-secondary" />
-                              </Button>
-                              <Button aria-label="Hapus kegiatan"
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-feedback-danger hover:text-feedback-danger hover:bg-feedback-danger-bg"
-                                onClick={() => openDelete(k)}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                              </>
-                            )}
-                            {proyek && (
-                              <Button aria-label="Buka proyek"
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-surface-sunken"
-                                asChild
-                              >
-                                <Link href={`/proyek/${proyek.id}?tab=kegiatan`} title="Buka Proyek">
-                                  <ExternalLink className="h-3.5 w-3.5 text-content-secondary" />
-                                </Link>
-                              </Button>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </ListTable>
-            </div>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </ListTable>
           )}
-
-          {kegiatanList.length > 0 && (
-            <ListPagination
-              currentCount={kegiatanList.length}
-              itemLabel="kegiatan"
-              page={page}
-              total={totalKegiatan}
-              totalPages={totalPages}
-              onPageChange={setPage}
-            />
-          )}
-        </Card>
+        </DataTableCard>
       </div>
 
       <KegiatanFormSheet

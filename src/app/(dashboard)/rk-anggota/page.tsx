@@ -7,7 +7,10 @@
  */
 
 import { useState, useMemo, useEffect } from "react";
-import { Plus, Search, Pencil, Trash2, Loader2, FileText } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, FileText } from "lucide-react";
+import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
+import { selectFilters } from "@/presentation/components/shared/select-filters";
+import { DataTableCard } from "@/presentation/components/patterns/data-table-card";
 import { cn } from "@/shared/utils/cn";
 import { useSession } from "next-auth/react";
 import { isAuditor } from "@/application/policies/role-policy";
@@ -22,7 +25,6 @@ import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
-import { Card } from "@/presentation/components/registry-ui/card";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
 import { Textarea } from "@/presentation/components/registry-ui/textarea";
@@ -62,7 +64,6 @@ import {
 } from "@/presentation/hooks/use-rk-anggota";
 import { useProyekList } from "@/presentation/hooks/use-proyek";
 import { useAnggotaTimList } from "@/presentation/hooks/use-tim";
-import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 import { MultiSelectCombobox } from "@/presentation/components/shared/multi-select-combobox";
 
 import { useForm, Controller } from "react-hook-form";
@@ -97,22 +98,21 @@ export default function RKAnggotaPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selectedRK, setSelectedRK] = useState<any>(null);
-  const debouncedSearchQuery = useDebouncedValue(searchQuery.trim(), 300);
 
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearchQuery, proyekFilter, statusFilter]);
+  }, [searchQuery, proyekFilter, statusFilter]);
 
   // Fetch data
   const listFilters = useMemo(
     () => ({
       ...(proyekFilter !== "all" ? { proyekId: proyekFilter } : {}),
       ...(statusFilter !== "all" ? { status: statusFilter } : {}),
-      ...(debouncedSearchQuery ? { search: debouncedSearchQuery } : {}),
+      ...(searchQuery ? { search: searchQuery } : {}),
       page: String(page),
       limit: String(PAGE_LIMIT),
     }),
-    [debouncedSearchQuery, page, proyekFilter, statusFilter],
+    [searchQuery, page, proyekFilter, statusFilter],
   );
   const statsFilters = useMemo(
     () => ({
@@ -289,58 +289,50 @@ export default function RKAnggotaPage() {
   return (
     <>
       <div className="space-y-6">
-        {/* Search, Filter & Actions */}
-        <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-content-secondary" />
-              <Input
-                placeholder="Cari RK Anggota..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 w-full sm:w-64 border-border-subtle rounded-lg"
-              />
-            </div>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger aria-label="Filter status" className={cn(
-                "w-full sm:w-[180px] border-border-subtle rounded-lg transition-colors",
-                statusFilter !== "all" && "border-primary bg-surface-sunken"
-              )}>
-                <SelectValue placeholder="Semua Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua Status</SelectItem>
-                {statusOptions.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={proyekFilter} onValueChange={setProyekFilter}>
-              <SelectTrigger aria-label="Filter proyek" className={cn(
-                "w-full sm:w-[200px] border-border-subtle rounded-lg transition-colors",
-                proyekFilter !== "all" && "border-primary bg-surface-sunken"
-              )}>
-                <SelectValue placeholder="Semua Proyek" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua Proyek</SelectItem>
-                {proyekList.map((proyek: any) => (
-                  <SelectItem key={proyek.id} value={proyek.id}>
-                    {proyek.code} - {proyek.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {!readOnly && (
-            <Button onClick={handleCreate} className="w-full sm:w-auto">
-              <Plus className="h-4 w-4" />
-              Tambah RK Anggota
-            </Button>
-          )}
-        </div>
+        <ListToolbar
+          search={{
+            label: "Cari RK Anggota",
+            placeholder: "Cari RK Anggota...",
+            defaultValue: searchQuery,
+            live: true,
+            onSubmit: setSearchQuery,
+          }}
+          {...selectFilters([
+            {
+              key: "status",
+              label: "Status",
+              allLabel: "Semua Status",
+              value: statusFilter,
+              onChange: setStatusFilter,
+              options: statusOptions,
+            },
+            {
+              key: "proyek",
+              label: "Proyek",
+              allLabel: "Semua Proyek",
+              value: proyekFilter,
+              onChange: setProyekFilter,
+              options: proyekList.map((p: any) => ({ value: p.id, label: `${p.code} - ${p.name}` })),
+            },
+          ])}
+          onReset={
+            statusFilter !== "all" || proyekFilter !== "all" || searchQuery
+              ? () => {
+                  setStatusFilter("all");
+                  setProyekFilter("all");
+                  setSearchQuery("");
+                }
+              : undefined
+          }
+          actions={
+            !readOnly && (
+              <Button onClick={handleCreate} className="w-full sm:w-auto">
+                <Plus className="h-4 w-4" />
+                Tambah RK Anggota
+              </Button>
+            )
+          }
+        />
 
         {statsRKList.length > 0 && (
           <StatStrip
@@ -354,8 +346,20 @@ export default function RKAnggotaPage() {
           />
         )}
 
-        {/* Table */}
-        <Card variant="surface" className="overflow-hidden">
+        <DataTableCard
+          footer={
+            rkList.length > 0 && (
+              <ListPagination
+                currentCount={rkList.length}
+                itemLabel="RK Anggota"
+                page={page}
+                total={totalRK}
+                totalPages={totalPages}
+                onPageChange={setPage}
+              />
+            )
+          }
+        >
           {isLoading ? (
             <div className="flex items-center justify-center py-16">
               <Loader2 className="h-6 w-6 animate-spin text-content-secondary" />
@@ -380,133 +384,117 @@ export default function RKAnggotaPage() {
               }
             />
           ) : (
-            <div className="overflow-x-auto">
-              <ListTable>
-                <TableHeader>
-                  <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
-                      Nama RK Anggota
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
-                      Proyek
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
-                      Pegawai
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28">
-                      Status
-                    </TableHead>
-                    <TableHead className="px-3 w-12" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rkList.map((rk: any) => {
-                    const proyek = proyekList.find(
-                      (p: any) => p.id === rk.proyekId,
-                    );
-                    const pegawai = Array.isArray(rk.anggota) ? rk.anggota[0]?.pegawai : null;
-                    return (
-                      <TableRow key={rk.id} className="hover:bg-surface-canvas/50">
-                        <TableCell className="px-3 py-4">
-                          <div className="min-w-48">
-                            <ClampedText textClassName="font-medium text-content-primary">
-                              {rk.name}
-                              {rk.description && (
-                                <span className="mt-0.5 block text-xs font-normal text-content-secondary">{rk.description}</span>
-                              )}
-                            </ClampedText>
-                            <p className="mt-0.5 text-xs text-content-secondary">{rk.code}</p>
+            <ListTable>
+              <TableHeader>
+                <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
+                    Nama RK Anggota
+                  </TableHead>
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
+                    Proyek
+                  </TableHead>
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
+                    Pegawai
+                  </TableHead>
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28">
+                    Status
+                  </TableHead>
+                  <TableHead className="px-3 w-12" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rkList.map((rk: any) => {
+                  const proyek = proyekList.find(
+                    (p: any) => p.id === rk.proyekId,
+                  );
+                  const pegawai = Array.isArray(rk.anggota) ? rk.anggota[0]?.pegawai : null;
+                  return (
+                    <TableRow key={rk.id} className="hover:bg-surface-canvas/50">
+                      <TableCell className="px-3 py-4">
+                        <div className="min-w-48">
+                          <ClampedText textClassName="font-medium text-content-primary">
+                            {rk.name}
+                            {rk.description && (
+                              <span className="mt-0.5 block text-xs font-normal text-content-secondary">{rk.description}</span>
+                            )}
+                          </ClampedText>
+                          <p className="mt-0.5 text-xs text-content-secondary">{rk.code}</p>
+                        </div>
+                      </TableCell>
+                      <TableCell data-label="Proyek" className="px-3 py-4">
+                        {proyek ? (
+                          <div className="min-w-36">
+                            <ClampedText lines={2} textClassName="text-sm text-content-primary">{proyek.name}</ClampedText>
+                            <p className="text-xs text-content-secondary">{proyek.code}</p>
                           </div>
-                        </TableCell>
-                        <TableCell data-label="Proyek" className="px-3 py-4">
-                          {proyek ? (
-                            <div className="min-w-36">
-                              <ClampedText lines={2} textClassName="text-sm text-content-primary">{proyek.name}</ClampedText>
-                              <p className="text-xs text-content-secondary">{proyek.code}</p>
+                        ) : (
+                          <span className="text-xs text-content-secondary">-</span>
+                        )}
+                      </TableCell>
+                      <TableCell data-label="Pegawai" className="px-3 py-4">
+                        {pegawai ? (
+                          <div className="flex min-w-40 items-center gap-2">
+                            <AvatarInitials name={pegawai.namaLengkap} size="sm" />
+                            <div className="text-sm">
+                              <p className="font-medium text-content-primary">
+                                {pegawai.namaLengkap}
+                                {Array.isArray(rk.anggota) && rk.anggota.length > 1 && (
+                                  <span className="ml-1.5 text-[10px] text-content-secondary font-normal">
+                                    +{rk.anggota.length - 1} lainnya
+                                  </span>
+                                )}
+                              </p>
+                              <p className="text-xs text-content-secondary">{pegawai.jabatan}</p>
                             </div>
-                          ) : (
-                            <span className="text-xs text-content-secondary">-</span>
-                          )}
-                        </TableCell>
-                        <TableCell data-label="Pegawai" className="px-3 py-4">
-                          {pegawai ? (
-                            <div className="flex min-w-40 items-center gap-2">
-                              <AvatarInitials name={pegawai.namaLengkap} size="sm" />
-                              <div className="text-sm">
-                                <p className="font-medium text-content-primary">
-                                  {pegawai.namaLengkap}
-                                  {Array.isArray(rk.anggota) && rk.anggota.length > 1 && (
-                                    <span className="ml-1.5 text-[10px] text-content-secondary font-normal">
-                                      +{rk.anggota.length - 1} lainnya
-                                    </span>
-                                  )}
-                                </p>
-                                <p className="text-xs text-content-secondary">{pegawai.jabatan}</p>
-                              </div>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-content-secondary">-</span>
+                        )}
+                      </TableCell>
+                      <TableCell data-label="Status" className="px-3 py-4">
+                        <StatusBadge status={rk.status} />
+                      </TableCell>
+                      <TableCell className="px-3 py-4">
+                        {!readOnly && (
+                          <TooltipProvider delayDuration={300}>
+                            <div className="flex items-center gap-1">
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button aria-label="Edit RK Anggota"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-surface-sunken"
+                                    onClick={() => handleEdit(rk)}
+                                  >
+                                    <Pencil className="h-3.5 w-3.5 text-content-secondary" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Edit</TooltipContent>
+                              </Tooltip>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button aria-label="Hapus RK Anggota"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-feedback-danger-bg"
+                                    onClick={() => handleDelete(rk)}
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5 text-feedback-danger" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Hapus</TooltipContent>
+                              </Tooltip>
                             </div>
-                          ) : (
-                            <span className="text-xs text-content-secondary">-</span>
-                          )}
-                        </TableCell>
-                        <TableCell data-label="Status" className="px-3 py-4">
-                          <StatusBadge status={rk.status} />
-                        </TableCell>
-                        <TableCell className="px-3 py-4">
-                          {!readOnly && (
-                            <TooltipProvider delayDuration={300}>
-                              <div className="flex items-center gap-1">
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button aria-label="Edit RK Anggota"
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-surface-sunken"
-                                      onClick={() => handleEdit(rk)}
-                                    >
-                                      <Pencil className="h-3.5 w-3.5 text-content-secondary" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>Edit</TooltipContent>
-                                </Tooltip>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button aria-label="Hapus RK Anggota"
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-feedback-danger-bg"
-                                      onClick={() => handleDelete(rk)}
-                                    >
-                                      <Trash2 className="h-3.5 w-3.5 text-feedback-danger" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>Hapus</TooltipContent>
-                                </Tooltip>
-                              </div>
-                            </TooltipProvider>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </ListTable>
-            </div>
+                          </TooltipProvider>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </ListTable>
           )}
-
-          {/* Footer */}
-          {rkList.length > 0 && (
-            <div className="border-t border-border-subtle">
-              <ListPagination
-                currentCount={rkList.length}
-                itemLabel="RK Anggota"
-                page={page}
-                total={totalRK}
-                totalPages={totalPages}
-                onPageChange={setPage}
-              />
-            </div>
-          )}
-        </Card>
+        </DataTableCard>
 
         {/* Create Dialog */}
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>

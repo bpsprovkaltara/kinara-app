@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { PegawaiData } from '@/presentation/hooks/use-pegawai';
 import { mockPageApi, renderPage } from './render-page';
-import { selectOption } from '../select-option';
+import { openFilter, selectOption } from '../select-option';
 
 const pegawai: PegawaiData = {
   id: 'pegawai-uji',
@@ -80,7 +80,8 @@ describe('halaman Pegawai', () => {
     });
     expect(await screen.findByRole('row', { name: /Pegawai Evaluasi/ })).toBeTruthy();
     expect(apiGet).toHaveBeenCalledWith('/pegawai', { page: '2', limit: '20' });
-    await selectOption('Status', 'Non-Aktif');
+    openFilter();
+    await selectOption('Semua Status', 'Non-Aktif');
 
     expect(await screen.findByText('Tidak ada pegawai yang cocok dengan filter.')).toBeTruthy();
     expect(apiGet).toHaveBeenCalledWith('/pegawai', { page: '1', limit: '20', status: 'NON_AKTIF' });

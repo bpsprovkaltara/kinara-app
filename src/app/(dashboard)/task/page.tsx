@@ -637,14 +637,16 @@ export default function TaskPage() {
           />
         )}
         {aktivitasList.length > 0 && (
-          <ListPagination
-            currentCount={aktivitasList.length}
-            itemLabel="aktivitas"
-            page={page}
-            total={totalAktivitas}
-            totalPages={totalPages}
-            onPageChange={setPage}
-          />
+          <div className="px-6 py-3">
+            <ListPagination
+              currentCount={aktivitasList.length}
+              itemLabel="aktivitas"
+              page={page}
+              total={totalAktivitas}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
+          </div>
         )}
 
         {/* Sheet tambah aktivitas */}

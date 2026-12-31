@@ -102,17 +102,20 @@ for (const cara of ['tombol Kembali', 'riwayat peramban'] as const) {
 
   test(`${cara} memulihkan cari dan filter daftar Kegiatan`, async ({ page }) => {
     await page.goto('/kegiatan');
-    const filter = page.getByRole('combobox', { name: 'Filter proyek' });
+    await page.getByRole('button', { name: 'Filter', exact: true }).click();
+    const filter = page.getByRole('combobox', { name: 'Proyek' });
     await filter.click();
     await page.getByRole('option').nth(1).click();
     const proyek = await filter.textContent();
+    await page.keyboard.press('Escape');
     await cari(page).fill('a');
+    await cari(page).press('Enter');
     await expect(tautanBahan(page)).toHaveAttribute('href', /q=a&proyek=/);
     await tautanBahan(page).click();
 
     await kembali(page, 'Kembali ke Kegiatan');
     await expect(cari(page)).toHaveValue('a');
-    await expect(filter).toHaveText(proyek!);
+    await expect(page.getByText(`Proyek: ${proyek}`)).toBeVisible();
   });
 
   test(`${cara} membuka lagi tab Kegiatan di proyek`, async ({ page }) => {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { mockPageApi, renderPage } from './render-page';
-import { selectOption } from '../select-option';
+import { openFilter, selectOption } from '../select-option';
 
 const tim = { id: 'tim-uji', name: 'Tim Survei' };
 const proyek = {
@@ -48,6 +48,7 @@ describe('halaman RK Anggota', () => {
     expect(await row.findByText('Survei Harga')).toBeTruthy();
     expect(row.getByText('Pegawai Survei')).toBeTruthy();
 
+    openFilter();
     await selectOption('Semua Proyek', 'PRY-01 - Survei Harga');
     const nextPage = await screen.findByRole('button', { name: '2' });
     await act(async () => { fireEvent.click(nextPage); });
