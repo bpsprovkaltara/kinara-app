@@ -27,6 +27,8 @@ export interface SaveGoogleDriveConnectionInput {
 
 export interface IGoogleDriveConnectionRepository {
   findActiveByPegawai(pegawaiId: string): Promise<GoogleDriveConnectionRecord | null>;
+  /** Pemilik koneksi yang tidak lagi boleh masuk Kinara (nonaktif, pensiun, pindah, atau terhapus). */
+  findIneligiblePegawaiIds(): Promise<string[]>;
   /**
    * Menutup koneksi aktif lama (bila ada) lalu membuat yang baru dalam satu transaksi.
    * Mengembalikan data koneksi lama agar token-nya bisa di-revoke di luar transaksi.

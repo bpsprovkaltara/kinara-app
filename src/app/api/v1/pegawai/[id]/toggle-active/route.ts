@@ -7,6 +7,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { resolvePegawaiRepository } from "@/application/composition/pegawai";
+import { revokeIneligibleDriveConnections } from "@/application/composition/google-drive";
 import { ValidationError } from "@/application/errors/ValidationError";
 import { AuthorizationError } from "@/application/errors/AuthorizationError";
 import { NotFoundError } from "@/application/errors/NotFoundError";
@@ -51,6 +52,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     assertCanManageRoles(session, pegawai.role);
 
     const updated = await repository.toggleActive(id, validation.data.isActive);
+    if (!validation.data.isActive) await revokeIneligibleDriveConnections();
 
     return ok(updated.toJSON());
   });

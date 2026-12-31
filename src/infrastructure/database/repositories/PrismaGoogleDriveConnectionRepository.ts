@@ -4,6 +4,7 @@
  */
 
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { LOGIN_ELIGIBLE_EMPLOYEE_STATUSES } from '@/core/policies/login-eligibility';
 import type {
   GoogleDriveConnectionRecord,
   IGoogleDriveConnectionRepository,
@@ -33,6 +34,23 @@ export class PrismaGoogleDriveConnectionRepository implements IGoogleDriveConnec
       where: { pegawaiId, deletedAt: null },
       select: SELECT,
     });
+  }
+
+  async findIneligiblePegawaiIds(): Promise<string[]> {
+    const rows = await this.prisma.googleDriveConnection.findMany({
+      where: {
+        deletedAt: null,
+        NOT: {
+          pegawai: {
+            deletedAt: null,
+            status: { in: [...LOGIN_ELIGIBLE_EMPLOYEE_STATUSES] },
+            user: { isActive: true, deletedAt: null },
+          },
+        },
+      },
+      select: { pegawaiId: true },
+    });
+    return rows.map((row) => row.pegawaiId);
   }
 
   async replaceActive(input: SaveGoogleDriveConnectionInput) {

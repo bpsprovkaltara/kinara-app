@@ -77,11 +77,12 @@ export class GoogleOAuthClient {
     return url.toString();
   }
 
-  private async postForm(url: string, body: Record<string, string>): Promise<Response> {
+  private async postForm(url: string, body: Record<string, string>, signal?: AbortSignal): Promise<Response> {
     return this.fetchImpl(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams(body).toString(),
+      signal,
     });
   }
 
@@ -128,7 +129,7 @@ export class GoogleOAuthClient {
   /** Revoke bersifat best effort: token yang sudah tidak berlaku tetap dianggap selesai. */
   async revoke(token: string): Promise<boolean> {
     try {
-      const response = await this.postForm(GOOGLE_REVOKE_URL, { token });
+      const response = await this.postForm(GOOGLE_REVOKE_URL, { token }, AbortSignal.timeout(5000));
       return response.ok;
     } catch {
       return false;

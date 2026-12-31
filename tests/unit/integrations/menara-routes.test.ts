@@ -3,9 +3,11 @@ import { NextRequest } from 'next/server';
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(), runIncremental: vi.fn(), runSnapshot: vi.fn(), status: vi.fn(), saveMappings: vi.fn(), cronValid: vi.fn(),
+  revokeDrive: vi.fn(),
 }));
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: mocks.auth }));
 vi.mock('@/interface-adapters/http/cron-auth', () => ({ isValidCronSecret: mocks.cronValid }));
+vi.mock('@/application/composition/google-drive', () => ({ revokeIneligibleDriveConnections: mocks.revokeDrive }));
 vi.mock('@/application/composition/menara-sync', () => ({
   resolveMenaraSyncService: () => ({ runIncremental: mocks.runIncremental, runSnapshot: mocks.runSnapshot }),
   getMenaraSyncStatus: mocks.status,
@@ -138,5 +140,37 @@ describe('route status dan sync manual Menara', () => {
     const res = await route.POST(post('{"mode":"snapshot","confirm":true}'));
     expect(res.status).toBe(status);
     expect((await res.json()).code).toBe(code ?? 'MENARA_SYNC_FAILED');
+  });
+});
+
+describe('pencabutan izin Drive pegawai nonaktif sesudah sync Menara', () => {
+  beforeEach(() => { vi.clearAllMocks(); mocks.auth.mockResolvedValue(admin); mocks.cronValid.mockReturnValue(true); });
+
+  it('cron: berjalan saat sync berhasil maupun gagal, tidak saat secret atau mode salah', async () => {
+    const route = await import('@/app/api/v1/cron/integrations/menara/route');
+    const run = (query = '') => route.POST(new NextRequest(`http://test/${query}`, { method: 'POST' }));
+    mocks.cronValid.mockReturnValueOnce(false);
+    await run();
+    await run('?mode=hapus');
+    expect(mocks.revokeDrive).not.toHaveBeenCalled();
+    mocks.runIncremental.mockResolvedValueOnce({ mode: 'incremental' });
+    await run();
+    expect(mocks.revokeDrive).toHaveBeenCalledTimes(1);
+    mocks.runIncremental.mockRejectedValueOnce(new Error('upstream down'));
+    expect((await run()).status).toBe(502);
+    expect(mocks.revokeDrive).toHaveBeenCalledTimes(2);
+  });
+
+  it('manual: berjalan saat sync berhasil maupun gagal, tidak saat dryRun', async () => {
+    const route = await import('@/app/api/v1/integrations/menara/sync/route');
+    const run = (body: string) => route.POST(new NextRequest('http://test', { method: 'POST', body }));
+    mocks.runSnapshot.mockResolvedValueOnce({ mode: 'snapshot' });
+    await run('{"mode":"snapshot","dryRun":true}');
+    expect(mocks.revokeDrive).not.toHaveBeenCalled();
+    mocks.runSnapshot.mockResolvedValueOnce({ mode: 'snapshot' });
+    await run('{"mode":"snapshot","confirm":true}');
+    mocks.runIncremental.mockRejectedValueOnce(new Error('upstream down'));
+    expect((await run('{"mode":"incremental"}')).status).toBe(502);
+    expect(mocks.revokeDrive).toHaveBeenCalledTimes(2);
   });
 });

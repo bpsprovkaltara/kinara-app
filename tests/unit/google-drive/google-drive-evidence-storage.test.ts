@@ -27,6 +27,7 @@ function setup(conn: GoogleDriveConnectionRecord | null = connection()) {
     findActiveByPegawai: vi.fn().mockResolvedValue(conn),
     replaceActive: vi.fn(), revoke: vi.fn(),
     markError: vi.fn().mockResolvedValue(undefined),
+    findIneligiblePegawaiIds: vi.fn().mockResolvedValue([]),
     setRootFolder: vi.fn().mockResolvedValue(undefined),
   };
   const oauth = { refreshAccessToken: vi.fn().mockResolvedValue({ accessToken: 'at', expiresInSeconds: 3600 }) };

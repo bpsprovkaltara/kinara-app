@@ -117,6 +117,9 @@ beforeAll(async () => {
     addLampiran: (await import('@/app/api/v1/aktivitas/[id]/lampiran/route')).POST,
     deleteLampiran: (await import('@/app/api/v1/aktivitas/[id]/lampiran/[lampiranId]/route')).DELETE,
     upload: (await import('@/app/api/v1/upload/route')).POST,
+    toggleActive: (await import('@/app/api/v1/pegawai/[id]/toggle-active/route')).PATCH,
+    updatePegawai: (await import('@/app/api/v1/pegawai/[id]/route')).PATCH,
+    deletePegawai: (await import('@/app/api/v1/pegawai/[id]/route')).DELETE,
   });
   fx = await createOrgFixture(prisma, 'GDrive');
   auditor = await createActor(prisma, fx.unitKerja, 'AUDITOR');
@@ -328,5 +331,40 @@ describe('Google Drive hidup', () => {
     expect(res.json.details).toMatchObject({ storageFailure: 'RECONNECT_REQUIRED' });
     expect((await invoke(r.status)).json.data.connection).toMatchObject({ connected: false, status: 'ERROR' });
     expect(await prisma.stagedUpload.findUnique({ where: { storedPath: staged.filePath } })).not.toBeNull();
+  });
+
+  it('mencabut izin pegawai yang dinonaktifkan, pindah, atau dihapus; pegawai aktif dan cuti tetap terhubung', async () => {
+    const admin = await createActor(prisma, fx.unitKerja, 'UMUM');
+    const [aktif, cuti, nonaktif, pindah, terhapus] = await Promise.all(
+      Array.from({ length: 5 }, () => createActor(prisma, fx.unitKerja, 'PEGAWAI')),
+    );
+    for (const actor of [aktif, cuti, nonaktif, pindah, terhapus]) {
+      google.sub = `google-${actor.id}`;
+      await connectAs(actor);
+    }
+    const connected = (actor: Actor) => prisma.googleDriveConnection.count({ where: { pegawaiId: actor.id, deletedAt: null } });
+    const revoked = (actor: Actor) => google.calls.some((c) =>
+      c.url === 'https://oauth2.googleapis.com/revoke' && c.body === `token=refresh-google-${actor.id}`);
+    const form = (actor: Actor, status: string) => ({
+      nip: actor.nip, namaLengkap: 'Pegawai Drive', jabatan: 'Kepala Dinas', jenisJabatan: 'JPT', golongan: 'IV/b',
+      status, role: 'PEGAWAI', unitKerjaId: fx.unit.id, tanggalMasuk: '2020-01-01',
+    });
+    as(admin);
+
+    expect((await invoke(r.updatePegawai, { method: 'PATCH', params: { id: cuti.id }, body: form(cuti, 'CUTI') })).status).toBe(200);
+    expect(await connected(cuti)).toBe(1);
+
+    expect((await invoke(r.toggleActive, { method: 'PATCH', params: { id: nonaktif.id }, body: { isActive: false } })).status).toBe(200);
+    expect((await invoke(r.updatePegawai, { method: 'PATCH', params: { id: pindah.id }, body: form(pindah, 'PINDAH') })).status).toBe(200);
+    expect((await invoke(r.deletePegawai, { method: 'DELETE', params: { id: terhapus.id } })).status).toBe(200);
+    for (const actor of [nonaktif, pindah, terhapus]) {
+      expect(await connected(actor)).toBe(0);
+      expect(revoked(actor)).toBe(true);
+      expect((await prisma.googleDriveConnection.findFirstOrThrow({ where: { pegawaiId: actor.id } })).refreshTokenEncrypted).toBeNull();
+    }
+    for (const actor of [aktif, cuti]) {
+      expect(await connected(actor)).toBe(1);
+      expect(revoked(actor)).toBe(false);
+    }
   });
 });

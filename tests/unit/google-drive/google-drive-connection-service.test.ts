@@ -26,6 +26,7 @@ function setup(now = 1_000_000) {
     findActiveByPegawai: vi.fn().mockResolvedValue(null),
     replaceActive: vi.fn().mockResolvedValue({ connection: record(), previous: null }),
     markError: vi.fn(), setRootFolder: vi.fn(),
+    findIneligiblePegawaiIds: vi.fn().mockResolvedValue([]),
     revoke: vi.fn().mockResolvedValue(undefined),
   };
   const oauth = {
@@ -133,6 +134,15 @@ describe('GoogleDriveConnectionService', () => {
     expect(await run({})).toBe('gagal');
     expect(oauth.revoke).toHaveBeenLastCalledWith('at');
     expect(connections.replaceActive).not.toHaveBeenCalled();
+  });
+
+  it('memutus semua pegawai nonaktif walau salah satunya gagal', async () => {
+    const { service, connections } = setup();
+    connections.findIneligiblePegawaiIds.mockResolvedValue(['p1', 'p2', 'p3']);
+    connections.findActiveByPegawai.mockImplementation(async (id: string) => record({ id: `conn-${id}`, pegawaiId: id }));
+    connections.revoke.mockRejectedValueOnce(new Error('db'));
+    expect(await service.disconnectIneligible()).toEqual({ failed: 1 });
+    expect(connections.revoke.mock.calls.map(([id]) => id)).toEqual(['conn-p1', 'conn-p2', 'conn-p3']);
   });
 
   it('memutus koneksi: revoke di Google, hapus token, kosongkan cache', async () => {
