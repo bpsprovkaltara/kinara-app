@@ -104,14 +104,16 @@ export function KotakMasukView({ username, webmailUrl }: KotakMasukViewProps) {
             onSelect={setSelectedUid}
             footer={
               list.data && list.data.totalPages > 1 ? (
-                <ListPagination
-                  currentCount={list.data.items.length}
-                  itemLabel="surel"
-                  page={page}
-                  total={list.data.total}
-                  totalPages={list.data.totalPages}
-                  onPageChange={setPage}
-                />
+                <div className="px-6 py-3">
+                  <ListPagination
+                    currentCount={list.data.items.length}
+                    itemLabel="surel"
+                    page={page}
+                    total={list.data.total}
+                    totalPages={list.data.totalPages}
+                    onPageChange={setPage}
+                  />
+                </div>
               ) : null
             }
           />

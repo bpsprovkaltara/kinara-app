@@ -8,6 +8,7 @@
 
 import { Button } from "@/presentation/components/registry-ui/button";
 
+/** Tanpa jarak luar: taruh di `footer` DataTableCard. */
 interface ListPaginationProps {
   currentCount: number;
   itemLabel: string;
@@ -37,12 +38,12 @@ export function ListPagination({
   const visiblePages = getVisiblePages(page, safeTotalPages);
 
   return (
-    <div className="flex flex-col gap-3 px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-xs text-content-secondary">
         Menampilkan {currentCount} dari {total} {itemLabel}
       </p>
       {safeTotalPages > 1 && (
-        <div className="flex items-center gap-1">
+        <nav aria-label={`Paginasi ${itemLabel}`} className="flex items-center gap-1">
           <Button
             variant="ghost"
             size="sm"
@@ -58,6 +59,7 @@ export function ListPagination({
               variant={visiblePage === page ? "default" : "ghost"}
               size="sm"
               className="h-8 w-8 p-0 text-xs"
+              aria-current={visiblePage === page ? "page" : undefined}
               onClick={() => onPageChange(visiblePage)}
             >
               {visiblePage}
@@ -72,7 +74,7 @@ export function ListPagination({
           >
             Selanjutnya
           </Button>
-        </div>
+        </nav>
       )}
     </div>
   );

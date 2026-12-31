@@ -9,7 +9,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { isAuditor } from "@/application/policies/role-policy";
-import { FileText, Loader2, Paperclip, Plus, Link2, Pencil, Trash2, X } from "lucide-react";
+import { FileText, Loader2, Paperclip, Plus, Link2, Pencil, Trash2 } from "lucide-react";
+import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
+import { DataTableCard } from "@/presentation/components/patterns/data-table-card";
 import { PageHeader } from "@/presentation/components/shared/page-header";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import type { UploadedFileInfo } from "@/presentation/components/shared/file-dropzone";
@@ -21,12 +23,10 @@ import { normalizeTags } from "@/presentation/components/shared/tags-input";
 import { ClampedText } from "@/presentation/components/shared/clamped-text";
 import { ListTable } from "@/presentation/components/shared/list-table";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
-import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
 import { Badge } from "@/presentation/components/registry-ui/badge";
 import { Card } from "@/presentation/components/registry-ui/card";
-import { Input } from "@/presentation/components/registry-ui/input";
 import {
   Dialog,
   DialogContent,
@@ -105,7 +105,6 @@ export default function BahanPage() {
   const [activeTag, setActiveTag] = useState<string | undefined>();
   /** Filter scope: undefined = semua, UNIT = unit kerja, PERSONAL = pribadi */
   const [activeScope, setActiveScope] = useState<BahanFilters["scope"]>(undefined);
-  const debouncedSearch = useDebouncedValue(search.trim(), 300);
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -118,18 +117,18 @@ export default function BahanPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, activeTag, activeScope]);
+  }, [search, activeTag, activeScope]);
 
   const listFilters = useMemo(
     () => ({
       unitKerjaId,
-      ...(debouncedSearch ? { search: debouncedSearch } : {}),
+      ...(search ? { search } : {}),
       ...(activeTag ? { tag: activeTag } : {}),
       ...(activeScope ? { scope: activeScope } : {}),
       page: String(page),
       limit: String(PAGE_LIMIT),
     }),
-    [unitKerjaId, debouncedSearch, activeTag, activeScope, page],
+    [unitKerjaId, search, activeTag, activeScope, page],
   );
 
   const { data, isLoading } = useBahanList(listFilters);
@@ -142,7 +141,7 @@ export default function BahanPage() {
   const total = data?.total ?? items.length;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
   const popularTags = (tagsRes?.data ?? []).slice(0, 10);
-  const emptyState = getEmptyStateContent(debouncedSearch, activeTag);
+  const emptyState = getEmptyStateContent(search, activeTag);
 
   function resetForm() {
     setForm(emptyForm);
@@ -240,55 +239,52 @@ export default function BahanPage() {
         description="Materi referensi unit kerja — dapat dilampirkan ke proyek atau kegiatan."
       />
 
-      <div className="flex flex-col sm:flex-row gap-3 justify-between">
-        <div className="flex flex-1 flex-col sm:flex-row gap-2 flex-wrap">
-          <Input
-            className="max-w-sm rounded-xl border-border-subtle"
-            placeholder="Cari judul, deskripsi, atau tag..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          {/* Filter scope: Semua / Unit / Pribadi */}
-          <div className="flex gap-1">
-            {([undefined, "UNIT", "PERSONAL"] as const).map((s) => (
-              <button
-                key={s ?? "all"}
-                type="button"
-                onClick={() => setActiveScope(s)}
-                className={cn(
-                  "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
-                  activeScope === s
-                    ? "border-primary bg-surface-sunken text-content-primary"
-                    : "border-border-subtle text-content-secondary hover:border-border-strong",
-                )}
-              >
-                {s === undefined ? "Semua" : s === "UNIT" ? "Unit Kerja" : "Pribadi"}
-              </button>
-            ))}
-          </div>
-          {activeTag && (
-            <Badge
-              variant="secondary"
-              className="h-9 gap-1 self-start rounded-xl px-3 text-sm bg-muted text-content-primary"
-            >
-              tag: {activeTag}
-              <button
-                type="button"
-                onClick={() => setActiveTag(undefined)}
-                aria-label="Hapus filter tag"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </Badge>
-          )}
-        </div>
-        {!readOnly && (
-          <Button size="sm" onClick={openCreate} disabled={!unitKerjaId}>
-            <Plus className="h-4 w-4 mr-2" />
-            Tambah Bahan
-          </Button>
-        )}
-      </div>
+      <ListToolbar
+        chips={([undefined, "UNIT", "PERSONAL"] as const).map((s) => (
+          <button
+            key={s ?? "all"}
+            type="button"
+            onClick={() => setActiveScope(s)}
+            className={cn(
+              "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
+              activeScope === s
+                ? "border-primary bg-surface-sunken text-content-primary"
+                : "border-border-subtle text-content-secondary hover:border-border-strong",
+            )}
+          >
+            {s === undefined ? "Semua" : s === "UNIT" ? "Unit Kerja" : "Pribadi"}
+          </button>
+        ))}
+        search={{
+          label: "Cari judul, deskripsi, atau tag",
+          placeholder: "Cari judul, deskripsi, atau tag...",
+          defaultValue: search,
+          live: true,
+          onSubmit: setSearch,
+        }}
+        activeFilters={
+          activeTag
+            ? [{ key: "tag", label: `Tag: ${activeTag}`, onRemove: () => setActiveTag(undefined) }]
+            : []
+        }
+        onReset={
+          activeTag || activeScope || search
+            ? () => {
+                setActiveTag(undefined);
+                setActiveScope(undefined);
+                setSearch("");
+              }
+            : undefined
+        }
+        actions={
+          !readOnly && (
+            <Button size="sm" onClick={openCreate} disabled={!unitKerjaId}>
+              <Plus className="h-4 w-4 mr-2" />
+              Tambah Bahan
+            </Button>
+          )
+        }
+      />
 
       {popularTags.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
@@ -338,7 +334,18 @@ export default function BahanPage() {
           />
         </Card>
       ) : (
-        <Card variant="surface" className="overflow-hidden">
+        <DataTableCard
+          footer={
+            <ListPagination
+              currentCount={items.length}
+              itemLabel="bahan"
+              page={page}
+              total={total}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
+          }
+        >
           <ListTable>
             <TableHeader>
               <TableRow className="bg-surface-canvas">
@@ -448,15 +455,7 @@ export default function BahanPage() {
               ))}
             </TableBody>
           </ListTable>
-          <ListPagination
-            currentCount={items.length}
-            itemLabel="bahan"
-            page={page}
-            total={total}
-            totalPages={totalPages}
-            onPageChange={setPage}
-          />
-        </Card>
+        </DataTableCard>
       )}
 
       <Dialog

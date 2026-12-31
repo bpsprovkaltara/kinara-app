@@ -10,7 +10,10 @@ import { useState, useMemo, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { canAccessIKU, isAuditor, isKepala } from "@/application/policies/role-policy";
 import type { Tim } from "@/presentation/hooks/use-tim";
-import { Plus, Search, Pencil, Trash2, FileText, Send, Loader2 } from "lucide-react";
+import { Plus, Pencil, Trash2, FileText, Send, Loader2 } from "lucide-react";
+import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
+import { selectFilters } from "@/presentation/components/shared/select-filters";
+import { DataTableCard } from "@/presentation/components/patterns/data-table-card";
 import { cn } from "@/shared/utils/cn";
 
 import { StatStrip } from "@/presentation/components/shared/stat-strip";
@@ -21,7 +24,6 @@ import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { Badge } from "@/presentation/components/registry-ui/badge";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
-import { Card } from "@/presentation/components/registry-ui/card";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
 import {
@@ -526,58 +528,50 @@ export default function RKKetuaPage() {
   return (
     <>
       <div className="space-y-6">
-        {/* Search, Filter & Actions */}
-        <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-content-secondary" />
-              <Input
-                placeholder="Cari RK Ketua..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 w-full sm:w-64 border-border-subtle rounded-lg"
-              />
-            </div>
-            <Select value={filterIkuId} onValueChange={setFilterIkuId}>
-              <SelectTrigger aria-label="Filter IKU" className={cn(
-                "w-full sm:w-[200px] border-border-subtle rounded-lg transition-colors",
-                filterIkuId !== "all" && "border-primary bg-surface-sunken"
-              )}>
-                <SelectValue placeholder="Semua IKU" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua IKU</SelectItem>
-                {ikuList.map((iku) => (
-                  <SelectItem key={iku.id} value={iku.id}>
-                    {iku.code} - {iku.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={filterTimId} onValueChange={setFilterTimId}>
-              <SelectTrigger aria-label="Filter tim" className={cn(
-                "w-full sm:w-[180px] border-border-subtle rounded-lg transition-colors",
-                filterTimId !== "all" && "border-primary bg-surface-sunken"
-              )}>
-                <SelectValue placeholder="Semua Tim" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua Tim</SelectItem>
-                {timList.map((tim) => (
-                  <SelectItem key={tim.id} value={tim.id}>
-                    {tim.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {canCreate && (
-            <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
-              <Plus className="h-4 w-4" />
-              Tambah RK Ketua
-            </Button>
-          )}
-        </div>
+        <ListToolbar
+          search={{
+            label: "Cari RK Ketua",
+            placeholder: "Cari RK Ketua...",
+            defaultValue: searchQuery,
+            live: true,
+            onSubmit: setSearchQuery,
+          }}
+          {...selectFilters([
+            {
+              key: "iku",
+              label: "IKU",
+              allLabel: "Semua IKU",
+              value: filterIkuId,
+              onChange: setFilterIkuId,
+              options: ikuList.map((iku) => ({ value: iku.id, label: `${iku.code} - ${iku.name}` })),
+            },
+            {
+              key: "tim",
+              label: "Tim",
+              allLabel: "Semua Tim",
+              value: filterTimId,
+              onChange: setFilterTimId,
+              options: timList.map((tim) => ({ value: tim.id, label: tim.name })),
+            },
+          ])}
+          onReset={
+            filterIkuId !== "all" || filterTimId !== "all" || searchQuery
+              ? () => {
+                  setFilterIkuId("all");
+                  setFilterTimId("all");
+                  setSearchQuery("");
+                }
+              : undefined
+          }
+          actions={
+            canCreate && (
+              <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
+                <Plus className="h-4 w-4" />
+                Tambah RK Ketua
+              </Button>
+            )
+          }
+        />
 
         {rkKetuaList.length > 0 && (
           <StatStrip
@@ -591,8 +585,15 @@ export default function RKKetuaPage() {
           />
         )}
 
-        {/* Table */}
-        <Card variant="surface" className="overflow-hidden">
+        <DataTableCard
+          footer={
+            filteredData.length > 0 && (
+              <p className="text-xs text-content-secondary">
+                Menampilkan {filteredData.length} dari {total} RK Ketua
+              </p>
+            )
+          }
+        >
           {isLoading ? (
             <div className="flex items-center justify-center py-16">
               <Loader2 className="h-6 w-6 animate-spin text-content-secondary" />
@@ -617,127 +618,116 @@ export default function RKKetuaPage() {
               }
             />
           ) : (
-            <div className="overflow-x-auto">
-              <ListTable>
-                <TableHeader>
-                  <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
-                      Nama RK Ketua
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
-                      IKU
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
-                      Tim
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28">
-                      Status
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-24 text-center">
-                      Proyek
-                    </TableHead>
-                    <TableHead className="px-3 w-12" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredData.map((rk) => (
-                    <TableRow key={rk.id} className="hover:bg-surface-canvas/50">
-                      <TableCell className="px-3 py-4">
-                        <div className="min-w-48">
-                          <ClampedText textClassName="font-medium text-content-primary">
-                            {rk.name}
-                            {rk.description && (
-                              <span className="mt-0.5 block text-xs font-normal text-content-secondary">{rk.description}</span>
-                            )}
-                          </ClampedText>
-                          <p className="mt-0.5 text-xs text-content-secondary">{rk.code}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell data-label="IKU" className="px-3 py-4">
-                        <div className="min-w-36">
-                          <ClampedText lines={2} textClassName="text-sm text-content-primary">
-                            {rk.iku?.name ?? "-"}
-                          </ClampedText>
-                          {rk.iku?.code && (
-                            <p className="text-xs text-content-secondary">{rk.iku.code}</p>
+            <ListTable>
+              <TableHeader>
+                <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
+                    Nama RK Ketua
+                  </TableHead>
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
+                    IKU
+                  </TableHead>
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
+                    Tim
+                  </TableHead>
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28">
+                    Status
+                  </TableHead>
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-24 text-center">
+                    Proyek
+                  </TableHead>
+                  <TableHead className="px-3 w-12" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredData.map((rk) => (
+                  <TableRow key={rk.id} className="hover:bg-surface-canvas/50">
+                    <TableCell className="px-3 py-4">
+                      <div className="min-w-48">
+                        <ClampedText textClassName="font-medium text-content-primary">
+                          {rk.name}
+                          {rk.description && (
+                            <span className="mt-0.5 block text-xs font-normal text-content-secondary">{rk.description}</span>
                           )}
-                        </div>
-                      </TableCell>
-                      <TableCell data-label="Tim" className="px-3 py-4">
-                        <p className="min-w-24 text-sm text-content-primary">
-                          {rk.tim?.name ?? "-"}
-                        </p>
-                      </TableCell>
-                      <TableCell data-label="Status" className="px-3 py-4">
-                        <StatusBadge status={rk.status} />
-                      </TableCell>
-                      <TableCell data-label="Proyek" className="px-3 py-4 text-center">
-                        <Badge
-                          variant="outline"
-                          className="bg-surface-sunken text-content-secondary border-border-default rounded-full text-[11px]"
-                        >
-                          {rk._count?.proyek ?? 0}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="px-3 py-4">
-                        {!readOnly && (
-                          <TooltipProvider delayDuration={300}>
-                            <div className="flex items-center gap-1">
-                              {(rk.status === "DRAFT" || rk.status === "REVISI") && (
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button aria-label="Ajukan RK"
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-8 w-8 text-primary"
-                                      onClick={() => {
-                                        if (confirm(`Ajukan RK "${rk.name}"?`)) {
-                                          updateMutation.mutate({ id: rk.id, status: "DIAJUKAN" as any });
-                                        }
-                                      }}
-                                    >
-                                      <Send className="h-3.5 w-3.5" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>Ajukan RK</TooltipContent>
-                                </Tooltip>
-                              )}
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button aria-label="Edit RK Ketua" variant="ghost" size="icon" className="h-8 w-8 opacity-85 hover:opacity-100 hover:bg-surface-sunken" onClick={() => setEditItem(rk)}>
-                                    <Pencil className="h-3.5 w-3.5 text-content-secondary" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>Edit</TooltipContent>
-                              </Tooltip>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button aria-label="Hapus RK Ketua" variant="ghost" size="icon" className="h-8 w-8 opacity-85 hover:opacity-100 hover:bg-feedback-danger-bg" onClick={() => setDeleteItem(rk)}>
-                                    <Trash2 className="h-3.5 w-3.5 text-feedback-danger" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>Hapus</TooltipContent>
-                              </Tooltip>
-                            </div>
-                          </TooltipProvider>
+                        </ClampedText>
+                        <p className="mt-0.5 text-xs text-content-secondary">{rk.code}</p>
+                      </div>
+                    </TableCell>
+                    <TableCell data-label="IKU" className="px-3 py-4">
+                      <div className="min-w-36">
+                        <ClampedText lines={2} textClassName="text-sm text-content-primary">
+                          {rk.iku?.name ?? "-"}
+                        </ClampedText>
+                        {rk.iku?.code && (
+                          <p className="text-xs text-content-secondary">{rk.iku.code}</p>
                         )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </ListTable>
-            </div>
+                      </div>
+                    </TableCell>
+                    <TableCell data-label="Tim" className="px-3 py-4">
+                      <p className="min-w-24 text-sm text-content-primary">
+                        {rk.tim?.name ?? "-"}
+                      </p>
+                    </TableCell>
+                    <TableCell data-label="Status" className="px-3 py-4">
+                      <StatusBadge status={rk.status} />
+                    </TableCell>
+                    <TableCell data-label="Proyek" className="px-3 py-4 text-center">
+                      <Badge
+                        variant="outline"
+                        className="bg-surface-sunken text-content-secondary border-border-default rounded-full text-[11px]"
+                      >
+                        {rk._count?.proyek ?? 0}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="px-3 py-4">
+                      {!readOnly && (
+                        <TooltipProvider delayDuration={300}>
+                          <div className="flex items-center gap-1">
+                            {(rk.status === "DRAFT" || rk.status === "REVISI") && (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button aria-label="Ajukan RK"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 text-primary"
+                                    onClick={() => {
+                                      if (confirm(`Ajukan RK "${rk.name}"?`)) {
+                                        updateMutation.mutate({ id: rk.id, status: "DIAJUKAN" as any });
+                                      }
+                                    }}
+                                  >
+                                    <Send className="h-3.5 w-3.5" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Ajukan RK</TooltipContent>
+                              </Tooltip>
+                            )}
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button aria-label="Edit RK Ketua" variant="ghost" size="icon" className="h-8 w-8 opacity-85 hover:opacity-100 hover:bg-surface-sunken" onClick={() => setEditItem(rk)}>
+                                  <Pencil className="h-3.5 w-3.5 text-content-secondary" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>Edit</TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button aria-label="Hapus RK Ketua" variant="ghost" size="icon" className="h-8 w-8 opacity-85 hover:opacity-100 hover:bg-feedback-danger-bg" onClick={() => setDeleteItem(rk)}>
+                                  <Trash2 className="h-3.5 w-3.5 text-feedback-danger" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>Hapus</TooltipContent>
+                            </Tooltip>
+                          </div>
+                        </TooltipProvider>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </ListTable>
           )}
-
-          {/* Footer */}
-          {filteredData.length > 0 && (
-            <div className="flex items-center justify-between px-6 py-3 border-t border-border-subtle">
-              <p className="text-xs text-content-secondary">
-                Menampilkan {filteredData.length} dari {total} RK Ketua
-              </p>
-            </div>
-          )}
-        </Card>
+        </DataTableCard>
 
         {/* Dialogs */}
         {canCreate && <CreateRKKetuaDialog

@@ -20,6 +20,7 @@ import { canUserImportKipappForTim } from "@/presentation/components/kipapp/kipa
 import { AvatarGroup } from "@/presentation/components/shared/avatar-group";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { ClampedText } from "@/presentation/components/shared/clamped-text";
+import { DataTableCard } from "@/presentation/components/patterns/data-table-card";
 import { ListTable } from "@/presentation/components/shared/list-table";
 import { ListPagination } from "@/presentation/components/shared/list-pagination";
 import { Button } from "@/presentation/components/registry-ui/button";
@@ -127,196 +128,196 @@ export function TimListCard({
   }
 
   return (
-    <Card className="border-border overflow-hidden">
-      <div className="overflow-x-auto">
-        <ListTable>
-          <TableHeader>
-            <TableRow className="bg-muted hover:bg-muted">
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
-                Nama Tim
-              </TableHead>
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28 text-center">
-                Status
-              </TableHead>
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
-                Ketua
-              </TableHead>
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
-                Anggota
-              </TableHead>
-              <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28 text-center">
-                RK Ketua
-              </TableHead>
-              <TableHead className="px-3 w-12" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {timList.map((tim: Tim) => {
-              const ketuaList = tim.anggota?.filter((a) => a.isKetua) ?? [];
-              const memberNames =
-                tim.anggota?.slice(0, 3).map((a) => a.pegawai.namaLengkap) ?? [];
+    <DataTableCard
+      footer={
+        <ListPagination
+          currentCount={timList.length}
+          itemLabel="tim"
+          page={page}
+          total={totalTim}
+          totalPages={totalPages}
+          onPageChange={onPageChange}
+        />
+      }
+    >
+      <ListTable>
+        <TableHeader>
+          <TableRow className="bg-muted hover:bg-muted">
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
+              Nama Tim
+            </TableHead>
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28 text-center">
+              Status
+            </TableHead>
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
+              Ketua
+            </TableHead>
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
+              Anggota
+            </TableHead>
+            <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28 text-center">
+              RK Ketua
+            </TableHead>
+            <TableHead className="px-3 w-12" />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {timList.map((tim: Tim) => {
+            const ketuaList = tim.anggota?.filter((a) => a.isKetua) ?? [];
+            const memberNames =
+              tim.anggota?.slice(0, 3).map((a) => a.pegawai.namaLengkap) ?? [];
 
-              return (
-                <TableRow key={tim.id} className="hover:bg-muted/50">
-                  <TableCell className="px-3 py-3.5">
-                    <div className="min-w-44">
-                      <ClampedText textClassName="font-medium text-foreground">
-                        {tim.name}
-                        {tim.description && (
-                          <span className="mt-0.5 block text-xs font-normal text-content-secondary">{tim.description}</span>
-                        )}
-                      </ClampedText>
+            return (
+              <TableRow key={tim.id} className="hover:bg-muted/50">
+                <TableCell className="px-3 py-3.5">
+                  <div className="min-w-44">
+                    <ClampedText textClassName="font-medium text-foreground">
+                      {tim.name}
+                      {tim.description && (
+                        <span className="mt-0.5 block text-xs font-normal text-content-secondary">{tim.description}</span>
+                      )}
+                    </ClampedText>
+                  </div>
+                </TableCell>
+                <TableCell data-label="Status" className="px-3 py-3.5 text-center">
+                  <Badge
+                    variant={tim.isActive ? "default" : "secondary"}
+                    className="text-xs"
+                  >
+                    {tim.isActive ? "Aktif" : "Tidak Aktif"}
+                  </Badge>
+                </TableCell>
+                <TableCell data-label="Ketua" className="px-3 py-3.5">
+                  {ketuaList.length > 0 ? (
+                    <div className="flex min-w-36 items-center gap-1.5">
+                      <Crown className="h-3.5 w-3.5 text-warning flex-shrink-0" />
+                      <span className="text-sm text-foreground">
+                        {ketuaList.map((a) => a.pegawai.namaLengkap).join(", ")}
+                      </span>
                     </div>
-                  </TableCell>
-                  <TableCell data-label="Status" className="px-3 py-3.5 text-center">
-                    <Badge
-                      variant={tim.isActive ? "default" : "secondary"}
-                      className="text-xs"
+                  ) : (
+                    <span className="text-xs text-muted-foreground">Belum ada</span>
+                  )}
+                </TableCell>
+                <TableCell data-label="Anggota" className="px-3 py-3.5">
+                  {tim.anggota && tim.anggota.length > 0 ? (
+                    <button
+                      onClick={() => onManageMembers(tim)}
+                      className="flex items-center gap-2 hover:bg-muted p-1.5 -ml-1.5 rounded-lg transition-colors group cursor-pointer"
+                      title="Kelola Anggota"
                     >
-                      {tim.isActive ? "Aktif" : "Tidak Aktif"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell data-label="Ketua" className="px-3 py-3.5">
-                    {ketuaList.length > 0 ? (
-                      <div className="flex min-w-36 items-center gap-1.5">
-                        <Crown className="h-3.5 w-3.5 text-warning flex-shrink-0" />
-                        <span className="text-sm text-foreground">
-                          {ketuaList.map((a) => a.pegawai.namaLengkap).join(", ")}
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">Belum ada</span>
-                    )}
-                  </TableCell>
-                  <TableCell data-label="Anggota" className="px-3 py-3.5">
-                    {tim.anggota && tim.anggota.length > 0 ? (
-                      <button
-                        onClick={() => onManageMembers(tim)}
-                        className="flex items-center gap-2 hover:bg-muted p-1.5 -ml-1.5 rounded-lg transition-colors group cursor-pointer"
-                        title="Kelola Anggota"
-                      >
-                        <AvatarGroup names={memberNames} max={3} size="sm" />
-                        <span className="text-xs text-muted-foreground font-medium group-hover:text-foreground">
-                          {tim.anggota.length}
-                        </span>
-                      </button>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">0</span>
-                    )}
-                  </TableCell>
-                  <TableCell data-label="RK Ketua" className="px-3 py-3.5 text-center">
-                    <Badge
-                      variant="outline"
-                      className="bg-muted text-content-secondary border-border rounded-full text-[11px]"
-                    >
-                      {tim.rkKetua?.length ?? 0}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="px-3 py-3.5">
-                    <TooltipProvider delayDuration={300}>
-                      <div className="flex items-center gap-1">
-                        {onImportKipapp &&
-                          canUserImportKipappForTim(tim, currentPegawaiId, isAdminUser) && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  className="h-8 gap-1.5 px-2.5 text-xs whitespace-nowrap"
-                                  aria-label={`Impor dari KIPAPP untuk tim ${tim.name}`}
-                                  onClick={() => onImportKipapp(tim)}
-                                >
-                                  <Download className="h-3.5 w-3.5" />
-                                  {/* Baris Kepala/Umum memuat lima aksi: labelnya hanya saat tabel cukup lebar. */}
-                                  <span className={isAdminUser ? "hidden @min-[64rem]/list-table:inline" : undefined}>
-                                    Impor dari KIPAPP
-                                  </span>
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Impor dari KIPAPP</TooltipContent>
-                            </Tooltip>
-                          )}
-                        {/* Edit dan hapus hanya untuk Kepala/Bagian Umum */}
-                        {isAdminUser && (
+                      <AvatarGroup names={memberNames} max={3} size="sm" />
+                      <span className="text-xs text-muted-foreground font-medium group-hover:text-foreground">
+                        {tim.anggota.length}
+                      </span>
+                    </button>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">0</span>
+                  )}
+                </TableCell>
+                <TableCell data-label="RK Ketua" className="px-3 py-3.5 text-center">
+                  <Badge
+                    variant="outline"
+                    className="bg-muted text-content-secondary border-border rounded-full text-[11px]"
+                  >
+                    {tim.rkKetua?.length ?? 0}
+                  </Badge>
+                </TableCell>
+                <TableCell className="px-3 py-3.5">
+                  <TooltipProvider delayDuration={300}>
+                    <div className="flex items-center gap-1">
+                      {onImportKipapp &&
+                        canUserImportKipappForTim(tim, currentPegawaiId, isAdminUser) && (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-muted-foreground hover:bg-muted"
-                                aria-label={`Edit tim ${tim.name}`}
-                                onClick={() => onEdit(tim)}
+                                variant="outline"
+                                size="sm"
+                                className="h-8 gap-1.5 px-2.5 text-xs whitespace-nowrap"
+                                aria-label={`Impor dari KIPAPP untuk tim ${tim.name}`}
+                                onClick={() => onImportKipapp(tim)}
                               >
-                                <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                                <Download className="h-3.5 w-3.5" />
+                                {/* Baris Kepala/Umum memuat lima aksi: labelnya hanya saat tabel cukup lebar. */}
+                                <span className={isAdminUser ? "hidden @min-[64rem]/list-table:inline" : undefined}>
+                                  Impor dari KIPAPP
+                                </span>
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent>Edit</TooltipContent>
+                            <TooltipContent>Impor dari KIPAPP</TooltipContent>
                           </Tooltip>
                         )}
+                      {/* Edit dan hapus hanya untuk Kepala/Bagian Umum */}
+                      {isAdminUser && (
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8 text-muted-foreground hover:bg-muted"
-                              aria-label={`Kelola anggota tim ${tim.name}`}
-                              onClick={() => onManageMembers(tim)}
+                              aria-label={`Edit tim ${tim.name}`}
+                              onClick={() => onEdit(tim)}
                             >
-                              <Users2 className="h-3.5 w-3.5 text-muted-foreground" />
+                              <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
                             </Button>
                           </TooltipTrigger>
-                          <TooltipContent>Kelola Anggota</TooltipContent>
+                          <TooltipContent>Edit</TooltipContent>
                         </Tooltip>
-                        {isAdminUser && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-muted-foreground hover:bg-muted"
-                                aria-label={`Tambah anggota tim ${tim.name}`}
-                                onClick={() => onAddMember(tim)}
-                              >
-                                <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Tambah Anggota</TooltipContent>
-                          </Tooltip>
-                        )}
-                        {isAdminUser && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-muted-foreground hover:bg-destructive/10"
-                                aria-label={`Hapus tim ${tim.name}`}
-                                onClick={() => onDelete(tim)}
-                              >
-                                <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Hapus</TooltipContent>
-                          </Tooltip>
-                        )}
-                      </div>
-                    </TooltipProvider>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </ListTable>
-      </div>
-
-      <ListPagination
-        currentCount={timList.length}
-        itemLabel="tim"
-        page={page}
-        total={totalTim}
-        totalPages={totalPages}
-        onPageChange={onPageChange}
-      />
-    </Card>
+                      )}
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-muted-foreground hover:bg-muted"
+                            aria-label={`Kelola anggota tim ${tim.name}`}
+                            onClick={() => onManageMembers(tim)}
+                          >
+                            <Users2 className="h-3.5 w-3.5 text-muted-foreground" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Kelola Anggota</TooltipContent>
+                      </Tooltip>
+                      {isAdminUser && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-muted-foreground hover:bg-muted"
+                              aria-label={`Tambah anggota tim ${tim.name}`}
+                              onClick={() => onAddMember(tim)}
+                            >
+                              <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>Tambah Anggota</TooltipContent>
+                        </Tooltip>
+                      )}
+                      {isAdminUser && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-muted-foreground hover:bg-destructive/10"
+                              aria-label={`Hapus tim ${tim.name}`}
+                              onClick={() => onDelete(tim)}
+                            >
+                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>Hapus</TooltipContent>
+                        </Tooltip>
+                      )}
+                    </div>
+                  </TooltipProvider>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </ListTable>
+    </DataTableCard>
   );
 }

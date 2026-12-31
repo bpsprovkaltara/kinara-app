@@ -14,22 +14,14 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CreateTimSchema, UpdateTimSchema, type CreateTimInput, type UpdateTimInput } from "@/shared/validations/tim.validation";
 import {
-  Search,
   Plus,
   X,
   CheckCircle2,
 } from "lucide-react";
+import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
+import { selectFilters } from "@/presentation/components/shared/select-filters";
 
 import { Button } from "@/presentation/components/registry-ui/button";
-import { Input } from "@/presentation/components/registry-ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/presentation/components/registry-ui/select";
-import { cn } from "@/shared/utils/cn";
 import {
   useTimList,
   useCreateTim,
@@ -47,7 +39,6 @@ import { usePegawaiList } from "@/presentation/hooks/use-pegawai";
 import { useIKUList } from "@/presentation/hooks/use-iku";
 import { useSession } from "next-auth/react";
 import { isAuditor } from "@/application/policies/role-policy";
-import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 
 import { TimStats } from "@/presentation/components/tim/tim-stats";
 import { TimListCard } from "@/presentation/components/tim/tim-list-card";
@@ -78,7 +69,6 @@ export default function TimManagementPage() {
   const [search, setSearch] = useState("");
   // `?q=` dari pencarian global topbar langsung mengisi kotak cari.
   useSearchQueryParam(setSearch);
-  const debouncedSearch = useDebouncedValue(search.trim(), 300);
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
@@ -111,7 +101,7 @@ export default function TimManagementPage() {
   // Queries
   const timFilters = useMemo(
     () => ({
-      search: debouncedSearch || undefined,
+      search: search || undefined,
       isActive:
         filterStatus === "active"
           ? true
@@ -121,7 +111,7 @@ export default function TimManagementPage() {
       page,
       limit: PAGE_LIMIT,
     }),
-    [debouncedSearch, filterStatus, page],
+    [search, filterStatus, page],
   );
   const timRes = useTimList(timFilters);
   const pegawaiRes = usePegawaiList({ status: "AKTIF" }, { enabled: isAdminUser });
@@ -210,7 +200,7 @@ export default function TimManagementPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, filterStatus]);
+  }, [search, filterStatus]);
 
   // Handlers
   // Validasi step 1 via handleSubmit (sama seperti markup asli yang membungkus
@@ -416,51 +406,46 @@ export default function TimManagementPage() {
 
   return (
     <>
-      {/* Search, Filter & Actions */}
-      <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Cari tim..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 w-full sm:w-64 border-border rounded-lg"
-            />
-          </div>
-          <Select value={filterStatus} onValueChange={setFilterStatus}>
-            <SelectTrigger aria-label="Filter status tim" className={cn(
-              "w-full sm:w-[180px] border-border rounded-lg transition-colors",
-              filterStatus !== "all" && "border-border-strong bg-muted"
-            )}>
-              <SelectValue placeholder="Semua Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Semua Status</SelectItem>
-              <SelectItem value="active">Aktif</SelectItem>
-              <SelectItem value="inactive">Tidak Aktif</SelectItem>
-            </SelectContent>
-          </Select>
-          {(filterStatus !== "all" || search) && (
-            <button
-              onClick={() => {
-                setFilterStatus("all");
-                setSearch("");
-              }}
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors whitespace-nowrap"
-            >
-              <X className="h-3 w-3" />
-              Reset filter
-            </button>
-          )}
-        </div>
-        {/* Hanya Kepala dan UMUM yang dapat membuat tim */}
-        {isAdminUser && (
-          <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
-            <Plus className="h-4 w-4" />
-            Tambah Tim
-          </Button>
-        )}
+      <div className="mb-6">
+        <ListToolbar
+          search={{
+            label: "Cari tim",
+            placeholder: "Cari tim...",
+            defaultValue: search,
+            live: true,
+            onSubmit: setSearch,
+          }}
+          {...selectFilters([
+            {
+              key: "status",
+              label: "Status",
+              allLabel: "Semua Status",
+              value: filterStatus,
+              onChange: setFilterStatus,
+              options: [
+                { value: "active", label: "Aktif" },
+                { value: "inactive", label: "Tidak Aktif" },
+              ],
+            },
+          ])}
+          onReset={
+            filterStatus !== "all" || search
+              ? () => {
+                  setFilterStatus("all");
+                  setSearch("");
+                }
+              : undefined
+          }
+          actions={
+            /* Hanya Kepala dan UMUM yang dapat membuat tim */
+            isAdminUser && (
+              <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
+                <Plus className="h-4 w-4" />
+                Tambah Tim
+              </Button>
+            )
+          }
+        />
       </div>
 
       {timList.length > 0 && (

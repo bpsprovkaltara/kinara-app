@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { IKUData, IKUFilters } from '@/presentation/hooks/use-iku';
 import type { CreateIKUInput, UpdateIKUInput } from '@/shared/validations/iku.validation';
-import { selectOption } from '../select-option';
+import { openFilter, selectOption } from '../select-option';
 
 const periode = { id: '00000000-0000-4000-8000-000000000030', name: 'Tahun 2026', isActive: true };
 const tim = { id: '00000000-0000-4000-8000-000000000031', name: 'Tim Survei' };
@@ -65,10 +65,22 @@ describe('halaman IKU', () => {
     expect(row.getByText('80%')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '2' }));
     expect(useList).toHaveBeenLastCalledWith(expect.objectContaining({ page: '2' }));
+    openFilter();
     await selectOption('Semua Tim', tim.name);
     expect(useList).toHaveBeenLastCalledWith(expect.objectContaining({
       periodeId: periode.id, timId: tim.id, page: '1',
     }));
+  });
+
+  it('menampilkan semua tahun, lalu Reset kembali ke tahun aktif', async () => {
+    render(<IKUPage />);
+    openFilter();
+    await selectOption(`${periode.name} (Aktif)`, 'Semua Tahun');
+    expect(useList.mock.lastCall?.[0]).not.toHaveProperty('periodeId');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(useList).toHaveBeenLastCalledWith(expect.objectContaining({ periodeId: periode.id }));
+    expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull();
   });
 
   it('mengirim kata kunci tanpa spasi tepi dan menampilkan hasil kosong', async () => {

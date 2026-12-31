@@ -10,3 +10,8 @@ export async function selectOption(triggerName: string, optionName: string) {
     fireEvent.click(option);
   });
 }
+
+/** Pilihan filter daftar berada di popover Filter milik ListToolbar. */
+export function openFilter() {
+  fireEvent.click(screen.getByRole('button', { name: /^Filter/ }));
+}

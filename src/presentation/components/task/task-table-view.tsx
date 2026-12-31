@@ -21,6 +21,7 @@ import { cn } from "@/shared/utils/cn";
 import { FADE_IN } from "@/presentation/components/shared/motion";
 import { getStatusTautanBadge } from "@/presentation/components/task/task-status-tautan";
 import { ClampedText } from "@/presentation/components/shared/clamped-text";
+import { DataTableCard } from "@/presentation/components/patterns/data-table-card";
 import { ListTable } from "@/presentation/components/shared/list-table";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { AvatarInitials } from "@/presentation/components/shared/avatar-initials";
@@ -500,124 +501,123 @@ export function TaskTableView({
   }
 
   return (
-    <Card className={cn("border-border overflow-hidden", FADE_IN)}>
-      <div className="overflow-x-auto">
-        <ListTable>
-          <TableHeader>
-            <TableRow className="bg-muted/40 hover:bg-muted/40">
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
-                Aktivitas
-              </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
-                Kegiatan / RK
-              </TableHead>
-              {!inlineMode && (
-                <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
-                  Pelaksana
-                </TableHead>
-              )}
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
-                Status
-              </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
-                Tanggal
-              </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
-                Output / Target
-              </TableHead>
-              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
-                KIPAPP
-              </TableHead>
-              <TableHead className="sticky right-0 w-12 bg-card shadow-[inset_1px_0_0_var(--color-border)] text-muted-foreground text-xs uppercase tracking-wider font-medium px-2">
-                Aksi
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {onInlineCreate && (
-              <InlineCreateRow
-                kegiatanList={kegiatanList}
-                onCreate={onInlineCreate}
-              />
-            )}
-            {tasks.length === 0 && onInlineCreate && (
-              <TableRow className="hover:bg-transparent">
-                <TableCell
-                  colSpan={7}
-                  className="px-3 py-8 text-center text-sm text-muted-foreground"
-                >
-                  Belum ada aktivitas. Mulai ketik di baris atas untuk menambah.
-                </TableCell>
-              </TableRow>
-            )}
-
-            {/* Render mode: flat atau group by tim */}
-            {groupedTasks
-              ? groupedTasks.map((group) => {
-                  const isOpen = !collapsedGroups.has(group.timId);
-                  // Kolom: Aktivitas, Kegiatan/RK, Pelaksana (kondisional), Status, Tanggal, Output/Target, KIPAPP, Aksi
-                  const colCount = inlineMode ? 7 : 8;
-                  return (
-                    <TimGroupHeader
-                      key={group.timId}
-                      timName={group.timName}
-                      colorKey={group.timId}
-                      count={group.tasks.length}
-                      open={isOpen}
-                      onOpenChange={() => toggleGroup(group.timId)}
-                      colSpan={colCount}
-                    >
-                      {group.tasks.map((task: any) =>
-                        renderTaskRow(
-                          task,
-                          kegiatanList,
-                          inlineMode,
-                          onEdit,
-                          onDelete,
-                          onPelaksanaan,
-                          onStatusChange,
-                          currentPegawaiId,
-                          showMineBadge,
-                          linkRkOptions,
-                          onLinkRk,
-                          linkingTaskId,
-                          allowMemberLink,
-                          onKirimKipapp,
-                          sendingKipappTaskId,
-                        ),
-                      )}
-                    </TimGroupHeader>
-                  );
-                })
-              : tasks.map((task: any) =>
-                  renderTaskRow(
-                    task,
-                    kegiatanList,
-                    inlineMode,
-                    onEdit,
-                    onDelete,
-                    onPelaksanaan,
-                    onStatusChange,
-                    currentPegawaiId,
-                    showMineBadge,
-                    linkRkOptions,
-                    onLinkRk,
-                    linkingTaskId,
-                    allowMemberLink,
-                    onKirimKipapp,
-                    sendingKipappTaskId,
-                  ),
-                )}
-          </TableBody>
-        </ListTable>
-      </div>
-
-      <div className="flex items-center justify-between px-6 py-3 border-t border-border">
+    <DataTableCard
+      className={FADE_IN}
+      footer={
         <p className="text-xs text-muted-foreground">
           Menampilkan {tasks.length}
           {total != null ? ` dari ${total}` : ""} aktivitas
         </p>
-      </div>
-    </Card>
+      }
+    >
+      <ListTable>
+        <TableHeader>
+          <TableRow className="bg-muted/40 hover:bg-muted/40">
+            <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
+              Aktivitas
+            </TableHead>
+            <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
+              Kegiatan / RK
+            </TableHead>
+            {!inlineMode && (
+              <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
+                Pelaksana
+              </TableHead>
+            )}
+            <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
+              Status
+            </TableHead>
+            <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
+              Tanggal
+            </TableHead>
+            <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
+              Output / Target
+            </TableHead>
+            <TableHead className="text-muted-foreground text-xs uppercase tracking-wider font-medium px-3">
+              KIPAPP
+            </TableHead>
+            <TableHead className="sticky right-0 w-12 bg-card shadow-[inset_1px_0_0_var(--color-border)] text-muted-foreground text-xs uppercase tracking-wider font-medium px-2">
+              Aksi
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {onInlineCreate && (
+            <InlineCreateRow
+              kegiatanList={kegiatanList}
+              onCreate={onInlineCreate}
+            />
+          )}
+          {tasks.length === 0 && onInlineCreate && (
+            <TableRow className="hover:bg-transparent">
+              <TableCell
+                colSpan={7}
+                className="px-3 py-8 text-center text-sm text-muted-foreground"
+              >
+                Belum ada aktivitas. Mulai ketik di baris atas untuk menambah.
+              </TableCell>
+            </TableRow>
+          )}
+
+          {/* Render mode: flat atau group by tim */}
+          {groupedTasks
+            ? groupedTasks.map((group) => {
+                const isOpen = !collapsedGroups.has(group.timId);
+                // Kolom: Aktivitas, Kegiatan/RK, Pelaksana (kondisional), Status, Tanggal, Output/Target, KIPAPP, Aksi
+                const colCount = inlineMode ? 7 : 8;
+                return (
+                  <TimGroupHeader
+                    key={group.timId}
+                    timName={group.timName}
+                    colorKey={group.timId}
+                    count={group.tasks.length}
+                    open={isOpen}
+                    onOpenChange={() => toggleGroup(group.timId)}
+                    colSpan={colCount}
+                  >
+                    {group.tasks.map((task: any) =>
+                      renderTaskRow(
+                        task,
+                        kegiatanList,
+                        inlineMode,
+                        onEdit,
+                        onDelete,
+                        onPelaksanaan,
+                        onStatusChange,
+                        currentPegawaiId,
+                        showMineBadge,
+                        linkRkOptions,
+                        onLinkRk,
+                        linkingTaskId,
+                        allowMemberLink,
+                        onKirimKipapp,
+                        sendingKipappTaskId,
+                      ),
+                    )}
+                  </TimGroupHeader>
+                );
+              })
+            : tasks.map((task: any) =>
+                renderTaskRow(
+                  task,
+                  kegiatanList,
+                  inlineMode,
+                  onEdit,
+                  onDelete,
+                  onPelaksanaan,
+                  onStatusChange,
+                  currentPegawaiId,
+                  showMineBadge,
+                  linkRkOptions,
+                  onLinkRk,
+                  linkingTaskId,
+                  allowMemberLink,
+                  onKirimKipapp,
+                  sendingKipappTaskId,
+                ),
+              )}
+        </TableBody>
+      </ListTable>
+    </DataTableCard>
   );
 }
