@@ -77,6 +77,7 @@ test.describe('lebar 390px', () => {
 
 test('Keluar mengakhiri sesi dan kembali ke halaman login', async ({ page }) => {
   await page.goto('/dashboard');
-  await page.getByRole('button', { name: 'Keluar' }).click();
+  await page.locator('[data-slot="sidebar-account"]').getByRole('button').click();
+  await page.getByRole('menuitem', { name: 'Keluar' }).click();
   await expect(page).toHaveURL(/\/login/);
 });

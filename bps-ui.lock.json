@@ -7,9 +7,9 @@
       }
     },
     "app-sidebar": {
-      "hash": "ecb062c915f3dccd",
+      "hash": "38c45b4ca1d41915",
       "files": {
-        "src/presentation/components/registry-ui/app-sidebar.tsx": "d29ee9786214bcec"
+        "src/presentation/components/registry-ui/app-sidebar.tsx": "01a0037fcaea9104"
       }
     },
     "app-topbar": {
@@ -217,9 +217,9 @@
       }
     },
     "sidebar-account": {
-      "hash": "99038e58f1dfaf0f",
+      "hash": "ce93cb080736d83f",
       "files": {
-        "src/presentation/components/registry-ui/sidebar-account.tsx": "c39a9ca839d631a3"
+        "src/presentation/components/registry-ui/sidebar-account.tsx": "e16c5d8bb5d91ad9"
       }
     },
     "skeleton": {

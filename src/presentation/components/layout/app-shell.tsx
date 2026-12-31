@@ -11,11 +11,10 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Building2, LogOut } from "lucide-react";
+import { Building2 } from "lucide-react";
 import { AppShell as RegistryAppShell } from "@/presentation/components/registry-ui/app-shell";
 import type { AppSidebarNavItem } from "@/presentation/components/registry-ui/app-sidebar";
 import { SidebarAccount } from "@/presentation/components/registry-ui/sidebar-account";
-import { Button } from "@/presentation/components/registry-ui/button";
 import { KinaraMark } from "@/presentation/components/shared/kinara-mark";
 import { KinaraWordmark } from "@/presentation/components/shared/kinara-wordmark";
 import { useIsKetuaTim } from "@/presentation/hooks/use-anggota-tim";
@@ -147,21 +146,6 @@ function initialsOf(name: string | null | undefined) {
 function AccountFooter({ collapsed }: { collapsed: boolean }) {
   const { data: session } = useSession();
   const unitKerja = session?.user?.pegawai?.unitKerja?.name || "Unit Kerja";
-  const logout = (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      // Muat ulang penuh, bukan router.push: cache data pengguna lama ikut terbuang, dan rute
-      // keluar bisa mengalihkan ke Accounts.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      onClick={() => window.location.assign("/auth/sso/logout")}
-      aria-label="Keluar"
-      className="size-8 text-sidebar-muted hover:bg-white/10 hover:text-sidebar-foreground"
-    >
-      <LogOut className="h-4 w-4" />
-    </Button>
-  );
 
   return (
     <SidebarAccount
@@ -177,8 +161,7 @@ function AccountFooter({ collapsed }: { collapsed: boolean }) {
           </p>
         )
       }
-      actions={logout}
-      collapsedActions={logout}
+      signOutHref="/auth/sso/logout"
     />
   );
 }
