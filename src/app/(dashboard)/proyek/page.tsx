@@ -378,14 +378,16 @@ export default function ProyekPage() {
 
         {activeView !== "table" && proyekList.length > 0 && (
           <SectionCard noPadding>
-            <ListPagination
-              currentCount={proyekList.length}
-              itemLabel="proyek"
-              page={page}
-              total={totalProyek}
-              totalPages={totalPages}
-              onPageChange={setPage}
-            />
+            <div className="px-6 py-3">
+              <ListPagination
+                currentCount={proyekList.length}
+                itemLabel="proyek"
+                page={page}
+                total={totalProyek}
+                totalPages={totalPages}
+                onPageChange={setPage}
+              />
+            </div>
           </SectionCard>
         )}
 
