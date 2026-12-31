@@ -5,6 +5,7 @@
  */
 
 import Link from "next/link";
+import { step } from "@/presentation/components/landing/enter";
 import { googleSignInErrorMessage } from "@/presentation/components/auth/google-sign-in-message";
 import { KinaraWordmark } from "@/presentation/components/shared/kinara-wordmark";
 import {
@@ -35,7 +36,7 @@ export default async function LoginPage({
     <div className="landing grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       {/* Tepi kiri sama dengan wadah 86rem di halaman depan, jadi logo tidak bergeser saat pindah halaman. */}
       <div className="flex flex-col px-5 sm:px-10 lg:pl-[max(2.5rem,calc((100vw-86rem)/2+2.5rem))]">
-        <header className="flex h-20 items-center">
+        <header className="enter-fade flex h-20 items-center">
           <Link
             href="/"
             className="text-navy no-underline"
@@ -51,7 +52,7 @@ export default async function LoginPage({
             <LoginSso next={safeNext} notice={notice} />
           )}
 
-          <p className="mt-8 mb-0 text-sm leading-relaxed text-steel">
+          <p className="enter-fade mt-8 mb-0 text-sm leading-relaxed text-steel">
             Dengan masuk, Anda menyetujui{" "}
             <a
               href="/kebijakan-privasi"
@@ -71,7 +72,7 @@ export default async function LoginPage({
             <LoginCloth />
           </div>
         </div>
-        <div className="px-5 py-10 sm:px-10 lg:py-12">
+        <div className="enter px-5 py-10 sm:px-10 lg:py-12" style={step(2)}>
           <p className="m-0 hidden max-w-[18ch] text-[clamp(2rem,3.4vw,3.25rem)] leading-[1.05] font-medium tracking-[-0.045em] lg:block">
             Kelola kinerja lebih terukur dan transparan.
           </p>

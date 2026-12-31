@@ -40,6 +40,40 @@
     scroll-behavior: smooth;
   }
 }
+/*
+ * Gerak masuk layar pertama (judul halaman depan, halaman login). CSS murni: teks sudah ada di HTML
+ * awal dan langsung terlihat bagi yang meminta gerak dikurangi atau bila skrip gagal dimuat.
+ * `--step` diisi `step()` dari `landing/enter.ts`; kurvanya sama dengan Motion di `landing/motion.tsx`.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .landing .enter {
+    animation: landing-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(0.1s + var(--step, 0) * 0.14s);
+  }
+  .landing .enter-fade {
+    animation: landing-fade 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  /* Gambar diam kain memudar masuk setelah terunduh, tidak muncul tiba-tiba di atas latar navy. */
+  .landing .still {
+    transition: opacity 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .landing .still:not([data-loaded]) {
+    opacity: 0;
+  }
+}
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+}
+@keyframes landing-fade {
+  from {
+    opacity: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .landing *,
   html:has(.landing)::view-transition-group(*),
@@ -71,4 +105,114 @@
 html:has(.landing)::view-transition-group(*) {
   animation-duration: 0.5s;
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/*
+ * Peralihan antarbagian. Bagian navy berawal dari benang lungsin yang belum ditenun dan berakhir dengan rumbai,
+ * jadi tidak ada batas lurus di antara keduanya. `benang.svg` dan `rumbai.svg` adalah ubin yang berulang mendatar.
+ */
+.landing {
+  --fringe: clamp(6rem, 13vw, 12rem);
+}
+/* Kain memanjang setinggi benangnya ke atas dan dipotong menurut bentuk benang itu, sehingga teksturnya menyatu. */
+.landing .woven {
+  position: absolute;
+  inset: calc(-1 * var(--fringe)) 0 0;
+  overflow: clip;
+  mask:
+    url('/landing/benang.svg') 0 0 / auto var(--fringe) repeat-x,
+    linear-gradient(#000, #000) 0 calc(var(--fringe) - 1px) / 100% 100% no-repeat;
+}
+/* Tenunan melebur ke warna dasar di atas panel tulisannya. */
+.landing .hem::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 100%;
+  height: 9rem;
+  background: linear-gradient(to top, var(--color-navy-deep), --alpha(var(--color-navy-deep) / 62%) 30%, --alpha(var(--color-navy-deep) / 20%) 65%, transparent);
+  pointer-events: none;
+}
+.landing .fringe {
+  position: absolute;
+  inset-inline: 0;
+  height: var(--fringe);
+  pointer-events: none;
+}
+.landing .fringe > span,
+.landing .fringe i {
+  position: absolute;
+  inset: 0;
+}
+/* Lebih lebar dari halaman supaya ayunannya tidak memperlihatkan ujung. */
+.landing .fringe i {
+  inset-inline: -4rem;
+  background: var(--strands) var(--shift, 0) 0 / auto 100% repeat-x;
+  /* Tiga piksel di ujungnya dipotong: pembulatan ubin memunculkan garis tipis di sana. */
+  clip-path: var(--trim);
+}
+.landing .benang {
+  --strands: url('/landing/benang.svg');
+  --trim: inset(3px 0 0);
+  bottom: 100%;
+}
+/* Lapis kedua mengisi sela-sela lapis pertama. */
+.landing .benang > :nth-child(2) {
+  --shift: 4px;
+  opacity: 0.55;
+}
+.landing .rumbai {
+  --strands: url('/landing/rumbai.svg');
+  --trim: inset(0 0 3px);
+  top: 0;
+}
+.landing .benang :is(span, i) {
+  transform-origin: 50% 100%;
+}
+.landing .rumbai :is(span, i) {
+  transform-origin: 50% 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing .fringe i {
+    animation: landing-sway 5.2s ease-in-out infinite alternate;
+  }
+  .landing .fringe > :nth-child(2) i {
+    animation-duration: 6.7s;
+    animation-delay: -2.4s;
+  }
+  @supports (animation-timeline: view()) {
+    /* Benang memanjang selagi bagiannya mendekat; tiap lapis berakhir di saat yang berbeda. */
+    .landing .fringe > span {
+      animation: landing-spin linear both;
+      animation-timeline: view(block 0% 0%);
+      animation-range: entry 0% cover 34%;
+    }
+    .landing .fringe > :nth-child(2) {
+      animation-range-end: cover 44%;
+    }
+    /* Bagian yang ditinggalkan surut sedikit, sehingga bagian berikutnya terasa datang di atasnya. */
+    .landing .recede {
+      animation: landing-recede linear both;
+      animation-timeline: view();
+      animation-range: exit 45% exit 100%;
+    }
+  }
+}
+@keyframes landing-sway {
+  from {
+    transform: skewX(-3deg);
+  }
+  to {
+    transform: skewX(3deg);
+  }
+}
+@keyframes landing-spin {
+  from {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes landing-recede {
+  to {
+    opacity: 0.2;
+    transform: translateY(-2.5rem) scale(0.985);
+  }
 }

@@ -22,9 +22,12 @@ vec3 cloth(float u, float v) {
   float deep = mix(mix(0.10, 0.82, smoothstep(0.22, 0.9, u)), 0.62, whole);
   float wide = mix(mix(2.5, 8.0, open), 11.5, whole);
   float y = mix(mix(-3.35, -0.35, smoothstep(0.26, 1.0, u)), 0.0, whole) + c * wide;
-  float wave = sin(phase + time * 0.22) + 0.42 * sin(phase * 1.83 - u * 5.0 + time * 0.16 + 1.0);
-  y += deep * 0.34 * cos(phase + time * 0.22);
-  return vec3(mix(-10.0, 10.0, u), y, deep * wave);
+  // Angin: lipatan besar berjalan ke ujung kain, riak kecil menumpang di atasnya, dan hembusannya datang dan pergi.
+  float gust = 0.80 + 0.20 * sin(time * 0.31 - u * 2.4);
+  float swing = phase - time * 0.68;
+  float wave = sin(swing) + 0.42 * sin(phase * 1.83 - u * 5.0 - time * 0.93 + 1.0) + 0.09 * sin(u * 13.0 + c * 5.0 - time * 1.7);
+  y += deep * 0.34 * cos(swing);
+  return vec3(mix(-10.0, 10.0, u), y, deep * gust * wave);
 }`;
 
 const weave = /* glsl */ `
@@ -136,7 +139,7 @@ vec3 strand(float u) {
   vec3 p = cloth(u, v);
   float free = pow(clamp(1.0 - u / ${EDGE.toFixed(2)}, 0.0, 1.0), 1.35);
   float a = hash1(index + 3.0) - 0.5, b = hash1(index + 71.0) - 0.5, c = hash1(index + 137.0);
-  p.y += free * (a * 3.3 + 0.10 * sin(time * 0.5 + c * 6.28 + u * 9.0)) + sin(u / ${EDGE.toFixed(2)} * 3.1416) * b * 0.55;
+  p.y += free * (a * 3.3 + 0.15 * sin(time * 0.9 + c * 6.28 + u * 9.0)) + sin(u / ${EDGE.toFixed(2)} * 3.1416) * b * 0.55;
   p.z += free * b * 3.0;
   return p;
 }
@@ -172,22 +175,41 @@ ${weave}
 uniform vec2 size, middle;
 uniform float progress, pitch;
 void main() {
-  vec2 at = (gl_FragCoord.xy - middle * size) / pitch;
+  vec2 uv = gl_FragCoord.xy / size;
+  // Lipatan berjalan menyerong di bawah tenunan: high tingginya, slope kemiringannya.
+  vec2 q = gl_FragCoord.xy / size.y;
+  float a = dot(q, vec2(2.7, 1.9)) - time * 0.62, b = dot(q, vec2(-1.5, 3.6)) - time * 0.47 + 1.3, c = dot(q, vec2(5.6, -2.2)) - time * 0.95;
+  float high = 0.55 * sin(a) + 0.30 * sin(b) + 0.15 * sin(c);
+  vec2 slope = 0.55 * cos(a) * vec2(2.7, 1.9) + 0.30 * cos(b) * vec2(-1.5, 3.6) + 0.15 * cos(c) * vec2(5.6, -2.2);
+  vec2 at = (gl_FragCoord.xy - middle * size) / pitch - slope * 0.9;
   // Pinggang belah ketupat berada di tengah; satu motif selesai dalam 44 baris.
   float row = floor(at.y), last = progress * 44.0 - 22.0;
   float across = (gl_FragCoord.x / size.x);
   float on = row < floor(last) ? 1.0 : row == floor(last) ? step(across, fract(last)) : 0.0;
   if (abs(row) > 21.0) on = row < 0.0 ? 1.0 : 0.0;
-  vec2 uv = gl_FragCoord.xy / size;
-  vec3 N = normalize(vec3(0.16 * sin(uv.x * 5.0 + uv.y * 2.0 + time * 0.10), 0.14 * cos(uv.y * 4.0 + time * 0.08), 1.0));
+  vec3 N = normalize(vec3(-slope * 0.24, 1.0));
   vec3 A = normalize(vec3(1.0, 0.0, -N.x)), B = normalize(vec3(0.0, 1.0, -N.y));
   vec3 sun = normalize(vec3(-0.45, 0.62, 0.62));
   vec3 color = stitch(vec2(at.x + 21.0, at.y + 62.0), on, N, A, B, normalize(vec3((0.5 - uv) * 0.7, 1.0)), sun);
-  color *= mix(0.62, 1.0, smoothstep(1.05, 0.25, length((uv - vec2(0.5, 0.55)) * vec2(1.0, 0.9))));
+  color *= mix(0.62, 1.0, smoothstep(1.05, 0.25, length((uv - vec2(0.5, 0.55)) * vec2(1.0, 0.9)))) * mix(0.70, 1.18, smoothstep(-0.75, 0.75, high));
   gl_FragColor = vec4(pow(color, vec3(0.80)), 1.0);
 }`;
 
-export default function Weave({ view, progress = 1, ground = '#f3f5f7' }: { view: View; progress?: number; ground?: string }) {
+/** Saat (detik) yang tergambar di gambar diam; adegan selalu dimulai dari sini supaya pergantiannya tidak melompat. */
+const STILL = 6;
+
+export default function Weave({
+  view,
+  progress = 1,
+  ground = '#f3f5f7',
+  spill = 0,
+}: {
+  view: View;
+  progress?: number;
+  ground?: string;
+  /** Bagian tinggi wadah yang menjuntai melewati bagiannya; bingkai kamera mengikuti sisanya. */
+  spill?: number;
+}) {
   const container = useRef<HTMLDivElement>(null);
   const goal = useRef(progress);
   const redraw = useRef<() => void>(null);
@@ -195,7 +217,7 @@ export default function Weave({ view, progress = 1, ground = '#f3f5f7' }: { view
   useEffect(() => {
     const root = container.current!;
     const uniforms = {
-      time: { value: 0 },
+      time: { value: STILL },
       whole: { value: view === 'selesai' ? 1 : 0 },
       progress: { value: goal.current },
       size: { value: new THREE.Vector2(1, 1) },
@@ -245,14 +267,16 @@ export default function Weave({ view, progress = 1, ground = '#f3f5f7' }: { view
     try {
       loop = createLoop(
         root,
-        (time, delta) => {
-          uniforms.time.value = loop.still ? 6 : time;
+        (_, delta) => {
+          if (!loop.still) uniforms.time.value += delta;
           uniforms.progress.value = approach(uniforms.progress.value, goal.current, 1.5, delta);
           loop.renderer.render(scene, camera);
         },
         (width, height) => {
-          const tall = width / height < 0.8;
-          camera.aspect = width / height;
+          const main = height * (1 - spill);
+          const tall = width / main < 0.8;
+          camera.aspect = width / main;
+          if (spill) camera.setViewOffset(width, main, 0, 0, width, height);
           // Layar tegak melihat sambungan benang dan kain, bukan seluruh panjangnya.
           camera.position.set(view === 'mulai' ? (tall ? -2.5 : 0) : 0, view === 'mulai' ? (tall ? 0.7 : 0.5) : 0, view === 'mulai' ? (tall ? 19 : 16.5) : 13);
           camera.lookAt(camera.position.x, camera.position.y - (view === 'mulai' ? 0.2 : 0), 0);
@@ -277,7 +301,7 @@ export default function Weave({ view, progress = 1, ground = '#f3f5f7' }: { view
         (material as THREE.Material).dispose();
       }
     };
-  }, [view, ground]);
+  }, [view, ground, spill]);
 
   useEffect(() => {
     goal.current = progress;
