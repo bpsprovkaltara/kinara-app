@@ -4,7 +4,7 @@
  * Fokus pengujian (lihat spesifikasi task):
  *   1. Happy path dengan fixture kecil — verifikasi kalkulasi nyata:
  *      taskPercentage, progress proyek, totalProyek, proyekBerjalan
- *   2. Fallback saat data kosong — proyekPercentage = 85, avgIkuProgress = 78
+ *   2. Data kosong atau nol tampil apa adanya, tanpa angka pengganti
  *   3. Scope role — findScopedProjects dipanggil dengan scope yang sama
  *   4. getUnitRawMetrics TIDAK dipanggil saat unitKerjaId null;
  *      dipanggil saat unitKerjaId truthy
@@ -204,36 +204,67 @@ describe('GetDashboardMetricsUseCase', () => {
       expect(result.ok).toBe(true);
       if (!result.ok) return;
 
-      // overviewScores[2].value adalah proyekPercentage = round(1/2 * 100) = 50
+      // proyekPercentage = round(1/2 * 100) = 50
       const proyekScore = result.value.overviewScores.find(s => s.label === 'Proyek');
       expect(proyekScore?.value).toBe(50);
     });
   });
 
-  // ─── 2. Fallback saat data kosong ─────────────────────────────────────────
+  // ─── 2. Data kosong atau nol tidak diganti angka lain ─────────────────────
 
-  describe('fallback saat semua data kosong', () => {
-    it('proyekPercentage fallback = 85 saat tidak ada proyek', async () => {
-      const repo = makeRepo(); // semua return []
-
-      const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_KEPALA);
+  describe('data kosong atau nol', () => {
+    it('semua skor 0 saat belum ada indikator, proyek, dan task', async () => {
+      const result = await new GetDashboardMetricsUseCase(makeRepo()).execute(SCOPE_KEPALA);
       expect(result.ok).toBe(true);
       if (!result.ok) return;
 
-      // proyekPercentage fallback = 85 (sesuai kode: : 85 saat totalProyek = 0)
-      const proyekScore = result.value.overviewScores.find(s => s.label === 'Proyek');
-      expect(proyekScore?.value).toBe(85);
+      expect(result.value.overviewScores.map(({ label, value }) => [label, value])).toEqual([
+        ['IKI JPT Capaian', 0],
+        ['Proyek', 0],
+        ['Task', 0],
+      ]);
+      expect(result.value.stats.avgIkuProgress).toBe('0%');
     });
 
-    it('avgIkuProgress fallback = 78 saat tidak ada IKU', async () => {
-      const repo = makeRepo(); // ikus = []
+    it('indikator tanpa progres tetap 0 dan ikut menurunkan rata-rata', async () => {
+      // iku-1 punya proyek dengan progres 60%; iku-2 belum punya proyek.
+      const repo = makeRepo({
+        projects: [makeProjectRow()],
+        activityRows: makeActivityGroupRows(),
+        ikus: [makeIkuRow(), { ...makeIkuRow(), id: 'iku-2', code: 'IKU-002' }],
+      });
 
       const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_KEPALA);
       expect(result.ok).toBe(true);
       if (!result.ok) return;
 
-      // avgIkuProgress fallback = 78 (sesuai kode: : 78 saat ikiJptProgress.length = 0)
-      expect(result.value.stats.avgIkuProgress).toBe('78%');
+      expect(result.value.ikiJptProgress.map((iku) => iku.progress)).toEqual([60, 0]);
+      expect(result.value.ikuAchievements.map((iku) => iku.percentage)).toEqual([60, 0]);
+      expect(result.value.stats.avgIkuProgress).toBe('30%');
+    });
+
+    it('peringkat memakai capaian asli dan hanya memuat pegawai yang punya task', async () => {
+      const repo = makeRepo({
+        activityRows: [
+          { rkAnggotaId: 'rka-1', status: 'TODO', _count: { _all: 4 } },
+          { rkAnggotaId: 'rka-2', status: 'DONE', _count: { _all: 1 } },
+          { rkAnggotaId: 'rka-2', status: 'TODO', _count: { _all: 1 } },
+        ],
+        pegawaiRows: [
+          { ...makePegawaiRow('belum-selesai'), anggotaRKAnggota: [{ rkAnggotaId: 'rka-1' }] },
+          { ...makePegawaiRow('tanpa-task'), anggotaRKAnggota: [] },
+          { ...makePegawaiRow('separuh'), anggotaRKAnggota: [{ rkAnggotaId: 'rka-2' }] },
+        ],
+      });
+
+      const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_KEPALA);
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      expect(result.value.leaderboard.map((p) => [p.rank, p.taskCompletion, p.achievement])).toEqual([
+        [1, '1/2', 50],
+        [2, '0/4', 0],
+      ]);
     });
 
     it('taskPercentage = 0% saat tidak ada aktivitas', async () => {
@@ -354,7 +385,6 @@ describe('GetDashboardMetricsUseCase', () => {
     expect(keys).toContain('recentTasks');
     expect(keys).toContain('projects');
     expect(keys).toContain('leaderboard');
-    expect(keys).toContain('heatmapData');
     expect(keys).toContain('ikuAchievements');
   });
 

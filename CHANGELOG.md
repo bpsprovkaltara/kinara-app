@@ -59,6 +59,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Pegawai types strengthened to prevent runtime data mismatches
 
 ### Fixed
+- Ringkasan dan Capaian tidak lagi menampilkan angka pengganti. Capaian IKI JPT, proyek, dan peringkat pegawai yang kosong atau 0 kini tampil 0%, sebelumnya diisi 50%, 75%, 78%, atau 85%. Skor "Target Aspek" dan tabel "Target Aspek per IKI JPT" dihapus karena angkanya dihitung dari panjang kode indikator; Kinara tidak menyimpan capaian kuantitas, kualitas, waktu, dan biaya. Peringkat pegawai hanya memuat pegawai yang punya task
 - IKU: "Semua Tahun" can be chosen again; it used to jump straight back to the active year
 - A pegawai who may no longer sign in but still has a session cookie can open `/login` again instead of being sent back to the front page
 - Stale session cookies are now actually removed over HTTPS; the browser ignored the removal of `__Secure-` cookies

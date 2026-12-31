@@ -75,13 +75,6 @@ export interface DashboardMetrics {
     name: string;
     percentage: number;
   }>;
-  heatmapData: Array<{
-    iku: string;
-    kuantitas: number;
-    kualitas: number;
-    waktu: number;
-    biaya: number;
-  }>;
   leaderboard: Array<{
     rank: number;
     name: string;

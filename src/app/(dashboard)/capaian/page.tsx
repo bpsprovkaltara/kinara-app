@@ -11,7 +11,6 @@ import {
   RingkasanCapaianSection,
   IkiJptProgressSection,
   CapaianIkiBarSection,
-  TargetAspekHeatmapSection,
   LeaderboardSection,
   ProyekAktifSection,
 } from "@/presentation/components/dashboard/dashboard-sections";
@@ -30,8 +29,6 @@ export default function CapaianPage() {
         <IkiJptProgressSection />
         <CapaianIkiBarSection />
       </div>
-
-      <TargetAspekHeatmapSection />
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <ProyekAktifSection />

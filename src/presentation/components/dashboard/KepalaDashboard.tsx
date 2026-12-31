@@ -22,7 +22,6 @@ import {
   TimSayaSection,
   TaskTerbaruSection,
   CapaianIkiBarSection,
-  TargetAspekHeatmapSection,
   LeaderboardSection,
   ProyekAktifSection,
 } from "./dashboard-sections";
@@ -68,11 +67,8 @@ export function KepalaDashboard({ session: _ }: Props) {
         </div>
       </div>
 
-      {/* Bar chart + Heatmap */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <CapaianIkiBarSection />
-        <TargetAspekHeatmapSection />
-      </div>
+      {/* Bar chart */}
+      <CapaianIkiBarSection />
 
       {/* Leaderboard */}
       <LeaderboardSection />

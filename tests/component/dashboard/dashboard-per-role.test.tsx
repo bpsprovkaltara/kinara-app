@@ -12,7 +12,7 @@ const stats = {
 };
 const metrics = { data: { stats, overviewScores: [
   { label: 'IKI JPT Capaian', value: 61, color: '' }, { label: 'Proyek', value: 25, color: '' }, { label: 'Task', value: 60, color: '' },
-], ikiJptProgress: [], teams: [], tasks: [], leaderboard: [], proyek: [], heatmap: [] } };
+], ikiJptProgress: [], teams: [], tasks: [], leaderboard: [], proyek: [] } };
 mock.module('@/presentation/hooks/use-dashboard', () => ({ useDashboardMetrics: () => ({ data: metrics, isLoading: false }) }));
 let role = 'KEPALA';
 mock.module('next-auth/react', () => ({ useSession: () => ({ data: { user: { pegawai: { role } } } }) }));
