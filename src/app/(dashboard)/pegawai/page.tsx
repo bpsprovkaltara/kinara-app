@@ -12,8 +12,6 @@ import { isAdminRole, isSuperAdminRole } from "@/shared/constants/role.constants
 import { useRouter } from "next/navigation";
 import {
   Plus,
-  Search,
-  SlidersHorizontal,
   Users2,
   Loader2,
   Eye,
@@ -24,25 +22,20 @@ import {
   Trash2,
   AlertTriangle,
 } from "lucide-react";
+import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
+import { selectFilters } from "@/presentation/components/shared/select-filters";
+import { ListPagination } from "@/presentation/components/shared/list-pagination";
 
 import { ClampedText } from "@/presentation/components/shared/clamped-text";
 import { ListTable } from "@/presentation/components/shared/list-table";
 import { Badge } from "@/presentation/components/registry-ui/badge";
 import { Button } from "@/presentation/components/registry-ui/button";
-import { Input } from "@/presentation/components/registry-ui/input";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/presentation/components/registry-ui/tooltip";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/presentation/components/registry-ui/select";
 import {
   TableBody,
   TableCell,
@@ -159,109 +152,68 @@ export default function PegawaiPage() {
           </section>
         )}
 
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="relative w-full sm:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-content-tertiary" aria-hidden="true" />
-              <Input
-                placeholder="Cari nama/NIP..."
-                aria-label="Cari nama/NIP"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
+        <ListToolbar
+          search={{
+            label: "Cari nama/NIP",
+            placeholder: "Cari nama/NIP...",
+            defaultValue: searchQuery,
+            live: true,
+            onSubmit: (value) => {
+              setSearchQuery(value);
+              setPage(1);
+            },
+          }}
+          {...selectFilters([
+            {
+              key: "status",
+              label: "Status",
+              allLabel: "Semua Status",
+              value: filterStatus || "all",
+              onChange: (v) => {
+                setFilterStatus(v === "all" ? "" : v);
+                setPage(1);
+              },
+              options: STATUS_PEGAWAI_OPTIONS,
+            },
+            {
+              key: "jabatan",
+              label: "Jenis Jabatan",
+              allLabel: "Semua Jabatan",
+              value: filterJenisJabatan || "all",
+              onChange: (v) => {
+                setFilterJenisJabatan(v === "all" ? "" : v);
+                setPage(1);
+              },
+              options: JENIS_JABATAN_OPTIONS,
+            },
+          ])}
+          onReset={
+            filterStatus || filterJenisJabatan || searchQuery
+              ? () => {
+                  setFilterStatus("");
+                  setFilterJenisJabatan("");
                   setPage(1);
-                }}
-                className="pl-9"
-              />
-            </div>
-            <Select
-              value={filterStatus}
-              onValueChange={(v) => {
-                setFilterStatus(v === "ALL" ? "" : v);
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="w-36 data-[placeholder]:text-content-secondary" aria-label="Filter status">
-                <SlidersHorizontal className="h-4 w-4 mr-1 text-content-tertiary" aria-hidden="true" />
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">Semua Status</SelectItem>
-                {STATUS_PEGAWAI_OPTIONS.map((s) => (
-                  <SelectItem key={s.value} value={s.value}>
-                    {s.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select
-              value={filterJenisJabatan}
-              onValueChange={(v) => {
-                setFilterJenisJabatan(v === "ALL" ? "" : v);
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="w-44 data-[placeholder]:text-content-secondary" aria-label="Filter jenis jabatan">
-                <SelectValue placeholder="Jenis Jabatan" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">Semua Jabatan</SelectItem>
-                {JENIS_JABATAN_OPTIONS.map((j) => (
-                  <SelectItem key={j.value} value={j.value}>
-                    {j.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {syncStatus?.readOnly === false && (
-            <Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />Tambah Pegawai</Button>
-          )}
-        </div>
+                  setSearchQuery("");
+                }
+              : undefined
+          }
+          actions={
+            syncStatus?.readOnly === false && (
+              <Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />Tambah Pegawai</Button>
+            )
+          }
+        />
 
-        {/* Table */}
         <DataTableCard
           footer={
-            <>
-              <p className="text-xs text-content-secondary">
-                Menampilkan {pegawaiList.length} dari {totalPegawai} pegawai
-              </p>
-              <nav aria-label="Paginasi pegawai" className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="text-xs"
-                >
-                  Sebelumnya
-                </Button>
-                {Array.from(
-                  { length: Math.min(totalPages, 5) },
-                  (_, i) => i + 1,
-                ).map((p) => (
-                  <Button
-                    key={p}
-                    variant={p === page ? "default" : "ghost"}
-                    size="sm"
-                    className="text-xs h-8 w-8 p-0"
-                    aria-current={p === page ? "page" : undefined}
-                    onClick={() => setPage(p)}
-                  >
-                    {p}
-                  </Button>
-                ))}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="text-xs"
-                >
-                  Selanjutnya
-                </Button>
-              </nav>
-            </>
+            <ListPagination
+              currentCount={pegawaiList.length}
+              itemLabel="pegawai"
+              page={page}
+              total={totalPegawai}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
           }
         >
           {/* Kosong/galat di luar tabel agar tidak ikut tergulir horizontal di layar sempit. */}

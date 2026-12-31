@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { RKKetua } from '@/presentation/hooks/use-rk-ketua';
 import { mockPageApi, renderPage } from './render-page';
-import { selectOption } from '../select-option';
+import { openFilter, selectOption } from '../select-option';
 
 const tim = { id: '00000000-0000-4000-8000-000000000060', name: 'Tim Pendataan' };
 const timLain = { id: '00000000-0000-4000-8000-000000000061', name: 'Tim Evaluasi' };
@@ -43,12 +43,13 @@ describe('halaman RK Ketua', () => {
     const row = within(await screen.findByRole('row', { name: /Rencana Pendataan/ }));
     expect(row.getByText('Diajukan')).toBeTruthy();
     const search = screen.getByPlaceholderText('Cari RK Ketua...');
-    fireEvent.change(search, { target: { value: 'CAKUPAN' } });
-    expect(screen.getByRole('row', { name: /Rencana Pendataan/ })).toBeTruthy();
     fireEvent.change(search, { target: { value: 'tidak ada' } });
-    expect(screen.getByText('Tidak ditemukan data yang sesuai dengan pencarian.')).toBeTruthy();
+    expect(await screen.findByText('Tidak ditemukan data yang sesuai dengan pencarian.')).toBeTruthy();
+    fireEvent.change(search, { target: { value: 'CAKUPAN' } });
+    expect(await screen.findByRole('row', { name: /Rencana Pendataan/ })).toBeTruthy();
     fireEvent.change(search, { target: { value: '' } });
 
+    openFilter();
     await selectOption('Semua IKU', 'IKU-02 - Cakupan Pendataan');
     await selectOption('Semua Tim', 'Tim Evaluasi');
 

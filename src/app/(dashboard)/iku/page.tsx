@@ -7,7 +7,10 @@
  */
 
 import { useState, useMemo, useEffect } from "react";
-import { Plus, Search, Pencil, Trash2, FileText, Target, Loader2 } from "lucide-react";
+import { Plus, Pencil, Trash2, FileText, Target, Loader2 } from "lucide-react";
+import { ListToolbar } from "@/presentation/components/patterns/list-toolbar";
+import { selectFilters } from "@/presentation/components/shared/select-filters";
+import { DataTableCard } from "@/presentation/components/patterns/data-table-card";
 import { cn } from "@/shared/utils/cn";
 
 import { StatStrip } from "@/presentation/components/shared/stat-strip";
@@ -18,7 +21,6 @@ import { ListPagination } from "@/presentation/components/shared/list-pagination
 import { Badge } from "@/presentation/components/registry-ui/badge";
 import { Button } from "@/presentation/components/registry-ui/button";
 import { ConfirmDialog } from "@/presentation/components/registry-ui/confirm-action-dialog";
-import { Card } from "@/presentation/components/registry-ui/card";
 import { Input } from "@/presentation/components/registry-ui/input";
 import { Label } from "@/presentation/components/registry-ui/label";
 import {
@@ -62,7 +64,6 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CreateIKUSchema, UpdateIKUSchema, type CreateIKUInput, type UpdateIKUInput } from "@/shared/validations/iku.validation";
 import { FormError } from "@/presentation/components/ui/form-error";
-import { useDebouncedValue } from "@/presentation/hooks/use-debounced-value";
 
 const PAGE_LIMIT = 20;
 
@@ -523,36 +524,27 @@ export default function IKUPage() {
   const [editItem, setEditItem] = useState<IKU | null>(null);
   const [deleteItem, setDeleteItem] = useState<IKU | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const debouncedSearch = useDebouncedValue(searchQuery.trim(), 300);
   const [filterTimId, setFilterTimId] = useState<string>("all");
-  const [filterPeriodeId, setFilterPeriodeId] = useState<string>("all");
+  const [periodeDipilih, setPeriodeDipilih] = useState<string>();
   const [page, setPage] = useState(1);
 
   const { data: periodeResPage } = usePeriodeList();
   const periodeListPage = useMemo(() => periodeResPage?.data ?? [], [periodeResPage?.data]);
 
-  // Set default active period for filter
-  useEffect(() => {
-    if (filterPeriodeId === "all" && periodeListPage.length > 0) {
-      const activePeriode = periodeListPage.find((p) => p.isActive);
-      if (activePeriode) {
-        setFilterPeriodeId(activePeriode.id);
-      } else {
-        setFilterPeriodeId(periodeListPage[0].id);
-      }
-    }
-  }, [periodeListPage, filterPeriodeId]);
+  // Bawaan: periode aktif. "Semua Tahun" tetap bisa dipilih.
+  const periodeBawaan = (periodeListPage.find((p) => p.isActive) ?? periodeListPage[0])?.id ?? "all";
+  const filterPeriodeId = periodeDipilih ?? periodeBawaan;
 
   // Build API filters from selected dropdowns
   const apiFilters = useMemo(() => {
     const filters: Record<string, string | undefined> = {};
     if (filterTimId !== "all") filters.timId = filterTimId;
     if (filterPeriodeId !== "all") filters.periodeId = filterPeriodeId;
-    if (debouncedSearch) filters.search = debouncedSearch;
+    if (searchQuery) filters.search = searchQuery;
     filters.page = String(page);
     filters.limit = String(PAGE_LIMIT);
     return filters;
-  }, [debouncedSearch, filterPeriodeId, filterTimId, page]);
+  }, [searchQuery, filterPeriodeId, filterTimId, page]);
 
   const { data: ikuRes, isLoading } = useIKUList(apiFilters);
   const { data: timRes } = useTimList();
@@ -564,7 +556,7 @@ export default function IKUPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, filterPeriodeId, filterTimId]);
+  }, [searchQuery, filterPeriodeId, filterTimId]);
 
   // Stats
   const stats = useMemo(() => {
@@ -583,57 +575,51 @@ export default function IKUPage() {
   return (
     <>
       <div className="space-y-6">
-        {/* Search, Filter & Actions */}
-        <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-content-secondary" />
-              <Input
-                placeholder="Cari IKU..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 w-full sm:w-64 border-border-subtle rounded-lg"
-              />
-            </div>
-            <Select value={filterPeriodeId} onValueChange={setFilterPeriodeId}>
-              <SelectTrigger aria-label="Filter tahun" className={cn(
-                "w-full sm:w-[180px] border-border-subtle rounded-lg transition-colors",
-                filterPeriodeId !== "all" && "border-primary bg-surface-sunken"
-              )}>
-                <SelectValue placeholder="Semua Tahun" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua Tahun</SelectItem>
-                {periodeListPage.map((periode) => (
-                  <SelectItem key={periode.id} value={periode.id}>
-                    {periode.name} {periode.isActive && "(Aktif)"}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select value={filterTimId} onValueChange={setFilterTimId}>
-              <SelectTrigger aria-label="Filter tim" className={cn(
-                "w-full sm:w-[180px] border-border-subtle rounded-lg transition-colors",
-                filterTimId !== "all" && "border-primary bg-surface-sunken"
-              )}>
-                <SelectValue placeholder="Semua Tim" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua Tim</SelectItem>
-                {timList.map((tim) => (
-                  <SelectItem key={tim.id} value={tim.id}>
-                    {tim.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
-            <Plus className="h-4 w-4" />
-            Tambah IKU
-          </Button>
-        </div>
+        <ListToolbar
+          search={{
+            label: "Cari IKU",
+            placeholder: "Cari IKU...",
+            defaultValue: searchQuery,
+            live: true,
+            onSubmit: setSearchQuery,
+          }}
+          {...selectFilters([
+            {
+              key: "tahun",
+              label: "Periode",
+              allLabel: "Semua Tahun",
+              value: filterPeriodeId,
+              onChange: setPeriodeDipilih,
+              options: periodeListPage.map((p) => ({
+                value: p.id,
+                label: p.isActive ? `${p.name} (Aktif)` : p.name,
+              })),
+            },
+            {
+              key: "tim",
+              label: "Tim",
+              allLabel: "Semua Tim",
+              value: filterTimId,
+              onChange: setFilterTimId,
+              options: timList.map((tim) => ({ value: tim.id, label: tim.name })),
+            },
+          ])}
+          onReset={
+            filterPeriodeId !== periodeBawaan || filterTimId !== "all" || searchQuery
+              ? () => {
+                  setPeriodeDipilih(undefined);
+                  setFilterTimId("all");
+                  setSearchQuery("");
+                }
+              : undefined
+          }
+          actions={
+            <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
+              <Plus className="h-4 w-4" />
+              Tambah IKU
+            </Button>
+          }
+        />
 
         {ikuList.length > 0 && (
           <StatStrip
@@ -647,8 +633,20 @@ export default function IKUPage() {
           />
         )}
 
-        {/* Table */}
-        <Card variant="surface" className="overflow-hidden">
+        <DataTableCard
+          footer={
+            ikuList.length > 0 && (
+              <ListPagination
+                currentCount={ikuList.length}
+                itemLabel="IKU"
+                page={page}
+                total={total}
+                totalPages={totalPages}
+                onPageChange={setPage}
+              />
+            )
+          }
+        >
           {isLoading ? (
             <div className="flex items-center justify-center py-16">
               <Loader2 className="h-6 w-6 animate-spin text-content-secondary" />
@@ -673,117 +671,103 @@ export default function IKUPage() {
               }
             />
           ) : (
-            <div className="overflow-x-auto">
-              <ListTable>
-                <TableHeader>
-                  <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
-                      Nama IKU
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
-                      Tim
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28 text-center">
-                      Target
-                    </TableHead>
-                    <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-24 text-center">
-                      RK Ketua
-                    </TableHead>
-                    <TableHead className="px-3 w-12" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {ikuList.map((iku) => (
-                    <TableRow key={iku.id} className="hover:bg-surface-canvas/50">
-                      <TableCell className="px-3 py-4">
-                        <div className="min-w-48">
-                          <ClampedText textClassName="font-medium text-content-primary">
-                            {iku.name}
-                            {iku.description && (
-                              <span className="mt-0.5 block text-xs font-normal text-content-secondary">{iku.description}</span>
-                            )}
-                          </ClampedText>
-                          <p className="mt-0.5 text-xs text-content-secondary">{iku.code}</p>
+            <ListTable>
+              <TableHeader>
+                <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
+                    Nama IKU
+                  </TableHead>
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
+                    Tim
+                  </TableHead>
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-28 text-center">
+                    Target
+                  </TableHead>
+                  <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-24 text-center">
+                    RK Ketua
+                  </TableHead>
+                  <TableHead className="px-3 w-12" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {ikuList.map((iku) => (
+                  <TableRow key={iku.id} className="hover:bg-surface-canvas/50">
+                    <TableCell className="px-3 py-4">
+                      <div className="min-w-48">
+                        <ClampedText textClassName="font-medium text-content-primary">
+                          {iku.name}
+                          {iku.description && (
+                            <span className="mt-0.5 block text-xs font-normal text-content-secondary">{iku.description}</span>
+                          )}
+                        </ClampedText>
+                        <p className="mt-0.5 text-xs text-content-secondary">{iku.code}</p>
+                      </div>
+                    </TableCell>
+                    <TableCell data-label="Tim" className="px-3 py-4">
+                      {iku.tim?.name ? (
+                        <p className="min-w-28 text-sm text-content-primary">
+                          {iku.tim.name}
+                        </p>
+                      ) : (
+                        <span className="text-xs text-content-secondary">
+                          Tidak ada tim
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell data-label="Target" className="px-3 py-4 text-center">
+                      <Badge
+                        variant="outline"
+                        className="bg-feedback-info-bg text-feedback-info border-feedback-info/30 rounded-full text-xs font-semibold"
+                      >
+                        {iku.target}%
+                      </Badge>
+                    </TableCell>
+                    <TableCell data-label="RK Ketua" className="px-3 py-4 text-center">
+                      <Badge
+                        variant="outline"
+                        className="bg-surface-sunken text-content-secondary border-border-default rounded-full text-[11px]"
+                      >
+                        {iku._count?.rkKetua ?? 0}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="px-3 py-4">
+                      <TooltipProvider delayDuration={300}>
+                        <div className="flex items-center gap-1">
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button aria-label="Edit IKU"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-surface-sunken"
+                                onClick={() => setEditItem(iku)}
+                              >
+                                <Pencil className="h-3.5 w-3.5 text-content-secondary" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Edit</TooltipContent>
+                          </Tooltip>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button aria-label="Hapus IKU"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-feedback-danger-bg"
+                                onClick={() => setDeleteItem(iku)}
+                              >
+                                <Trash2 className="h-3.5 w-3.5 text-feedback-danger" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Hapus</TooltipContent>
+                          </Tooltip>
                         </div>
-                      </TableCell>
-                      <TableCell data-label="Tim" className="px-3 py-4">
-                        {iku.tim?.name ? (
-                          <p className="min-w-28 text-sm text-content-primary">
-                            {iku.tim.name}
-                          </p>
-                        ) : (
-                          <span className="text-xs text-content-secondary">
-                            Tidak ada tim
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell data-label="Target" className="px-3 py-4 text-center">
-                        <Badge
-                          variant="outline"
-                          className="bg-feedback-info-bg text-feedback-info border-feedback-info/30 rounded-full text-xs font-semibold"
-                        >
-                          {iku.target}%
-                        </Badge>
-                      </TableCell>
-                      <TableCell data-label="RK Ketua" className="px-3 py-4 text-center">
-                        <Badge
-                          variant="outline"
-                          className="bg-surface-sunken text-content-secondary border-border-default rounded-full text-[11px]"
-                        >
-                          {iku._count?.rkKetua ?? 0}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="px-3 py-4">
-                        <TooltipProvider delayDuration={300}>
-                          <div className="flex items-center gap-1">
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button aria-label="Edit IKU"
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-surface-sunken"
-                                  onClick={() => setEditItem(iku)}
-                                >
-                                  <Pencil className="h-3.5 w-3.5 text-content-secondary" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Edit</TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button aria-label="Hapus IKU"
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8 opacity-50 hover:opacity-100 hover:bg-feedback-danger-bg"
-                                  onClick={() => setDeleteItem(iku)}
-                                >
-                                  <Trash2 className="h-3.5 w-3.5 text-feedback-danger" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Hapus</TooltipContent>
-                            </Tooltip>
-                          </div>
-                        </TooltipProvider>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </ListTable>
-            </div>
+                      </TooltipProvider>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </ListTable>
           )}
-
-          {/* Footer */}
-          {ikuList.length > 0 && (
-            <ListPagination
-              currentCount={ikuList.length}
-              itemLabel="IKU"
-              page={page}
-              total={total}
-              totalPages={totalPages}
-              onPageChange={setPage}
-            />
-          )}
-        </Card>
+        </DataTableCard>
 
         {/* Dialogs */}
         <CreateIKUDialog open={createOpen} onOpenChange={setCreateOpen} />

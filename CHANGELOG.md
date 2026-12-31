@@ -30,6 +30,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Changed
 - Halaman depan dan login: judul pembuka, kartu masuk SSO (judul, tombol SSO, tautan akses admin darurat) dan formulir lokal naik masuk lewat CSS, jadi teksnya langsung terlihat tanpa menunggu skrip animasi; gambar kain memudar masuk setelah terunduh. Mati bila pengguna meminta gerak dikurangi.
 - Halaman depan: kain tenun kini berayun dan lipatannya berjalan di semua bagian, dan antarbagian tidak lagi terpotong garis lurus. Kain pembuka menjuntai ke bagian berikutnya, bagian gelap berawal dari benang lungsin dan berakhir dengan rumbai. Mati bila pengguna meminta gerak dikurangi. Garis penghubung aktivitas ke sasaran kini juga tampil pada mode itu; sebelumnya tidak pernah muncul.
+- List pages (IKU, RK Ketua, RK Anggota, Kegiatan, Bahan, Tim, Pegawai) share one toolbar and table card: filters sit behind a **Filter** button, active ones show as removable badges, and Reset clears them
 - Logo Kinara kini menyatu dengan namanya: K dari simbol langsung disambung "inara" setebal batang K. Dipakai di halaman depan, login, sidebar, dan aplikasi ponsel `/m`; simbolnya saja tetap dipakai di sidebar terlipat dan ikon aplikasi
 - Pegawai on leave (`CUTI`) can sign in and keep their session, on the web and with a mobile Bearer token. The Menara sync creates new accounts active, and a sync conflict no longer delays revoking access from a `CUTI` pegawai who leaves
 - "Buka & Login KIPAPP" closes the KIPAPP tab by itself once the account matches and brings the user back to Kinara
@@ -58,6 +59,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Pegawai types strengthened to prevent runtime data mismatches
 
 ### Fixed
+- IKU: "Semua Tahun" can be chosen again; it used to jump straight back to the active year
 - A pegawai who may no longer sign in but still has a session cookie can open `/login` again instead of being sent back to the front page
 - Stale session cookies are now actually removed over HTTPS; the browser ignored the removal of `__Secure-` cookies
 - KIPAPP imports run by several people at once no longer reject each other's entries; writes now queue
