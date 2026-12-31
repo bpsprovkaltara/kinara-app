@@ -169,4 +169,17 @@ export class GoogleDriveConnectionService {
     this.tokenCache.delete(connection.id);
     return true;
   }
+
+  /** Memutus koneksi semua pegawai yang tidak lagi boleh masuk; satu kegagalan tidak menahan yang lain. */
+  async disconnectIneligible(): Promise<{ failed: number }> {
+    let failed = 0;
+    for (const pegawaiId of await this.deps.connections.findIneligiblePegawaiIds()) {
+      try {
+        await this.disconnect(pegawaiId);
+      } catch {
+        failed += 1;
+      }
+    }
+    return { failed };
+  }
 }

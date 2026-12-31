@@ -60,3 +60,11 @@ _Avoid_: catatan belum tertaut, rekonsiliasi
 **Bukti dukung**:
 Berkas atau tautan yang menunjukkan satu aktivitas dikerjakan, dan disetujui atau ditolak ketua tim. Foto adalah salah satu jenisnya.
 _Avoid_: lampiran, bahan
+
+**Akun masuk**:
+Akun Google yang ditautkan pegawai di Accounts untuk masuk. Tidak menentukan ke mana bukti dukung disimpan.
+_Avoid_: akun Google (tanpa keterangan)
+
+**Akun Drive**:
+Akun Google tempat berkas bukti dukung baru seorang pegawai disimpan. Boleh berbeda dari akun masuk; satu pegawai hanya punya satu pada satu waktu, dan satu akun tidak dipakai bersama pegawai aktif lain.
+_Avoid_: akun Google (tanpa keterangan), Drive kantor

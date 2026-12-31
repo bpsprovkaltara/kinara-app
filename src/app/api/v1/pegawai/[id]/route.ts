@@ -11,6 +11,7 @@ import {
   resolveUpdatePegawaiUseCase,
   resolveDeletePegawaiUseCase,
 } from '@/application/composition/pegawai';
+import { revokeIneligibleDriveConnections } from '@/application/composition/google-drive';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
 import { NotFoundError } from '@/application/errors/NotFoundError';
@@ -77,6 +78,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     const useCase = resolveUpdatePegawaiUseCase();
     const result = unwrap(await useCase.execute({ id, data: validation.data }));
+    if ('status' in validation.data) await revokeIneligibleDriveConnections();
 
 
     await invalidateDashboardAndSearch();
@@ -105,6 +107,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     const { pegawai: target } = unwrap(await resolveGetPegawaiUseCase().execute({ id }));
     assertCanManageRoles(session, target.role);
     unwrap(await resolveDeletePegawaiUseCase().execute({ id }));
+    await revokeIneligibleDriveConnections();
     await invalidateDashboardAndSearch();
     return NextResponse.json({ success: true });
   });

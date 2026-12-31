@@ -91,7 +91,8 @@ export default function KebijakanPrivasiPage() {
         <p>
           Anda bisa menekan <strong>Putuskan</strong> pada bagian Google Drive di drawer bukti dukung. Kinara lalu mencabut
           izinnya di Google dan menghapus token yang tersimpan. Anda juga bisa mencabut akses Kinara kapan saja dari
-          halaman <strong>Keamanan</strong> akun Google Anda.
+          halaman <strong>Keamanan</strong> akun Google Anda. Bila akun Kinara Anda dinonaktifkan, Kinara memutus koneksi ini
+          secara otomatis.
         </p>
         <p>
           Memutus koneksi tidak menghapus berkas yang sudah ada di Drive Anda, dan tautan bukti dukung yang sudah tersimpan

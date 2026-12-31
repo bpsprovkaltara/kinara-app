@@ -7,6 +7,7 @@ import { auth } from '@/infrastructure/auth/auth';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { isKepalaOrUmum } from '@/application/policies/role-policy';
 import { getMenaraSyncStatus, resolveMenaraSyncService } from '@/application/composition/menara-sync';
+import { revokeIneligibleDriveConnections } from '@/application/composition/google-drive';
 import { menaraSyncRequestSchema } from '@/shared/validations/menara-sync.validation';
 import { ok } from '@/interface-adapters/http/api-response';
 
@@ -42,5 +43,8 @@ export async function POST(request: NextRequest) {
       ? await service.runIncremental()
       : await service.runSnapshot({ dryRun: 'dryRun' in parsed.data });
     return ok(result);
-  } catch (error) { return syncError(error); }
+  } catch (error) { return syncError(error); } finally {
+    // Sinkronisasi yang gagal di tengah jalan bisa sudah menonaktifkan sebagian pegawai.
+    if (!('dryRun' in parsed.data)) await revokeIneligibleDriveConnections();
+  }
 }

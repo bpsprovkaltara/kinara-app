@@ -30,6 +30,19 @@ export function resolveGoogleDriveConnectionService(): GoogleDriveConnectionServ
   return deps ? new GoogleDriveConnectionService(deps) : null;
 }
 
+/**
+ * Mencabut izin Drive pegawai yang sudah nonaktif. Dipanggil sesudah status pegawai tersimpan, jadi
+ * tidak pernah melempar; yang gagal dicoba lagi pada sinkronisasi Menara berikutnya.
+ */
+export async function revokeIneligibleDriveConnections(): Promise<void> {
+  try {
+    const result = await resolveGoogleDriveConnectionService()?.disconnectIneligible();
+    if (result?.failed) console.error('[google-drive] pencabutan izin pegawai nonaktif gagal:', result.failed);
+  } catch (error) {
+    console.error('[google-drive] pencabutan izin pegawai nonaktif gagal:', error instanceof Error ? error.name : 'galat');
+  }
+}
+
 export function resolveDriveEvidenceStorage(): GoogleDriveEvidenceStorage | null {
   const deps = googleDeps();
   return deps ? new GoogleDriveEvidenceStorage({ ...deps, drive: new GoogleDriveClient() }) : null;

@@ -105,6 +105,7 @@ The Drive upload is off until `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SEC
 - In Google Cloud, enable the Google Drive API and create an OAuth **Web application** client whose authorised redirect URI is exactly `https://<domain>/api/v1/google-drive/callback`.
 - Configure the consent screen with the `openid`, `email` and `https://www.googleapis.com/auth/drive.file` scopes only, and **publish it to production**. In Testing status Google limits the app to listed test users and expires Drive refresh tokens after 7 days.
 - Keep `GOOGLE_TOKEN_ENC_KEY` stable. Rotating it makes stored Drive connections unreadable; affected pegawai see "Sambungkan ulang" and reconnect.
+- Drive access is revoked automatically once a pegawai can no longer sign in (account off, status other than `AKTIF`/`CUTI`, or deleted), right after changes on the Pegawai page and after every Menara sync. Reactivated pegawai must connect Drive again.
 - Smoke test: connect Drive from the bukti dukung drawer on `/task`, upload one file, open the saved link in a private window (it must open as view-only), delete the bukti with **Hapus** (the file must disappear from Drive), then press **Putuskan**.
 
 See [ADR 0009](decisions/0009-bukti-dukung-di-google-drive-pegawai.md).
