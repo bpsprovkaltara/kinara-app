@@ -105,6 +105,9 @@ test.describe('halaman depan desktop', () => {
     await expect(heroButton(page)).toHaveCSS('opacity', '1');
     await jumpTo(heading(page, 'Setiap aktivitas punya sasaran yang jelas.'));
     await wait(1_200);
+    const threads = page.locator('main svg [style*="clip-path"], main svg[style*="clip-path"]');
+    expect(await threads.count()).toBeGreaterThan(0);
+    for (const thread of await threads.all()) await expect(thread).toHaveCSS('clip-path', /^inset\(0(%|px)?( 0(%|px)?)*\)$/);
     await shot(page, 'landing-13-gerak-dikurangi');
   });
 });

@@ -11,10 +11,27 @@ import { KinaraMark } from '@/presentation/components/shared/kinara-mark';
 import { KinaraWordmark } from '@/presentation/components/shared/kinara-wordmark';
 import { Cloth } from './cloth';
 import { EASE, fade, group, inView, MotionRoot, nudge, rise, Swap } from './motion';
+import { step } from './enter';
 import { useWebGL } from './use-webgl';
 
 const wrap = 'mx-auto max-w-[86rem] px-5 sm:px-10';
 const heading = 'text-[clamp(2.25rem,4.6vw,4.25rem)] leading-[1.03]';
+
+/** Ujung kain di batas bagian: benang lungsin yang belum ditenun di atas, rumbai bersimpul di bawah. Gerak dan warnanya di `landing.css`. */
+function Fringe({ end }: { end: 'benang' | 'rumbai' }) {
+  return (
+    <div aria-hidden className={cn('fringe', end)}>
+      <span>
+        <i />
+      </span>
+      {end === 'benang' && (
+        <span>
+          <i />
+        </span>
+      )}
+    </div>
+  );
+}
 
 /* ------------------------------------------------------------ Dari aktivitas ke IKU */
 
@@ -52,6 +69,7 @@ function Cascade() {
   const [seen, setSeen] = useState(false);
   const [first, setFirst] = useState(true);
   // `reducedMotion="user"` hanya menahan transform; tarikan benang memakai clip-path, jadi diatur sendiri.
+  // Durasinya nol, bukan tanpa varian: HTML dari server sudah menyembunyikan benangnya.
   const still = useReducedMotion();
   const { project, who } = TASKS[at];
   const { target, lead, name } = PROJECTS[project];
@@ -64,7 +82,8 @@ function Cascade() {
     return `M0 ${taskY(index)}${bend(0, taskY(index), 40, y)}L58 ${y}${bend(58, y, 100, end)}`;
   };
   return (
-    <section className={cn(wrap, 'py-24')}>
+    // Jarak atasnya memuat ujung kain pembuka yang menjuntai dari bagian sebelumnya.
+    <section className={cn(wrap, 'recede relative pt-[31dvh] pb-24')}>
       <m.div {...inView()} variants={group(0.12)} className="flex flex-wrap items-end justify-between gap-x-16 gap-y-6">
         <m.h2 variants={rise} className={cn(heading, 'max-w-[18ch]')}>
           Setiap aktivitas punya sasaran yang jelas.
@@ -104,7 +123,7 @@ function Cascade() {
           <m.svg
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
-            variants={still ? undefined : drawn(0.25, 1.6)}
+            variants={still ? drawn(0, 0) : drawn(0.25, 1.6)}
             className="absolute inset-0 size-full overflow-visible"
           >
             {TASKS.map((task, index) => (
@@ -123,7 +142,7 @@ function Cascade() {
             key={at}
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
-            variants={still ? undefined : drawn(first ? 1.1 : 0, 0.9)}
+            variants={still ? drawn(0, 0) : drawn(first ? 1.1 : 0, 0.9)}
             initial="hidden"
             animate={seen ? 'show' : 'hidden'}
             className="absolute inset-0 size-full overflow-visible"
@@ -219,8 +238,8 @@ function Views() {
   const change = (next: View) => (document.startViewTransition ? void document.startViewTransition(() => flushSync(() => setView(next))) : setView(next));
 
   return (
-    <section className="bg-paper">
-      <m.div {...inView(0.2)} variants={group(0.12)} className={cn(wrap, 'py-24 lg:py-28')}>
+    <section className="bg-linear-to-b from-ground to-paper to-[24rem]">
+      <m.div {...inView(0.2)} variants={group(0.12)} className={cn(wrap, 'recede pt-24 pb-[calc(6rem+var(--fringe))] lg:pt-28')}>
         <m.h2 variants={rise} className={cn(heading, 'max-w-[18ch]')}>
           Pekerjaan yang sama, dilihat sesuai kebutuhan.
         </m.h2>
@@ -371,16 +390,19 @@ const FLOW = [
 function Evidence({ ready }: { ready: boolean }) {
   const [at, setAt] = useState(0);
   return (
-    <section className="on-navy relative flex min-h-[min(100dvh,62rem)] flex-col justify-end overflow-clip bg-navy-deep text-white">
-      <Cloth
-        still="/landing/tenun-dekat.webp"
-        upright="/landing/tenun-dekat-ponsel.webp"
-        ready={ready}
-        view="dekat"
-        progress={(at + 1) / FLOW.length}
-        ground="#0a1c30"
-      />
-      <div className="relative bg-navy-deep">
+    <section className="on-navy relative flex min-h-[min(100dvh,62rem)] flex-col justify-end text-white">
+      <Fringe end="benang" />
+      <div className="woven">
+        <Cloth
+          still="/landing/tenun-dekat.webp"
+          upright="/landing/tenun-dekat-ponsel.webp"
+          ready={ready}
+          view="dekat"
+          progress={(at + 1) / FLOW.length}
+          ground="#0a1c30"
+        />
+      </div>
+      <div className="hem relative bg-navy-deep">
         <m.div
           {...inView()}
           variants={group(0.15)}
@@ -435,9 +457,11 @@ function Evidence({ ready }: { ready: boolean }) {
 
 function Report() {
   return (
-    <section className="overflow-clip">
-      <div className={cn(wrap, 'grid items-start gap-14 pt-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:pt-32')}>
-        <m.div {...inView()} variants={group(0.12)} className="lg:sticky lg:top-24 lg:pb-32">
+    <section className="relative">
+      {/* Milik bagian ini, bukan bagian navy di atasnya: Chrome kadang mewarnai lapisannya navy bila berada di sana. */}
+      <Fringe end="rumbai" />
+      <div className={cn(wrap, 'grid items-start gap-14 pt-[calc(5rem+var(--fringe))] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20')}>
+        <m.div {...inView()} variants={group(0.12)} className="lg:sticky lg:top-24 lg:pb-[calc(4rem+var(--fringe))]">
           <m.h2 variants={rise} className={cn(heading, 'max-w-[12ch]')}>
             Akhir bulan, laporannya sudah jadi.
           </m.h2>
@@ -449,7 +473,7 @@ function Report() {
         <m.div
           {...inView(0.2)}
           variants={{ hidden: { opacity: 0, y: 56 }, show: { opacity: 1, y: 0, transition: { duration: 1, ease: EASE, staggerChildren: 0.1, delayChildren: 0.35 } } }}
-          className="bg-paper px-6 pt-10 pb-20 shadow-[0_1px_2px_rgb(16_42_67/0.08),0_30px_60px_-20px_rgb(16_42_67/0.22)] sm:px-14 sm:pt-16">
+          className="bg-paper px-6 pt-10 pb-[calc(3rem+var(--fringe))] shadow-[0_1px_2px_rgb(16_42_67/0.08),0_30px_60px_-20px_rgb(16_42_67/0.22)] sm:px-14 sm:pt-16">
           <div className="flex items-start justify-between gap-6 border-b border-navy pb-6">
             <p className="m-0 text-xl leading-snug font-semibold sm:text-2xl">
               Laporan Kinerja Bulanan
@@ -497,49 +521,52 @@ export function LandingPage() {
   return (
     <MotionRoot>
       <main>
-        <section id="awal" className="relative min-h-dvh overflow-clip">
-          <Cloth still="/landing/tenun-mulai.webp" upright="/landing/tenun-mulai-ponsel.webp" eager ready={ready} view="mulai" />
-          <m.header
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: { duration: 0.6, ease: EASE } }}
-            className={cn(wrap, 'relative flex h-20 items-center justify-between')}
-          >
+        <section id="awal" className="relative min-h-dvh">
+          {/* Kainnya menjuntai seperempat layar ke bagian berikutnya, jadi tidak terpotong di batas layar pertama. */}
+          <div className="absolute inset-x-0 top-0 h-[125%] overflow-clip">
+            <Cloth still="/landing/tenun-mulai.webp" upright="/landing/tenun-mulai-ponsel.webp" eager ready={ready} view="mulai" spill={0.2} />
+          </div>
+          {/* Gerak pembuka memakai CSS (`.enter`), jadi teks sudah terlihat sejak HTML pertama, tanpa menunggu skrip. */}
+          <header className={cn(wrap, 'enter-fade relative flex h-20 items-center justify-between')}>
             <a href="#awal" className="text-navy no-underline">
               <KinaraWordmark className="h-7" />
             </a>
             <Button asChild variant="ghost" className="h-11 rounded-md px-5 text-base font-medium text-navy hover:bg-mist">
               <Link href="/login">Masuk</Link>
             </Button>
-          </m.header>
+          </header>
           {/* Judul naik per baris, lalu keterangan dan tombolnya menyusul. */}
-          <m.div initial="hidden" animate="show" variants={group(0.14, 0.1)} className={cn(wrap, 'relative pt-[5dvh] lg:pt-[3dvh]')}>
+          <div className={cn(wrap, 'relative pt-[5dvh] lg:pt-[3dvh]')}>
             <h1 className="max-w-[17ch] text-[clamp(2.5rem,5.9vw,5.75rem)] leading-[1]">
-              <m.span variants={rise} className="inline-block">
+              <span className="enter inline-block" style={step(0)}>
                 Kerja setiap hari,
-              </m.span>{' '}
+              </span>{' '}
               <br className="hidden sm:block" />
-              <m.span variants={rise} className="inline-block">
+              <span className="enter inline-block" style={step(1)}>
                 ditenun menjadi capaian.
-              </m.span>
+              </span>
             </h1>
-            <m.p variants={rise} className="mt-6 mb-0 max-w-[36ch] text-lg leading-relaxed text-steel sm:text-xl sm:leading-relaxed">
+            <p className="enter mt-6 mb-0 max-w-[36ch] text-lg leading-relaxed text-steel sm:text-xl sm:leading-relaxed" style={step(2)}>
               Kinara, Kinerja Terencana Kaltara. Pengelolaan kinerja pegawai BPS Provinsi Kalimantan Utara.
-            </m.p>
-            <m.div variants={rise} className="mt-8">
+            </p>
+            <div className="enter mt-8" style={step(3)}>
               <Button asChild className="h-12 rounded-md bg-navy px-7 text-base font-semibold text-white hover:bg-steel">
                 <Link href="/login">Masuk ke Kinara</Link>
               </Button>
-            </m.div>
-          </m.div>
+            </div>
+          </div>
         </section>
         <Cascade />
         <Views />
         <Evidence ready={ready} />
         <Report />
       </main>
-      <footer className="on-navy relative flex min-h-dvh flex-col justify-end overflow-clip bg-navy-deep text-white">
-        <Cloth still="/landing/tenun-selesai.webp" ready={ready} view="selesai" ground="#0a1c30" />
-        <div className="relative bg-navy-deep">
+      <footer className="on-navy relative flex min-h-dvh flex-col justify-end text-white">
+        <Fringe end="benang" />
+        <div className="woven">
+          <Cloth still="/landing/tenun-selesai.webp" ready={ready} view="selesai" ground="#0a1c30" />
+        </div>
+        <div className="hem relative bg-navy-deep">
           <div className={cn(wrap, 'py-12')}>
             <m.div {...inView(0.5)} variants={group(0.15)} className="flex flex-wrap items-end justify-between gap-8">
               <m.p variants={rise} className="m-0 max-w-[18ch] text-[clamp(2.25rem,5vw,4.5rem)] leading-[1.02] font-medium tracking-[-0.045em]">

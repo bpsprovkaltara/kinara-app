@@ -13,9 +13,9 @@ const DISABLED_RULES: string[] = [];
 
 export async function expectNoSeriousA11yViolations(page: Page): Promise<void> {
   // Warna di tengah animasi masuk/transisi belum final dan terbaca sebagai kontras rendah.
-  // Animasi tanpa akhir (spinner) tidak ditunggu.
+  // Animasi tanpa akhir (spinner) dan yang mengikuti gulir (selalu berjalan) tidak ditunggu.
   await page.waitForFunction(() => document.getAnimations().every(
-    (a) => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity,
+    (a) => !(a.timeline instanceof DocumentTimeline) || a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity,
   ));
   const result = await new AxeBuilder({ page }).withTags(WCAG_TAGS).disableRules(DISABLED_RULES).analyze();
   const serious = result.violations

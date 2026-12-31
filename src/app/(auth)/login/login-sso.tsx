@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/presentation/components/registry-ui/button";
+import { step } from "@/presentation/components/landing/enter";
 import { listenForSso, openSsoTab } from "@/presentation/lib/sso-handshake";
 import { SSO_ERROR_MESSAGES } from "@/shared/config/accounts-sso";
 
@@ -51,8 +52,11 @@ export function LoginSso({ notice, next }: { notice?: string; next: string | nul
 
   return (
     <>
-      <h1 className="text-[clamp(2.25rem,3.4vw,3rem)] leading-[1.03]">Masuk ke Kinara</h1>
-      <p className="mt-4 mb-0 text-base text-steel">
+      {/* Judul, keterangan, tombol SSO, lalu tautan darurat naik bergiliran (CSS `.enter` di `landing.css`). */}
+      <h1 className="enter text-[clamp(2.25rem,3.4vw,3rem)] leading-[1.03]" style={step(0)}>
+        Masuk ke Kinara
+      </h1>
+      <p className="enter mt-4 mb-0 text-base text-steel" style={step(1)}>
         Gunakan akun tunggal pegawai BPS Provinsi Kalimantan Utara.
       </p>
 
@@ -71,7 +75,8 @@ export function LoginSso({ notice, next }: { notice?: string; next: string | nul
           type="button"
           disabled={status === "success"}
           onClick={handleClick}
-          className="h-12 w-full rounded-md bg-navy text-base font-semibold text-white hover:bg-steel"
+          style={step(2)}
+          className="enter h-12 w-full rounded-md bg-navy text-base font-semibold text-white hover:bg-steel"
         >
           {status === "success" ? (
             <>
@@ -85,7 +90,8 @@ export function LoginSso({ notice, next }: { notice?: string; next: string | nul
 
         <Link
           href={`/login?${new URLSearchParams({ local: "1", ...(next && { next }) })}`}
-          className="mt-4 self-center text-sm text-steel underline underline-offset-4 hover:text-navy"
+          style={step(3)}
+          className="enter mt-4 self-center text-sm text-steel underline underline-offset-4 hover:text-navy"
         >
           Akses admin darurat
         </Link>
