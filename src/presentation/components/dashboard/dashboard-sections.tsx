@@ -14,6 +14,7 @@ import { cn } from "@/shared/utils/cn";
 import { FADE_IN } from "@/presentation/components/shared/motion";
 import { Card, CardContent } from "@/presentation/components/registry-ui/card";
 import { ClampedText } from "@/presentation/components/shared/clamped-text";
+import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { ListTable } from "@/presentation/components/shared/list-table";
 import { ProgressBar } from "@/presentation/components/shared/progress-bar";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
@@ -34,7 +35,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/registry-ui/table";
-import { getHeatColor, getScoreCaptions, getScoreStroke, getTeamColor, heatTiers, taskStatusStyles } from "./dashboard-data";
+import { getScoreCaptions, getScoreStroke, getTeamColor, taskStatusStyles } from "./dashboard-data";
 import { isAdminRole } from "@/shared/constants/role.constants";
 
 const EMPTY_LIST: [] = [];
@@ -120,7 +121,7 @@ export function RingkasanCapaianSection({ action }: { action?: ReactNode }) {
           <h3 className="text-base font-semibold text-content-primary">Ringkasan Capaian</h3>
           {action && <div className="flex items-center gap-2">{action}</div>}
         </div>
-        <ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-3 p-0 lg:grid-cols-4">
+        <ul className="m-0 grid list-none gap-x-4 gap-y-3 p-0 sm:grid-cols-3">
           {scores.map((s) => (
             <li key={s.label} className="flex items-center gap-3">
               <ScoreRing value={s.value} color={getScoreStroke(s.label)} />
@@ -401,69 +402,6 @@ export function CapaianIkiBarSection() {
   );
 }
 
-// ── Target Aspek Heatmap ──────────────────────────────────────────────────────
-
-/** Komponen: TargetAspekHeatmapSection. */
-export function TargetAspekHeatmapSection() {
-  const { data, isLoading } = useDashboardMetrics();
-
-  if (isLoading) {
-    return (
-      <SectionLoading />
-    );
-  }
-
-  const heatmap = data?.data?.heatmapData || [];
-
-  return (
-    <Card variant="surface" className={FADE_IN}>
-      <CardContent className="p-6">
-        <h3 className="text-base font-semibold text-content-primary mb-4">Target Aspek per IKI JPT</h3>
-        <TableScrollRegion label="Heatmap target aspek per IKI JPT">
-          <table className="w-full text-sm">
-            <thead>
-              <tr>
-                <th className="text-left text-xs font-medium text-content-secondary pb-2 pr-3">IKI JPT</th>
-                <th className="text-center text-xs font-medium text-content-secondary pb-2 px-1">Kuantitas</th>
-                <th className="text-center text-xs font-medium text-content-secondary pb-2 px-1">Kualitas</th>
-                <th className="text-center text-xs font-medium text-content-secondary pb-2 px-1">Waktu</th>
-                <th className="text-center text-xs font-medium text-content-secondary pb-2 px-1">Biaya</th>
-              </tr>
-            </thead>
-            <tbody>
-              {heatmap.map((row) => (
-                <tr key={row.iku}>
-                  <td className="text-xs font-medium text-content-primary py-1 pr-3">{row.iku}</td>
-                  {[row.kuantitas, row.kualitas, row.waktu, row.biaya].map((val, i) => (
-                    <td key={i} className="py-1 px-1">
-                      <div
-                        className={cn(
-                          "rounded-md text-center py-2 text-xs font-semibold",
-                          getHeatColor(val)
-                        )}
-                      >
-                        {val}%
-                      </div>
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableScrollRegion>
-        <div className="flex flex-wrap items-center justify-center gap-4 mt-4">
-          {[...heatTiers].reverse().map((tier) => (
-            <div key={tier.label} className="flex items-center gap-1.5">
-              <div className={cn("w-3 h-3 rounded border border-border-default", tier.className)} aria-hidden="true" />
-              <span className="text-[10px] text-content-secondary">{tier.label}</span>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
 // ── Leaderboard ───────────────────────────────────────────────────────────────
 
 /** Komponen: LeaderboardSection. */
@@ -500,16 +438,21 @@ export function LeaderboardSection() {
           <h3 className="text-base font-semibold text-content-primary">Peringkat Pegawai</h3>
           <p className="text-sm text-content-secondary mt-0.5">Berdasarkan capaian kinerja individu</p>
         </div>
-        <Select value={sortBy} onValueChange={setSortBy}>
-          <SelectTrigger className="w-[180px] border-border-subtle" aria-label="Urutkan peringkat pegawai">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="achievement">Capaian Tertinggi</SelectItem>
-            <SelectItem value="task">Task Terbanyak</SelectItem>
-          </SelectContent>
-        </Select>
+        {sortedLeaderboard.length > 0 && (
+          <Select value={sortBy} onValueChange={setSortBy}>
+            <SelectTrigger className="w-[180px] border-border-subtle" aria-label="Urutkan peringkat pegawai">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="achievement">Capaian Tertinggi</SelectItem>
+              <SelectItem value="task">Task Terbanyak</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
       </div>
+      {sortedLeaderboard.length === 0 ? (
+        <EmptyState title="Belum ada peringkat" description="Peringkat muncul setelah pegawai memiliki task di RK Anggota." />
+      ) : (
       <TableScrollRegion label="Tabel peringkat pegawai">
       <ListTable>
         <TableHeader>
@@ -580,6 +523,7 @@ export function LeaderboardSection() {
         </TableBody>
       </ListTable>
       </TableScrollRegion>
+      )}
     </Card>
   );
 }

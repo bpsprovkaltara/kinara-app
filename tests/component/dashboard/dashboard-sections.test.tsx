@@ -8,7 +8,6 @@ const metrics = {
     { rank: 3, name: 'Pegawai Ketiga', team: 'Tim Survei', rkCount: 1, taskCompletion: '-', achievement: 52, status: 'AKTIF' },
     { rank: 1, name: 'Pegawai Pertama', team: 'Tim Survei', rkCount: 4, taskCompletion: '9/10', achievement: 95, status: 'AKTIF' },
   ],
-  heatmapData: [{ iku: 'IKI-01', kuantitas: 80, kualitas: 60, waktu: 40, biaya: 20 }],
   ikuAchievements: [
     { code: 'IKI-01', name: 'Cakupan Pendataan', percentage: 80 },
     { code: 'IKI-02', name: 'Ketepatan Waktu', percentage: 60 },
@@ -20,13 +19,13 @@ const metrics = {
       pic: 'Pegawai Pertama', status: 'BERJALAN', progress: 65, deadline: '31 Des 2026',
     },
   ],
-} satisfies Pick<DashboardMetrics, 'leaderboard' | 'heatmapData' | 'ikuAchievements' | 'projects'>;
+} satisfies Pick<DashboardMetrics, 'leaderboard' | 'ikuAchievements' | 'projects'>;
 
 mock.module('@/presentation/hooks/use-dashboard', () => ({
   useDashboardMetrics: () => ({ data: { data: metrics }, isLoading: false }),
 }));
 const {
-  LeaderboardSection, TargetAspekHeatmapSection, CapaianIkiBarSection, ProyekAktifSection,
+  LeaderboardSection, CapaianIkiBarSection, ProyekAktifSection,
 } = await import('@/presentation/components/dashboard/dashboard-sections');
 
 describe('bagian dasbor dengan data', () => {
@@ -45,18 +44,17 @@ describe('bagian dasbor dengan data', () => {
     expect(employeeOrder()).toEqual(['Pegawai Kedua', 'Pegawai Pertama', 'Pegawai Ketiga']);
   });
 
-  it('mencocokkan persentase heatmap dengan kolom aspek dan menampilkan legenda', () => {
-    render(<TargetAspekHeatmapSection />);
-    const table = within(screen.getByRole('region', { name: 'Heatmap target aspek per IKI JPT' }));
-    expect(table.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
-      'IKI JPT', 'Kuantitas', 'Kualitas', 'Waktu', 'Biaya',
-    ]);
-    const row = table.getByRole('row', { name: /IKI-01/ });
-    expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
-      'IKI-01', '80%', '60%', '40%', '20%',
-    ]);
-    expect(screen.getByText('≥80%')).toBeTruthy();
-    expect(screen.getByText('<40%')).toBeTruthy();
+  it('menjelaskan peringkat yang masih kosong, bukan menampilkan tabel tanpa isi', () => {
+    const { leaderboard } = metrics;
+    metrics.leaderboard = [];
+    try {
+      render(<LeaderboardSection />);
+      expect(screen.getByText('Belum ada peringkat')).toBeTruthy();
+      expect(screen.queryByRole('region', { name: 'Tabel peringkat pegawai' })).toBeNull();
+      expect(screen.queryByRole('combobox')).toBeNull();
+    } finally {
+      metrics.leaderboard = leaderboard;
+    }
   });
 
   it('menampilkan kode IKI bila tersedia beserta persentase capaiannya', () => {
