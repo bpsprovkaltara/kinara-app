@@ -3,7 +3,7 @@
  * Tanggung jawab: Implementasi Prisma koneksi Google Drive; filter soft delete.
  */
 
-import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
+import { Prisma, PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { LOGIN_ELIGIBLE_EMPLOYEE_STATUSES } from '@/core/policies/login-eligibility';
 import type {
   GoogleDriveConnectionRecord,
@@ -36,6 +36,14 @@ export class PrismaGoogleDriveConnectionRepository implements IGoogleDriveConnec
     });
   }
 
+  async findHolderOfAccount(googleSub: string): Promise<string | null> {
+    const row = await this.prisma.googleDriveConnection.findFirst({
+      where: { googleSub, deletedAt: null },
+      select: { pegawaiId: true },
+    });
+    return row?.pegawaiId ?? null;
+  }
+
   async findIneligiblePegawaiIds(): Promise<string[]> {
     const rows = await this.prisma.googleDriveConnection.findMany({
       where: {
@@ -54,6 +62,18 @@ export class PrismaGoogleDriveConnectionRepository implements IGoogleDriveConnec
   }
 
   async replaceActive(input: SaveGoogleDriveConnectionInput) {
+    try {
+      return await this.closeAndCreate(input);
+    } catch (error) {
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error;
+      // P2002 juga muncul saat pegawai yang sama menghubungkan dari dua tab; itu bukan akun milik orang lain.
+      const holder = await this.findHolderOfAccount(input.googleSub);
+      if (!holder || holder === input.pegawaiId) throw error;
+      return null;
+    }
+  }
+
+  private closeAndCreate(input: SaveGoogleDriveConnectionInput) {
     return this.prisma.$transaction(async (tx) => {
       const previous = await tx.googleDriveConnection.findFirst({
         where: { pegawaiId: input.pegawaiId, deletedAt: null },

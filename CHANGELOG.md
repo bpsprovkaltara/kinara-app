@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ## [Unreleased]
 
 ### Added
+- A Google Drive account serves one pegawai at a time: connecting an account that another pegawai already uses is refused without naming them, and neither connection changes. Accounts already shared keep the newest connection; the others must connect another account
 - Google Drive access is revoked and the stored token deleted when a pegawai is deactivated, moved, retired or deleted, on the Pegawai page or through Menara sync; existing files and links stay, and reactivated pegawai connect Drive again
 - `bun run accounts:inactive` lists, read-only, the inactive accounts of `AKTIF` and `CUTI` pegawai linked to Menara, for review and activation on the Pegawai page
 - Optional Kotak Masuk at `/kotak-masuk`: pegawai connect their office mailbox (IMAP over TLS, e.g. Zimbra BPS) to read INBOX in Kinara, with search, unread filter, sanitized HTML in a sandboxed iframe, remote images hidden until allowed, and attachment downloads; the password is verified then stored encrypted, message content is not stored, replying stays in webmail (off until `MAIL_IMAP_HOST`/`MAIL_CRED_ENC_KEY` are set; ADR 0011)

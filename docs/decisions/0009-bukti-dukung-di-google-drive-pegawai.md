@@ -1,13 +1,13 @@
 # ADR 0009: Bukti dukung disimpan di Google Drive milik pegawai
 
 Date: 2026-12-24
-Status: Accepted (diperbarui 2026-12-27: Drive wajib, tanpa cadangan di Kinara; 2026-12-31: izin dicabut saat pegawai nonaktif)
+Status: Accepted (diperbarui 2026-12-27: Drive wajib, tanpa cadangan di Kinara; 2026-12-31: izin dicabut saat pegawai nonaktif; 2027-01-01: satu Akun Drive hanya untuk satu pegawai)
 
 ## Context
 
 KIPAPP **Kirim** mengutamakan `url` eksternal pada lampiran `APPROVED`; berkas yang hanya ada di Kinara ditandai `hasLocalOnlyEvidence` karena peninjau KIPAPP tidak bisa membukanya tanpa login Kinara. Akibatnya pegawai mengunggah bukti ke Google Drive secara manual lalu menempel tautannya, sering dengan izin "dapat mengedit".
 
-Belum dipastikan apakah alamat bps.go.id adalah akun Google Workspace dengan Shared Drive.
+Kantor tidak punya Shared Drive, jadi setiap pegawai membawa Akun Drive sendiri, yang boleh berbeda dari akun masuk.
 
 ## Decision
 
@@ -17,6 +17,8 @@ Belum dipastikan apakah alamat bps.go.id adalah akun Google Workspace dengan Sha
 - Panggilan Drive berjalan di luar transaksi DB. Bila lampiran gagal disimpan, berkas Drive dihapus. Bila Drive gagal, route menjawab 409, tidak ada bukti yang disimpan, dan staged upload tetap bisa dipakai untuk mencoba lagi.
 - Selama integrasi hidup, bukti berupa berkas wajib ke Google Drive. Pegawai yang belum terhubung atau izinnya kedaluwarsa diarahkan menghubungkan Drive dulu. Permintaan tanpa `storage: "GDRIVE"` ditolak, bukan dialihkan, supaya klien lama tidak membagikan berkas tanpa menampilkan peringatan. Tautan tempel tidak memerlukan Drive.
 - Izin Drive dicabut dan token dihapus otomatis saat pegawai tidak lagi boleh masuk (akun nonaktif, status selain `AKTIF`/`CUTI`, atau terhapus): sesudah perubahan di halaman Pegawai dan sesudah setiap sinkronisasi Menara, termasuk yang gagal. Berkas dan tautan lama tidak berubah, tetapi Kinara tidak bisa lagi menghapus berkas itu dari Drive. Pegawai yang diaktifkan kembali harus menghubungkan ulang.
+- Satu pegawai punya satu Akun Drive, dan satu akun Google (dikenali lewat `sub`) hanya dipegang satu koneksi aktif, termasuk yang izinnya kedaluwarsa. Partial unique index menjaganya. Pegawai lain yang memilih akun itu ditolak tanpa diberi tahu siapa pemakainya. Akun lepas saat pemiliknya berganti akun, memutuskan, atau tidak lagi boleh masuk.
+- Google mencabut seluruh izin akun untuk proyek OAuth, bukan satu token. Karena itu alur menghubungkan tidak mencabut izin akun yang masih dipegang koneksi aktif. Akun bersama yang sudah ada dirapikan oleh migrasi: koneksi terbaru bertahan, yang lain ditutup hanya di Kinara.
 - Kode Drive berada di balik port `EvidenceStorage`; pindah ke Shared Drive kantor dengan service account cukup mengganti adapter.
 - Bulan folder mengikuti aturan laporan bulanan: `dueDate` aktivitas, atau `createdAt` bila tanpa tenggat. Aktivitas yang belum tertaut ke proyek atau kegiatan masuk folder `Tanpa proyek` / `Tanpa kegiatan`.
 - Fitur mati sampai semua variabel Google terisi dan valid; selama mati, berkas disimpan di Kinara.

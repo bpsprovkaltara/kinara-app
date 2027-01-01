@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, mock, vi } from 'bun:test';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { toast } from 'sonner';
 import { GoogleDriveEvidenceOption } from '@/presentation/components/task/google-drive-evidence-option';
 import {
   googleDriveConnectUrl,
@@ -84,6 +85,14 @@ describe('useGoogleDriveOutcomeToast', () => {
     window.history.replaceState(null, '', '/task?tab=papan&drive=terhubung');
     render(wrap(<Probe />));
     await waitFor(() => expect(window.location.search).toBe('?tab=papan'));
+  });
+
+  it('menjelaskan akun yang sudah dipakai pegawai lain', async () => {
+    const error = vi.spyOn(toast, 'error');
+    window.history.replaceState(null, '', '/task?drive=akun-dipakai');
+    render(wrap(<Probe />));
+    await waitFor(() => expect(error).toHaveBeenCalledWith('Akun Google Drive ini sudah dipakai pegawai lain. Pilih akun lain.'));
+    error.mockRestore();
   });
 
   it('tidak menyentuh URL tanpa parameter drive', () => {

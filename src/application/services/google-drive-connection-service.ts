@@ -24,7 +24,7 @@ export const OAUTH_STATE_TTL_SECONDS = 600;
 export const DEFAULT_RETURN_TO = '/task';
 
 /** Hasil yang dibaca halaman lewat query `?drive=`. */
-export type ConnectOutcome = 'terhubung' | 'dibatalkan' | 'izin-kurang' | 'gagal';
+export type ConnectOutcome = 'terhubung' | 'dibatalkan' | 'izin-kurang' | 'akun-dipakai' | 'gagal';
 
 interface OAuthStatePayload {
   state: string;
@@ -139,23 +139,30 @@ export class GoogleDriveConnectionService {
     const granted = tokens.scope.split(/\s+/);
     if (!granted.includes(GOOGLE_DRIVE_FILE_SCOPE) || !tokens.refreshToken) {
       // Pegawai bisa menghapus centang Drive di layar persetujuan; cabut sisa izin agar bersih.
-      await this.deps.oauth.revoke(tokens.refreshToken ?? tokens.accessToken);
+      await this.revokeUnlessHeld(identity.sub, tokens.refreshToken ?? tokens.accessToken);
       return done(granted.includes(GOOGLE_DRIVE_FILE_SCOPE) ? 'gagal' : 'izin-kurang');
     }
 
-    const { previous } = await this.deps.connections.replaceActive({
+    const replaced = await this.deps.connections.replaceActive({
       pegawaiId: input.pegawaiId,
       googleSub: identity.sub,
       googleEmail: identity.email,
       refreshTokenEncrypted: this.deps.cipher.encrypt(tokens.refreshToken, 'gdrive-refresh-token'),
       scope: tokens.scope,
     });
-    // Revoke satu token mencabut seluruh grant akun itu; hanya cabut bila akun Google lama berbeda.
+    // Token baru dibuang tanpa revoke: mencabutnya ikut memutus koneksi pegawai yang memegang akun ini.
+    if (!replaced) return done('akun-dipakai');
+    const { previous } = replaced;
     if (previous?.refreshTokenEncrypted && previous.googleSub !== identity.sub) {
       const old = this.deps.cipher.decrypt(previous.refreshTokenEncrypted, 'gdrive-refresh-token');
-      if (old) await this.deps.oauth.revoke(old);
+      if (old) await this.revokeUnlessHeld(previous.googleSub, old);
     }
     return done('terhubung');
+  }
+
+  /** Google mencabut seluruh izin akun, bukan satu token; lewati bila akunnya masih dipegang koneksi aktif. */
+  private async revokeUnlessHeld(googleSub: string, token: string): Promise<void> {
+    if (!(await this.deps.connections.findHolderOfAccount(googleSub))) await this.deps.oauth.revoke(token);
   }
 
   async disconnect(pegawaiId: string): Promise<boolean> {
