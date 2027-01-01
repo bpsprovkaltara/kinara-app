@@ -7,7 +7,7 @@ import { mkdtemp, readFile, rm, stat } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { randomUUID } from 'crypto';
-import { Client } from 'pg';
+import { SQL } from 'bun';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createActor, createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
@@ -465,15 +465,14 @@ describe('Google Drive hidup', () => {
 
     it('migrasi mempertahankan koneksi terbaru dan menutup yang lain hanya di Kinara', async () => {
       const actors = await Promise.all(Array.from({ length: 6 }, () => createActor(prisma, fx.unitKerja, 'PEGAWAI')));
-      const sql = new Client({ connectionString: process.env.DATABASE_URL });
-      await sql.connect();
+      const sql = new SQL(process.env.DATABASE_URL!, { max: 1 });
       const index = 'google_drive_connection_google_sub_active_key';
       const row = (i: number, googleSub: string, day: number, over = {}) => ({
         pegawaiId: actors[i].id, googleSub, scope: 'x', refreshTokenEncrypted: `token-${i}`, rootFolderId: `folder-${i}`,
         connectedAt: new Date(Date.UTC(2026, 11, day)), createdAt: new Date(Date.UTC(2026, 11, day, i)), ...over,
       });
       try {
-        await sql.query(`DROP INDEX IF EXISTS "${index}"`);
+        await sql.unsafe(`DROP INDEX IF EXISTS "${index}"`);
         await prisma.googleDriveConnection.createMany({ data: [
           row(0, 'migrasi-bersama', 1),
           row(1, 'migrasi-bersama', 3, { status: 'ERROR' }),
@@ -484,7 +483,7 @@ describe('Google Drive hidup', () => {
           row(5, 'migrasi-sendiri', 1),
         ] });
         google.calls = [];
-        await sql.query(await readFile('prisma/migrations/20270101090000_google_drive_satu_akun_satu_pegawai/migration.sql', 'utf8'));
+        await sql.unsafe(await readFile('prisma/migrations/20270101090000_google_drive_satu_akun_satu_pegawai/migration.sql', 'utf8')).simple();
 
         const rows = await connectionsOf(...actors);
         expect(rows.filter((c) => c.deletedAt === null).map((c) => [actors.findIndex((a) => a.id === c.pegawaiId), c.status, c.refreshTokenEncrypted]).sort())
@@ -498,8 +497,8 @@ describe('Google Drive hidup', () => {
           .toMatchObject({ code: 'P2002' });
       } finally {
         await prisma.googleDriveConnection.deleteMany({ where: { pegawaiId: { in: actors.map((a) => a.id) } } });
-        await sql.query(`CREATE UNIQUE INDEX IF NOT EXISTS "${index}" ON "google_drive_connection"("google_sub") WHERE "deleted_at" IS NULL`);
-        await sql.end();
+        await sql.unsafe(`CREATE UNIQUE INDEX IF NOT EXISTS "${index}" ON "google_drive_connection"("google_sub") WHERE "deleted_at" IS NULL`);
+        await sql.close();
       }
     });
   });
