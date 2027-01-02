@@ -1,13 +1,12 @@
 'use client';
 
 /**
- * Modul: Sel status & tombol Kirim Pelaksanaan KIPAPP di tabel /task (Spec #143).
- * Tanggung jawab: Menampilkan badge bahasa Indonesia (Belum dikirim, Terkirim,
- * Perlu kirim ulang), peringatan bukti dukung lokal, dan tombol Kirim hanya
- * untuk aktivitas milik sendiri yang layak.
+ * Modul: Sel status & tombol Kirim Pelaksanaan KIPAPP di tabel /task (spec #223).
+ * Tanggung jawab: Menampilkan status kirim, peringatan bukti dukung, tanda siap kirim,
+ * serta tombol Kirim dan Isian untuk aktivitas milik sendiri.
  */
 
-import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, Send } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleHelp, RefreshCw, Send, SlidersHorizontal } from 'lucide-react';
 import { Badge } from '@/presentation/components/registry-ui/badge';
 import { Button } from '@/presentation/components/registry-ui/button';
 import {
@@ -16,35 +15,53 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/presentation/components/registry-ui/tooltip';
-import type { KipappDeliveryStatus, KipappDeliverySummary } from '@/core/services/kipapp-kirim';
+import { KIPAPP_STATUS_LABEL, type KipappDeliveryStatus, type KipappDeliverySummary } from '@/core/services/kipapp-kirim';
 
-const STATUS_META: Record<
-  KipappDeliveryStatus,
-  { label: string; className: string }
-> = {
-  belum_dikirim: {
-    label: 'Belum dikirim',
-    className:
-      'border-slate-200 bg-slate-100/80 text-slate-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200',
-  },
-  terkirim: {
-    label: 'Terkirim',
-    className:
-      'border-emerald-200 bg-emerald-100/70 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200',
-  },
-  perlu_kirim_ulang: {
-    label: 'Perlu kirim ulang',
-    className:
-      'border-amber-200 bg-amber-100/70 text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200',
-  },
+const STATUS_CLASS: Record<KipappDeliveryStatus, string> = {
+  belum_dikirim:
+    'border-slate-200 bg-slate-100/80 text-slate-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200',
+  terkirim:
+    'border-emerald-200 bg-emerald-100/70 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200',
+  perlu_kirim_ulang:
+    'border-amber-200 bg-amber-100/70 text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200',
+  perlu_dicek:
+    'border-amber-200 bg-amber-100/70 text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200',
 };
+
+const KIRIM_LABEL: Record<Exclude<KipappDeliveryStatus, 'terkirim'>, string> = {
+  belum_dikirim: 'Kirim',
+  perlu_kirim_ulang: 'Kirim ulang',
+  perlu_dicek: 'Periksa',
+};
+
+function EvidenceWarning({ label, children }: { label: string; children: string }) {
+  return (
+    <TooltipProvider delayDuration={200}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            className="inline-flex items-center gap-1 text-[11px] text-amber-900 dark:text-amber-300"
+          >
+            <AlertTriangle className="h-3 w-3 flex-shrink-0" aria-hidden />
+            <span>{label}</span>
+          </button>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-xs text-xs">{children}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
 
 export interface TaskKipappDeliveryCellProps {
   taskId: string;
   taskName: string;
   delivery?: KipappDeliverySummary | null;
   onKirim?: (taskId: string) => void;
-  isSending?: boolean;
+  /** Tandai siap kirim dengan satu klik. */
+  onSiapKirim?: (taskId: string) => void;
+  /** Buka isian kirim: RK di SKP, capaian, progres, dan tanda siap kirim. */
+  onIsian?: (taskId: string) => void;
   disabled?: boolean;
 }
 
@@ -53,64 +70,92 @@ export function TaskKipappDeliveryCell({
   taskName,
   delivery,
   onKirim,
-  isSending = false,
+  onSiapKirim,
+  onIsian,
   disabled = false,
 }: TaskKipappDeliveryCellProps) {
-  if (!delivery || !delivery.eligible || !delivery.status) {
+  if (!delivery || (!delivery.status && !delivery.bisaDitandai)) {
     return <span className="text-xs text-muted-foreground">-</span>;
   }
-
-  const meta = STATUS_META[delivery.status];
-  const showKirimButton =
-    !!onKirim && (delivery.status === 'belum_dikirim' || delivery.status === 'perlu_kirim_ulang');
-
-  const kirimLabel = delivery.status === 'perlu_kirim_ulang' ? 'Kirim ulang' : 'Kirim';
+  const { status } = delivery;
+  const kirimLabel = status && status !== 'terkirim' ? KIRIM_LABEL[status] : null;
 
   return (
     <div className="flex flex-col items-start gap-1.5">
-      <div className="flex items-center gap-1.5 flex-wrap">
-        <Badge variant="outline" className={`rounded-full text-[11px] ${meta.className}`}>
-          {delivery.status === 'terkirim' && <CheckCircle2 className="mr-1 h-3 w-3" aria-hidden />}
-          {delivery.status === 'perlu_kirim_ulang' && (
-            <RefreshCw className="mr-1 h-3 w-3" aria-hidden />
-          )}
-          <span>{meta.label}</span>
-        </Badge>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {status && (
+          <Badge variant="outline" className={`rounded-full text-[11px] ${STATUS_CLASS[status]}`}>
+            {status === 'terkirim' && <CheckCircle2 className="mr-1 h-3 w-3" aria-hidden />}
+            {status === 'perlu_kirim_ulang' && <RefreshCw className="mr-1 h-3 w-3" aria-hidden />}
+            {status === 'perlu_dicek' && <CircleHelp className="mr-1 h-3 w-3" aria-hidden />}
+            <span>{KIPAPP_STATUS_LABEL[status]}</span>
+          </Badge>
+        )}
 
-        {showKirimButton && (
+        {!status && onSiapKirim && (
           <Button
             type="button"
             size="sm"
             variant="outline"
             className="h-7 px-2.5 text-xs"
-            disabled={isSending || disabled}
+            disabled={disabled}
+            aria-label={`Tandai ${taskName} siap kirim`}
+            onClick={() => onSiapKirim(taskId)}
+          >
+            Siap kirim
+          </Button>
+        )}
+
+        {onKirim && kirimLabel && delivery.eligible && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-7 px-2.5 text-xs"
+            disabled={disabled}
             aria-label={`${kirimLabel} ${taskName} ke KIPAPP`}
             onClick={() => onKirim(taskId)}
           >
-            {isSending ? (
-              <Loader2 className="mr-1 h-3 w-3 animate-spin" aria-hidden />
-            ) : (
-              <Send className="mr-1 h-3 w-3" aria-hidden />
-            )}
+            <Send className="mr-1 h-3 w-3" aria-hidden />
             <span>{kirimLabel}</span>
+          </Button>
+        )}
+
+        {onIsian && delivery.bisaDitandai && (
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="h-7 w-7"
+            disabled={disabled}
+            aria-label={`Isian kirim ${taskName}`}
+            title="Isian kirim"
+            onClick={() => onIsian(taskId)}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
           </Button>
         )}
       </div>
 
-      {delivery.hasLocalOnlyEvidence && (
-        <TooltipProvider delayDuration={200}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="inline-flex items-center gap-1 text-[11px] text-amber-900 dark:text-amber-300">
-                <AlertTriangle className="h-3 w-3 flex-shrink-0" aria-hidden />
-                <span>Bukti lokal</span>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-xs text-xs">
-              Bukti dukung hanya berupa berkas internal Kinara. Penilai KIPAPP memerlukan akses Kinara untuk membukanya.
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+      {status && delivery.ineligibilityReason && (
+        <p className="max-w-56 text-[11px] text-content-secondary">{delivery.ineligibilityReason}</p>
+      )}
+      {status === 'terkirim' && (
+        <p className="max-w-56 text-[11px] text-content-secondary">
+          {delivery.dikirimDinilai
+            ? 'Sudah dikirim untuk dinilai.'
+            : 'Tersimpan di KIPAPP, belum dikirim untuk dinilai.'}
+        </p>
+      )}
+      {status && delivery.hasUncheckedEvidence && (
+        <EvidenceWarning label="Bukti belum diperiksa">
+          Bukti dukung ini belum diperiksa ketua. Anda tetap bisa mengirimnya.
+        </EvidenceWarning>
+      )}
+      {status && delivery.hasLocalOnlyEvidence && (
+        <EvidenceWarning label="Bukti lokal">
+          Bukti dukung hanya berupa berkas internal Kinara. Penilai KIPAPP memerlukan akses Kinara untuk membukanya.
+        </EvidenceWarning>
       )}
     </div>
   );

@@ -4,6 +4,7 @@
  */
 
 import { z } from 'zod';
+import { STATUS_TAUTAN } from '@/core/services/aktivitas-status-tautan';
 
 export const AktivitasStatusEnum = z.enum([
   'TODO',
@@ -49,7 +50,7 @@ const aktivitasCodeSchema = z
   .transform((v) => (v === '' ? undefined : v));
 
 /** Nilai keadaan tautan; disalin dari core (test menjaga keduanya tetap sinkron). */
-export const StatusTautanEnum = z.enum(['TERTAUT', 'BELUM_TERTAUT', 'PERLU_TAUTAN_ULANG']);
+export const StatusTautanEnum = z.enum(STATUS_TAUTAN);
 
 export const createAktivitasBaseSchema = z.object({
   // Kosong = aktivitas belum tertaut (catatan draf, M2).

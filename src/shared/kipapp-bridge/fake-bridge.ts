@@ -7,16 +7,26 @@
 import {
   KIPAPP_BRIDGE_PROTOCOL_VERSION,
   KIPAPP_EXTENSION_VERSION,
+  KIPAPP_SKP_STATUS_TERBUKA,
+  isSkpTerbuka,
   type FetchImportScopeParams,
   type FetchImportScopeResponseData,
+  type FetchOwnSkpParams,
+  type FetchOwnSkpResponseData,
   type KipappActiveProfile,
   type KipappBridgeErrorCode,
   type KipappBridgeResponse,
   type KipappCapability,
   type KipappImportScope,
   type PingResponseData,
-  type PushPelaksanaanSegmentPayload,
-  type PushPelaksanaanSegmentResponseData,
+  type CreateIkiPayload,
+  type CreateRkTambahanPayload,
+  type DeletePelaksanaanPayload,
+  type KipappPelaksanaan,
+  type KipappSkpRef,
+  type ListPelaksanaanResponseData,
+  type SavePelaksanaanPayload,
+  type SavePelaksanaanResponseData,
 } from './protocol';
 import type { KipappBridge } from './bridge';
 
@@ -31,16 +41,23 @@ export interface FakeKipappBridgeOptions {
   importScopeResponses?: Partial<
     Record<KipappImportScope, KipappBridgeResponse<FetchImportScopeResponseData>>
   >;
-  pushPelaksanaanHandler?: (
-    payload: PushPelaksanaanSegmentPayload,
-  ) => Promise<KipappBridgeResponse<PushPelaksanaanSegmentResponseData>>;
+  savePelaksanaanHandler?: SavePelaksanaanHandler;
 }
+
+type SavePelaksanaanHandler = (
+  payload: SavePelaksanaanPayload,
+) => Promise<KipappBridgeResponse<SavePelaksanaanResponseData>>;
 
 const DEFAULT_CAPABILITIES: KipappCapability[] = [
   'PING',
   'GET_ACTIVE_PROFILE',
   'FETCH_IMPORT_SCOPE',
-  'PUSH_PELAKSANAAN_SEGMENT',
+  'FETCH_OWN_SKP',
+  'LIST_PELAKSANAAN',
+  'SAVE_PELAKSANAAN',
+  'DELETE_PELAKSANAAN',
+  'CREATE_RK_TAMBAHAN',
+  'CREATE_IKI',
 ];
 
 export class FakeKipappBridge implements KipappBridge {
@@ -55,10 +72,20 @@ export class FakeKipappBridge implements KipappBridge {
   private fetchImportScopeHandler?: (
     params: FetchImportScopeParams,
   ) => Promise<KipappBridgeResponse<FetchImportScopeResponseData>>;
-  private pushPelaksanaanHandler?: (
-    payload: PushPelaksanaanSegmentPayload,
-  ) => Promise<KipappBridgeResponse<PushPelaksanaanSegmentResponseData>>;
-  private pushSeq = 1;
+  private fetchOwnSkpHandler: (
+    params: FetchOwnSkpParams,
+  ) => Promise<KipappBridgeResponse<FetchOwnSkpResponseData>> = async ({ tahun }) => ({
+    ok: true,
+    data: { tahun, skp: [] },
+  });
+  private savePelaksanaanHandler?: SavePelaksanaanHandler;
+  private nextWriteError: KipappBridgeResponse<never> | null = null;
+  private saveSeq = 1;
+  /** Isi KIPAPP tiruan per SKP; tes boleh mengisinya langsung. */
+  readonly pelaksanaan = new Map<string, KipappPelaksanaan[]>();
+  skpStatus = KIPAPP_SKP_STATUS_TERBUKA;
+  readonly createdRk: CreateRkTambahanPayload[] = [];
+  readonly createdIki: CreateIkiPayload[] = [];
 
   constructor(options: FakeKipappBridgeOptions = {}) {
     if (options.state === 'unavailable') {
@@ -96,7 +123,7 @@ export class FakeKipappBridge implements KipappBridge {
 
     this.importScopePayloads = { ...(options.importScopePayloads ?? {}) };
     this.importScopeResponses = { ...(options.importScopeResponses ?? {}) };
-    this.pushPelaksanaanHandler = options.pushPelaksanaanHandler;
+    this.savePelaksanaanHandler = options.savePelaksanaanHandler;
   }
 
   setConnected(
@@ -175,12 +202,25 @@ export class FakeKipappBridge implements KipappBridge {
     this.fetchImportScopeHandler = handler;
   }
 
-  setPushPelaksanaanHandler(
-    handler: (
-      payload: PushPelaksanaanSegmentPayload,
-    ) => Promise<KipappBridgeResponse<PushPelaksanaanSegmentResponseData>>,
+  setFetchOwnSkpHandler(
+    handler: (params: FetchOwnSkpParams) => Promise<KipappBridgeResponse<FetchOwnSkpResponseData>>,
   ): void {
-    this.pushPelaksanaanHandler = handler;
+    this.fetchOwnSkpHandler = handler;
+  }
+
+  setSavePelaksanaanHandler(handler: SavePelaksanaanHandler): void {
+    this.savePelaksanaanHandler = handler;
+  }
+
+  /** Perintah tulis berikutnya gagal satu kali dengan galat ini. */
+  failNextWrite(code: KipappBridgeErrorCode, message: string): void {
+    this.nextWriteError = { ok: false, error: { code, message } };
+  }
+
+  private takeWriteError(): KipappBridgeResponse<never> | null {
+    const error = this.nextWriteError;
+    this.nextWriteError = null;
+    return error;
   }
 
   async ping(): Promise<KipappBridgeResponse<PingResponseData>> {
@@ -221,28 +261,74 @@ export class FakeKipappBridge implements KipappBridge {
     };
   }
 
-  async pushPelaksanaanSegment(
-    payload: PushPelaksanaanSegmentPayload,
-  ): Promise<KipappBridgeResponse<PushPelaksanaanSegmentResponseData>> {
-    if (this.pushPelaksanaanHandler) {
-      return this.pushPelaksanaanHandler(payload);
-    }
-    if (payload.externalId) {
-      return {
-        ok: true,
-        data: {
-          externalId: payload.externalId,
-          operation: 'update',
-        },
-      };
-    }
-    const generatedId = `fake-keg-${this.pushSeq++}`;
+  async fetchOwnSkp(
+    params: FetchOwnSkpParams,
+  ): Promise<KipappBridgeResponse<FetchOwnSkpResponseData>> {
+    return this.fetchOwnSkpHandler(params);
+  }
+
+  async listPelaksanaan({
+    skpId,
+  }: KipappSkpRef): Promise<KipappBridgeResponse<ListPelaksanaanResponseData>> {
     return {
       ok: true,
       data: {
-        externalId: generatedId,
-        operation: 'create',
+        status: this.skpStatus,
+        bisaDiubah: isSkpTerbuka(this.skpStatus),
+        pelaksanaan: [...(this.pelaksanaan.get(skpId) ?? [])],
       },
     };
+  }
+
+  async savePelaksanaan(
+    payload: SavePelaksanaanPayload,
+  ): Promise<KipappBridgeResponse<SavePelaksanaanResponseData>> {
+    if (this.savePelaksanaanHandler) return this.savePelaksanaanHandler(payload);
+    const error = this.takeWriteError();
+    if (error) return error;
+
+    const rows = this.pelaksanaan.get(payload.skpId) ?? [];
+    if (payload.externalId && !rows.some((row) => row.id === payload.externalId)) {
+      return { ok: false, error: { code: 'NOT_FOUND', message: 'Pelaksanaan tidak ada di KIPAPP.' } };
+    }
+    const id = payload.externalId ?? `fake-keg-${this.saveSeq++}`;
+    const row: KipappPelaksanaan = {
+      id,
+      rkId: payload.rkId,
+      kegiatan: payload.kegiatan,
+      tanggal: payload.tanggal,
+      tanggalSelesai: payload.tanggalSelesai,
+      sudahDikirim: false,
+    };
+    this.pelaksanaan.set(payload.skpId, [...rows.filter((item) => item.id !== id), row]);
+    return {
+      ok: true,
+      data: { externalId: id, operation: payload.externalId ? 'update' : 'create' },
+    };
+  }
+
+  async deletePelaksanaan({
+    skpId,
+    externalId,
+  }: DeletePelaksanaanPayload): Promise<KipappBridgeResponse<null>> {
+    const error = this.takeWriteError();
+    if (error) return error;
+    const rows = this.pelaksanaan.get(skpId) ?? [];
+    this.pelaksanaan.set(skpId, rows.filter((row) => row.id !== externalId));
+    return { ok: true, data: null };
+  }
+
+  async createRkTambahan(payload: CreateRkTambahanPayload): Promise<KipappBridgeResponse<null>> {
+    const error = this.takeWriteError();
+    if (error) return error;
+    this.createdRk.push(payload);
+    return { ok: true, data: null };
+  }
+
+  async createIki(payload: CreateIkiPayload): Promise<KipappBridgeResponse<null>> {
+    const error = this.takeWriteError();
+    if (error) return error;
+    this.createdIki.push(payload);
+    return { ok: true, data: null };
   }
 }

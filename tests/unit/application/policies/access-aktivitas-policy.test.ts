@@ -25,6 +25,7 @@ describe("evaluateAktivitasAccessPolicy", () => {
       aktivitas: {
         findUnique: async () => ({
           rkAnggotaId: "rk-1",
+          tautanRkSkp: [],
           pegawaiId: null,
           rkAnggota: {
             anggota: [{ pegawaiId: "pegawai-owner" }],
@@ -49,6 +50,7 @@ describe("evaluateAktivitasAccessPolicy", () => {
       aktivitas: {
         findUnique: async () => ({
           rkAnggotaId: "rk-1",
+          tautanRkSkp: [],
           pegawaiId: null,
           rkAnggota: {
             anggota: [],
@@ -77,6 +79,7 @@ describe("evaluateAktivitasAccessPolicy", () => {
       aktivitas: {
         findUnique: async () => ({
           rkAnggotaId: "rk-1",
+          tautanRkSkp: [],
           pegawaiId: null,
           rkAnggota: {
             anggota: [],
@@ -132,7 +135,7 @@ describe('evaluateAktivitasQuickStatusAccess', () => {
 });
 
 describe("evaluateAktivitasAccessPolicy — aktivitas belum tertaut", () => {
-  const unlinkedRow = { rkAnggotaId: null, pegawaiId: "owner-1", rkAnggota: null };
+  const unlinkedRow = { rkAnggotaId: null, tautanRkSkp: [] as { id: string }[], pegawaiId: "owner-1", rkAnggota: null };
 
   function prismaFor(row: unknown, ketuaMembership: unknown = null) {
     return {
@@ -166,6 +169,14 @@ describe("evaluateAktivitasAccessPolicy — aktivitas belum tertaut", () => {
     });
   });
 
+  it("tertaut ke RK SKP: hanya pemilik; ketua dari tim pemilik ditolak tanpa memeriksa keanggotaan", async () => {
+    const row = { ...unlinkedRow, tautanRkSkp: [{ id: "tautan-1" }] };
+    expect((await evaluateAktivitasAccessPolicy(prismaFor(row), "owner-1", "akt-1")).allowed).toBe(true);
+    const prisma = prismaFor(row, { id: "membership-1" });
+    expect((await evaluateAktivitasAccessPolicy(prisma, "ketua-1", "akt-1")).allowed).toBe(false);
+    expect(prisma.anggotaTim.findFirst).not.toHaveBeenCalled();
+  });
+
   it("menolak ketua tim lain dan pegawai lain", async () => {
     const decision = await evaluateAktivitasAccessPolicy(prismaFor(unlinkedRow, null), "ketua-lain", "akt-1");
     expect(decision.allowed).toBe(false);
@@ -175,6 +186,7 @@ describe("evaluateAktivitasAccessPolicy — aktivitas belum tertaut", () => {
   it("RK diarsipkan: pemilik via pegawaiId tetap diizinkan", async () => {
     const archivedRow = {
       rkAnggotaId: "rk-1",
+      tautanRkSkp: [],
       pegawaiId: "owner-1",
       rkAnggota: { deletedAt: new Date(), anggota: [], proyek: { rkKetua: { tim: { anggota: [] } } } },
     };
@@ -185,6 +197,7 @@ describe("evaluateAktivitasAccessPolicy — aktivitas belum tertaut", () => {
   it("RK diarsipkan (perlu tautan ulang): anggota RK lama tetap diizinkan", async () => {
     const archivedRow = {
       rkAnggotaId: "rk-1",
+      tautanRkSkp: [],
       pegawaiId: null,
       rkAnggota: {
         deletedAt: new Date(),
@@ -198,6 +211,7 @@ describe("evaluateAktivitasAccessPolicy — aktivitas belum tertaut", () => {
   it("RK diarsipkan (perlu tautan ulang): ketua tim lama pada graf RK tidak otomatis diizinkan", async () => {
     const archivedRow = {
       rkAnggotaId: "rk-1",
+      tautanRkSkp: [],
       pegawaiId: null,
       rkAnggota: {
         deletedAt: new Date(),
@@ -211,6 +225,7 @@ describe("evaluateAktivitasAccessPolicy — aktivitas belum tertaut", () => {
   it("RK diarsipkan (perlu tautan ulang): ketua tim aktif pemilik diizinkan", async () => {
     const archivedRow = {
       rkAnggotaId: "rk-1",
+      tautanRkSkp: [],
       pegawaiId: "owner-1",
       rkAnggota: {
         deletedAt: new Date(),
@@ -225,6 +240,7 @@ describe("evaluateAktivitasAccessPolicy — aktivitas belum tertaut", () => {
   it("aktivitas tertaut tidak memakai pegawaiId untuk otorisasi", async () => {
     const linkedRow = {
       rkAnggotaId: "rk-1",
+      tautanRkSkp: [],
       pegawaiId: "pencatat",
       rkAnggota: { deletedAt: null, anggota: [], proyek: { rkKetua: { tim: { anggota: [] } } } },
     };
@@ -299,7 +315,7 @@ describe("evaluateAktivitasAccessPolicy — tidak ditemukan dan data tak lengkap
   });
 
   it("aktivitas tertaut dengan proyek tanpa RK Ketua → hanya pemilik RK", async () => {
-    const aktivitas = { rkAnggotaId: "rk1", pegawaiId: null, rkAnggota: { deletedAt: null, anggota: [], proyek: { rkKetua: null } } };
+    const aktivitas = { rkAnggotaId: "rk1", tautanRkSkp: [], pegawaiId: null, rkAnggota: { deletedAt: null, anggota: [], proyek: { rkKetua: null } } };
     const prisma = { pegawai: { findUnique: async () => ({ role: "PEGAWAI" }) }, aktivitas: { findUnique: async () => aktivitas } } as any;
     expect(await evaluateAktivitasAccessPolicy(prisma, "p", "a1")).toMatchObject({ allowed: false, reason: "Forbidden" });
   });

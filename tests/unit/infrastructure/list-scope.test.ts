@@ -67,6 +67,7 @@ describe('api list scopes', () => {
           OR: [
             { pegawaiId: 'pegawai-1' },
             {
+              tautanRkSkp: { none: { deletedAt: null } },
               pegawai: {
                 anggotaTim: {
                   some: {
@@ -105,7 +106,12 @@ describe('api list scopes', () => {
   });
 
   it('builds link-state filters for aktivitas', () => {
-    expect(buildStatusTautanWhere(['BELUM_TERTAUT'])).toEqual({ OR: [{ rkAnggotaId: null }] });
+    expect(buildStatusTautanWhere(['BELUM_TERTAUT'])).toEqual({
+      OR: [{ rkAnggotaId: null, tautanRkSkp: { none: { deletedAt: null } } }],
+    });
+    expect(buildStatusTautanWhere(['TERTAUT_RK_SKP'])).toEqual({
+      OR: [{ rkAnggotaId: null, tautanRkSkp: { some: { deletedAt: null } } }],
+    });
     expect(buildStatusTautanWhere(['TERTAUT', 'PERLU_TAUTAN_ULANG'])).toEqual({
       OR: [
         { rkAnggota: { is: { deletedAt: null } } },

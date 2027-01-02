@@ -168,7 +168,7 @@ describe('ChromeExtensionKipappBridge', () => {
     expect(res).toEqual({ ok: true, data: scopeResponse });
   });
 
-  it('mengirim PUSH_PELAKSANAAN_SEGMENT dengan timeout minimum 15 detik melebihi timeoutMs default', async () => {
+  it('mengirim SAVE_PELAKSANAAN dengan batas waktu sendiri yang lebih lama dari timeoutMs default', async () => {
     const sendMessage = mock(
       (_extId: string, _message: unknown, callback: (response: unknown) => void) => {
         setTimeout(() => {
@@ -182,14 +182,9 @@ describe('ChromeExtensionKipappBridge', () => {
       getRuntime: () => ({ sendMessage }),
     });
 
-    const res = await bridge.pushPelaksanaanSegment({
-      kipappRkId: 'rk-55',
-      segmentStart: '2026-03-25',
-      segmentEnd: '2026-03-31',
-      title: 'Pengolahan Susenas',
-      description: null,
-      buktiDukungUrl: null,
-      externalId: null,
+    const res = await bridge.savePelaksanaan({
+      tahun: 2026, skpId: '1001', rkId: '2001', kegiatan: 'Pengolahan Susenas', tanggal: '2026-03-25', tanggalSelesai: '2026-03-31',
+      progres: 100, capaian: 'Data bersih', dataDukung: null, masukCapaianSkp: false, externalId: null,
     });
 
     expect(res).toEqual({
@@ -198,7 +193,7 @@ describe('ChromeExtensionKipappBridge', () => {
     });
     expect(sendMessage).toHaveBeenCalledWith(
       'ext-id-123',
-      expect.objectContaining({ type: 'PUSH_PELAKSANAAN_SEGMENT' }),
+      expect.objectContaining({ type: 'SAVE_PELAKSANAAN' }),
       expect.any(Function),
     );
   });
@@ -218,7 +213,7 @@ describe('FakeKipappBridge', () => {
       ok: true,
       data: {
         version: '0.2.0',
-        protocolVersion: 1,
+        protocolVersion: 2,
         capabilities: ['PING', 'GET_ACTIVE_PROFILE'],
       },
     });
@@ -288,7 +283,7 @@ describe('resolveDefaultKipappBridge', () => {
     const res = await bridge.ping();
     expect(res).toEqual({
       ok: true,
-      data: expect.objectContaining({ version: '0.2.0', protocolVersion: 1 }),
+      data: expect.objectContaining({ version: '0.3.0', protocolVersion: 2 }),
     });
   });
 

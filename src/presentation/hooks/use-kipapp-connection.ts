@@ -129,7 +129,7 @@ export function useKipappConnection(): KipappConnectionState {
     capabilities,
     canKirim:
       status === 'connected'
-        ? capabilities.includes('PUSH_PELAKSANAAN_SEGMENT')
+        ? capabilities.includes('SAVE_PELAKSANAAN')
         : status !== 'not_configured',
     minExtensionVersion: config.minExtensionVersion,
     installUrl: config.installUrl,

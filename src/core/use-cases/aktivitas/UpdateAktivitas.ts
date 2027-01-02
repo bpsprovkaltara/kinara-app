@@ -88,6 +88,7 @@ export class UpdateAktivitasUseCase {
         updateData.rentangNilai = null;
         updateData.dinilaiById = null;
         updateData.dinilaiAt = null;
+        updateData.autoAssessedAt = null;
       }
 
       const dikembalikan =

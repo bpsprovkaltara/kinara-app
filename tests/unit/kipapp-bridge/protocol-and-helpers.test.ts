@@ -10,12 +10,17 @@ import { getKipappExtensionConfig } from '@/shared/config/kipapp-extension';
 
 describe('kipapp-bridge protocol constants & origin allowlist', () => {
   it('mendefinisikan versi protokol dan daftar perintah allowlist sesuai spesifikasi', () => {
-    expect(KIPAPP_BRIDGE_PROTOCOL_VERSION).toBe(1);
+    expect(KIPAPP_BRIDGE_PROTOCOL_VERSION).toBe(2);
     expect(KIPAPP_BRIDGE_COMMANDS).toEqual([
       'PING',
       'GET_ACTIVE_PROFILE',
       'FETCH_IMPORT_SCOPE',
-      'PUSH_PELAKSANAAN_SEGMENT',
+      'FETCH_OWN_SKP',
+      'LIST_PELAKSANAAN',
+      'SAVE_PELAKSANAAN',
+      'DELETE_PELAKSANAAN',
+      'CREATE_RK_TAMBAHAN',
+      'CREATE_IKI',
     ]);
   });
 

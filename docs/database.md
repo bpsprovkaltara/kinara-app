@@ -35,6 +35,8 @@ All model primary keys and detailed `@map`, uniqueness and relation definitions 
 | `SiklusPenugasan`, `KategoriPekerjaan`, `PenugasanTarget` | Assignment cycles, categories and targets. |
 | `AktivitasLampiran`, `StagedUpload`, `Bahan`, `ProyekBahan`, `KegiatanBahan`, `TimBahan` | Evidence, staged uploads and linked materials. |
 | `MenaraSyncState`, `KipappRawPayload`, `KipappImportBatch` | Integration state and imported source payloads. |
+| `SkpPegawai`, `RkSkp`, `IkiSkp` | Each employee's own KIPAPP SKP per quarter, with its RK and IKI, written only by Sinkron SKP ([ADR 0015](decisions/0015-sinkron-skp-milik-sendiri.md)). `RkSkp.rkAnggotaId` is the pairing confirmed by the employee. |
+| `AktivitasRkSkp`, `AktivitasIsianKirim`, `KipappPelaksanaanReceipt` | Kirim: the RK SKP chosen per quarter, each employee's ready mark and entries, and one active receipt per activity, employee and quarter ([ADR 0016](decisions/0016-kirim-pelaksanaan-tanpa-ketua.md)). |
 | `DeviceToken`, `DeadlineNotificationDelivery`, `Notification` | Push devices and notification delivery. |
 | `WhatsappMessage` | WhatsApp outbox through new-reminder, written in the transaction of the event ([ADR 0014](decisions/0014-notifikasi-whatsapp-lewat-new-reminder.md)). |
 | `ActivityLog`, `LaporanBulanan` | Audit activity and monthly reporting. |
@@ -45,7 +47,7 @@ See `prisma/schema.prisma` for the current enum values. They include `Organizati
 
 ## Indexing strategy
 
-Schema `@@index` and `@unique` entries document ordinary indexes. The migration `20260718120000_soft_delete_partial_uniques` defines partial unique indexes for active rows; PostgreSQL treats NULL values as distinct, so `@@unique([... , deletedAt])` cannot enforce active-row uniqueness. Review migration SQL as well as the schema before changing indexes.
+Schema `@@index` and `@unique` entries document ordinary indexes. The migration `20260718120000_soft_delete_partial_uniques` defines partial unique indexes for active rows; PostgreSQL treats NULL values as distinct, so `@@unique([... , deletedAt])` cannot enforce active-row uniqueness. `SkpPegawai`, `RkSkp` and `IkiSkp` use plain `@@unique` keys without `deletedAt`, because Sinkron SKP restores an archived row instead of adding a second one. Review migration SQL as well as the schema before changing indexes.
 
 ## Migrations
 
@@ -75,6 +77,8 @@ Migration directories in chronological order:
 - `20261030120000_bahan_created_by_pegawai`
 - `20261228090000_add_whatsapp_messages`
 - `20261229120000_menara_sync_conflicts`
+- `20270101120000_skp_pegawai`
+- `20270102120000_kirim_pelaksanaan_mandiri`
 
 ## Seeding
 

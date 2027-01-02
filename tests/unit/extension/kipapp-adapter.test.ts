@@ -215,3 +215,118 @@ describe('extension KIPAPP HTTP adapter — FETCH_IMPORT_SCOPE', () => {
     expect(await offline.adapter.fetchImportScope({ scope: 'proyek', tahun: 2026 })).toEqual(failure('NETWORK_ERROR'));
   });
 });
+
+describe('extension KIPAPP HTTP adapter — FETCH_OWN_SKP', () => {
+  const OWN = { niplama: '340000001', nipbaru: '19900101 201501 1 001', pegawaiid: '9001' };
+  const OTHER = { niplama: '340000002', nipbaru: '199002022015012002', pegawaiid: '9002' };
+  const tim = (id: string) => ({ id, timkerja: `Tim ${id}`, isketuatim: 0, proyek: [] });
+  const skpRow = (id: string, triwulan: number | null, owner = OWN) => ({
+    ...owner, id, tahun: 2026, periodeid: 8, statusskp: 'Sedang dibuat', unitkerjaid: '77',
+    jenisperiodepenilaian: triwulan === null ? null : 2, namaperiodepenilaian: triwulan,
+  });
+  const rkRow = (rkid: string, jeniskinerja: number, extra: Record<string, unknown> = {}) => ({
+    ...OWN, rkid, jeniskinerja, rencanakinerja: `RK ${rkid}`, rencanakinerjaatasan: null, timkerjaid: null, namatim: null, ...extra,
+  });
+
+  const ownRoutes = (overrides: Routes = {}): Routes => ({
+    '/api/v1/pegawai/lokasi': () => jsonResponse(lokasi({ ...unit('100'), timkerja: [tim('501')] })),
+    '/api/v1/timkerja/matriks': () => jsonResponse([{ timkerjaid: '501', anggota: [OTHER, OWN] }]),
+    '/api/v1/skp': () => jsonResponse([skpRow('1000', null), skpRow('1001', 1), skpRow('1004', 4)]),
+    '/api/v1/skp/rk': (url) =>
+      jsonResponse(
+        url.searchParams.get('skpid') === '1004'
+          ? [rkRow('2001', 1, { rencanakinerjaatasan: 'RK atasan', timkerjaid: 501, namatim: 'Tim Dua', jmlcapaian: 0 }), rkRow('2002', 2)]
+          : [],
+      ),
+    '/api/v1/kegiatan': (url) =>
+      jsonResponse(url.searchParams.get('skpid') === '1004' ? [{ rkid: '2001', datadukung: 'https://x' }, { kegiatanperhariid: 6001, rkid: '2001', datadukung: '', tanggalkirim: '2026-12-20' }] : []),
+    '/api/v1/skp/iki': (url) =>
+      jsonResponse(
+        url.searchParams.get('skpid') === '1004'
+          ? [{ ikiid: '3001', rkid: '2001', iki: 'Laporan selesai 1 dokumen' }, { ikiid: '3002', rkid: 'rk-lain', iki: 'Yatim' }]
+          : [],
+      ),
+    ...overrides,
+  });
+
+  it('mengambil SKP triwulan beserta RK dan IKI memakai ID pegawai dari matriks tim sendiri', async () => {
+    const { adapter, calls, fetchStub } = setup(fakeKipapp(ownRoutes()));
+
+    const result = await adapter.fetchOwnSkp({ tahun: 2026 });
+
+    const owner = { nip: '199001012015011001', nipBps: '340000001' };
+    expect(result).toEqual({
+      ok: true,
+      data: {
+        tahun: 2026,
+        skp: [
+          { skpId: '1001', triwulan: 1, status: 'Sedang dibuat', pelaksanaanDikirim: [], ...owner, rk: [] },
+          {
+            skpId: '1004', triwulan: 4, status: 'Sedang dibuat', pelaksanaanDikirim: ['6001'], ...owner,
+            rk: [
+              {
+                rkId: '2001', jenis: 'UTAMA', nama: 'RK 2001', rkAtasan: 'RK atasan', kipappTimId: '501', namaTim: 'Tim Dua', jumlahCapaian: 0, jumlahBuktiDukung: 1, ...owner,
+                iki: [{ ikiId: '3001', teks: 'Laporan selesai 1 dokumen' }],
+              },
+              { rkId: '2002', jenis: 'TAMBAHAN', nama: 'RK 2002', rkAtasan: null, kipappTimId: null, namaTim: null, jumlahCapaian: null, jumlahBuktiDukung: 0, ...owner, iki: [] },
+            ],
+          },
+        ],
+      },
+    });
+    expect(Object.fromEntries(calls('/api/v1/timkerja/matriks')[0].searchParams)).toEqual({
+      periodeid: '8', wilayahid: '6500_11', unitkerjaid: '100', timkerjaid: '501', leveltim: '2',
+    });
+    expect(Object.fromEntries(calls('/api/v1/skp')[0].searchParams)).toEqual({ periodeid: '8', pegawaiid: '9001' });
+    // SKP tahunan tidak punya triwulan, jadi RK-nya tidak diminta.
+    expect(calls('/api/v1/skp/rk').map((u) => u.searchParams.get('skpid')).sort()).toEqual(['1001', '1004']);
+    for (const [, init] of fetchStub.mock.calls) expect(init?.method).toBe('GET');
+  });
+
+  it('mencari ke tim berikutnya bila matriks tim pertama tidak memuat pegawai', async () => {
+    const { adapter, calls } = setup(
+      fakeKipapp(
+        ownRoutes({
+          '/api/v1/pegawai/lokasi': () => jsonResponse(lokasi({ ...unit('100'), timkerja: [tim('500'), tim('501')] })),
+          '/api/v1/timkerja/matriks': (url) =>
+            jsonResponse([{ anggota: url.searchParams.get('timkerjaid') === '501' ? [OWN] : [OTHER] }]),
+        }),
+      ),
+    );
+    expect((await adapter.fetchOwnSkp({ tahun: 2026 })).ok).toBe(true);
+    expect(calls('/api/v1/timkerja/matriks')).toHaveLength(2);
+  });
+
+  it.each<[string, Routes, string, RegExp]>([
+    ['pegawai belum punya tim', { '/api/v1/pegawai/lokasi': () => jsonResponse(lokasi(unit('100'))) }, 'INVALID_REQUEST', /anggota tim pada tahun 2026/],
+    ['SKP milik orang lain', { '/api/v1/skp': () => jsonResponse([skpRow('1004', 4, OTHER)]) }, 'INTERNAL_ERROR', /bukan milik akun ini/],
+    ['RK milik orang lain', { '/api/v1/skp/rk': () => jsonResponse([rkRow('2001', 1, OTHER)]) }, 'INTERNAL_ERROR', /bukan milik akun ini/],
+    ['periode SKP tidak dikenal', { '/api/v1/skp': () => jsonResponse([skpRow('1001', 1), { ...skpRow('1004', 4), namaperiodepenilaian: 'IV' }]) }, 'INTERNAL_ERROR', /tidak dikenali/],
+    ['kolom periode SKP hilang', { '/api/v1/skp': () => jsonResponse([{ ...skpRow('1004', 4), jenisperiodepenilaian: undefined }]) }, 'INTERNAL_ERROR', /tidak dikenali/],
+    ['IKI tanpa ID RK', { '/api/v1/skp/iki': () => jsonResponse([{ ikiid: '3001', iki: 'Laporan selesai' }]) }, 'INTERNAL_ERROR', /tidak dikenali/],
+    ['jenis RK tidak dikenal', { '/api/v1/skp/rk': () => jsonResponse([rkRow('2001', 3)]) }, 'INTERNAL_ERROR', /tidak dikenali/],
+  ])('gagal seluruhnya saat %s', async (_label, routes, code, message) => {
+    const { adapter } = setup(fakeKipapp(ownRoutes(routes)));
+    expect(await adapter.fetchOwnSkp({ tahun: 2026 })).toEqual(failure(code, message));
+  });
+
+  it('gagal seluruhnya bila IKI satu triwulan tidak terbaca, agar Kinara tidak mengarsipkan sisanya', async () => {
+    const { adapter } = setup(
+      fakeKipapp(
+        ownRoutes({
+          '/api/v1/skp/iki': (url) =>
+            url.searchParams.get('skpid') === '1004' ? jsonResponse({ message: 'galat' }, 500) : jsonResponse([]),
+        }),
+      ),
+    );
+    expect((await adapter.fetchOwnSkp({ tahun: 2026 })).ok).toBe(false);
+  });
+
+  it('tahun yang belum dibuka KIPAPP dan sesi kosong memberi pesan jelas', async () => {
+    const { adapter } = setup(fakeKipapp(ownRoutes()));
+    expect(await adapter.fetchOwnSkp({ tahun: 2027 })).toEqual(failure('INVALID_REQUEST', /2027 tidak tersedia/));
+    const { adapter: tanpaSesi, fetchStub } = setup(fakeKipapp(ownRoutes()), fakeSession(null));
+    expect(await tanpaSesi.fetchOwnSkp({ tahun: 2026 })).toEqual(failure('UNAUTHENTICATED_KIPAPP'));
+    expect(fetchStub).not.toHaveBeenCalled();
+  });
+});

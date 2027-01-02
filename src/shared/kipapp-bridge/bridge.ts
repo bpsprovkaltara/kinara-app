@@ -9,12 +9,19 @@ import type { KipappExtensionConfig } from '@/shared/config/kipapp-extension';
 import type {
   FetchImportScopeParams,
   FetchImportScopeResponseData,
+  FetchOwnSkpParams,
+  FetchOwnSkpResponseData,
   KipappActiveProfile,
   KipappBridgeRequest,
   KipappBridgeResponse,
   PingResponseData,
-  PushPelaksanaanSegmentPayload,
-  PushPelaksanaanSegmentResponseData,
+  CreateIkiPayload,
+  CreateRkTambahanPayload,
+  DeletePelaksanaanPayload,
+  KipappSkpRef,
+  ListPelaksanaanResponseData,
+  SavePelaksanaanPayload,
+  SavePelaksanaanResponseData,
 } from './protocol';
 import { FakeKipappBridge } from './fake-bridge';
 
@@ -25,10 +32,18 @@ export interface KipappBridge {
   fetchImportScope(
     params: FetchImportScopeParams,
   ): Promise<KipappBridgeResponse<FetchImportScopeResponseData>>;
-  pushPelaksanaanSegment(
-    payload: PushPelaksanaanSegmentPayload,
-  ): Promise<KipappBridgeResponse<PushPelaksanaanSegmentResponseData>>;
+  fetchOwnSkp(params: FetchOwnSkpParams): Promise<KipappBridgeResponse<FetchOwnSkpResponseData>>;
+  listPelaksanaan(ref: KipappSkpRef): Promise<KipappBridgeResponse<ListPelaksanaanResponseData>>;
+  savePelaksanaan(
+    payload: SavePelaksanaanPayload,
+  ): Promise<KipappBridgeResponse<SavePelaksanaanResponseData>>;
+  deletePelaksanaan(payload: DeletePelaksanaanPayload): Promise<KipappBridgeResponse<null>>;
+  createRkTambahan(payload: CreateRkTambahanPayload): Promise<KipappBridgeResponse<null>>;
+  createIki(payload: CreateIkiPayload): Promise<KipappBridgeResponse<null>>;
 }
+
+/** Tiap perintah Pelaksanaan, RK, dan IKI memanggil KIPAPP beberapa kali: cek SKP, tulis, lalu baca ulang. */
+const KIPAPP_WRITE_TIMEOUT_MS = 60_000;
 
 export interface ChromeRuntimeTransport {
   lastError?: { message?: string };
@@ -91,16 +106,38 @@ export class ChromeExtensionKipappBridge implements KipappBridge {
     );
   }
 
-  async pushPelaksanaanSegment(
-    payload: PushPelaksanaanSegmentPayload,
-  ): Promise<KipappBridgeResponse<PushPelaksanaanSegmentResponseData>> {
-    return this.sendCommand<PushPelaksanaanSegmentResponseData>(
-      {
-        type: 'PUSH_PELAKSANAAN_SEGMENT',
-        payload,
-      },
-      Math.max(this.timeoutMs, 15_000),
+  async fetchOwnSkp(
+    params: FetchOwnSkpParams,
+  ): Promise<KipappBridgeResponse<FetchOwnSkpResponseData>> {
+    return this.sendCommand<FetchOwnSkpResponseData>(
+      { type: 'FETCH_OWN_SKP', payload: params },
+      // Satu sinkron memanggil KIPAPP belasan kali: cari ID pegawai, lalu RK dan IKI tiap triwulan.
+      Math.max(this.timeoutMs, 60_000),
     );
+  }
+
+  async listPelaksanaan(
+    payload: KipappSkpRef,
+  ): Promise<KipappBridgeResponse<ListPelaksanaanResponseData>> {
+    return this.sendCommand({ type: 'LIST_PELAKSANAAN', payload }, KIPAPP_WRITE_TIMEOUT_MS);
+  }
+
+  async savePelaksanaan(
+    payload: SavePelaksanaanPayload,
+  ): Promise<KipappBridgeResponse<SavePelaksanaanResponseData>> {
+    return this.sendCommand({ type: 'SAVE_PELAKSANAAN', payload }, KIPAPP_WRITE_TIMEOUT_MS);
+  }
+
+  async deletePelaksanaan(payload: DeletePelaksanaanPayload): Promise<KipappBridgeResponse<null>> {
+    return this.sendCommand({ type: 'DELETE_PELAKSANAAN', payload }, KIPAPP_WRITE_TIMEOUT_MS);
+  }
+
+  async createRkTambahan(payload: CreateRkTambahanPayload): Promise<KipappBridgeResponse<null>> {
+    return this.sendCommand({ type: 'CREATE_RK_TAMBAHAN', payload }, KIPAPP_WRITE_TIMEOUT_MS);
+  }
+
+  async createIki(payload: CreateIkiPayload): Promise<KipappBridgeResponse<null>> {
+    return this.sendCommand({ type: 'CREATE_IKI', payload }, KIPAPP_WRITE_TIMEOUT_MS);
   }
 
   private async sendCommand<T>(

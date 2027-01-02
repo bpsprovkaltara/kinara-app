@@ -3,6 +3,7 @@
  * Tanggung jawab: Modul sumber app/api/v1/aktivitas/aktivitas-list.dto.ts.
  */
 
+import type { AktivitasProps } from '@/core/entities/Aktivitas';
 import type { StatusTautan } from '@/core/services/aktivitas-status-tautan';
 import type { KipappDeliverySummary } from '@/core/services/kipapp-kirim';
 
@@ -64,6 +65,7 @@ interface AktivitasListRow {
     name: string;
     proyekId: string;
   } | null;
+  tautanRkSkp?: AktivitasProps['tautanRkSkp'];
   kipappDelivery?: KipappDeliverySummary | null;
 }
 
@@ -124,6 +126,7 @@ export function toAktivitasListItemDto(row: AktivitasListRow) {
     tim: row.rkAnggota?.proyek?.rkKetua?.tim
       ? { id: row.rkAnggota.proyek.rkKetua.tim.id, name: row.rkAnggota.proyek.rkKetua.tim.name }
       : null,
+    ...(row.tautanRkSkp?.length ? { tautanRkSkp: row.tautanRkSkp } : {}),
     ...(row.kipappDelivery !== undefined ? { kipappDelivery: row.kipappDelivery } : {}),
   };
 }

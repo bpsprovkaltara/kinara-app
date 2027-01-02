@@ -4,15 +4,32 @@
  * serta validasi origin yang dipakai bersama oleh Web Kinara dan paket ekstensi.
  */
 
-export const KIPAPP_BRIDGE_PROTOCOL_VERSION = 1 as const;
-export const KIPAPP_EXTENSION_VERSION = '0.2.0';
+export const KIPAPP_BRIDGE_PROTOCOL_VERSION = 2 as const;
+export const KIPAPP_EXTENSION_VERSION = '0.3.0';
 export const DEFAULT_KIPAPP_BASE_URL = 'https://kipapp.bps.go.id';
+
+/** Satu-satunya status SKP yang terbukti masih menerima perubahan; status lain diperlakukan terkunci. */
+export const KIPAPP_SKP_STATUS_TERBUKA = 'Sedang dibuat';
+
+export function isSkpTerbuka(status: string): boolean {
+  return status.trim().toLowerCase() === KIPAPP_SKP_STATUS_TERBUKA.toLowerCase();
+}
+
+/** Nama dianggap sama bila hanya berbeda spasi atau huruf besar. */
+export function normalizeNama(value: string): string {
+  return value.trim().replace(/\s+/g, ' ').toLowerCase();
+}
 
 export const KIPAPP_BRIDGE_COMMANDS = [
   'PING',
   'GET_ACTIVE_PROFILE',
   'FETCH_IMPORT_SCOPE',
-  'PUSH_PELAKSANAAN_SEGMENT',
+  'FETCH_OWN_SKP',
+  'LIST_PELAKSANAAN',
+  'SAVE_PELAKSANAAN',
+  'DELETE_PELAKSANAAN',
+  'CREATE_RK_TAMBAHAN',
+  'CREATE_IKI',
 ] as const;
 
 export type KipappBridgeCommand = (typeof KIPAPP_BRIDGE_COMMANDS)[number];
@@ -30,6 +47,12 @@ export type KipappBridgeErrorCode =
   | 'TIMEOUT'
   | 'UNAUTHENTICATED_KIPAPP'
   | 'NETWORK_ERROR'
+  /** Data yang dituju sudah tidak ada di KIPAPP. */
+  | 'NOT_FOUND'
+  /** SKP atau Pelaksanaan itu sudah dikirim untuk dinilai, jadi tidak boleh diubah dari Kinara. */
+  | 'LOCKED'
+  /** KIPAPP mungkin sudah menyimpan. Jangan diulang sebelum diperiksa, karena bisa menggandakan data. */
+  | 'UNKNOWN_OUTCOME'
   | 'INTERNAL_ERROR';
 
 export interface KipappBridgeError {
@@ -74,6 +97,55 @@ export interface FetchImportScopeResponseData {
   externalKey?: string;
 }
 
+export interface FetchOwnSkpParams {
+  tahun: number;
+}
+
+export interface FetchOwnSkpRequest {
+  type: 'FETCH_OWN_SKP';
+  payload: FetchOwnSkpParams;
+}
+
+/** NIP pada baris KIPAPP; server Kinara memakainya untuk menolak SKP milik orang lain. */
+interface KipappRowOwner {
+  nip: string | null;
+  nipBps: string | null;
+}
+
+export interface KipappOwnIki {
+  ikiId: string;
+  teks: string;
+}
+
+export interface KipappOwnRk extends KipappRowOwner {
+  rkId: string;
+  jenis: 'UTAMA' | 'TAMBAHAN';
+  nama: string;
+  rkAtasan: string | null;
+  kipappTimId: string | null;
+  namaTim: string | null;
+  /** `null` bila KIPAPP tidak memberi jumlahnya; tidak sama dengan 0. */
+  jumlahCapaian: number | null;
+  /** Jumlah Pelaksanaan pada RK ini yang punya bukti dukung. */
+  jumlahBuktiDukung: number;
+  iki: KipappOwnIki[];
+}
+
+/** Satu SKP triwulan milik akun KIPAPP yang sedang login. */
+export interface KipappOwnSkp extends KipappRowOwner {
+  skpId: string;
+  triwulan: number;
+  status: string;
+  /** ID Pelaksanaan yang sudah ikut "Kirim untuk dinilai" di KIPAPP. */
+  pelaksanaanDikirim: string[];
+  rk: KipappOwnRk[];
+}
+
+export interface FetchOwnSkpResponseData {
+  tahun: number;
+  skp: KipappOwnSkp[];
+}
+
 /** Ringkasan profil pegawai yang sedang aktif pada sesi peramban KIPAPP. */
 export interface KipappActiveProfile {
   kipappPegawaiId: string | null;
@@ -84,32 +156,70 @@ export interface KipappActiveProfile {
   unitKerja: string | null;
 }
 
-/** Payload satu segmen pelaksanaan yang dikirim dari Web Kinara ke ekstensi. */
-export interface PushPelaksanaanSegmentPayload {
-  kipappRkId: string;
-  segmentStart: string;
-  segmentEnd: string;
-  title: string;
-  description: string | null;
-  buktiDukungUrl: string | null;
+/** Satu SKP triwulan; ekstensi memastikan SKP itu milik akun yang login sebelum memakainya. */
+export interface KipappSkpRef {
+  tahun: number;
+  skpId: string;
+}
+
+export interface KipappPelaksanaan {
+  id: string;
+  rkId: string;
+  kegiatan: string;
+  /** `YYYY-MM-DD`; kosong bila KIPAPP tidak memberinya. */
+  tanggal: string;
+  tanggalSelesai: string;
+  /** Sudah ikut "Kirim untuk dinilai" di KIPAPP. */
+  sudahDikirim: boolean;
+}
+
+export interface ListPelaksanaanResponseData {
+  status: string;
+  bisaDiubah: boolean;
+  pelaksanaan: KipappPelaksanaan[];
+}
+
+export interface SavePelaksanaanPayload extends KipappSkpRef {
+  rkId: string;
+  kegiatan: string;
+  tanggal: string;
+  tanggalSelesai: string;
+  progres: number;
+  capaian: string;
+  dataDukung: string | null;
+  masukCapaianSkp: boolean;
+  /** Terisi berarti mengubah Pelaksanaan itu; `null` berarti membuat yang baru. */
   externalId: string | null;
 }
 
-export interface PushPelaksanaanSegmentRequest {
-  type: 'PUSH_PELAKSANAAN_SEGMENT';
-  payload: PushPelaksanaanSegmentPayload;
-}
-
-export interface PushPelaksanaanSegmentResponseData {
+export interface SavePelaksanaanResponseData {
   externalId: string;
   operation: 'create' | 'update';
+}
+
+export interface DeletePelaksanaanPayload extends KipappSkpRef {
+  externalId: string;
+}
+
+export interface CreateRkTambahanPayload extends KipappSkpRef {
+  nama: string;
+}
+
+export interface CreateIkiPayload extends KipappSkpRef {
+  rkId: string;
+  teks: string;
 }
 
 export type KipappBridgeRequest =
   | PingRequest
   | GetActiveProfileRequest
   | FetchImportScopeRequest
-  | PushPelaksanaanSegmentRequest;
+  | FetchOwnSkpRequest
+  | { type: 'LIST_PELAKSANAAN'; payload: KipappSkpRef }
+  | { type: 'SAVE_PELAKSANAAN'; payload: SavePelaksanaanPayload }
+  | { type: 'DELETE_PELAKSANAAN'; payload: DeletePelaksanaanPayload }
+  | { type: 'CREATE_RK_TAMBAHAN'; payload: CreateRkTambahanPayload }
+  | { type: 'CREATE_IKI'; payload: CreateIkiPayload };
 
 export const DEFAULT_ALLOWED_KINARA_ORIGINS: readonly string[] = [
   'http://localhost:3000',

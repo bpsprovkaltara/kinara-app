@@ -17,6 +17,14 @@ import {
   createKipappKirimService,
   type KipappKirimService,
 } from '@/application/services/kipapp/kipapp-kirim-service';
+import { createKirimUlangNotifier } from '@/application/services/kipapp/kirim-ulang-notifier';
+import {
+  createSinkronSkpService,
+  type SinkronSkpService,
+} from '@/application/services/kipapp/sinkron-skp-service';
+import { PrismaNotificationPort } from '@/infrastructure/notifications/PrismaNotificationPort';
+import { resolvePushSender } from '@/application/composition/assignment-push';
+import { isKipappKirimEnabled, isSkpSyncEnabled } from '@/shared/config/kipapp-skp-sync';
 
 export function resolveKipappImportService(): KipappImportService {
   return createKipappImportService({ prisma, invalidateCaches: invalidatePlanningViews });
@@ -30,5 +38,17 @@ export async function resolveKipappImportAccessForSession(
 }
 
 export function resolveKipappKirimService(): KipappKirimService {
-  return createKipappKirimService({ prisma });
+  return createKipappKirimService({ prisma, isEnabled: isKipappKirimEnabled });
+}
+
+export function resolveKirimUlangNotifier() {
+  return createKirimUlangNotifier({
+    kirim: resolveKipappKirimService(),
+    inApp: new PrismaNotificationPort(prisma),
+    push: resolvePushSender(),
+  });
+}
+
+export function resolveSinkronSkpService(): SinkronSkpService {
+  return createSinkronSkpService({ prisma, isEnabled: isSkpSyncEnabled });
 }

@@ -46,22 +46,24 @@ import { TaskDeleteDialog } from "@/presentation/components/task/task-delete-dia
 import { Card } from "@/presentation/components/registry-ui/card";
 import { EmptyState } from "@/presentation/components/patterns/empty-state";
 import { useKipappIdentityGuard } from "@/presentation/hooks/use-kipapp-identity-guard";
-import { useKipappKirimSingle } from "@/presentation/hooks/use-kipapp-kirim";
-import {
-  selectKipappReadyToSendItems,
-  useKipappKirimBulk,
-} from "@/presentation/hooks/use-kipapp-kirim-bulk";
+import { useKipappKirim, useSimpanIsianKirim } from "@/presentation/hooks/use-kipapp-kirim";
+import { selectSiapDikirim } from "@/presentation/hooks/kipapp-kirim-flow";
 import { KipappStatusPopover } from "@/presentation/components/kipapp/kipapp-status-popover";
-import { TaskKipappBulkDialog } from "@/presentation/components/task/task-kipapp-bulk-dialog";
+import { TaskKipappKirimDialog } from "@/presentation/components/task/task-kipapp-kirim-dialog";
+import {
+  TaskKipappIsianDialog,
+  type IsianKirimTarget,
+} from "@/presentation/components/task/task-kipapp-isian-dialog";
 import { useSearchQueryParam } from "@/presentation/hooks/use-search-query-param";
 
 type ViewMode = "table" | "kanban" | "calendar";
 /** Skop pelaksana: semua / tugas saya / tugas anggota */
 type AssigneeScope = "all" | "mine" | "members";
-type TautanView = "tertaut" | "belum";
+type TautanView = "tertaut" | "belum" | "skp";
 const TAUTAN_OPTIONS: { value: TautanView; label: string }[] = [
   { value: "tertaut", label: "Tertaut RK" },
   { value: "belum", label: "Belum tertaut" },
+  { value: "skp", label: "Tertaut RK SKP" },
 ];
 const PAGE_LIMIT = 20;
 
@@ -193,22 +195,24 @@ export default function TaskPage() {
   const [pelaksanaanOpen, setPelaksanaanOpen] = useState(false);
   const [selectedKegiatanId, setSelectedKegiatanId] = useState<string>("");
   const [createDefaults, setCreateDefaults] = useState<Record<string, unknown>>({});
-  // Tab keadaan tautan (M2): "belum" menampilkan catatan tanpa RK.
+  // Tab keadaan tautan: "belum" menampilkan catatan tanpa RK, "skp" catatan yang tertaut ke RK SKP.
   const [tautanView, setTautanView] = useState<TautanView>("tertaut");
   const isBelumTertautView = tautanView === "belum";
+  // Kedua tab ini berisi catatan tanpa RK tim.
+  const isTanpaRkTimView = tautanView !== "tertaut";
   const [catatSaja, setCatatSaja] = useState(false);
 
   // Fetch aktivitas dengan filter server-side tim dan siklus
   const { data: aktivitasRes, isLoading, isError, refetch } = useAktivitasList({
     // Tab belum tertaut: jangan filter pegawaiId sesi — scope server sudah membatasi;
     // dengan filter ini ketua hanya melihat catatan sendiri (melanggar M3 tab anggota).
-    pegawaiId: isBelumTertautView ? undefined : pegawaiId,
-    // Tab "Belum tertaut": filter Tim/Siklus/Kegiatan tidak berlaku untuk catatan tanpa RK.
-    statusTautan: isBelumTertautView ? "BELUM_TERTAUT" : undefined,
-    timId: !isBelumTertautView && timFilter !== "all" ? timFilter : undefined,
-    siklusId: !isBelumTertautView && siklusFilter !== "all" ? siklusFilter : undefined,
+    pegawaiId: isTanpaRkTimView ? undefined : pegawaiId,
+    // Filter Tim/Siklus/Kegiatan tidak berlaku untuk catatan tanpa RK tim.
+    statusTautan: isBelumTertautView ? "BELUM_TERTAUT" : tautanView === "skp" ? "TERTAUT_RK_SKP" : undefined,
+    timId: !isTanpaRkTimView && timFilter !== "all" ? timFilter : undefined,
+    siklusId: !isTanpaRkTimView && siklusFilter !== "all" ? siklusFilter : undefined,
     status: statusFilter !== "all" ? statusFilter : undefined,
-    kegiatanId: !isBelumTertautView && kegiatanFilter !== "all" ? kegiatanFilter : undefined,
+    kegiatanId: !isTanpaRkTimView && kegiatanFilter !== "all" ? kegiatanFilter : undefined,
     search: debouncedSearch || undefined,
     includeStatusCounts: true,
     page,
@@ -230,8 +234,13 @@ export default function TaskPage() {
   const deleteMutation = useDeleteAktivitas();
   const tautkanMutation = useTautkanAktivitas();
   const kipappGuard = useKipappIdentityGuard();
-  const kipappKirim = useKipappKirimSingle(kipappGuard);
-  const kipappBulk = useKipappKirimBulk(kipappGuard);
+  const kipappKirim = useKipappKirim(kipappGuard);
+  const simpanIsian = useSimpanIsianKirim();
+  const [isianTarget, setIsianTarget] = useState<IsianKirimTarget | null>(null);
+  const [hapusKipapp, setHapusKipapp] = useState<{ pending: boolean; error: string | null }>({
+    pending: false,
+    error: null,
+  });
   const { data: rkMilikRes } = useRKAnggotaList(
     isKetuaTim ? { limit: "100" } : { pegawaiId, limit: "100" },
     { enabled: !!pegawaiId },
@@ -278,7 +287,7 @@ export default function TaskPage() {
     // Filter per pelaksana — hanya berlaku ketika pengguna adalah ketua tim
     if (isKetuaTim && assigneeScope !== "all" && pegawaiId) {
       result = result.filter((a: any) => {
-        const isMine = a.statusTautan === "BELUM_TERTAUT"
+        const isMine = a.statusTautan === "BELUM_TERTAUT" || a.statusTautan === "TERTAUT_RK_SKP"
           ? a.pegawaiId === pegawaiId
           : a.rkAnggota?.rkAnggota?.anggota?.some(
               (anggota: any) => anggota.pegawai.id === pegawaiId,
@@ -290,11 +299,8 @@ export default function TaskPage() {
     return result;
   }, [aktivitasList, isKetuaTim, assigneeScope, pegawaiId]);
 
-  // Hitung aktivitas layak milik sendiri yang siap dikirim (belum_dikirim / perlu_kirim_ulang) sesuai filter aktif.
-  const readyToSendKipappItems = useMemo(
-    () => selectKipappReadyToSendItems(filteredList),
-    [filteredList],
-  );
+  // Aktivitas milik sendiri pada daftar aktif yang punya sesuatu untuk dikirim.
+  const siapDikirimIds = useMemo(() => selectSiapDikirim(filteredList), [filteredList]);
 
   useEffect(() => {
     setPage(1);
@@ -363,12 +369,12 @@ export default function TaskPage() {
     setCreateDefaults(defaults);
     createForm.reset({
       status: defaultStatus as any,
-      rkAnggotaId: isBelumTertautView ? undefined : "",
+      rkAnggotaId: isTanpaRkTimView ? undefined : "",
       name: (defaults.name as string) ?? "",
       dueDate: (defaults.dueDate as string) ?? "",
     });
     setSelectedKegiatanId(kegiatanFilter !== "all" ? kegiatanFilter : "");
-    setCatatSaja(isBelumTertautView);
+    setCatatSaja(isTanpaRkTimView);
     setCreateOpen(true);
   }
 
@@ -389,7 +395,13 @@ export default function TaskPage() {
 
   function handleDelete(a: any) {
     setSelectedAktivitas(a);
+    setHapusKipapp({ pending: false, error: null });
     setDeleteOpen(true);
+  }
+
+  function handleIsianKipapp(id: string) {
+    const task = filteredList.find((item) => item.id === id);
+    if (task?.kipappDelivery) setIsianTarget({ id, name: task.name, delivery: task.kipappDelivery });
   }
 
   function handlePelaksanaan(task: Record<string, unknown>) {
@@ -443,8 +455,22 @@ export default function TaskPage() {
     }
   });
 
-  async function submitDelete() {
+  async function submitDelete(hapusDiKipapp: boolean) {
     if (!selectedAktivitas) return;
+    if (hapusDiKipapp) {
+      setHapusKipapp({ pending: true, error: null });
+      try {
+        await kipappKirim.hapusPelaksanaan(selectedAktivitas.id);
+        setHapusKipapp({ pending: false, error: null });
+      } catch (error) {
+        // Aktivitas tetap ada supaya resinya masih menunjuk Pelaksanaan yang belum terhapus.
+        setHapusKipapp({
+          pending: false,
+          error: error instanceof Error ? error.message : "Gagal menghapus di KIPAPP.",
+        });
+        return;
+      }
+    }
     try {
       await deleteMutation.mutateAsync(selectedAktivitas.id);
       setDeleteOpen(false);
@@ -521,7 +547,7 @@ export default function TaskPage() {
           {/* Status ekstensi KIPAPP sebaris dengan toggle agar tidak mendorong daftar ke bawah. */}
           <KipappStatusPopover
             guard={kipappGuard}
-            guardBlocked={kipappKirim.guardBlocked || kipappBulk.guardBlocked}
+            guardBlocked={kipappKirim.guardBlocked}
           />
         </div>
 
@@ -566,11 +592,11 @@ export default function TaskPage() {
           kegiatanOptions={kegiatanOptions}
           timOptions={timOptions}
           siklusOptions={siklusOptions}
-          kipappReadyCount={readyToSendKipappItems.length}
+          kipappReadyCount={siapDikirimIds.length}
           onBulkKirimKipapp={
-            readOnly || !kipappGuard.connection.canKirim ? undefined : () => void kipappBulk.startBulk(readyToSendKipappItems)
+            readOnly || !kipappGuard.connection.canKirim ? undefined : () => void kipappKirim.mulai(siapDikirimIds)
           }
-          isBulkKirimRunning={kipappBulk.isRunning}
+          isBulkKirimRunning={kipappKirim.isBusy}
         />
 
         {/* Views — galat muat ditampilkan terpisah agar tidak terbaca sebagai daftar kosong */}
@@ -603,11 +629,13 @@ export default function TaskPage() {
             linkingTaskId={tautkanMutation.isPending ? tautkanMutation.variables?.id : null}
             allowMemberLink={isKetuaTim}
             onKirimKipapp={
-              readOnly || kipappBulk.isRunning || !kipappGuard.connection.canKirim
-                ? undefined
-                : (id) => void kipappKirim.kirimSingle(id)
+              readOnly || !kipappGuard.connection.canKirim ? undefined : (id) => void kipappKirim.mulai([id])
             }
-            sendingKipappTaskId={kipappKirim.sendingAktivitasId ?? kipappBulk.currentAktivitasId}
+            onSiapKirimKipapp={
+              readOnly ? undefined : (id) => simpanIsian.mutate({ aktivitasId: id, isian: { siapKirim: true } })
+            }
+            onIsianKipapp={readOnly ? undefined : handleIsianKipapp}
+            isKipappBusy={kipappKirim.isBusy || simpanIsian.isPending}
           />
         )}
         {!isError && activeView === "kanban" && (
@@ -698,21 +726,23 @@ export default function TaskPage() {
           open={deleteOpen}
           onOpenChange={setDeleteOpen}
           onConfirm={submitDelete}
-          isPending={isSubmitting}
+          isPending={isSubmitting || hapusKipapp.pending}
           namaAktivitas={selectedAktivitas?.name}
+          adaDiKipapp={["terkirim", "perlu_kirim_ulang", "perlu_dicek"].includes(
+            selectedAktivitas?.kipappDelivery?.status,
+          )}
+          alasanTidakBisaHapusDiKipapp={
+            selectedAktivitas?.kipappDelivery?.status === "perlu_dicek"
+              ? "Kiriman terakhir belum pasti tersimpan. Tekan Periksa di daftar dulu, baru hapus di KIPAPP."
+              : !kipappGuard.canProceed || !kipappGuard.connection.canKirim
+                ? "Untuk menghapus di KIPAPP, hubungkan ekstensi KIPAPP dengan akun Anda dulu."
+                : null
+          }
+          error={hapusKipapp.error}
         />
 
-        {/* Dialog progres & ringkasan kirim massal KIPAPP */}
-        <TaskKipappBulkDialog
-          open={kipappBulk.isOpen}
-          phase={kipappBulk.phase}
-          isCancelling={kipappBulk.isCancelling}
-          progress={kipappBulk.progress}
-          result={kipappBulk.result}
-          onCancel={kipappBulk.cancelBulk}
-          onRetryFailed={() => void kipappBulk.retryFailed()}
-          onClose={kipappBulk.closeDialog}
-        />
+        <TaskKipappKirimDialog kirim={kipappKirim} />
+        <TaskKipappIsianDialog target={isianTarget} onClose={() => setIsianTarget(null)} />
       </div>
     </>
   );

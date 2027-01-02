@@ -1,7 +1,7 @@
 # ADR 0008: Jembatan KIPAPP lewat ekstensi peramban yang dikendalikan web
 
 Date: 2026-12-21
-Status: Accepted
+Status: Accepted; aturan identitas triwulan yang tidak disimpan digantikan [ADR 0015](0015-sinkron-skp-milik-sendiri.md), dan syarat Kirim digantikan [ADR 0016](0016-kirim-pelaksanaan-tanpa-ketua.md)
 
 ## Context
 

@@ -17,10 +17,13 @@ export interface AktivitasListScope {
   unitKerjaId: string | null;
 }
 
+const TAUTAN_RK_SKP_AKTIF = { some: { deletedAt: null } } as const;
+const TANPA_TAUTAN_RK_SKP = { none: { deletedAt: null } } as const;
+
 /**
- * Baris belum tertaut yang boleh dilihat aktor non-admin (M2 §4.4): milik
- * sendiri, atau milik anggota Tim aktif tempat aktor menjadi ketua aktif.
- * Harus sejalan dengan `isKetuaOfPegawai` di policy.
+ * Baris tanpa RK tim yang boleh dilihat aktor non-admin: milik sendiri, atau catatan belum
+ * tertaut milik anggota Tim aktif tempat aktor menjadi ketua aktif (M2 §4.4). Catatan yang
+ * tertaut ke RK SKP tidak terlihat oleh ketua (spec #223). Harus sejalan dengan policy.
  */
 function buildUnlinkedVisibleWhere(pegawaiId: string): Prisma.AktivitasWhereInput {
   return {
@@ -28,6 +31,7 @@ function buildUnlinkedVisibleWhere(pegawaiId: string): Prisma.AktivitasWhereInpu
     OR: [
       { pegawaiId },
       {
+        tautanRkSkp: TANPA_TAUTAN_RK_SKP,
         pegawai: {
           anggotaTim: {
             some: {
@@ -70,7 +74,8 @@ export function buildStatusTautanWhere(
 ): Prisma.AktivitasWhereInput {
   return {
     OR: statusTautan.map((status): Prisma.AktivitasWhereInput => {
-      if (status === 'BELUM_TERTAUT') return { rkAnggotaId: null };
+      if (status === 'BELUM_TERTAUT') return { rkAnggotaId: null, tautanRkSkp: TANPA_TAUTAN_RK_SKP };
+      if (status === 'TERTAUT_RK_SKP') return { rkAnggotaId: null, tautanRkSkp: TAUTAN_RK_SKP_AKTIF };
       if (status === 'PERLU_TAUTAN_ULANG') return { rkAnggota: { is: { deletedAt: { not: null } } } };
       return { rkAnggota: { is: { deletedAt: null } } };
     }),

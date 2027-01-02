@@ -1,260 +1,176 @@
 'use client';
 
 /**
- * Modul: Hook & orkestrator Kirim satu Pelaksanaan ke KIPAPP (Spec #143).
- * Tanggung jawab: Mengecek Identity Guard (`assertCanProceed()`), memanggil
- * `/integrations/kipapp/kirim/prepare`, mengeksekusi tiap segmen berurutan via
- * `bridge.pushPelaksanaanSegment`, dan segera mencatat resi ke `/integrations/kipapp/kirim/receipt`
- * setelah setiap segmen selesai. Fungsi `executeSingleKipappKirim` dirancang reusable
- * agar kirim massal (Ticket #149) dapat memakainya ulang secara langsung.
+ * Modul: Hook Kirim Pelaksanaan ke KIPAPP dari `/task` (spec #223).
+ * Tanggung jawab: Menjalankan `kipapp-kirim-flow` bersama Identity Guard, menyimpan tahap dialog,
+ * serta mutasi isian kirim dan pilihan RK SKP.
  */
 
-import { useCallback, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { apiPost } from '@/shared/lib/api-client';
-import { useKipappBridgeContext } from '@/presentation/providers/kipapp-bridge-provider';
 import type {
-  KipappIdentityGuardCheckResult,
-  KipappIdentityGuardState,
-} from '@/presentation/hooks/use-kipapp-identity-guard';
-import type { KipappBridge } from '@/shared/kipapp-bridge/bridge';
-import type { KipappKirimPrepareResult } from '@/application/services/kipapp/kipapp-kirim-service';
+  KipappRencanaKirim,
+  PilihanRkSkp,
+} from '@/application/services/kipapp/kipapp-kirim-service';
+import type { KipappDeliverySummary } from '@/core/services/kipapp-kirim';
+import type { KipappIdentityGuardState } from '@/presentation/hooks/use-kipapp-identity-guard';
+import { useKipappBridgeContext } from '@/presentation/providers/kipapp-bridge-provider';
+import {
+  hapusPelaksanaanAktivitas,
+  jalankanKirim,
+  periksaKirim,
+  perluDitinjau,
+  pilihanAwal,
+  type HasilKirim,
+  type KirimApi,
+  type PilihanKirim,
+  type ProgresKirim,
+  type TinjauanKirim,
+} from '@/presentation/hooks/kipapp-kirim-flow';
+import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api-client';
+import type { IsianKirimInput } from '@/shared/validations/kipapp-kirim.validation';
 
-export interface KipappReceiptRequestBody {
-  aktivitasId: string;
-  segmentStart: string;
-  segmentEnd: string;
-  payloadHash: string;
-  success: boolean;
-  externalId?: string | null;
-  errorMessage?: string | null;
-}
+const kirimApi: KirimApi = {
+  async prepare(aktivitasIds) {
+    const res = await apiPost<KipappRencanaKirim>('/integrations/kipapp/kirim/prepare', { aktivitasIds });
+    if (!res.data) throw new Error('Rencana kirim dari Kinara kosong.');
+    return res.data;
+  },
+  recordReceipt: (body) => apiPost('/integrations/kipapp/kirim/receipt', body),
+  closeReceipt: (id) => apiDelete(`/integrations/kipapp/kirim/receipt/${id}`),
+};
 
-export interface ExecuteSingleKipappKirimDeps {
-  assertCanProceed: () => Promise<KipappIdentityGuardCheckResult>;
-  bridge: KipappBridge;
-  prepareApi?: (aktivitasId: string) => Promise<KipappKirimPrepareResult>;
-  receiptApi?: (body: KipappReceiptRequestBody) => Promise<unknown>;
-  /** Lewati pengecekan Identity Guard bila pemanggil (mis. bulk send) sudah memverifikasi di awal batch. */
-  skipIdentityGuard?: boolean;
-  /** Callback opsional untuk membatalkan pengiriman sebelum segmen berikutnya dimulai. */
-  shouldCancel?: () => boolean;
-}
+export type TahapKirim =
+  | { nama: 'tutup' }
+  | { nama: 'memeriksa' }
+  | { nama: 'gagal'; pesan: string; guardBlocked: boolean }
+  | { nama: 'tinjau'; tinjauan: TinjauanKirim; pilihan: PilihanKirim }
+  | { nama: 'berjalan'; progres: ProgresKirim }
+  | { nama: 'selesai'; hasil: HasilKirim[]; dibatalkan: number };
 
-export interface SingleKipappKirimResult {
-  ok: boolean;
-  blockedByGuard: boolean;
-  cancelled?: boolean;
-  message: string;
-  sentCount: number;
-  skippedCount: number;
-  failedSegment: { segmentStart: string; segmentEnd: string } | null;
-}
-
-async function defaultPrepareApi(aktivitasId: string): Promise<KipappKirimPrepareResult> {
-  const res = await apiPost<KipappKirimPrepareResult>('/integrations/kipapp/kirim/prepare', {
-    aktivitasId,
-  });
-  if (!res.data) {
-    throw new Error('Respons penyiapan kirim KIPAPP tidak memuat data.');
-  }
-  return res.data;
-}
-
-async function defaultReceiptApi(body: KipappReceiptRequestBody): Promise<unknown> {
-  return apiPost('/integrations/kipapp/kirim/receipt', body);
-}
-
-/**
- * Orkestrator murni kirim 1 aktivitas ke KIPAPP (dapat dipakai ulang oleh single & bulk Kirim).
- */
-export async function executeSingleKipappKirim(
-  deps: ExecuteSingleKipappKirimDeps,
-  aktivitasId: string,
-): Promise<SingleKipappKirimResult> {
-  if (!deps.skipIdentityGuard) {
-    const guardCheck = await deps.assertCanProceed();
-    if (!guardCheck.ok) {
-      return {
-        ok: false,
-        blockedByGuard: true,
-        message: guardCheck.message,
-        sentCount: 0,
-        skippedCount: 0,
-        failedSegment: null,
-      };
-    }
-  }
-
-  const prepareApi = deps.prepareApi ?? defaultPrepareApi;
-  const receiptApi = deps.receiptApi ?? defaultReceiptApi;
-
-  let prepared: KipappKirimPrepareResult;
-  try {
-    prepared = await prepareApi(aktivitasId);
-  } catch (err) {
-    const message =
-      err instanceof Error && err.message
-        ? err.message
-        : 'Gagal menyiapkan data pengiriman KIPAPP.';
-    return {
-      ok: false,
-      blockedByGuard: false,
-      message,
-      sentCount: 0,
-      skippedCount: 0,
-      failedSegment: null,
-    };
-  }
-
-  let sentCount = 0;
-  let skippedCount = 0;
-
-  for (const segment of prepared.segments) {
-    if (deps.shouldCancel?.()) {
-      return {
-        ok: false,
-        blockedByGuard: false,
-        cancelled: true,
-        message: 'Pengiriman pelaksanaan dibatalkan.',
-        sentCount,
-        skippedCount,
-        failedSegment: null,
-      };
-    }
-
-    if (segment.action === 'skip') {
-      skippedCount += 1;
-      continue;
-    }
-
-    const pushResponse = await deps.bridge.pushPelaksanaanSegment({
-      kipappRkId: segment.kipappRkId,
-      segmentStart: segment.segmentStart,
-      segmentEnd: segment.segmentEnd,
-      title: segment.title,
-      description: segment.description,
-      buktiDukungUrl: segment.buktiDukungUrl,
-      externalId: segment.externalId,
-    });
-
-    if (pushResponse.ok) {
-      try {
-        await receiptApi({
-          aktivitasId,
-          segmentStart: segment.segmentStart,
-          segmentEnd: segment.segmentEnd,
-          payloadHash: segment.payloadHash,
-          success: true,
-          externalId: pushResponse.data.externalId,
-        });
-      } catch (err) {
-        const message =
-          err instanceof Error && err.message
-            ? `Pelaksanaan terkirim ke KIPAPP, tetapi gagal mencatat resi: ${err.message}`
-            : 'Pelaksanaan terkirim ke KIPAPP, tetapi gagal mencatat resi di Kinara.';
-        return {
-          ok: false,
-          blockedByGuard: false,
-          message,
-          sentCount,
-          skippedCount,
-          failedSegment: {
-            segmentStart: segment.segmentStart,
-            segmentEnd: segment.segmentEnd,
-          },
-        };
-      }
-      sentCount += 1;
-    } else {
-      try {
-        await receiptApi({
-          aktivitasId,
-          segmentStart: segment.segmentStart,
-          segmentEnd: segment.segmentEnd,
-          payloadHash: segment.payloadHash,
-          success: false,
-          errorMessage: pushResponse.error.message,
-        });
-      } catch {
-        // Jangan biarkan galat simpan resi gagal melempar keluar dan membatalkan antrean kirim massal.
-      }
-      return {
-        ok: false,
-        blockedByGuard: false,
-        message: pushResponse.error.message,
-        sentCount,
-        skippedCount,
-        failedSegment: {
-          segmentStart: segment.segmentStart,
-          segmentEnd: segment.segmentEnd,
-        },
-      };
-    }
-  }
-
-  return {
-    ok: true,
-    blockedByGuard: false,
-    message:
-      sentCount > 0
-        ? `Pelaksanaan berhasil dikirim ke KIPAPP (${sentCount} segmen).`
-        : 'Seluruh segmen pelaksanaan sudah terkirim ke KIPAPP.',
-    sentCount,
-    skippedCount,
-    failedSegment: null,
-  };
-}
-
-/** Hook React untuk mengirim satu aktivitas ke KIPAPP dari halaman /task. */
-export function useKipappKirimSingle(guard: KipappIdentityGuardState) {
+export function useKipappKirim(guard: KipappIdentityGuardState) {
   const { bridge } = useKipappBridgeContext();
   const queryClient = useQueryClient();
-  const [sendingAktivitasId, setSendingAktivitasId] = useState<string | null>(null);
-  const [lastError, setLastError] = useState<string | null>(null);
-  const [guardBlocked, setGuardBlocked] = useState(false);
+  const [tahap, setTahap] = useState<TahapKirim>({ nama: 'tutup' });
+  const [membatalkan, setMembatalkan] = useState(false);
+  const batalRef = useRef(false);
+  const sibukRef = useRef(false);
+  const deps = useMemo(() => ({ bridge, api: kirimApi }), [bridge]);
 
-  const kirimSingle = useCallback(
-    async (aktivitasId: string): Promise<SingleKipappKirimResult> => {
-      setSendingAktivitasId(aktivitasId);
-      setLastError(null);
-      setGuardBlocked(false);
-
+  const jalankan = useCallback(
+    async (tinjauan: TinjauanKirim, pilihan: PilihanKirim) => {
+      sibukRef.current = true;
+      batalRef.current = false;
+      setMembatalkan(false);
       try {
-        const result = await executeSingleKipappKirim(
+        const hasil = await jalankanKirim(
           {
-            assertCanProceed: guard.assertCanProceed,
-            bridge,
+            ...deps,
+            shouldCancel: () => batalRef.current,
+            onProgress: (progres) => setTahap({ nama: 'berjalan', progres }),
           },
-          aktivitasId,
+          tinjauan,
+          pilihan,
         );
-
-        if (result.ok) {
-          toast.success(result.message);
-        } else {
-          setLastError(result.message);
-          setGuardBlocked(result.blockedByGuard);
-          toast.error(result.message);
-        }
-
-        if (result.sentCount > 0 || result.failedSegment) {
-          await queryClient.invalidateQueries({ queryKey: ['aktivitas'] });
-        }
-
-        return result;
+        setTahap({ nama: 'selesai', ...hasil });
       } finally {
-        setSendingAktivitasId(null);
+        sibukRef.current = false;
+        await queryClient.invalidateQueries({ queryKey: ['aktivitas'] });
       }
     },
-    [bridge, guard.assertCanProceed, queryClient],
+    [deps, queryClient],
+  );
+
+  const mulai = useCallback(
+    async (aktivitasIds: string[]) => {
+      if (sibukRef.current || aktivitasIds.length === 0) return;
+      sibukRef.current = true;
+      setTahap({ nama: 'memeriksa' });
+      try {
+        const check = await guard.assertCanProceed();
+        if (!check.ok) {
+          setTahap({ nama: 'gagal', pesan: check.message, guardBlocked: true });
+          return;
+        }
+        const tinjauan = await periksaKirim(deps, aktivitasIds);
+        const pilihan = pilihanAwal(tinjauan);
+        if (perluDitinjau(tinjauan)) setTahap({ nama: 'tinjau', tinjauan, pilihan });
+        else await jalankan(tinjauan, pilihan);
+      } catch (error) {
+        setTahap({
+          nama: 'gagal',
+          pesan: error instanceof Error ? error.message : 'Gagal menyiapkan kiriman.',
+          guardBlocked: false,
+        });
+      } finally {
+        sibukRef.current = false;
+      }
+    },
+    [deps, guard, jalankan],
+  );
+
+  const hapusPelaksanaan = useCallback(
+    async (aktivitasId: string) => {
+      try {
+        await hapusPelaksanaanAktivitas({ ...deps, assertCanProceed: guard.assertCanProceed }, aktivitasId);
+      } finally {
+        await queryClient.invalidateQueries({ queryKey: ['aktivitas'] });
+      }
+    },
+    [deps, guard.assertCanProceed, queryClient],
   );
 
   return {
-    kirimSingle,
-    sendingAktivitasId,
-    isSending: sendingAktivitasId !== null,
-    lastError,
-    guardBlocked,
+    tahap,
+    isBusy: tahap.nama === 'memeriksa' || tahap.nama === 'berjalan',
+    membatalkan,
+    guardBlocked: tahap.nama === 'gagal' && tahap.guardBlocked,
+    mulai,
+    hapusPelaksanaan,
+    ubahPilihan: (key: string, nilai: boolean | string) =>
+      setTahap((current) =>
+        current.nama === 'tinjau' ? { ...current, pilihan: { ...current.pilihan, [key]: nilai } } : current,
+      ),
+    kirimPilihan: () => (tahap.nama === 'tinjau' ? jalankan(tahap.tinjauan, tahap.pilihan) : undefined),
+    batalkan: () => {
+      batalRef.current = true;
+      setMembatalkan(true);
+    },
+    tutup: () => {
+      if (!sibukRef.current) setTahap({ nama: 'tutup' });
+    },
   };
+}
+
+export type KipappKirimState = ReturnType<typeof useKipappKirim>;
+
+/** Pilihan RK di SKP sendiri untuk tiap triwulan aktivitas. */
+export function usePilihanRkSkp(aktivitasId: string | null) {
+  return useQuery({
+    queryKey: ['aktivitas', 'rk-skp', aktivitasId],
+    queryFn: async () => (await apiGet<PilihanRkSkp>(`/aktivitas/${aktivitasId}/rk-skp`)).data ?? null,
+    enabled: Boolean(aktivitasId),
+    retry: false,
+  });
+}
+
+export interface SimpanIsianKirim {
+  aktivitasId: string;
+  isian: IsianKirimInput;
+  rk?: Array<{ tahun: number; triwulan: number; rkSkpId: string | null }>;
+}
+
+/** Simpan tanda siap kirim dan isian kirim, beserta RK SKP yang berubah. */
+export function useSimpanIsianKirim() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ aktivitasId, isian, rk = [] }: SimpanIsianKirim) => {
+      for (const pilihan of rk) await apiPatch(`/aktivitas/${aktivitasId}/rk-skp`, pilihan);
+      return (await apiPatch<KipappDeliverySummary>(`/aktivitas/${aktivitasId}/isian-kirim`, isian)).data;
+    },
+    // Juga saat gagal: sebagian RK bisa sudah tersimpan.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['aktivitas'] }),
+    onError: (error) => toast.error(error instanceof Error ? error.message : 'Gagal menyimpan'),
+  });
 }

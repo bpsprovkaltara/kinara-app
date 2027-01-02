@@ -21,7 +21,7 @@ const pagination = (total: number, page = 1, totalPages = 1) => ({
 
 const apiGet = mock(async (path: string, params?: Record<string, string>) => {
   if (path !== '/aktivitas') throw new Error(`Permintaan tidak tersedia di tes: ${path}`);
-  if (params?.statusTautan === 'BELUM_TERTAUT') {
+  if (params?.statusTautan === 'BELUM_TERTAUT,TERTAUT_RK_SKP') {
     return { data: [aktivitas('c1', 'Catatan rapat pagi', 'TODO', { code: 'CTT-0001', statusTautan: 'BELUM_TERTAUT' })] };
   }
   if (params?.status === 'IN_PROGRESS') {
@@ -70,7 +70,7 @@ describe('halaman mobile Hari ini', () => {
 
     expect(apiGet).toHaveBeenCalledWith('/aktivitas', expect.objectContaining({ pegawaiId: PEGAWAI_ID, status: 'IN_PROGRESS' }));
     // Catatan belum tertaut mengandalkan scope server, sama seperti /task.
-    const catatanCall = apiGet.mock.calls.find(([, params]) => params?.statusTautan === 'BELUM_TERTAUT');
+    const catatanCall = apiGet.mock.calls.find(([, params]) => params?.statusTautan === 'BELUM_TERTAUT,TERTAUT_RK_SKP');
     expect(catatanCall?.[1]?.pegawaiId).toBeUndefined();
   });
 

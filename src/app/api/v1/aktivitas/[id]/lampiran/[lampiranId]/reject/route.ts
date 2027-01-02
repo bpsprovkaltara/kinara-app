@@ -9,6 +9,7 @@ import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-deni
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { rejectLampiranSchema } from '@/shared/validations/aktivitas-lampiran.validation';
 import { resolveRejectAktivitasLampiranUseCase } from '@/application/composition/aktivitas-lampiran';
+import { resolveKirimUlangNotifier } from '@/application/composition/kipapp';
 import { invalidatePlanningViews } from '@/infrastructure/cache/api-cache-invalidation';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
@@ -42,6 +43,7 @@ export async function POST(
     const useCase = resolveRejectAktivitasLampiranUseCase();
     const result = unwrap(await useCase.execute(id, lampiranId, pegawaiId, v.data.catatanRevisi));
     await invalidatePlanningViews();
+    await resolveKirimUlangNotifier()(id);
 
     return ok(result.lampiran?.toJSON());
   });

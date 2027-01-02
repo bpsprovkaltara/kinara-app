@@ -98,6 +98,15 @@ describe('buildNavGroups', () => {
     expect(findActiveNavId('/kotak-masuk', buildNavGroups('PEGAWAI', false, { kotakMasuk: true }))).toBe('/kotak-masuk');
   });
 
+  it('menampilkan SKP Saya setelah Aktivitas Saya hanya bila saklar hidup, dan tidak untuk AUDITOR', () => {
+    const items = (role: string, skpSaya?: boolean) =>
+      buildNavGroups(role, false, { skpSaya })[0].items.map((item) => item.label);
+    expect(items('PEGAWAI')).not.toContain('SKP Saya');
+    expect(items('PEGAWAI', true)).toEqual(['Aktivitas Saya', 'SKP Saya', 'Bahan', 'Ringkasan']);
+    expect(items('KEPALA', true)).toContain('SKP Saya');
+    expect(items('AUDITOR', true)).not.toContain('SKP Saya');
+  });
+
   it('memakai href sebagai id item dan memberi ikon pada tiap item', () => {
     for (const item of buildNavGroups('KEPALA', true).flatMap((group) => group.items)) {
       expect(item.id).toBe(item.href);

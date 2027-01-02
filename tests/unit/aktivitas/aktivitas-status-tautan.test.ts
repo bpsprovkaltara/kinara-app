@@ -27,17 +27,18 @@ function makeAktivitas(overrides: Partial<ConstructorParameters<typeof Aktivitas
 
 describe('resolveStatusTautan', () => {
   it('BELUM_TERTAUT bila rkAnggotaId kosong', () => {
-    expect(resolveStatusTautan({ rkAnggotaId: null, rkAnggotaDeletedAt: null })).toBe('BELUM_TERTAUT');
-    expect(resolveStatusTautan({ rkAnggotaId: undefined, rkAnggotaDeletedAt: undefined })).toBe('BELUM_TERTAUT');
+    expect(resolveStatusTautan({ rkAnggotaId: null, rkAnggotaDeletedAt: null, tertautRkSkp: false })).toBe('BELUM_TERTAUT');
+    expect(resolveStatusTautan({ rkAnggotaId: undefined, rkAnggotaDeletedAt: undefined, tertautRkSkp: false })).toBe('BELUM_TERTAUT');
   });
 
   it('PERLU_TAUTAN_ULANG bila RK sudah di-soft-delete (Date atau string JSON)', () => {
-    expect(resolveStatusTautan({ rkAnggotaId: 'rk-1', rkAnggotaDeletedAt: now })).toBe('PERLU_TAUTAN_ULANG');
-    expect(resolveStatusTautan({ rkAnggotaId: 'rk-1', rkAnggotaDeletedAt: now.toISOString() })).toBe('PERLU_TAUTAN_ULANG');
+    expect(resolveStatusTautan({ rkAnggotaId: 'rk-1', rkAnggotaDeletedAt: now, tertautRkSkp: false })).toBe('PERLU_TAUTAN_ULANG');
+    expect(resolveStatusTautan({ rkAnggotaId: 'rk-1', rkAnggotaDeletedAt: now.toISOString(), tertautRkSkp: false })).toBe('PERLU_TAUTAN_ULANG');
   });
 
   it('TERTAUT bila RK aktif', () => {
-    expect(resolveStatusTautan({ rkAnggotaId: 'rk-1', rkAnggotaDeletedAt: null })).toBe('TERTAUT');
+    expect(resolveStatusTautan({ rkAnggotaId: 'rk-1', rkAnggotaDeletedAt: null, tertautRkSkp: false })).toBe('TERTAUT');
+    expect(resolveStatusTautan({ rkAnggotaId: null, rkAnggotaDeletedAt: null, tertautRkSkp: true })).toBe('TERTAUT_RK_SKP');
   });
 
   it('default list mempertahankan perilaku lama (tanpa BELUM_TERTAUT)', () => {

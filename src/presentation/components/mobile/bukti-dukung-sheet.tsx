@@ -242,8 +242,8 @@ export function useBuktiDukungSheet({ pegawaiId, readOnly }: { pegawaiId: string
     setOpen(true);
   }
 
-  // Ketua melihat catatan belum tertaut milik anggotanya; di `/m` ia hanya menambah bukti pada miliknya sendiri.
-  const milikSendiri = aktif?.item.statusTautan !== "BELUM_TERTAUT" || aktif.item.pegawaiId === pegawaiId;
+  // Ketua melihat catatan belum tertaut milik anggotanya, Kepala juga yang tertaut ke RK SKP; di `/m` ia hanya menambah bukti pada miliknya sendiri.
+  const milikSendiri = !["BELUM_TERTAUT", "TERTAUT_RK_SKP"].includes(aktif?.item.statusTautan ?? "") || aktif?.item.pegawaiId === pegawaiId;
 
   const buktiSheet = aktif ? (
     <BuktiDukungSheet

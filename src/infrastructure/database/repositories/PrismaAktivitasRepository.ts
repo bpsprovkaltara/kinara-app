@@ -58,7 +58,16 @@ const aktivitasInclude = {
   kegiatan: {
     select: { id: true, code: true, name: true, proyekId: true },
   },
-} as const;
+  tautanRkSkp: {
+    where: { deletedAt: null },
+    orderBy: [{ tahun: 'asc' }, { triwulan: 'asc' }],
+    select: {
+      tahun: true,
+      triwulan: true,
+      rkSkp: { select: { id: true, nama: true, jenis: true, rkAnggotaId: true } },
+    },
+  },
+} satisfies Prisma.AktivitasInclude;
 
 export class PrismaAktivitasRepository implements IAktivitasRepository {
   constructor(private prisma: PrismaClient) {}
@@ -119,6 +128,7 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
           }
         : undefined,
       kegiatan: data.kegiatan ?? undefined,
+      tautanRkSkp: data.tautanRkSkp ?? [],
     });
   }
 
@@ -345,7 +355,16 @@ export class PrismaAktivitasRepository implements IAktivitasRepository {
   }
 
   async update(id: string, data: UpdateAktivitasDTO): Promise<Aktivitas> {
-    return this.updateWith(this.prisma, id, data);
+    if (!data.rkAnggotaId) return this.updateWith(this.prisma, id, data);
+    // Aktivitas tidak boleh tertaut ke RK tim dan RK SKP sekaligus; resi KIPAPP-nya tetap berlaku.
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM aktivitas WHERE id = ${id} FOR UPDATE`;
+      await tx.aktivitasRkSkp.updateMany({
+        where: { aktivitasId: id, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
+      return this.updateWith(tx, id, data);
+    });
   }
 
   async kembalikanUntukRevisi(id: string, data: UpdateAktivitasDTO = {}): Promise<Aktivitas> {

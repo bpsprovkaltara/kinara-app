@@ -87,6 +87,7 @@ export async function evaluateAktivitasAccessPolicy(
       rkAnggotaId: true,
       pegawaiId: true,
       rkAnggota: { select: { deletedAt: true, ...rkAnggotaAccessSelect } },
+      tautanRkSkp: { where: { deletedAt: null }, select: { id: true }, take: 1 },
     },
   });
 
@@ -97,11 +98,16 @@ export async function evaluateAktivitasAccessPolicy(
   const statusTautan = resolveStatusTautan({
     rkAnggotaId: aktivitas.rkAnggotaId,
     rkAnggotaDeletedAt: aktivitas.rkAnggota?.deletedAt,
+    tertautRkSkp: aktivitas.tautanRkSkp.length > 0,
   });
 
   let isOwner: boolean;
   let isKetua: boolean;
-  if (statusTautan === "BELUM_TERTAUT") {
+  if (statusTautan === "TERTAUT_RK_SKP") {
+    // Isi SKP pribadi: hanya pemilik (dan admin di atas), tidak termasuk ketua tim (spec #223).
+    isOwner = aktivitas.pegawaiId === pegawaiId;
+    isKetua = false;
+  } else if (statusTautan === "BELUM_TERTAUT") {
     // Belum tertaut (M2 §4.1): pemilik = pegawaiId; ketua = ketua Tim aktif mana pun
     // tempat pemilik punya keanggotaan aktif.
     isOwner = aktivitas.pegawaiId === pegawaiId;

@@ -1,5 +1,5 @@
 /**
- * Modul: Service worker background ekstensi Kinara KIPAPP Bridge (v0.2.0).
+ * Modul: Service worker background ekstensi Kinara KIPAPP Bridge (v0.3.0).
  * Tanggung jawab: Mendaftarkan listener `chrome.runtime.onMessageExternal`
  * ke handler pesan allowlist (headless, tanpa popup, tanpa kredensial Kinara).
  */
@@ -59,7 +59,12 @@ const handleMessage = createExtensionMessageHandler({
     'PING',
     'GET_ACTIVE_PROFILE',
     'FETCH_IMPORT_SCOPE',
-    // PUSH_PELAKSANAAN_SEGMENT sengaja dimatikan: endpoint tulisnya belum dicocokkan dengan KIPAPP asli.
+    'FETCH_OWN_SKP',
+    'LIST_PELAKSANAAN',
+    'SAVE_PELAKSANAAN',
+    'DELETE_PELAKSANAAN',
+    'CREATE_RK_TAMBAHAN',
+    'CREATE_IKI',
   ],
   allowedOrigins: DEFAULT_ALLOWED_KINARA_ORIGINS,
   kipappAdapter,

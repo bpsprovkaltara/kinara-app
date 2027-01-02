@@ -160,6 +160,7 @@ export async function GET(request: NextRequest) {
               proyekId: props.kegiatan.proyekId,
             }
           : null,
+        tautanRkSkp: entity.tautanRkSkp,
         kipappDelivery: kipappSummaryMap?.get(props.id),
       });
     });

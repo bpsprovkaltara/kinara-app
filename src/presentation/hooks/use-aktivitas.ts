@@ -6,13 +6,14 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
+import type { StatusTautan } from "@/core/services/aktivitas-status-tautan";
 import type { KipappDeliverySummary } from "@/core/services/kipapp-kirim";
 
 export interface Aktivitas {
   id: string;
   rkAnggotaId: string | null;
   pegawaiId?: string | null;
-  statusTautan?: "TERTAUT" | "BELUM_TERTAUT" | "PERLU_TAUTAN_ULANG";
+  statusTautan?: StatusTautan;
   code: string;
   name: string;
   description?: string;

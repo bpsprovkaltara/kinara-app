@@ -1,52 +1,21 @@
 /**
  * Modul: API POST /api/v1/integrations/kipapp/kirim/receipt
- * Tanggung jawab: Mencatat hasil pengiriman satu segmen pelaksanaan ke KIPAPP
- * secara atomik segera sesudah ekstensi menyelesaikan segmen tersebut.
+ * Tanggung jawab: Mencatat hasil kirim satu triwulan segera sesudah ekstensi selesai.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/infrastructure/auth/auth';
-import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
-import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
+import { NextRequest } from 'next/server';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
+import { parseJsonBody, requirePegawaiWrite } from '@/interface-adapters/http/pegawai-write-request';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { ok } from '@/interface-adapters/http/api-response';
-import { ValidationError } from '@/application/errors/ValidationError';
 import { resolveKipappKirimService } from '@/application/composition/kipapp';
 import { kipappKirimReceiptSchema } from '@/shared/validations/kipapp-kirim.validation';
 
 export async function POST(request: NextRequest) {
   return withErrorMapping(async () => {
-    const session = await auth();
-    const auditorDenial = auditorWriteDenial(session);
-    if (auditorDenial) return auditorDenial;
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-    const pegawaiId = getPegawaiIdFromSession(session);
-    if (!pegawaiId) {
-      return NextResponse.json({ error: 'Pegawai not found in session' }, { status: 401 });
-    }
-
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      throw new ValidationError('Payload JSON tidak valid');
-    }
-
-    const parsed = kipappKirimReceiptSchema.safeParse(body);
-    if (!parsed.success) {
-      throw new ValidationError('Validasi resi kirim KIPAPP gagal', parsed.error.errors);
-    }
-
-    const service = resolveKipappKirimService();
-    const result = unwrap(
-      await service.recordReceipt({
-        ...parsed.data,
-        pegawaiId,
-      }),
-    );
-
-    return ok(result);
+    const access = await requirePegawaiWrite();
+    if (access.denied) return access.denied;
+    const input = await parseJsonBody(request, kipappKirimReceiptSchema);
+    return ok(unwrap(await resolveKipappKirimService().recordReceipt({ ...input, pegawaiId: access.pegawaiId })));
   });
 }
