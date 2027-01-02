@@ -105,6 +105,7 @@ export function CreatableTagsSelect({
         <Button
           type="button"
           role="combobox"
+          aria-label={value.length > 0 ? `Tag: ${value.join(", ")}` : "Tag"}
           aria-expanded={open}
           disabled={disabled || !unitKerjaId}
           className={cn(

@@ -10,6 +10,7 @@ import {
 const prisma = new PrismaClient();
 
 describe('Bahan attach proyek & kegiatan', () => {
+  let viewer: string;
   let unitKerjaId: string;
   let proyekId: string;
   let kegiatanId: string;
@@ -18,6 +19,7 @@ describe('Bahan attach proyek & kegiatan', () => {
   beforeAll(async () => {
     await cleanupTestData(prisma);
     const h = await createTestHierarchy(prisma);
+    viewer = h.pegawai.id;
     unitKerjaId = h.unitKerja.id;
     proyekId = h.proyek.id;
 
@@ -64,15 +66,15 @@ describe('Bahan attach proyek & kegiatan', () => {
     });
     expect(kegiatanLink.bahanId).toBe(bahanId);
 
-    const proyekList = await repo.listByProyek(proyekId);
-    const kegiatanList = await repo.listByKegiatan(kegiatanId);
+    const proyekList = await repo.listByProyek(proyekId, viewer);
+    const kegiatanList = await repo.listByKegiatan(kegiatanId, viewer);
     expect(proyekList).toHaveLength(1);
     expect(kegiatanList).toHaveLength(1);
 
     await repo.detachFromProyek(proyekId, bahanId);
     await repo.detachFromKegiatan(kegiatanId, bahanId);
-    expect(await repo.listByProyek(proyekId)).toHaveLength(0);
-    expect(await repo.listByKegiatan(kegiatanId)).toHaveLength(0);
+    expect(await repo.listByProyek(proyekId, viewer)).toHaveLength(0);
+    expect(await repo.listByKegiatan(kegiatanId, viewer)).toHaveLength(0);
   });
 
   it('reuses library bahan across two proyek', async () => {
@@ -93,8 +95,8 @@ describe('Bahan attach proyek & kegiatan', () => {
 
     const bahanCount = await prisma.bahan.count({ where: { id: bahanId, deletedAt: null } });
     expect(bahanCount).toBe(1);
-    expect((await repo.listByProyek(proyekId)).length).toBeGreaterThan(0);
-    expect((await repo.listByProyek(proyek2.id)).length).toBeGreaterThan(0);
+    expect((await repo.listByProyek(proyekId, viewer)).length).toBeGreaterThan(0);
+    expect((await repo.listByProyek(proyek2.id, viewer)).length).toBeGreaterThan(0);
 
     await prisma.proyekBahan.deleteMany({ where: { proyekId: proyek2.id } });
     await prisma.proyekPIC.deleteMany({ where: { proyekId: proyek2.id } });

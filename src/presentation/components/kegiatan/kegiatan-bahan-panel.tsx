@@ -46,7 +46,7 @@ export function KegiatanBahanPanel({ kegiatanId, readOnly = false }: { kegiatanI
   const { data: session } = useSession();
   const unitKerjaId = session?.user?.pegawai?.unitKerja?.id;
   const { data: linksRes, isLoading } = useKegiatanBahanList(kegiatanId);
-  const { data: libraryRes } = useBahanList({ unitKerjaId, limit: 100 });
+  const { data: libraryRes } = useBahanList({ unitKerjaId, scope: "UNIT", limit: 100 });
   const attachMutation = useAttachKegiatanBahan(kegiatanId);
   const detachMutation = useDetachKegiatanBahan(kegiatanId);
   const [selectedBahanId, setSelectedBahanId] = useState("");
@@ -54,7 +54,7 @@ export function KegiatanBahanPanel({ kegiatanId, readOnly = false }: { kegiatanI
   const links = linksRes?.data ?? [];
   const library = libraryRes?.data ?? [];
   const attachedIds = new Set(links.map((l) => l.bahanId));
-  const available = library.filter((b) => !attachedIds.has(b.id));
+  const available = library.filter((b) => b.scope === "UNIT" && !attachedIds.has(b.id));
 
   async function handleAttach() {
     if (!selectedBahanId) return;
@@ -75,9 +75,10 @@ export function KegiatanBahanPanel({ kegiatanId, readOnly = false }: { kegiatanI
       {!readOnly && (
         <div className="flex flex-col sm:flex-row sm:items-end gap-3">
           <div className="flex-1">
-            <Label className="text-content-primary">Lampirkan dari library</Label>
+            <Label className="text-content-primary">Lampirkan dari pustaka</Label>
+            <p className="mt-1 text-xs text-content-secondary">Bahan pribadi tidak ditampilkan karena hanya bisa dibuka oleh pembuatnya.</p>
             <Select value={selectedBahanId} onValueChange={setSelectedBahanId}>
-              <SelectTrigger aria-label="Lampirkan dari library" className="rounded-xl border-border-subtle mt-1">
+              <SelectTrigger aria-label="Lampirkan dari pustaka" className="rounded-xl border-border-subtle mt-1">
                 <SelectValue placeholder="Pilih bahan unit kerja" />
               </SelectTrigger>
               <SelectContent>
@@ -108,7 +109,7 @@ export function KegiatanBahanPanel({ kegiatanId, readOnly = false }: { kegiatanI
             Lampirkan
           </Button>
           <Button size="sm" variant="outline" asChild>
-            <a href="/bahan">Kelola library</a>
+            <a href="/bahan">Kelola pustaka</a>
           </Button>
         </div>
       )}
@@ -122,7 +123,7 @@ export function KegiatanBahanPanel({ kegiatanId, readOnly = false }: { kegiatanI
           <EmptyState
             icon={Paperclip}
             title="Belum ada bahan terlampir"
-            description={readOnly ? undefined : "Lampirkan dokumen atau tautan dari library unit kerja ke kegiatan ini."}
+            description={readOnly ? undefined : "Lampirkan dokumen atau tautan dari pustaka unit kerja ke kegiatan ini."}
           />
         </Card>
       ) : (
@@ -131,7 +132,7 @@ export function KegiatanBahanPanel({ kegiatanId, readOnly = false }: { kegiatanI
             <TableHeader>
               <TableRow className="bg-surface-canvas">
                 <TableHead className="px-3">Judul</TableHead>
-                <TableHead className="px-3">Tags</TableHead>
+                <TableHead className="px-3">Tag</TableHead>
                 <TableHead className="px-3">Akses</TableHead>
                 {!readOnly && <TableHead className="px-3 text-right">Aksi</TableHead>}
               </TableRow>
@@ -141,6 +142,11 @@ export function KegiatanBahanPanel({ kegiatanId, readOnly = false }: { kegiatanI
                 <TableRow key={link.id}>
                   <TableCell className="px-3 font-medium text-content-primary">
                     <div className="min-w-40 [overflow-wrap:anywhere]">{link.bahan.judul}</div>
+                    {link.bahan.deskripsi && (
+                      <p className="whitespace-pre-wrap text-sm font-normal text-content-secondary [overflow-wrap:anywhere]">
+                        {link.bahan.deskripsi}
+                      </p>
+                    )}
                   </TableCell>
                   <TableCell data-label="Tag" className="px-3">
                     {link.bahan.tags.length > 0 ? (
@@ -160,7 +166,7 @@ export function KegiatanBahanPanel({ kegiatanId, readOnly = false }: { kegiatanI
                     )}
                   </TableCell>
                   <TableCell data-label="Akses" className="px-3">
-                    {link.bahan.url ? (
+                    {link.bahan.url && (
                       <a
                         href={link.bahan.url}
                         target="_blank"
@@ -170,7 +176,19 @@ export function KegiatanBahanPanel({ kegiatanId, readOnly = false }: { kegiatanI
                         <Link2 className="h-3.5 w-3.5" />
                         Buka
                       </a>
-                    ) : (
+                    )}
+                    {link.bahan.filePath && (
+                      <a
+                        href={`/api/v1/uploads/${link.bahan.filePath}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-1 whitespace-nowrap text-sm text-content-accent hover:underline"
+                      >
+                        <Paperclip className="h-3.5 w-3.5" />
+                        Buka berkas
+                      </a>
+                    )}
+                    {!link.bahan.url && !link.bahan.filePath && (
                       <span className="text-xs text-content-secondary">—</span>
                     )}
                   </TableCell>

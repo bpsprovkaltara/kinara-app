@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { prisma } from '@/infrastructure/database/prisma/client';
+import { loadVisibleBahan } from '@/interface-adapters/http/load-visible-bahan';
 import { AttachBahanSchema } from '@/shared/validations/bahan.validation';
 import { resolveBahanRepository } from '@/application/composition/bahan';
 import { evaluateTimBahanAccessPolicy } from '@/application/policies/access-tim-bahan-policy';
@@ -33,7 +34,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
     if (!pegawaiId || !(await canReadTim(prisma, pegawaiId, timId))) {
       throw new NotFoundError('Tim not found');
     }
-    const data = await resolveBahanRepository().listByTim(timId);
+    const data = await resolveBahanRepository().listByTim(timId, pegawaiId);
     return ok(data, { total: data.length });
   });
 }
@@ -59,6 +60,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       throw new ValidationError('Validation failed', v.error.errors);
     }
 
+    await loadVisibleBahan(v.data.bahanId, pegawaiId);
     const link = await resolveBahanRepository().attachToTim(timId, {
       ...v.data,
       addedById: session.user?.id,

@@ -7,10 +7,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { prisma } from '@/infrastructure/database/prisma/client';
+import { loadVisibleBahan } from '@/interface-adapters/http/load-visible-bahan';
 import { AttachBahanSchema } from '@/shared/validations/bahan.validation';
 import { resolveBahanRepository } from '@/application/composition/bahan';
 import { evaluateKegiatanAccessPolicy, getKegiatanProyekId } from '@/application/policies/access-kegiatan-policy';
-import { canReadProyek } from '@/application/policies/access-proyek-policy';
+import { requireReadableKegiatan } from '@/interface-adapters/http/require-readable-kegiatan';
 import { getPegawaiIdFromSession, type AuthSession } from '@/interface-adapters/http/session';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, created } from '@/interface-adapters/http/api-response';
@@ -26,12 +27,8 @@ export async function GET(_req: NextRequest, { params }: Params) {
     const session = await auth() as AuthSession | null;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id: kegiatanId } = await params;
-    // Kegiatan mewarisi scope baca proyeknya; kegiatan tak ada atau di luar scope → 404.
-    const proyekId = await getKegiatanProyekId(prisma, kegiatanId);
-    const pegawai = session.user?.pegawai;
-    const scope = { pegawaiId: pegawai?.id ?? '__no_pegawai__', role: pegawai?.role ?? '', unitKerjaId: pegawai?.unitKerja?.id ?? null };
-    if (!proyekId || !(await canReadProyek(prisma, scope, proyekId))) throw new NotFoundError('Kegiatan not found');
-    const data = await resolveBahanRepository().listByKegiatan(kegiatanId);
+    const viewer = await requireReadableKegiatan(session, kegiatanId);
+    const data = await resolveBahanRepository().listByKegiatan(kegiatanId, viewer);
     return ok(data, { total: data.length });
   });
 }
@@ -56,6 +53,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const v = AttachBahanSchema.safeParse(await request.json());
     if (!v.success) throw new ValidationError('Validation failed', v.error.errors);
 
+    await loadVisibleBahan(v.data.bahanId, pegawaiId);
     const link = await resolveBahanRepository().attachToKegiatan(kegiatanId, {
       ...v.data,
       addedById: session.user?.id,

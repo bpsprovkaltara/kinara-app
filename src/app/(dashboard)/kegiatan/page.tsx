@@ -349,7 +349,7 @@ export default function KegiatanPage() {
           if (!open) deleteMutation.reset();
         }}
         title="Hapus Kegiatan"
-        description={`Hapus “${selected?.name}”? Semua aktivitas di dalam kegiatan ini akan ikut dihapus.`}
+        description={`Hapus “${selected?.name}”? Aktivitas dalam kegiatan ini tetap tersimpan.`}
         confirmLabel="Hapus"
         busyLabel="Menghapus…"
         variant="destructive"
