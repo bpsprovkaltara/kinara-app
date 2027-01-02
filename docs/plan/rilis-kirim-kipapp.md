@@ -6,8 +6,8 @@ Menggabungkan PR ke `main` tidak otomatis men-deploy. Riwayat Coolify sampai 2 J
 
 ## Urutan
 
-1. **Gabungkan PR 224** (Akun Drive). Sebelum deploy, jalankan kueri hitung akun bersama di [docs/deployment-coolify.md](../deployment-coolify.md), karena migrasinya menutup koneksi yang dipakai bersama. Pertimbangkan merilisnya bersama tiket 215.
-2. **Gabungkan PR 225**. Bereskan bentrok di `docs/database.md` lebih dulu, lalu tunggu CI hijau lagi.
+1. **PR 224** (Akun Drive) sudah digabung, jadi ikut terbawa di deploy berikutnya. Sebelum deploy, jalankan kueri hitung akun bersama di [docs/deployment-coolify.md](../deployment-coolify.md), karena migrasinya menutup koneksi yang dipakai bersama. Pertimbangkan merilisnya bersama tiket 215.
+2. **Gabungkan PR 225** setelah CI hijau.
 3. **Cadangkan database, lalu deploy** dengan `KIPAPP_SKP_SYNC=off` dan `KIPAPP_KIRIM=off`. Migrasi berjalan saat kontainer mulai dan mengarsipkan resi Kirim lama. Pastikan login, `/task`, `/m`, dan Impor tetap normal.
 4. **Terbitkan ekstensi 0.3.0** mengikuti [extension/STORE.md](../../extension/STORE.md). Tunggu disetujui Google, lalu isi ID, URL pemasangan, dan versi minimum `0.3.0`, kemudian deploy ulang. Ketiganya dibaca saat build.
 5. **Buka untuk beberapa orang**: isi `KIPAPP_SKP_SYNC` dengan NIP peserta. Setelah Sinkron SKP benar, isi `KIPAPP_KIRIM` dengan NIP yang sama. Kirim butuh keduanya.
@@ -26,7 +26,7 @@ Per 2 Januari 2027, Coolify hanya menjadwalkan sinkron Menara. Pengingat tenggat
 ## Siapa mengerjakan apa
 
 - Hanya pemilik aplikasi: menggabungkan PR, akun Chrome Web Store, isian kebijakan privasi, environment produksi, cadangan database, dan langkah 6.
-- Bisa dikerjakan agen: bentrok `docs/database.md`, paket ekstensi, pemeriksaan sesudah deploy yang hanya membaca.
+- Bisa dikerjakan agen: paket ekstensi, pemeriksaan sesudah deploy yang hanya membaca.
 
 ## Bila ada masalah
 
