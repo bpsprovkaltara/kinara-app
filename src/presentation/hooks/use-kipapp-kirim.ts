@@ -22,7 +22,6 @@ import {
   periksaKirim,
   perluDitinjau,
   pilihanAwal,
-  type HasilKirim,
   type KirimApi,
   type PilihanKirim,
   type ProgresKirim,
@@ -44,10 +43,11 @@ const kirimApi: KirimApi = {
 export type TahapKirim =
   | { nama: 'tutup' }
   | { nama: 'memeriksa' }
-  | { nama: 'gagal'; pesan: string; guardBlocked: boolean }
+  | { nama: 'gagal'; pesan: string; guardBlocked: false }
+  | { nama: 'gagal'; guardBlocked: true; aktivitasIds: string[]; tandai?: () => Promise<boolean> }
   | { nama: 'tinjau'; tinjauan: TinjauanKirim; pilihan: PilihanKirim }
   | { nama: 'berjalan'; progres: ProgresKirim }
-  | { nama: 'selesai'; hasil: HasilKirim[]; dibatalkan: number };
+  | ({ nama: 'selesai' } & Awaited<ReturnType<typeof jalankanKirim>>);
 
 export function useKipappKirim(guard: KipappIdentityGuardState) {
   const { bridge } = useKipappBridgeContext();
@@ -90,7 +90,7 @@ export function useKipappKirim(guard: KipappIdentityGuardState) {
       try {
         const check = await guard.assertCanProceed();
         if (!check.ok) {
-          setTahap({ nama: 'gagal', pesan: check.message, guardBlocked: true });
+          setTahap({ nama: 'gagal', guardBlocked: true, aktivitasIds, tandai });
           return;
         }
         if (tandai && !(await tandai())) {
@@ -127,6 +127,7 @@ export function useKipappKirim(guard: KipappIdentityGuardState) {
 
   return {
     tahap,
+    guard,
     isBusy: tahap.nama === 'memeriksa' || tahap.nama === 'berjalan',
     membatalkan,
     guardBlocked: tahap.nama === 'gagal' && tahap.guardBlocked,

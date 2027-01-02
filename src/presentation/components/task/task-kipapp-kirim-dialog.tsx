@@ -6,6 +6,8 @@
  */
 
 import { CheckCircle2, CircleHelp, Loader2, XCircle } from 'lucide-react';
+import { KipappConnectionDetail } from '@/presentation/components/kipapp/kipapp-connection-card';
+import { KipappIdentityGuardGate } from '@/presentation/components/kipapp/kipapp-identity-guard-gate';
 import { Button } from '@/presentation/components/registry-ui/button';
 import { Checkbox } from '@/presentation/components/registry-ui/checkbox';
 import {
@@ -204,6 +206,8 @@ export function TaskKipappKirimDialog({ kirim }: { kirim: KipappKirimState }) {
         }
       : { kirim: 0, hapus: 0 };
 
+  const siapDicobaLagi = kirim.guardBlocked && kirim.guard.canProceed;
+
   return (
     <Dialog open={tahap.nama !== 'tutup'} onOpenChange={(open) => !open && kirim.tutup()}>
       <DialogContent
@@ -213,8 +217,8 @@ export function TaskKipappKirimDialog({ kirim }: { kirim: KipappKirimState }) {
         onPointerDownOutside={(event) => !bisaDitutup && event.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle>{JUDUL[tahap.nama]}</DialogTitle>
-          <DialogDescription>{KETERANGAN[tahap.nama]}</DialogDescription>
+          <DialogTitle>{siapDicobaLagi ? 'Siap mengirim lagi' : JUDUL[tahap.nama]}</DialogTitle>
+          <DialogDescription>{siapDicobaLagi ? 'Belum ada yang dikirim. Tekan Coba lagi untuk melanjutkan.' : KETERANGAN[tahap.nama]}</DialogDescription>
         </DialogHeader>
 
         {tahap.nama === 'memeriksa' && (
@@ -222,7 +226,12 @@ export function TaskKipappKirimDialog({ kirim }: { kirim: KipappKirimState }) {
             <Loader2 className="size-4 animate-spin" aria-hidden /> Memeriksa…
           </p>
         )}
-        {tahap.nama === 'gagal' && (
+        {kirim.guardBlocked && (
+          kirim.guard.connection.status === 'connected'
+            ? <KipappIdentityGuardGate guard={kirim.guard} />
+            : <KipappConnectionDetail connection={kirim.guard.connection} />
+        )}
+        {tahap.nama === 'gagal' && !tahap.guardBlocked && (
           <p role="alert" className="text-sm text-feedback-danger">
             {tahap.pesan}
           </p>
@@ -243,6 +252,12 @@ export function TaskKipappKirimDialog({ kirim }: { kirim: KipappKirimState }) {
               {jumlah('perlu_dicek') > 0 ? `, ${jumlah('perlu_dicek')} perlu dicek` : ''}
               {tahap.dibatalkan > 0 ? `, ${tahap.dibatalkan} dibatalkan` : ''}.
             </p>
+            {tahap.alasanBerhenti === 'sesi_berakhir' && (
+              <p>Sesi Kinara berakhir. Masuk lagi ke Kinara, periksa kiriman berstatus “perlu dicek” di KIPAPP, lalu kirim sisanya.</p>
+            )}
+            {tahap.alasanBerhenti === 'tidak_tercatat' && (
+              <p>Kinara belum mencatat hasilnya. Pengiriman dihentikan agar tidak ada kiriman ganda. Periksa di KIPAPP sebelum melanjutkan.</p>
+            )}
             <ul className="space-y-2 pl-0">
               {tahap.hasil.map((item) => (
                 <li key={item.key} className="flex items-start gap-2">
@@ -285,7 +300,16 @@ export function TaskKipappKirimDialog({ kirim }: { kirim: KipappKirimState }) {
               )}
             </Button>
           )}
-          {belumBerhasil.length > 0 && (
+          {tahap.nama === 'gagal' && tahap.guardBlocked && (
+            <Button
+              type="button"
+              variant={siapDicobaLagi ? 'default' : 'outline'}
+              onClick={() => void kirim.mulai(tahap.aktivitasIds, tahap.tandai)}
+            >
+              Coba lagi
+            </Button>
+          )}
+          {tahap.nama === 'selesai' && !tahap.alasanBerhenti && belumBerhasil.length > 0 && (
             <Button
               type="button"
               onClick={() => void kirim.mulai([...new Set(belumBerhasil.map((item) => item.aktivitasId))])}

@@ -17,6 +17,7 @@ import {
   selectSiapDikirim,
   type KirimApi,
 } from '@/presentation/hooks/kipapp-kirim-flow';
+import { ApiError } from '@/shared/lib/api-client';
 import { FakeKipappBridge } from '@/shared/kipapp-bridge/fake-bridge';
 import type { KipappPelaksanaan } from '@/shared/kipapp-bridge/protocol';
 
@@ -150,6 +151,54 @@ it('kiriman belum pasti di triwulan yang sudah ditinggalkan tetap dijelaskan', a
 });
 
 describe('jalankanKirim', () => {
+  it('401 di tengah antrean menghentikan pengiriman tanpa mengulang resi', async () => {
+    const ids = ['a1', 'a2', 'a3'];
+    const deps = setup(ids.map((aktivitasId) => aktivitas({ aktivitasId })));
+    deps.api.recordReceipt.mockResolvedValueOnce({}).mockRejectedValueOnce(new ApiError('Sesi habis', 401));
+    const tinjauan = await periksaKirim(deps, ids);
+    const result = await jalankanKirim(deps, tinjauan, pilihanAwal(tinjauan));
+    expect(result).toMatchObject({ alasanBerhenti: 'sesi_berakhir', dibatalkan: 1 });
+    expect(result.hasil.map((item) => item.status)).toEqual(['berhasil', 'perlu_dicek']);
+    expect(deps.api.recordReceipt).toHaveBeenCalledTimes(2);
+    expect(deps.bridge.pelaksanaan.get(SKP)).toHaveLength(2);
+  });
+
+  it.each(['berhasil', 'perlu_dicek', 'gagal'])('resi gagal dicatat setelah Kirim %s', async (status) => {
+    const deps = setup([aktivitas(), aktivitas({ aktivitasId: 'a2' })]);
+    if (status !== 'berhasil') deps.bridge.failNextWrite(status === 'gagal' ? 'INVALID_REQUEST' : 'TIMEOUT', 'Galat');
+    deps.api.recordReceipt.mockRejectedValueOnce(new Error('putus'));
+    if (status !== 'gagal') deps.api.recordReceipt.mockRejectedValueOnce(new Error('putus'));
+    const tinjauan = await periksaKirim(deps, ['a1', 'a2']);
+    const result = await jalankanKirim(deps, tinjauan, pilihanAwal(tinjauan));
+    expect(result.alasanBerhenti).toBe(status === 'gagal' ? undefined : 'tidak_tercatat');
+    expect(result.dibatalkan).toBe(status === 'gagal' ? 0 : 1);
+    expect(result.hasil.map((item) => item.status)).toEqual(status === 'gagal' ? ['gagal', 'berhasil'] : ['perlu_dicek']);
+    expect(deps.api.recordReceipt).toHaveBeenCalledTimes(2);
+    expect(deps.bridge.pelaksanaan.get(SKP)).toHaveLength(status === 'perlu_dicek' ? 0 : 1);
+  });
+
+  it('401 saat mencatat penolakan tetap menghentikan antrean', async () => {
+    const deps = setup([aktivitas(), aktivitas({ aktivitasId: 'a2' })]);
+    deps.bridge.failNextWrite('INVALID_REQUEST', 'Ditolak');
+    deps.api.recordReceipt.mockRejectedValue(new ApiError('Sesi habis', 401));
+    const tinjauan = await periksaKirim(deps, ['a1', 'a2']);
+    expect(await jalankanKirim(deps, tinjauan, pilihanAwal(tinjauan))).toMatchObject({
+      alasanBerhenti: 'sesi_berakhir', dibatalkan: 1, hasil: [{ status: 'gagal', pesan: 'Ditolak' }],
+    });
+  });
+
+  it('berhenti bila penghapusan berhasil tetapi resi tidak bisa ditutup', async () => {
+    const deps = setup([aktivitas({ segmen: [], resi: [
+      resi({ tidakTerpakai: true }), resi({ id: 'resi-2', externalId: 'keg-2', tidakTerpakai: true }),
+    ] })]);
+    deps.api.closeReceipt.mockRejectedValue(new Error('putus'));
+    const tinjauan = await periksaKirim(deps, ['a1']);
+    const result = await jalankanKirim(deps, tinjauan, { 'hapus:resi-1': true, 'hapus:resi-2': true });
+    expect(result).toMatchObject({ alasanBerhenti: 'tidak_tercatat', dibatalkan: 1, hasil: [{ status: 'perlu_dicek' }] });
+    expect(result.hasil[0].pesan).toContain('dihapus');
+    expect(deps.api.closeReceipt).toHaveBeenCalledTimes(1);
+  });
+
   it('hasil yang belum pasti dicatat perlu dicek; penolakan biasa dicatat gagal; antrean tetap jalan', async () => {
     const deps = setup([
       aktivitas(),

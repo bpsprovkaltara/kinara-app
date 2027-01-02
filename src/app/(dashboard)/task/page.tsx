@@ -61,12 +61,23 @@ import { useSearchQueryParam } from "@/presentation/hooks/use-search-query-param
 type ViewMode = "table" | "kanban" | "calendar";
 /** Skop pelaksana: semua / tugas saya / tugas anggota */
 type AssigneeScope = "all" | "mine" | "members";
-type TautanView = "tertaut" | "belum" | "skp";
+type TautanView = "catatan" | "tertaut" | "belum" | "skp";
 const TAUTAN_OPTIONS: { value: TautanView; label: string }[] = [
   { value: "tertaut", label: "Tertaut RK" },
   { value: "belum", label: "Belum tertaut" },
   { value: "skp", label: "Tertaut RK SKP" },
 ];
+const TAUTAN_OPTIONS_TANPA_RK_TIM: typeof TAUTAN_OPTIONS = [
+  { value: "catatan", label: "Semua catatan" },
+  ...TAUTAN_OPTIONS.slice(1),
+  TAUTAN_OPTIONS[0],
+];
+const STATUS_TAUTAN: Record<TautanView, string | undefined> = {
+  catatan: "BELUM_TERTAUT,TERTAUT_RK_SKP,PERLU_TAUTAN_ULANG",
+  tertaut: undefined,
+  belum: "BELUM_TERTAUT",
+  skp: "TERTAUT_RK_SKP",
+};
 const PAGE_LIMIT = 20;
 
 const TaskTableView = dynamic(
@@ -197,10 +208,17 @@ export default function TaskPage() {
   const [pelaksanaanOpen, setPelaksanaanOpen] = useState(false);
   const [selectedKegiatanId, setSelectedKegiatanId] = useState<string>("");
   const [createDefaults, setCreateDefaults] = useState<Record<string, unknown>>({});
-  // Tab keadaan tautan: "belum" menampilkan catatan tanpa RK, "skp" catatan yang tertaut ke RK SKP.
-  const [tautanView, setTautanView] = useState<TautanView>("tertaut");
-  const isBelumTertautView = tautanView === "belum";
-  // Kedua tab ini berisi catatan tanpa RK tim.
+  const { data: rkMilikRes } = useRKAnggotaList(
+    isKetuaTim ? { limit: "100" } : { pegawaiId, limit: "100" },
+    { enabled: !!pegawaiId },
+  );
+  // Tanpa RK tim, hanya catatan yang bisa dibuat. Kepala dan Umum boleh memakai RK tim mana pun.
+  const tanpaRkTim = !isKepalaOrUmum(session) && rkMilikRes?.data?.length === 0;
+  // Tab keadaan tautan: "belum" menampilkan catatan tanpa RK, "skp" catatan yang tertaut ke RK SKP,
+  // "catatan" keduanya. Sebelum pegawai memilih, tab mengikuti ada tidaknya RK tim.
+  const [tautanDipilih, setTautanView] = useState<TautanView | null>(null);
+  const tautanView = tautanDipilih ?? (tanpaRkTim ? "catatan" : "tertaut");
+  // Selain "tertaut", semua tab berisi catatan tanpa RK tim.
   const isTanpaRkTimView = tautanView !== "tertaut";
   const [catatSaja, setCatatSaja] = useState(false);
 
@@ -210,7 +228,7 @@ export default function TaskPage() {
     // dengan filter ini ketua hanya melihat catatan sendiri (melanggar M3 tab anggota).
     pegawaiId: isTanpaRkTimView ? undefined : pegawaiId,
     // Filter Tim/Siklus/Kegiatan tidak berlaku untuk catatan tanpa RK tim.
-    statusTautan: isBelumTertautView ? "BELUM_TERTAUT" : tautanView === "skp" ? "TERTAUT_RK_SKP" : undefined,
+    statusTautan: STATUS_TAUTAN[tautanView],
     timId: !isTanpaRkTimView && timFilter !== "all" ? timFilter : undefined,
     siklusId: !isTanpaRkTimView && siklusFilter !== "all" ? siklusFilter : undefined,
     status: statusFilter !== "all" ? statusFilter : undefined,
@@ -238,10 +256,6 @@ export default function TaskPage() {
   const kipappKirim = useKipappKirim(kipappGuard);
   const simpanIsian = useSimpanIsianKirim();
   const [isianTarget, setIsianTarget] = useState<IsianKirimTarget | null>(null);
-  const { data: rkMilikRes } = useRKAnggotaList(
-    isKetuaTim ? { limit: "100" } : { pegawaiId, limit: "100" },
-    { enabled: !!pegawaiId },
-  );
   const linkRkOptions = useMemo(
     () =>
       (rkMilikRes?.data ?? []).map((rk) => ({
@@ -251,8 +265,6 @@ export default function TaskPage() {
       })),
     [rkMilikRes?.data],
   );
-  // Tanpa RK tim, hanya catatan yang bisa dibuat. Kepala dan Umum boleh memakai RK tim mana pun.
-  const tanpaRkTim = !isKepalaOrUmum(session) && rkMilikRes?.data?.length === 0;
 
   const aktivitasList = useMemo(() => aktivitasRes?.data ?? [], [aktivitasRes?.data]);
   const totalAktivitas =
@@ -443,11 +455,15 @@ export default function TaskPage() {
 
   const submitCreate = createForm.handleSubmit(async (values) => {
     try {
-      const { data: aktivitas } = await createMutation.mutateAsync({ ...values, rkSkp });
+      const { data: aktivitas } = await createMutation.mutateAsync({
+        ...values,
+        kegiatanId: values.rkAnggotaId ? selectedKegiatanId : undefined,
+        rkSkp,
+      });
       const tertautRkSkp = aktivitas?.statusTautan === "TERTAUT_RK_SKP";
       if (!rkSkp || tertautRkSkp) toast.success("Aktivitas tersimpan");
       // Pindah ke tab tempat catatan berada; di tab lain catatan baru tampak hilang.
-      if (!values.rkAnggotaId) setTautanView(tertautRkSkp ? "skp" : "belum");
+      if (!values.rkAnggotaId && tautanView !== "catatan") setTautanView(tertautRkSkp ? "skp" : "belum");
       setCreateOpen(false);
       createForm.reset();
     } catch {
@@ -521,7 +537,7 @@ export default function TaskPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Grup toggle, bukan tablist: pilihan ini memfilter daftar yang sama, tanpa panel terpisah. */}
           <div role="group" aria-label="Keadaan tautan aktivitas" className="flex flex-wrap gap-2">
-            {TAUTAN_OPTIONS.map((opt) => (
+            {(tanpaRkTim ? TAUTAN_OPTIONS_TANPA_RK_TIM : TAUTAN_OPTIONS).map((opt) => (
               <Button
                 key={opt.value}
                 type="button"
@@ -583,6 +599,7 @@ export default function TaskPage() {
           timOptions={timOptions}
           siklusOptions={siklusOptions}
           kipappReadyCount={siapDikirimIds.length}
+          hasMultiplePages={totalPages > 1}
           onBulkKirimKipapp={
             readOnly || !kipappGuard.connection.canKirim ? undefined : () => void kipappKirim.mulai(siapDikirimIds)
           }

@@ -27,6 +27,8 @@ const CONFIG: KipappExtensionConfig = {
   devFixtureMode: false,
 };
 const PROFILE = { kipappPegawaiId: null, nip: null, nipBps: '340000001', nama: 'Pegawai Uji', jabatan: null, unitKerja: null };
+const kegiatanId = '11111111-1111-4111-8111-111111111111';
+const rkAnggotaId = '22222222-2222-4222-8222-222222222222';
 const SKP = 'skp-4';
 
 const delivery = (extra: Partial<KipappDeliverySummary> = {}): KipappDeliverySummary => ({
@@ -52,16 +54,22 @@ const rencana = (aktivitasId: string, nama: string, extra: Partial<KipappRencana
 const originalFetch = globalThis.fetch;
 let summaries: KipappDeliverySummary[];
 let tasks: unknown[];
+let total: number | undefined;
+let receiptError: number | undefined;
 let plan: KipappRencanaAktivitas[];
 let writes: Array<{ method: string; path: string; body: any }>;
 let bridge: FakeKipappBridge;
 let rkTim: unknown[];
+let daftar: Array<string | null>;
 
 beforeEach(() => {
+  total = undefined;
+  receiptError = undefined;
   tasks = [tugas('a1', 'Rapat evaluasi', delivery())];
   plan = [rencana('a1', 'Rapat evaluasi')];
   summaries = [];
   writes = [];
+  daftar = [];
   rkTim = [{ id: 'rka-1', code: 'RKA-1', name: 'RK uji', anggota: [] }];
   bridge = new FakeKipappBridge({ activeProfile: PROFILE });
   globalThis.fetch = mock(async (input: string, init?: RequestInit) => {
@@ -70,6 +78,9 @@ beforeEach(() => {
     const method = init?.method ?? 'GET';
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     if (method !== 'GET') writes.push({ method, path, body });
+    if (receiptError && path.endsWith('/kirim/receipt')) {
+      return Response.json({ error: 'Gagal mencatat' }, { status: receiptError });
+    }
     let data: unknown = [];
     if (path === '/integrations/kipapp/skp') {
       return Response.json({ success: true, kirimDibuka: true, data: [
@@ -91,8 +102,14 @@ beforeEach(() => {
           ],
         }],
       };
-    } else if (path === '/rk-anggota') data = rkTim;
-    else if (path === '/aktivitas' && method === 'GET') data = tasks;
+    } else if (path === '/kegiatan') data = [{ id: kegiatanId, code: 'K1', name: 'Survei' }];
+    else if (path === `/kegiatan/${kegiatanId}/rk-anggota`) data = [{ id: 'join', rkAnggotaId }];
+    else if (path === '/rk-anggota') data = rkTim;
+    else if (path === '/aktivitas' && method === 'GET') {
+      daftar.push(url.searchParams.get('statusTautan'));
+      if (total) return Response.json({ success: true, data: tasks, total });
+      data = tasks;
+    }
     else if (method !== 'GET') data = {};
     return new Response(JSON.stringify({ success: true, data, total: Array.isArray(data) ? data.length : 0 }), {
       headers: { 'content-type': 'application/json' },
@@ -161,6 +178,7 @@ describe('/task: Kirim Pelaksanaan ke KIPAPP', () => {
     await klik('Simpan');
     await waitFor(() => expect(writes).toHaveLength(2));
     expect(writes[0]).toMatchObject({ method: 'POST', path: '/aktivitas', body: { name: 'Rapat', dueDate: '2026-11-02' } });
+    expect(writes[0].body.kegiatanId).toBeUndefined();
     expect(writes[0].body.rkSkp).toBeUndefined();
     expect(writes[1]).toEqual({ method: 'PATCH', path: '/aktivitas/baru/rk-skp', body: { tahun: 2026, triwulan: 4, rkSkpId: 'rk-4' } });
     // Halaman berpindah ke tab tempat catatan itu berada, supaya tidak terlihat hilang.
@@ -177,6 +195,21 @@ describe('/task: Kirim Pelaksanaan ke KIPAPP', () => {
     const dialog = within(await screen.findByRole('dialog', { name: 'Tambah Aktivitas' }));
     expect(dialog.getByRole('checkbox', { name: /catat saja/ }).getAttribute('aria-checked')).toBe('true');
     expect((dialog.getByLabelText('Tenggat') as HTMLInputElement).value).toBe(toLocalIsoDate(new Date()));
+  });
+
+  it('pegawai tanpa RK tim: semua catatannya langsung tampil, dan tetap di sana sesudah mencatat', async () => {
+    rkTim = [];
+    renderPage();
+    const semua = await screen.findByRole('button', { name: 'Semua catatan' });
+    expect(semua.getAttribute('aria-pressed')).toBe('true');
+    await waitFor(() => expect(daftar.at(-1)).toBe('BELUM_TERTAUT,TERTAUT_RK_SKP,PERLU_TAUTAN_ULANG'));
+    await klik('Tambah Aktivitas');
+    const dialog = within(await screen.findByRole('dialog', { name: 'Tambah Aktivitas' }));
+    fireEvent.change(dialog.getByPlaceholderText('Nama aktivitas'), { target: { value: 'Rapat' } });
+    await klik('Simpan');
+    await waitFor(() => expect(writes).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Semua catatan' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('pegawai dengan RK tim: form dan baris cepat seperti biasa', async () => {
@@ -208,6 +241,78 @@ describe('/task: Kirim Pelaksanaan ke KIPAPP', () => {
   });
 
   const belumSiap = () => tugas('a1', 'Rapat evaluasi', delivery({ eligible: false, status: null, siapKirim: false }));
+
+  it('mengirim kegiatan bersama RK tim yang dipilih', async () => {
+    rkTim = [{ id: rkAnggotaId, code: 'RKA-1', name: 'RK uji', anggota: [] }];
+    renderPage();
+    await klik('Tambah Aktivitas');
+    const dialog = within(await screen.findByRole('dialog', { name: 'Tambah Aktivitas' }));
+    fireEvent.keyDown(dialog.getByLabelText(/Kegiatan/), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('option', { name: /Survei/ }));
+    await dialog.findByLabelText('RK Anggota');
+    fireEvent.change(dialog.getByPlaceholderText('Nama aktivitas'), { target: { value: 'Rapat' } });
+    await klik('Simpan');
+    await waitFor(() => expect(writes[0]?.body).toMatchObject({ kegiatanId, rkAnggotaId }));
+  });
+
+  it('login hanya memulihkan akun, Coba lagi memeriksa akun lalu menandai dan mengirim sekali', async () => {
+    tasks = [belumSiap()];
+    bridge.setUnauthenticatedKipapp();
+    const open = window.open;
+    const login = mock(() => ({ close: mock() }));
+    window.open = login as unknown as typeof window.open;
+    try {
+      renderPage();
+      await klik('Kirim Rapat evaluasi ke KIPAPP');
+      expect(writes).toEqual([]);
+      fireEvent.click(await screen.findByRole('link', { name: 'Buka & Login KIPAPP' }));
+      expect(login).toHaveBeenCalledWith(CONFIG.kipappUrl, '_blank');
+      bridge.setActiveProfile(PROFILE);
+      fireEvent.focus(window);
+      expect(await screen.findByText('Akun KIPAPP terverifikasi')).toBeTruthy();
+      expect(writes).toEqual([]);
+      expect(bridge.pelaksanaan.size).toBe(0);
+      bridge.setActiveProfile({ ...PROFILE, nipBps: '340000002' });
+      await klik('Coba lagi');
+      expect(await screen.findByText('Akun KIPAPP tidak cocok')).toBeTruthy();
+      expect(writes).toEqual([]);
+      bridge.setActiveProfile(PROFILE);
+      await klik('Coba lagi');
+      expect(await screen.findByText('1 berhasil, 0 gagal.')).toBeTruthy();
+      expect(writes.map((item) => item.path)).toEqual([
+        '/aktivitas/a1/isian-kirim', '/integrations/kipapp/kirim/prepare', '/integrations/kipapp/kirim/receipt',
+      ]);
+      expect(writes[0].body).toEqual({ siapKirim: true });
+      expect(bridge.pelaksanaan.get(SKP)).toHaveLength(1);
+    } finally {
+      window.open = open;
+    }
+  });
+
+  it('menjelaskan batas halaman pada kirim massal', async () => {
+    total = 21;
+    renderPage();
+    expect(await screen.findByRole('button', { name: /Kirim semua yang siap dikirim di halaman ini/ })).toBeTruthy();
+  });
+
+  it.each([401, 500])('menjelaskan pengiriman berhenti saat resi gagal dengan %i', async (status) => {
+    receiptError = status;
+    renderPage();
+    await klik('Kirim Rapat evaluasi ke KIPAPP');
+    expect(await screen.findByText(status === 401 ? /masuk lagi ke Kinara/i : /agar tidak ada kiriman ganda/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Periksa lagi' })).toBeNull();
+  });
+
+  it.each(['Pasang Ekstensi', 'Perbarui Ekstensi'])('menampilkan tautan %s sebagai pengganti login', async (label) => {
+    if (label === 'Pasang Ekstensi') bridge.setUnavailable();
+    else bridge = new FakeKipappBridge({ version: '0.1.0' });
+    renderPage();
+    await klik('Kirim Rapat evaluasi ke KIPAPP');
+    const link = await screen.findByRole('link', { name: new RegExp(label) });
+    expect(link.getAttribute('href')).toBe(CONFIG.installUrl);
+    expect(screen.queryByRole('link', { name: /Buka.*KIPAPP/ })).toBeNull();
+    expect(writes).toEqual([]);
+  });
 
   it('klik ganda menandai dan mengirim satu kali', async () => {
     tasks = [belumSiap()];

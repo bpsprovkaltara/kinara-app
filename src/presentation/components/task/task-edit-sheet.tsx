@@ -107,10 +107,10 @@ export function TaskEditSheet({
         className="space-y-4"
       >
         <div className="space-y-2">
-          <Label>
+          <Label htmlFor="edit-aktivitas-nama">
             Nama Aktivitas <span className="text-destructive">*</span>
           </Label>
-          <Input
+          <Input id="edit-aktivitas-nama"
             {...editForm.register("name")}
             className={cn(editForm.formState.errors.name && "border-destructive")}
           />
@@ -118,19 +118,19 @@ export function TaskEditSheet({
         </div>
 
         <div className="space-y-2">
-          <Label>Deskripsi</Label>
-          <Textarea {...editForm.register("description")} rows={2} />
+          <Label htmlFor="edit-aktivitas-deskripsi">Deskripsi</Label>
+          <Textarea id="edit-aktivitas-deskripsi" {...editForm.register("description")} rows={2} />
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label>Status</Label>
+            <Label htmlFor="edit-aktivitas-status">Status</Label>
             <Controller
               name="status"
               control={editForm.control}
               render={({ field }: { field: any }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger>
+                  <SelectTrigger id="edit-aktivitas-status">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -145,7 +145,7 @@ export function TaskEditSheet({
             />
           </div>
           <div className="space-y-2">
-            <Label>Output</Label>
+            <Label htmlFor="edit-aktivitas-output">Output</Label>
             <Controller
               name="output"
               control={editForm.control}
@@ -156,7 +156,7 @@ export function TaskEditSheet({
                     field.onChange(v === "none" ? null : v)
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="edit-aktivitas-output">
                     <SelectValue placeholder="— Pilih —" />
                   </SelectTrigger>
                   <SelectContent>
@@ -202,8 +202,8 @@ export function TaskEditSheet({
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label>Jumlah Target</Label>
-            <Input
+            <Label htmlFor="edit-aktivitas-jumlah-target">Jumlah Target</Label>
+            <Input id="edit-aktivitas-jumlah-target"
               type="number"
               min={0}
               {...editForm.register("jumlahTarget", {
@@ -213,7 +213,7 @@ export function TaskEditSheet({
             />
           </div>
           <div className="space-y-2">
-            <Label>Satuan Target</Label>
+            <Label htmlFor="edit-aktivitas-satuan-target">Satuan Target</Label>
             <Controller
               name="satuanTarget"
               control={editForm.control}
@@ -224,7 +224,7 @@ export function TaskEditSheet({
                     field.onChange(v === "none" ? null : v)
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="edit-aktivitas-satuan-target">
                     <SelectValue placeholder="— Pilih —" />
                   </SelectTrigger>
                   <SelectContent>

@@ -149,7 +149,7 @@ export function TaskCreateSheet({
         </div>
 
         <div className="space-y-2">
-          <Label>
+          <Label htmlFor="aktivitas-kegiatan">
             Kegiatan {!catatSaja && <span className="text-destructive">*</span>}
           </Label>
           <Select
@@ -157,7 +157,7 @@ export function TaskCreateSheet({
             onValueChange={onKegiatanChange}
             disabled={catatSaja}
           >
-            <SelectTrigger>
+            <SelectTrigger id="aktivitas-kegiatan">
               <SelectValue placeholder="Pilih Kegiatan" />
             </SelectTrigger>
             <SelectContent>
@@ -193,10 +193,10 @@ export function TaskCreateSheet({
         )}
 
         <div className="space-y-2">
-          <Label>
+          <Label htmlFor="aktivitas-nama">
             Nama Aktivitas <span className="text-destructive">*</span>
           </Label>
-          <Input
+          <Input id="aktivitas-nama"
             {...createForm.register("name")}
             placeholder="Nama aktivitas"
             className={cn(
@@ -207,8 +207,8 @@ export function TaskCreateSheet({
         </div>
 
         <div className="space-y-2">
-          <Label>Deskripsi</Label>
-          <Textarea
+          <Label htmlFor="aktivitas-deskripsi">Deskripsi</Label>
+          <Textarea id="aktivitas-deskripsi"
             {...createForm.register("description")}
             placeholder="Opsional"
             rows={2}
@@ -217,13 +217,13 @@ export function TaskCreateSheet({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Status</Label>
+            <Label htmlFor="aktivitas-status">Status</Label>
             <Controller
               name="status"
               control={createForm.control}
               render={({ field }: { field: any }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger>
+                  <SelectTrigger id="aktivitas-status">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -255,7 +255,7 @@ export function TaskCreateSheet({
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label>Output</Label>
+            <Label htmlFor="aktivitas-output">Output</Label>
             <Controller
               name="output"
               control={createForm.control}
@@ -266,7 +266,7 @@ export function TaskCreateSheet({
                     field.onChange(v === "none" ? undefined : v)
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="aktivitas-output">
                     <SelectValue placeholder="— Pilih —" />
                   </SelectTrigger>
                   <SelectContent>
@@ -282,8 +282,8 @@ export function TaskCreateSheet({
             />
           </div>
           <div className="space-y-2">
-            <Label>Jumlah Target</Label>
-            <Input
+            <Label htmlFor="aktivitas-jumlah-target">Jumlah Target</Label>
+            <Input id="aktivitas-jumlah-target"
               type="number"
               min={0}
               {...createForm.register("jumlahTarget")}

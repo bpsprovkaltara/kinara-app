@@ -128,6 +128,7 @@ export function useCreateAktivitas() {
     mutationFn: async (
       { rkSkp, ...data }: Partial<Omit<Aktivitas, "rkAnggotaId">> & {
         rkAnggotaId?: string | null;
+        kegiatanId?: string | null;
         pegawaiId?: string | null;
         rkSkp?: KipappTriwulan & { rkSkpId: string };
       },

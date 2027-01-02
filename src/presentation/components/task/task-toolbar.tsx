@@ -132,6 +132,7 @@ export interface TaskToolbarProps {
 
   /** Jumlah aktivitas layak milik sendiri berstatus Belum dikirim / Perlu kirim ulang */
   kipappReadyCount?: number;
+  hasMultiplePages?: boolean;
   /** Callback mulai kirim massal ke KIPAPP */
   onBulkKirimKipapp?: () => void;
   /** Apakah kirim massal sedang berlangsung */
@@ -170,6 +171,7 @@ export function TaskToolbar({
   timOptions,
   siklusOptions,
   kipappReadyCount = 0,
+  hasMultiplePages,
   onBulkKirimKipapp,
   isBulkKirimRunning = false,
 }: TaskToolbarProps) {
@@ -237,12 +239,12 @@ export function TaskToolbar({
               size="sm"
               onClick={onBulkKirimKipapp}
               disabled={kipappReadyCount === 0 || isBulkKirimRunning}
-              aria-label="Kirim semua yang siap dikirim"
+              aria-label={hasMultiplePages ? "Kirim semua yang siap dikirim di halaman ini" : "Kirim semua yang siap dikirim"}
               className="whitespace-nowrap"
             >
               <Send className="h-3.5 w-3.5" aria-hidden />
               <span>
-                Kirim semua<span className="hidden sm:inline"> yang siap dikirim</span>
+                {hasMultiplePages ? "Kirim di halaman ini" : <>Kirim semua<span className="hidden sm:inline"> yang siap dikirim</span></>}
               </span>
             </Button>
           </div>
