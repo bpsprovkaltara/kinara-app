@@ -3,10 +3,11 @@
  * ke Drive pegawai tanpa cadangan lokal, hapus bukti beserta berkasnya, dan pemutusan koneksi.
  * Semua panggilan Google memakai fetch palsu — tidak ada request jaringan nyata.
  */
-import { mkdtemp, rm, stat } from 'fs/promises';
+import { mkdtemp, readFile, rm, stat } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { randomUUID } from 'crypto';
+import { SQL } from 'bun';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
 import { createActor, createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
@@ -31,6 +32,9 @@ const GOOGLE_ENV = {
 
 const as = (actor: Actor | null) => auth.mockResolvedValue(actor ? sessionFor(actor) : null);
 
+const FULL_SCOPE = 'openid email https://www.googleapis.com/auth/drive.file';
+const REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
+
 /** Google palsu: mencatat panggilan dan bisa diatur gagal per langkah. */
 const google = {
   calls: [] as Array<{ method: string; url: string; body: string }>,
@@ -38,6 +42,7 @@ const google = {
   permission: 'ok' as 'ok' | 'fail',
   remove: 'ok' as 'ok' | 'missing',
   sub: 'google-sub-1',
+  scope: FULL_SCOPE,
   seq: 0,
   reset() {
     this.calls = [];
@@ -45,6 +50,7 @@ const google = {
     this.permission = 'ok';
     this.remove = 'ok';
     this.sub = 'google-sub-1';
+    this.scope = FULL_SCOPE;
   },
 };
 
@@ -67,7 +73,7 @@ async function fakeGoogleFetch(input: string | URL | Request, init: RequestInit 
     if (form.get('grant_type') === 'authorization_code') {
       return json({
         access_token: 'access-1', expires_in: 3600, refresh_token: `refresh-${google.sub}`,
-        scope: 'openid email https://www.googleapis.com/auth/drive.file', id_token: idToken(google.sub),
+        scope: google.scope, id_token: idToken(google.sub),
       });
     }
     return google.refresh === 'ok' ? json({ access_token: 'access-2', expires_in: 3600 }) : json({ error: 'invalid_grant' }, 400);
@@ -95,14 +101,23 @@ async function upload() {
   return (await res.json()) as { filePath: string; fileName: string; mimeType: string; sizeBytes: number };
 }
 
-async function connectAs(actor: Actor) {
+/** Memulai koneksi dan mengembalikan langkah callback, supaya dua callback bisa dijalankan bersamaan. */
+async function startAs(actor: Actor) {
   as(actor);
   const start = await invoke(r.connect, { path: '/api/v1/google-drive/connect?returnTo=/task' });
   const location = new URL(start.headers.get('location')!);
   const cookie = start.headers.get('set-cookie')!.split(';')[0];
   const state = location.searchParams.get('state')!;
-  return invoke(r.callback, { path: `/api/v1/google-drive/callback?state=${state}&code=kode-1`, headers: { cookie } });
+  return () => invoke(r.callback, { path: `/api/v1/google-drive/callback?state=${state}&code=kode-1`, headers: { cookie } });
 }
+
+const connectAs = async (actor: Actor) => (await startAs(actor))();
+
+const outcomeOf = (res: { headers: Headers }) => new URL(res.headers.get('location')!).searchParams.get('drive');
+const connectionsOf = (...actors: Actor[]) => prisma.googleDriveConnection.findMany({
+  where: { pegawaiId: { in: actors.map((a) => a.id) } }, orderBy: { id: 'asc' },
+});
+const revokedTokens = () => google.calls.filter((c) => c.url === REVOKE_URL).map((c) => new URLSearchParams(c.body).get('token'));
 
 beforeAll(async () => {
   uploadDir = await mkdtemp(join(tmpdir(), 'kinara-gdrive-test-'));
@@ -366,5 +381,125 @@ describe('Google Drive hidup', () => {
       expect(await connected(actor)).toBe(1);
       expect(revoked(actor)).toBe(false);
     }
+  });
+
+  describe('satu Akun Drive hanya untuk satu pegawai', () => {
+    const pair = () => Promise.all([createActor(prisma, fx.unitKerja, 'PEGAWAI'), createActor(prisma, fx.unitKerja, 'PEGAWAI')]);
+
+    it.each(['ACTIVE', 'ERROR'] as const)('menolak akun yang dipegang koneksi %s tanpa mengubah kedua koneksi', async (status) => {
+      const [pemilik, lain] = await pair();
+      google.sub = `dipegang-${status}`;
+      await connectAs(pemilik);
+      await prisma.googleDriveConnection.updateMany({ where: { pegawaiId: pemilik.id }, data: { status } });
+      google.sub = `milik-lain-${status}`;
+      await connectAs(lain);
+      const before = await connectionsOf(pemilik, lain);
+
+      google.sub = `dipegang-${status}`;
+      expect(outcomeOf(await connectAs(lain))).toBe('akun-dipakai');
+      expect(await connectionsOf(pemilik, lain)).toEqual(before);
+      expect(revokedTokens()).toEqual([]);
+
+      // Pemiliknya sendiri tetap bisa menyambungkan ulang.
+      expect(outcomeOf(await connectAs(pemilik))).toBe('terhubung');
+      expect((await connectionsOf(pemilik)).filter((c) => c.deletedAt === null)).toMatchObject([{ status: 'ACTIVE' }]);
+      expect(revokedTokens()).toEqual([]);
+    });
+
+    it('izin Drive yang tidak dicentang tidak memutus akun yang masih dipegang koneksi aktif', async () => {
+      const [pemilik, lain] = await pair();
+      google.sub = 'tanpa-centang';
+      await connectAs(pemilik);
+      const before = await connectionsOf(pemilik);
+      google.scope = 'openid email';
+      expect(outcomeOf(await connectAs(pemilik))).toBe('izin-kurang');
+      expect(outcomeOf(await connectAs(lain))).toBe('izin-kurang');
+      expect(await connectionsOf(pemilik, lain)).toEqual(before);
+      expect(revokedTokens()).toEqual([]);
+
+      // Akun yang tidak dipegang siapa pun tetap dibersihkan.
+      google.sub = 'tanpa-centang-bebas';
+      expect(outcomeOf(await connectAs(lain))).toBe('izin-kurang');
+      expect(revokedTokens()).toEqual(['refresh-tanpa-centang-bebas']);
+    });
+
+    it('dua pegawai bersamaan dengan akun sama: satu menang, koneksi lama yang kalah utuh', async () => {
+      const actors = await pair();
+      for (const actor of actors) {
+        google.sub = `lama-${actor.id}`;
+        await connectAs(actor);
+      }
+      const before = await connectionsOf(...actors);
+      google.sub = 'rebutan';
+      const callbacks = [await startAs(actors[0]), await startAs(actors[1])];
+      auth.mockResolvedValueOnce(sessionFor(actors[0])).mockResolvedValueOnce(sessionFor(actors[1]));
+      const outcomes = (await Promise.all(callbacks.map((run) => run()))).map(outcomeOf);
+
+      expect([...outcomes].sort()).toEqual(['akun-dipakai', 'terhubung']);
+      const winner = actors[outcomes.indexOf('terhubung')];
+      const loser = actors[outcomes.indexOf('akun-dipakai')];
+      expect(await prisma.googleDriveConnection.findMany({ where: { googleSub: 'rebutan' }, select: { pegawaiId: true, deletedAt: true } }))
+        .toEqual([{ pegawaiId: winner.id, deletedAt: null }]);
+      expect(await connectionsOf(loser)).toEqual(before.filter((c) => c.pegawaiId === loser.id));
+      expect(revokedTokens()).toEqual([`refresh-lama-${winner.id}`]);
+    });
+
+    it('akun lepas setelah pemiliknya berganti, memutuskan, atau dinonaktifkan', async () => {
+      const [pemilik, lain] = await pair();
+      const release = {
+        berganti: async () => { google.sub = 'pengganti'; await connectAs(pemilik); },
+        memutuskan: async () => { as(pemilik); await invoke(r.disconnect, { method: 'DELETE' }); },
+        dinonaktifkan: async () => {
+          as(await createActor(prisma, fx.unitKerja, 'UMUM'));
+          await invoke(r.toggleActive, { method: 'PATCH', params: { id: pemilik.id }, body: { isActive: false } });
+        },
+      };
+      for (const [cara, run] of Object.entries(release)) {
+        google.sub = `lepas-${cara}`;
+        expect(outcomeOf(await connectAs(pemilik))).toBe('terhubung');
+        await run();
+        google.sub = `lepas-${cara}`;
+        expect(outcomeOf(await connectAs(lain))).toBe('terhubung');
+      }
+    });
+
+    it('migrasi mempertahankan koneksi terbaru dan menutup yang lain hanya di Kinara', async () => {
+      const actors = await Promise.all(Array.from({ length: 6 }, () => createActor(prisma, fx.unitKerja, 'PEGAWAI')));
+      const sql = new SQL(process.env.DATABASE_URL!, { max: 1 });
+      const index = 'google_drive_connection_google_sub_active_key';
+      const row = (i: number, googleSub: string, day: number, over = {}) => ({
+        pegawaiId: actors[i].id, googleSub, scope: 'x', refreshTokenEncrypted: `token-${i}`, rootFolderId: `folder-${i}`,
+        connectedAt: new Date(Date.UTC(2026, 11, day)), createdAt: new Date(Date.UTC(2026, 11, day, i)), ...over,
+      });
+      try {
+        await sql.unsafe(`DROP INDEX IF EXISTS "${index}"`);
+        await prisma.googleDriveConnection.createMany({ data: [
+          row(0, 'migrasi-bersama', 1),
+          row(1, 'migrasi-bersama', 3, { status: 'ERROR' }),
+          row(2, 'migrasi-bersama', 2),
+          row(2, 'migrasi-bersama', 9, { deletedAt: new Date(), refreshTokenEncrypted: null }),
+          row(3, 'migrasi-seri', 5),
+          row(4, 'migrasi-seri', 5),
+          row(5, 'migrasi-sendiri', 1),
+        ] });
+        google.calls = [];
+        await sql.unsafe(await readFile('prisma/migrations/20270101090000_google_drive_satu_akun_satu_pegawai/migration.sql', 'utf8')).simple();
+
+        const rows = await connectionsOf(...actors);
+        expect(rows.filter((c) => c.deletedAt === null).map((c) => [actors.findIndex((a) => a.id === c.pegawaiId), c.status, c.refreshTokenEncrypted]).sort())
+          .toEqual([[1, 'ERROR', 'token-1'], [4, 'ACTIVE', 'token-4'], [5, 'ACTIVE', 'token-5']]);
+        const closed = rows.filter((c) => c.deletedAt !== null);
+        expect(closed).toHaveLength(4);
+        expect(closed.every((c) => c.refreshTokenEncrypted === null && c.rootFolderId !== null)).toBe(true);
+        expect(closed.filter((c) => c.revokedAt !== null)).toHaveLength(3);
+        expect(google.calls).toEqual([]);
+        expect(await prisma.googleDriveConnection.create({ data: { ...row(0, 'migrasi-sendiri', 9) } }).then(() => null, (e: unknown) => e))
+          .toMatchObject({ code: 'P2002' });
+      } finally {
+        await prisma.googleDriveConnection.deleteMany({ where: { pegawaiId: { in: actors.map((a) => a.id) } } });
+        await sql.unsafe(`CREATE UNIQUE INDEX IF NOT EXISTS "${index}" ON "google_drive_connection"("google_sub") WHERE "deleted_at" IS NULL`);
+        await sql.close();
+      }
+    });
   });
 });

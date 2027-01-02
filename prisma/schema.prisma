@@ -755,7 +755,8 @@ model AktivitasLampiran {
 }
 
 /// Koneksi Google Drive per pegawai (scope drive.file); terpisah dari login Auth.js.
-/// Satu koneksi aktif per pegawai: partial unique google_drive_connection_pegawai_active_key (migration).
+/// Satu koneksi aktif per pegawai dan per akun Google: partial unique google_drive_connection_pegawai_active_key
+/// dan google_drive_connection_google_sub_active_key (migration).
 model GoogleDriveConnection {
   id                    String                      @id @default(uuid())
   pegawaiId             String                      @map("pegawai_id")

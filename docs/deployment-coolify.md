@@ -112,6 +112,15 @@ The Drive upload is off until `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SEC
 - Configure the consent screen with the `openid`, `email` and `https://www.googleapis.com/auth/drive.file` scopes only, and **publish it to production**. In Testing status Google limits the app to listed test users and expires Drive refresh tokens after 7 days.
 - Keep `GOOGLE_TOKEN_ENC_KEY` stable. Rotating it makes stored Drive connections unreadable; affected pegawai see "Sambungkan ulang" and reconnect.
 - Drive access is revoked automatically once a pegawai can no longer sign in (account off, status other than `AKTIF`/`CUTI`, or deleted), right after changes on the Pegawai page and after every Menara sync. Reactivated pegawai must connect Drive again.
+- One Google account serves one pegawai. Before the first deploy with migration `20270101090000_google_drive_satu_akun_satu_pegawai`, count shared accounts with this read-only query. The migration keeps the newest connection of each shared account and closes the others in Kinara only, so those pegawai must connect another account; tell them beforehand if `connections_to_close` is not 0.
+
+  ```sql
+  SELECT COUNT(*) AS shared_accounts, COALESCE(SUM(n - 1), 0) AS connections_to_close
+  FROM (
+    SELECT COUNT(*) AS n FROM google_drive_connection
+    WHERE deleted_at IS NULL GROUP BY google_sub HAVING COUNT(*) > 1
+  ) AS shared;
+  ```
 - Smoke test: connect Drive from the bukti dukung drawer on `/task`, upload one file, open the saved link in a private window (it must open as view-only), delete the bukti with **Hapus** (the file must disappear from Drive), then press **Putuskan**.
 
 See [ADR 0009](decisions/0009-bukti-dukung-di-google-drive-pegawai.md).

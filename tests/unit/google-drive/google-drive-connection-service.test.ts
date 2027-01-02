@@ -26,6 +26,7 @@ function setup(now = 1_000_000) {
     findActiveByPegawai: vi.fn().mockResolvedValue(null),
     replaceActive: vi.fn().mockResolvedValue({ connection: record(), previous: null }),
     markError: vi.fn(), setRootFolder: vi.fn(),
+    findHolderOfAccount: vi.fn().mockResolvedValue(null),
     findIneligiblePegawaiIds: vi.fn().mockResolvedValue([]),
     revoke: vi.fn().mockResolvedValue(undefined),
   };
@@ -92,6 +93,16 @@ describe('GoogleDriveConnectionService', () => {
     s = await started(other.service);
     await other.service.completeConnect({ pegawaiId: 'p1', stateCookie: s.stateCookie, state: s.state, code: 'k', error: null });
     expect(other.oauth.revoke).toHaveBeenCalledWith('old-rt');
+  });
+
+  it('tidak mencabut akun lama yang sudah dipegang pegawai lain saat penggantian selesai', async () => {
+    const { service, connections, oauth } = setup();
+    connections.replaceActive.mockResolvedValue({ connection: record(), previous: { googleSub: 'sub-lama', refreshTokenEncrypted: record().refreshTokenEncrypted } });
+    connections.findHolderOfAccount.mockResolvedValue('p2');
+    const s = await started(service);
+    expect((await service.completeConnect({ pegawaiId: 'p1', stateCookie: s.stateCookie, state: s.state, code: 'k', error: null })).outcome).toBe('terhubung');
+    expect(connections.findHolderOfAccount).toHaveBeenCalledWith('sub-lama');
+    expect(oauth.revoke).not.toHaveBeenCalled();
   });
 
   it('menolak state hilang, berbeda, kedaluwarsa, atau milik pegawai lain tanpa menukar kode', async () => {
