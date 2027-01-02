@@ -78,7 +78,7 @@ export function TaskKipappDeliveryCell({
     return <span className="text-xs text-muted-foreground">-</span>;
   }
   const { status } = delivery;
-  const kirimLabel = status && status !== 'terkirim' ? KIRIM_LABEL[status] : null;
+  const kirimLabel = !status ? 'Kirim' : status !== 'terkirim' ? KIRIM_LABEL[status] : null;
 
   return (
     <div className="flex flex-col items-start gap-1.5">
@@ -92,7 +92,7 @@ export function TaskKipappDeliveryCell({
           </Badge>
         )}
 
-        {!status && onSiapKirim && (
+        {!status && !onKirim && onSiapKirim && (
           <Button
             type="button"
             size="sm"
@@ -106,7 +106,7 @@ export function TaskKipappDeliveryCell({
           </Button>
         )}
 
-        {onKirim && kirimLabel && delivery.eligible && (
+        {onKirim && kirimLabel && (!status || delivery.eligible) && (
           <Button
             type="button"
             size="sm"

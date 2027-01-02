@@ -13,7 +13,10 @@ import { useState, useMemo, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { isAuditor } from "@/application/policies/role-policy";
 import dynamic from "next/dynamic";
-import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { toLocalIsoDate } from "@/shared/utils/pwa";
+import { useRkCatatan } from "@/presentation/components/shared/rk-catatan";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   createAktivitasSchema,
@@ -25,7 +28,6 @@ import {
   useAktivitasList,
   useCreateAktivitas,
   useUpdateAktivitas,
-  useDeleteAktivitas,
   useTautkanAktivitas,
 } from "@/presentation/hooks/use-aktivitas";
 import {
@@ -188,7 +190,7 @@ export default function TaskPage() {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [hapusTarget, setHapusTarget] = useState<any>(null);
   const [selectedAktivitas, setSelectedAktivitas] = useState<any>(null);
   const [pelaksanaanAktivitas, setPelaksanaanAktivitas] =
     useState<AktivitasPelaksanaanRow | null>(null);
@@ -231,16 +233,11 @@ export default function TaskPage() {
   const kegiatanList = useMemo(() => kegiatanRes?.data ?? [], [kegiatanRes?.data]);
   const createMutation = useCreateAktivitas();
   const updateMutation = useUpdateAktivitas();
-  const deleteMutation = useDeleteAktivitas();
   const tautkanMutation = useTautkanAktivitas();
   const kipappGuard = useKipappIdentityGuard();
   const kipappKirim = useKipappKirim(kipappGuard);
   const simpanIsian = useSimpanIsianKirim();
   const [isianTarget, setIsianTarget] = useState<IsianKirimTarget | null>(null);
-  const [hapusKipapp, setHapusKipapp] = useState<{ pending: boolean; error: string | null }>({
-    pending: false,
-    error: null,
-  });
   const { data: rkMilikRes } = useRKAnggotaList(
     isKetuaTim ? { limit: "100" } : { pegawaiId, limit: "100" },
     { enabled: !!pegawaiId },
@@ -371,7 +368,7 @@ export default function TaskPage() {
       status: defaultStatus as any,
       rkAnggotaId: isTanpaRkTimView ? undefined : "",
       name: (defaults.name as string) ?? "",
-      dueDate: (defaults.dueDate as string) ?? "",
+      dueDate: (defaults.dueDate as string) ?? (isTanpaRkTimView ? toLocalIsoDate(new Date()) : ""),
     });
     setSelectedKegiatanId(kegiatanFilter !== "all" ? kegiatanFilter : "");
     setCatatSaja(isTanpaRkTimView);
@@ -393,15 +390,24 @@ export default function TaskPage() {
     setEditOpen(true);
   }
 
-  function handleDelete(a: any) {
-    setSelectedAktivitas(a);
-    setHapusKipapp({ pending: false, error: null });
-    setDeleteOpen(true);
-  }
-
   function handleIsianKipapp(id: string) {
     const task = filteredList.find((item) => item.id === id);
     if (task?.kipappDelivery) setIsianTarget({ id, name: task.name, delivery: task.kipappDelivery });
+  }
+
+  function handleKirimKipapp(id: string) {
+    const task = filteredList.find((item) => item.id === id);
+    if (!task?.kipappDelivery) return;
+    if (task.kipappDelivery.status) return void kipappKirim.mulai([id]);
+    if (!task.kipappDelivery.bisaDitandai) return;
+
+    void kipappKirim.mulai([id], async () => {
+      const delivery = await simpanIsian.mutateAsync({ aktivitasId: id, isian: { siapKirim: true } });
+      if (!delivery) throw new Error("Status kirim tidak tersedia.");
+      if (delivery.eligible) return true;
+      setIsianTarget({ id, name: task.name, delivery, onKirim: () => void kipappKirim.mulai([id]) });
+      return false;
+    });
   }
 
   function handlePelaksanaan(task: Record<string, unknown>) {
@@ -429,9 +435,16 @@ export default function TaskPage() {
     await updateMutation.mutateAsync({ id, ...updates });
   }
 
+  const [startDate, dueDate] = useWatch({ control: createForm.control, name: ["startDate", "dueDate"] });
+  const { field: rkField, rkSkp } = useRkCatatan(createOpen && catatSaja, dueDate, startDate);
+
   const submitCreate = createForm.handleSubmit(async (values) => {
     try {
-      await createMutation.mutateAsync(values);
+      const { data: aktivitas } = await createMutation.mutateAsync({ ...values, rkSkp });
+      const tertautRkSkp = aktivitas?.statusTautan === "TERTAUT_RK_SKP";
+      if (!rkSkp || tertautRkSkp) toast.success("Aktivitas tersimpan");
+      // Pindah ke tab tempat catatan berada; di tab lain catatan baru tampak hilang.
+      if (!values.rkAnggotaId) setTautanView(tertautRkSkp ? "skp" : "belum");
       setCreateOpen(false);
       createForm.reset();
     } catch {
@@ -455,33 +468,7 @@ export default function TaskPage() {
     }
   });
 
-  async function submitDelete(hapusDiKipapp: boolean) {
-    if (!selectedAktivitas) return;
-    if (hapusDiKipapp) {
-      setHapusKipapp({ pending: true, error: null });
-      try {
-        await kipappKirim.hapusPelaksanaan(selectedAktivitas.id);
-        setHapusKipapp({ pending: false, error: null });
-      } catch (error) {
-        // Aktivitas tetap ada supaya resinya masih menunjuk Pelaksanaan yang belum terhapus.
-        setHapusKipapp({
-          pending: false,
-          error: error instanceof Error ? error.message : "Gagal menghapus di KIPAPP.",
-        });
-        return;
-      }
-    }
-    try {
-      await deleteMutation.mutateAsync(selectedAktivitas.id);
-      setDeleteOpen(false);
-      setSelectedAktivitas(null);
-    } catch {
-      // shown via mutation.isError
-    }
-  }
-
-  const isSubmitting =
-    createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
+  const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
   const hasFilter =
     statusFilter !== "all" ||
@@ -617,7 +604,7 @@ export default function TaskPage() {
             total={aktivitasList.length}
             kegiatanList={kegiatanList}
             onEdit={readOnly ? undefined : handleEdit}
-            onDelete={readOnly ? undefined : handleDelete}
+            onDelete={readOnly ? undefined : setHapusTarget}
             onPelaksanaan={handlePelaksanaan}
             onStatusChange={readOnly ? undefined : handleStatusChange}
             onInlineCreate={readOnly ? undefined : handleInlineCreate}
@@ -629,7 +616,7 @@ export default function TaskPage() {
             linkingTaskId={tautkanMutation.isPending ? tautkanMutation.variables?.id : null}
             allowMemberLink={isKetuaTim}
             onKirimKipapp={
-              readOnly || !kipappGuard.connection.canKirim ? undefined : (id) => void kipappKirim.mulai([id])
+              readOnly || !kipappGuard.connection.canKirim ? undefined : handleKirimKipapp
             }
             onSiapKirimKipapp={
               readOnly ? undefined : (id) => simpanIsian.mutate({ aktivitasId: id, isian: { siapKirim: true } })
@@ -644,7 +631,7 @@ export default function TaskPage() {
             rkAnggotaList={rkAnggotaList}
             isLoading={isLoading}
             onEdit={readOnly ? undefined : handleEdit}
-            onDelete={readOnly ? undefined : handleDelete}
+            onDelete={readOnly ? undefined : setHapusTarget}
             onPelaksanaan={handlePelaksanaan}
             onStatusChange={readOnly ? undefined : handleStatusChange}
             onQuickCreate={readOnly ? undefined : handleQuickCreate}
@@ -659,7 +646,7 @@ export default function TaskPage() {
             rkAnggotaList={rkAnggotaList}
             isLoading={isLoading}
             onEdit={readOnly ? undefined : handleEdit}
-            onDelete={readOnly ? undefined : handleDelete}
+            onDelete={readOnly ? undefined : setHapusTarget}
             onDateChange={readOnly ? undefined : handleDateChange}
             onQuickCreate={readOnly ? undefined : handleQuickCreate}
           />
@@ -689,8 +676,9 @@ export default function TaskPage() {
             setSelectedKegiatanId(v);
             createForm.setValue("rkAnggotaId", "");
           }}
-          isPending={isSubmitting}
+          isPending={isSubmitting || createForm.formState.isSubmitting}
           isError={createMutation.isError}
+          rkField={rkField}
           catatSaja={catatSaja}
           onCatatSajaChange={(v) => {
             setCatatSaja(v);
@@ -698,6 +686,10 @@ export default function TaskPage() {
               // Catatan tanpa RK tidak membawa Kegiatan/RK (M2 §3.3).
               setSelectedKegiatanId("");
               createForm.setValue("rkAnggotaId", undefined);
+              // Pilihan RK di SKP mengikuti triwulan tenggat, jadi catatan mulai dari hari ini.
+              if (!dueDate) createForm.setValue("dueDate", toLocalIsoDate(new Date()));
+            } else if (!createDefaults.dueDate && dueDate === toLocalIsoDate(new Date())) {
+              createForm.setValue("dueDate", "");
             }
           }}
         />
@@ -722,24 +714,7 @@ export default function TaskPage() {
         />
 
         {/* Dialog hapus aktivitas */}
-        <TaskDeleteDialog
-          open={deleteOpen}
-          onOpenChange={setDeleteOpen}
-          onConfirm={submitDelete}
-          isPending={isSubmitting || hapusKipapp.pending}
-          namaAktivitas={selectedAktivitas?.name}
-          adaDiKipapp={["terkirim", "perlu_kirim_ulang", "perlu_dicek"].includes(
-            selectedAktivitas?.kipappDelivery?.status,
-          )}
-          alasanTidakBisaHapusDiKipapp={
-            selectedAktivitas?.kipappDelivery?.status === "perlu_dicek"
-              ? "Kiriman terakhir belum pasti tersimpan. Tekan Periksa di daftar dulu, baru hapus di KIPAPP."
-              : !kipappGuard.canProceed || !kipappGuard.connection.canKirim
-                ? "Untuk menghapus di KIPAPP, hubungkan ekstensi KIPAPP dengan akun Anda dulu."
-                : null
-          }
-          error={hapusKipapp.error}
-        />
+        {hapusTarget && <TaskDeleteDialog aktivitas={hapusTarget} onClose={() => setHapusTarget(null)} />}
 
         <TaskKipappKirimDialog kirim={kipappKirim} />
         <TaskKipappIsianDialog target={isianTarget} onClose={() => setIsianTarget(null)} />

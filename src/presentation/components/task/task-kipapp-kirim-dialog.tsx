@@ -5,7 +5,7 @@
  * Tanggung jawab: Satu layar peringatan sebelum kirim, progres, dan ringkasan hasil.
  */
 
-import { CheckCircle2, Loader2, XCircle } from 'lucide-react';
+import { CheckCircle2, CircleHelp, Loader2, XCircle } from 'lucide-react';
 import { Button } from '@/presentation/components/registry-ui/button';
 import { Checkbox } from '@/presentation/components/registry-ui/checkbox';
 import {
@@ -17,7 +17,13 @@ import {
   DialogTitle,
 } from '@/presentation/components/registry-ui/dialog';
 import { Progress } from '@/presentation/components/registry-ui/progress';
-import { KIRIM_BARU, type ItemKirim, type PilihanKirim } from '@/presentation/hooks/kipapp-kirim-flow';
+import {
+  KIRIM_BARU,
+  peringatanPilihan,
+  type HasilKirim,
+  type ItemKirim,
+  type PilihanKirim,
+} from '@/presentation/hooks/kipapp-kirim-flow';
 import type { KipappKirimState, TahapKirim } from '@/presentation/hooks/use-kipapp-kirim';
 import { labelTriwulan } from '@/core/services/kipapp-kirim';
 
@@ -39,6 +45,12 @@ const KETERANGAN: Record<TahapKirim['nama'], string> = {
   selesai: 'Yang berhasil tersimpan di KIPAPP, tetapi belum dikirim untuk dinilai.',
 };
 
+const IKON_HASIL: Record<HasilKirim['status'], React.ReactNode> = {
+  berhasil: <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-feedback-success" aria-label="Berhasil" />,
+  gagal: <XCircle className="mt-0.5 size-4 shrink-0 text-feedback-danger" aria-label="Gagal" />,
+  perlu_dicek: <CircleHelp className="mt-0.5 size-4 shrink-0 text-feedback-warning" aria-label="Perlu dicek" />,
+};
+
 function PilihKandidat({
   item,
   nilai,
@@ -48,27 +60,33 @@ function PilihKandidat({
   nilai: boolean | string;
   onChange: (nilai: boolean | string) => void;
 }) {
+  const peringatan = peringatanPilihan(item, nilai);
   return (
-    <label className="block space-y-1">
-      <span className="text-xs text-content-secondary">
-        Kiriman terakhir belum pasti tersimpan. Pilih Pelaksanaan yang benar di KIPAPP, atau kirim sebagai data baru bila
-        memang belum ada.
-      </span>
-      <select
-        className="h-9 w-full rounded-md border border-border bg-card px-2 text-sm text-content-primary"
-        aria-label={`Pelaksanaan untuk ${item.nama}`}
-        value={typeof nilai === 'string' ? nilai : ''}
-        onChange={(event) => onChange(event.target.value || false)}
-      >
-        <option value="">Lewati dulu</option>
-        {item.kandidat?.map((row) => (
-          <option key={row.id} value={row.id}>
-            {row.tanggal} · {row.kegiatan}
-          </option>
-        ))}
-        <option value={KIRIM_BARU}>Belum ada, kirim sebagai data baru</option>
-      </select>
-    </label>
+    <>
+      <label className="block space-y-1">
+        <span className="text-xs text-content-secondary">
+          Kiriman terakhir belum pasti tersimpan. Pilih Pelaksanaan yang benar di KIPAPP, atau kirim sebagai data baru
+          bila memang belum ada.
+        </span>
+        <select
+          className="h-9 w-full rounded-md border border-border bg-card px-2 text-sm text-content-primary"
+          aria-label={`Pelaksanaan untuk ${item.nama}`}
+          value={typeof nilai === 'string' ? nilai : ''}
+          onChange={(event) => onChange(event.target.value || false)}
+        >
+          <option value="">Lewati dulu</option>
+          {item.kandidat?.map((row) => (
+            <option key={row.id} value={row.id}>
+              {row.tanggal} · {row.kegiatan}
+            </option>
+          ))}
+          <option value={KIRIM_BARU}>Belum ada, kirim sebagai data baru</option>
+        </select>
+      </label>
+      <p role="status" className="text-xs text-content-accent empty:hidden">
+        {peringatan}
+      </p>
+    </>
   );
 }
 
@@ -175,7 +193,9 @@ const jumlahDipilih = (items: Array<{ key: string }>, pilihan: PilihanKirim) =>
 export function TaskKipappKirimDialog({ kirim }: { kirim: KipappKirimState }) {
   const { tahap } = kirim;
   const bisaDitutup = !kirim.isBusy;
-  const gagal = tahap.nama === 'selesai' ? tahap.hasil.filter((item) => !item.ok) : [];
+  const hasil = tahap.nama === 'selesai' ? tahap.hasil : [];
+  const jumlah = (status: HasilKirim['status']) => hasil.filter((item) => item.status === status).length;
+  const belumBerhasil = hasil.filter((item) => item.status !== 'berhasil');
   const dipilih =
     tahap.nama === 'tinjau'
       ? {
@@ -219,17 +239,14 @@ export function TaskKipappKirimDialog({ kirim }: { kirim: KipappKirimState }) {
         {tahap.nama === 'selesai' && (
           <div role="status" className="space-y-3 text-sm">
             <p className="font-medium text-content-primary">
-              {tahap.hasil.length - gagal.length} berhasil, {gagal.length} gagal
+              {jumlah('berhasil')} berhasil, {jumlah('gagal')} gagal
+              {jumlah('perlu_dicek') > 0 ? `, ${jumlah('perlu_dicek')} perlu dicek` : ''}
               {tahap.dibatalkan > 0 ? `, ${tahap.dibatalkan} dibatalkan` : ''}.
             </p>
             <ul className="space-y-2 pl-0">
               {tahap.hasil.map((item) => (
                 <li key={item.key} className="flex items-start gap-2">
-                  {item.ok ? (
-                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-feedback-success" aria-label="Berhasil" />
-                  ) : (
-                    <XCircle className="mt-0.5 size-4 shrink-0 text-feedback-danger" aria-label="Gagal" />
-                  )}
+                  {IKON_HASIL[item.status]}
                   <span>
                     <span className="block text-content-primary">{item.nama}</span>
                     <span className="block text-xs text-content-secondary">{item.pesan}</span>
@@ -260,16 +277,20 @@ export function TaskKipappKirimDialog({ kirim }: { kirim: KipappKirimState }) {
             >
               {labelKirim(
                 dipilih,
-                tahap.tinjauan.kirim.some((item) => tahap.pilihan[item.key] && item.peringatan.length > 0),
+                tahap.tinjauan.kirim.some(
+                  (item) =>
+                    tahap.pilihan[item.key] &&
+                    (item.peringatan.length > 0 || peringatanPilihan(item, tahap.pilihan[item.key])),
+                ),
               )}
             </Button>
           )}
-          {gagal.length > 0 && (
+          {belumBerhasil.length > 0 && (
             <Button
               type="button"
-              onClick={() => void kirim.mulai([...new Set(gagal.map((item) => item.aktivitasId))])}
+              onClick={() => void kirim.mulai([...new Set(belumBerhasil.map((item) => item.aktivitasId))])}
             >
-              Periksa yang gagal
+              Periksa lagi
             </Button>
           )}
         </DialogFooter>

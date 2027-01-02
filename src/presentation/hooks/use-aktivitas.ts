@@ -7,7 +7,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/lib/api-client";
 import type { StatusTautan } from "@/core/services/aktivitas-status-tautan";
-import type { KipappDeliverySummary } from "@/core/services/kipapp-kirim";
+import type { KipappDeliverySummary, KipappTriwulan } from "@/core/services/kipapp-kirim";
 
 export interface Aktivitas {
   id: string;
@@ -125,12 +125,25 @@ export function useCreateAktivitas() {
   const queryClient = useQueryClient();
   return useMutation({
     // RK/pemilik boleh kosong: aktivitas belum tertaut (M2).
-    mutationFn: (
-      data: Partial<Omit<Aktivitas, "rkAnggotaId">> & {
+    mutationFn: async (
+      { rkSkp, ...data }: Partial<Omit<Aktivitas, "rkAnggotaId">> & {
         rkAnggotaId?: string | null;
         pegawaiId?: string | null;
+        rkSkp?: KipappTriwulan & { rkSkpId: string };
       },
-    ) => apiPost<Aktivitas>("/aktivitas", data),
+    ) => {
+      const result = await apiPost<Aktivitas>("/aktivitas", data);
+      if (rkSkp && result.data) {
+        try {
+          await apiPatch(`/aktivitas/${result.data.id}/rk-skp`, rkSkp);
+          return { ...result, data: { ...result.data, statusTautan: "TERTAUT_RK_SKP" as const } };
+        } catch {
+          // POST sudah berhasil. Mengulangnya akan menggandakan aktivitas.
+          toast.warning("Aktivitas tersimpan, tetapi RK belum tertaut. Pilih RK di Isian kirim.");
+        }
+      }
+      return result;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: keys.lists() });
     },

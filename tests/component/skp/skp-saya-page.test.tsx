@@ -209,6 +209,29 @@ describe('halaman SKP Saya', () => {
     expect(posts).toEqual([]);
   });
 
+  it('bertanya dulu sebelum membuang teks yang belum disimpan; form kosong langsung tertutup', async () => {
+    stored = SKP;
+    kirimDibuka = true;
+    renderPage(new FakeKipappBridge({ activeProfile: PROFILE }));
+    await buka('Tambah RK Tambahan');
+    await buka('Batal');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    for (const tutup of [
+      () => buka('Batal'),
+      async () => { fireEvent.keyDown(screen.getByLabelText('Rencana kinerja'), { key: 'Escape' }); },
+    ]) {
+      await buka('Tambah RK Tambahan');
+      fireEvent.change(await screen.findByLabelText('Rencana kinerja'), { target: { value: 'Menyusun panduan' } });
+      await tutup();
+      await buka('Lanjut mengisi');
+      expect((screen.getByLabelText('Rencana kinerja') as HTMLTextAreaElement).value).toBe('Menyusun panduan');
+      await tutup();
+      await buka('Buang');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    }
+  });
+
   it('pasangan RK tim hanya untuk RK Utama dan tersimpan setelah dipilih', async () => {
     stored = SKP;
     kirimDibuka = true;

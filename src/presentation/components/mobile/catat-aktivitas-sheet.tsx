@@ -3,13 +3,12 @@
 /**
  * Modul: Komponen: catat-aktivitas-sheet.tsx
  * Tanggung jawab: Form cepat "Catat aktivitas" di ponsel. Menyimpan aktivitas
- * belum tertaut (CTT-XXXX) lewat POST /api/v1/aktivitas; pegawai menautkannya ke
- * RK Anggota kemudian di versi web (Rekonsiliasi). Foto atau berkas yang dipilih
+ * dengan pilihan RK SKP. Foto atau berkas yang dipilih
  * diserahkan ke panel bukti dukung setelah aktivitasnya tersimpan.
  */
 
 import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Loader2, X } from "lucide-react";
@@ -25,6 +24,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/presentation/components/registry-ui/sheet";
+import { useRkCatatan } from "@/presentation/components/shared/rk-catatan";
 import { DateField } from "@/presentation/components/shared/date-field";
 import { BuktiPicker, type BuktiBaru } from "./bukti-picker";
 import { MOBILE_BASE_PATH } from "@/shared/utils/pwa";
@@ -61,8 +61,11 @@ export function CatatAktivitasSheet({
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = form;
+
+  const tanggal = useWatch({ control, name: "tanggal" });
+  const { field, rkSkp } = useRkCatatan(open, tanggal);
 
   // Saat dibuka ulang, tanggal kembali ke hari ini (aplikasi bisa terbuka melewati tengah malam).
   useEffect(() => {
@@ -73,8 +76,8 @@ export function CatatAktivitasSheet({
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      const { data: aktivitas } = await createMutation.mutateAsync(toCreateCatatanPayload(values));
-      toast.success("Aktivitas tersimpan");
+      const { data: aktivitas } = await createMutation.mutateAsync({ ...toCreateCatatanPayload(values), rkSkp });
+      if (!rkSkp || aktivitas?.statusTautan === "TERTAUT_RK_SKP") toast.success("Aktivitas tersimpan");
       onOpenChange(false);
       if (bukti && aktivitas) onSavedWithBukti(aktivitas, bukti);
     } catch (error) {
@@ -90,7 +93,7 @@ export function CatatAktivitasSheet({
         <SheetHeader>
           <SheetTitle>Catat aktivitas</SheetTitle>
           <SheetDescription>
-            Tersimpan sebagai aktivitas belum tertaut. Tautkan ke RK Anggota nanti di versi web.
+            Anda bisa mencatat aktivitas tanpa memilih RK.
           </SheetDescription>
         </SheetHeader>
 
@@ -130,6 +133,8 @@ export function CatatAktivitasSheet({
             {errors.tanggal ? <p className="text-xs text-feedback-danger">{errors.tanggal.message}</p> : null}
           </div>
 
+          {field}
+
           <div role="group" aria-labelledby="catat-bukti-label" className="flex flex-col gap-1.5">
             <p id="catat-bukti-label" className="text-sm font-medium">
               Bukti dukung (opsional)
@@ -153,7 +158,7 @@ export function CatatAktivitasSheet({
           </div>
 
           <SheetFooter className="px-0">
-            <Button type="submit" size="lg" disabled={createMutation.isPending}>
+            <Button type="submit" size="lg" disabled={isSubmitting || createMutation.isPending}>
               {createMutation.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
               Simpan
             </Button>

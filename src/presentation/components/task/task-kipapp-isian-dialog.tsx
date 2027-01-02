@@ -6,7 +6,7 @@
  * Semuanya milik pegawai yang login; rekan pada RK yang sama punya isian sendiri.
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import type { PilihanRkSkp } from '@/application/services/kipapp/kipapp-kirim-service';
@@ -31,6 +31,8 @@ export interface IsianKirimTarget {
   id: string;
   name: string;
   delivery: KipappDeliverySummary;
+  /** Diisi bila dibuka dari tombol Kirim: sesudah tersimpan, kiriman langsung dimulai. */
+  onKirim?: () => void;
 }
 
 type PilihanTriwulan = PilihanRkSkp['triwulan'][number];
@@ -63,7 +65,7 @@ function RkSkpSelect({
       ) : (
         <select
           id={id}
-          className="h-9 w-full rounded-md border border-border bg-card px-2 text-sm text-content-primary"
+          className="h-9 w-full rounded-md border border-border bg-card px-2 text-ellipsis text-sm text-content-primary"
           value={nilai}
           onChange={(event) => onChange(event.target.value)}
         >
@@ -95,7 +97,8 @@ function IsianKirimForm({
   onCancel: () => void;
   onSaved: () => void;
 }) {
-  const { delivery } = target;
+  const [delivery, setDelivery] = useState(target.delivery);
+  const saving = useRef(false);
   const rkSkp = usePilihanRkSkp(target.id);
   const simpan = useSimpanIsianKirim();
   const [form, setForm] = useState({
@@ -118,9 +121,11 @@ function IsianKirimForm({
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (saving.current) return;
+    saving.current = true;
     const teks = form.capaian.trim();
     try {
-      await simpan.mutateAsync({
+      const updated = await simpan.mutateAsync({
         aktivitasId: target.id,
         // Capaian yang sama dengan judul disimpan kosong supaya ikut berubah bersama judulnya.
         isian: {
@@ -133,9 +138,16 @@ function IsianKirimForm({
           .filter((item) => nilaiRk(item) !== (item.dipilihId ?? ''))
           .map((item) => ({ tahun: item.tahun, triwulan: item.triwulan, rkSkpId: nilaiRk(item) || null })),
       });
+      if (target.onKirim && !updated?.eligible) {
+        if (updated) setDelivery(updated);
+        return;
+      }
       onSaved();
+      target.onKirim?.();
     } catch {
       // Pesan gagal ditampilkan hook lewat toast; dialog tetap terbuka.
+    } finally {
+      saving.current = false;
     }
   }
 
@@ -210,12 +222,15 @@ function IsianKirimForm({
         Masukkan ke capaian SKP
       </label>
 
+      {target.onKirim && delivery.ineligibilityReason && (
+        <p role="alert" className="text-sm text-feedback-danger">{delivery.ineligibilityReason}</p>
+      )}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel} disabled={simpan.isPending}>
           Batal
         </Button>
         <Button type="submit" disabled={!progresValid || simpan.isPending || rkSkp.isLoading}>
-          {simpan.isPending ? 'Menyimpan…' : 'Simpan'}
+          {simpan.isPending ? 'Menyimpan…' : target.onKirim ? 'Simpan dan kirim' : 'Simpan'}
         </Button>
       </DialogFooter>
     </form>

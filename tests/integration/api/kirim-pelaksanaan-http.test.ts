@@ -288,15 +288,38 @@ describe('Kirim Pelaksanaan mandiri', () => {
     expect(ragu.json.data.status).toBe('perlu_dicek');
     expect((await prepare(catatan.id)).rencana.segmen[0].action).toBe('check');
     expect((await isian(catatan.id, { siapKirim: false })).status).toBe(409);
+    // Gagal biasa sesudahnya tidak membuktikan kiriman pertama tidak tersimpan.
+    for (const externalId of [null, 'pilihan-pegawai']) {
+      const gagal = await receipt({ ...dasar, hasil: 'gagal', externalId, pesan: 'Sesi KIPAPP habis' });
+      expect(gagal.json.data.status).toBe('perlu_dicek');
+    }
+    expect((await prepare(catatan.id)).rencana.segmen[0].action).toBe('check');
 
     expect((await receipt({ ...dasar, externalId: 'keg-1' })).json.data.status).not.toBe('perlu_dicek');
     // Perubahan pada ID yang dikenal aman diulang, jadi tidak kembali menjadi "perlu dicek".
-    expect((await receipt({ ...dasar, hasil: 'perlu_dicek' })).json.data.status).toBe('perlu_kirim_ulang');
+    expect((await receipt({ ...dasar, hasil: 'perlu_dicek', externalId: 'keg-1' })).json.data.status).toBe('perlu_kirim_ulang');
     expect((await receipt({ ...dasar, aktivitasId: lain.id, externalId: 'keg-1' })).status).toBe(409);
     expect(await prisma.kipappPelaksanaanReceipt.count({ where: { aktivitasId: catatan.id } })).toBe(1);
 
     await prisma.aktivitas.update({ where: { id: catatan.id }, data: { deletedAt: new Date() } });
     expect((await prepare(lain.id)).json.data.externalIdKinara).toEqual([]);
+  });
+
+  it('mengirim ulang Pelaksanaan yang hilang: gagal biasa tidak mengubah resi, hasil yang belum pasti harus dicek', async () => {
+    const catatan = await buatCatatan(saya.id);
+    const rk = await buatRk(saya.id, 4);
+    await isian(catatan.id, { siapKirim: true });
+    await pilih(catatan.id, 4, rk.id);
+    const dasar = { aktivitasId: catatan.id, rkSkpId: rk.id, segmentStart: '2026-10-05', segmentEnd: '2026-10-06' };
+    await receipt({ ...dasar, externalId: 'keg-hilang' });
+
+    await receipt({ ...dasar, hasil: 'gagal', externalId: null });
+    expect((await prepare(catatan.id)).rencana.segmen[0]).toMatchObject({ action: 'update', externalId: 'keg-hilang' });
+
+    expect((await receipt({ ...dasar, hasil: 'perlu_dicek', externalId: null })).json.data.status).toBe('perlu_dicek');
+    const { rencana, json } = await prepare(catatan.id);
+    expect(rencana).toMatchObject({ adaBelumPasti: true, resi: [], segmen: [{ action: 'check', externalId: null }] });
+    expect(json.data.externalIdKinara).toEqual([]);
   });
 
   it('aktivitas yang dihapus hanya di Kinara tidak menyembunyikan Pelaksanaannya dari peringatan serupa', async () => {

@@ -16,6 +16,7 @@ Menggantikan syarat **Kirim** di [ADR 0007](0007-rekonsiliasi-aktivitas-ke-rk-an
 **Siapa dan kapan**
 
 - Pegawai menandai aktivitasnya sendiri **siap kirim**. Tanda ini bukan penilaian dan tidak mengubah status aktivitas. Aktivitas yang diselesaikan ketua (`DONE`) langsung siap; yang diselesaikan otomatis oleh sistem (`autoAssessedAt`) tetap perlu ditandai.
+- Di web, **Kirim** memeriksa akun sebelum menandai aktivitas. Jika belum bisa dikirim, pegawai melengkapi **Isian kirim** lalu memilih **Simpan dan kirim**. Di ponsel, pegawai hanya menandai aktivitas.
 - Tanda, isian kirim, dan resi dimiliki per pegawai. Dua anggota pada satu RK tim punya salinan masing-masing.
 - Tanda tidak bisa dicabut setelah ada resi. Pengingat tenggat berhenti untuk pegawai yang sudah menandai.
 
@@ -23,6 +24,7 @@ Menggantikan syarat **Kirim** di [ADR 0007](0007-rekonsiliasi-aktivitas-ke-rk-an
 
 - Aktivitas pada RK tim memakai pasangan RK Utama (`RkSkp.rkAnggotaId`) yang dikonfirmasi pegawai satu kali per SKP. Kinara hanya menyarankan pasangan dari nama dan tim yang sama.
 - Catatan tanpa RK tim boleh tertaut ke satu RK SKP per triwulan (`AktivitasRkSkp`). Keadaan ini bernama `TERTAUT_RK_SKP`, terpisah dari "belum tertaut", dan hanya terlihat oleh pemilik, Kepala, Bagian Umum, dan Super Admin. Ketua tim tidak melihatnya.
+- Saat mencatat aktivitas dalam satu triwulan, pegawai bisa langsung memilih RK di SKP.
 - Catatan pindah ke RK tim hanya lewat pasangan yang sudah dikonfirmasi. Catatan pada RK Tambahan tidak bisa dipindah.
 
 **Resi dan pengiriman**

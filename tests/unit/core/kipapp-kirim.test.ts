@@ -10,11 +10,20 @@ import {
   resolveEvidence,
   splitRangeByCalendarQuarter,
   toTriwulan,
+  triwulanCatatan,
 } from '@/core/services/kipapp-kirim';
 
 const sha256Hex = (value: string) => createHash('sha256').update(value).digest('hex');
 
 describe('kipapp-kirim domain rules', () => {
+  it('hanya menawarkan RK untuk satu triwulan kalender', () => {
+    expect(triwulanCatatan()).toBeNull();
+    expect(triwulanCatatan('2026-04-01')).toEqual({ tahun: 2026, triwulan: 2 });
+    expect(triwulanCatatan('2026-06-30', '2026-04-01')).toEqual({ tahun: 2026, triwulan: 2 });
+    expect(triwulanCatatan('2026-04-01', '2026-03-31')).toBeNull();
+    expect(triwulanCatatan('2027-01-01', '2026-01-01')).toBeNull();
+  });
+
   describe('resolveAktivitasDateRange', () => {
     it('menggunakan [startDate, dueDate] saat keduanya terisi dan valid', () => {
       expect(

@@ -10,6 +10,7 @@ import {
   KIRIM_BARU,
   hapusPelaksanaanAktivitas,
   jalankanKirim,
+  peringatanPilihan,
   periksaKirim,
   perluDitinjau,
   pilihanAwal,
@@ -104,8 +105,19 @@ describe('periksaKirim', () => {
     expect(pilihanAwal(tinjauan)).toEqual({ 'a1:2026-4': false });
 
     const { hasil } = await jalankanKirim(deps, tinjauan, { 'a1:2026-4': true });
-    expect(hasil[0].ok).toBe(true);
+    expect(hasil[0].status).toBe('berhasil');
     expect(deps.api.recordReceipt.mock.calls[0][0]).toMatchObject({ hasil: 'terkirim', externalId: 'fake-keg-1' });
+  });
+
+  it.each([
+    ['mengubah yang masih ada', [baris({ id: 'keg-1' })], 'keg-1'],
+    ['membuat lagi yang sudah hilang', [], null],
+  ])('resi gagal menyebut Pelaksanaan tujuannya: %s', async (_nama, rows, externalId) => {
+    const deps = setup([aktivitas({ segmen: [segmen({ action: 'update', externalId: 'keg-1' })] })], { rows });
+    const tinjauan = await periksaKirim(deps, ['a1']);
+    deps.bridge.failNextWrite('TIMEOUT', 'Waktu habis.');
+    await jalankanKirim(deps, tinjauan, { 'a1:2026-4': true });
+    expect(deps.api.recordReceipt.mock.calls[0][0]).toMatchObject({ hasil: 'perlu_dicek', externalId });
   });
 
   it('menahan SKP yang sudah dikirim, Pelaksanaan yang sudah dinilai, dan triwulan tanpa RK', async () => {
@@ -155,7 +167,7 @@ describe('jalankanKirim', () => {
     const tinjauan = await periksaKirim(deps, ['a1', 'a2', 'a3']);
     const { hasil, dibatalkan } = await jalankanKirim(deps, tinjauan, pilihanAwal(tinjauan));
 
-    expect(hasil.map((item) => item.ok)).toEqual([false, false, true]);
+    expect(hasil.map((item) => item.status)).toEqual(['perlu_dicek', 'gagal', 'berhasil']);
     expect(dibatalkan).toBe(0);
     expect(deps.api.recordReceipt.mock.calls.map(([body]) => body.hasil)).toEqual(['perlu_dicek', 'gagal', 'terkirim']);
   });
@@ -177,17 +189,28 @@ describe('jalankanKirim', () => {
     expect(baru.bridge.pelaksanaan.get(SKP)).toHaveLength(3);
   });
 
+  it('memperingatkan bahwa pilihan menimpa Pelaksanaan yang ada, atau menggandakan yang serupa', async () => {
+    const periksa = async (rows: KipappPelaksanaan[]) =>
+      (await periksaKirim(setup([aktivitas({ segmen: [segmen({ action: 'check' })] })], { rows }), ['a1'])).kirim[0];
+    const item = await periksa([baris({ id: 'jauh', kegiatan: 'Hal lain' }), baris({ id: 'cocok' })]);
+    expect(peringatanPilihan(item, false)).toBeNull();
+    expect(peringatanPilihan(item, 'cocok')).toContain('diganti');
+    expect(peringatanPilihan(item, 'jauh')).toContain('berbeda');
+    expect(peringatanPilihan(item, KIRIM_BARU)).toContain('ganda');
+    expect(peringatanPilihan(await periksa([baris({ kegiatan: 'Hal lain' })]), KIRIM_BARU)).toBeNull();
+  });
+
   it('resi dicoba dua kali, lalu melaporkan bahwa datanya sudah ada di KIPAPP', async () => {
     const deps = setup([aktivitas()]);
     deps.api.recordReceipt.mockRejectedValueOnce(new Error('putus'));
     const tinjauan = await periksaKirim(deps, ['a1']);
-    expect((await jalankanKirim(deps, tinjauan, pilihanAwal(tinjauan))).hasil[0].ok).toBe(true);
+    expect((await jalankanKirim(deps, tinjauan, pilihanAwal(tinjauan))).hasil[0].status).toBe('berhasil');
     expect(deps.api.recordReceipt).toHaveBeenCalledTimes(2);
 
     const gagal = setup([aktivitas()]);
     gagal.api.recordReceipt.mockRejectedValue(new Error('putus'));
     const { hasil } = await jalankanKirim(gagal, tinjauan, pilihanAwal(tinjauan));
-    expect(hasil[0]).toMatchObject({ ok: false });
+    expect(hasil[0].status).toBe('perlu_dicek');
     expect(hasil[0].pesan).toContain('Sudah tersimpan di KIPAPP');
   });
 

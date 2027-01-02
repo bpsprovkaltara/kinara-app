@@ -83,7 +83,7 @@ export function useKipappKirim(guard: KipappIdentityGuardState) {
   );
 
   const mulai = useCallback(
-    async (aktivitasIds: string[]) => {
+    async (aktivitasIds: string[], tandai?: () => Promise<boolean>) => {
       if (sibukRef.current || aktivitasIds.length === 0) return;
       sibukRef.current = true;
       setTahap({ nama: 'memeriksa' });
@@ -91,6 +91,10 @@ export function useKipappKirim(guard: KipappIdentityGuardState) {
         const check = await guard.assertCanProceed();
         if (!check.ok) {
           setTahap({ nama: 'gagal', pesan: check.message, guardBlocked: true });
+          return;
+        }
+        if (tandai && !(await tandai())) {
+          setTahap({ nama: 'tutup' });
           return;
         }
         const tinjauan = await periksaKirim(deps, aktivitasIds);

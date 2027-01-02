@@ -160,6 +160,13 @@ export function toTriwulan(isoDate: string): KipappTriwulan {
   return { tahun, triwulan: Math.ceil(month / 3) };
 }
 
+export function triwulanCatatan(dueDate?: string, startDate?: string): KipappTriwulan | null {
+  const range = resolveAktivitasDateRange({ startDate, dueDate });
+  if (!range) return null;
+  const awal = toTriwulan(range.start);
+  return triwulanKey(awal) === triwulanKey(toTriwulan(range.end)) ? awal : null;
+}
+
 export function triwulanKey({ tahun, triwulan }: KipappTriwulan): string {
   return `${tahun}-${triwulan}`;
 }

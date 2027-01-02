@@ -19,6 +19,7 @@ export const kipappKirimReceiptSchema = z
     segmentEnd: tanggal,
     payloadHash: z.string().regex(/^[0-9a-f]{64}$/, 'payloadHash tidak valid'),
     hasil: z.enum(['terkirim', 'gagal', 'perlu_dicek']),
+    /** Pelaksanaan yang tersimpan; bila belum berhasil, yang hendak diubah. Kosong berarti membuat baru. */
     externalId: z.string().trim().min(1).max(100).nullish(),
     pesan: z.string().trim().max(1000).nullish(),
   })

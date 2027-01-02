@@ -430,8 +430,11 @@ export function createKipappKirimService({
             }
           : {
               lastError: pesan,
-              // Mengulang perubahan pada ID yang sudah dikenal aman, jadi hanya pembuatan yang perlu dicek.
-              perluDicek: hasil === 'perlu_dicek' && !existing?.externalId,
+              // Mengulang perubahan pada ID yang sudah dikenal aman, jadi hanya pembuatan yang perlu dicek. ID lama
+              // dilepas karena sudah hilang dari KIPAPP. Gagal biasa tidak menghapus tanda dari kiriman sebelumnya.
+              ...(hasil === 'perlu_dicek' && (!existing?.externalId || rest.externalId !== existing.externalId)
+                ? { perluDicek: true, externalId: null }
+                : {}),
             };
         if (existing) {
           await tx.kipappPelaksanaanReceipt.update({ where: { id: existing.id }, data });

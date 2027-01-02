@@ -120,7 +120,7 @@ export default function MobileHariIniPage() {
           onOpenChange={setCatatOpen}
           defaultTanggal={toLocalIsoDate(today)}
           onSavedWithBukti={(aktivitas, bukti) =>
-            openBukti({ ...aktivitas, statusTautan: "BELUM_TERTAUT", pegawaiId }, bukti)
+            openBukti({ ...aktivitas, statusTautan: aktivitas.statusTautan ?? "BELUM_TERTAUT", pegawaiId }, bukti)
           }
         />
       ) : null}

@@ -27,8 +27,9 @@ export function isSkpBelumDibuka(error: unknown): error is ApiError {
 
 const retrySkp = (count: number, error: Error) => !isSkpBelumDibuka(error) && count < 2;
 
-export function useSkpSaya(tahun: number) {
+export function useSkpSaya(tahun: number, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: skpSayaKey(tahun),
     queryFn: () => bacaSkpSaya(tahun),
     retry: retrySkp,

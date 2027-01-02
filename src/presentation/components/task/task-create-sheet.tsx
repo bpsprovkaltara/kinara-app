@@ -75,6 +75,9 @@ export interface TaskCreateSheetProps {
   /** Apakah mutation gagal */
   isError: boolean;
 
+  /** Pilihan RK di SKP untuk mode catatan; kosong bila tidak tersedia. */
+  rkField?: React.ReactNode;
+
   /** Mode catatan tanpa RK (M2): Kegiatan & RK Anggota tidak dipilih. */
   catatSaja: boolean;
   onCatatSajaChange: (v: boolean) => void;
@@ -94,6 +97,7 @@ export function TaskCreateSheet({
   onKegiatanChange,
   isPending,
   isError,
+  rkField,
   catatSaja,
   onCatatSajaChange,
 }: TaskCreateSheetProps) {
@@ -102,7 +106,7 @@ export function TaskCreateSheet({
       open={open}
       onOpenChange={onOpenChange}
       title="Tambah Aktivitas"
-      description="Pilih kegiatan dan RK Anggota, atau catat saja tanpa RK."
+      description="Pilih kegiatan dan RK Anggota, atau catat saja tanpa RK tim."
       footer={
         <>
           <Button
@@ -246,6 +250,8 @@ export function TaskCreateSheet({
             )}
           />
         </div>
+
+        {catatSaja && rkField}
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">

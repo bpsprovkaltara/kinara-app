@@ -4,7 +4,7 @@
  * Modul: Komponen: kegiatan-expanded-row.tsx
  * Tanggung jawab: Baris ekspansi kegiatan — tampilkan RK Anggota yang ditugaskan
  * dan daftar aktivitas beserta aksinya (tambah/edit/hapus).
- * Komponen ini mandiri: punya state, mutation, dan 4 dialog sendiri.
+ * Komponen ini mandiri: punya state, mutation, dan dialognya sendiri.
  */
 
 import { useState } from "react";
@@ -28,7 +28,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-  DialogDescription,
 } from "@/presentation/components/registry-ui/dialog";
 import {
   Select,
@@ -37,6 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/presentation/components/registry-ui/select";
+import { TaskDeleteDialog } from "@/presentation/components/task/task-delete-dialog";
 import {
   useKegiatanRKAnggotaList,
   useAssignRKAnggota as useAssignRKAnggotaToKegiatan,
@@ -45,7 +45,6 @@ import {
   useAktivitasList,
   useCreateAktivitas,
   useUpdateAktivitas,
-  useDeleteAktivitas,
 } from "@/presentation/hooks/use-aktivitas";
 
 /** Props untuk KegiatanExpandedRow */
@@ -70,14 +69,13 @@ export function KegiatanExpandedRow({
   const assignMutation = useAssignRKAnggotaToKegiatan();
   const createAktivitasMutation = useCreateAktivitas();
   const updateAktivitasMutation = useUpdateAktivitas();
-  const deleteAktivitasMutation = useDeleteAktivitas();
 
   const krgaList = krgaRes?.data ?? [];
   const aktivitasList = aktivitasRes?.data ?? [];
 
   const [addAktivitasOpen, setAddAktivitasOpen] = useState(false);
   const [editAktivitasOpen, setEditAktivitasOpen] = useState(false);
-  const [deleteAktivitasOpen, setDeleteAktivitasOpen] = useState(false);
+  const [hapusTarget, setHapusTarget] = useState<any>(null);
   const [selectedAkt, setSelectedAkt] = useState<any>(null);
   const [aktForm, setAktForm] = useState({
     rkAnggotaId: "",
@@ -119,14 +117,6 @@ export function KegiatanExpandedRow({
         output: aktForm.output === '' ? null : (aktForm.output as any) || undefined,
       });
       setEditAktivitasOpen(false);
-    } catch {}
-  }
-
-  async function handleDeleteAktivitas() {
-    if (!selectedAkt) return;
-    try {
-      await deleteAktivitasMutation.mutateAsync(selectedAkt.id);
-      setDeleteAktivitasOpen(false);
     } catch {}
   }
 
@@ -257,7 +247,7 @@ export function KegiatanExpandedRow({
                             variant="ghost" size="sm"
                             className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-error-bg"
                             aria-label={`Hapus aktivitas ${akt.name}`}
-                            onClick={() => { setSelectedAkt(akt); setDeleteAktivitasOpen(true); }}
+                            onClick={() => setHapusTarget(akt)}
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>
@@ -418,22 +408,7 @@ export function KegiatanExpandedRow({
         </DialogContent>
       </Dialog>
 
-      {/* Delete Aktivitas Dialog */}
-      <Dialog open={deleteAktivitasOpen} onOpenChange={setDeleteAktivitasOpen}>
-        <DialogContent className="sm:max-w-sm rounded-2xl">
-          <DialogHeader>
-            <DialogTitle>Hapus Aktivitas</DialogTitle>
-            <DialogDescription>Hapus &ldquo;{selectedAkt?.name}&rdquo;? Tindakan ini tidak bisa dibatalkan.</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setDeleteAktivitasOpen(false)}>Batal</Button>
-            <Button variant="destructive" onClick={handleDeleteAktivitas} disabled={deleteAktivitasMutation.isPending}>
-              {deleteAktivitasMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Hapus
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {hapusTarget && <TaskDeleteDialog aktivitas={hapusTarget} onClose={() => setHapusTarget(null)} />}
     </div>
   );
 }

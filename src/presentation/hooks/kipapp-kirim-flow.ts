@@ -67,7 +67,8 @@ export const KIRIM_BARU = 'baru';
 export type PilihanKirim = Record<string, boolean | string>;
 
 export interface HasilKirim extends ItemDasar {
-  ok: boolean;
+  /** `perlu_dicek`: KIPAPP mungkin atau pasti sudah menyimpan, tetapi Kinara tidak punya resinya. */
+  status: 'berhasil' | 'gagal' | 'perlu_dicek';
   pesan: string;
 }
 
@@ -79,6 +80,8 @@ export interface ProgresKirim {
 
 /** KIPAPP mungkin sudah menyimpan walaupun jawabannya tidak sampai ke Kinara. */
 const HASIL_BELUM_PASTI = new Set<KipappBridgeErrorCode>(['UNKNOWN_OUTCOME', 'TIMEOUT', 'EXTENSION_UNAVAILABLE']);
+
+const PERINGATAN_GANDA = 'Pelaksanaan serupa sudah ada di KIPAPP. Bila tetap dikirim, isinya menjadi ganda.';
 
 const pesanGalat = (error: unknown, fallback: string) =>
   error instanceof Error && error.message ? error.message : fallback;
@@ -165,7 +168,7 @@ export async function periksaKirim({ bridge, api }: KirimDeps, aktivitasIds: str
         peringatan.push('Pelaksanaan yang pernah dikirim sudah tidak ada di KIPAPP. Centang untuk mengirimnya lagi sebagai data baru.');
       }
       if (segmen.action !== 'check' && (hilang || !segmen.externalId) && bukanDariKinara.some((row) => isSerupa(row, segmen))) {
-        peringatan.push('Pelaksanaan serupa sudah ada di KIPAPP. Bila tetap dikirim, isinya menjadi ganda.');
+        peringatan.push(PERINGATAN_GANDA);
       }
       if (aktivitas.hasUncheckedEvidence) peringatan.push('Bukti dukung belum diperiksa ketua.');
       if (aktivitas.hasLocalOnlyEvidence) {
@@ -186,6 +189,18 @@ export async function periksaKirim({ bridge, api }: KirimDeps, aktivitasIds: str
     }
   }
   return tinjauan;
+}
+
+/** Akibat pilihan pegawai pada kiriman yang perlu dicek. Daftarnya juga memuat Pelaksanaan yang diketik sendiri. */
+export function peringatanPilihan({ kandidat, segmen }: ItemKirim, pilihan: boolean | string): string | null {
+  if (pilihan === KIRIM_BARU) {
+    return kandidat?.some((row) => isSerupa(row, segmen)) ? PERINGATAN_GANDA : null;
+  }
+  const row = kandidat?.find((item) => item.id === pilihan);
+  if (!row) return null;
+  return isSerupa(row, segmen)
+    ? 'Isi Pelaksanaan ini di KIPAPP akan diganti dengan isi dari Kinara.'
+    : 'Pelaksanaan ini berbeda dari aktivitas ini. Bila dikirim, isinya di KIPAPP akan diganti dan tidak bisa dikembalikan.';
 }
 
 function alasanTertahan(segmen: KipappRencanaSegmen, daftar: ListPelaksanaanResponseData | string): string | null {
@@ -218,7 +233,7 @@ export function perluDitinjau({ kirim, hapus, tertahan }: TinjauanKirim): boolea
 
 async function kirimSatu({ bridge, api }: KirimDeps, item: ItemKirim, pilihan: boolean | string): Promise<HasilKirim> {
   const { segmen, key, aktivitasId, nama } = item;
-  const hasil = (ok: boolean, pesan: string): HasilKirim => ({ key, aktivitasId, nama, ok, pesan });
+  const hasil = (status: HasilKirim['status'], pesan: string): HasilKirim => ({ key, aktivitasId, nama, status, pesan });
   const externalId = item.kandidat
     ? pilihan === KIRIM_BARU ? null : String(pilihan)
     : item.hilang ? null : segmen.externalId;
@@ -245,21 +260,19 @@ async function kirimSatu({ bridge, api }: KirimDeps, item: ItemKirim, pilihan: b
   };
 
   if (!saved.ok) {
-    const belumPasti = HASIL_BELUM_PASTI.has(saved.error.code);
+    const status = HASIL_BELUM_PASTI.has(saved.error.code) ? 'perlu_dicek' : 'gagal';
     // Gagal mencatat kegagalan tidak boleh menutupi pesan aslinya atau menghentikan antrean.
-    await api
-      .recordReceipt({ ...resi, hasil: belumPasti ? 'perlu_dicek' : 'gagal', pesan: saved.error.message })
-      .catch(() => undefined);
-    return hasil(false, saved.error.message);
+    await api.recordReceipt({ ...resi, hasil: status, externalId, pesan: saved.error.message }).catch(() => undefined);
+    return hasil(status, saved.error.message);
   }
   const catat = () => api.recordReceipt({ ...resi, hasil: 'terkirim', externalId: saved.data.externalId });
   try {
     // Tanpa resi, Kinara tidak mengenali Pelaksanaan ini lagi, jadi dicoba sekali lagi.
     await catat().catch(catat);
-    return hasil(true, `Tersimpan di KIPAPP, ${labelTriwulan(segmen)}.`);
+    return hasil('berhasil', `Tersimpan di KIPAPP, ${labelTriwulan(segmen)}.`);
   } catch (error) {
     return hasil(
-      false,
+      'perlu_dicek',
       `Sudah tersimpan di KIPAPP, tetapi resinya gagal dicatat di Kinara: ${pesanGalat(error, 'galat tidak dikenal')}`,
     );
   }
@@ -294,7 +307,7 @@ export async function jalankanKirim(
     const { key, aktivitasId, nama, resi } = item;
     const galat = await hapusSatu(deps, resi).catch((error) => pesanGalat(error, 'Gagal menutup resi.'));
     hasil.push({
-      key, aktivitasId, nama, ok: galat === null,
+      key, aktivitasId, nama, status: galat === null ? 'berhasil' : 'gagal',
       pesan: galat ?? `Pelaksanaan lama pada ${labelTriwulan(resi)} sudah dihapus dari KIPAPP.`,
     });
   }
