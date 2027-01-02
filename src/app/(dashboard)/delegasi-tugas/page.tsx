@@ -72,7 +72,7 @@ export default function DelegasiTugasPage() {
   }, [timRes?.data, pegawaiId]);
 
   const myTimIds = useMemo(() => myTims.map((tim) => tim.id), [myTims]);
-  const { data: siklusBatchRes, isLoading: siklusBatchLoading } =
+  const { data: siklusBatchRes, isLoading: siklusBatchLoading, isError: siklusBatchError } =
     useSiklusPenugasanBatch(myTimIds, "MINGGUAN", {
       enabled: myTimIds.length > 0,
     });
@@ -187,6 +187,7 @@ export default function DelegasiTugasPage() {
             periodeId={periodeId}
             siklusItems={siklusByTimId.get(tim.id) ?? []}
             isSiklusLoading={siklusBatchLoading}
+            isSiklusError={siklusBatchError}
             onBagikan={(initialSelected) =>
               setSheet({ timId: tim.id, timName: tim.name, members: anggotaLain, initialSelected })
             }
@@ -218,6 +219,7 @@ interface TimDelegasiCardProps {
   periodeId: string;
   siklusItems: SiklusPenugasanDTO[];
   isSiklusLoading: boolean;
+  isSiklusError: boolean;
   onBagikan: (initialSelected: string[]) => void;
 }
 
@@ -237,18 +239,23 @@ function TimDelegasiCard({
   periodeId,
   siklusItems,
   isSiklusLoading,
+  isSiklusError,
   onBagikan,
 }: TimDelegasiCardProps) {
   const mingguIni = useMemo(() => toIsoDate(getWitaWeekBounds().start), []);
   const siklusIni = siklusItems.find(
     (s) => s.startDate.slice(0, 10) === mingguIni && s.status !== "DITUTUP",
   );
-  const { data: aktivitasRes } = useAktivitasList(
+  const { data: aktivitasRes, isLoading, isError } = useAktivitasList(
     { siklusId: siklusIni?.id, limit: 100 },
     { enabled: !!siklusIni },
   );
+  const loaded = aktivitasRes?.data?.length ?? 0;
+  const total = aktivitasRes?.total ?? aktivitasRes?.pagination?.total ?? loaded;
+  const incomplete = !!siklusIni && total > loaded;
   const jumlahPerAnggota = useMemo(() => {
     const counts = new Map<string, number>();
+    if (!siklusIni) return counts;
     for (const a of (aktivitasRes?.data ?? []) as AktivitasPenerima[]) {
       const ids = a.pegawaiId
         ? [a.pegawaiId]
@@ -258,7 +265,15 @@ function TimDelegasiCard({
       }
     }
     return counts;
-  }, [aktivitasRes?.data]);
+  }, [aktivitasRes?.data, siklusIni]);
+
+  function taskSummary(jumlah: number) {
+    if (isSiklusError || (siklusIni && isError)) return "Jumlah tugas gagal dimuat.";
+    if (isSiklusLoading || isLoading) return "Memuat jumlah tugas…";
+    if (jumlah > 0) return `${jumlah} tugas tercatat di Kinara minggu ini`;
+    if (incomplete) return "Tidak ada tugas dalam data yang dimuat.";
+    return "Belum ada tugas yang tercatat di Kinara minggu ini.";
+  }
 
   return (
     <SectionCard
@@ -287,6 +302,11 @@ function TimDelegasiCard({
       </div>
 
       <Separator />
+      {incomplete && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Jumlah tugas belum lengkap. Hanya {loaded} dari {total} tugas yang dimuat.
+        </p>
+      )}
 
       {members.length === 0 ? (
         <p className="text-sm text-muted-foreground">Belum ada anggota lain dalam tim ini.</p>
@@ -308,7 +328,7 @@ function TimDelegasiCard({
                   <div className="min-w-0">
                     <p className="truncate text-base text-foreground">{m.namaLengkap}</p>
                     <p className="text-sm text-muted-foreground">
-                      {jumlah > 0 ? `${jumlah} tugas minggu ini` : "Belum ada tugas minggu ini"}
+                      {taskSummary(jumlah)}
                     </p>
                   </div>
                 </div>

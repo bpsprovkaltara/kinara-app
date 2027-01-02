@@ -27,23 +27,23 @@ export function KetuaTimDashboard({ session: _ }: Props) {
 
   return (
     <div className="space-y-6">
-      <StatStrip
+      {stats && <StatStrip
         label="Ringkasan tim saya"
         items={[
-          { label: "Anggota Tim", value: stats?.ketuaAnggota ?? 0 },
-          { label: "RK Anggota", value: stats?.ketuaRkAnggota ?? 0 },
+          { label: "Anggota Tim", value: stats.ketuaAnggota },
+          { label: "RK Anggota", value: stats.ketuaRkAnggota },
           {
             label: "Proyek Tim",
-            value: stats?.ketuaProyek ?? 0,
-            detail: stats?.ketuaProyekBerjalan ?? "0 berjalan",
+            value: stats.ketuaProyek,
+            detail: stats.ketuaProyekBerjalan,
           },
           {
             label: "Task Selesai Tim",
-            value: stats?.ketuaTask ?? "0 / 0",
-            detail: stats?.ketuaTaskPercentage ?? "0%",
+            value: stats.ketuaTask,
+            detail: stats.hasKetuaTasks ? stats.ketuaTaskPercentage : "Belum ada data",
           },
         ]}
-      />
+      />}
 
       {/* IKI JPT Progress + Tim Saya & Task */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
@@ -51,7 +51,7 @@ export function KetuaTimDashboard({ session: _ }: Props) {
           <IkiJptProgressSection />
         </section>
         <div className="space-y-6">
-          <TimSayaSection count={1} />
+          <TimSayaSection />
           <TaskTerbaruSection />
         </div>
       </div>

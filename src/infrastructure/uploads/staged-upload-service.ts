@@ -1,4 +1,5 @@
 import { unlink as unlinkFile } from "node:fs/promises";
+import { AuthorizationError } from "@/core/errors/domain-error";
 import { PrismaClient } from "@/infrastructure/database/prisma/generated-client";
 import { resolveContainedUploadPath } from "./upload-security";
 
@@ -23,23 +24,23 @@ export async function assertUploadQuota(
 export async function claimStagedUpload(
   db: UploadDb,
   storedPath: string,
-  pegawaiId: string,
-  lampiranId: string,
+  pegawaiId: string | null | undefined,
+  lampiranId: string | null,
 ) {
   const upload = await db.stagedUpload.findUnique({ where: { storedPath } });
-  if (!upload || upload.pegawaiId !== pegawaiId || upload.claimedAt) {
-    throw new Error("Staged upload tidak tersedia");
+  if (!pegawaiId || !upload || upload.pegawaiId !== pegawaiId || upload.claimedAt) {
+    throw new AuthorizationError("Staged upload tidak tersedia");
   }
   const claimed = await db.stagedUpload.updateMany({
     where: { id: upload.id, pegawaiId, claimedAt: null },
     data: { claimedAt: new Date(), lampiranId },
   });
-  if (claimed.count !== 1) throw new Error("Staged upload tidak tersedia");
+  if (claimed.count !== 1) throw new AuthorizationError("Staged upload tidak tersedia");
   return upload;
 }
 
 export async function cleanupOrphanedUploads(
-  db: UploadDb,
+  db: UploadDb & Pick<PrismaClient, "bahan">,
   uploadDir: string,
   cutoff: Date = new Date(Date.now() - 24 * 60 * 60 * 1000),
   unlink: (path: string) => Promise<void> = unlinkFile,
@@ -48,11 +49,22 @@ export async function cleanupOrphanedUploads(
     where: { claimedAt: null, createdAt: { lt: cutoff } },
     select: { id: true, storedPath: true },
   });
+  if (!rows.length) return { deleted: 0 };
+  const bahan = await db.bahan.findMany({
+    where: { filePath: { in: rows.map((row) => row.storedPath) } },
+    select: { filePath: true },
+  });
+  const referenced = new Set(bahan.map((item) => item.filePath));
+  let deleted = 0;
   for (const row of rows) {
+    if (referenced.has(row.storedPath)) continue;
+    // Klaim bisa terjadi setelah pemindaian. Hapus berkas hanya jika baris masih bebas.
+    const result = await db.stagedUpload.deleteMany({ where: { id: row.id, claimedAt: null } });
+    if (!result.count) continue;
+    deleted++;
     try {
       await unlink(resolveContainedUploadPath(uploadDir, row.storedPath));
     } catch { /* missing/invalid files must not block database cleanup */ }
   }
-  const result = await db.stagedUpload.deleteMany({ where: { id: { in: rows.map((row) => row.id) }, claimedAt: null } });
-  return { deleted: result.count };
+  return { deleted };
 }

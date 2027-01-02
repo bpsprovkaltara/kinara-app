@@ -15,19 +15,6 @@ export const taskStatusStyles: Record<string, { border: string; label: string; d
   REVISI: { border: "border-feedback-warning bg-feedback-warning/30", label: "Revisi" },
 };
 
-/** Tingkat heatmap, dari tertinggi. Teks tiap tingkat lolos kontras 4.5:1. */
-export const heatTiers = [
-  { min: 80, label: "≥80%", className: "bg-feedback-success-bg text-content-primary" },
-  { min: 60, label: "60-79%", className: "bg-feedback-warning-bg text-content-accent" },
-  { min: 40, label: "40-59%", className: "bg-feedback-warning text-content-primary" },
-  { min: -Infinity, label: "<40%", className: "bg-feedback-danger text-content-inverse" },
-];
-
-/** Komponen: getHeatColor. */
-export function getHeatColor(val: number) {
-  return heatTiers.find((tier) => val >= tier.min)!.className;
-}
-
 // shortcut: use case dasbor masih mengirim kelas Tailwind lama (bgColor/color);
 // dipetakan di sini sampai API mengirim kunci semantik.
 const teamColors: Record<string, string> = {
@@ -42,7 +29,6 @@ export function getTeamColor(bgColor: string) {
 
 const scoreStrokes: Record<string, string> = {
   "IKI JPT Capaian": "stroke-chart-1",
-  "Target Aspek": "stroke-chart-2",
   Proyek: "stroke-chart-3",
   Task: "stroke-chart-4",
 };
@@ -53,11 +39,11 @@ export function getScoreStroke(label: string) {
 
 /** Jumlah di balik tiap persentase Ringkasan Capaian, dikunci dengan label dari API. */
 export function getScoreCaptions(
-  stats?: Pick<DashboardMetrics["stats"], "totalIku" | "totalProyek" | "proyekBerjalan" | "totalTask">,
+  stats?: Pick<DashboardMetrics["stats"], "ikuWithData" | "totalProyek" | "proyekBerjalan" | "totalTask">,
 ): Record<string, string> {
   if (!stats) return {};
   return {
-    "IKI JPT Capaian": `${stats.totalIku} indikator`,
+    "IKI JPT Capaian": `${stats.ikuWithData} indikator`,
     Proyek: `${stats.totalProyek} proyek, ${stats.proyekBerjalan}`,
     Task: `${stats.totalTask} selesai`,
   };

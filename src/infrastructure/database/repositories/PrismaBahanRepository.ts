@@ -14,6 +14,7 @@ import {
   AttachBahanDTO,
   BahanLinkRow,
 } from '@/core/repositories/IBahanRepository';
+import { claimStagedUpload } from '@/infrastructure/uploads/staged-upload-service';
 import { Bahan } from '@/core/entities/Bahan';
 
 const bahanInclude = {
@@ -126,23 +127,29 @@ export class PrismaBahanRepository implements IBahanRepository {
   }
 
   async create(data: CreateBahanDTO): Promise<Bahan> {
-    const row = await this.prisma.bahan.create({
-      data: {
-        unitKerjaId: data.unitKerjaId,
-        judul: data.judul,
-        deskripsi: data.deskripsi,
-        url: data.url,
-        filePath: data.filePath,
-        mimeType: data.mimeType,
-        sizeBytes: data.sizeBytes,
-        tags: data.tags ?? [],
-        scope: data.scope ?? 'UNIT',
-        faviconUrl: data.faviconUrl,
-        createdById: data.createdById,
-      },
-      include: bahanInclude,
+    const create = (db: Prisma.TransactionClient, file?: { mimeType: string; sizeBytes: bigint }) =>
+      db.bahan.create({
+        data: {
+          unitKerjaId: data.unitKerjaId,
+          judul: data.judul,
+          deskripsi: data.deskripsi,
+          url: data.url,
+          filePath: data.filePath,
+          mimeType: file?.mimeType,
+          sizeBytes: file?.sizeBytes,
+          tags: data.tags ?? [],
+          scope: data.scope ?? 'UNIT',
+          faviconUrl: data.faviconUrl,
+          createdById: data.createdById,
+        },
+        include: bahanInclude,
+      });
+    const { filePath } = data;
+    if (filePath === undefined) return this.toDomain(await create(this.prisma));
+    return this.prisma.$transaction(async (tx) => {
+      const file = await claimStagedUpload(tx, filePath, data.createdById, null);
+      return this.toDomain(await create(tx, file));
     });
-    return this.toDomain(row);
   }
 
   async findById(id: string): Promise<Bahan | null> {
@@ -167,24 +174,27 @@ export class PrismaBahanRepository implements IBahanRepository {
     return rows.map((r) => this.toDomain(r));
   }
 
-  async update(id: string, data: UpdateBahanDTO): Promise<Bahan> {
+  async update(id: string, data: UpdateBahanDTO, pegawaiId?: string | null): Promise<Bahan> {
     const updateData: Record<string, unknown> = {};
     if (data.judul !== undefined) updateData.judul = data.judul;
     if (data.deskripsi !== undefined) updateData.deskripsi = data.deskripsi;
     if (data.url !== undefined) updateData.url = data.url;
-    if (data.filePath !== undefined) updateData.filePath = data.filePath;
-    if (data.mimeType !== undefined) updateData.mimeType = data.mimeType;
-    if (data.sizeBytes !== undefined) updateData.sizeBytes = data.sizeBytes;
     if (data.tags !== undefined) updateData.tags = data.tags;
     if (data.scope !== undefined) updateData.scope = data.scope;
     if (data.faviconUrl !== undefined) updateData.faviconUrl = data.faviconUrl;
 
-    const row = await this.prisma.bahan.update({
-      where: { id },
-      data: updateData,
-      include: bahanInclude,
+    const update = (db: Prisma.TransactionClient) =>
+      db.bahan.update({ where: { id }, data: updateData, include: bahanInclude });
+    const { filePath } = data;
+    if (filePath === undefined) return this.toDomain(await update(this.prisma));
+    return this.prisma.$transaction(async (tx) => {
+      const current = await tx.bahan.findUniqueOrThrow({ where: { id }, select: { filePath: true } });
+      if (filePath !== current.filePath) {
+        const file = filePath === null ? null : await claimStagedUpload(tx, filePath, pegawaiId, null);
+        Object.assign(updateData, { filePath, mimeType: file?.mimeType ?? null, sizeBytes: file?.sizeBytes ?? null });
+      }
+      return this.toDomain(await update(tx));
     });
-    return this.toDomain(row);
   }
 
   async softDelete(id: string): Promise<void> {
@@ -213,9 +223,9 @@ export class PrismaBahanRepository implements IBahanRepository {
     return this.toLink(row);
   }
 
-  async listByProyek(proyekId: string): Promise<BahanLinkRow[]> {
+  async listByProyek(proyekId: string, viewerPegawaiId: string): Promise<BahanLinkRow[]> {
     const rows = await this.prisma.proyekBahan.findMany({
-      where: { proyekId, bahan: { deletedAt: null } },
+      where: { proyekId, bahan: buildBahanWhere({ viewerPegawaiId }) },
       include: bahanLinkInclude,
       orderBy: { addedAt: 'desc' },
     });
@@ -241,9 +251,9 @@ export class PrismaBahanRepository implements IBahanRepository {
     return this.toLink(row);
   }
 
-  async listByKegiatan(kegiatanId: string): Promise<BahanLinkRow[]> {
+  async listByKegiatan(kegiatanId: string, viewerPegawaiId: string): Promise<BahanLinkRow[]> {
     const rows = await this.prisma.kegiatanBahan.findMany({
-      where: { kegiatanId, bahan: { deletedAt: null } },
+      where: { kegiatanId, bahan: buildBahanWhere({ viewerPegawaiId }) },
       include: bahanLinkInclude,
       orderBy: { addedAt: 'desc' },
     });
@@ -269,9 +279,9 @@ export class PrismaBahanRepository implements IBahanRepository {
     return this.toLink(row);
   }
 
-  async listByTim(timId: string): Promise<BahanLinkRow[]> {
+  async listByTim(timId: string, viewerPegawaiId: string): Promise<BahanLinkRow[]> {
     const rows = await this.prisma.timBahan.findMany({
-      where: { timId, bahan: { deletedAt: null } },
+      where: { timId, bahan: buildBahanWhere({ viewerPegawaiId }) },
       include: bahanLinkInclude,
       orderBy: { addedAt: 'desc' },
     });

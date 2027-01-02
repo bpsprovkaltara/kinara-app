@@ -3,10 +3,9 @@
  * Tanggung jawab: Operasi bisnis Create Bahan pada domain bahan.
  */
 
-import { Bahan } from '../../entities/Bahan';
 import { IBahanRepository, CreateBahanDTO } from '../../repositories/IBahanRepository';
 import { err, ok } from '@/shared-kernel/result';
-import { domainErrorFromMessage, unexpectedDomainError } from '@/core/errors/domain-error';
+import { DomainError, unexpectedDomainError } from '@/core/errors/domain-error';
 
 /** Use case: CreateBahanUseCase. */
 export class CreateBahanUseCase {
@@ -17,7 +16,7 @@ export class CreateBahanUseCase {
       const bahan = await this.repo.create(req);
       return ok({ bahan });
     } catch (e) {
-      return err(unexpectedDomainError(e, 'Failed'));
+      return err(e instanceof DomainError ? e : unexpectedDomainError(e, 'Failed'));
     }
   }
 }

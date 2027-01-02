@@ -122,15 +122,16 @@ export function BahanFormFields({
       </div>
 
       <div>
-        <Label className="text-content-primary mb-1.5">Judul *</Label>
+        <Label htmlFor="bahan-judul" className="text-content-primary mb-1.5">Judul *</Label>
         <Input
+          id="bahan-judul"
           className="rounded-xl border-border-subtle"
           value={form.judul}
           onChange={(e) => onFormChange((f) => ({ ...f, judul: e.target.value }))}
         />
       </div>
       <div>
-        <Label className="text-content-primary mb-1.5">Tags</Label>
+        <Label className="text-content-primary mb-1.5">Tag</Label>
         <CreatableTagsSelect
           unitKerjaId={unitKerjaId}
           value={form.tags}
@@ -150,7 +151,7 @@ export function BahanFormFields({
       </div>
       <div>
         <div className="flex items-center justify-between mb-1.5">
-          <Label className="text-content-primary">URL (opsional)</Label>
+          <Label htmlFor="bahan-url" className="text-content-primary">URL (opsional)</Label>
           {/* Tombol fallback "Ambil info" */}
           {form.url.trim() && (
             <Button
@@ -175,6 +176,7 @@ export function BahanFormFields({
           )}
         </div>
         <Input
+          id="bahan-url"
           className="rounded-xl border-border-subtle"
           value={form.url}
           onChange={(e) => onFormChange((f) => ({ ...f, url: e.target.value }))}
@@ -196,8 +198,9 @@ export function BahanFormFields({
         )}
       </div>
       <div>
-        <Label className="text-content-primary mb-1.5">Deskripsi</Label>
+        <Label htmlFor="bahan-deskripsi" className="text-content-primary mb-1.5">Deskripsi</Label>
         <textarea
+          id="bahan-deskripsi"
           rows={2}
           className="w-full resize-none rounded-xl border border-border-subtle px-3 py-2 text-sm text-content-primary outline-none transition-colors placeholder:text-content-tertiary hover:border-border-default focus:border-ring focus:ring-1 focus:ring-ring"
           value={form.deskripsi}

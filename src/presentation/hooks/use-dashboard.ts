@@ -8,6 +8,10 @@ import { apiGet } from "@/shared/lib/api-client";
 
 export interface DashboardMetrics {
   stats: {
+    teamCount: number;
+    ikuWithData: number;
+    hasKetuaTasks: boolean;
+    hasUnitTasks: boolean;
     totalIku: number;
     avgIkuProgress: string;
     totalProyek: number;
@@ -35,13 +39,14 @@ export interface DashboardMetrics {
     ketuaTask: string;
     ketuaTaskPercentage: string;
   };
-  overviewScores: Array<{ label: string; value: number; color: string }>;
+  overviewScores: Array<{ label: string; value: number; hasData: boolean; color: string }>;
   ikiJptProgress: Array<{
     id?: string;
     code: string;
     name: string;
     rkKetua: number;
     target: number;
+    hasData: boolean;
     progress: number;
   }>;
   teams: Array<{
@@ -68,12 +73,14 @@ export interface DashboardMetrics {
     pic: string;
     status: string;
     progress: number;
+    activitiesCount: number;
     deadline: string;
   }>;
   ikuAchievements: Array<{
     code: string;
     name: string;
     percentage: number;
+    hasData: boolean;
   }>;
   heatmapData: Array<{
     iku: string;

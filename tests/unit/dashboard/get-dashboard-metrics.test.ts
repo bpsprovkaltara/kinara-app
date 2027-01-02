@@ -4,7 +4,7 @@
  * Fokus pengujian (lihat spesifikasi task):
  *   1. Happy path dengan fixture kecil — verifikasi kalkulasi nyata:
  *      taskPercentage, progress proyek, totalProyek, proyekBerjalan
- *   2. Fallback saat data kosong — proyekPercentage = 85, avgIkuProgress = 78
+ *   2. Membedakan data kosong dan capaian nol
  *   3. Scope role — findScopedProjects dipanggil dengan scope yang sama
  *   4. getUnitRawMetrics TIDAK dipanggil saat unitKerjaId null;
  *      dipanggil saat unitKerjaId truthy
@@ -204,36 +204,77 @@ describe('GetDashboardMetricsUseCase', () => {
       expect(result.ok).toBe(true);
       if (!result.ok) return;
 
-      // overviewScores[2].value adalah proyekPercentage = round(1/2 * 100) = 50
+      // Skor proyek adalah proyekPercentage = round(1/2 * 100) = 50
       const proyekScore = result.value.overviewScores.find(s => s.label === 'Proyek');
       expect(proyekScore?.value).toBe(50);
     });
   });
 
-  // ─── 2. Fallback saat data kosong ─────────────────────────────────────────
+  it('menghitung seluruh tim sendiri dan anggota unik sebelum membatasi daftar', async () => {
+    const teams = Array.from({ length: 4 }, (_, i) => ({ ...makeTeamRow(), id: String(i) }));
+    const repo = makeRepo({ teams: [makeTeamRow('lain'), ...teams] });
+    const result = await new GetDashboardMetricsUseCase(repo).execute({ ...SCOPE_PEGAWAI, pegawaiId: 'pegawai-1' });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.stats.teamCount).toBe(4);
+    expect(result.value.stats.ketuaAnggota).toBe(2);
+    expect(result.value.teams.map(team => team.id)).toEqual(['0', '1', '2']);
+  });
 
-  describe('fallback saat semua data kosong', () => {
-    it('proyekPercentage fallback = 85 saat tidak ada proyek', async () => {
-      const repo = makeRepo(); // semua return []
-
-      const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_KEPALA);
+  describe('data kosong dan capaian nol', () => {
+    it('menandai semua skor kosong tanpa mengubah tipe API', async () => {
+      const result = await new GetDashboardMetricsUseCase(makeRepo()).execute(SCOPE_KEPALA);
       expect(result.ok).toBe(true);
       if (!result.ok) return;
-
-      // proyekPercentage fallback = 85 (sesuai kode: : 85 saat totalProyek = 0)
-      const proyekScore = result.value.overviewScores.find(s => s.label === 'Proyek');
-      expect(proyekScore?.value).toBe(85);
+      expect(result.value.stats.avgIkuProgress).toBe('0%');
+      expect(result.value.stats.ikuWithData).toBe(0);
+      expect(result.value.overviewScores.map(({ label, value, hasData }) => [label, value, hasData]))
+        .toEqual([['IKI JPT Capaian', 0, false], ['Proyek', 0, false], ['Task', 0, false]]);
     });
 
-    it('avgIkuProgress fallback = 78 saat tidak ada IKU', async () => {
-      const repo = makeRepo(); // ikus = []
-
+    it('mengabaikan IKU tanpa proyek dan proyek tanpa aktivitas dalam rata-rata', async () => {
+      const repo = makeRepo({
+        projects: [makeProjectRow(), { ...makeProjectRow(), id: 'kosong', rkAnggota: [] }],
+        ikus: [makeIkuRow(), { ...makeIkuRow(), id: 'lain' }],
+        activityRows: makeActivityGroupRows(),
+      });
       const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_KEPALA);
       expect(result.ok).toBe(true);
       if (!result.ok) return;
+      expect(result.value.stats.avgIkuProgress).toBe('60%');
+      expect(result.value.stats.ikuWithData).toBe(1);
+      expect(result.value.ikiJptProgress.map(i => i.hasData)).toEqual([true, false]);
+      expect(result.value.ikuAchievements.map(i => i.hasData)).toEqual([true, false]);
+      expect(result.value.heatmapData).toEqual([]);
+    });
 
-      // avgIkuProgress fallback = 78 (sesuai kode: : 78 saat ikiJptProgress.length = 0)
-      expect(result.value.stats.avgIkuProgress).toBe('78%');
+    it('mempertahankan nol dan hanya memberi peringkat jika ada aktivitas', async () => {
+      const repo = makeRepo({
+        projects: [makeProjectRow()], ikus: [makeIkuRow()],
+        activityRows: [{ rkAnggotaId: 'rka-1', status: 'TODO', _count: { _all: 1 } }],
+        pegawaiRows: [makePegawaiRow(), { ...makePegawaiRow('lain'), anggotaRKAnggota: [] }],
+        teams: [makeTeamRow('lain')],
+      });
+      const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_KEPALA);
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.ikiJptProgress[0]).toMatchObject({ progress: 0, hasData: true });
+      expect(result.value.overviewScores.map(s => [s.value, s.hasData])).toEqual([[0, true], [0, true], [0, true]]);
+      expect(result.value.leaderboard).toHaveLength(1);
+      expect(result.value.leaderboard[0]).toMatchObject({ achievement: 0, taskCompletion: '0/1' });
+      // Kepala tetap melihat tim yang tidak ia ikuti, tanpa diberi peran palsu.
+      expect(result.value.stats.teamCount).toBe(1);
+      expect(result.value.teams[0]).toMatchObject({ id: 'tim-1', role: '' });
+    });
+
+    it('tidak memberi peringkat atau progres tanpa aktivitas', async () => {
+      const repo = makeRepo({ projects: [makeProjectRow()], ikus: [makeIkuRow()], pegawaiRows: [makePegawaiRow()] });
+      const result = await new GetDashboardMetricsUseCase(repo).execute(SCOPE_KEPALA);
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.leaderboard).toEqual([]);
+      expect(result.value.stats.personalRkCount).toBe(1);
+      expect(result.value.ikiJptProgress[0].hasData).toBe(false);
     });
 
     it('taskPercentage = 0% saat tidak ada aktivitas', async () => {
@@ -281,7 +322,7 @@ describe('GetDashboardMetricsUseCase', () => {
   describe('getUnitRawMetrics conditional call', () => {
     it('getUnitRawMetrics TIDAK dipanggil saat unitKerjaId = null', async () => {
       const repo = makeRepo();
-      const scope: DashboardScope = { role: 'PEGAWAI', pegawaiId: 'pg-1', unitKerjaId: null };
+      const scope = SCOPE_PEGAWAI;
 
       await new GetDashboardMetricsUseCase(repo).execute(scope);
 

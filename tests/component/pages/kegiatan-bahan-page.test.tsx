@@ -1,21 +1,20 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { selectOption } from '../select-option';
 import { mockPageApi, renderPage } from './render-page';
 
 const proyek = { id: 'proyek-uji', code: 'PRY-01', name: 'Survei Harga' };
 const kegiatan = { id: 'kegiatan-uji', proyekId: proyek.id, code: 'KEG-01', name: 'Pencacahan Pasar', proyek };
-const panduan = { id: 'bahan-1', judul: 'Panduan Pencacahan', url: 'https://contoh.test/panduan', tags: ['panduan'] };
-const kuesioner = { id: 'bahan-2', judul: 'Kuesioner Harga', url: null, tags: [] };
+const panduan = { scope: 'UNIT', deskripsi: 'Petunjuk lapangan', filePath: 'staged/p/a.pdf', id: 'bahan-1', judul: 'Panduan Pencacahan', url: 'https://contoh.test/panduan', tags: ['panduan'] };
+const kuesioner = { scope: 'UNIT', id: 'bahan-2', judul: 'Kuesioner Harga', url: null, tags: [] };
 
 let role = 'KEPALA';
 let query = '';
 let links = [{ id: 'link-1', bahanId: panduan.id, bahan: panduan }];
 
-const apiGet = mock(async (path: string, _params?: Record<string, string>) => {
+const apiGet = mock<(path: string, params?: Record<string, string>) => Promise<unknown>>(async (path) => {
   if (path === `/kegiatan/${kegiatan.id}`) return { data: kegiatan };
   if (path === `/kegiatan/${kegiatan.id}/bahan`) return { data: links };
-  if (path === '/bahan') return { data: [panduan, kuesioner] };
+  if (path === '/bahan') return { data: [panduan, kuesioner, { ...kuesioner, id: 'private', scope: 'PERSONAL', judul: 'Rahasia' }] };
   if (path === '/kegiatan') return { data: [kegiatan], pagination: { total: 60, totalPages: 3 } };
   if (path === '/proyek') return { data: [proyek] };
   throw new Error(`Permintaan tidak tersedia di tes: ${path}`);
@@ -51,7 +50,16 @@ describe('halaman Bahan kegiatan', () => {
     expect(await screen.findByText('Panduan Pencacahan')).toBeTruthy();
     expect(screen.getByRole('heading', { name: kegiatan.name })).toBeTruthy();
 
-    await selectOption('Pilih bahan unit kerja', 'Kuesioner Harga');
+    expect(apiGet).toHaveBeenCalledWith('/bahan', expect.objectContaining({ scope: 'UNIT' }));
+    expect(screen.getByText(/bahan pribadi/i)).toBeTruthy();
+    expect(screen.getByText('Pilih bahan unit kerja')).toBeTruthy();
+    const trigger = screen.getByRole('combobox', { name: 'Lampirkan dari pustaka' });
+    await act(async () => {
+      fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    });
+    const option = await screen.findByRole('option', { name: 'Kuesioner Harga' });
+    expect(screen.queryByRole('option', { name: 'Rahasia' })).toBeNull();
+    await act(async () => { fireEvent.click(option); });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Lampirkan' }));
     });
@@ -62,7 +70,9 @@ describe('halaman Bahan kegiatan', () => {
     renderPage(<KegiatanBahanPage />);
     const lepas = await screen.findByRole('button', { name: 'Lepas bahan Panduan Pencacahan' });
     expect(href('Buka')).toBe(panduan.url);
-    expect(href('Kelola library')).toBe('/bahan');
+    expect(screen.getByText('Petunjuk lapangan')).toBeTruthy();
+    expect(href('Buka berkas')).toBe('/api/v1/uploads/staged/p/a.pdf');
+    expect(href('Kelola pustaka')).toBe('/bahan');
     await act(async () => {
       fireEvent.click(lepas);
     });

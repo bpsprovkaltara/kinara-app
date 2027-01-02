@@ -78,7 +78,7 @@ test('melampirkan lalu melepas bahan tersimpan di server', async ({ page }) => {
     await page.goto('/kegiatan');
     await tautanBahan(page).click();
     const lepas = page.getByRole('button', { name: 'Lepas bahan Buku Pedoman Uji (demo)' });
-    await page.getByRole('combobox', { name: 'Lampirkan dari library' }).click();
+    await page.getByRole('combobox', { name: 'Lampirkan dari pustaka' }).click();
     await page.getByRole('option', { name: /^Buku Pedoman Uji/ }).click();
     await page.getByRole('button', { name: 'Lampirkan' }).click();
     await expect(lepas).toBeVisible();

@@ -22,19 +22,19 @@ export function UmumDashboard({ session: _ }: Props) {
 
   return (
     <div className="space-y-6">
-      <StatStrip
+      {stats && <StatStrip
         label="Ringkasan SDM"
         items={[
-          { label: "Total Pegawai", value: stats?.totalPegawai ?? 0 },
+          { label: "Total Pegawai", value: stats.totalPegawai },
           {
             label: "Pegawai Aktif",
-            value: stats?.activePegawai ?? 0,
-            detail: (stats?.activePegawaiPercentage ?? "0%").replace(/ aktif$/, ""),
+            value: stats.activePegawai,
+            detail: stats.totalPegawai ? stats.activePegawaiPercentage.replace(/ aktif$/, "") : "Belum ada data",
           },
-          { label: "Total Tim", value: stats?.totalTim ?? 0 },
-          { label: "Anggota Terlibat", value: stats?.involvedPegawai ?? 0 },
+          { label: "Total Tim", value: stats.totalTim },
+          { label: "Anggota Terlibat", value: stats.involvedPegawai },
         ]}
-      />
+      />}
 
       {/* Tim Saya */}
       <TimSayaSection />

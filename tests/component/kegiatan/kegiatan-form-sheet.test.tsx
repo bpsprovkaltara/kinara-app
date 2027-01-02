@@ -166,7 +166,19 @@ describe('KegiatanFormSheet di daftar Kegiatan', () => {
     expect(apiPost.mock.calls.map(([path]) => path)).toEqual(['/kegiatan']);
   });
 
-  it('edit tidak mengirim isian yang tidak ditampilkan', async () => {
+  it('mengubah pelaksanaan dan mengosongkan lokasi dari daftar', async () => {
+    setup({ context: 'list', kegiatan });
+    expect((screen.getByLabelText('Lokasi') as HTMLInputElement).value).toBe('Tarakan');
+    for (const [label, value] of [['Lokasi', ''], ['Output', 'Laporan'], ['Metode', 'Daring'], ['Catatan', 'Pagi']]) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    }
+    await klik('Simpan');
+    await waitFor(() => expect(apiPatch.mock.calls[0]?.[1]).toMatchObject({
+      lokasi: null, output: 'Laporan', metode: 'Daring', catatan: 'Pagi',
+    }));
+  });
+
+  it('edit tidak mengirim lokasi yang tidak diubah', async () => {
     const onOpenChange = setup({ context: 'list', kegiatan });
     fireEvent.change(nama(), { target: { value: 'Pencacahan Pasar II' } });
     await klik('Simpan');

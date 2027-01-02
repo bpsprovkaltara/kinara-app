@@ -36,15 +36,20 @@ describe("staged upload service", () => {
   });
 
   it("removes expired unclaimed database rows and files while containing paths", async () => {
-    const db = { stagedUpload: {
+    const db = { bahan: { findMany: vi.fn().mockResolvedValue([{ filePath: "staged/p/old.pdf" }]) }, stagedUpload: {
       findMany: vi.fn().mockResolvedValue([
         { id: "one", storedPath: "staged/p/a.pdf" },
+        { id: "legacy", storedPath: "staged/p/old.pdf" },
+        { id: "claimed", storedPath: "staged/p/claimed.pdf" },
         { id: "bad", storedPath: "../outside" },
       ]),
-      deleteMany: vi.fn().mockResolvedValue({ count: 2 }),
+      deleteMany: vi.fn(async ({ where }) => ({ count: where.id === "claimed" ? 0 : 1 })),
     } };
     const unlink = vi.fn().mockResolvedValue(undefined);
     await expect(cleanupOrphanedUploads(db as never, "/uploads", new Date(), unlink)).resolves.toEqual({ deleted: 2 });
     expect(unlink).toHaveBeenCalledTimes(1);
+    expect(unlink).toHaveBeenCalledWith("/uploads/staged/p/a.pdf");
+    expect(db.stagedUpload.deleteMany).toHaveBeenCalledTimes(3);
+    expect(db.stagedUpload.deleteMany).toHaveBeenCalledWith({ where: { id: "claimed", claimedAt: null } });
   });
 });
