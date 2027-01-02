@@ -27,16 +27,19 @@ export interface SaveGoogleDriveConnectionInput {
 
 export interface IGoogleDriveConnectionRepository {
   findActiveByPegawai(pegawaiId: string): Promise<GoogleDriveConnectionRecord | null>;
+  /** Pegawai yang koneksi aktifnya (termasuk `ERROR`) memegang akun Google ini. */
+  findHolderOfAccount(googleSub: string): Promise<string | null>;
   /** Pemilik koneksi yang tidak lagi boleh masuk Kinara (nonaktif, pensiun, pindah, atau terhapus). */
   findIneligiblePegawaiIds(): Promise<string[]>;
   /**
    * Menutup koneksi aktif lama (bila ada) lalu membuat yang baru dalam satu transaksi.
-   * Mengembalikan data koneksi lama agar token-nya bisa di-revoke di luar transaksi.
+   * Mengembalikan data koneksi lama agar token-nya bisa di-revoke di luar transaksi, atau `null`
+   * tanpa perubahan apa pun bila akun Google-nya dipegang pegawai lain.
    */
   replaceActive(input: SaveGoogleDriveConnectionInput): Promise<{
     connection: GoogleDriveConnectionRecord;
     previous: { googleSub: string; refreshTokenEncrypted: string | null } | null;
-  }>;
+  } | null>;
   markError(id: string, code: string): Promise<void>;
   setRootFolder(id: string, rootFolderId: string): Promise<void>;
   /** Soft delete dan hapus token terenkripsi. */

@@ -55,6 +55,7 @@ const OUTCOME_MESSAGE: Record<string, { kind: "success" | "error" | "info"; text
   terhubung: { kind: "success", text: "Google Drive terhubung. Berkas bukti dukung akan disimpan ke Drive Anda." },
   dibatalkan: { kind: "info", text: "Koneksi Google Drive dibatalkan." },
   "izin-kurang": { kind: "error", text: "Izin Google Drive belum diberikan. Centang izin Drive saat menghubungkan." },
+  "akun-dipakai": { kind: "error", text: "Akun Google Drive ini sudah dipakai pegawai lain. Pilih akun lain." },
   gagal: { kind: "error", text: "Google Drive gagal dihubungkan. Coba lagi." },
 };
 
