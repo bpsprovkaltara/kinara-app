@@ -4,7 +4,6 @@
  *   persetujuan Google OAuth dan Chrome Web Store. Isinya harus mengikuti perilaku kode login
  *   Google, unggah Google Drive, dan ekstensi KIPAPP; ubah halaman ini bila scope, izin
  *   ekstensi, atau penyimpanan token berubah.
- *   Teks dalam kurung siku adalah isian yang wajib dilengkapi pengelola sebelum dipakai.
  */
 
 import type { Metadata } from 'next';
@@ -14,11 +13,6 @@ export const metadata: Metadata = {
   title: 'Kebijakan Privasi — Kinara',
   description: 'Data apa yang diproses Kinara, termasuk login Google dan penyimpanan bukti dukung di Google Drive.',
 };
-
-/** Isian yang belum dikonfirmasi; ditampilkan mencolok agar tidak terlewat sebelum dipublikasikan. */
-function Isian({ children }: { children: string }) {
-  return <mark className="rounded bg-warning-bg px-1 text-content-primary">[{children}]</mark>;
-}
 
 function Bagian({ judul, children }: { judul: string; children: React.ReactNode }) {
   return (
@@ -35,14 +29,14 @@ export default function KebijakanPrivasiPage() {
       <header className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight text-content-primary">Kebijakan Privasi Kinara</h1>
         <p className="text-sm text-content-secondary">
-          Berlaku sejak <Isian>tanggal berlaku</Isian>. Kinara adalah aplikasi pengelolaan kinerja pegawai yang dikelola
-          oleh <Isian>nama pengelola resmi, mis. BPS Provinsi Kalimantan Utara</Isian>.
+          Berlaku sejak 4 Januari 2027. Kinara adalah aplikasi pengelolaan kinerja pegawai yang dikelola oleh BPS
+          Provinsi Kalimantan Utara.
         </p>
       </header>
 
       <Bagian judul="Data yang diproses Kinara">
         <ul className="list-disc space-y-1 pl-5">
-          <li>Data akun dan kepegawaian: nama, email, NIP, jabatan, unit kerja, dan peran di Kinara.</li>
+          <li>Data akun dan kepegawaian: nama, email, nomor HP, NIP, golongan, jabatan, unit kerja, dan peran di Kinara.</li>
           <li>Data kerja: rencana kinerja, tim, proyek, aktivitas, dan bukti dukung yang Anda unggah atau tautkan.</li>
           <li>Catatan teknis yang dibutuhkan agar layanan berjalan dan aman, seperti sesi login.</li>
         </ul>
@@ -62,8 +56,10 @@ export default function KebijakanPrivasiPage() {
 
       <Bagian judul="Google Drive untuk bukti dukung">
         <p>
-          Google Drive perlu dihubungkan untuk mengunggah berkas bukti dukung; menempel tautan tidak memerlukannya. Kinara hanya meminta izin <code>drive.file</code>. Dengan izin ini Kinara
+          Google Drive perlu dihubungkan untuk mengunggah berkas bukti dukung; menempel tautan tidak memerlukannya. Untuk Drive, Kinara hanya meminta izin <code>drive.file</code>. Dengan izin ini Kinara
           hanya dapat melihat dan mengelola berkas yang dibuat Kinara di Drive Anda, bukan berkas Drive Anda yang lain.
+          Kinara juga meminta izin <code>openid</code> dan <code>email</code>, lalu menyimpan ID dan alamat email akun
+          Google itu untuk menampilkan akun yang terhubung dan memastikan satu akun hanya dipakai satu pegawai.
         </p>
         <ul className="list-disc space-y-1 pl-5">
           <li>
@@ -102,15 +98,16 @@ export default function KebijakanPrivasiPage() {
 
       <Bagian judul="Ekstensi Kinara KIPAPP Bridge">
         <p>
-          Ekstensi peramban ini punya satu tujuan: mengimpor data kinerja dari KIPAPP ke Kinara. Ekstensi hanya bekerja di
+          Ekstensi peramban ini punya satu tujuan: memindahkan data kinerja antara KIPAPP dan Kinara saat Anda memintanya,
+          yaitu mengimpor data dari KIPAPP dan menyimpan pekerjaan Anda sendiri ke KIPAPP. Ekstensi hanya bekerja di
           situs KIPAPP (<code>kipapp.bps.go.id</code>) dan hanya menerima perintah dari situs Kinara. Ekstensi tidak
           membaca situs lain atau riwayat penelusuran Anda.
         </p>
         <ul className="list-disc space-y-1 pl-5">
           <li>
             <strong>Sesi KIPAPP.</strong> Ekstensi membaca token login dari permintaan halaman KIPAPP yang Anda buka.
-            Token disimpan sementara di memori peramban, hilang saat peramban ditutup, hanya dipakai untuk mengambil data
-            dari KIPAPP, dan tidak pernah dikirim ke Kinara. Ekstensi tidak membaca kata sandi Anda.
+            Token disimpan sementara di memori peramban, hilang saat peramban ditutup, hanya dipakai untuk membaca
+            dan menyimpan data di KIPAPP, dan tidak pernah dikirim ke Kinara. Ekstensi tidak membaca kata sandi Anda.
           </li>
           <li>
             <strong>Identitas.</strong> NIP pada sesi KIPAPP dikirim ke halaman Kinara untuk memastikan akun KIPAPP dan
@@ -119,10 +116,18 @@ export default function KebijakanPrivasiPage() {
           <li>
             <strong>Data kinerja.</strong> Saat Anda menekan tombol impor, data tim, proyek, dan rencana kinerja yang
             boleh dilihat akun KIPAPP Anda dikirim ke Kinara dan disimpan di sana. Data itu memuat nama, NIP, dan jabatan
-            anggotanya. Saat Anda menekan Sinkron SKP, hanya SKP triwulan, RK, dan IKI milik Anda sendiri yang dikirim dan
-            disimpan. Di Kinara, SKP itu bisa dilihat oleh Anda, Kepala, Bagian Umum, dan Super Admin. Saat Anda menekan
-            Kirim, aktivitas Anda (judul, tanggal, capaian, progres, dan tautan bukti dukung) disimpan ke SKP Anda di
-            KIPAPP, dan Kinara mencatat resinya. RK Tambahan, IKI, dan penghapusan juga hanya dijalankan di KIPAPP saat
+            anggotanya.
+          </li>
+          <li>
+            <strong>Sinkron SKP.</strong> Saat Anda menekannya, hanya SKP triwulan, RK, dan IKI milik Anda sendiri yang
+            dikirim ke Kinara dan disimpan, beserta status SKP, jumlah capaian dan bukti dukung, serta tanda Pelaksanaan yang
+            sudah dikirim untuk dinilai. Di Kinara, SKP itu bisa dilihat oleh Anda, Kepala, Bagian Umum, dan Super Admin.
+          </li>
+          <li>
+            <strong>Kirim.</strong> Saat Anda menekannya, ekstensi membaca daftar Pelaksanaan di SKP Anda untuk mencegah
+            kiriman ganda. Daftar itu hanya dipakai di halaman yang sedang terbuka dan tidak disimpan di server Kinara.
+            Aktivitas yang Anda pilih (judul, tanggal, capaian, progres, dan tautan bukti dukung) lalu disimpan ke SKP Anda
+            di KIPAPP, dan Kinara mencatat resinya. RK Tambahan, IKI, dan penghapusan juga hanya dijalankan di KIPAPP saat
             Anda menekan tombolnya. Kinara tidak pernah mengirim SKP Anda untuk dinilai.
           </li>
         </ul>
@@ -141,13 +146,19 @@ export default function KebijakanPrivasiPage() {
           termasuk persyaratan Penggunaan Terbatas.
         </p>
         <p>
-          Masa simpan data Kinara: <Isian>masa simpan sesuai ketentuan pengelola</Isian>.
+          Kinara menyimpan data selama aplikasi ini dipakai dan tidak menghapusnya secara otomatis, termasuk saat pegawai
+          pindah atau pensiun. Data yang Anda hapus di Kinara tidak tampil lagi, tetapi catatannya masih bisa tersimpan.
+          Permintaan penghapusan data diajukan lewat email di bagian Kontak.
         </p>
       </Bagian>
 
       <Bagian judul="Kontak">
         <p>
-          Pertanyaan tentang privasi atau permintaan terkait data Anda dapat dikirim ke <Isian>email kontak pengelola</Isian>.
+          Pertanyaan tentang privasi atau permintaan terkait data Anda dapat dikirim ke{' '}
+          <a href="mailto:bps6500@bps.go.id" className="text-content-accent hover:underline">
+            bps6500@bps.go.id
+          </a>
+          .
         </p>
       </Bagian>
 

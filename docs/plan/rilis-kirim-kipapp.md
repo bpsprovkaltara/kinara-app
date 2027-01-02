@@ -6,10 +6,12 @@ Menggabungkan PR ke `main` tidak otomatis men-deploy. Riwayat Coolify sampai 2 J
 
 ## Urutan
 
-1. **PR 224** (Akun Drive) sudah digabung, jadi ikut terbawa di deploy berikutnya. Sebelum deploy, jalankan kueri hitung akun bersama di [docs/deployment-coolify.md](../deployment-coolify.md), karena migrasinya menutup koneksi yang dipakai bersama. Pertimbangkan merilisnya bersama tiket 215.
-2. **Gabungkan PR 225** setelah CI hijau.
+Langkah 1 sampai 3 selesai pada 2 Januari 2027.
+
+1. **PR 224** (Akun Drive) digabung. Kueri hitung akun bersama di [docs/deployment-coolify.md](../deployment-coolify.md) menunjukkan tidak ada koneksi yang ditutup migrasinya.
+2. **PR 225** digabung setelah CI hijau.
 3. **Cadangkan database, lalu deploy** dengan `KIPAPP_SKP_SYNC=off` dan `KIPAPP_KIRIM=off`. Migrasi berjalan saat kontainer mulai dan mengarsipkan resi Kirim lama. Pastikan login, `/task`, `/m`, dan Impor tetap normal.
-4. **Terbitkan ekstensi 0.3.0** mengikuti [extension/STORE.md](../../extension/STORE.md). Tunggu disetujui Google, lalu isi ID, URL pemasangan, dan versi minimum `0.3.0`, kemudian deploy ulang. Ketiganya dibaca saat build.
+4. **Terbitkan ekstensi 0.3.0** mengikuti [extension/STORE.md](../../extension/STORE.md). Kebijakan privasi yang lengkap harus sudah tayang sebelum paketnya diunggah. Tunggu disetujui Google, lalu isi ID, URL pemasangan, dan versi minimum `0.3.0`, kemudian deploy ulang. Ketiganya dibaca saat build.
 5. **Buka untuk beberapa orang**: isi `KIPAPP_SKP_SYNC` dengan NIP peserta. Setelah Sinkron SKP benar, isi `KIPAPP_KIRIM` dengan NIP yang sama. Kirim butuh keduanya.
 6. **Coba satu kiriman nyata** oleh pemilik aplikasi: satu dengan tautan bukti dukung, satu dengan tanda capaian SKP, dan satu pada RK Utama. Ketiganya belum pernah dicoba di KIPAPP asli.
 7. **Jalankan [uji pegawai](uji-pegawai.md)** selama dua minggu.
