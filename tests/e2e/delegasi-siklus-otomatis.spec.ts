@@ -39,7 +39,7 @@ test('ketua tim mendelegasikan tanpa membuat atau merilis siklus', async ({ page
   await atur.click();
 
   // Satu tombol "Bagikan tugas" per tim; tiap anggota menampilkan jumlah tugas minggu ini
-  await expect(page.getByText(/tugas minggu ini/).first()).toBeVisible();
+  await expect(page.getByText(/di Kinara minggu ini/).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Delegasi Massal' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Bagikan tugas', exact: true }).first().click();
   const sheet = page.getByRole('dialog');
@@ -75,7 +75,7 @@ test('ketua tim mendelegasikan tanpa membuat atau merilis siklus', async ({ page
   // Siklus minggu ini dibuat dan dirilis server saat tugas disimpan; jumlah tugas tampil per anggota
   await expect(page.getByText('Berjalan', { exact: true }).first()).toBeVisible();
   // Jumlah mengikuti apa yang dilihat anggota (RK bersama di data demo bisa menambah jumlah rekan)
-  await expect(page.getByText(/^\d+ tugas minggu ini$/).first()).toBeVisible();
+  await expect(page.getByText(/^\d+ tugas tercatat di Kinara minggu ini$/).first()).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/05-setelah-bagikan.png` });
 
   await page.setViewportSize({ width: 390, height: 844 });
