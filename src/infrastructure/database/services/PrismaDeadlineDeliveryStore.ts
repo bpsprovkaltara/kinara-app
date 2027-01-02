@@ -37,6 +37,13 @@ export class PrismaDeadlineDeliveryStore implements DeadlineDeliveryStore {
           AND pegawai."status" = 'AKTIF'
           AND unit."deleted_at" IS NULL
           AND aktivitas."status" <> 'DONE'
+          -- Yang sudah ditandai siap kirim oleh pegawai ini dianggap selesai baginya (spec #223).
+          AND NOT EXISTS (
+            SELECT 1 FROM "aktivitas_isian_kirim" isian
+            WHERE isian."aktivitas_id" = aktivitas."id"
+              AND isian."pegawai_id" = anggota."pegawai_id"
+              AND isian."siap_kirim_at" IS NOT NULL
+          )
           AND EXTRACT(HOUR FROM (${now}::timestamptz AT TIME ZONE COALESCE(unit."timezone", 'Asia/Jakarta'))) = 8
           AND aktivitas."due_date" = ((${now}::timestamptz AT TIME ZONE COALESCE(unit."timezone", 'Asia/Jakarta'))::date + 1)
         GROUP BY anggota."pegawai_id", aktivitas."due_date"

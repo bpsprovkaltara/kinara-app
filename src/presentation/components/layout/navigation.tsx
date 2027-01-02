@@ -7,6 +7,7 @@
 import {
   BarChart3,
   CheckCircle2,
+  ClipboardCheck,
   ClipboardList,
   FileEdit,
   FileText,
@@ -43,7 +44,7 @@ const toGroup = (title: string, entries: Entry[]): AppSidebarNavGroup => ({
 export function buildNavGroups(
   role: string | undefined,
   isKetuaTim: boolean,
-  options: { kotakMasuk?: boolean } = {},
+  options: { kotakMasuk?: boolean; skpSaya?: boolean } = {},
 ): AppSidebarNavGroup[] {
   const isKepala = hasKepalaRights(role);
   const readOnly = isAuditor({ user: { pegawai: { role } } });
@@ -54,6 +55,8 @@ export function buildNavGroups(
   const ringkasan: Entry = { href: RINGKASAN_PATH, label: "Ringkasan", icon: LayoutDashboard };
   const aktivitasSaya: Entry = { href: AKTIVITAS_SAYA_PATH, label: "Aktivitas Saya", icon: ListTodo };
   const kerjaHarian: Entry[] = [
+    // Sinkron SKP menulis ke Kinara, jadi disembunyikan untuk AUDITOR.
+    ...(options.skpSaya && !readOnly ? [{ href: "/skp", label: "SKP Saya", icon: ClipboardCheck }] : []),
     ...(isKetuaTim && !readOnly ? [{ href: "/delegasi-tugas", label: "Delegasi Tugas", icon: UserPlus }] : []),
     { href: "/bahan", label: "Bahan", icon: Paperclip },
     // Kotak Masuk butuh koneksi tulis (kata sandi surel), jadi disembunyikan untuk AUDITOR.

@@ -12,5 +12,8 @@ export function getStatusTautanBadge(
   if (statusTautan === 'PERLU_TAUTAN_ULANG') {
     return { label: 'Perlu ditautkan ulang', className: 'bg-warning-bg text-content-accent border-warning/30' };
   }
+  if (statusTautan === 'TERTAUT_RK_SKP') {
+    return { label: 'RK di SKP', className: 'bg-muted text-content-secondary border-border-strong' };
+  }
   return null;
 }

@@ -70,7 +70,7 @@ export function KegiatanRKASelector({
   return (
     <>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className={cn(error && "border-destructive")}>
+        <SelectTrigger aria-label="RK Anggota" className={cn(error && "border-destructive")}>
           <SelectValue placeholder="Pilih RK Anggota" />
         </SelectTrigger>
         <SelectContent>

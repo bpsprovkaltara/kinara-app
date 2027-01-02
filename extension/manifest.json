@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Kinara KIPAPP Bridge",
-  "version": "0.2.0",
-  "description": "Mengimpor data tim, proyek, dan rencana kinerja dari KIPAPP ke Kinara, aplikasi kinerja pegawai BPS.",
+  "version": "0.3.0",
+  "description": "Mengimpor tim, proyek, dan SKP Anda dari KIPAPP ke Kinara, serta mengirim aktivitas Anda ke KIPAPP saat Anda memintanya.",
   "icons": {
     "128": "icon-128.png"
   },

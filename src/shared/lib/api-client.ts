@@ -9,6 +9,8 @@ export interface ApiResponse<T> {
   data?: T;
   total?: number;
   unreadCount?: number;
+  /** Hanya `GET /integrations/kipapp/skp`: penulisan ke KIPAPP dibuka untuk akun ini. */
+  kirimDibuka?: boolean;
   /** Hanya `GET /aktivitas?includeStatusCounts=true`. */
   statusCounts?: Record<string, number>;
   pagination?: {

@@ -676,6 +676,20 @@ Staging ringan: `kipapp_raw_payload` + `kipapp_import_batch`. Pipeline:
 
 Anggota tim/proyek yang belum terdaftar di Kinara dilewati dan dilaporkan (`PEGAWAI_UNRESOLVED`, status `PARTIAL`); tim, proyek, dan anggota lain tetap masuk. RK milik orang itu gagal sampai ia terdaftar dan impor diulang. Bila tidak ada anggota yang dikenali atau ada baris tanpa NIP valid, impor tidak mengakhiri keanggotaan siapa pun di tim itu. Pegawai terhapus yang ID KIPAPP-nya masih tertaut tetap menggagalkan entri.
 
+#### Sinkron SKP milik sendiri
+
+Jalur terpisah dari ingest di atas, tanpa staging. Halaman `/skp` meminta ekstensi mengambil SKP triwulan, RK, dan IKI milik akun KIPAPP yang login, lalu `POST /api/v1/integrations/kipapp/skp` menyimpannya dalam satu transaksi dengan advisory lock per pegawai. `GET` di path yang sama membaca SKP milik sendiri per tahun (`?tahun=`). Kepala, Bagian Umum, dan Super Admin membaca SKP pegawai lewat tab SKP di `/pegawai/[id]` (`GET /api/v1/pegawai/[id]/skp`). Semuanya ditolak (403) bila `KIPAPP_SKP_SYNC` tidak membuka akun pemilik SKP itu. Batas tulis dan alasannya ada di [ADR 0015](decisions/0015-sinkron-skp-milik-sendiri.md).
+
+#### Kirim Pelaksanaan
+
+Web memegang alurnya (`kipapp-kirim-flow.ts`), ekstensi yang menulis ke KIPAPP, dan server hanya menyusun rencana serta mencatat resi:
+
+1. `POST .../kipapp/kirim/prepare` mengembalikan rencana per triwulan dan alasan bila belum bisa dikirim.
+2. Web membaca daftar Pelaksanaan lewat ekstensi, menampilkan peringatan, lalu menyimpan satu per satu.
+3. `POST .../kipapp/kirim/receipt` mencatat hasil tiap triwulan; `DELETE .../receipt/[id]` menutup resi setelah Pelaksanaannya dihapus di KIPAPP.
+
+Isian kirim (`PATCH /aktivitas/[id]/isian-kirim`) dan pilihan RK SKP (`GET`/`PATCH /aktivitas/[id]/rk-skp`) selalu milik pemanggil. RK Tambahan dan IKI dibuat ekstensi langsung di KIPAPP, lalu Sinkron SKP dijalankan. Semuanya ditolak (403) bila `KIPAPP_KIRIM` dan `KIPAPP_SKP_SYNC` tidak membuka akun itu. Aturannya ada di [ADR 0016](decisions/0016-kirim-pelaksanaan-tanpa-ketua.md).
+
 #### Aktivitas dual-path (M3)
 
 `Aktivitas` biasanya punya `rkAnggotaId`; sejak M2 boleh null (belum tertaut, dimiliki `pegawaiId`, tanpa `kegiatanId`/`siklusId`). `kegiatanId` opsional. Jika `kegiatanId` terisi, use case memvalidasi `Kegiatan.proyekId === RKAnggota.proyekId` (gagal → error validasi). Tabel `kegiatan_rk_anggota` dihapus; relasi Kegiatan↔RKAnggota **derived** dari baris `aktivitas`. `GET /api/v1/kegiatan/[id]/rk-anggota` mengembalikan semua RK proyek dengan `aktivitasCount` untuk kegiatan itu; edit di `/kegiatan` hanya menampilkan yang lebih dari 0, tanpa pilihan. `POST` dan `DELETE` di path itu tidak menyimpan apa pun.

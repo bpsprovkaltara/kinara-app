@@ -9,7 +9,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, ExternalLink, ListTodo } from "lucide-react";
+import { CalendarCheck, ExternalLink, ListTodo, LogOut } from "lucide-react";
 import { KinaraWordmark } from "@/presentation/components/shared/kinara-wordmark";
 import { cn } from "@/shared/utils/cn";
 import { useGoogleDriveOutcomeToast } from "@/presentation/hooks/use-google-drive";
@@ -42,12 +42,20 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-2">
           <a
             href="/dashboard"
-            className="inline-flex items-center gap-1 text-body-sm text-content-secondary transition-colors duration-fast ease-out hover:text-content-primary"
+            className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1 text-body-sm text-content-secondary transition-colors duration-fast ease-out hover:text-content-primary"
           >
-            Versi web
+            <span className="max-[360px]:sr-only">Versi web</span>
             <ExternalLink className="size-3.5" aria-hidden="true" />
           </a>
           <NotificationBell />
+          <a
+            href="/auth/sso/logout"
+            aria-label="Keluar"
+            title="Keluar"
+            className="inline-flex size-10 items-center justify-center rounded-md text-content-secondary hover:text-content-primary"
+          >
+            <LogOut className="size-5" aria-hidden="true" />
+          </a>
         </div>
       </header>
 

@@ -17,7 +17,7 @@ const driveGagal = async () => {
 };
 
 const apiGet = mock(async (path: string, params?: Record<string, string>) => {
-  if (path === '/aktivitas') return { data: params?.statusTautan === 'BELUM_TERTAUT' ? catatan : [] };
+  if (path === '/aktivitas') return { data: params?.statusTautan === 'BELUM_TERTAUT,TERTAUT_RK_SKP' ? catatan : [] };
   if (path.endsWith('/lampiran')) return { data: bukti };
   if (path === '/google-drive') return { data: drive };
   throw new Error(`Permintaan tidak tersedia di tes: ${path}`);

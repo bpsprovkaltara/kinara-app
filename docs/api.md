@@ -79,12 +79,14 @@ The following paths and exported methods are derived from the route files in thi
 | `/api/health` | `GET` |
 | `/api/webhook/new-reminder` | `POST` |
 | `/api/v1/aktivitas/[id]/approve-proposal` | `POST` |
+| `/api/v1/aktivitas/[id]/isian-kirim` | `PATCH` |
 | `/api/v1/aktivitas/[id]/lampiran/[lampiranId]/approve` | `POST` |
 | `/api/v1/aktivitas/[id]/lampiran/[lampiranId]/reject` | `POST` |
 | `/api/v1/aktivitas/[id]/lampiran/[lampiranId]` | `DELETE` |
 | `/api/v1/aktivitas/[id]/lampiran` | `GET`, `POST` |
 | `/api/v1/aktivitas/[id]/mark-reviewed` | `POST` |
 | `/api/v1/aktivitas/[id]/reject-proposal` | `POST` |
+| `/api/v1/aktivitas/[id]/rk-skp` | `GET`, `PATCH` |
 | `/api/v1/aktivitas/[id]` | `GET`, `PATCH`, `DELETE` |
 | `/api/v1/aktivitas/[id]/status` | `PATCH` |
 | `/api/v1/aktivitas/[id]/submit-review` | `POST` |
@@ -125,7 +127,12 @@ The following paths and exported methods are derived from the route files in thi
 | `/api/v1/iku` | `GET`, `POST` |
 | `/api/v1/integrations/kipapp/batches` | `GET` |
 | `/api/v1/integrations/kipapp/import` | `POST` |
+| `/api/v1/integrations/kipapp/kirim/prepare` | `POST` |
+| `/api/v1/integrations/kipapp/kirim/receipt` | `POST` |
+| `/api/v1/integrations/kipapp/kirim/receipt/[id]` | `DELETE` |
 | `/api/v1/integrations/kipapp/raw-payloads/[id]/reprocess` | `POST` |
+| `/api/v1/integrations/kipapp/skp` | `GET`, `POST` |
+| `/api/v1/integrations/kipapp/skp/pasangan` | `PATCH` |
 | `/api/v1/integrations/menara/sync` | `GET`, `POST` |
 | `/api/v1/integrations/menara/unit-mappings` | `PUT` |
 | `/api/v1/integrations/whatsapp/failures` | `GET` |
@@ -144,6 +151,7 @@ The following paths and exported methods are derived from the route files in thi
 | `/api/v1/notifications` | `GET`, `PATCH` |
 | `/api/v1/pegawai/[id]/reset-password` | `PATCH` |
 | `/api/v1/pegawai/[id]` | `GET`, `PATCH`, `DELETE` |
+| `/api/v1/pegawai/[id]/skp` | `GET` |
 | `/api/v1/pegawai/[id]/toggle-active` | `PATCH` |
 | `/api/v1/pegawai` | `GET`, `POST` |
 | `/api/v1/penugasan-target/[id]/revisi/approve` | `POST` |

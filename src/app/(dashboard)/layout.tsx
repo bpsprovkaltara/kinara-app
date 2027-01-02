@@ -10,6 +10,7 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/presentation/components/layout/app-shell";
 import { prisma } from "@/infrastructure/database/prisma/client";
 import { isKetuaOfAnyActiveTim } from "@/application/policies/team-membership";
+import { isSkpSyncEnabled } from "@/shared/config/kipapp-skp-sync";
 import { isMailInboxEnabled } from "@/shared/config/mail-inbox";
 
 /**
@@ -33,7 +34,11 @@ export default async function DashboardLayout({
   const isKetuaTim = pegawaiId ? await isKetuaOfAnyActiveTim(prisma, pegawaiId) : false;
 
   return (
-    <AppShell initialIsKetuaTim={isKetuaTim} kotakMasukEnabled={isMailInboxEnabled()}>
+    <AppShell
+      initialIsKetuaTim={isKetuaTim}
+      kotakMasukEnabled={isMailInboxEnabled()}
+      skpSayaEnabled={isSkpSyncEnabled(session.user?.pegawai?.nip)}
+    >
       {children}
     </AppShell>
   );

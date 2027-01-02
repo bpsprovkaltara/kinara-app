@@ -23,6 +23,8 @@ describe('Halaman kebijakan privasi', () => {
     const bagian = screen.getByRole('heading', { level: 2, name: 'Ekstensi Kinara KIPAPP Bridge' }).parentElement?.textContent ?? '';
     expect(bagian).toContain('tidak pernah dikirim ke Kinara');
     expect(bagian).toContain('hilang saat peramban ditutup');
+    expect(bagian).toContain('hanya SKP triwulan, RK, dan IKI milik Anda sendiri');
+    expect(bagian).toContain('bisa dilihat oleh Anda, Kepala, Bagian Umum, dan Super Admin');
     expect(bagian).toContain('Chrome Web Store User Data Policy');
   });
 

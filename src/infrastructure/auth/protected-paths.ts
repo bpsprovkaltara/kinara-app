@@ -3,7 +3,7 @@
 /** Halaman ber-sesi: semua segmen `app/(dashboard)` dan `app/(mobile)`. */
 const SESSION_PAGE_PREFIXES = [
   '/bahan', '/capaian', '/dashboard', '/delegasi-tugas', '/iku', '/integrasi', '/kegiatan', '/kotak-masuk',
-  '/laporan-bulanan', '/m', '/pegawai', '/proyek', '/rencana-kinerja', '/rk-anggota', '/rk-ketua', '/task', '/tim',
+  '/laporan-bulanan', '/m', '/pegawai', '/proyek', '/rencana-kinerja', '/rk-anggota', '/rk-ketua', '/skp', '/task', '/tim',
 ];
 
 /**

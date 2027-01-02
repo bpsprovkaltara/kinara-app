@@ -6,14 +6,19 @@ import { FirebasePushNotificationSender } from '@/infrastructure/notifications/F
 import { NullPushNotificationSender } from '@/infrastructure/notifications/NullPushNotificationSender';
 import { PrismaNotificationPort } from '@/infrastructure/notifications/PrismaNotificationPort';
 
+/** Firebase bila terpasang, atau pengirim kosong yang aman. */
+export function resolvePushSender() {
+  return process.env.FIREBASE_SERVICE_ACCOUNT
+    ? new FirebasePushNotificationSender(prisma)
+    : new NullPushNotificationSender();
+}
+
 /**
  * Notifier penugasan baru untuk route delegasi aktivitas dan RK Anggota.
  * Nama tetap demi kompatibilitas; kini juga mencatat notifikasi in-app.
  */
 export function resolveAssignmentPushNotifier() {
-  const sender = process.env.FIREBASE_SERVICE_ACCOUNT
-    ? new FirebasePushNotificationSender(prisma)
-    : new NullPushNotificationSender();
+  const sender = resolvePushSender();
   return new AssignmentNotifier(
     new AssignmentInAppNotifier(new PrismaNotificationPort(prisma)),
     new AssignmentPushNotifier(sender),

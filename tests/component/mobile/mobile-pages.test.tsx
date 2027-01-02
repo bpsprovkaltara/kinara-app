@@ -19,9 +19,26 @@ const pagination = (total: number, page = 1, totalPages = 1) => ({
   page, limit: 20, total, totalPages, hasNextPage: page < totalPages, hasPreviousPage: page > 1,
 });
 
+const quarter = Math.floor(today.getMonth() / 3) + 1;
+let skp: 'open' | 'closed' | '403';
+const warning = mock();
+const apiPatch = mock(async () => ({ data: {} }));
 const apiGet = mock(async (path: string, params?: Record<string, string>) => {
+  if (path === '/integrations/kipapp/skp') {
+    const { ApiError } = await import('@/shared/lib/api-client');
+    if (skp === '403') throw new ApiError('Ditutup', 403);
+    return {
+      kirimDibuka: skp === 'open',
+      data: [1, 2, 3, 4].map((triwulan) => ({
+        triwulan, rk: [
+          { id: 'u' + triwulan, jenis: 'UTAMA', nama: 'Laporan ' + triwulan },
+          { id: 't' + triwulan, jenis: 'TAMBAHAN', nama: 'Rapat ' + triwulan },
+        ],
+      })),
+    };
+  }
   if (path !== '/aktivitas') throw new Error(`Permintaan tidak tersedia di tes: ${path}`);
-  if (params?.statusTautan === 'BELUM_TERTAUT') {
+  if (params?.statusTautan === 'BELUM_TERTAUT,TERTAUT_RK_SKP') {
     return { data: [aktivitas('c1', 'Catatan rapat pagi', 'TODO', { code: 'CTT-0001', statusTautan: 'BELUM_TERTAUT' })] };
   }
   if (params?.status === 'IN_PROGRESS') {
@@ -39,7 +56,22 @@ const apiGet = mock(async (path: string, params?: Record<string, string>) => {
 });
 const apiPost = mock(async (_path: string, data: unknown) => ({ data: { id: 'baru', ...(data as object) } }));
 
-mockPageApi({ apiGet, apiPost });
+mockPageApi({ apiGet, apiPost, apiPatch });
+const openBukti = mock();
+mock.module('@/presentation/components/mobile/bukti-dukung-sheet', () => ({
+  useBuktiDukungSheet: () => ({ openBukti, buktiSheet: null }),
+}));
+mock.module('@/presentation/components/mobile/bukti-picker', () => ({
+  BuktiPicker: ({ onPick }: { onPick: (item: { judul: string }) => void }) => (
+    <button type="button" onClick={() => onPick({ judul: 'Foto rapat' })}>Ambil foto</button>
+  ),
+}));
+mock.module('sonner', () => ({ toast: { warning, success: mock(), error: mock() } }));
+mock.module('@/presentation/components/shared/date-field', () => ({
+  DateField: ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
+    <input aria-label="Tanggal" value={value} onChange={(event) => onChange(event.target.value)} />
+  ),
+}));
 mock.module('next-auth/react', () => ({
   useSession: () => ({ status: 'authenticated', data: { user: { pegawai: { id: PEGAWAI_ID, role } } } }),
 }));
@@ -50,6 +82,10 @@ const { default: TugasSayaPage } = await import('@/app/(mobile)/m/tugas/page');
 
 beforeEach(() => {
   role = 'PEGAWAI';
+  skp = 'closed';
+  warning.mockClear();
+  openBukti.mockClear();
+  apiPatch.mockClear();
   apiGet.mockClear();
   apiPost.mockClear();
 });
@@ -70,7 +106,7 @@ describe('halaman mobile Hari ini', () => {
 
     expect(apiGet).toHaveBeenCalledWith('/aktivitas', expect.objectContaining({ pegawaiId: PEGAWAI_ID, status: 'IN_PROGRESS' }));
     // Catatan belum tertaut mengandalkan scope server, sama seperti /task.
-    const catatanCall = apiGet.mock.calls.find(([, params]) => params?.statusTautan === 'BELUM_TERTAUT');
+    const catatanCall = apiGet.mock.calls.find(([, params]) => params?.statusTautan === 'BELUM_TERTAUT,TERTAUT_RK_SKP');
     expect(catatanCall?.[1]?.pegawaiId).toBeUndefined();
   });
 
@@ -95,6 +131,65 @@ describe('halaman mobile Hari ini', () => {
       name: 'Rapat koordinasi SE2026', startDate: tanggal, dueDate: tanggal,
     }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Catat aktivitas' })).toBeNull());
+  });
+
+  async function bukaCatatan() {
+    renderPage(<HariIniPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Catat aktivitas' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Catat aktivitas' }));
+    fireEvent.change(dialog.getByLabelText('Nama aktivitas'), { target: { value: 'Rapat koordinasi' } });
+    return dialog;
+  }
+
+  const label = 'RK di SKP (opsional)';
+  it.each(['closed', '403'] as const)('RK tersembunyi dan tetap bisa mencatat ketika SKP %s', async (mode) => {
+    skp = mode;
+    const dialog = await bukaCatatan();
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/integrations/kipapp/skp', { tahun: String(today.getFullYear()) }));
+    expect(dialog.queryByLabelText(label)).toBeNull();
+    await act(async () => { fireEvent.click(dialog.getByRole('button', { name: 'Simpan' })); });
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1));
+    expect(apiPatch).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('menyimpan sekali dan menutup catatan, tautan RK berhasil %p', async (berhasil) => {
+    skp = 'open';
+    if (!berhasil) apiPatch.mockRejectedValueOnce(new Error('Gagal'));
+    const dialog = await bukaCatatan();
+    const rk = await dialog.findByLabelText(label);
+    expect(within(rk).getByText('Laporan ' + quarter)).toBeTruthy();
+    expect(within(rk).getByText('Tambahan: Rapat ' + quarter)).toBeTruthy();
+    fireEvent.change(rk, { target: { value: 't' + quarter } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Ambil foto' }));
+    const simpan = dialog.getByRole('button', { name: 'Simpan' });
+    fireEvent.click(simpan);
+    await act(async () => { fireEvent.click(simpan); });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Catat aktivitas' })).toBeNull());
+    expect(apiPost).toHaveBeenCalledTimes(1);
+    expect(apiPatch).toHaveBeenCalledWith('/aktivitas/baru/rk-skp', {
+      tahun: today.getFullYear(), triwulan: quarter, rkSkpId: 't' + quarter,
+    });
+    expect(openBukti).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'baru', statusTautan: berhasil ? 'TERTAUT_RK_SKP' : 'BELUM_TERTAUT' }),
+      { judul: 'Foto rapat' },
+    );
+    if (!berhasil) expect(warning).toHaveBeenCalledWith(expect.stringMatching(/tersimpan.*belum tertaut.*Isian kirim/));
+  });
+
+  it('menghapus pilihan saat berganti triwulan meski tanggal dikembalikan', async () => {
+    skp = 'open';
+    const dialog = await bukaCatatan();
+    const rk = await dialog.findByLabelText(label) as HTMLSelectElement;
+    fireEvent.change(rk, { target: { value: 'u' + quarter } });
+    const tanggal = dialog.getByLabelText('Tanggal') as HTMLInputElement;
+    const semula = tanggal.value;
+    fireEvent.change(tanggal, { target: { value: today.getFullYear() + (quarter === 1 ? '-04-01' : '-01-01') } });
+    expect(rk.value).toBe('');
+    fireEvent.change(tanggal, { target: { value: semula } });
+    expect(rk.value).toBe('');
+    await act(async () => { fireEvent.click(dialog.getByRole('button', { name: 'Simpan' })); });
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1));
+    expect(apiPatch).not.toHaveBeenCalled();
   });
 
   it('menyembunyikan Catat aktivitas dari auditor', async () => {

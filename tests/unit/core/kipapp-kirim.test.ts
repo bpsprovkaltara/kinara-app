@@ -3,16 +3,27 @@ import { describe, expect, it } from 'bun:test';
 import {
   computeKipappSegmentPayloadHash,
   deriveKipappDeliveryStatus,
-  evaluateKipappKirimEligibility,
-  planKipappSegments,
+  evaluateKesiapanKirim,
+  isOwnedByPegawaiForKipapp,
+  planKipappSegment,
   resolveAktivitasDateRange,
-  resolveApprovedEvidence,
+  resolveEvidence,
   splitRangeByCalendarQuarter,
+  toTriwulan,
+  triwulanCatatan,
 } from '@/core/services/kipapp-kirim';
 
 const sha256Hex = (value: string) => createHash('sha256').update(value).digest('hex');
 
 describe('kipapp-kirim domain rules', () => {
+  it('hanya menawarkan RK untuk satu triwulan kalender', () => {
+    expect(triwulanCatatan()).toBeNull();
+    expect(triwulanCatatan('2026-04-01')).toEqual({ tahun: 2026, triwulan: 2 });
+    expect(triwulanCatatan('2026-06-30', '2026-04-01')).toEqual({ tahun: 2026, triwulan: 2 });
+    expect(triwulanCatatan('2026-04-01', '2026-03-31')).toBeNull();
+    expect(triwulanCatatan('2027-01-01', '2026-01-01')).toBeNull();
+  });
+
   describe('resolveAktivitasDateRange', () => {
     it('menggunakan [startDate, dueDate] saat keduanya terisi dan valid', () => {
       expect(
@@ -57,274 +68,150 @@ describe('kipapp-kirim domain rules', () => {
   });
 
   describe('splitRangeByCalendarQuarter', () => {
-    it('tidak memecah rentang dalam satu triwulan yang sama', () => {
-      expect(splitRangeByCalendarQuarter('2026-02-01', '2026-02-15')).toEqual([
-        { segmentStart: '2026-02-01', segmentEnd: '2026-02-15' },
-      ]);
+    it.each([
+      ['2026-01-05', '2026-03-31', ['2026-1 2026-01-05..2026-03-31']],
+      ['2026-03-25', '2026-04-05', ['2026-1 2026-03-25..2026-03-31', '2026-2 2026-04-01..2026-04-05']],
+      ['2026-12-30', '2027-01-02', ['2026-4 2026-12-30..2026-12-31', '2027-1 2027-01-01..2027-01-02']],
+      [
+        '2026-06-30',
+        '2026-10-01',
+        ['2026-2 2026-06-30..2026-06-30', '2026-3 2026-07-01..2026-09-30', '2026-4 2026-10-01..2026-10-01'],
+      ],
+      ['2026-05-10', '2026-05-01', []],
+      ['10/05/2026', '2026-05-11', []],
+    ])('%s s.d. %s', (start, end, expected) => {
+      expect(
+        splitRangeByCalendarQuarter(start, end).map(
+          (s) => `${s.tahun}-${s.triwulan} ${s.segmentStart}..${s.segmentEnd}`,
+        ),
+      ).toEqual(expected);
     });
 
-    it('memecah rentang lintas Q1 ke Q2 di batas 31 Maret', () => {
-      expect(splitRangeByCalendarQuarter('2026-03-25', '2026-04-05')).toEqual([
-        { segmentStart: '2026-03-25', segmentEnd: '2026-03-31' },
-        { segmentStart: '2026-04-01', segmentEnd: '2026-04-05' },
-      ]);
-    });
-
-    it('memecah rentang lintas Q2, Q3, dan Q4 di batas 30 Juni dan 30 September', () => {
-      expect(splitRangeByCalendarQuarter('2026-06-28', '2026-10-03')).toEqual([
-        { segmentStart: '2026-06-28', segmentEnd: '2026-06-30' },
-        { segmentStart: '2026-07-01', segmentEnd: '2026-09-30' },
-        { segmentStart: '2026-10-01', segmentEnd: '2026-10-03' },
-      ]);
-    });
-
-    it('memecah rentang lintas tahun di batas 31 Desember', () => {
-      expect(splitRangeByCalendarQuarter('2026-12-28', '2027-01-04')).toEqual([
-        { segmentStart: '2026-12-28', segmentEnd: '2026-12-31' },
-        { segmentStart: '2027-01-01', segmentEnd: '2027-01-04' },
-      ]);
+    it('toTriwulan mengikuti bulan kalender', () => {
+      expect(toTriwulan('2026-09-30')).toEqual({ tahun: 2026, triwulan: 3 });
+      expect(toTriwulan('2026-10-01')).toEqual({ tahun: 2026, triwulan: 4 });
     });
   });
 
-  describe('resolveApprovedEvidence', () => {
-    const opts = { aktivitasId: 'akt-1', appBaseUrl: 'https://kinara.bps.go.id/' };
+  describe('resolveEvidence', () => {
+    const options = { appBaseUrl: 'https://kinara.test/' };
+    const link = (status: string, url: string, extra = {}) => ({ status, url, filePath: null, ...extra });
+    const file = (status: string, filePath: string) => ({ status, url: null, filePath });
 
-    it('mengutamakan URL eksternal dari lampiran APPROVED aktif dan mengabaikan PENDING/REJECTED/terhapus', () => {
-      const result = resolveApprovedEvidence(
-        [
-          { status: 'PENDING', url: 'https://pending.example.com/doc', filePath: null, deletedAt: null },
-          { status: 'REJECTED', url: 'https://rejected.example.com/doc', filePath: null, deletedAt: null },
-          { status: 'APPROVED', url: 'https://deleted.example.com/doc', filePath: null, deletedAt: new Date() },
-          { status: 'APPROVED', url: null, filePath: 'peg-1/laporan.pdf', deletedAt: null },
-          { status: 'APPROVED', url: 'https://drive.google.com/file/d/abc', filePath: null, deletedAt: null },
-        ],
-        opts,
-      );
-
-      expect(result).toEqual({
-        url: 'https://drive.google.com/file/d/abc',
-        hasLocalOnlyEvidence: false,
-        source: 'external',
+    it('urutannya: tautan disetujui, tautan belum diperiksa, lalu berkas Kinara', () => {
+      const approved = link('APPROVED', 'https://drive.test/ok');
+      const pending = link('PENDING', 'https://drive.test/baru');
+      const local = file('APPROVED', '2026/bukti.pdf');
+      expect(resolveEvidence([local, pending, approved], options)).toEqual({
+        url: 'https://drive.test/ok', hasLocalOnlyEvidence: false, hasUncheckedEvidence: false,
+      });
+      expect(resolveEvidence([local, pending], options)).toEqual({
+        url: 'https://drive.test/baru', hasLocalOnlyEvidence: false, hasUncheckedEvidence: true,
+      });
+      expect(resolveEvidence([local], options)).toEqual({
+        url: 'https://kinara.test/api/v1/uploads/2026/bukti.pdf', hasLocalOnlyEvidence: true, hasUncheckedEvidence: false,
+      });
+      expect(resolveEvidence([file('PENDING', '/api/v1/uploads/a.pdf')], options)).toEqual({
+        url: 'https://kinara.test/api/v1/uploads/a.pdf', hasLocalOnlyEvidence: true, hasUncheckedEvidence: true,
       });
     });
 
-    it('fallback ke URL berkas Kinara dengan penanda hasLocalOnlyEvidence=true bila hanya ada berkas lokal APPROVED', () => {
-      const result = resolveApprovedEvidence(
-        [{ status: 'APPROVED', url: null, filePath: 'peg-1/bukti.pdf', deletedAt: null }],
-        opts,
-      );
-
-      expect(result).toEqual({
-        url: 'https://kinara.bps.go.id/api/v1/uploads/peg-1/bukti.pdf',
-        hasLocalOnlyEvidence: true,
-        source: 'local_file',
-      });
-    });
-
-    it('fallback ke URL halaman aktivitas Kinara bila lampiran APPROVED tidak punya url maupun filePath', () => {
-      const result = resolveApprovedEvidence(
-        [{ status: 'APPROVED', url: null, filePath: null, deletedAt: null }],
-        opts,
-      );
-
-      expect(result).toEqual({
-        url: 'https://kinara.bps.go.id/task?aktivitasId=akt-1',
-        hasLocalOnlyEvidence: true,
-        source: 'activity_page',
-      });
-    });
-
-    it('mengembalikan url null tanpa peringatan bila belum ada lampiran APPROVED', () => {
-      const result = resolveApprovedEvidence(
-        [{ status: 'PENDING', url: 'https://drive.google.com/x', filePath: null, deletedAt: null }],
-        opts,
-      );
-
-      expect(result).toEqual({
-        url: null,
-        hasLocalOnlyEvidence: false,
-        source: 'none',
-      });
+    it('bukti yang ditolak, terhapus, atau bukan tautan web tidak pernah dipakai', () => {
+      expect(
+        resolveEvidence(
+          [
+            link('REJECTED', 'https://drive.test/tolak'),
+            link('APPROVED', 'https://drive.test/hapus', { deletedAt: new Date() }),
+            link('APPROVED', 'javascript:alert(1)'),
+          ],
+          options,
+        ),
+      ).toEqual({ url: null, hasLocalOnlyEvidence: false, hasUncheckedEvidence: false });
     });
   });
 
-  describe('payloadHash, status derivation, dan segment planning', () => {
-    const seg1 = { segmentStart: '2026-03-25', segmentEnd: '2026-03-31' };
-    const seg2 = { segmentStart: '2026-04-01', segmentEnd: '2026-04-05' };
+  it('payloadHash berubah untuk setiap isi yang dikirim', () => {
+    const base = {
+      title: 'Rapat', segmentStart: '2026-10-01', segmentEnd: '2026-10-02', kipappRkId: '21',
+      buktiDukungUrl: null, capaian: 'Rapat', progres: 100, masukCapaianSkp: false,
+    };
+    const hash = (extra: Partial<Parameters<typeof computeKipappSegmentPayloadHash>[0]> = {}) =>
+      computeKipappSegmentPayloadHash({ ...base, ...extra }, sha256Hex);
+    const changed = [
+      hash(), hash({ title: 'Lain' }), hash({ segmentStart: '2026-10-02' }), hash({ segmentEnd: '2026-10-03' }),
+      hash({ kipappRkId: '22' }), hash({ buktiDukungUrl: 'https://x.test' }), hash({ capaian: 'Notula' }),
+      hash({ progres: 50 }), hash({ masukCapaianSkp: true }),
+    ];
+    expect(new Set(changed).size).toBe(changed.length);
+    expect(hash({ title: ' Rapat ' })).toBe(hash());
+  });
 
-    const hash1 = computeKipappSegmentPayloadHash(
-      {
-        title: 'Survei Susenas',
-        description: 'Pengolahan data',
-        segmentStart: seg1.segmentStart,
-        segmentEnd: seg1.segmentEnd,
-        kipappRkId: 'rk-99',
-        buktiDukungUrl: 'https://drive.google.com/file/d/1',
-      },
-      sha256Hex,
-    );
-    const hash2 = computeKipappSegmentPayloadHash(
-      {
-        title: 'Survei Susenas',
-        description: 'Pengolahan data',
-        segmentStart: seg2.segmentStart,
-        segmentEnd: seg2.segmentEnd,
-        kipappRkId: 'rk-99',
-        buktiDukungUrl: 'https://drive.google.com/file/d/1',
-      },
-      sha256Hex,
-    );
+  describe('rencana dan status per triwulan', () => {
+    const receipt = (triwulan: number, extra = {}) => ({
+      tahun: 2026, triwulan, externalId: `keg-${triwulan}`, payloadHash: 'h', sentAt: new Date(),
+      perluDicek: false, dikirimDinilai: false, ...extra,
+    });
+    const q = (triwulan: number, payloadHash: string | null = 'h') => ({ tahun: 2026, triwulan, payloadHash });
 
-    it('payloadHash deterministik dan berubah saat konten berubah', () => {
-      const sameHash = computeKipappSegmentPayloadHash(
-        {
-          title: 'Survei Susenas',
-          description: 'Pengolahan data',
-          segmentStart: seg1.segmentStart,
-          segmentEnd: seg1.segmentEnd,
-          kipappRkId: 'rk-99',
-          buktiDukungUrl: 'https://drive.google.com/file/d/1',
-        },
-        sha256Hex,
-      );
-      const changedHash = computeKipappSegmentPayloadHash(
-        {
-          title: 'Survei Susenas (Revisi)',
-          description: 'Pengolahan data',
-          segmentStart: seg1.segmentStart,
-          segmentEnd: seg1.segmentEnd,
-          kipappRkId: 'rk-99',
-          buktiDukungUrl: 'https://drive.google.com/file/d/1',
-        },
-        sha256Hex,
-      );
-
-      expect(hash1).toBe(sameHash);
-      expect(hash1).not.toBe(changedHash);
+    it.each([
+      ['tanpa resi', undefined, 'create'],
+      ['gagal kirim pertama', receipt(1, { externalId: null, sentAt: null }), 'create'],
+      ['sama', receipt(1), 'skip'],
+      ['isi berubah', receipt(1, { payloadHash: 'lama' }), 'update'],
+      ['belum pasti', receipt(1, { externalId: null, perluDicek: true }), 'check'],
+      ['sudah dikirim untuk dinilai', receipt(1, { payloadHash: 'lama', dikirimDinilai: true }), 'skip'],
+    ] as const)('aksi untuk resi %s', (_label, row, action) => {
+      expect(planKipappSegment('h', row)).toBe(action);
     });
 
-    it('belum ada resi terkirim → belum_dikirim dan semua segmen create', () => {
-      const expected = [
-        { ...seg1, payloadHash: hash1 },
-        { ...seg2, payloadHash: hash2 },
-      ];
-      expect(deriveKipappDeliveryStatus(expected, [])).toBe('belum_dikirim');
-      expect(planKipappSegments(expected, [])).toEqual([
-        { ...seg1, payloadHash: hash1, action: 'create', externalId: null },
-        { ...seg2, payloadHash: hash2, action: 'create', externalId: null },
-      ]);
-    });
-
-    it('gagal parsial segmen 2 → perlu_kirim_ulang, segmen 1 skip dan segmen 2 create', () => {
-      const expected = [
-        { ...seg1, payloadHash: hash1 },
-        { ...seg2, payloadHash: hash2 },
-      ];
-      const receipts = [
-        {
-          ...seg1,
-          externalId: 'keg-101',
-          payloadHash: hash1,
-          sentAt: new Date('2026-04-06T01:00:00Z'),
-          lastError: null,
-        },
-        {
-          ...seg2,
-          externalId: null,
-          payloadHash: hash2,
-          sentAt: null,
-          lastError: 'Timeout KIPAPP',
-        },
-      ];
-
-      expect(deriveKipappDeliveryStatus(expected, receipts)).toBe('perlu_kirim_ulang');
-      expect(planKipappSegments(expected, receipts)).toEqual([
-        { ...seg1, payloadHash: hash1, action: 'skip', externalId: 'keg-101' },
-        { ...seg2, payloadHash: hash2, action: 'create', externalId: null },
-      ]);
-    });
-
-    it('semua segmen terkirim dengan hash cocok → terkirim dan semua skip', () => {
-      const expected = [
-        { ...seg1, payloadHash: hash1 },
-        { ...seg2, payloadHash: hash2 },
-      ];
-      const receipts = [
-        { ...seg1, externalId: 'keg-101', payloadHash: hash1, sentAt: new Date(), lastError: null },
-        { ...seg2, externalId: 'keg-102', payloadHash: hash2, sentAt: new Date(), lastError: null },
-      ];
-
-      expect(deriveKipappDeliveryStatus(expected, receipts)).toBe('terkirim');
-      expect(planKipappSegments(expected, receipts).every((s) => s.action === 'skip')).toBe(true);
-    });
-
-    it('konten berubah setelah terkirim → perlu_kirim_ulang dan action update mempertahankan externalId', () => {
-      const updatedHash1 = computeKipappSegmentPayloadHash(
-        {
-          title: 'Survei Susenas Final',
-          description: 'Pengolahan data',
-          segmentStart: seg1.segmentStart,
-          segmentEnd: seg1.segmentEnd,
-          kipappRkId: 'rk-99',
-          buktiDukungUrl: 'https://drive.google.com/file/d/1',
-        },
-        sha256Hex,
-      );
-      const expected = [{ ...seg1, payloadHash: updatedHash1 }];
-      const receipts = [
-        { ...seg1, externalId: 'keg-101', payloadHash: hash1, sentAt: new Date(), lastError: null },
-      ];
-
-      expect(deriveKipappDeliveryStatus(expected, receipts)).toBe('perlu_kirim_ulang');
-      expect(planKipappSegments(expected, receipts)).toEqual([
-        { ...seg1, payloadHash: updatedHash1, action: 'update', externalId: 'keg-101' },
-      ]);
+    it.each([
+      ['belum_dikirim', [q(1)], []],
+      ['belum_dikirim', [q(1)], [receipt(1, { externalId: null, sentAt: null })]],
+      ['terkirim', [q(1), q(2)], [receipt(1), receipt(2)]],
+      ['perlu_kirim_ulang', [q(1), q(2)], [receipt(1)]],
+      ['perlu_kirim_ulang', [q(1, 'baru')], [receipt(1)]],
+      ['perlu_kirim_ulang', [q(1, null)], [receipt(1)]],
+      ['perlu_kirim_ulang', [q(2)], [receipt(1), receipt(2)]],
+      ['terkirim', [q(2)], [receipt(1, { dikirimDinilai: true }), receipt(2)]],
+      ['perlu_dicek', [q(1), q(2)], [receipt(1), receipt(2, { externalId: null, perluDicek: true })]],
+    ] as const)('status %s', (status, expected, receipts) => {
+      expect(deriveKipappDeliveryStatus(expected, receipts)).toBe(status);
     });
   });
 
-  describe('evaluateKipappKirimEligibility', () => {
-    const baseAktivitas = {
-      id: 'akt-1',
-      status: 'DONE',
-      deletedAt: null,
-      pegawaiId: null,
-      startDate: new Date('2026-03-01T00:00:00Z'),
-      dueDate: new Date('2026-03-10T00:00:00Z'),
-      completedAt: null,
-      rkAnggota: {
-        deletedAt: null,
-        anggota: [{ pegawaiId: 'peg-1', kipappRkId: 'rk-kipapp-1', deletedAt: null }],
-      },
+  describe('kepemilikan dan kesiapan', () => {
+    const note = { status: 'IN_PROGRESS', rkAnggotaId: null, pegawaiId: 'saya', dueDate: '2026-10-05' };
+    const team = {
+      status: 'IN_PROGRESS', rkAnggotaId: 'rk', pegawaiId: 'pencatat', dueDate: '2026-10-05',
+      rkAnggota: { deletedAt: null, anggota: [{ pegawaiId: 'saya' }, { pegawaiId: 'keluar', deletedAt: new Date() }] },
     };
 
-    it('layak untuk aktivitas DONE milik sendiri yang tertaut RK aktif ber-kipappRkId dengan tanggal valid', () => {
-      const res = evaluateKipappKirimEligibility(baseAktivitas, 'peg-1');
-      expect(res).toEqual({
-        eligible: true,
-        kipappRkId: 'rk-kipapp-1',
-        dateRange: { start: '2026-03-01', end: '2026-03-10' },
-        reason: null,
-      });
+    it('catatan milik pencatatnya; aktivitas RK tim milik setiap anggota aktif, bukan pencatatnya', () => {
+      expect(isOwnedByPegawaiForKipapp(note, 'saya')).toBe(true);
+      expect(isOwnedByPegawaiForKipapp(note, 'lain')).toBe(false);
+      expect(isOwnedByPegawaiForKipapp(team, 'saya')).toBe(true);
+      expect(isOwnedByPegawaiForKipapp(team, 'pencatat')).toBe(false);
+      expect(isOwnedByPegawaiForKipapp(team, 'keluar')).toBe(false);
     });
 
-    it('tidak layak jika status bukan DONE, bukan milik sendiri, RK tanpa kipappRkId, atau tanpa tanggal', () => {
-      expect(evaluateKipappKirimEligibility({ ...baseAktivitas, status: 'IN_PROGRESS' }, 'peg-1').eligible).toBe(false);
-      expect(evaluateKipappKirimEligibility(baseAktivitas, 'peg-other').eligible).toBe(false);
-      expect(
-        evaluateKipappKirimEligibility(
-          {
-            ...baseAktivitas,
-            rkAnggota: { deletedAt: null, anggota: [{ pegawaiId: 'peg-1', kipappRkId: null, deletedAt: null }] },
-          },
-          'peg-1',
-        ).eligible,
-      ).toBe(false);
-      expect(
-        evaluateKipappKirimEligibility(
-          { ...baseAktivitas, startDate: null, dueDate: null, completedAt: null },
-          'peg-1',
-        ).eligible,
-      ).toBe(false);
+    it('siap bila ditandai pemilik atau DONE dari ketua, tanpa menunggu persetujuan usulan', () => {
+      expect(evaluateKesiapanKirim(team, 'saya', true).ready).toBe(true);
+      expect(evaluateKesiapanKirim({ ...team, status: 'DONE' }, 'saya', false).ready).toBe(true);
+      expect(evaluateKesiapanKirim({ ...team, approvalStatus: 'DIUSULKAN' }, 'saya', true).ready).toBe(true);
+    });
+
+    it.each([
+      ['belum ditandai', note, false, /siap kirim/],
+      ['DONE otomatis dari sistem', { ...team, status: 'DONE', autoAssessedAt: new Date() }, false, /siap kirim/],
+      ['usulan ditolak', { ...team, approvalStatus: 'DITOLAK' }, true, /ditolak/],
+      ['tanpa tanggal', { ...note, dueDate: null }, true, /tanggal/],
+      ['milik orang lain', { ...note, pegawaiId: 'lain' }, true, /pemilik/],
+      ['terhapus', { ...note, deletedAt: new Date() }, true, /dihapus/],
+      ['RK tim diarsipkan', { ...team, pegawaiId: 'saya', rkAnggota: { deletedAt: new Date(), anggota: [] } }, true, /diarsipkan/],
+    ])('tidak siap: %s', (_label, aktivitas, siapKirim, reason) => {
+      const result = evaluateKesiapanKirim(aktivitas, 'saya', siapKirim);
+      expect(result.ready).toBe(false);
+      expect(result.reason).toMatch(reason);
     });
   });
 });

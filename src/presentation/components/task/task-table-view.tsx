@@ -57,6 +57,7 @@ import { TimGroupHeader } from "@/presentation/components/task/tim-group-header"
 import { getTeamColor } from "@/shared/utils/team-color";
 import { JENIS_TASK_LABELS } from "@/shared/constants/task.constants";
 import { shouldShowMineBadge } from "@/presentation/components/task/task-ownership";
+import { labelTriwulan } from "@/core/services/kipapp-kirim";
 import { TaskKipappDeliveryCell } from "@/presentation/components/task/task-kipapp-delivery-cell";
 
 type AktivitasStatus =
@@ -108,8 +109,18 @@ export interface TaskTableViewProps {
   allowMemberLink?: boolean;
   /** Handler kirim satu pelaksanaan ke KIPAPP (Spec #143). */
   onKirimKipapp?: (taskId: string) => void;
-  /** ID aktivitas yang sedang diproses kirim ke KIPAPP. */
-  sendingKipappTaskId?: string | null;
+  /** Tandai satu aktivitas siap kirim. */
+  onSiapKirimKipapp?: (taskId: string) => void;
+  /** Buka isian kirim satu aktivitas. */
+  onIsianKipapp?: (taskId: string) => void;
+  /** Kiriman atau penyimpanan isian sedang berjalan. */
+  isKipappBusy?: boolean;
+}
+
+interface RkSkpTertaut {
+  tahun: number;
+  triwulan: number;
+  rkSkp: { id: string; nama: string; rkAnggotaId: string | null };
 }
 
 function TautkanRkControl({
@@ -220,8 +231,7 @@ function renderTaskRow(
   onLinkRk?: (taskId: string, rkAnggotaId: string) => Promise<void>,
   linkingTaskId?: string | null,
   allowMemberLink = false,
-  onKirimKipapp?: (taskId: string) => void,
-  sendingKipappTaskId?: string | null,
+  kipapp: Pick<TaskTableViewProps, "onKirimKipapp" | "onSiapKirimKipapp" | "onIsianKipapp" | "isKipappBusy"> = {},
 ) {
   const pelaksana = getPelaksana(task);
   const kegiatan = kegiatanList.find((k: any) => k.id === task.kegiatanId);
@@ -240,6 +250,12 @@ function renderTaskRow(
   });
 
   const tautanBadge = getStatusTautanBadge(task.statusTautan);
+  const rkSkp: RkSkpTertaut[] = task.tautanRkSkp ?? [];
+  // Catatan pada RK Utama boleh pindah ke RK tim begitu semua pasangannya dikonfirmasi sama.
+  const rkTimPasangan =
+    rkSkp.length > 0 && rkSkp.every((item) => item.rkSkp.rkAnggotaId === rkSkp[0].rkSkp.rkAnggotaId)
+      ? rkSkp[0].rkSkp.rkAnggotaId
+      : null;
 
   // Warna spine kiri — netral bila tidak ada tim
   const spineClass = tim
@@ -299,6 +315,26 @@ function renderTaskRow(
             pending={linkingTaskId === task.id}
             onLink={(rkAnggotaId) => void onLinkRk(task.id, rkAnggotaId)}
           />
+        ) : rkSkp.length > 0 ? (
+          <div className="min-w-24 space-y-1.5">
+            {rkSkp.map((item) => (
+              <ClampedText key={`${item.tahun}-${item.triwulan}`} textClassName="text-sm text-content-secondary">
+                {`${labelTriwulan(item)}: ${item.rkSkp.nama}`}
+              </ClampedText>
+            ))}
+            {onLinkRk && rkTimPasangan && task.pegawaiId === currentPegawaiId && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-8"
+                disabled={linkingTaskId === task.id}
+                onClick={() => void onLinkRk(task.id, rkTimPasangan)}
+              >
+                Pindahkan ke RK tim
+              </Button>
+            )}
+          </div>
         ) : (
           <ClampedText className="min-w-24" textClassName="text-sm text-content-secondary">
             {kegiatan?.name ?? "-"}
@@ -363,9 +399,10 @@ function renderTaskRow(
           taskId={task.id}
           taskName={task.name}
           delivery={task.kipappDelivery}
-          onKirim={onKirimKipapp}
-          isSending={sendingKipappTaskId === task.id}
-          disabled={Boolean(sendingKipappTaskId && sendingKipappTaskId !== task.id)}
+          onKirim={kipapp.onKirimKipapp}
+          onSiapKirim={kipapp.onSiapKirimKipapp}
+          onIsian={kipapp.onIsianKipapp}
+          disabled={kipapp.isKipappBusy}
         />
       </TableCell>
       {/* Menempel di kanan: di layar laptop kolom ini jatuh di luar area gulir tabel.
@@ -447,7 +484,9 @@ export function TaskTableView({
   linkingTaskId,
   allowMemberLink = false,
   onKirimKipapp,
-  sendingKipappTaskId,
+  onSiapKirimKipapp,
+  onIsianKipapp,
+  isKipappBusy,
 }: TaskTableViewProps) {
   const inlineMode = !!onInlineCreate;
 
@@ -462,6 +501,8 @@ export function TaskTableView({
       return next;
     });
   }
+
+  const kipapp = { onKirimKipapp, onSiapKirimKipapp, onIsianKipapp, isKipappBusy };
 
   // Kelompokkan tasks berdasarkan tim bila mode aktif
   const groupedTasks = useMemo(() => {
@@ -590,8 +631,7 @@ export function TaskTableView({
                         onLinkRk,
                         linkingTaskId,
                         allowMemberLink,
-                        onKirimKipapp,
-                        sendingKipappTaskId,
+                        kipapp,
                       ),
                     )}
                   </TimGroupHeader>
@@ -612,8 +652,7 @@ export function TaskTableView({
                   onLinkRk,
                   linkingTaskId,
                   allowMemberLink,
-                  onKirimKipapp,
-                  sendingKipappTaskId,
+                  kipapp,
                 ),
               )}
         </TableBody>

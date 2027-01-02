@@ -119,7 +119,11 @@ export default function KebijakanPrivasiPage() {
           <li>
             <strong>Data kinerja.</strong> Saat Anda menekan tombol impor, data tim, proyek, dan rencana kinerja yang
             boleh dilihat akun KIPAPP Anda dikirim ke Kinara dan disimpan di sana. Data itu memuat nama, NIP, dan jabatan
-            anggotanya.
+            anggotanya. Saat Anda menekan Sinkron SKP, hanya SKP triwulan, RK, dan IKI milik Anda sendiri yang dikirim dan
+            disimpan. Di Kinara, SKP itu bisa dilihat oleh Anda, Kepala, Bagian Umum, dan Super Admin. Saat Anda menekan
+            Kirim, aktivitas Anda (judul, tanggal, capaian, progres, dan tautan bukti dukung) disimpan ke SKP Anda di
+            KIPAPP, dan Kinara mencatat resinya. RK Tambahan, IKI, dan penghapusan juga hanya dijalankan di KIPAPP saat
+            Anda menekan tombolnya. Kinara tidak pernah mengirim SKP Anda untuk dinilai.
           </li>
         </ul>
         <p>

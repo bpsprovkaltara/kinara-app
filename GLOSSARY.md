@@ -32,19 +32,51 @@ Menautkan aktivitas belum tertaut, atau aktivitas yang perlu tautan ulang, ke RK
 _Avoid_: sinkron ulang, impor ulang
 
 **Pelaksanaan**:
-Satu aktivitas Kinara yang disampaikan ke KIPAPP. Boleh mencakup rentang tanggal.
+Satu aktivitas Kinara yang disampaikan ke KIPAPP. Boleh mencakup rentang tanggal; KIPAPP menyimpannya satu per triwulan.
 _Avoid_: entri harian, baris triwulan
 
 **Impor**:
 Masuknya susunan tim, proyek, dan RK dari KIPAPP ke Kinara.
 _Avoid_: sinkron, tarik
 
+**Sinkron SKP**:
+Pengambilan SKP, RK, dan IKI milik pegawai sendiri dari KIPAPP. Tidak mengubah tim, proyek, atau RK tim.
+_Avoid_: impor, impor SKP
+
+**RK SKP**:
+RK di dalam SKP satu pegawai untuk satu triwulan.
+_Avoid_: RK Anggota
+
+**Tertaut ke RK SKP**:
+Aktivitas tanpa RK Anggota yang menunjuk RK SKP pemiliknya. Bukan "belum tertaut", dan tidak terlihat oleh ketua tim.
+
+**Pasangan RK**:
+RK Utama dan RK Anggota yang dinyatakan sama oleh pegawai untuk satu triwulan.
+_Avoid_: tautan, sinkron RK
+
+**RK Utama**:
+RK SKP yang disalin dari RK tim di KIPAPP.
+
+**RK Tambahan**:
+RK SKP yang ditulis pegawai sendiri, tanpa tim dan tanpa proyek.
+
+**IKI**:
+Ukuran keberhasilan sebuah RK SKP beserta targetnya.
+_Avoid_: IKU
+
 **Kirim**:
-Saat pelaksanaan disampaikan ke KIPAPP. Identitas triwulan KIPAPP dihitung pada saat itu dan tidak disimpan di Kinara.
+Saat pelaksanaan disampaikan ke KIPAPP. Pembagian per triwulan dihitung pada saat itu dari tanggal aktivitas.
 _Avoid_: impor, sinkron
 
+**Siap kirim**:
+Tanda dari pegawai bahwa aktivitasnya boleh dikirim ke KIPAPP. Bukan penilaian dan bukan status selesai.
+_Avoid_: selesai, disetujui
+
+**Resi**:
+Catatan Kinara bahwa satu pegawai sudah mengirim satu aktivitas untuk satu triwulan.
+
 **Belum dikirim**:
-Pelaksanaan dari aktivitas selesai yang belum pernah disampaikan ke KIPAPP.
+Aktivitas siap kirim yang belum pernah disampaikan ke KIPAPP.
 
 **Terkirim**:
 Pelaksanaan yang seluruh rentang tanggalnya sudah disampaikan ke KIPAPP dan belum berubah sejak pengiriman terakhir.
@@ -52,6 +84,14 @@ _Avoid_: tersinkron
 
 **Perlu kirim ulang**:
 Pelaksanaan yang pernah dikirim ke KIPAPP, tetapi aktivitasnya berubah sesudah pengiriman atau baru sebagian rentang tanggalnya yang masuk.
+
+**Perlu dicek**:
+Kiriman yang hasilnya belum pasti: KIPAPP mungkin sudah menyimpannya, mungkin belum.
+_Avoid_: gagal
+
+**Kirim untuk dinilai**:
+Penyerahan SKP triwulan kepada penilai. Hanya dilakukan di KIPAPP.
+_Avoid_: Kirim
 
 **Usulan**:
 Aktivitas bottom-up yang menunggu persetujuan ketua sebelum menjadi pekerjaan.

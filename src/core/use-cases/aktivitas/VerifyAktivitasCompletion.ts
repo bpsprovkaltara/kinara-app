@@ -64,6 +64,8 @@ export class VerifyAktivitasCompletionUseCase {
         rentangNilai: penilaian.rentangNilai,
         dinilaiById: penilaian.dinilaiById,
         dinilaiAt: new Date(),
+        // Penilaian ketua menggantikan penilaian sistem sebelumnya.
+        autoAssessedAt: null,
       });
       return ok({ aktivitas: updated, outcome: 'DONE' as const });
     } catch (e) {

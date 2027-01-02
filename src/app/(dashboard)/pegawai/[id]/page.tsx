@@ -44,6 +44,8 @@ import { PegawaiKepegawaianTab } from "@/presentation/components/pegawai/pegawai
 import { PegawaiEditForm } from "@/presentation/components/pegawai/pegawai-edit-form";
 import { EditPegawaiModal } from "@/presentation/components/pegawai/edit-pegawai-modal";
 import { isSuperAdminRole } from "@/shared/constants/role.constants";
+import { PegawaiSkpTab } from "@/presentation/components/pegawai/pegawai-skp-tab";
+import { isSkpBelumDibuka, useSkpPegawai, useTahunSkp } from "@/presentation/hooks/use-skp-saya";
 import { useMenaraSyncStatus } from "@/presentation/hooks/use-menara-sync";
 
 export default function PegawaiDetailPage() {
@@ -72,6 +74,10 @@ export default function PegawaiDetailPage() {
   const { data: pegawaiRes, isLoading, isError } = usePegawai(id);
   const { data: syncResponse } = useMenaraSyncStatus(true);
   const { data: listData } = usePegawaiList({ status: "AKTIF", limit: "100" });
+
+  const tahunSkp = useTahunSkp();
+  const skpQuery = useSkpPegawai(id, tahunSkp.tahun);
+  const skpDibuka = !isSkpBelumDibuka(skpQuery.error);
 
   const pegawaiList = listData?.data || [];
 
@@ -161,10 +167,12 @@ export default function PegawaiDetailPage() {
           <TabsList>
             <TabsTrigger value="info">Informasi</TabsTrigger>
             <TabsTrigger value="kepegawaian">Kepegawaian</TabsTrigger>
+            {skpDibuka && <TabsTrigger value="skp">SKP</TabsTrigger>}
           </TabsList>
 
           <PegawaiInfoTab pegawai={pegawai} />
           <PegawaiKepegawaianTab pegawai={pegawai} />
+          {skpDibuka && <PegawaiSkpTab tahunSkp={tahunSkp} query={skpQuery} />}
         </Tabs>
 
         {syncResponse?.data?.readOnly === true ? (

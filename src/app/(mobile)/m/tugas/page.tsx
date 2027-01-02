@@ -87,6 +87,7 @@ export default function MobileTugasSayaPage() {
         emptyText="Tidak ada tugas dengan status ini."
         today={today}
         onOpenBukti={openBukti}
+        readOnly={readOnly}
       />
 
       {pagination && pagination.totalPages > 1 ? (

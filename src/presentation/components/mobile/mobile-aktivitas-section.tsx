@@ -10,6 +10,7 @@ import {
   MobileAktivitasCard,
   type MobileAktivitasItem,
 } from "./mobile-aktivitas-card";
+import { useSimpanIsianKirim } from "@/presentation/hooks/use-kipapp-kirim";
 import { cn } from "@/shared/utils/cn";
 import { FADE_IN_DOWN, staggerStyle } from "@/presentation/components/shared/motion";
 
@@ -23,6 +24,8 @@ interface MobileAktivitasSectionProps {
   /** `null` sebelum hidrasi: label tenggat disembunyikan dulu. */
   today: Date | null;
   onOpenBukti: (item: MobileAktivitasItem) => void;
+  /** Auditor atau sesi yang belum siap: tanda siap kirim disembunyikan. */
+  readOnly: boolean;
   action?: React.ReactNode;
 }
 
@@ -35,8 +38,10 @@ export function MobileAktivitasSection({
   emptyText,
   today,
   onOpenBukti,
+  readOnly,
   action,
 }: MobileAktivitasSectionProps) {
+  const simpanIsian = useSimpanIsianKirim();
   return (
     <section aria-label={title} className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
@@ -62,7 +67,17 @@ export function MobileAktivitasSection({
           {items.map((item, index) => (
             // Kartu memudar + turun 4px bertahap (40ms per item, maksimal 6 item).
             <li key={item.id} className={cn(FADE_IN_DOWN, "fill-mode-backwards")} style={staggerStyle(index)}>
-              <MobileAktivitasCard item={item} today={today} onOpenBukti={onOpenBukti} />
+              <MobileAktivitasCard
+                item={item}
+                today={today}
+                onOpenBukti={onOpenBukti}
+                onSiapKirim={
+                  readOnly
+                    ? undefined
+                    : (siapKirim) => simpanIsian.mutate({ aktivitasId: item.id, isian: { siapKirim } })
+                }
+                isSiapKirimPending={simpanIsian.isPending}
+              />
             </li>
           ))}
         </ul>

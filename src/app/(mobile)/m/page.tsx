@@ -3,7 +3,7 @@
 /**
  * Modul: Halaman: /m (Hari ini)
  * Tanggung jawab: Beranda aplikasi mobile — catat aktivitas harian, catatan
- * terbaru yang belum tertaut, dan tugas yang sedang dikerjakan atau perlu revisi.
+ * terbaru yang belum tertaut ke RK tim, dan tugas yang sedang dikerjakan atau perlu revisi.
  */
 
 import { useEffect, useState } from "react";
@@ -43,7 +43,7 @@ export default function MobileHariIniPage() {
   // Scope server membatasi aktivitas belum tertaut ke milik pegawai sendiri,
   // jadi daftar ini tidak memfilter pegawaiId (sama dengan /task).
   const catatan = useAktivitasList(
-    { statusTautan: "BELUM_TERTAUT", limit: SECTION_LIMIT },
+    { statusTautan: "BELUM_TERTAUT,TERTAUT_RK_SKP", limit: SECTION_LIMIT },
     { enabled },
   );
   const berjalan = useAktivitasList(
@@ -81,6 +81,7 @@ export default function MobileHariIniPage() {
           emptyText=""
           today={today}
           onOpenBukti={openBukti}
+          readOnly={readOnly}
         />
       ) : null}
 
@@ -93,6 +94,7 @@ export default function MobileHariIniPage() {
         emptyText="Belum ada tugas yang sedang dikerjakan."
         today={today}
         onOpenBukti={openBukti}
+        readOnly={readOnly}
         action={
           <Link href={`${MOBILE_BASE_PATH}/tugas`} className="text-body-sm font-medium text-content-brand">
             Semua tugas
@@ -109,6 +111,7 @@ export default function MobileHariIniPage() {
         emptyText="Belum ada catatan. Ketuk Catat aktivitas untuk menambah."
         today={today}
         onOpenBukti={openBukti}
+        readOnly={readOnly}
       />
 
       {!readOnly && today ? (
@@ -117,7 +120,7 @@ export default function MobileHariIniPage() {
           onOpenChange={setCatatOpen}
           defaultTanggal={toLocalIsoDate(today)}
           onSavedWithBukti={(aktivitas, bukti) =>
-            openBukti({ ...aktivitas, statusTautan: "BELUM_TERTAUT", pegawaiId }, bukti)
+            openBukti({ ...aktivitas, statusTautan: aktivitas.statusTautan ?? "BELUM_TERTAUT", pegawaiId }, bukti)
           }
         />
       ) : null}

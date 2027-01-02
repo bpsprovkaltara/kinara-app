@@ -54,9 +54,13 @@ function panjangkan(value: unknown, aktif: boolean): void {
   const row = value as Baris;
   if (aktif && typeof row.code === 'string' && typeof row.name === 'string') row.name += TAMBAHAN;
   if (aktif && typeof row.judul === 'string') row.judul += TAMBAHAN;
-  // Status kirim KIPAPP terlebar: lencana, tombol, dan peringatan bukti lokal.
-  if (aktif && row.kipappDelivery) {
-    row.kipappDelivery = { ...row.kipappDelivery, eligible: true, status: 'perlu_kirim_ulang', hasLocalOnlyEvidence: true };
+  // Saklar Kirim mati di server uji, jadi status kirim terlebar diisi di sini: lencana, tombol, dan peringatan bukti.
+  if (aktif && typeof row.statusTautan === 'string') {
+    row.kipappDelivery = {
+      eligible: true, ineligibilityReason: null, status: 'perlu_kirim_ulang', siapKirim: true, bisaDitandai: true,
+      isian: { capaian: null, progres: 100, masukCapaianSkp: false }, hasLocalOnlyEvidence: true, hasUncheckedEvidence: true,
+      dikirimDinilai: false, triwulan: [],
+    };
   }
   Object.values(row).forEach((child) => panjangkan(child, aktif));
 }

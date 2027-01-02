@@ -69,6 +69,12 @@ export interface AktivitasProps {
     name: string;
     proyekId: string;
   };
+  /** Tautan aktif ke RK di SKP pemilik, paling banyak satu per triwulan (spec #223). */
+  tautanRkSkp?: Array<{
+    tahun: number;
+    triwulan: number;
+    rkSkp: { id: string; nama: string; jenis: 'UTAMA' | 'TAMBAHAN'; rkAnggotaId: string | null };
+  }>;
 }
 
 export class Aktivitas {
@@ -106,6 +112,7 @@ export class Aktivitas {
     return resolveStatusTautan({
       rkAnggotaId: this.props.rkAnggotaId,
       rkAnggotaDeletedAt: this.props.rkAnggota?.deletedAt,
+      tertautRkSkp: this.tautanRkSkp.length > 0,
     });
   }
   get kegiatanId() {
@@ -218,6 +225,9 @@ export class Aktivitas {
   }
   get kegiatan() {
     return this.props.kegiatan;
+  }
+  get tautanRkSkp() {
+    return this.props.tautanRkSkp ?? [];
   }
 
   update(updates: Partial<Omit<AktivitasProps, 'id' | 'createdAt'>>): Aktivitas {

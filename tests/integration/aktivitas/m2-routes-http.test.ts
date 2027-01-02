@@ -99,6 +99,7 @@ describe('POST /api/v1/aktivitas (M2)', () => {
     expect(status).toBe(201);
     expect(json.data).toMatchObject({
       rkAnggotaId: null,
+      kegiatanId: null,
       pegawaiId: owner.id,
       origin: 'BOTTOM_UP',
       code: 'CTT-0001',
@@ -150,6 +151,7 @@ describe('POST /api/v1/aktivitas (M2)', () => {
     const { status, json } = await call(listPOST, 'POST', '/api/v1/aktivitas', owner, { name: 'Aktivitas Test M2 http tertaut', rkAnggotaId, kegiatanId });
     expect(status).toBe(201);
     expect(json.data.rkAnggotaId).toBe(rkAnggotaId);
+    expect(json.data.kegiatanId).toBe(kegiatanId);
     expect(json.data.statusTautan).toBe('TERTAUT');
   });
 });

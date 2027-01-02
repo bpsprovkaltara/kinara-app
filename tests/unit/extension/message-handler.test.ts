@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, mock } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -6,9 +6,33 @@ import {
   KIPAPP_BRIDGE_PROTOCOL_VERSION,
   KIPAPP_EXTENSION_VERSION,
 } from '@/shared/kipapp-bridge/protocol';
+import type { KipappAdapter } from '../../../extension/src/kipapp-adapter';
 import { createExtensionMessageHandler } from '../../../extension/src/message-handler';
 
 describe('extension background message handler', () => {
+  it('FETCH_OWN_SKP: memvalidasi tahun lalu meneruskan hanya tahun ke adapter', async () => {
+    const fetchOwnSkp = mock(async ({ tahun }: { tahun: number }) => ({ ok: true as const, data: { tahun, skp: [] } }));
+    const handle = createExtensionMessageHandler({
+      version: KIPAPP_EXTENSION_VERSION,
+      protocolVersion: KIPAPP_BRIDGE_PROTOCOL_VERSION,
+      capabilities: ['PING', 'FETCH_OWN_SKP'],
+      allowedOrigins: DEFAULT_ALLOWED_KINARA_ORIGINS,
+      kipappAdapter: { fetchOwnSkp } as unknown as KipappAdapter,
+    });
+    const sender = { origin: 'https://kinara.bps.go.id' };
+
+    for (const payload of [undefined, null, {}, { tahun: '2026' }, { tahun: 1999 }]) {
+      expect(await handle({ type: 'FETCH_OWN_SKP', payload }, sender)).toMatchObject({ ok: false, error: { code: 'INVALID_REQUEST' } });
+    }
+    expect(fetchOwnSkp).not.toHaveBeenCalled();
+
+    expect(await handle({ type: 'FETCH_OWN_SKP', payload: { tahun: 2026, pegawaiid: '999' } }, sender)).toEqual({
+      ok: true,
+      data: { tahun: 2026, skp: [] },
+    });
+    expect(fetchOwnSkp).toHaveBeenCalledWith({ tahun: 2026 });
+  });
+
   const activeProfile = {
     kipappPegawaiId: '119403',
     nip: '197712082000121002',
@@ -46,8 +70,8 @@ describe('extension background message handler', () => {
     expect(response).toEqual({
       ok: true,
       data: {
-        version: '0.2.0',
-        protocolVersion: 1,
+        version: '0.3.0',
+        protocolVersion: 2,
         capabilities: ['PING', 'GET_ACTIVE_PROFILE', 'FETCH_IMPORT_SCOPE'],
       },
     });
@@ -161,7 +185,7 @@ describe('extension background message handler', () => {
 
   it('mengembalikan UNSUPPORTED_COMMAND untuk perintah allowlist yang belum diaktifkan', async () => {
     const response = await handler(
-      { type: 'PUSH_PELAKSANAAN_SEGMENT' },
+      { type: 'SAVE_PELAKSANAAN' },
       { origin: 'http://localhost:3000' },
     );
 
@@ -206,9 +230,9 @@ describe('extension/manifest.json security & MV3 invariants', () => {
     externally_connectable?: { matches?: string[] };
   };
 
-  it('menggunakan Manifest V3 versi 0.2.0 tanpa popup', () => {
+  it('menggunakan Manifest V3 versi 0.3.0 tanpa popup', () => {
     expect(manifest.manifest_version).toBe(3);
-    expect(manifest.version).toBe('0.2.0');
+    expect(manifest.version).toBe('0.3.0');
     expect(manifest.background?.service_worker).toBe('background.js');
     expect(manifest.action?.default_popup).toBeUndefined();
   });

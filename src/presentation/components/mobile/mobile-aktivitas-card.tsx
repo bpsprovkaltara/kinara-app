@@ -1,12 +1,14 @@
 /**
  * Modul: Komponen: mobile-aktivitas-card.tsx
  * Tanggung jawab: Kartu ringkas satu aktivitas untuk daftar di aplikasi mobile.
- * Bukti dukung dibuka dari sini; status hanya baca.
+ * Bukti dukung dan tanda siap kirim ada di sini; status hanya baca. Kirim dilakukan dari komputer.
  */
 
 import { Paperclip } from "lucide-react";
 import { Button } from "@/presentation/components/registry-ui/button";
+import { Checkbox } from "@/presentation/components/registry-ui/checkbox";
 import { Card } from "@/presentation/components/registry-ui/card";
+import { KIPAPP_STATUS_LABEL, type KipappDeliverySummary } from "@/core/services/kipapp-kirim";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
 import { cn } from "@/shared/utils/cn";
 import { dueLabel, type DueTone } from "@/shared/utils/pwa";
@@ -22,6 +24,8 @@ export interface MobileAktivitasItem {
   pegawaiId?: string | null;
   rkAnggota?: { name: string } | null;
   kegiatan?: { name: string } | null;
+  tautanRkSkp?: Array<{ rkSkp: { nama: string } }>;
+  kipappDelivery?: KipappDeliverySummary | null;
 }
 
 /** Aktivitas yang sudah selesai atau sudah direview tidak lagi punya tenggat yang relevan. */
@@ -37,16 +41,24 @@ export function MobileAktivitasCard({
   item,
   today,
   onOpenBukti,
+  onSiapKirim,
+  isSiapKirimPending = false,
 }: {
   item: MobileAktivitasItem;
   today: Date | null;
   onOpenBukti: (item: MobileAktivitasItem) => void;
+  onSiapKirim?: (siapKirim: boolean) => void;
+  isSiapKirimPending?: boolean;
 }) {
   const due = today && !STATUS_TANPA_TENGGAT.has(item.status) ? dueLabel(item.dueDate, today) : null;
   const konteks =
     item.statusTautan === "BELUM_TERTAUT"
       ? "Belum tertaut ke RK"
-      : item.kegiatan?.name ?? item.rkAnggota?.name ?? null;
+      : item.tautanRkSkp?.[0]?.rkSkp.nama ?? item.kegiatan?.name ?? item.rkAnggota?.name ?? null;
+
+  const delivery = item.kipappDelivery;
+  const bisaMenandai =
+    onSiapKirim && delivery?.bisaDitandai && (delivery.status === null || delivery.status === "belum_dikirim");
 
   return (
     <Card className="flex flex-col gap-2 p-4">
@@ -59,6 +71,20 @@ export function MobileAktivitasCard({
         {konteks ? <span className="text-content-secondary">{konteks}</span> : null}
         {due ? <span className={cn("font-medium", DUE_TONE_CLASS[due.tone])}>{due.text}</span> : null}
       </div>
+      {delivery?.status ? (
+        <p className="text-xs text-content-secondary">KIPAPP: {KIPAPP_STATUS_LABEL[delivery.status]}</p>
+      ) : null}
+      {bisaMenandai ? (
+        <label className="flex min-h-11 items-center gap-2.5 text-sm text-content-primary">
+          <Checkbox
+            checked={delivery.siapKirim}
+            disabled={isSiapKirimPending}
+            aria-label={`Siap kirim ${item.name}`}
+            onCheckedChange={(checked) => onSiapKirim(checked === true)}
+          />
+          Siap kirim ke KIPAPP dari komputer
+        </label>
+      ) : null}
       <Button
         type="button"
         variant="outline"

@@ -46,8 +46,14 @@ UPLOAD_QUOTA_BYTES=104857600
 # KIPAPP Chromium extension (public build-time + runtime client config)
 NEXT_PUBLIC_KIPAPP_EXTENSION_ID=<32-char-chrome-web-store-extension-id>
 NEXT_PUBLIC_KIPAPP_EXTENSION_INSTALL_URL=https://chromewebstore.google.com/detail/<extension-id>
+# Raise only after that version is published in the Chrome Web Store
 NEXT_PUBLIC_KIPAPP_MIN_EXTENSION_VERSION=0.2.0
 NEXT_PUBLIC_KIPAPP_URL=https://kipapp.bps.go.id
+# Sinkron SKP (server only): off, all, or a comma-separated list of pilot NIPs (18 digits)
+KIPAPP_SKP_SYNC=off
+# Kirim Pelaksanaan, RK Tambahan and IKI, which write to KIPAPP (server only): same values, needs KIPAPP_SKP_SYNC too.
+# Keep off until the trial in extension/README.md has passed.
+KIPAPP_KIRIM=off
 # Google Drive for bukti dukung (optional; feature stays off unless all three are set)
 GOOGLE_DRIVE_CLIENT_ID=<oauth-web-client-id>
 GOOGLE_DRIVE_CLIENT_SECRET=<oauth-web-client-secret>

@@ -53,6 +53,7 @@ const PAGE_TITLES: PageTitleEntry[] = [
   { prefix: "/rencana-kinerja", title: "Rencana Kinerja", description: "Kelola target sasaran dan rencana kerja tahunan" },
   { prefix: "/rk-anggota", title: "RK Anggota", description: "Kelola Rencana Kinerja Anggota" },
   { prefix: "/rk-ketua", title: "RK Ketua", description: "Rencana Kinerja Ketua Tim" },
+  { prefix: "/skp", title: "SKP Saya", description: "SKP triwulan, RK, dan IKI Anda dari KIPAPP" },
   { prefix: "/task", title: "Aktivitas Saya", description: "Kelola aktivitas kerja Anda" },
   { prefix: "/tim", title: "Manajemen Tim", description: "Kelola tim kerja dan anggota tim" },
   {
@@ -172,10 +173,17 @@ interface AppShellProps {
   initialIsKetuaTim?: boolean;
   /** Feature switch Kotak Masuk dari server; menu tampil hanya bila konfigurasi IMAP lengkap. */
   kotakMasukEnabled?: boolean;
+  /** Saklar Sinkron SKP dari server untuk pegawai yang sedang login. */
+  skpSayaEnabled?: boolean;
 }
 
 /** Komponen: AppShell. */
-export function AppShell({ children, initialIsKetuaTim, kotakMasukEnabled = false }: AppShellProps) {
+export function AppShell({
+  children,
+  initialIsKetuaTim,
+  kotakMasukEnabled = false,
+  skpSayaEnabled = false,
+}: AppShellProps) {
   const pathname = usePathname() || "";
   const { data: session } = useSession();
   const { isKetuaTim, isKetuaTimPending } = useIsKetuaTim(initialIsKetuaTim);
@@ -183,8 +191,11 @@ export function AppShell({ children, initialIsKetuaTim, kotakMasukEnabled = fals
 
   // Grup baru dirender setelah status ketua tim diketahui, supaya menu tidak berkedip.
   const groups = useMemo(
-    () => (session && !isKetuaTimPending ? buildNavGroups(role, isKetuaTim, { kotakMasuk: kotakMasukEnabled }) : []),
-    [session, isKetuaTimPending, role, isKetuaTim, kotakMasukEnabled],
+    () =>
+      session && !isKetuaTimPending
+        ? buildNavGroups(role, isKetuaTim, { kotakMasuk: kotakMasukEnabled, skpSaya: skpSayaEnabled })
+        : [],
+    [session, isKetuaTimPending, role, isKetuaTim, kotakMasukEnabled, skpSayaEnabled],
   );
 
   const [collapsed, setCollapsed] = useState(false);

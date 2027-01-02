@@ -10,14 +10,17 @@ import {
   isAllowedOrigin,
   type FetchImportScopeParams,
   type FetchImportScopeResponseData,
+  type FetchOwnSkpResponseData,
   type KipappActiveProfile,
   type KipappBridgeCommand,
   type KipappBridgeResponse,
   type KipappCapability,
   type KipappImportScope,
   type PingResponseData,
-  type PushPelaksanaanSegmentPayload,
-  type PushPelaksanaanSegmentResponseData,
+  type KipappSkpRef,
+  type ListPelaksanaanResponseData,
+  type SavePelaksanaanPayload,
+  type SavePelaksanaanResponseData,
 } from '../../src/shared/kipapp-bridge/protocol';
 import type { KipappAdapter } from './kipapp-adapter';
 
@@ -38,38 +41,66 @@ export type ExtensionMessageResponse = KipappBridgeResponse<
   | PingResponseData
   | KipappActiveProfile
   | FetchImportScopeResponseData
-  | PushPelaksanaanSegmentResponseData
+  | FetchOwnSkpResponseData
+  | ListPelaksanaanResponseData
+  | SavePelaksanaanResponseData
+  | null
 >;
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-function parsePushPelaksanaanPayload(raw: unknown): PushPelaksanaanSegmentPayload | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const candidate = raw as Record<string, unknown>;
+const MAX_TEXT = 5000;
+
+/** Teks wajib dari payload pesan; `null` bila kosong, terlalu panjang, atau bukan teks. */
+function requiredText(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 && trimmed.length <= MAX_TEXT ? trimmed : null;
+}
+
+function parseSkpRef(record: Record<string, unknown>): KipappSkpRef | null {
+  const skpId = requiredText(record.skpId);
+  const tahun = record.tahun;
+  return skpId && typeof tahun === 'number' && Number.isInteger(tahun) && tahun >= 2000
+    ? { tahun, skpId }
+    : null;
+}
+
+function parseSavePelaksanaan(record: Record<string, unknown>): SavePelaksanaanPayload | null {
+  const ref = parseSkpRef(record);
+  const rkId = requiredText(record.rkId);
+  const kegiatan = requiredText(record.kegiatan);
+  const capaian = requiredText(record.capaian);
+  const { tanggal, tanggalSelesai, progres, dataDukung, externalId, masukCapaianSkp } = record;
   if (
-    typeof candidate.kipappRkId !== 'string' ||
-    candidate.kipappRkId.trim().length === 0 ||
-    typeof candidate.segmentStart !== 'string' ||
-    !ISO_DATE_RE.test(candidate.segmentStart) ||
-    typeof candidate.segmentEnd !== 'string' ||
-    !ISO_DATE_RE.test(candidate.segmentEnd) ||
-    typeof candidate.title !== 'string' ||
-    candidate.title.trim().length === 0
+    !ref ||
+    !rkId ||
+    !kegiatan ||
+    !capaian ||
+    typeof tanggal !== 'string' ||
+    !ISO_DATE_RE.test(tanggal) ||
+    typeof tanggalSelesai !== 'string' ||
+    !ISO_DATE_RE.test(tanggalSelesai) ||
+    tanggal > tanggalSelesai ||
+    typeof progres !== 'number' ||
+    !(progres >= 0 && progres <= 100) ||
+    typeof masukCapaianSkp !== 'boolean' ||
+    !(dataDukung === null || requiredText(dataDukung)) ||
+    !(externalId === null || requiredText(externalId))
   ) {
     return null;
   }
-
   return {
-    kipappRkId: candidate.kipappRkId.trim(),
-    segmentStart: candidate.segmentStart,
-    segmentEnd: candidate.segmentEnd,
-    title: candidate.title.trim(),
-    description: typeof candidate.description === 'string' ? candidate.description : null,
-    buktiDukungUrl: typeof candidate.buktiDukungUrl === 'string' ? candidate.buktiDukungUrl : null,
-    externalId:
-      typeof candidate.externalId === 'string' && candidate.externalId.trim().length > 0
-        ? candidate.externalId.trim()
-        : null,
+    ...ref,
+    rkId,
+    kegiatan,
+    capaian,
+    tanggal,
+    tanggalSelesai,
+    progres,
+    masukCapaianSkp,
+    dataDukung: requiredText(dataDukung),
+    externalId: requiredText(externalId),
   };
 }
 
@@ -185,71 +216,63 @@ export function createExtensionMessageHandler(options: ExtensionMessageHandlerOp
       };
     }
 
-    if (typedCommand === 'GET_ACTIVE_PROFILE') {
-      if (!options.kipappAdapter) {
-        return {
-          ok: false,
-          error: {
-            code: 'INTERNAL_ERROR',
-            message: 'Adapter KIPAPP belum dikonfigurasi pada ekstensi.',
-          },
-        };
-      }
-      return options.kipappAdapter.getActiveProfile();
+    const adapter = options.kipappAdapter;
+    if (!adapter) {
+      return {
+        ok: false,
+        error: {
+          code: 'INTERNAL_ERROR',
+          message: 'Adapter KIPAPP belum dikonfigurasi pada ekstensi.',
+        },
+      };
     }
 
-    if (typedCommand === 'FETCH_IMPORT_SCOPE') {
-      if (!options.kipappAdapter) {
-        return {
-          ok: false,
-          error: {
-            code: 'INTERNAL_ERROR',
-            message: 'Adapter KIPAPP belum dikonfigurasi pada ekstensi.',
-          },
-        };
-      }
-      const params = parseFetchImportScopeParams((message as { payload?: unknown }).payload);
-      if (!params) {
-        return {
-          ok: false,
-          error: {
-            code: 'INVALID_REQUEST',
-            message: 'Parameter FETCH_IMPORT_SCOPE tidak valid (wajib scope dan tahun).',
-          },
-        };
-      }
-      return options.kipappAdapter.fetchImportScope(params);
-    }
-
-    if (typedCommand === 'PUSH_PELAKSANAAN_SEGMENT') {
-      if (!options.kipappAdapter) {
-        return {
-          ok: false,
-          error: {
-            code: 'INTERNAL_ERROR',
-            message: 'Adapter KIPAPP belum dikonfigurasi pada ekstensi.',
-          },
-        };
-      }
-      const payload = parsePushPelaksanaanPayload((message as { payload?: unknown }).payload);
-      if (!payload) {
-        return {
-          ok: false,
-          error: {
-            code: 'INVALID_REQUEST',
-            message: 'Payload PUSH_PELAKSANAAN_SEGMENT tidak lengkap atau tidak valid.',
-          },
-        };
-      }
-      return options.kipappAdapter.pushPelaksanaanSegment(payload);
-    }
-
-    return {
+    const rawPayload = (message as { payload?: unknown }).payload;
+    const payload = (
+      typeof rawPayload === 'object' && rawPayload !== null && !Array.isArray(rawPayload) ? rawPayload : {}
+    ) as Record<string, unknown>;
+    const invalid = (detail: string): ExtensionMessageResponse => ({
       ok: false,
-      error: {
-        code: 'UNSUPPORTED_COMMAND',
-        message: `Perintah "${typedCommand}" belum memiliki implementasi.`,
-      },
-    };
+      error: { code: 'INVALID_REQUEST', message: `Parameter ${typedCommand} tidak valid (${detail}).` },
+    });
+    const ref = parseSkpRef(payload);
+
+    switch (typedCommand) {
+      case 'GET_ACTIVE_PROFILE':
+        return adapter.getActiveProfile();
+      case 'FETCH_IMPORT_SCOPE': {
+        const params = parseFetchImportScopeParams(rawPayload);
+        return params ? adapter.fetchImportScope(params) : invalid('wajib scope dan tahun');
+      }
+      case 'FETCH_OWN_SKP': {
+        const { tahun } = payload;
+        return typeof tahun === 'number' && Number.isInteger(tahun) && tahun >= 2000
+          ? adapter.fetchOwnSkp({ tahun })
+          : invalid('wajib tahun');
+      }
+      case 'LIST_PELAKSANAAN':
+        return ref ? adapter.listPelaksanaan(ref) : invalid('wajib tahun dan skpId');
+      case 'SAVE_PELAKSANAAN': {
+        const params = parseSavePelaksanaan(payload);
+        return params ? adapter.savePelaksanaan(params) : invalid('isian Pelaksanaan tidak lengkap');
+      }
+      case 'DELETE_PELAKSANAAN': {
+        const externalId = requiredText(payload.externalId);
+        return ref && externalId
+          ? adapter.deletePelaksanaan({ ...ref, externalId })
+          : invalid('wajib tahun, skpId, dan externalId');
+      }
+      case 'CREATE_RK_TAMBAHAN': {
+        const nama = requiredText(payload.nama);
+        return ref && nama ? adapter.createRkTambahan({ ...ref, nama }) : invalid('wajib tahun, skpId, dan nama');
+      }
+      case 'CREATE_IKI': {
+        const rkId = requiredText(payload.rkId);
+        const teks = requiredText(payload.teks);
+        return ref && rkId && teks
+          ? adapter.createIki({ ...ref, rkId, teks })
+          : invalid('wajib tahun, skpId, rkId, dan teks');
+      }
+    }
   };
 }

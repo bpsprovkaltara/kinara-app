@@ -9,6 +9,10 @@
  * kegiatan atau siklus. Tautan ulang mengosongkan keduanya. Catatan yang
  * sudah tertaut ke kartu hidup tidak dipindah.
  *
+ * Catatan pada RK Utama di SKP boleh dipindah ke RK tim setelah pemilik
+ * mengonfirmasi bahwa keduanya berpasangan (spec #223). RK Tambahan tidak punya
+ * RK tim, jadi catatannya tetap di SKP.
+ *
  * Usulan yang belum DISETUJUI dicatat disetujui pada saat tempelan. Tanpa itu
  * `isActiveTask()` bottom-up tetap false dan submit review tidak pernah lolos
  * setelah catatan tertaut.
@@ -50,8 +54,18 @@ export class LinkAktivitasToRkAnggotaUseCase {
         return err(new AuthorizationError('Hanya pemilik atau ketua tim yang dapat menempelkan catatan'));
       }
       const relink = aktivitas.statusTautan === 'PERLU_TAUTAN_ULANG';
-      if (aktivitas.statusTautan !== 'BELUM_TERTAUT' && !relink) {
+      if (aktivitas.statusTautan === 'TERTAUT') {
         return err(new ConflictError('Catatan ini sudah tertaut'));
+      }
+      if (aktivitas.tautanRkSkp.some(({ rkSkp }) => rkSkp.jenis === 'TAMBAHAN')) {
+        return err(new ConflictError('Catatan pada RK Tambahan tidak bisa dipindah ke RK tim'));
+      }
+      if (aktivitas.tautanRkSkp.some(({ rkSkp }) => rkSkp.rkAnggotaId !== req.rkAnggotaId)) {
+        return err(
+          new ConflictError(
+            'Catatan ini tertaut ke RK di SKP Anda. Konfirmasi dulu pasangannya dengan RK tim itu di halaman SKP Saya.',
+          ),
+        );
       }
 
       const rk = await this.rkRepo.findByIdIncludingArchived(req.rkAnggotaId);

@@ -187,6 +187,9 @@ model Pegawai {
   stagedUploads             StagedUpload[]
   googleDriveConnections    GoogleDriveConnection[]
   mailInboxConnections      MailInboxConnection[]
+  kipappReceipts            KipappPelaksanaanReceipt[]
+  isianKirim                AktivitasIsianKirim[]
+  skpPegawai                SkpPegawai[]
   user                      User                           @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([unitKerjaId, deletedAt])
@@ -538,6 +541,7 @@ model RKAnggota {
   updatedAt   DateTime           @updatedAt @map("updated_at")
   deletedAt   DateTime?          @map("deleted_at")
   anggota     AnggotaRKAnggota[]
+  rkSkp       RkSkp[]
   aktivitas   Aktivitas[]
   proyek      Proyek             @relation(fields: [proyekId], references: [id], onDelete: Cascade)
 
@@ -647,6 +651,8 @@ model Aktivitas {
   carryOverChildren    Aktivitas[]                @relation("AktivitasCarryOver")
   lampiran             AktivitasLampiran[]
   kipappReceipts       KipappPelaksanaanReceipt[]
+  tautanRkSkp          AktivitasRkSkp[]
+  isianKirim           AktivitasIsianKirim[]
 
   // Uniqueness baris aktif: partial unique aktivitas_rk_kegiatan_code_active_key (migration)
   // Aktivitas belum tertaut: partial unique aktivitas_pegawai_code_unlinked_active_key + 3 CHECK (migration M2)
@@ -1304,20 +1310,149 @@ model SyncTimMembershipChange {
 model KipappPelaksanaanReceipt {
   id           String    @id @default(uuid())
   aktivitasId  String    @map("aktivitas_id")
+  /// Pengirim, triwulan, dan RK SKP tujuan; wajib pada baris aktif (CHECK di migration). Kosong hanya pada resi lama yang diarsipkan.
+  pegawaiId      String?   @map("pegawai_id")
+  tahun          Int?
+  triwulan       Int?
+  rkSkpId        String?   @map("rk_skp_id")
   segmentStart DateTime  @map("segment_start") @db.Date
   segmentEnd   DateTime  @map("segment_end") @db.Date
   externalId   String?   @map("external_id") @db.VarChar(100)
   payloadHash  String    @map("payload_hash") @db.VarChar(64)
   sentAt       DateTime? @map("sent_at")
   lastError    String?   @map("last_error")
+  /// KIPAPP mungkin sudah menyimpan, tetapi ID-nya belum pasti. Tidak boleh dikirim lagi sebelum pegawai memeriksanya.
+  perluDicek     Boolean   @default(false) @map("perlu_dicek")
+  /// Sudah ikut "Kirim untuk dinilai" di KIPAPP menurut Sinkron SKP terakhir.
+  dikirimDinilai Boolean   @default(false) @map("dikirim_dinilai")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
   deletedAt    DateTime? @map("deleted_at")
 
   aktivitas Aktivitas @relation(fields: [aktivitasId], references: [id], onDelete: Cascade)
+  pegawai   Pegawai?  @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+  rkSkp     RkSkp?    @relation(fields: [rkSkpId], references: [id], onDelete: Cascade)
 
-  // Uniqueness baris aktif: partial unique kipapp_pelaksanaan_receipt_aktivitas_segment_active_key (migration)
-  @@index([aktivitasId, segmentStart, segmentEnd, deletedAt])
+  // Uniqueness baris aktif: partial unique kipapp_receipt_aktivitas_pegawai_triwulan_active_key (migration)
   @@index([aktivitasId, deletedAt])
+  @@index([pegawaiId, deletedAt])
+  @@index([rkSkpId])
   @@map("kipapp_pelaksanaan_receipt")
+}
+
+/// Tautan catatan (aktivitas tanpa RK tim) ke RK di SKP pemiliknya, paling banyak satu per triwulan.
+model AktivitasRkSkp {
+  id          String    @id @default(uuid())
+  aktivitasId String    @map("aktivitas_id")
+  rkSkpId     String    @map("rk_skp_id")
+  tahun       Int
+  triwulan    Int
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  aktivitas Aktivitas @relation(fields: [aktivitasId], references: [id], onDelete: Cascade)
+  rkSkp     RkSkp     @relation(fields: [rkSkpId], references: [id], onDelete: Cascade)
+
+  // Uniqueness baris aktif: partial unique aktivitas_rk_skp_triwulan_active_key (migration)
+  @@index([aktivitasId, deletedAt])
+  @@index([rkSkpId])
+  @@map("aktivitas_rk_skp")
+}
+
+/// Isian kirim per aktivitas dan pegawai: satu RK tim bisa dipegang beberapa orang.
+model AktivitasIsianKirim {
+  id              String    @id @default(uuid())
+  aktivitasId     String    @map("aktivitas_id")
+  pegawaiId       String    @map("pegawai_id")
+  siapKirimAt     DateTime? @map("siap_kirim_at")
+  /// Kosong berarti mengikuti judul aktivitas.
+  capaian         String?
+  progres         Int       @default(100)
+  masukCapaianSkp Boolean   @default(false) @map("masuk_capaian_skp")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  aktivitas Aktivitas @relation(fields: [aktivitasId], references: [id], onDelete: Cascade)
+  pegawai   Pegawai   @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+
+  @@unique([aktivitasId, pegawaiId])
+  @@index([pegawaiId])
+  @@map("aktivitas_isian_kirim")
+}
+
+enum JenisRkSkp {
+  UTAMA
+  TAMBAHAN
+}
+
+/// SKP triwulan milik satu pegawai, disalin dari KIPAPP lewat Sinkron SKP (spec #223).
+/// Tidak berelasi ke tim, proyek, atau RK tim: isinya datang dari peramban pegawai.
+model SkpPegawai {
+  id          String    @id @default(uuid())
+  pegawaiId   String    @map("pegawai_id")
+  kipappSkpId String    @map("kipapp_skp_id") @db.VarChar(100)
+  tahun       Int
+  triwulan    Int
+  status      String    @db.VarChar(100)
+  syncedAt    DateTime  @map("synced_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  pegawai Pegawai @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+  rk      RkSkp[]
+
+  // ID KIPAPP unik per pegawai, bukan global: ID palsu dari satu pegawai tidak boleh menghalangi pegawai lain.
+  // Tanpa syarat deleted_at karena sinkron memulihkan baris arsip, bukan membuat baris kedua.
+  @@unique([pegawaiId, kipappSkpId])
+  @@index([pegawaiId, tahun, deletedAt])
+  @@map("skp_pegawai")
+}
+
+model RkSkp {
+  id                String     @id @default(uuid())
+  skpPegawaiId      String     @map("skp_pegawai_id")
+  kipappRkId        String     @map("kipapp_rk_id") @db.VarChar(100)
+  jenis             JenisRkSkp
+  nama              String
+  rkAtasan          String?    @map("rk_atasan")
+  kipappTimId       String?    @map("kipapp_tim_id") @db.VarChar(100)
+  namaTim           String?    @map("nama_tim")
+  /// Jumlah capaian di KIPAPP saat sinkron terakhir; null bila KIPAPP tidak memberinya.
+  jumlahCapaian     Int?       @map("jumlah_capaian")
+  /// Jumlah Pelaksanaan dengan bukti dukung saat sinkron terakhir; null bila belum pernah dibaca.
+  jumlahBuktiDukung Int?       @map("jumlah_bukti_dukung")
+  /// Pasangan RK tim yang dikonfirmasi pemilik untuk triwulan ini.
+  rkAnggotaId       String?    @map("rk_anggota_id")
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
+  deletedAt         DateTime?  @map("deleted_at")
+
+  skpPegawai SkpPegawai                 @relation(fields: [skpPegawaiId], references: [id], onDelete: Cascade)
+  iki        IkiSkp[]
+  rkAnggota  RKAnggota?                 @relation(fields: [rkAnggotaId], references: [id], onDelete: SetNull)
+  tautan     AktivitasRkSkp[]
+  receipts   KipappPelaksanaanReceipt[]
+
+  @@unique([skpPegawaiId, kipappRkId])
+  // Satu RK tim berpasangan dengan paling banyak satu RK per SKP; sinkron mengosongkan pasangan RK yang diarsipkan.
+  @@unique([skpPegawaiId, rkAnggotaId])
+  @@index([rkAnggotaId])
+  @@map("rk_skp")
+}
+
+model IkiSkp {
+  id          String    @id @default(uuid())
+  rkSkpId     String    @map("rk_skp_id")
+  kipappIkiId String    @map("kipapp_iki_id") @db.VarChar(100)
+  teks        String
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  rkSkp RkSkp @relation(fields: [rkSkpId], references: [id], onDelete: Cascade)
+
+  @@unique([rkSkpId, kipappIkiId])
+  @@map("iki_skp")
 }

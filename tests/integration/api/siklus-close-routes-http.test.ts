@@ -87,6 +87,22 @@ describe('POST /api/v1/siklus-penugasan/[id]/close', () => {
       data: { rkAnggotaId: fx.rkAnggota.id, siklusId: current.id, code: 'ACT-HTTP-CO-2', name: 'Aktivitas HTTP Selesai', status: 'DONE', completedAt: new Date('2026-08-20') },
     });
     const params = { id: current.id };
+    // Siap kirim dan resi KIPAPP milik pegawai tidak ikut direset (spec #223).
+    const skp = await prisma.skpPegawai.create({
+      data: {
+        pegawaiId: fx.anggota.id, kipappSkpId: 'skp-co', tahun: 2026, triwulan: 3, status: 'Sedang dibuat', syncedAt: new Date(),
+        rk: { create: { kipappRkId: 'rk-co', jenis: 'UTAMA', nama: 'RK carry-over' } },
+      },
+      include: { rk: true },
+    });
+    const milik = { aktivitasId: belum.id, pegawaiId: fx.anggota.id };
+    await prisma.aktivitasIsianKirim.create({ data: { ...milik, siapKirimAt: new Date() } });
+    await prisma.kipappPelaksanaanReceipt.create({
+      data: {
+        ...milik, rkSkpId: skp.rk[0].id, tahun: 2026, triwulan: 3, externalId: 'keg-co', payloadHash: 'x'.repeat(64),
+        segmentStart: new Date('2026-08-03'), segmentEnd: new Date('2026-08-04'), sentAt: new Date(),
+      },
+    });
 
     as(null);
     expect((await invoke(r.close, { method: 'POST', params })).status).toBe(401);
@@ -102,6 +118,8 @@ describe('POST /api/v1/siklus-penugasan/[id]/close', () => {
     // Carry-over memindahkan aktivitas yang sama ke siklus berikutnya dan mereset status.
     const carried = await prisma.aktivitas.findUniqueOrThrow({ where: { id: belum.id } });
     expect(carried).toMatchObject({ siklusId: next.id, status: 'TODO', carryOverCount: 1 });
+    expect(await prisma.aktivitasIsianKirim.count({ where: { ...milik, siapKirimAt: { not: null } } })).toBe(1);
+    expect(await prisma.kipappPelaksanaanReceipt.count({ where: { ...milik, deletedAt: null } })).toBe(1);
 
     const laporan = await prisma.laporanBulanan.findMany({ where: { siklusPenugasanId: current.id } });
     expect(laporan.map((l) => l.scope).sort()).toEqual(['PEGAWAI', 'PEGAWAI', 'TIM']);

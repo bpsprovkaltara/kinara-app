@@ -57,6 +57,7 @@ describe('kerangka mobile', () => {
     renderWithClient(<MobileShell><p>isi</p></MobileShell>);
     expect(screen.getByRole('link', { name: 'Tugas saya' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('link', { name: 'Hari ini' }).getAttribute('aria-current')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Keluar' }).getAttribute('href')).toBe('/auth/sso/logout');
     expect(screen.getByRole('link', { name: /Versi web/ }).getAttribute('href')).toBe('/dashboard');
     expect(screen.getByText('isi')).toBeTruthy();
 

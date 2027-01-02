@@ -4,7 +4,7 @@ import { ok } from '@/shared-kernel/result';
 
 const mocks = vi.hoisted(() => ({ auth: vi.fn(), findById: vi.fn(), update: vi.fn(), remove: vi.fn(), policy: vi.fn() }));
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: mocks.auth }));
-vi.mock('@/infrastructure/database/prisma/client', () => ({ prisma: {} }));
+vi.mock('@/infrastructure/database/prisma/client', () => ({ prisma: { pegawai: { findFirst: async () => null } } }));
 vi.mock('@/infrastructure/cache/api-cache-invalidation', () => ({ invalidatePlanningViews: vi.fn() }));
 vi.mock('@/application/composition/aktivitas', () => ({
   resolveAktivitasRepository: () => ({ findByIdInScope: mocks.findById }),
