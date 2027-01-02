@@ -4,6 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { requireReadableKegiatan } from '@/interface-adapters/http/require-readable-kegiatan';
 import { auth } from '@/infrastructure/auth/auth';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { resolveKegiatanRepository } from '@/application/composition/kegiatan';
@@ -19,6 +20,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
     const session = await auth();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id: kegiatanId } = await params;
+    await requireReadableKegiatan(session, kegiatanId);
     const data = await resolveKegiatanRepository().listRKAnggotaJoinByKegiatan(kegiatanId);
     if (data === null) throw new NotFoundError('Kegiatan not found');
     return ok(data);
@@ -33,6 +35,7 @@ export async function POST(_request: NextRequest, { params }: Params) {
     if (auditorDenial) return auditorDenial;
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { id: kegiatanId } = await params;
+    await requireReadableKegiatan(session, kegiatanId);
     const data = await resolveKegiatanRepository().listRKAnggotaJoinByKegiatan(kegiatanId);
     if (data === null) throw new NotFoundError('Kegiatan not found');
     return ok(data);

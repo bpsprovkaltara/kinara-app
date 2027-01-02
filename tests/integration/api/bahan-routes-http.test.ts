@@ -2,10 +2,16 @@
  * HTTP Bahan (pustaka rujukan): CRUD, filter, lampiran ke proyek/kegiatan, dan
  * pratinjau metadata URL. DNS dan fetch di-mock — tidak ada request jaringan nyata.
  */
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { cleanupOrphanedUploads } from '@/infrastructure/uploads/staged-upload-service';
+import { buildStoredUploadPath } from '@/infrastructure/uploads/upload-security';
+import { addTeamMembership } from '@/application/services/team-membership-writer';
 import { randomUUID } from 'crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'bun:test';
 import { PrismaClient } from '@/infrastructure/database/prisma/generated-client';
-import { createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
+import { createActor, createOrgFixture, invoke, sessionFor, type Actor, type OrgFixture, type RouteHandler } from '../../utils/route-harness';
 import { deleteAllTestData } from '../../utils/delete-all-test-data';
 
 vi.mock('@/infrastructure/auth/auth', () => ({ auth: vi.fn() }));
@@ -26,7 +32,12 @@ beforeAll(async () => {
   const detail = await import('@/app/api/v1/bahan/[id]/route');
   const proyek = await import('@/app/api/v1/proyek/[id]/bahan/route');
   const kegiatan = await import('@/app/api/v1/kegiatan/[id]/bahan/route');
+  const tim = await import('@/app/api/v1/tim/[id]/bahan/route');
+  const rk = await import('@/app/api/v1/kegiatan/[id]/rk-anggota/route');
   Object.assign(r, {
+    listTim: tim.GET, attachTim: tim.POST,
+    rkGet: rk.GET, rkPost: rk.POST,
+    download: (await import('@/app/api/v1/uploads/[...path]/route')).GET,
     list: list.GET, create: list.POST,
     tags: (await import('@/app/api/v1/bahan/tags/route')).GET,
     get: detail.GET, patch: detail.PATCH, delete: detail.DELETE,
@@ -281,4 +292,131 @@ describe('POST /api/v1/bahan/fetch-metadata', () => {
       expect(fetchMock.mock.calls[1][0]).toBe('https://www.publik.example/baru');
     });
   });
+});
+
+it('menyaring bahan pribadi pada ketiga induk dan menolak lampiran tersembunyi atau terhapus', async () => {
+  const data = { unitKerjaId: fx.unit.id, judul: 'Pribadi', createdById: fx.anggota.id };
+  const personal = await prisma.bahan.create({ data: { ...data, scope: 'PERSONAL' } });
+  const deleted = await prisma.bahan.create({ data: { ...data, deletedAt: new Date() } });
+  const bahanId = personal.id;
+  await prisma.proyekBahan.create({ data: { proyekId: fx.proyek.id, bahanId, addedById: fx.ketua.userId } });
+  await prisma.kegiatanBahan.create({ data: { kegiatanId: fx.kegiatan.id, bahanId, addedById: fx.ketua.userId } });
+  await prisma.timBahan.create({ data: { timId: fx.tim.id, bahanId, addedById: fx.ketua.userId } });
+  for (const [parent, id] of [['Proyek', fx.proyek.id], ['Kegiatan', fx.kegiatan.id], ['Tim', fx.tim.id]]) {
+    const params = { id };
+    const ids = async () => {
+      const res = await invoke(r['list' + parent], { params });
+      expect(res.status).toBe(200);
+      return res.json.data.map((link: { bahanId: string }) => link.bahanId);
+    };
+    as(fx.anggota);
+    expect(await ids()).toContain(bahanId);
+    as(fx.ketua);
+    expect(await ids()).not.toContain(bahanId);
+    for (const hidden of [personal, deleted]) {
+      expect((await invoke(r['attach' + parent], { method: 'POST', params, body: { bahanId: hidden.id } })).status).toBe(404);
+    }
+  }
+});
+
+it('membatasi kedua metode RK kegiatan ke anggota RK, PIC, atau anggota tim', async () => {
+  const team = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
+  await addTeamMembership(prisma, { timId: fx.tim.id, pegawaiId: team.id, isKetua: false });
+  const member = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
+  const pic = await createActor(prisma, fx.unitKerja, 'PEGAWAI');
+  await prisma.rKAnggota.update({ where: { id: fx.rkAnggota.id }, data: { anggota: { create: { pegawaiId: member.id } } } });
+  await prisma.proyek.update({ where: { id: fx.proyek.id }, data: { pics: { create: { pegawaiId: pic.id, isPrimary: false } } } });
+  for (const [method, handler] of [['GET', r.rkGet], ['POST', r.rkPost]] as const) {
+    const read = (id = fx.kegiatan.id) => invoke(handler, { method, params: { id } });
+    as(fx.outsider);
+    expect((await read()).status).toBe(404);
+    for (const actor of [member, pic, team]) {
+      as(actor);
+      expect((await read()).status).toBe(200);
+    }
+    expect((await read(randomUUID())).status).toBe(404);
+  }
+});
+
+it('mengklaim unggahan sekali, menjaga berkas lama, dan mendahulukan izin bukti aktivitas', async () => {
+  const previous = process.env.UPLOAD_DIR;
+  const dir = await mkdtemp(join(tmpdir(), 'kinara-bahan-'));
+  process.env.UPLOAD_DIR = dir;
+  try {
+    const stage = async (pegawaiId: string) => {
+      const storedPath = buildStoredUploadPath(pegawaiId, '.pdf');
+      await Bun.write(join(dir, storedPath), '%PDF');
+      await prisma.stagedUpload.create({ data: {
+        storedPath, pegawaiId, mimeType: 'application/pdf', sizeBytes: 4n, originalFileName: 'a.pdf',
+        createdAt: new Date(0),
+      } });
+      return storedPath;
+    };
+    const base = { unitKerjaId: fx.unit.id, judul: 'Berkas' };
+    const create = (filePath: string) => invoke(r.create, {
+      method: 'POST', body: { ...base, filePath, sizeBytes: 10, mimeType: 'image/png' },
+    });
+    const download = (file: string) => invoke(r.download, { params: { path: file.split('/') } });
+    as(fx.anggota);
+    const own = await stage(fx.anggota.id);
+    const foreign = await stage(fx.ketua.id);
+    const rollback = await stage(fx.anggota.id);
+    const failed = await invoke(r.create, { method: 'POST', body: { ...base, filePath: rollback, unitKerjaId: randomUUID() } });
+    expect(failed.status).toBe(500);
+    expect(await prisma.stagedUpload.count({ where: { storedPath: rollback, claimedAt: null } })).toBe(1);
+    expect((await create('bukan-unggahan.pdf')).status).toBe(403);
+    expect((await create(foreign)).status).toBe(403);
+    const created = await create(own);
+    expect(created.status).toBe(201);
+    expect(created.json.data).toMatchObject({ sizeBytes: 4, mimeType: 'application/pdf' });
+    const params = { id: created.json.data.id };
+    const patch = (body: object) => invoke(r.patch, { method: 'PATCH', params, body });
+    expect((await create(own)).status).toBe(403);
+    expect((await patch({ filePath: foreign })).status).toBe(403);
+    expect((await patch({ filePath: own, judul: 'Baru' })).status).toBe(200);
+    const legacy = await stage(fx.anggota.id);
+    await prisma.bahan.create({ data: { ...base, createdById: fx.anggota.id, filePath: legacy } });
+    await prisma.bahan.create({ data: { ...base, createdById: fx.anggota.id, filePath: foreign } });
+    as(fx.outsider);
+    expect((await download(foreign)).status).toBe(403);
+    await cleanupOrphanedUploads(prisma, dir);
+    expect(await prisma.stagedUpload.findUnique({ where: { storedPath: own } })).toMatchObject({
+      claimedAt: expect.any(Date), lampiranId: null,
+    });
+    expect((await download(own)).status).toBe(200);
+    expect((await download(legacy)).status).toBe(200);
+    as({ ...fx.outsider, unitKerja: { ...fx.unitKerja, id: randomUUID() } });
+    expect((await download(own)).status).toBe(403);
+    expect(await prisma.stagedUpload.count({ where: { storedPath: legacy, claimedAt: null } })).toBe(1);
+    as(fx.anggota);
+    expect((await patch({ scope: 'PERSONAL' })).status).toBe(200);
+    as(fx.outsider);
+    expect((await download(own)).status).toBe(403);
+    as(fx.ketua);
+    expect((await patch({ scope: 'UNIT' })).status).toBe(404);
+    as(fx.anggota);
+    expect((await patch({ scope: 'UNIT' })).status).toBe(200);
+    as(fx.ketua);
+    const replacement = await stage(fx.ketua.id);
+    const updated = await patch({ filePath: replacement, sizeBytes: 100, url: null, deskripsi: null, faviconUrl: null });
+    expect(updated.status).toBe(200);
+    expect(updated.json.data).toMatchObject({ filePath: replacement, sizeBytes: 4, mimeType: 'application/pdf' });
+    as(fx.anggota);
+    expect((await patch({ filePath: own })).status).toBe(403);
+    // Form web mengirim null untuk isian kosong, termasuk saat bahan tidak punya berkas.
+    const teks = await invoke(r.create, { method: 'POST', body: { ...base, judul: 'Tanpa berkas', scope: 'UNIT' } });
+    expect((await invoke(r.patch, { method: 'PATCH', params: { id: teks.json.data.id }, body: {
+      judul: 'Tanpa berkas v2', deskripsi: null, url: null, filePath: null, mimeType: null, sizeBytes: null, faviconUrl: null,
+    } })).status).toBe(200);
+    as(fx.outsider);
+    expect((await download(replacement)).status).toBe(200);
+    await prisma.aktivitasLampiran.create({ data: {
+      aktivitasId: fx.aktivitas.id, jenis: 'DOKUMEN', judul: 'Bukti', filePath: replacement, storage: 'LOCAL',
+    } });
+    expect((await download(replacement)).status).toBe(403);
+  } finally {
+    if (previous === undefined) delete process.env.UPLOAD_DIR;
+    else process.env.UPLOAD_DIR = previous;
+    await rm(dir, { recursive: true, force: true });
+  }
 });

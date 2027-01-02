@@ -14,27 +14,19 @@ import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-deni
 import { prisma } from '@/infrastructure/database/prisma/client';
 import { UpdateBahanSchema } from '@/shared/validations/bahan.validation';
 import {
-  resolveGetBahanUseCase,
   resolveUpdateBahanUseCase,
   resolveDeleteBahanUseCase,
 } from '@/application/composition/bahan';
-import { canEditBahan, canSeeBahan } from '@/application/policies/access-bahan-policy';
+import { canEditBahan } from '@/application/policies/access-bahan-policy';
 import { getPegawaiIdFromSession } from '@/interface-adapters/http/session';
 import { unwrap } from '@/interface-adapters/http/unwrap';
 import { withErrorMapping } from '@/interface-adapters/http/with-error-mapping';
 import { ok, noContent } from '@/interface-adapters/http/api-response';
 import { ValidationError } from '@/application/errors/ValidationError';
 import { AuthorizationError } from '@/application/errors/AuthorizationError';
-import { NotFoundError } from '@/application/errors/NotFoundError';
+import { loadVisibleBahan } from '@/interface-adapters/http/load-visible-bahan';
 
 type Params = { params: Promise<{ id: string }> };
-
-/** Muat bahan yang boleh dilihat aktor; tidak ada atau PERSONAL milik orang lain → 404. */
-async function loadVisibleBahan(id: string, pegawaiId: string | null) {
-  const { bahan } = unwrap(await resolveGetBahanUseCase().execute(id));
-  if (!canSeeBahan(pegawaiId, bahan)) throw new NotFoundError('Bahan not found');
-  return bahan;
-}
 
 /** Muat bahan lalu pastikan aktor boleh mengubah/menghapusnya. */
 async function loadEditableBahan(id: string, pegawaiId: string | null) {
@@ -68,8 +60,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if (!v.success) {
       throw new ValidationError('Validation failed', v.error.errors);
     }
-    await loadEditableBahan(id, getPegawaiIdFromSession(session));
-    const result = unwrap(await resolveUpdateBahanUseCase().execute(id, v.data));
+    const pegawaiId = getPegawaiIdFromSession(session);
+    await loadEditableBahan(id, pegawaiId);
+    const result = unwrap(await resolveUpdateBahanUseCase().execute(id, v.data, pegawaiId));
     await invalidateSearch();
     return ok(result.bahan?.toJSON());
   });

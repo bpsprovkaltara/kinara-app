@@ -55,7 +55,7 @@ interface KegiatanFormSheetProps {
   proyekId: string;
   /**
    * `list` (/kegiatan): pilih proyek saat menambah, RK Anggota dari aktivitas saat edit.
-   * `project` (detail proyek): proyeknya sudah pasti, ada isian pelaksanaan.
+   * `project` (detail proyek): proyeknya sudah pasti.
    */
   context: "list" | "project";
   /** Pilihan proyek, hanya untuk `list`. */
@@ -94,7 +94,7 @@ export function KegiatanFormSheet({
     register,
     handleSubmit,
     reset,
-    formState: { errors, isDirty, isSubmitting },
+    formState: { errors, dirtyFields, isDirty, isSubmitting },
   } = useForm<KegiatanFormInput>({
     resolver: zodResolver(KegiatanFormSchema),
     defaultValues: toFormValues(kegiatan, proyekId),
@@ -120,12 +120,10 @@ export function KegiatanFormSheet({
       proyekId: values.proyekId,
       name: values.name,
       description: values.description || undefined,
-      ...(context === "project" && {
-        lokasi: values.lokasi || undefined,
-        output: values.output || undefined,
-        metode: values.metode || undefined,
-        catatan: values.catatan || undefined,
-      }),
+      lokasi: values.lokasi || undefined,
+      output: values.output || undefined,
+      metode: values.metode || undefined,
+      catatan: values.catatan || undefined,
       startDate: values.startDate || undefined,
       endDate: values.endDate || undefined,
     });
@@ -137,12 +135,10 @@ export function KegiatanFormSheet({
       id,
       name: values.name,
       description: values.description || null,
-      ...(context === "project" && {
-        lokasi: values.lokasi || null,
-        output: values.output || null,
-        metode: values.metode || null,
-        catatan: values.catatan || null,
-      }),
+      ...(context === "project" || dirtyFields.lokasi ? { lokasi: values.lokasi || null } : {}),
+      ...(context === "project" || dirtyFields.output ? { output: values.output || null } : {}),
+      ...(context === "project" || dirtyFields.metode ? { metode: values.metode || null } : {}),
+      ...(context === "project" || dirtyFields.catatan ? { catatan: values.catatan || null } : {}),
       startDate: values.startDate || null,
       endDate: values.endDate || null,
     });
@@ -220,27 +216,25 @@ export function KegiatanFormSheet({
         />
       </div>
 
-      {context === "project" ? (
-        <div className="space-y-4 border-t border-border pt-4" role="group" aria-labelledby="kegiatan-pelaksanaan">
-          <p id="kegiatan-pelaksanaan" className="text-sm font-semibold text-content-primary">Pelaksanaan</p>
-          <div className="space-y-2">
-            <Label htmlFor="kegiatan-lokasi">Lokasi</Label>
-            <Input id="kegiatan-lokasi" {...register("lokasi")} />
-            <FormError message={errors.lokasi?.message} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="kegiatan-output">Output</Label>
-            <Input id="kegiatan-output" {...register("output")} />
-            <FormError message={errors.output?.message} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="kegiatan-metode">Metode</Label>
-            <Input id="kegiatan-metode" {...register("metode")} />
-            <FormError message={errors.metode?.message} />
-          </div>
-          <TextField name="catatan" label="Catatan" register={register} errors={errors} />
+      <div className="space-y-4 border-t border-border pt-4" role="group" aria-labelledby="kegiatan-pelaksanaan">
+        <p id="kegiatan-pelaksanaan" className="text-sm font-semibold text-content-primary">Pelaksanaan</p>
+        <div className="space-y-2">
+          <Label htmlFor="kegiatan-lokasi">Lokasi</Label>
+          <Input id="kegiatan-lokasi" {...register("lokasi")} />
+          <FormError message={errors.lokasi?.message} />
         </div>
-      ) : null}
+        <div className="space-y-2">
+          <Label htmlFor="kegiatan-output">Output</Label>
+          <Input id="kegiatan-output" {...register("output")} />
+          <FormError message={errors.output?.message} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="kegiatan-metode">Metode</Label>
+          <Input id="kegiatan-metode" {...register("metode")} />
+          <FormError message={errors.metode?.message} />
+        </div>
+        <TextField name="catatan" label="Catatan" register={register} errors={errors} />
+      </div>
 
       {context === "list" && kegiatan ? <KegiatanRkAnggotaList kegiatanId={kegiatan.id} /> : null}
 

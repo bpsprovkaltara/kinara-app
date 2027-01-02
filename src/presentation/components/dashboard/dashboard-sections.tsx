@@ -34,7 +34,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/presentation/components/registry-ui/table";
-import { getHeatColor, getScoreCaptions, getScoreStroke, getTeamColor, heatTiers, taskStatusStyles } from "./dashboard-data";
+import { getScoreCaptions, getScoreStroke, getTeamColor, taskStatusStyles } from "./dashboard-data";
 import { isAdminRole } from "@/shared/constants/role.constants";
 
 const EMPTY_LIST: [] = [];
@@ -98,8 +98,6 @@ function ScoreRing({ value, color }: { value: number; color: string }) {
 
 /**
  * Komponen: RingkasanCapaianSection.
- * Satu kartu untuk persentase dan jumlah di baliknya; menggantikan empat kartu angka
- * yang mengulang persentase IKI dan task. `action` diisi filter dan tombol halaman.
  */
 export function RingkasanCapaianSection({ action }: { action?: ReactNode }) {
   const { data, isLoading } = useDashboardMetrics();
@@ -120,13 +118,13 @@ export function RingkasanCapaianSection({ action }: { action?: ReactNode }) {
           <h3 className="text-base font-semibold text-content-primary">Ringkasan Capaian</h3>
           {action && <div className="flex items-center gap-2">{action}</div>}
         </div>
-        <ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-3 p-0 lg:grid-cols-4">
+        <ul className="m-0 grid list-none grid-cols-1 gap-x-4 gap-y-3 p-0 sm:grid-cols-3">
           {scores.map((s) => (
             <li key={s.label} className="flex items-center gap-3">
-              <ScoreRing value={s.value} color={getScoreStroke(s.label)} />
+              {s.hasData && <ScoreRing value={s.value} color={getScoreStroke(s.label)} />}
               <div className="min-w-0">
-                <p className="text-sm font-medium text-content-primary">{s.label}</p>
-                {captions[s.label] && (
+                <p className="text-sm font-medium text-content-primary">{s.label === "Task" ? "Tugas" : s.label}</p>
+                {!s.hasData ? <p className="text-sm text-content-secondary">Belum ada data</p> : captions[s.label] && (
                   <p className="text-xs text-content-secondary">{captions[s.label]}</p>
                 )}
               </div>
@@ -161,7 +159,7 @@ export function IkiJptProgressSection() {
       <div className="flex items-center justify-between px-6 py-4 border-b border-border-subtle">
         <div>
           <h2 className="text-base font-semibold text-content-primary">Capaian IKI JPT</h2>
-          <p className="text-sm text-content-secondary mt-0.5">Progress per indikator kinerja individu JPT</p>
+          <p className="text-sm text-content-secondary mt-0.5">Rata-rata progres proyek yang memiliki aktivitas</p>
         </div>
         {canSeeAll && (
           <Link
@@ -173,6 +171,7 @@ export function IkiJptProgressSection() {
         )}
       </div>
       <div className="divide-y divide-border-subtle">
+        {ikiProgress.length === 0 && <p className="px-6 py-4 text-sm text-content-secondary">Belum ada data</p>}
         {ikiProgress.map((iku) => (
           <div key={iku.id || iku.code} className="px-6 py-4 hover:bg-surface-canvas/50 transition-colors">
             <div className="flex items-center justify-between mb-2">
@@ -184,7 +183,7 @@ export function IkiJptProgressSection() {
                   </p>
                 </div>
               </div>
-              <span
+              {!iku.hasData ? <span className="text-sm text-content-secondary">Belum ada data</span> : <span
                 className={`shrink-0 text-sm font-semibold ml-4 ${
                   iku.progress >= 80
                     ? "text-content-primary"
@@ -195,9 +194,9 @@ export function IkiJptProgressSection() {
                 }`}
               >
                 {iku.progress}%
-              </span>
+              </span>}
             </div>
-            <ProgressBar value={iku.progress} showLabel={false} size="sm" />
+            {iku.hasData && <ProgressBar value={iku.progress} showLabel={false} size="sm" />}
           </div>
         ))}
       </div>
@@ -208,7 +207,7 @@ export function IkiJptProgressSection() {
 // ── Tim Saya ──────────────────────────────────────────────────────────────────
 
 /** Komponen: TimSayaSection. */
-export function TimSayaSection({ count }: { count?: number }) {
+export function TimSayaSection({ title = "Tim Saya" }: { title?: string }) {
   const { data, isLoading } = useDashboardMetrics();
 
   if (isLoading) {
@@ -218,15 +217,16 @@ export function TimSayaSection({ count }: { count?: number }) {
   }
 
   const teams = data?.data?.teams || [];
-  const displayCount = count !== undefined ? count : teams.length;
+  const displayCount = data?.data?.stats?.teamCount;
 
   return (
     <Card variant="surface" className={FADE_IN}>
       <div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle">
-        <h2 className="text-base font-semibold text-content-primary">Tim Saya</h2>
-        <span className="text-xs text-content-secondary font-medium">{displayCount} tim</span>
+        <h2 className="text-base font-semibold text-content-primary">{title}</h2>
+        {displayCount != null && <span className="text-xs text-content-secondary font-medium">{displayCount} tim</span>}
       </div>
       <div className="divide-y divide-border-subtle">
+        {teams.length === 0 && <p className="px-5 py-3.5 text-sm text-content-secondary">Belum ada tim.</p>}
         {teams.map((team) => (
           <div key={team.id || team.name} className="px-5 py-3.5 hover:bg-surface-canvas/50 transition-colors">
             <div className="flex items-center justify-between">
@@ -239,7 +239,7 @@ export function TimSayaSection({ count }: { count?: number }) {
                 <div>
                   <p className="text-sm font-medium text-content-primary">{team.name}</p>
                   <p className="text-xs text-content-secondary">
-                    {team.members} anggota &middot; {team.role}
+                    {team.members} anggota{team.role && ` · ${team.role}`}
                   </p>
                 </div>
               </div>
@@ -289,8 +289,9 @@ export function TaskTerbaruSection() {
         </Link>
       </div>
       <div className="divide-y divide-border-subtle">
+        {recentTasks.length === 0 && <p className="px-5 py-3.5 text-sm text-content-secondary">Belum ada tugas.</p>}
         {recentTasks.map((task) => {
-          // Status di luar peta (mis. enum baru) jatuh ke gaya TODO, bukan crash.
+          // Status baru memakai gaya netral tanpa mengubah labelnya.
           const style = taskStatusStyles[task.status] ?? taskStatusStyles.TODO;
           return (
             <div key={task.id || task.name} className="px-5 py-3.5 hover:bg-surface-canvas/50 transition-colors">
@@ -329,7 +330,7 @@ export function TaskTerbaruSection() {
                         task.status === "BLOCKED" && "text-crimson-700 dark:text-feedback-danger font-medium",
                       )}
                     >
-                      {" "}&middot; {style.label}
+                      {" "}&middot; {taskStatusStyles[task.status]?.label ?? task.status}
                     </span>
                   </p>
                 </div>
@@ -361,13 +362,14 @@ export function CapaianIkiBarSection() {
       <CardContent className="p-6">
         <h3 className="text-base font-semibold text-content-primary mb-4">Capaian per IKI JPT</h3>
         <div className="space-y-3">
+          {achievements.length === 0 && <p className="text-sm text-content-secondary">Belum ada data</p>}
           {achievements.map((iku) => (
             <div key={iku.code}>
               <div className="flex items-center justify-between mb-1">
                 <ClampedText lines={2} className="mr-3" textClassName="text-xs font-medium text-content-primary">
                   {iku.code ? `${iku.code} - ` : ""}{iku.name}
                 </ClampedText>
-                <span
+                {!iku.hasData ? <span className="text-sm text-content-secondary">Belum ada data</span> : <span
                   className={cn(
                     "text-xs font-semibold",
                     iku.percentage >= 80
@@ -378,9 +380,9 @@ export function CapaianIkiBarSection() {
                   )}
                 >
                   {iku.percentage}%
-                </span>
+                </span>}
               </div>
-              <div className="h-6 rounded-md bg-surface-sunken overflow-hidden">
+              {iku.hasData && <div className="h-6 rounded-md bg-surface-sunken overflow-hidden">
                 <div
                   className={cn(
                     "h-full rounded-md transition-[width] duration-slow ease-out",
@@ -392,70 +394,7 @@ export function CapaianIkiBarSection() {
                   )}
                   style={{ width: `${iku.percentage}%` }}
                 />
-              </div>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-// ── Target Aspek Heatmap ──────────────────────────────────────────────────────
-
-/** Komponen: TargetAspekHeatmapSection. */
-export function TargetAspekHeatmapSection() {
-  const { data, isLoading } = useDashboardMetrics();
-
-  if (isLoading) {
-    return (
-      <SectionLoading />
-    );
-  }
-
-  const heatmap = data?.data?.heatmapData || [];
-
-  return (
-    <Card variant="surface" className={FADE_IN}>
-      <CardContent className="p-6">
-        <h3 className="text-base font-semibold text-content-primary mb-4">Target Aspek per IKI JPT</h3>
-        <TableScrollRegion label="Heatmap target aspek per IKI JPT">
-          <table className="w-full text-sm">
-            <thead>
-              <tr>
-                <th className="text-left text-xs font-medium text-content-secondary pb-2 pr-3">IKI JPT</th>
-                <th className="text-center text-xs font-medium text-content-secondary pb-2 px-1">Kuantitas</th>
-                <th className="text-center text-xs font-medium text-content-secondary pb-2 px-1">Kualitas</th>
-                <th className="text-center text-xs font-medium text-content-secondary pb-2 px-1">Waktu</th>
-                <th className="text-center text-xs font-medium text-content-secondary pb-2 px-1">Biaya</th>
-              </tr>
-            </thead>
-            <tbody>
-              {heatmap.map((row) => (
-                <tr key={row.iku}>
-                  <td className="text-xs font-medium text-content-primary py-1 pr-3">{row.iku}</td>
-                  {[row.kuantitas, row.kualitas, row.waktu, row.biaya].map((val, i) => (
-                    <td key={i} className="py-1 px-1">
-                      <div
-                        className={cn(
-                          "rounded-md text-center py-2 text-xs font-semibold",
-                          getHeatColor(val)
-                        )}
-                      >
-                        {val}%
-                      </div>
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableScrollRegion>
-        <div className="flex flex-wrap items-center justify-center gap-4 mt-4">
-          {[...heatTiers].reverse().map((tier) => (
-            <div key={tier.label} className="flex items-center gap-1.5">
-              <div className={cn("w-3 h-3 rounded border border-border-default", tier.className)} aria-hidden="true" />
-              <span className="text-[10px] text-content-secondary">{tier.label}</span>
+              </div>}
             </div>
           ))}
         </div>
@@ -468,7 +407,7 @@ export function TargetAspekHeatmapSection() {
 
 /** Komponen: LeaderboardSection. */
 export function LeaderboardSection() {
-  const { data, isLoading } = useDashboardMetrics();
+  const { data, isLoading, isError } = useDashboardMetrics();
   const [sortBy, setSortBy] = useState("achievement");
 
   const leaderboardList = useMemo(
@@ -498,24 +437,29 @@ export function LeaderboardSection() {
       <div className="px-6 py-4 border-b border-border-subtle flex items-center justify-between">
         <div>
           <h3 className="text-base font-semibold text-content-primary">Peringkat Pegawai</h3>
-          <p className="text-sm text-content-secondary mt-0.5">Berdasarkan capaian kinerja individu</p>
+          <p className="text-sm text-content-secondary mt-0.5">Peringkat ini menghitung aktivitas yang tercatat di Kinara pada RK anggota, bukan nilai kinerja.</p>
         </div>
-        <Select value={sortBy} onValueChange={setSortBy}>
+        {sortedLeaderboard.length > 0 && <Select value={sortBy} onValueChange={setSortBy}>
           <SelectTrigger className="w-[180px] border-border-subtle" aria-label="Urutkan peringkat pegawai">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="achievement">Capaian Tertinggi</SelectItem>
-            <SelectItem value="task">Task Terbanyak</SelectItem>
+            <SelectItem value="achievement">Persentase tertinggi</SelectItem>
+            <SelectItem value="task">Jumlah selesai</SelectItem>
           </SelectContent>
-        </Select>
+        </Select>}
       </div>
+      {sortedLeaderboard.length === 0 ? (
+        <p className="px-6 py-4 text-content-secondary">
+          {isError ? "Peringkat gagal dimuat." : "Belum ada aktivitas yang tercatat di Kinara."}
+        </p>
+      ) : (
       <TableScrollRegion label="Tabel peringkat pegawai">
       <ListTable>
         <TableHeader>
           <TableRow className="bg-surface-canvas hover:bg-surface-canvas">
             <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 w-16">
-              Rank
+              Peringkat
             </TableHead>
             <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
               Pegawai
@@ -527,10 +471,10 @@ export function LeaderboardSection() {
               RK
             </TableHead>
             <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3 text-center">
-              Task
+              Aktivitas selesai / total
             </TableHead>
             <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
-              Capaian IKI
+              Persentase selesai
             </TableHead>
             <TableHead className="text-content-secondary text-xs uppercase tracking-wider font-medium px-3">
               Status
@@ -566,10 +510,10 @@ export function LeaderboardSection() {
                 <div className="min-w-24">{person.team}</div>
               </TableCell>
               <TableCell data-label="RK" className="px-3 py-3.5 text-center text-content-primary">{person.rkCount}</TableCell>
-              <TableCell data-label="Task" className="px-3 py-3.5 text-center text-content-primary">
+              <TableCell data-label="Aktivitas selesai / total" className="px-3 py-3.5 text-center text-content-primary">
                 {person.taskCompletion}
               </TableCell>
-              <TableCell data-label="Capaian IKI" className="px-3 py-3.5">
+              <TableCell data-label="Persentase selesai" className="px-3 py-3.5">
                 <ProgressBar value={person.achievement} size="sm" className="w-24" />
               </TableCell>
               <TableCell data-label="Status" className="px-3 py-3.5">
@@ -580,6 +524,7 @@ export function LeaderboardSection() {
         </TableBody>
       </ListTable>
       </TableScrollRegion>
+      )}
     </Card>
   );
 }
@@ -603,7 +548,7 @@ export function ProyekAktifSection({ showAddButton = false }: { showAddButton?: 
       <div className="flex items-center justify-between px-6 py-4 border-b border-border-subtle">
         <div>
           <h2 className="text-base font-semibold text-content-primary">Proyek Aktif</h2>
-          <p className="text-sm text-content-secondary mt-0.5">Proyek yang sedang berjalan di periode ini</p>
+          <p className="text-sm text-content-secondary mt-0.5">Progres berdasarkan aktivitas yang tercatat di Kinara</p>
         </div>
         {showAddButton && (
           <div className="flex items-center gap-2">
@@ -660,7 +605,9 @@ export function ProyekAktifSection({ showAddButton = false }: { showAddButton?: 
                   <StatusBadge status={project.status} />
                 </TableCell>
                 <TableCell data-label="Progress" className="px-3 py-3.5">
-                  <ProgressBar value={project.progress} showLabel={true} size="sm" className="w-24" />
+                  {project.activitiesCount > 0 ? (
+                    <ProgressBar value={project.progress} showLabel={true} size="sm" className="w-24" />
+                  ) : "Belum ada data"}
                 </TableCell>
                 <TableCell data-label="Deadline" className="px-3 py-3.5 text-content-secondary">{project.deadline}</TableCell>
               </TableRow>

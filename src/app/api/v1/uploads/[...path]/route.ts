@@ -13,6 +13,7 @@ import {
   resolveContainedUploadPath,
 } from "@/infrastructure/uploads/upload-security";
 import { prisma } from "@/infrastructure/database/prisma/client";
+import { canSeeBahan } from "@/application/policies/access-bahan-policy";
 import { evaluateAktivitasAccessPolicy } from "@/application/policies/access-aktivitas-policy";
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -28,6 +29,22 @@ const CONTENT_TYPES: Record<string, string> = {
   ".webm": "video/webm",
   ".mov": "video/quicktime",
 };
+
+/** Form menjanjikan bahan UNIT hanya terlihat anggota unit kerja, jadi berkasnya dibatasi ke unit yang sama. */
+async function canReadBahanFile(filePath: string, pegawaiId: string, unitKerjaId?: string) {
+  const bahan = await prisma.bahan.findMany({
+    where: { filePath, deletedAt: null },
+    select: { scope: true, createdById: true, unitKerjaId: true },
+  });
+  const visible = bahan.filter((item) => item.unitKerjaId === unitKerjaId && canSeeBahan(pegawaiId, item));
+  if (!visible.length) return false;
+  if (visible.some((item) => item.createdById && isUploadOwnedBy(filePath, item.createdById))) return true;
+  const staged = await prisma.stagedUpload.findUnique({
+    where: { storedPath: filePath },
+    select: { claimedAt: true, lampiranId: true },
+  });
+  return !!staged?.claimedAt && staged.lampiranId === null;
+}
 
 /** GET — Detail satu resource. */
 export async function GET(
@@ -51,11 +68,10 @@ export async function GET(
       where: { filePath: fileName, deletedAt: null },
       select: { aktivitasId: true },
     });
-    const canReadAttached = lampiran
+    const canRead = lampiran
       ? (await evaluateAktivitasAccessPolicy(prisma, pegawaiId, lampiran.aktivitasId)).allowed
-      : false;
-    const canReadStaged = !lampiran && isUploadOwnedBy(fileName, pegawaiId);
-    if (!canReadAttached && !canReadStaged) {
+      : isUploadOwnedBy(fileName, pegawaiId) || await canReadBahanFile(fileName, pegawaiId, session.user?.pegawai?.unitKerja?.id);
+    if (!canRead) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
     const filePath = resolveContainedUploadPath(uploadDir, fileName);

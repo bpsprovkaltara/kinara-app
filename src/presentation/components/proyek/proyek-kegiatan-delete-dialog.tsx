@@ -35,7 +35,7 @@ export function ProyekKegiatanDeleteDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Hapus Kegiatan"
-      description={`Hapus "${namaKegiatan ?? ""}"? Semua aktivitas di dalam kegiatan ini akan ikut dihapus.`}
+      description={`Hapus "${namaKegiatan ?? ""}"? Aktivitas dalam kegiatan ini tetap tersimpan.`}
       confirmLabel="Hapus"
       busyLabel="Menghapus..."
       variant="destructive"

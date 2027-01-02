@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/infrastructure/auth/auth';
 import { auditorWriteDenial } from '@/interface-adapters/http/auditor-write-denial';
 import { prisma } from '@/infrastructure/database/prisma/client';
+import { loadVisibleBahan } from '@/interface-adapters/http/load-visible-bahan';
 import { AttachBahanSchema } from '@/shared/validations/bahan.validation';
 import { resolveBahanRepository } from '@/application/composition/bahan';
 import { canReadProyek, evaluateProyekEditAccessPolicy } from '@/application/policies/access-proyek-policy';
@@ -29,7 +30,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
     const pegawai = session.user?.pegawai;
     const scope = { pegawaiId: pegawai?.id ?? '__no_pegawai__', role: pegawai?.role ?? '', unitKerjaId: pegawai?.unitKerja?.id ?? null };
     if (!(await canReadProyek(prisma, scope, proyekId))) throw new NotFoundError('Proyek not found');
-    const data = await resolveBahanRepository().listByProyek(proyekId);
+    const data = await resolveBahanRepository().listByProyek(proyekId, scope.pegawaiId);
     return ok(data, { total: data.length });
   });
 }
@@ -55,6 +56,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       throw new ValidationError('Validation failed', v.error.errors);
     }
 
+    await loadVisibleBahan(v.data.bahanId, pegawaiId);
     const link = await resolveBahanRepository().attachToProyek(proyekId, {
       ...v.data,
       addedById: session.user?.id,

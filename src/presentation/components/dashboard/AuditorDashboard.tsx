@@ -11,7 +11,6 @@ import {
   RingkasanCapaianSection,
   IkiJptProgressSection,
   CapaianIkiBarSection,
-  TargetAspekHeatmapSection,
   LeaderboardSection,
   ProyekAktifSection,
 } from "./dashboard-sections";
@@ -34,11 +33,7 @@ export function AuditorDashboard({ session: _ }: Props) {
       {/* IKI JPT Progress — full width */}
       <IkiJptProgressSection />
 
-      {/* Bar chart + Heatmap */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <CapaianIkiBarSection />
-        <TargetAspekHeatmapSection />
-      </div>
+      <CapaianIkiBarSection />
 
       {/* Leaderboard */}
       <LeaderboardSection />

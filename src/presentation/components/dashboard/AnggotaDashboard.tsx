@@ -22,22 +22,22 @@ export function AnggotaDashboard({ session: _ }: Props) {
 
   return (
     <div className="space-y-6">
-      <StatStrip
+      {stats && <StatStrip
         label="Ringkasan kinerja saya"
         items={[
-          { label: "RK Anggota Saya", value: stats?.personalRkCount ?? 0 },
+          { label: "RK Anggota Saya", value: stats.personalRkCount },
           {
             label: "Task Selesai",
-            value: `${stats?.personalTaskCount ?? 0} / ${stats?.personalTaskTotal ?? 0}`,
-            detail: stats?.personalTaskPercentage ?? "0%",
+            value: `${stats.personalTaskCount} / ${stats.personalTaskTotal}`,
+            detail: stats.personalTaskTotal ? stats.personalTaskPercentage : "Belum ada data",
           },
-          { label: "Rata-rata IKI JPT organisasi", value: stats?.avgIkuProgress ?? "0%" },
+          { label: "Rata-rata IKI JPT tim saya", value: stats.ikuWithData ? stats.avgIkuProgress : "Belum ada data" },
         ]}
-      />
+      />}
 
       {/* Tim Saya + Task Terbaru */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <TimSayaSection count={2} />
+        <TimSayaSection />
         <TaskTerbaruSection />
       </div>
     </div>

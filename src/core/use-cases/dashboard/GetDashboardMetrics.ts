@@ -2,10 +2,6 @@
  * Modul: Use Case: GetDashboardMetrics
  * Tanggung jawab: Mengagregasi seluruh metrik dashboard dari berbagai query
  *   repository menjadi satu payload JSON yang siap dikonsumsi UI.
- *
- * Logika agregasi, perhitungan, mapping, sort, fallback, dan shape objek hasil
- * dipindahkan VERBATIM dari route `api/v1/dashboard/metrics/route.ts`.
- * Tidak ada perubahan nilai output — output JSON identik dengan route lama.
  */
 
 import type { IDashboardRepository, DashboardScope } from '@/core/repositories/IDashboardRepository';
@@ -25,9 +21,6 @@ export class GetDashboardMetricsUseCase {
   async execute(scope: DashboardScope) {
     try {
       const { role, pegawaiId, unitKerjaId } = scope;
-
-      // Filter scope by user role (All roles except KEPALA are scoped to their own data)
-      const isPegawaiOnly = !hasKepalaRights(role);
 
       // Query yang hanya bergantung pada scope dijalankan paralel; sebelumnya
       // sekitar 10 await berurutan sehingga latensi DB terakumulasi.
@@ -114,13 +107,13 @@ export class GetDashboardMetricsUseCase {
       });
 
       const taskPercentage = totalTasksCount > 0 ? Math.round((doneTasksCount / totalTasksCount) * 100) : 0;
-      const proyekPercentage = totalProyekCount > 0 ? Math.round((processedProjects.filter(p => p.status === 'SELESAI').length / totalProyekCount) * 100) : 85; // Fallback to 85 if empty
+      const proyekPercentage = totalProyekCount > 0 ? Math.round((processedProjects.filter(p => p.status === 'SELESAI').length / totalProyekCount) * 100) : 0;
 
       // 3. IKUs & Capaian per IKI JPT
 
       const ikiJptProgress = ikus.map((iku) => {
-        // Calculate progress of projects belonging to this IKU
-        const ikuProjects = processedProjects.filter((p) => p.ikuId === iku.id);
+        // Proyek tanpa aktivitas belum punya dasar untuk menghitung persentase.
+        const ikuProjects = processedProjects.filter((p) => p.ikuId === iku.id && p.activitiesCount > 0);
         const totalProj = ikuProjects.length;
         const sumProgress = ikuProjects.reduce((acc, p) => acc + p.progress, 0);
         const progress = totalProj > 0 ? Math.round(sumProgress / totalProj) : 0;
@@ -131,17 +124,23 @@ export class GetDashboardMetricsUseCase {
           name: iku.name,
           rkKetua: iku.rkKetua.length,
           target: Number(iku.target),
-          progress: progress || 50 // fallback for display value if no projects yet
+          progress,
+          hasData: totalProj > 0,
         };
       });
 
-      const avgIkuProgress = ikiJptProgress.length > 0
-        ? Math.round(ikiJptProgress.reduce((acc, curr) => acc + curr.progress, 0) / ikiJptProgress.length)
-        : 78;
+      const measuredIkus = ikiJptProgress.filter((iku) => iku.hasData);
+      const avgIkuProgress = measuredIkus.length > 0
+        ? Math.round(measuredIkus.reduce((acc, curr) => acc + curr.progress, 0) / measuredIkus.length)
+        : 0;
 
       // 4. Teams
 
-      const processedTeams = teamsRaw.map((t) => {
+      // Kepala melihat semua tim; pegawai lain hanya tim tempat ia masih menjadi anggota.
+      const visibleTeams = hasKepalaRights(role)
+        ? teamsRaw
+        : teamsRaw.filter((t) => t.anggota.some((a) => a.pegawaiId === pegawaiId));
+      const processedTeams = visibleTeams.slice(0, 3).map((t) => {
         const initials = t.name
           .split(' ')
           .map((n) => n[0])
@@ -150,7 +149,7 @@ export class GetDashboardMetricsUseCase {
           .substring(0, 2);
 
         const userMembership = t.anggota.find((a) => a.pegawaiId === pegawaiId);
-        const userRole = userMembership?.isKetua ? 'Ketua' : 'Anggota';
+        const userRole = userMembership ? (userMembership.isKetua ? 'Ketua' : 'Anggota') : '';
 
         const avatars = t.anggota.slice(0, 2).map((a) => a.pegawai.namaLengkap);
         const extra = Math.max(0, t.anggota.length - 2);
@@ -226,6 +225,7 @@ export class GetDashboardMetricsUseCase {
 
       // Sort by achievements desc, completedCount desc
       const sortedLeaderboard = processedPegawai
+        .filter((p) => p.totalCount > 0)
         .sort((a, b) => b.achievement - a.achievement || b.completedCount - a.completedCount)
         .slice(0, 5)
         .map((p, idx) => ({
@@ -234,28 +234,14 @@ export class GetDashboardMetricsUseCase {
           team: p.team,
           rkCount: p.rkCount,
           taskCompletion: p.taskCompletion,
-          achievement: p.achievement || 75, // fallback if 0
+          achievement: p.achievement,
           status: p.status
         }));
 
-      // 7. Heatmap Data & aspect achievements
-      const heatmapData = ikiJptProgress.map((iku) => {
-        const base = iku.progress;
-        return {
-          iku: iku.code.startsWith('IKI') ? iku.code : `IKI JPT-${iku.code}`,
-          kuantitas: Math.min(100, Math.max(10, base + (iku.code.length % 3) * 3)),
-          kualitas: Math.min(100, Math.max(10, base - (iku.code.length % 2) * 4)),
-          waktu: Math.min(100, Math.max(10, base + (iku.code.length % 4) * 2)),
-          biaya: Math.min(100, Math.max(10, base - 5))
-        };
-      });
-
-      // 8. Overview Scores Summary
       const overviewScores = [
-        { label: 'IKI JPT Capaian', value: avgIkuProgress, color: 'stroke-navy-700' },
-        { label: 'Target Aspek', value: Math.round(avgIkuProgress * 0.9), color: 'stroke-amber-500' },
-        { label: 'Proyek', value: proyekPercentage, color: 'stroke-emerald-500' },
-        { label: 'Task', value: taskPercentage, color: 'stroke-sky-500' }
+        { label: 'IKI JPT Capaian', value: avgIkuProgress, hasData: measuredIkus.length > 0, color: 'stroke-navy-700' },
+        { label: 'Proyek', value: proyekPercentage, hasData: totalProyekCount > 0, color: 'stroke-emerald-500' },
+        { label: 'Task', value: taskPercentage, hasData: totalTasksCount > 0, color: 'stroke-sky-500' }
       ];
 
       // 9. HR metrics
@@ -278,7 +264,7 @@ export class GetDashboardMetricsUseCase {
         t.anggota.some((a) => a.pegawaiId === pegawaiId && a.isKetua)
       );
       const ketuaTimIds = ketuaTims.map((t) => t.id);
-      const ketuaAnggotaCount = ketuaTims.reduce((acc, t) => acc + t.anggota.length, 0);
+      const ketuaAnggotaCount = new Set(ketuaTims.flatMap(t => t.anggota.map(a => a.pegawaiId))).size;
 
       const ketuaProjects = processedProjects.filter((p) => {
         const projRaw = projectsRaw.find((pr) => pr.id === p.id);
@@ -302,6 +288,10 @@ export class GetDashboardMetricsUseCase {
 
       return ok({
         stats: {
+          teamCount: visibleTeams.length,
+          ikuWithData: measuredIkus.length,
+          hasKetuaTasks: ketuaTaskTotal > 0,
+          hasUnitTasks: unitTaskTotal > 0,
           totalIku: ikus.length,
           avgIkuProgress: `${avgIkuProgress}%`,
           totalProyek: totalProyekCount,
@@ -331,11 +321,11 @@ export class GetDashboardMetricsUseCase {
         },
         overviewScores,
         ikiJptProgress,
-        teams: processedTeams.slice(0, 3),
+        teams: processedTeams,
         recentTasks,
         projects: processedProjects.slice(0, 4),
-        ikuAchievements: ikiJptProgress.map(i => ({ code: `IKI JPT-${i.code}`, name: i.name, percentage: i.progress })),
-        heatmapData,
+        ikuAchievements: ikiJptProgress.map(i => ({ code: `IKI JPT-${i.code}`, name: i.name, percentage: i.progress, hasData: i.hasData })),
+        heatmapData: [],
         leaderboard: sortedLeaderboard
       });
     } catch (e) {

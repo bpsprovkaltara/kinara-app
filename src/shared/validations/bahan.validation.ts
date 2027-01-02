@@ -33,7 +33,14 @@ export const CreateBahanSchema = z.object({
     .transform((v) => (v === '' ? undefined : v)),
 });
 
-export const UpdateBahanSchema = CreateBahanSchema.partial().omit({ unitKerjaId: true });
+export const UpdateBahanSchema = CreateBahanSchema.partial().omit({ unitKerjaId: true }).extend({
+  deskripsi: CreateBahanSchema.shape.deskripsi.nullable(),
+  url: CreateBahanSchema.shape.url.nullable(),
+  filePath: CreateBahanSchema.shape.filePath.nullable(),
+  mimeType: CreateBahanSchema.shape.mimeType.nullable(),
+  sizeBytes: CreateBahanSchema.shape.sizeBytes.nullable(),
+  faviconUrl: CreateBahanSchema.shape.faviconUrl.nullable(),
+});
 
 export const AttachBahanSchema = z.object({
   bahanId: z.string().uuid(),

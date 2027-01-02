@@ -169,7 +169,7 @@ curl --fail --silent --show-error --request POST \
   "https://<domain>/api/v1/cron/uploads/cleanup"
 ```
 
-Cleanup removes unclaimed staged uploads after 24 hours. Schedule it separately from deadlines so storage failures do not block notifications.
+Cleanup removes unclaimed staged uploads after 24 hours unless a Bahan record still references the file path. Schedule it separately from deadlines so storage failures do not block notifications.
 
 Assignment cycles, each as its own task with the same header. Schedules below are in UTC (WITA = UTC+8); the use cases read dates in WITA regardless of the container time zone. Run `close-cycles` before `open-cycles` so a week that starts in a new month does not receive carry-over from the previous month.
 
