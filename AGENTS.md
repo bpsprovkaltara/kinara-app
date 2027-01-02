@@ -72,4 +72,4 @@ Requirements met without unrelated changes; business, auth, transaction, cache, 
 
 ## References
 
-`docs/api.md`, `docs/architecture.md`, `docs/code-documentation.md`, `docs/database.md`, `docs/decisions/`, `docs/deployment-coolify.md`, `docs/deployment.md`, `docs/design/`, `docs/development.md`, `docs/pwa.md`, `docs/registry-ui.md`, `docs/runbook.md`, `docs/sync-api-tim.md`, `docs/testing.md`.
+`docs/api.md`, `docs/architecture.md`, `docs/code-documentation.md`, `docs/database.md`, `docs/decisions/`, `docs/deployment-coolify.md`, `docs/deployment.md`, `docs/design/`, `docs/development.md`, `docs/plan/`, `docs/pwa.md`, `docs/registry-ui.md`, `docs/runbook.md`, `docs/sync-api-tim.md`, `docs/testing.md`.
