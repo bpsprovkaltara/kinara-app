@@ -51,6 +51,12 @@ describe('GET /api/v1/dashboard/metrics', () => {
     // Tanpa REDIS_URL cache dilewati, bukan gagal.
     expect(res.headers.get('X-Cache')).toBe('BYPASS');
     const { stats, recentTasks, teams } = res.json.data;
+    expect(res.json.data.heatmapData).toEqual([]);
+    expect(res.json.data.overviewScores.map((s: { label: string }) => s.label))
+      .toEqual(['IKI JPT Capaian', 'Proyek', 'Task']);
+    expect(res.json.data.ikiJptProgress).toContainEqual(expect.objectContaining({ hasData: true, progress: 50 }));
+    expect(res.json.data.leaderboard).toHaveLength(2);
+    expect(res.json.data.leaderboard[1]).toMatchObject({ taskCompletion: '0/1', achievement: 0 });
     expect(stats.personalTaskTotal).toBe(2);
     expect(stats.personalTaskCount).toBe(1);
     expect(stats.personalTaskPercentage).toBe('50%');
@@ -79,6 +85,8 @@ describe('GET /api/v1/dashboard/metrics', () => {
     const outsider = (await invoke(r.metrics)).json.data;
     expect(outsider.stats.totalProyek).toBe(0);
     expect(outsider.stats.personalTaskTotal).toBe(0);
+    expect(outsider.stats.avgIkuProgress).toBe('0%');
+    expect(outsider.overviewScores.map((s: { hasData: boolean }) => s.hasData)).toEqual([false, false, false]);
     expect(outsider.recentTasks).toEqual([]);
   });
 
