@@ -209,6 +209,8 @@ export function createKipappKirimService({
     const isOwned = isOwnedByPegawaiForKipapp(record, pegawaiId);
     const kesiapan = evaluateKesiapanKirim(record, pegawaiId, Boolean(isian?.siapKirimAt));
     const evidence = resolveEvidence(record.lampiran, { appBaseUrl });
+    // Ketua tidak bisa membuka catatan pada RK SKP, jadi "belum diperiksa" hanya berarti pada RK tim.
+    const hasUncheckedEvidence = Boolean(record.rkAnggotaId) && evidence.hasUncheckedEvidence;
 
     const kandidat = record.rkAnggotaId
       ? pasangan.filter((rk) => rk.rkAnggotaId === record.rkAnggotaId)
@@ -280,7 +282,7 @@ export function createKipappKirimService({
         ? { capaian: isian.capaian, progres: isian.progres, masukCapaianSkp: isian.masukCapaianSkp }
         : ISIAN_KIRIM_BAWAAN,
       hasLocalOnlyEvidence: isOwned && evidence.hasLocalOnlyEvidence,
-      hasUncheckedEvidence: isOwned && evidence.hasUncheckedEvidence,
+      hasUncheckedEvidence: isOwned && hasUncheckedEvidence,
       dikirimDinilai: sent.length > 0 && sent.every((receipt) => receipt.dikirimDinilai),
       triwulan: segmen.map(({ segment, rk, action }) => ({
         tahun: segment.tahun,
@@ -295,7 +297,7 @@ export function createKipappKirimService({
       nama: record.name,
       alasan,
       hasLocalOnlyEvidence: evidence.hasLocalOnlyEvidence,
-      hasUncheckedEvidence: evidence.hasUncheckedEvidence,
+      hasUncheckedEvidence,
       segmen: kesiapan.ready
         ? segmen.flatMap(({ segment, rk, receipt, payloadHash, action }) =>
             rk && payloadHash

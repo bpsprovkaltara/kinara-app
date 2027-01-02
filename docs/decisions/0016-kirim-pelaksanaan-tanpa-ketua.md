@@ -39,6 +39,7 @@ Menggantikan syarat **Kirim** di [ADR 0007](0007-rekonsiliasi-aktivitas-ke-rk-an
 **Bukti dukung**
 
 - Satu tautan dikirim: bukti disetujui lebih dulu, lalu yang belum diperiksa. Bukti yang ditolak tidak pernah dikirim. Bila bukti yang sudah terkirim ditolak, pengirimnya diberi tahu.
+- Peringatan "belum diperiksa" hanya berlaku pada aktivitas RK tim. Ketua tidak bisa membuka catatan pada RK SKP, jadi peringatannya tidak akan pernah hilang.
 
 **RK Tambahan dan IKI**
 

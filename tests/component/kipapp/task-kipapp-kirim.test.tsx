@@ -55,12 +55,14 @@ let tasks: unknown[];
 let plan: KipappRencanaAktivitas[];
 let writes: Array<{ method: string; path: string; body: any }>;
 let bridge: FakeKipappBridge;
+let rkTim: unknown[];
 
 beforeEach(() => {
   tasks = [tugas('a1', 'Rapat evaluasi', delivery())];
   plan = [rencana('a1', 'Rapat evaluasi')];
   summaries = [];
   writes = [];
+  rkTim = [{ id: 'rka-1', code: 'RKA-1', name: 'RK uji', anggota: [] }];
   bridge = new FakeKipappBridge({ activeProfile: PROFILE });
   globalThis.fetch = mock(async (input: string, init?: RequestInit) => {
     const url = new URL(input, 'http://localhost');
@@ -89,7 +91,8 @@ beforeEach(() => {
           ],
         }],
       };
-    } else if (path === '/aktivitas' && method === 'GET') data = tasks;
+    } else if (path === '/rk-anggota') data = rkTim;
+    else if (path === '/aktivitas' && method === 'GET') data = tasks;
     else if (method !== 'GET') data = {};
     return new Response(JSON.stringify({ success: true, data, total: Array.isArray(data) ? data.length : 0 }), {
       headers: { 'content-type': 'application/json' },
@@ -164,6 +167,25 @@ describe('/task: Kirim Pelaksanaan ke KIPAPP', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Tertaut RK SKP' }).getAttribute('aria-pressed')).toBe('true'),
     );
+  });
+
+  it('pegawai tanpa RK tim: form langsung mode catatan, tanpa baris cepat yang menuntut RK tim', async () => {
+    rkTim = [];
+    renderPage();
+    await waitFor(() => expect(screen.queryByPlaceholderText('Ketik aktivitas baru…')).toBeNull());
+    await klik('Tambah Aktivitas');
+    const dialog = within(await screen.findByRole('dialog', { name: 'Tambah Aktivitas' }));
+    expect(dialog.getByRole('checkbox', { name: /catat saja/ }).getAttribute('aria-checked')).toBe('true');
+    expect((dialog.getByLabelText('Tenggat') as HTMLInputElement).value).toBe(toLocalIsoDate(new Date()));
+  });
+
+  it('pegawai dengan RK tim: form dan baris cepat seperti biasa', async () => {
+    renderPage();
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+    expect(await screen.findByPlaceholderText('Ketik aktivitas baru…')).toBeTruthy();
+    await klik('Tambah Aktivitas');
+    const dialog = within(await screen.findByRole('dialog', { name: 'Tambah Aktivitas' }));
+    expect(dialog.getByRole('checkbox', { name: /catat saja/ }).getAttribute('aria-checked')).toBe('false');
   });
 
   it('catat saja memakai tenggat hari ini dan berpindah ke tab Belum tertaut', async () => {

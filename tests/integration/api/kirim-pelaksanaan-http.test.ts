@@ -422,6 +422,19 @@ describe('Kirim Pelaksanaan mandiri', () => {
     expect((await prisma.rkSkp.findUniqueOrThrow({ where: { id: rk.id } })).rkAnggotaId).toBeNull();
   });
 
+  it('bukti pada catatan RK SKP tidak diperingatkan, karena ketua tidak bisa memeriksanya', async () => {
+    const rk = await buatRk(saya.id, 4);
+    const catatan = await buatCatatan(saya.id);
+    await prisma.aktivitasLampiran.create({
+      data: { aktivitasId: catatan.id, judul: 'Notula', jenis: 'LINK', url: 'https://drive.test/n', uploadedById: saya.id },
+    });
+    await pilih(catatan.id, 4, rk.id);
+    expect((await isian(catatan.id, { siapKirim: true })).json.data).toMatchObject({ eligible: true, hasUncheckedEvidence: false });
+    expect((await prepare(catatan.id)).rencana).toMatchObject({
+      hasUncheckedEvidence: false, segmen: [{ dataDukung: 'https://drive.test/n' }],
+    });
+  });
+
   it('bukti terkirim yang ditolak ketua memberi tahu pengirimnya; bukti yang tidak terpakai tidak', async () => {
     await buatRk(saya.id, 4, { rkAnggotaId: fx.rkAnggota.id });
     const lampiran = (url: string, createdAt: string) =>

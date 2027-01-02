@@ -11,7 +11,7 @@
 
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
-import { isAuditor } from "@/application/policies/role-policy";
+import { isAuditor, isKepalaOrUmum } from "@/application/policies/role-policy";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
 import { toLocalIsoDate } from "@/shared/utils/pwa";
@@ -251,6 +251,8 @@ export default function TaskPage() {
       })),
     [rkMilikRes?.data],
   );
+  // Tanpa RK tim, hanya catatan yang bisa dibuat. Kepala dan Umum boleh memakai RK tim mana pun.
+  const tanpaRkTim = !isKepalaOrUmum(session) && rkMilikRes?.data?.length === 0;
 
   const aktivitasList = useMemo(() => aktivitasRes?.data ?? [], [aktivitasRes?.data]);
   const totalAktivitas =
@@ -358,6 +360,7 @@ export default function TaskPage() {
   }, [selectedAktivitas?.status]);
 
   function openCreate(defaults: Record<string, unknown> = {}) {
+    const modeCatatan = isTanpaRkTimView || tanpaRkTim;
     const defaultStatus =
       typeof defaults.status === "string" &&
       !isWorkflowEndpointStatus(defaults.status)
@@ -366,12 +369,12 @@ export default function TaskPage() {
     setCreateDefaults(defaults);
     createForm.reset({
       status: defaultStatus as any,
-      rkAnggotaId: isTanpaRkTimView ? undefined : "",
+      rkAnggotaId: modeCatatan ? undefined : "",
       name: (defaults.name as string) ?? "",
-      dueDate: (defaults.dueDate as string) ?? (isTanpaRkTimView ? toLocalIsoDate(new Date()) : ""),
+      dueDate: (defaults.dueDate as string) ?? (modeCatatan ? toLocalIsoDate(new Date()) : ""),
     });
     setSelectedKegiatanId(kegiatanFilter !== "all" ? kegiatanFilter : "");
-    setCatatSaja(isTanpaRkTimView);
+    setCatatSaja(modeCatatan);
     setCreateOpen(true);
   }
 
@@ -607,7 +610,7 @@ export default function TaskPage() {
             onDelete={readOnly ? undefined : setHapusTarget}
             onPelaksanaan={handlePelaksanaan}
             onStatusChange={readOnly ? undefined : handleStatusChange}
-            onInlineCreate={readOnly ? undefined : handleInlineCreate}
+            onInlineCreate={readOnly || tanpaRkTim ? undefined : handleInlineCreate}
             groupByTim={groupByTim}
             currentPegawaiId={pegawaiId}
             showMineBadge={isKetuaTim}
